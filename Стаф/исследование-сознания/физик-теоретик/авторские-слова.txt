@@ -63,3 +63,5 @@ A mozhet i chelovek smozhet, yesli v sverkhmassivnuyu zanyirnutj.
 A daljshe tyi stanovjshjsya pamyatjyu na reliktovom izluchenii v chetyiryokhmernom prostranstve-vremeni.
 
 Масса — трудность изменения состояния, количество энергии, требуемой на пересчёт.
+
+Масса показывает ёмкость состояния системы.
