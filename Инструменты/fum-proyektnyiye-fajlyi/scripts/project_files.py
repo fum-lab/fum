@@ -10,6 +10,8 @@ import stat
 import subprocess
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
+_профиль_связности = None
+
 КОД_ПРИ_ЗАГРУЗКЕ = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 
@@ -250,7 +252,22 @@ def _run_git(
     arguments: list[str],
 ) -> bytes:
     result = subprocess.run(
-        ["git", "-C", str(repo_root), *arguments],
+        ["/usr/bin/git", "-C", str(repo_root), "-c", "core.fsmonitor=false",
+         "-c", "trace2.normalTarget=0", "-c", "trace2.eventTarget=0", "-c", "trace2.perfTarget=0",
+         *arguments],
+        env={
+            "PATH": os.defpath,
+            "LC_ALL": "C",
+            "GIT_OPTIONAL_LOCKS": "0",
+            "GIT_NO_LAZY_FETCH": "1",
+            "GIT_NO_REPLACE_OBJECTS": "1",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_ATTR_NOSYSTEM": "1",
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_ALLOW_PROTOCOL": "",
+        },
+        stdin=subprocess.DEVNULL,
         check=False,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -261,28 +278,57 @@ def _run_git(
     return result.stdout
 
 
-def _git_markdown_relpaths(repo_root: Path) -> tuple[list[Path], set[Path]]:
-    tracked_output = _run_git(
-        repo_root,
-        [
-            "-c",
-            "core.quotepath=false",
-            "ls-files",
-            "--cached",
-            "-z",
-        ],
+def корневые_области(имена: tuple[str, ...]) -> tuple[str, ...]:
+    if not isinstance(имена, (tuple, list)):
+        raise ProjectFilesError("Нужен список корневых каталогов")
+    for имя in имена:
+        if (
+            not isinstance(имя, str) or not имя or имя != имя.strip()
+            or имя in {".", ".."} or any(знак in имя for знак in "/\\\0\r\n")
+        ):
+            raise ProjectFilesError("Каждая исключённая область должна быть именем корневого каталога")
+    return tuple(sorted(set(имена)))
+
+
+def путь_в_корневой_области(относительный: Path | PurePosixPath, области: tuple[str, ...]) -> bool:
+    части = относительный.parts
+    return len(части) > 1 and части[0] in области
+
+
+def сырой_материал(относительный: Path | PurePosixPath) -> bool:
+    части = относительный.parts
+    return (
+        части[:2] == ("Источники", "URL")
+        and относительный.name != "source-index.md"
+    ) or (
+        len(части) >= 4
+        and части[0] == "Журнал"
+        and части[2:4] == ("материалы", "источники")
+        and относительный.suffix.casefold() != ".md"
     )
-    untracked_output = _run_git(
-        repo_root,
-        [
-            "-c",
-            "core.quotepath=false",
-            "ls-files",
-            "--others",
-            "--exclude-standard",
-            "-z",
-        ],
+
+
+def путь_вне_чтения(относительный: Path | PurePosixPath, области: tuple[str, ...]) -> bool:
+    return bool(области) and (
+        путь_в_корневой_области(относительный, области) or сырой_материал(относительный)
     )
+
+
+def исключения_корневых_областей_гита(области: tuple[str, ...]) -> tuple[str, ...]:
+    return ("--", *(f":(top,exclude,literal){имя}/" for имя in области)) if области else ()
+
+
+def _git_markdown_relpaths(
+    repo_root: Path, *, читать_гит=None, без_чтения_областей: tuple[str, ...] = (),
+) -> tuple[list[Path], set[Path]]:
+    читать = читать_гит or (lambda *команда: _run_git(repo_root, list(команда)))
+    пути_гита = исключения_корневых_областей_гита(без_чтения_областей)
+    tracked_output = читать("-c", "core.quotepath=false", "ls-files", "--cached", "-z", *пути_гита)
+    untracked_output = читать("-c", "core.quotepath=false", "ls-files", "--others", "--exclude-standard", "-z", *пути_гита)
+    if any(
+        вывод and not вывод.endswith(b"\0") for вывод in (tracked_output, untracked_output)
+    ):
+        raise ProjectFilesError("Неполный список файлов Git для индекса Markdown")
     tracked_values = _decode_nul_paths(tracked_output)
     candidate_values = dict.fromkeys(
         [
@@ -305,22 +351,19 @@ def _git_markdown_relpaths(repo_root: Path) -> tuple[list[Path], set[Path]]:
     return candidates, tracked
 
 
-def _git_status_for_path(repo_root: Path, relative: Path) -> bytes:
-    return _run_git(
-        repo_root,
-        [
-            "-c",
-            "core.quotepath=false",
-            "status",
-            "--short",
-            "--untracked-files=all",
-            "--",
-            relative.as_posix(),
-        ],
-    )
+def _git_status_for_path(repo_root: Path, relative: Path, *, читать_гит=None) -> bytes:
+    читать = читать_гит or (lambda *команда: _run_git(repo_root, list(команда)))
+    return читать("--literal-pathspecs", "-c", "core.quotepath=false", "status", "--short",
+                  "--untracked-files=all", "--", relative.as_posix())
 
 
-def _filesystem_markdown_relpaths(repo_root: Path) -> list[Path]:
+def _отслеживаемый_файл_удалён(корень: Path, путь: Path, *, читать_гит=None) -> bool:
+    читать = читать_гит or (lambda *команда: _run_git(корень, list(команда)))
+    вывод = читать("--literal-pathspecs", "ls-files", "--deleted", "-z", "--", путь.as_posix())
+    return вывод == os.fsencode(путь.as_posix()) + b"\0"
+
+
+def _filesystem_markdown_relpaths(repo_root: Path, *, без_чтения_областей: tuple[str, ...] = ()) -> list[Path]:
     relative_paths: list[Path] = []
 
     def raise_walk_error(error: OSError) -> None:
@@ -336,7 +379,8 @@ def _filesystem_markdown_relpaths(repo_root: Path) -> list[Path]:
         directory_names[:] = sorted(
             name
             for name in directory_names
-            if not _directory_parts_are_excluded(
+            if not (current_path == repo_root and name in без_чтения_областей)
+            and not _directory_parts_are_excluded(
                 (current_path / name).relative_to(repo_root).parts
             )
             and not (current_path / name).is_symlink()
@@ -353,40 +397,66 @@ def project_markdown_paths(
     repo_root: str | Path,
     *,
     use_git: bool | None = None,
+    читать_гит=None,
+    без_чтения_областей: tuple[str, ...] = (),
 ) -> list[Path]:
     """Return tracked and new non-ignored Markdown files under one policy."""
 
+    области = корневые_области(без_чтения_областей)
     root = Path(repo_root).resolve()
-    git_available = (root / ".git").exists()
-    if use_git is True and not git_available:
+    метка_гита = root / ".git"
+    try:
+        состояние_метки = метка_гита.lstat()
+    except FileNotFoundError:
+        git_available = False
+    except OSError as exc:
+        raise ProjectFilesError(f"cannot inspect .git marker: {метка_гита}") from exc
+    else:
+        if not (stat.S_ISDIR(состояние_метки.st_mode) or stat.S_ISREG(состояние_метки.st_mode)):
+            raise ProjectFilesError(f"unsupported .git marker: {метка_гита}")
+        git_available = True
+    if читать_гит is not None and use_git is False:
+        raise ProjectFilesError("Явный Git-читатель несовместим с перечислением без Git")
+    if (use_git is True or читать_гит is not None) and not git_available:
         raise ProjectFilesError(f"repository has no .git entry: {root}")
     should_use_git = git_available if use_git is None else use_git and git_available
     if should_use_git:
-        relative_paths, tracked_paths = _git_markdown_relpaths(root)
+        relative_paths, tracked_paths = _git_markdown_relpaths(
+            root, читать_гит=читать_гит, без_чтения_областей=области,
+        )
     else:
-        relative_paths = _filesystem_markdown_relpaths(root)
+        relative_paths = _filesystem_markdown_relpaths(root, без_чтения_областей=области)
         tracked_paths = set()
 
     paths: set[Path] = set()
     for relative in relative_paths:
+        if путь_вне_чтения(relative, области):
+            continue
         candidate = root / relative
         if path_uses_symlink_component(candidate, root):
             raise ProjectFilesError(
                 f"project Markdown path uses a symlink: {relative.as_posix()}"
             )
         try:
-            mode = candidate.lstat().st_mode
+            состояние = candidate.lstat()
         except FileNotFoundError:
-            if relative in tracked_paths and not _git_status_for_path(root, relative).strip():
-                raise ProjectFilesError(
-                    "tracked Markdown is absent without a visible Git deletion: "
-                    f"{relative.as_posix()}"
-                )
+            if relative in tracked_paths:
+                if области:
+                    удалён = _отслеживаемый_файл_удалён(root, relative, читать_гит=читать_гит)
+                else:
+                    удалён = bool(_git_status_for_path(root, relative, читать_гит=читать_гит).strip())
+                if not удалён:
+                    raise ProjectFilesError(
+                        "tracked Markdown is absent without a visible Git deletion: "
+                        f"{relative.as_posix()}"
+                    )
             continue
         except OSError as exc:
             raise ProjectFilesError(f"cannot inspect project Markdown {candidate}: {exc}") from exc
-        if not stat.S_ISREG(mode):
+        if not stat.S_ISREG(состояние.st_mode):
             continue
+        if области and состояние.st_nlink != 1:
+            raise ProjectFilesError(f"project Markdown path uses a hard link: {relative.as_posix()}")
         try:
             resolved = candidate.resolve(strict=True)
         except OSError as exc:

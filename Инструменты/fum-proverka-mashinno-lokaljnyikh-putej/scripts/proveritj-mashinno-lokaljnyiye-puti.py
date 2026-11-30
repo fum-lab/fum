@@ -47,6 +47,7 @@ POLICY_CATEGORY_BASES = frozenset(
         "allow.path-validation-definition",
         "allow.nonpath-syntax",
         "allow.test-fixture",
+        "allow.system-runtime",
         "report.historical",
     }
 )
@@ -667,6 +668,8 @@ def classify_candidate(
         return "allow.gitignore-anchor"
     if _is_documented_placeholder(path, form):
         return "allow.documented-placeholder"
+    if form.kind == "posix-absolute" and form.value in {"/bin", "/usr/bin", "/bin:/usr/bin", "/tmp", "/private/tmp"}:
+        return "error.system-runtime-hardcode"
     if _is_system_runtime(form):
         if разрешённый_системный_литерал(path, line, form, последняя_строка, строковая_фикстура):
             return "allow.system-runtime"
@@ -855,6 +858,8 @@ def _apply_policy(
             and candidate.kind == exception.kind
             and candidate.line_sha256 == exception.line_sha256
             and candidate.category.startswith("error.")
+            and (exception.category != "allow.system-runtime"
+                 or candidate.category == "error.system-runtime-hardcode")
         ]
         if len(indices) != exception.count:
             policy_failed = True

@@ -335,6 +335,7 @@ def гит(корень, *аргументы, вход=None, сырые=False):
         "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1",
         "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_ATTR_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
+        "GIT_ALLOW_PROTOCOL": "",
     }
     ввод = {"stdin": subprocess.DEVNULL} if вход is None else {"input": вход}
     процесс = subprocess.run(

@@ -3,14 +3,17 @@
 
 import hashlib
 import argparse
+import importlib.util
+import json
 import os
 from pathlib import Path
 import stat
+import subprocess
 import sys
 
 КОД_ПРИ_ЗАГРУЗКЕ = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
-from request_folder_layout import main as прежняя_главная
+from request_folder_layout import LayoutError, validate_layout, main as прежняя_главная
 
 
 def обычная_пара(аргументы):
@@ -27,9 +30,22 @@ def обычная_пара(аргументы):
     разбор.add_argument('--sha256')
     разбор.add_argument('--поручение-дочернего-слияния')
     разбор.add_argument('--приёмка-контрольной-точки')
+    разбор.add_argument('--допуск-раздельной-установки', nargs=2, action='append',
+        metavar=('ПУТЬ', 'SHA256'))
+    разбор.add_argument('--контекст-гита', nargs=3, action='append',
+        metavar=('БАЗА', 'ИСПОЛНИТЕЛЬ', 'SHA256'))
     п = разбор.parse_args(аргументы)
     try:
+        опоры_установки = {}
+        раздельная_установка = п.допуск_раздельной_установки is not None or п.контекст_гита is not None
+        if раздельная_установка:
+            фасад.требовать(п.действие == 'обычная-пара-установить'
+                and len(п.допуск_раздельной_установки or ()) == len(п.контекст_гита or ()) == 1,
+                'для установки нужен один внешний допуск и один контекст Git')
         вход = фасад.прочитать(п.вход)
+        if раздельная_установка:
+            фасад.требовать(type(вход) is dict and вход.get('схема') != 'fum.вход-дочернего-слияния.1',
+                'допуск раздельной установки не применяется к child-merge')
         if type(вход) is dict and вход.get('схема') == 'fum.вход-дочернего-слияния.1':
             return пара_дочернего_слияния(п, вход, фасад)
         фасад.требовать(п.поручение_дочернего_слияния is None and п.приёмка_контрольной_точки is None,
@@ -42,11 +58,14 @@ def обычная_пара(аргументы):
         if п.действие == 'обычная-пара-план':
             фасад.требовать(п.sha256 is None and not os.path.lexists(файл), 'нужен новый план без входного SHA')
             план = фасад.построить_план(вход, выбранный_состав=п.выбранный_состав)
+            объявление = план['сведения_начала']
+            раздельная = объявление['схема'] == фасад._независимый_журнал().журнал().СХЕМА_РАЗДЕЛЬНОГО_ПЛАНА
+            файлов_для_установки = len(план['начало']) + int(раздельная)
             данные = фасад.байты(план)
             with os.fdopen(os.open(файл, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o400), 'wb') as поток:
                 поток.write(данные); поток.flush(); os.fsync(поток.fileno())
             итог = {'схема': 'fum.предпросмотр-обычной-пары.1', 'план_sha256': фасад.хэш(данные),
-                'файлов_для_установки': 2}
+                'файлов_для_установки': файлов_для_установки}
         else:
             данные = файл.read_bytes()
             фасад.требовать(п.sha256 == фасад.хэш(данные), 'подмена SHA immutable плана')
@@ -66,11 +85,26 @@ def обычная_пара(аргументы):
                     фасад.требовать(stat.S_ISREG(путь.lstat().st_mode)
                         and stat.S_IMODE(путь.lstat().st_mode) == ф['режим']
                         and фасад.хэш(путь.read_bytes()) == ф['sha256'], 'повтор CLI отличается от начальной пары')
-            итог = фасад._установить_новую_пару(вход, план, п.выбранный_состав)
+            if раздельная_установка:
+                схема = фасад._независимый_журнал().журнал().СХЕМА_РАЗДЕЛЬНОГО_ПЛАНА
+                фасад.требовать(открытая['схема'] == схема and not any(наличие),
+                    'внешний допуск предназначен для первой установки раздельной пары')
+                путь, sha256 = п.допуск_раздельной_установки[0]
+                читать = фасад._изолированное_чтение_фасада(корень, п.контекст_гита[0])
+
+                def читать_гит(дерево, *аргументы):
+                    фасад.требовать(дерево == корень, 'Git-читатель установки привязан к другому дереву')
+                    return читать(*аргументы)
+
+                опоры_установки = {
+                    'допуск_установки': {'путь': путь, 'sha256': sha256},
+                    'читать_гит': читать_гит,
+                }
+            итог = фасад._установить_новую_пару(вход, план, п.выбранный_состав, **опоры_установки)
             итог = {'схема': 'fum.установка-обычной-пары.1', 'результат': итог}
         print(фасад.байты(итог).decode(), end='')
         return 0
-    except (ValueError, OSError, KeyError, TypeError, фасад.каркас.LayoutError) as ошибка:
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError, фасад.каркас.LayoutError) as ошибка:
         print('Ошибка: ' + str(ошибка), file=sys.stderr)
         return 1
 
@@ -104,10 +138,48 @@ def пара_дочернего_слияния(п, вход, фасад):
     return 0
 
 
+def проверить_структуру_с_git(аргументы):
+    разбор = argparse.ArgumentParser(prog="struktura-papok-zaprosov.py validate", allow_abbrev=False)
+    разбор.add_argument("--repo-root", type=Path, required=True)
+    разбор.add_argument("--контекст-гита", nargs=3, action="append", required=True,
+                         metavar=("БАЗА", "ИСПОЛНИТЕЛЬ", "SHA256"))
+    п = разбор.parse_args(аргументы)
+    try:
+        if len(п.контекст_гита) != 1:
+            raise LayoutError("Git-контекст проверки структуры задаётся один раз")
+        корень = п.repo_root.resolve(strict=True)
+        база, исполнитель, отпечаток = п.контекст_гита[0]
+        путь = (Path(__file__).resolve().parents[2]
+                / "fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py")
+        описание = importlib.util.spec_from_file_location("читатель_структуры_журнала", путь)
+        if описание is None or описание.loader is None:
+            raise LayoutError("Не удалось загрузить закреплённое чтение состава для проверки структуры")
+        охват = importlib.util.module_from_spec(описание)
+        if sys.modules.setdefault(описание.name, охват) is not охват:
+            raise LayoutError("Имя закреплённого Git-читателя структуры уже занято")
+        try:
+            описание.loader.exec_module(охват)
+            читать = охват._подготовить_чтение_с_явной_базой(
+                корень, Path(база), Path(исполнитель), отпечаток, для_свежести=True)
+            итог = validate_layout(корень, читать_гит=читать)
+        finally:
+            if sys.modules.get(описание.name) is охват:
+                del sys.modules[описание.name]
+    except (LayoutError, OSError, ValueError, subprocess.SubprocessError) as ошибка:
+        print(f"error: {ошибка}", file=sys.stderr)
+        return 1
+    print(json.dumps(итог, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
 def главная(аргументы=None):
     вход = sys.argv[1:] if аргументы is None else аргументы
     if вход and вход[0] in {'обычная-пара-план', 'обычная-пара-установить'}:
         return обычная_пара(вход)
+    if вход and вход[0] == "validate" and any(
+        аргумент.partition("=")[0] == "--контекст-гита" for аргумент in вход[1:]
+    ):
+        return проверить_структуру_с_git(вход[1:])
     return прежняя_главная(аргументы)
 
 

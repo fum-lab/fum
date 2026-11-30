@@ -23,6 +23,11 @@ from typing import Any, Callable, Iterable, Iterator, Sequence
 
 КОД_ПРИ_ЗАГРУЗКЕ = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
+КАТАЛОГ_ПРОЕКТНЫХ_ФАЙЛОВ = Path(__file__).resolve().parents[2] / "fum-proyektnyiye-fajlyi" / "scripts"
+if str(КАТАЛОГ_ПРОЕКТНЫХ_ФАЙЛОВ) not in sys.path:
+    sys.path.insert(0, str(КАТАЛОГ_ПРОЕКТНЫХ_ФАЙЛОВ))
+from project_files import сырой_материал as _is_raw_material
+
 
 SCHEMA_VERSION = 1
 REQUESTS = PurePosixPath("Запросы")
@@ -269,6 +274,36 @@ def _прочитать_шаблоны() -> tuple[str, str]:
     return шаблон_запроса, шаблон_отчёта
 
 
+МАРКЕР_БЕЗ_НАВИГАЦИИ = "<!-- FUM-ЖУРНАЛ: БЕЗ-СОСЕДЕЙ-1 -->"
+
+
+def _прочитать_шаблон_без_навигации(прежний: str) -> str:
+    поля = ПОЛЯ_ШАБЛОНА_ЗАПРОСА - {"предыдущий_запрос", "следующий_запрос"}
+    новый = _прочитать_шаблон("запрос-без-навигации.md.шаблон", поля)
+    раздел = ("## Навигация по запросам\n\n"
+              "- Предыдущий запрос: {{предыдущий_запрос}}\n"
+              "- Следующий запрос: {{следующий_запрос}}\n\n")
+    if прежний.count(раздел) != 1:
+        raise LayoutError("неверный прежний раздел навигации")
+    ожидаемый = прежний.replace(раздел, "", 1).replace(
+        "\n\n", "\n\n" + МАРКЕР_БЕЗ_НАВИГАЦИИ + "\n\n", 1)
+    if новый != ожидаемый:
+        raise LayoutError("шаблон без навигации не совпадает с ожидаемой формой")
+    return новый
+
+
+def _новый_запрос(stem: str, title: str, messages: Sequence[str],
+                  thread_id: str, шаблон: str) -> str:
+    blocks = []
+    for message in messages:
+        fence = _fence_for(message)
+        blocks.append(f"{fence}text\n{message}\n{fence}")
+    return _заполнить_шаблон(шаблон, {
+        "метка_времени": _expected_header_label(stem), "заголовок": title,
+        "текст_запроса": "\n\n".join(blocks), "идентификатор_сеанса": thread_id,
+    })
+
+
 def _заполнить_шаблон(шаблон: str, значения: dict[str, str]) -> str:
     поля = {совпадение.group("имя") for совпадение in МАРКЕР_ПОЛЯ_ШАБЛОНА.finditer(шаблон)}
     if set(значения) != поля:
@@ -384,41 +419,32 @@ def _iter_files(root: Path) -> Iterator[Path]:
             yield base / name
 
 
-def _project_relative_files(repo_root: Path) -> tuple[PurePosixPath, ...]:
-    environment = os.environ.copy()
-    for name in (
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_INDEX_FILE",
-        "GIT_NAMESPACE",
-        "GIT_OBJECT_DIRECTORY",
-        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-        "GIT_COMMON_DIR",
-        "GIT_CEILING_DIRECTORIES",
-    ):
-        environment.pop(name, None)
-    environment["GIT_OPTIONAL_LOCKS"] = "0"
-    result = subprocess.run(
-        [
-            "git",
-            "-c",
-            "core.quotepath=false",
-            "ls-files",
-            "--cached",
-            "--others",
-            "--exclude-standard",
-            "-z",
-        ],
-        cwd=repo_root,
-        env=environment,
-        check=False,
-        capture_output=True,
-    )
-    if result.returncode != 0:
-        detail = os.fsdecode(result.stderr).strip() or "git ls-files failed"
-        raise LayoutError(f"cannot inventory publishable project files: {detail}")
+def _project_relative_files(repo_root: Path, *, читать_гит=None) -> tuple[PurePosixPath, ...]:
+    if читать_гит is not None:
+        общие = ("-c", "core.quotepath=false", "ls-files")
+        отслеживаемые = читать_гит(*общие, "--cached", "-z")
+        новые = читать_гит(*общие, "--others", "--exclude-standard", "-z")
+        if any(вывод and not вывод.endswith(b"\0") for вывод in (отслеживаемые, новые)):
+            raise LayoutError("Неполный список файлов для структуры Журнала")
+        данные = отслеживаемые + новые
+    else:
+        result = subprocess.run(
+            [
+                "git", "-C", str(repo_root), "-c", "core.fsmonitor=false",
+                "-c", "core.quotepath=false", "ls-files",
+                "--cached", "--others", "--exclude-standard", "-z",
+            ],
+            cwd=repo_root,
+            env=_git_environment(),
+            check=False,
+            capture_output=True,
+        )
+        if result.returncode != 0:
+            detail = os.fsdecode(result.stderr).strip() or "git ls-files failed"
+            raise LayoutError(f"cannot inventory publishable project files: {detail}")
+        данные = result.stdout
     paths: list[PurePosixPath] = []
-    for raw in result.stdout.split(b"\0"):
+    for raw in данные.split(b"\0"):
         if not raw:
             continue
         relative = PurePosixPath(os.fsdecode(raw))
@@ -437,8 +463,8 @@ def _project_files(repo_root: Path) -> Iterator[Path]:
         yield repo_root.joinpath(*relative.parts)
 
 
-def _assert_no_symlinks(repo_root: Path, roots: Iterable[str]) -> None:
-    publishable = _project_relative_files(repo_root)
+def _assert_no_symlinks(repo_root: Path, roots: Iterable[str], *, состав=None) -> None:
+    publishable = _project_relative_files(repo_root) if состав is None else состав
     for root_name in roots:
         path = repo_root / root_name
         if path.is_symlink():
@@ -456,11 +482,80 @@ def _assert_no_symlinks(repo_root: Path, roots: Iterable[str]) -> None:
                     raise LayoutError(f"symbolic link is forbidden in managed layout: {rel}")
 
 
-def _read_text(path: Path) -> str:
+def _read_text(path: Path, *, _сырые_байты: bool = False, _отчёт: bool = False) -> str | bytes:
+    """Read one ordinary file without following its final link or waiting on a FIFO."""
+    if type(_сырые_байты) is not bool or type(_отчёт) is not bool or (_сырые_байты and _отчёт):
+        raise LayoutError("invalid file reading mode")
+    def метка(сведения):
+        return (сведения.st_dev, сведения.st_ino, сведения.st_mode, сведения.st_uid,
+                сведения.st_gid, сведения.st_nlink, сведения.st_size,
+                сведения.st_mtime_ns, сведения.st_ctime_ns)
+
     try:
-        return path.read_text(encoding="utf-8")
-    except (UnicodeDecodeError, OSError) as error:
+        if any(not hasattr(os, имя) for имя in ("O_NOFOLLOW", "O_NONBLOCK", "O_CLOEXEC")):
+            raise LayoutError("safe file opening is unavailable")
+        исходный = path.lstat()
+        if not stat.S_ISREG(исходный.st_mode):
+            raise LayoutError(f"not an ordinary file: {path}")
+
+        def открыть(имя, флаги):
+            return os.open(имя, флаги | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+
+        поток = open(path, "rb", buffering=0, opener=открыть)
+    except OSError as error:
         raise LayoutError(f"cannot read UTF-8 file: {path}") from error
+    первичная = None
+    ошибка_закрытия = None
+    результат = None
+    try:
+        открытый = os.fstat(поток.fileno())
+        if not stat.S_ISREG(открытый.st_mode) or метка(открытый) != метка(исходный):
+            raise LayoutError(f"file changed before reading: {path}")
+        данные = поток.read()
+        if метка(os.fstat(поток.fileno())) != метка(исходный) or метка(path.lstat()) != метка(исходный):
+            raise LayoutError(f"file changed during reading: {path}")
+        if _сырые_байты:
+            результат = данные
+        else:
+            сырой = данные.decode("utf-8")
+            строки = сырой.splitlines()
+            if (not _отчёт and len(строки) >= 3 and строки[0].startswith("# ") and строки[1] == ""
+                    and строки[2] == "<!-- FUM-ЖУРНАЛ: БЕЗ-СОСЕДЕЙ-1 -->"):
+                результат = сырой
+            else:
+                результат = сырой.replace("\r\n", "\n").replace("\r", "\n")
+    except BaseException as error:
+        первичная = error
+    finally:
+        try:
+            поток.close()
+        except BaseException as error:
+            ошибка_закрытия = error
+            try:
+                BaseException.add_note(error, "unknown close outcome; do not repeat close")
+            except Exception:
+                pass
+    if первичная is not None:
+        if первичная is ошибка_закрытия:
+            if isinstance(первичная, (UnicodeDecodeError, OSError)):
+                raise LayoutError(f"cannot read UTF-8 file: {path}") from первичная
+            raise первичная
+        исходная = первичная
+        if isinstance(первичная, (UnicodeDecodeError, OSError)):
+            первичная = LayoutError(f"cannot read UTF-8 file: {path}")
+            первичная.__cause__ = исходная
+        if ошибка_закрытия is not None:
+            if not isinstance(первичная, Exception):
+                raise первичная from ошибка_закрытия
+            if not isinstance(ошибка_закрытия, Exception):
+                raise ошибка_закрытия from первичная
+            raise BaseExceptionGroup("file reading and closing failed", [первичная, ошибка_закрытия]) from None
+        raise первичная
+    if ошибка_закрытия is not None:
+        if isinstance(ошибка_закрытия, OSError):
+            raise LayoutError(f"cannot read UTF-8 file: {path}") from ошибка_закрытия
+        raise ошибка_закрытия
+    return результат
 
 
 def _validate_stem(stem: str, context: str) -> None:
@@ -1008,17 +1103,31 @@ def _mapped_path(
 
 
 def _request_body_span(text: str) -> tuple[int, int] | None:
-    headings = list(re.finditer(r"(?m)^##[ \t]+Текст запроса[ \t]*\r?$", text))
-    if not headings:
-        return None
+    строки = text.splitlines()
+    новый = (len(строки) >= 3 and строки[0].startswith("# ") and строки[1] == ""
+             and строки[2] == "<!-- FUM-ЖУРНАЛ: БЕЗ-СОСЕДЕЙ-1 -->")
+    if not новый:
+        headings = list(re.finditer(r"(?m)^##[ \t]+Текст запроса[ \t]*\r?$", text))
+        if not headings:
+            return None
+        if len(headings) != 1:
+            raise LayoutError("request must contain exactly one ## Текст запроса section")
+        heading = headings[0]
+        start = text.find("\n", heading.end())
+        start = len(text) if start < 0 else start + 1
+        following = re.search(r"(?m)^##[ \t]+", text[start:])
+        end = len(text) if following is None else start + following.start()
+        return start, end
+    маска = _link_tools().markdown_hidden_mask(text)
+    headings = [h for h in re.finditer(r"(?m)^##[ \t]+Текст запроса[ \t]*\r?$", text)
+                if not маска[h.start()]]
     if len(headings) != 1:
-        raise LayoutError("request must contain exactly one ## Текст запроса section")
-    heading = headings[0]
-    start = text.find("\n", heading.end())
+        raise LayoutError("request must contain exactly one visible text section")
+    start = text.find("\n", headings[0].end())
     start = len(text) if start < 0 else start + 1
-    following = re.search(r"(?m)^##[ \t]+", text[start:])
-    end = len(text) if following is None else start + following.start()
-    return start, end
+    following = next((h for h in re.finditer(r"(?m)^##[ \t]+", text[start:])
+                      if not маска[start + h.start()]), None)
+    return start, (len(text) if following is None else start + following.start())
 
 
 def _rewrite_markdown_links(
@@ -1558,38 +1667,148 @@ def _validate_request_header(path: Path, stem: str) -> None:
         raise LayoutError(f"request title prefix does not match folder {stem}: {path.name}")
 
 
+_МАРКЕР_БЕЗ_СОСЕДЕЙ = "<!-- FUM-ЖУРНАЛ: БЕЗ-СОСЕДЕЙ-1 -->"
+НАВИГАЦИЯ_НЕЗАВИСИМОЙ_ПАРЫ = (
+    "Собственная открытая пара; хронологические связи принятого состава "
+    "проверяются в отдельном индексе Журнала."
+)
+_РАЗДЕЛ_НАВИГАЦИИ = re.compile(r"(?ms)^##[ \t]+Навигация по запросам[ \t]*\r?\n(.*?)(?=^##[ \t]+|\Z)")
+_ОТЛОЖЕННАЯ_НАВИГАЦИЯ = (
+    "- Предыдущий запрос: отложен до передачи координатору\n"
+    "- Следующий запрос: отложен до передачи координатору"
+)
+
+# Исторические пары промежуточного объединения f79b86b9a93a07e74c6353712ec46bf93bc10973.
+# Значения закрепляют исходные байты запроса и отчёта в этом порядке.
+_АРХИВНЫЕ_ПАРЫ_БЕЗ_ССЫЛОК = {
+    "2026-11-15_07-23-11_MSK_исправить-буквальные-пути-инвентаря": (
+        "11a931625c86e114949e7be04cee40085f35f59bf2a3f9175e34905f8e42f42f",
+        "c318cb6b7e11d8f877f171a991252e31da496a7fc0e58ef68cca14a63f1e69c8",
+    ),
+    "2026-11-15_08-04-54_MSK_исправить-распознавание-git-маркера": (
+        "e900a95758b049001109bafc8e85fc84b1501278123d8f0b5759b0f93348f5cc",
+        "e0740a683750f86adca23cc5f68f7bfd35d5d9a450b5b42053b7396ba8c53388",
+    ),
+    "2026-11-15_08-04-54_MSK_исправить-чтение-свидетельства-обёртки": (
+        "5d37a6a8d865df42166acf894f7166f5501073e81331e116414f65c9729ba2d0",
+        "00a2ad8c94fd8bc28834e31f93c39aa3d0e723778227a24ec5e1c1150a9abd8a",
+    ),
+    "2026-11-15_08-04-54_MSK_сохранить-нефинальный-снимок-обёртки": (
+        "ae562dabe97c979f8232a1017bd5ce0759241efcb71ce357c2048abbb6328ca0",
+        "b91c97b13365082aeea08ce2aef3b3ce96e5f7f3b9218a3abc15002e75cbf6bf",
+    ),
+    "2026-11-15_08-49-10_MSK_передать-исправления-инвентаря-в-обёртку": (
+        "2010165a999630ba4dec422b46c74d925ebae01fc91bace2acf669e858b4c71b",
+        "49fd59303d7426b37d12dac531a89429b5996d52e9066a5c13b41bc35ea3791c",
+    ),
+    # Пара без раздела навигации из bbc4b3941a1c4a93f02a71c80a6cf72ce2db5d54.
+    "2026-11-15_10-04-00_MSK_проверить-конкуренцию-замков-обёртки": (
+        "c3a1262b4d34b873e0d74ab939707e8ca6bc903822132fe94e6e80c8e0a12049",
+        "7e9c959882bd1817de530f66c84c88d65d9924e977a2c98beb2a09bcefad8660",
+    ),
+}
+
+
+def _профиль_заголовка_запроса(text: str) -> str:
+    """Классифицирует только заголовочную область; тело не является источником маркера."""
+    строки = text.splitlines()
+    if not строки or not строки[0].startswith("# "):
+        raise LayoutError("request has no first-level header")
+    конец = next((и for и, строка in enumerate(строки[1:], 1)
+                  if re.match(r"^##[ \t]+", строка)), len(строки))
+    кандидаты = [строка for строка in строки[1:конец]
+                 if "FUM-ЖУРНАЛ: БЕЗ-СОСЕДЕЙ" in строка]
+    if not кандидаты:
+        return "исторический"
+    if (кандидаты != [_МАРКЕР_БЕЗ_СОСЕДЕЙ] or конец == len(строки)
+            or len(строки) < 3 or строки[1] != "" or строки[2] != _МАРКЕР_БЕЗ_СОСЕДЕЙ):
+        raise LayoutError("request profile marker is duplicate or malformed")
+    заголовки = tuple(re.finditer(r"(?m)^##[ \t]+Навигация по запросам[ \t]*\r?$", text))
+    if заголовки:
+        скрытое = _link_tools().markdown_hidden_mask(text)
+        if any(not скрытое[заголовок.start()] for заголовок in заголовки):
+            raise LayoutError("Профиль без соседей содержит действующий раздел навигации")
+    return "без-соседей-1"
+
+
+def исторический_запрос_с_соседями(текст: str) -> bool:
+    if _профиль_заголовка_запроса(текст) != "исторический":
+        return False
+    заголовок = текст.split("\n", 3)
+    if len(заголовок) < 3 or заголовок[2] != "<!-- FUM-ОБЫЧНЫЙ-ЖУРНАЛ: 1 -->":
+        return True
+    раздел = _РАЗДЕЛ_НАВИГАЦИИ.search(текст)
+    return раздел is None or раздел.group(1).strip() != НАВИГАЦИЯ_НЕЗАВИСИМОЙ_ПАРЫ
+
+
 def _validate_navigation(
     repo_root: Path,
     request: Path,
     previous: str | None,
     following: str | None,
+    *,
+    допустимые_цели: set[PurePosixPath] | None = None,
 ) -> None:
     text = _read_text(request)
+    if not исторический_запрос_с_соседями(text):
+        return
+    if допустимые_цели is None:
+        допустимые_цели = {canonical_request_path(stem) for stem in (previous, following) if stem is not None}
+    проверить_историческую_навигацию(repo_root, request, text, допустимые_цели)
+
+
+def проверить_историческую_навигацию(
+    repo_root: Path, request: Path, text: str, допустимые_цели: set[PurePosixPath],
+    *, требовать_раздел: bool = False,
+) -> list[tuple[str, PurePosixPath]]:
     relative = _relative(repo_root, request)
-    for name, expected in (("Предыдущий", previous), ("Следующий", following)):
-        match = re.search(rf"(?m)^-[ \t]+{name} запрос:[ \t]*(?P<value>.*)$", text)
-        if match is None:
+    раздел = _РАЗДЕЛ_НАВИГАЦИИ.search(text)
+    if требовать_раздел and раздел is not None and _link_tools().markdown_hidden_mask(text)[раздел.start()]:
+        раздел = None
+    строки = раздел.group(1) if раздел else text
+    stem = relative.parent.name
+    ожидаемые = _АРХИВНЫЕ_ПАРЫ_БЕЗ_ССЫЛОК.get(stem)
+    отложенная = раздел is not None and строки.strip() == _ОТЛОЖЕННАЯ_НАВИГАЦИЯ
+    if отложенная or (раздел is None and ожидаемые is not None):
+        if (relative != canonical_request_path(stem) or ожидаемые is None
+                or hashlib.sha256(text.encode("utf-8")).hexdigest() != ожидаемые[0]):
+            raise LayoutError(f"navigation without links is outside the pinned archive: {relative}")
+        архивные_пути = request, repo_root / canonical_report_path(stem)
+        фактические = tuple(
+            hashlib.sha256(_read_text(path, _сырые_байты=True)).hexdigest() for path in архивные_пути
+        )
+        if фактические != ожидаемые:
+            raise LayoutError(f"navigation archive pair changed: {relative}")
+        return []
+    if раздел is None and требовать_раздел:
+        raise LayoutError("missing section: Навигация по запросам")
+    ссылки = []
+    for name in ("Предыдущий", "Следующий"):
+        поля = re.findall(rf"(?m)^-[ \t]+{name} запрос:[ \t]*(.*)$", строки)
+        if not поля:
             raise LayoutError(f"request navigation lacks {name.casefold()} entry: {relative}")
-        value = match.group("value").strip()
-        if expected is None:
-            if value != "нет":
-                raise LayoutError(f"request navigation has unexpected {name.casefold()} link: {relative}")
+        if len(поля) != 1:
+            raise LayoutError(f"request navigation repeats {name.casefold()} entry: {relative}")
+        value = поля[0].strip()
+        if value == "нет":
             continue
-        targets = _markdown_targets(value, relative, repo_root)
-        if targets != {canonical_request_path(expected)}:
+        инструменты = _link_tools()
+        маска = инструменты.markdown_hidden_mask(value)
+        конец_подписи = инструменты.matching_label_bracket(value, 0, маска) if value.startswith("[") else None
+        if конец_подписи is None or value[конец_подписи + 1:конец_подписи + 2] != "(":
+            raise LayoutError(f"request navigation has unexpected {name.casefold()} link: {relative}")
+        разбор = инструменты.parse_inline_destination(value, конец_подписи + 1, маска)
+        if разбор is None or разбор[3] != len(value):
+            raise LayoutError(f"request navigation has unexpected {name.casefold()} link: {relative}")
+        цели = _markdown_targets(value, relative, repo_root)
+        if len(цели) != 1:
             raise LayoutError(f"request navigation has wrong {name.casefold()} link: {relative}")
-
-
-def _is_raw_material(relative: PurePosixPath) -> bool:
-    return (
-        relative.parts[:2] == ("Источники", "URL")
-        and relative.name != "source-index.md"
-    ) or (
-        len(relative.parts) >= 4
-        and relative.parts[0] == "Журнал"
-        and relative.parts[2:4] == ("материалы", "источники")
-        and relative.suffix.casefold() != ".md"
-    )
+        цель = next(iter(цели))
+        верное_направление = цель < relative if name == "Предыдущий" else цель > relative
+        if цель not in допустимые_цели or not верное_направление:
+            raise LayoutError(f"request navigation has wrong {name.casefold()} link: {relative}")
+        ссылки.append((value, цель))
+    return ссылки
 
 
 def _markdown_has_active_legacy_link(
@@ -1642,11 +1861,13 @@ def _json_active_legacy(value: Any, path: tuple[str, ...] = ()) -> bool:
     ) is not None
 
 
-def _validate_no_legacy_references(repo_root: Path) -> None:
-    for path in _project_files(repo_root):
+def _validate_no_legacy_references(repo_root: Path, *, состав=None) -> None:
+    publishable = set(_project_relative_files(repo_root)) if состав is None else состав
+    пустые_потоки = {}
+    for relative in sorted(publishable):
+        path = repo_root / relative
         if path.is_symlink() or not path.is_file():
             continue
-        relative = _relative(repo_root, path)
         if _is_raw_material(relative):
             continue
         if path.suffix.casefold() == ".md":
@@ -1654,16 +1875,57 @@ def _validate_no_legacy_references(repo_root: Path) -> None:
             if _markdown_has_active_legacy_link(text, relative, repo_root):
                 raise LayoutError(f"active legacy Markdown link remains in {relative}")
         elif path.suffix.casefold() == ".json":
+            text = _read_text(path)
+            if not text and relative.parts[:2] == ("fuma", "packages") and len(relative.parts) >= 6:
+                пакет = PurePosixPath(*relative.parts[:3])
+                манифест = пакет / "результаты-исполнения.json"
+                if пакет not in пустые_потоки:
+                    пустые_потоки[пакет] = (
+                        _прочитать_пустые_потоки_самопоставки(repo_root / манифест)
+                        if манифест in publishable else set()
+                    )
+                if relative.relative_to(пакет) in пустые_потоки[пакет]:
+                    continue
             try:
-                payload = json.loads(_read_text(path))
+                payload = json.loads(text)
             except json.JSONDecodeError as error:
                 raise LayoutError(f"invalid JSON: {relative}") from error
             if _json_active_legacy(payload):
                 raise LayoutError(f"active legacy JSON reference remains in {relative}")
 
 
-def _validate_retired_owned_areas(repo_root: Path) -> None:
-    publishable = _project_relative_files(repo_root)
+def _прочитать_пустые_потоки_самопоставки(манифест: Path) -> set[PurePosixPath]:
+    try:
+        запись = json.loads(_read_text(манифест))
+    except json.JSONDecodeError as ошибка:
+        raise LayoutError(f"invalid JSON: {манифест}") from ошибка
+    if not isinstance(запись, dict) or запись.get("схема") != "fum.результаты-самостоятельного-ядра.1":
+        return set()
+    исполнения = запись.get("исполнение")
+    if not isinstance(исполнения, list):
+        return set()
+    пустой_sha256 = hashlib.sha256(b"").hexdigest()
+    пустые_пути = set()
+    for исполнение in исполнения:
+        if not isinstance(исполнение, dict):
+            continue
+        for канал in ("stdout", "stderr"):
+            описание = исполнение.get(канал)
+            if not isinstance(описание, dict) or set(описание) != {"файл", "байт", "sha256"}:
+                continue
+            имя = описание["файл"]
+            if (type(имя) is not str or type(описание["байт"]) is not int or описание["байт"] != 0
+                    or описание["sha256"] != пустой_sha256):
+                continue
+            путь = PurePosixPath(имя)
+            if (путь.as_posix() == имя and путь.parts[:1] == ("проверки",)
+                    and ".." not in путь.parts and путь.name.endswith(f".{канал}.json")):
+                пустые_пути.add(путь)
+    return пустые_пути
+
+
+def _validate_retired_owned_areas(repo_root: Path, *, состав=None) -> None:
+    publishable = _project_relative_files(repo_root) if состав is None else состав
     for area in ("Ревью", "Оценки"):
         leftovers = [
             repo_root.joinpath(*relative.parts)
@@ -1687,7 +1949,7 @@ def _validate_retired_owned_areas(repo_root: Path) -> None:
         )
 
 
-def validate_layout(repo_root: Path | str) -> dict[str, Any]:
+def validate_layout(repo_root: Path | str, *, читать_гит=None) -> dict[str, Any]:
     root = Path(repo_root).resolve()
     _прочитать_шаблоны()
     from расширение_шаблонов import ОшибкаРасширения, проверить_установленные_типы
@@ -1695,8 +1957,16 @@ def validate_layout(repo_root: Path | str) -> dict[str, Any]:
         проверить_установленные_типы(root)
     except ОшибкаРасширения as ошибка:
         raise LayoutError(f"несовместимый установленный шаблон: {ошибка}") from ошибка
-    _assert_no_symlinks(root, ("Запросы", "Журнал", "Ревью", "Оценки", "Источники"))
-    publishable = set(_project_relative_files(root))
+    области = ("Запросы", "Журнал", "Ревью", "Оценки", "Источники")
+    if читать_гит is None:
+        _assert_no_symlinks(root, области)
+        publishable = set(_project_relative_files(root))
+        опоры_состава = {}
+    else:
+        состав = _project_relative_files(root, читать_гит=читать_гит)
+        опоры_состава = {"состав": состав}
+        _assert_no_symlinks(root, области, **опоры_состава)
+        publishable = set(состав)
     предки_публикуемых = {предок for путь in publishable for предок in путь.parents}
     legacy = root / str(REQUESTS)
     if any(relative.parts and relative.parts[0] == str(REQUESTS) for relative in publishable):
@@ -1752,13 +2022,9 @@ def validate_layout(repo_root: Path | str) -> dict[str, Any]:
             reports.add(entry.name)
 
     ordered_stems = sorted(stems)
-    for position, stem in enumerate(ordered_stems):
-        _validate_navigation(
-            root,
-            journal / stem / REQUEST_FILE,
-            ordered_stems[position - 1] if position else None,
-            ordered_stems[position + 1] if position + 1 < len(ordered_stems) else None,
-        )
+    допустимые_цели = {canonical_request_path(stem) for stem in stems}
+    for stem in ordered_stems:
+        _validate_navigation(root, journal / stem / REQUEST_FILE, None, None, допустимые_цели=допустимые_цели)
 
     index_text = _read_text(journal / "README.md")
     index_section = _index_section(index_text)
@@ -1779,8 +2045,8 @@ def validate_layout(repo_root: Path | str) -> dict[str, Any]:
     for stem in stems:
         if indexed.count(stem) != 1:
             raise LayoutError(f"journal index must contain session exactly once: {stem}")
-    _validate_retired_owned_areas(root)
-    _validate_no_legacy_references(root)
+    _validate_retired_owned_areas(root, **опоры_состава)
+    _validate_no_legacy_references(root, **опоры_состава)
     return {
         "schema_version": SCHEMA_VERSION,
         "mode": "validate",
@@ -1952,23 +2218,51 @@ def _apply_prepared_transaction(
         while parent != repo_root and not parent.exists():
             missing_parents.add(parent)
             parent = parent.parent
+
+    def метка(путь: Path) -> tuple[int, ...] | None:
+        try:
+            сведения = путь.lstat()
+        except FileNotFoundError:
+            return None
+        return (сведения.st_dev, сведения.st_ino, сведения.st_mode,
+                сведения.st_size, сведения.st_mtime_ns, сведения.st_ctime_ns)
+
+    установленные: dict[PurePosixPath, tuple[int, ...]] = {}
+    попытка: PurePosixPath | None = None
     if проверить_исходники is not None:
         проверить_исходники()
     try:
         for item in sorted(prepared, key=lambda value: value.path.as_posix()):
             if проверить_перед_файлом is not None:
                 проверить_перед_файлом()
+            попытка = item.path
             _install_prepared_file(repo_root, item)
+            после = метка(repo_root / item.path)
+            if после is None or not stat.S_ISREG(после[2]):
+                raise LayoutError(f"installation cannot be confirmed: {item.path}")
+            установленные[item.path] = после
+            попытка = None
         if проверить_установку is not None:
             проверить_установку()
     except Exception as error:
-        for relative in sorted(touched, key=lambda path: len(path.parts), reverse=True):
-            _restore_path(repo_root.joinpath(*relative.parts), snapshots[relative])
+        сохранены = []
+        for relative, ожидаемая in reversed(установленные.items()):
+            путь = repo_root / relative
+            if метка(путь) != ожидаемая:
+                сохранены.append(relative.as_posix())
+            else:
+                _restore_path(путь, snapshots[relative])
+        if попытка is not None and _snapshot_path(repo_root / попытка) != snapshots[попытка]:
+            сохранены.append(попытка.as_posix())
         for directory in sorted(missing_parents, key=lambda path: len(path.parts), reverse=True):
             try:
                 directory.rmdir()
             except OSError:
                 pass
+        if сохранены:
+            raise LayoutError(
+                f"start failed; rollback preserved changed or unconfirmed paths: {', '.join(сохранены)}: {error}"
+            ) from error
         raise LayoutError(f"start failed and was rolled back: {error}") from error
 
 
@@ -2021,8 +2315,9 @@ def подготовить_собственную_пару(
     report_text = _report_document(title, stem, отчёт)
     файлы = [PreparedFile(canonical_request_path(stem), request_text.encode("utf-8"), 0o644),
              PreparedFile(canonical_report_path(stem), report_text.encode("utf-8"), 0o644)]
-    повтор = any((root / файл.path).exists() for файл in файлы)
-    if повтор and not all((root / файл.path).is_file() and (root / файл.path).read_bytes() == файл.data for файл in файлы):
+    повтор = any(os.path.lexists(root / файл.path) for файл in файлы)
+    if повтор and not all((root / файл.path).is_file()
+                          and _read_text(root / файл.path, _сырые_байты=True) == файл.data for файл in файлы):
         raise LayoutError(f"start conflict: request folder already exists for {stem}")
     return ([] if повтор else файлы), {
         "schema_version": SCHEMA_VERSION, "mode": "start-pair", "session_stem": stem,
@@ -2047,38 +2342,19 @@ def start_session(
     else:
         others = sorted(current)
     ordered = sorted([*others, stem])
-    position = ordered.index(stem)
-    previous = ordered[position - 1] if position else None
-    following = ordered[position + 1] if position + 1 < len(ordered) else None
-    labels = {
-        existing_stem: _request_heading_label(
-            _read_text(root / path),
-            existing_stem,
-        )
-        for existing_stem, path in current.items()
-    }
-    labels[stem] = f"{_expected_header_label(stem)} - {title}"
-    request_text = _request_document(
-        stem,
-        title,
-        previous,
-        following,
-        messages,
-        thread_id,
-        labels,
-        шаблон_запроса,
-    )
+    новый_шаблон = _прочитать_шаблон_без_навигации(шаблон_запроса)
+    request_text = _новый_запрос(stem, title, messages, thread_id, новый_шаблон)
     report_text = _report_document(title, stem, шаблон_отчёта)
     request_rel = canonical_request_path(stem)
     report_rel = canonical_report_path(stem)
     request_path = root / request_rel
     report_path = root / report_rel
-    if request_path.exists() or report_path.exists():
+    if os.path.lexists(request_path) or os.path.lexists(report_path):
         if (
             request_path.is_file()
             and report_path.is_file()
-            and request_path.read_text(encoding="utf-8") == request_text
-            and report_path.read_text(encoding="utf-8") == report_text
+            and _read_text(request_path) == request_text
+            and _read_text(report_path, _отчёт=True) == report_text
         ):
             return {
                 "schema_version": SCHEMA_VERSION,
@@ -2092,25 +2368,6 @@ def start_session(
         PreparedFile(request_rel, request_text.encode("utf-8"), 0o644),
         PreparedFile(report_rel, report_text.encode("utf-8"), 0o644),
     ]
-    neighbours = [(previous, position - 1), (following, position + 1)]
-    for neighbour, neighbour_position in neighbours:
-        if neighbour is None:
-            continue
-        before = ordered[neighbour_position - 1] if neighbour_position else None
-        after = ordered[neighbour_position + 1] if neighbour_position + 1 < len(ordered) else None
-        relative = canonical_request_path(neighbour)
-        path = root / relative
-        updated = _replace_navigation(
-            _read_text(path),
-            before,
-            after,
-            labels,
-            шаблон_запроса,
-        ).encode("utf-8")
-        if updated != path.read_bytes():
-            prepared.append(
-                PreparedFile(relative, updated, stat.S_IMODE(path.stat().st_mode))
-            )
     index_rel = PurePosixPath("Журнал/README.md")
     index_path = root / index_rel
     labels = {stem: f"{_expected_header_label(stem)} — {title}"}
@@ -2220,28 +2477,24 @@ def reindex_journal(repo_root: Path, baseline: str | None) -> dict[str, Any]:
 
 
 def _git_environment() -> dict[str, str]:
-    environment = os.environ.copy()
-    for name in (
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_INDEX_FILE",
-        "GIT_NAMESPACE",
-        "GIT_OBJECT_DIRECTORY",
-        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-        "GIT_COMMON_DIR",
-        "GIT_CEILING_DIRECTORIES",
-    ):
-        environment.pop(name, None)
-    environment["GIT_NO_REPLACE_OBJECTS"] = "1"
-    environment["GIT_OPTIONAL_LOCKS"] = "0"
-    return environment
+    return {
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_ATTR_NOSYSTEM": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+    }
 
 
 def _exact_base_revision(repo_root: Path, value: str) -> str:
     if FULL_GIT_OID_PATTERN.fullmatch(value) is None:
         raise LayoutError("repair requires an exact full lowercase Git commit OID")
     result = subprocess.run(
-        ["git", "--no-replace-objects", "rev-parse", "--verify", f"{value}^{{commit}}"],
+        ["git", "-C", str(repo_root), "--no-replace-objects", "rev-parse", "--verify", f"{value}^{{commit}}"],
         cwd=repo_root,
         env=_git_environment(),
         check=False,
@@ -2255,10 +2508,13 @@ def _exact_base_revision(repo_root: Path, value: str) -> str:
 
 
 def _extract_base_snapshot(repo_root: Path, revision: str, snapshot_root: Path) -> None:
+    raise LayoutError("полная распаковка базы временно недоступна до допуска точного состава")
     archive = snapshot_root.parent / "base.tar"
     result = subprocess.run(
         [
             "git",
+            "-C",
+            str(repo_root),
             "--no-replace-objects",
             "archive",
             "--format=tar",
@@ -2300,7 +2556,7 @@ def _extract_base_snapshot(repo_root: Path, revision: str, snapshot_root: Path) 
     environment = _git_environment()
     for arguments in (("init", "-q"), ("add", "-f", "--all")):
         initialized = subprocess.run(
-            ["git", *arguments],
+            ["git", "-C", str(snapshot_root), *arguments],
             cwd=snapshot_root,
             env=environment,
             check=False,
@@ -2488,13 +2744,14 @@ def _prepare_repair(
     repo_root: Path,
     base_revision: str,
 ) -> tuple[list[PreparedFile], dict[str, Any]]:
+    raise LayoutError("план repair временно недоступен до допуска точного состава")
     root = repo_root.resolve()
     revision = _exact_base_revision(root, base_revision)
     prepared: dict[PurePosixPath, PreparedFile] = {}
     semantic_files: set[PurePosixPath] = set()
     navigation_files: set[PurePosixPath] = set()
     semantic_links = 0
-    with tempfile.TemporaryDirectory(prefix="fum-request-layout-base-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="fum-request-layout-base-", dir="/tmp") as temporary:
         snapshot_root = Path(temporary) / "checkout"
         _extract_base_snapshot(root, revision, snapshot_root)
         migration_plan = build_plan(snapshot_root)
@@ -2610,6 +2867,7 @@ def plan_repair(repo_root: Path, base_revision: str) -> dict[str, Any]:
 
 
 def repair_layout(repo_root: Path, base_revision: str) -> dict[str, Any]:
+    raise LayoutError("repair временно недоступен до безопасного допуска путей и общего замка")
     prepared, summary = _prepare_repair(repo_root, base_revision)
     if prepared:
         _apply_prepared_transaction(repo_root.resolve(), prepared)
@@ -2646,8 +2904,15 @@ def _parser() -> argparse.ArgumentParser:
         наполнение.add_argument("--repo-root", type=Path, required=True)
         наполнение.add_argument("--вход", type=Path, required=True)
         наполнение.add_argument("--план", type=Path, required=True)
+        наполнение.add_argument("--контекст-гита", nargs=3, action="append", default=[],
+                                metavar=("БАЗА", "ИСПОЛНИТЕЛЬ", "ОТПЕЧАТОК"))
         if режим == "наполнение-применить":
             наполнение.add_argument("--sha256", required=True)
+            наполнение.add_argument("--каталог-замка", type=Path, action="append", required=True)
+            наполнение.add_argument("--ожидаемый-файл-замка", nargs=2, type=int, action="append", default=[],
+                                    metavar=("УСТРОЙСТВО", "ИНОД"))
+            наполнение.add_argument("--прежний-замок", nargs=3, action="append", default=[],
+                                    metavar=("КАТАЛОГ", "УСТРОЙСТВО", "ИНОД"))
     return parser
 
 
@@ -2702,12 +2967,31 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif arguments.mode == "repair-plan":
             _emit(plan_repair(root, arguments.base_revision))
         elif arguments.mode in ("наполнение-план", "наполнение-применить"):
+            каталоги_замка = getattr(arguments, "каталог_замка", [])
+            if len(каталоги_замка) > 1:
+                raise LayoutError('Каталог замка наполнения задаётся один раз')
+            каталог_замка = каталоги_замка[0] if каталоги_замка else None
+            метки = getattr(arguments, "ожидаемый_файл_замка", [])
+            if len(метки) > 1:
+                raise LayoutError('Метка файла замка задаётся один раз')
+            опора_замка = {'ожидаемый_файл_замка': tuple(метки[0])} if метки else {}
+            if len(arguments.контекст_гита) > 1:
+                raise LayoutError('Git-контекст задаётся один раз')
+            контекст_гита = None
+            if arguments.контекст_гита:
+                база, исполнитель, отпечаток = arguments.контекст_гита[0]
+                контекст_гита = (Path(база), Path(исполнитель), отпечаток)
             import наполнение_cli
             if Path(наполнение_cli.__file__) != Path(__file__).with_name('наполнение_cli.py'):
                 raise LayoutError('Интерфейс наполнения импортирован из другого checkout')
             try:
+                прежний = наполнение_cli.разобрать_прежний_замок(getattr(arguments, 'прежний_замок', []))
+                if прежний is not None:
+                    опора_замка['прежний_замок'] = прежний
                 _emit(наполнение_cli.выполнить(arguments.mode, root, arguments.вход,
-                                             arguments.план, getattr(arguments, 'sha256', None)))
+                                             arguments.план, getattr(arguments, 'sha256', None),
+                                             каталог_замка=каталог_замка, контекст_гита=контекст_гита,
+                                             **опора_замка))
             except (ValueError, OSError) as ошибка:
                 raise LayoutError(str(ошибка)) from ошибка
         else:

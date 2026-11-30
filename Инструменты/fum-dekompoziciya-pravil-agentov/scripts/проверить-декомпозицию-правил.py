@@ -254,7 +254,7 @@ def прочитать_исходный_снимок(
     if not isinstance(снимок, dict):
         raise ОшибкаПроверки("исходный снимок должен быть объектом")
     for поле in ("строк", "unicode_символов", "байтов"):
-        if not isinstance(снимок.get(поле), int) or снимок[поле] < 0:
+        if type(снимок.get(поле)) is not int or снимок[поле] < 0:
             raise ОшибкаПроверки(f"исходный снимок: поле {поле!r} некорректно")
     if ШАБЛОН_ХЭША.fullmatch(str(снимок.get("sha256", ""))) is None:
         raise ОшибкаПроверки("исходный снимок: sha256 некорректен")
@@ -267,20 +267,34 @@ def прочитать_исходный_снимок(
         raise ОшибкаПроверки("исходный снимок: commit должен быть полным OID")
     if not isinstance(объект_снимка, str) or re.fullmatch(r"[0-9a-f]{40}", объект_снимка) is None:
         raise ОшибкаПроверки("исходный снимок: blob должен быть полным OID")
+    среда = {
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ATTR_NOSYSTEM": "1",
+    }
     содержимое = subprocess.run(
-        ["git", "-C", str(корень), "show", f"{коммит}:AGENTS.md"],
+        ["git", "-C", str(корень), "-c", "core.fsmonitor=false", "show", f"{коммит}:AGENTS.md"],
         check=False,
+        stdin=subprocess.DEVNULL,
+        env=среда,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
     )
     if содержимое.returncode != 0:
         raise ОшибкаПроверки("исходный снимок AGENTS.md недоступен в указанном commit")
     объект = subprocess.run(
-        ["git", "-C", str(корень), "rev-parse", f"{коммит}:AGENTS.md"],
+        ["git", "-C", str(корень), "-c", "core.fsmonitor=false", "rev-parse", f"{коммит}:AGENTS.md"],
         check=False,
         text=True,
+        stdin=subprocess.DEVNULL,
+        env=среда,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
     )
     if объект.returncode != 0 or объект.stdout.strip() != объект_снимка:
         raise ОшибкаПроверки("исходный снимок: Git blob не совпадает")

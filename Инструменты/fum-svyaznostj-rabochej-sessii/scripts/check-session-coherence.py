@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import ast
 import hashlib
 import importlib.util
 import os
@@ -43,8 +42,13 @@ if str(REQUEST_FOLDER_LAYOUT_SCRIPTS) not in sys.path:
 
 from project_files import (
     ProjectFilesError,
+    _run_git as _гит_инвентаря,
     is_structurally_excluded_path,
+    path_uses_symlink_component,
     project_markdown_paths,
+    исключения_корневых_областей_гита,
+    корневые_области,
+    путь_вне_чтения,
 )
 
 try:
@@ -54,6 +58,8 @@ try:
         МАРКЕР_НЕЗАПОЛНЕННОГО_ШАБЛОНА,
         validate_layout,
     )
+    _профиль_заголовка_запроса = getattr(sys.modules["request_folder_layout"], "_профиль_заголовка_запроса", None)
+    проверить_историческую_навигацию = getattr(sys.modules["request_folder_layout"], "проверить_историческую_навигацию", None)
 except ModuleNotFoundError as exc:  # Keep isolated checker fixtures testable.
     if exc.name != "request_folder_layout":
         raise
@@ -61,6 +67,8 @@ except ModuleNotFoundError as exc:  # Keep isolated checker fixtures testable.
     МАРКЕР_НЕЗАПОЛНЕННОГО_ШАБЛОНА = "<!-- ШАБЛОН:НЕЗАПОЛНЕНО -->"
     validate_layout = None
     _request_heading_label = None
+    _профиль_заголовка_запроса = None
+    проверить_историческую_навигацию = None
 
 
 REQUEST_STEM_RE = re.compile(
@@ -292,6 +300,8 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Validate files and links without checking Git status.",
     )
+    parser.add_argument("--без-чтения-области", action="append", metavar="КАТАЛОГ",
+                        help="Диагностика документов вне указанного корневого каталога. Можно повторить.")
     parser.add_argument(
         "--commit-message-file",
         type=Path,
@@ -311,6 +321,17 @@ def parse_args() -> argparse.Namespace:
         "--контрольная-точка", action="store_true",
         help="Проверить промежуточный коммит с точным открытым терминальным отчётом.",
     )
+    parser.add_argument("--раздельный-отчёт", action="store_true",
+                        help="Проверить отдельный машинный журнал запусков.")
+    parser.add_argument("--каталог-замка", type=Path,
+                        help="Абсолютный физический каталог прежнего замка отчёта.")
+    parser.add_argument("--контекст-гита", nargs=3, metavar=("БАЗА", "ИСПОЛНИТЕЛЬ", "SHA256"),
+                        help="Закреплённый Git для сверки открытого отчёта.")
+    parser.add_argument("--активный-запуск", help="Идентификатор адресной проверки, переданный обёрткой.")
+    parser.add_argument("--ожидаемый-файл-замка", type=int, nargs=2, action="append",
+                        metavar=("УСТРОЙСТВО", "ИНОД"))
+    parser.add_argument("--прежний-замок", nargs=3, action="append",
+                        metavar=("КАТАЛОГ", "УСТРОЙСТВО", "ИНОД"))
     parser.add_argument('--контракт-независимого-журнала', type=Path)
     parser.add_argument('--выбранный-состав', type=Path)
     parser.add_argument('--писатель')
@@ -319,7 +340,38 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument('--вход-дочернего-слияния', type=Path)
     parser.add_argument('--поручение-дочернего-слияния', type=Path)
     parser.add_argument('--приёмка-контрольной-точки', type=Path)
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.без_чтения_области:
+        ограниченная_точка = (args.контрольная_точка and args.раздельный_отчёт
+            and args.контекст_гита and args.каталог_замка and args.ожидаемый_файл_замка
+            and args.прежний_замок and args.контракт_независимого_журнала
+            and args.выбранный_состав and args.писатель and args.commit_message_file
+            and not any((args.skip_git_status, args.имя_автора, args.вход_дочернего_журнала,
+                args.поручение_дочернего_журнала, args.вход_дочернего_слияния,
+                args.поручение_дочернего_слияния, args.приёмка_контрольной_точки)))
+        if not ограниченная_точка:
+            if any((args.контрольная_точка, args.раздельный_отчёт, args.имя_автора, args.commit_message_file,
+                    args.контекст_гита, args.активный_запуск, args.контракт_независимого_журнала,
+                    args.выбранный_состав, args.писатель, args.вход_дочернего_журнала,
+                    args.поручение_дочернего_журнала, args.вход_дочернего_слияния,
+                    args.поручение_дочернего_слияния, args.приёмка_контрольной_точки)):
+                parser.error("Диагностика вне областей несовместима с приёмкой, автором и контрольной точкой")
+            args.skip_git_status = True
+    if args.ожидаемый_файл_замка is not None:
+        if len(args.ожидаемый_файл_замка) != 1 or args.каталог_замка is None:
+            parser.error("метка прежнего файла задаётся один раз и требует каталог замка")
+        args.ожидаемый_файл_замка = tuple(args.ожидаемый_файл_замка[0])
+    if args.прежний_замок is not None:
+        if (len(args.прежний_замок) != 1 or args.ожидаемый_файл_замка is None
+                or (not (args.раздельный_отчёт and not args.контрольная_точка)
+                    and (args.контекст_гита is None or not args.контрольная_точка))):
+            parser.error("прежний замок задаётся один раз и требует выбранный файл, явный Git и контрольную точку")
+        каталог, устройство, инод = args.прежний_замок[0]
+        try:
+            args.прежний_замок = Path(каталог), (int(устройство), int(инод))
+        except ValueError:
+            parser.error("нужны целые устройство и инод прежнего замка")
+    return args
 
 
 def absolute_path(path: str | Path, repo_root: Path) -> Path:
@@ -335,7 +387,12 @@ def repo_relative(path: str | Path, repo_root: Path) -> str:
 
 
 def read_text(path: Path) -> str:
-    return path.read_text(encoding="utf-8")
+    сырой = path.read_bytes().decode("utf-8")
+    строки = сырой.splitlines()
+    if (len(строки) >= 3 and строки[0].startswith("# ") and строки[1] == ""
+            and строки[2] == "<!-- FUM-ЖУРНАЛ: БЕЗ-СОСЕДЕЙ-1 -->"):
+        return сырой
+    return сырой.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def request_match(path: Path) -> re.Match[str] | None:
@@ -511,90 +568,43 @@ def подпись_навигации(path: Path) -> str:
     return request_label(path)
 
 
+_НАВИГАЦИЯ_НЕЗАВИСИМОЙ_ПАРЫ = (
+    'Собственная открытая пара; хронологические связи принятого состава '
+    'проверяются в отдельном индексе Журнала.'
+)
+
+
 def validate_navigation(
     repo_root: Path,
     request_path: Path,
     text: str,
     markdown_paths: set[Path] | None = None,
 ) -> list[str]:
-    errors: list[str] = []
-    navigation = section_body(text, "Навигация по запросам")
-    if navigation is None:
-        return ["missing section: Навигация по запросам"]
-
-    files = request_files(repo_root, markdown_paths)
+    if _профиль_заголовка_запроса is None or проверить_историческую_навигацию is None:
+        return ["request navigation validator is unavailable"]
     try:
-        index = [path.resolve() for path in files].index(request_path.resolve())
-    except ValueError:
-        return [
-            "request file is not a canonical Journal session request: "
-            f"{repo_relative(request_path, repo_root)}"
-        ]
-
-    previous_file = files[index - 1] if index > 0 else None
-    next_file = files[index + 1] if index + 1 < len(files) else None
-
-    if previous_file is None:
-        if "Предыдущий запрос: нет" not in navigation:
-            errors.append("request navigation must state previous request: нет")
-    elif not contains_request_link(
-        navigation,
-        подпись_навигации(previous_file),
-        previous_file,
-        request_path,
-        repo_root,
-    ):
-        errors.append(
-            "missing previous request navigation link: "
-            f"{previous_file.parent.name}/{previous_file.name}"
-        )
-
-    if next_file is None:
-        if "Следующий запрос: нет" not in navigation:
-            errors.append("request navigation must state next request: нет")
-    elif not contains_request_link(
-        navigation,
-        подпись_навигации(next_file),
-        next_file,
-        request_path,
-        repo_root,
-    ):
-        errors.append(
-            "missing next request navigation link: "
-            f"{next_file.parent.name}/{next_file.name}"
-        )
-
-    if previous_file is not None:
-        previous_text = read_text(previous_file)
-        previous_navigation = section_body(previous_text, "Навигация по запросам") or ""
-        if not contains_request_link(
-            previous_navigation,
-            подпись_навигации(request_path),
-            request_path,
-            previous_file,
-            repo_root,
-        ):
-            errors.append(
-                "previous request does not link forward to current request: "
-                f"{previous_file.parent.name}/{previous_file.name}"
-            )
-
-    if next_file is not None:
-        next_text = read_text(next_file)
-        next_navigation = section_body(next_text, "Навигация по запросам") or ""
-        if not contains_request_link(
-            next_navigation,
-            подпись_навигации(request_path),
-            request_path,
-            next_file,
-            repo_root,
-        ):
-            errors.append(
-                "next request does not link back to current request: "
-                f"{next_file.parent.name}/{next_file.name}"
-            )
-
-    return errors
+        профиль = (_профиль_заголовка_запроса(text)
+                   if text.startswith("# ") else "исторический")
+        files = request_files(repo_root, markdown_paths)
+        if request_path.resolve() not in {path.resolve() for path in files}:
+            return [
+                "request file is not a canonical Journal session request: "
+                f"{repo_relative(request_path, repo_root)}"
+            ]
+        if профиль == "без-соседей-1":
+            return []
+        root = repo_root.resolve()
+        targets = {PurePosixPath(path.relative_to(root).as_posix()) for path in files}
+        links = проверить_историческую_навигацию(
+            root, request_path.resolve(), text, targets, требовать_раздел=True)
+        errors = []
+        for value, relative in links:
+            target = repo_root / relative
+            if not contains_request_link(value, подпись_навигации(target), target, request_path, repo_root):
+                errors.append(f"wrong request navigation link label: {relative}")
+        return errors
+    except (LayoutError, OSError) as exc:
+        return [str(exc)]
 
 
 def expected_journal_path(request_path: Path, repo_root: Path) -> Path:
@@ -659,7 +669,9 @@ def strip_markdown_html_comments(
     return "".join(visible), in_comment
 
 
-def markdown_structural_text(text: str) -> str:
+def markdown_structural_text(
+    text: str, *, сохранить_маркеры: tuple[str, ...] = (),
+) -> str:
     structural_lines: list[str] = []
     fence: MarkdownFence | None = None
     in_html_comment = False
@@ -669,6 +681,10 @@ def markdown_structural_text(text: str) -> str:
             if closes_markdown_fence(raw_line, fence):
                 fence = None
             structural_lines.append("")
+            continue
+
+        if not in_html_comment and raw_line in сохранить_маркеры:
+            structural_lines.append(raw_line)
             continue
 
         visible_line, in_html_comment = strip_markdown_html_comments(
@@ -781,9 +797,32 @@ def sum_journal_seconds(values: list[Decimal]) -> Decimal:
         return sum(values, start=Decimal(0))
 
 
-def validate_journal_direct_check_runs(text: str) -> list[str]:
+def _пустой_открытый_блок(текст: str) -> str | None:
+    путь = ПУТЬ_АВТОМАТИЗАЦИИ_ОТЧЁТОВ_О_ПРОВЕРКАХ
+    if "<!-- FUM-CHECK-RUNS:BEGIN " not in текст or путь.is_symlink() or not путь.is_file():
+        return None
+    отчёты = _загрузить_сценарий_связности("отчёты_ранней_проверки_полей", путь)
+    try:
+        начало, конец, маркер = отчёты.границы_управляемого_блока(текст)
+    except отчёты.ОшибкаОтчёта:
+        return None
+    if маркер != отчёты.ОТКРЫТЫЙ_МАРКЕР:
+        return None
+    пустой = отчёты.сформировать_блок_истории([], маркер)
+    return пустой if текст[начало:конец] == пустой else None
+
+
+def validate_journal_direct_check_runs(
+    text: str, *, допустить_пустой_предпросмотр: bool = False,
+    ранняя_проверка_полей: bool = False,
+) -> list[str]:
+    пустой_блок = _пустой_открытый_блок(text) if ранняя_проверка_полей else None
+    маркеры = ()
+    if пустой_блок is not None:
+        строки_блока = пустой_блок.splitlines()
+        маркеры = (строки_блока[0], строки_блока[-1])
     profile = section_body(
-        markdown_structural_text(text),
+        markdown_structural_text(text, сохранить_маркеры=маркеры),
         JOURNAL_TIME_PROFILE_HEADING,
     )
     if profile is None:
@@ -814,6 +853,8 @@ def validate_journal_direct_check_runs(text: str) -> list[str]:
             subsection_end = index
             break
     subsection = lines[subsection_start:subsection_end]
+    if пустой_блок is not None and пустой_блок in "\n".join(subsection):
+        допустить_пустой_предпросмотр = True
 
     table_header_indexes = [
         index
@@ -848,7 +889,7 @@ def validate_journal_direct_check_runs(text: str) -> list[str]:
         table_end = line_index + 1
 
     errors: list[str] = []
-    if not rows:
+    if not rows and not допустить_пустой_предпросмотр:
         errors.append(
             "journal direct check run table must contain at least one invocation row"
         )
@@ -904,7 +945,7 @@ def validate_journal_direct_check_runs(text: str) -> list[str]:
         return errors
 
     total = Decimal(total_match.group("seconds").replace(",", "."))
-    if rows and all_durations_valid:
+    if (rows or допустить_пустой_предпросмотр) and all_durations_valid:
         expected_total = sum_journal_seconds(durations)
         if total != expected_total:
             errors.append(
@@ -918,8 +959,21 @@ def validate_journal_direct_check_runs(text: str) -> list[str]:
 def проверить_машинный_отчёт_о_запусках(
     корень: Path,
     путь_запроса: Path,
-    *, контрольная_точка: bool = False,
+    *, контрольная_точка: bool = False, каталог_замка: Path | None = None, контекст_гита=None,
+    активный_запуск: str | None = None, ожидаемый_файл_замка=None, прежний_замок=None,
+    раздельный_отчёт: bool = False, без_чтения_областей: tuple[str, ...] = (),
 ) -> list[str]:
+    if прежний_замок is not None and (
+        каталог_замка is None or (
+            not (раздельный_отчёт and not контрольная_точка)
+            and (контекст_гита is None or not контрольная_точка)
+        )
+    ):
+        return ["пара файлов замка требует контрольную точку, явный Git и каталог замка"]
+    if ожидаемый_файл_замка is not None and каталог_замка is None:
+        return ["метка прежнего файла требует каталог замка машинного отчёта"]
+    if активный_запуск is not None and (контекст_гита is None or not контрольная_точка or каталог_замка is None):
+        return ["активный запуск связности требует контрольную точку, явный Git и замок"]
     путь_сценария = ПУТЬ_АВТОМАТИЗАЦИИ_ОТЧЁТОВ_О_ПРОВЕРКАХ
     if not путь_сценария.is_file() or путь_сценария.is_symlink():
         return [
@@ -936,16 +990,18 @@ def проверить_машинный_отчёт_о_запусках(
     try:
         спецификация.loader.exec_module(модуль)
         проверка = getattr(модуль, "проверить_журнал_сессии")
-        идентификатор_активного_запуска = (
-            os.environ.get(модуль.ПЕРЕМЕННАЯ_ИДЕНТИФИКАТОРА_ЗАПУСКА)
-            if контрольная_точка
-            else None
-        )
         ошибки = проверка(
             корень,
             путь_запроса,
             контрольная_точка=контрольная_точка,
-            идентификатор_активного_запуска=идентификатор_активного_запуска,
+            идентификатор_активного_запуска=активный_запуск,
+            каталог_замка=каталог_замка,
+            **({'_контекст_гита': контекст_гита} if контекст_гита is not None else {}),
+            **({'ожидаемый_файл_замка': ожидаемый_файл_замка}
+               if ожидаемый_файл_замка is not None else {}),
+            **({'прежний_замок': прежний_замок} if прежний_замок is not None else {}),
+            **({'раздельный_отчёт': True} if раздельный_отчёт else {}),
+                    **({'без_чтения_областей': без_чтения_областей} if без_чтения_областей else {}),
         )
     except (AttributeError, OSError, RuntimeError, UnicodeError) as ошибка:
         return [f"check-run report validation failed: {ошибка}"]
@@ -958,6 +1014,9 @@ def проверить_машинный_отчёт_о_запусках(
 
 def validate_journal(
     repo_root: Path, request_path: Path, *, контрольная_точка: bool = False,
+    каталог_замка: Path | None = None, контекст_гита=None, активный_запуск: str | None = None,
+    ожидаемый_файл_замка=None, прежний_замок=None,
+    раздельный_отчёт: bool = False, без_чтения_областей: tuple[str, ...] = (),
 ) -> list[str]:
     errors: list[str] = []
     report = expected_journal_path(request_path, repo_root)
@@ -975,7 +1034,7 @@ def validate_journal(
             f"report does not link to sibling request: {repo_relative(request_path, repo_root)}"
         )
     match = request_match(request_path)
-    if контрольная_точка and (
+    if (контрольная_точка or раздельный_отчёт) and (
         match is None or request_datetime_key(match) < ПОРОГ_МАШИННЫХ_ОТЧЁТОВ_О_ЗАПУСКАХ
     ):
         errors.append("контрольная точка требует карточку с обязательным машинным журналом")
@@ -984,27 +1043,83 @@ def validate_journal(
         and request_datetime_key(match) >= JOURNAL_TIME_PROFILE_RULE_START
     ):
         errors.extend(validate_journal_time_profile(text))
-        if request_datetime_key(match) >= JOURNAL_DIRECT_CHECK_RUNS_RULE_START:
-            errors.extend(validate_journal_direct_check_runs(text))
+        # При раздельном отчёте таблицу сверяет машинный валидатор под замком.
+        if request_datetime_key(match) >= JOURNAL_DIRECT_CHECK_RUNS_RULE_START and not раздельный_отчёт:
+            открытый_раунд = (
+                request_datetime_key(match) >= ПОРОГ_МАШИННЫХ_ОТЧЁТОВ_О_ЗАПУСКАХ
+                and контрольная_точка and каталог_замка is not None
+                and контекст_гита is not None and активный_запуск is not None
+            )
+            errors.extend(validate_journal_direct_check_runs(
+                text, допустить_пустой_предпросмотр=открытый_раунд))
         if request_datetime_key(match) >= ПОРОГ_МАШИННЫХ_ОТЧЁТОВ_О_ЗАПУСКАХ:
             errors.extend(
                 проверить_машинный_отчёт_о_запусках(
                     repo_root,
                     request_path,
                     контрольная_точка=контрольная_точка,
+                    каталог_замка=каталог_замка,
+                    **({'контекст_гита': контекст_гита} if контекст_гита is not None else {}),
+                    **({'активный_запуск': активный_запуск} if активный_запуск is not None else {}),
+                    **({'ожидаемый_файл_замка': ожидаемый_файл_замка}
+                       if ожидаемый_файл_замка is not None else {}),
+                    **({'прежний_замок': прежний_замок} if прежний_замок is not None else {}),
+                    **({'раздельный_отчёт': True} if раздельный_отчёт else {}),
+                    **({'без_чтения_областей': без_чтения_областей} if без_чтения_областей else {}),
                 )
             )
     return errors
 
 
-def validate_request_folder_layout(repo_root: Path) -> list[str]:
+def _читатель_структуры_вне_областей(корень: Path, области: tuple[str, ...], *, читать_гит=None):
+    def читать(*команда: str) -> bytes:
+        общая = ("-c", "core.quotepath=false", "ls-files")
+        if команда not in (общая + ("--cached", "-z"), общая + ("--others", "--exclude-standard", "-z")):
+            raise ProjectFilesError("Неожиданная Git-команда диагностики структуры Журнала")
+        аргументы = (*команда, *исключения_корневых_областей_гита(области))
+        вывод = (_гит_инвентаря(корень, аргументы) if читать_гит is None else читать_гит(*аргументы))
+        if вывод and not вывод.endswith(b"\0"):
+            raise ProjectFilesError("Неполный список путей структуры Журнала")
+        допущенные = []
+        for сырой in вывод.split(b"\0")[:-1]:
+            имя = PurePosixPath(os.fsdecode(сырой))
+            if путь_вне_чтения(имя, области):
+                continue
+            if имя.is_absolute() or ".." in имя.parts:
+                raise ProjectFilesError("Неверный путь в инвентаре структуры Журнала")
+            if имя.suffix.casefold() in {".md", ".json"} and имя.parts[:1] != ("Proyekcii",):
+                путь = корень / имя
+                if path_uses_symlink_component(путь, корень):
+                    raise ProjectFilesError(f"Символьная ссылка в составе диагностики: {имя}")
+                try:
+                    состояние = путь.lstat()
+                except FileNotFoundError:
+                    continue
+                if состояние.st_nlink != 1 and stat.S_ISREG(состояние.st_mode):
+                    raise ProjectFilesError(f"Жёсткая ссылка в составе диагностики: {имя}")
+            допущенные.append(сырой + b"\0")
+        return b"".join(допущенные)
+
+    return читать
+
+
+def validate_request_folder_layout(
+    repo_root: Path, *, читать_гит=None, без_чтения_областей: tuple[str, ...] = (),
+) -> list[str]:
     """Validate the global request layout, preferring its dedicated automation."""
 
     root = repo_root.resolve()
+    if без_чтения_областей:
+        if validate_layout is None:
+            return ["Недоступна проверка структуры с границей чтения"]
+        читать_гит = _читатель_структуры_вне_областей(root, без_чтения_областей)
     if validate_layout is not None:
         try:
-            validate_layout(root)
-        except LayoutError as exc:
+            if читать_гит is None:
+                validate_layout(root)
+            else:
+                validate_layout(root, читать_гит=читать_гит)
+        except (LayoutError, ProjectFilesError, OSError, ValueError, subprocess.SubprocessError) as exc:
             return [f"request folder layout is invalid: {exc}"]
         return []
 
@@ -1151,6 +1266,8 @@ def validate_codex_commit_context_requirements(
     request_path: Path,
     expected_codex_thread_id: str | None,
     commit_message: str | None,
+    *,
+    требовать_сообщение: bool = True,
 ) -> list[str]:
     if not request_requires_codex_thread_id(request_path):
         return []
@@ -1158,7 +1275,7 @@ def validate_codex_commit_context_requirements(
     errors: list[str] = []
     if expected_codex_thread_id is None:
         errors.append("--codex-thread-id is required for this request")
-    if commit_message is None:
+    if требовать_сообщение and commit_message is None:
         errors.append("--commit-message-file is required for this request")
     return errors
 
@@ -1371,8 +1488,12 @@ def actual_case_path(
     return current
 
 
-def all_markdown_files(repo_root: Path) -> set[Path]:
-    return set(project_markdown_paths(repo_root))
+def all_markdown_files(
+    repo_root: Path, *, читать_гит=None, без_чтения_областей: tuple[str, ...] = (),
+) -> set[Path]:
+    return set(project_markdown_paths(
+        repo_root, читать_гит=читать_гит, без_чтения_областей=без_чтения_областей,
+    ))
 
 
 def request_text_line_span(text: str) -> tuple[int, int] | None:
@@ -1504,7 +1625,9 @@ def отсутствует_необязательный_граф(
     return False
 
 
-def validate_markdown_links(paths: set[Path], repo_root: Path) -> list[str]:
+def validate_markdown_links(
+    paths: set[Path], repo_root: Path, *, без_чтения_областей: tuple[str, ...] = (),
+) -> list[str]:
     errors: list[str] = []
     кэш_каталогов = {}
     for path in sorted(paths):
@@ -1537,6 +1660,14 @@ def validate_markdown_links(paths: set[Path], repo_root: Path) -> list[str]:
                     f"{source_rel}:{link.line}"
                 )
                 continue
+            if без_чтения_областей and not is_external_link(link.target):
+                путь_ссылки = unquote(link.target).split("#", 1)[0].split("?", 1)[0]
+                буквальная_цель = Path(os.path.abspath(link.source.parent / путь_ссылки))
+                if (
+                    буквальная_цель.is_relative_to(repo_root)
+                    and путь_вне_чтения(буквальная_цель.relative_to(repo_root), без_чтения_областей)
+                ):
+                    continue
             target = resolve_markdown_target(link, repo_root)
             if target is None:
                 continue
@@ -1883,15 +2014,18 @@ def decode_git_path(path: str) -> str:
     if not (value.startswith('"') and value.endswith('"')):
         return value
 
-    try:
-        decoded = ast.literal_eval(value)
-    except (SyntaxError, ValueError):
-        return value.strip('"')
+    содержимое = value[1:-1].encode("utf-8")
+    экранированный_байт = rb'\\(?:[0-3][0-7]{2}|[abfnrtv"\\])'
+    if re.fullmatch(rb'(?:[^"\\]|' + экранированный_байт + rb')*', содержимое) is None:
+        raise ValueError("invalid quoted Git status path")
+    escapes = {b'a': b'\a', b'b': b'\b', b'f': b'\f', b'n': b'\n', b'r': b'\r',
+               b't': b'\t', b'v': b'\v', b'"': b'"', b'\\': b'\\'}
 
-    try:
-        return decoded.encode("latin-1").decode("utf-8")
-    except UnicodeError:
-        return decoded
+    def восстановить(совпадение: re.Match[bytes]) -> bytes:
+        код = совпадение[0][1:]
+        return bytes([int(код, 8)]) if len(код) == 3 else escapes[код]
+
+    return re.sub(экранированный_байт, восстановить, содержимое).decode("utf-8")
 
 
 def parse_git_status_paths(status_text: str) -> list[str]:
@@ -1900,45 +2034,56 @@ def parse_git_status_paths(status_text: str) -> list[str]:
         if not line.strip():
             continue
         path = line[3:] if len(line) > 3 else line
-        if " -> " in path:
-            path = path.split(" -> ", 1)[1]
+        if "R" in line[:2] or "C" in line[:2]:
+            пара = re.fullmatch(r'("(?:[^"\\]|\\.)*"|[^"]+?) -> ("(?:[^"\\]|\\.)*"|[^"]+)', path)
+            if пара is not None:
+                paths.extend(decode_git_path(имя) for имя in пара.groups())
+                continue
         paths.append(decode_git_path(path))
     return paths
+
+
+def _среда_чтения() -> dict[str, str]:
+    return {
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ATTR_NOSYSTEM": "1",
+    }
 
 
 def read_git_status(repo_root: Path) -> tuple[str, list[str]]:
     if not (repo_root / ".git").exists():
         return "", ["repository has no .git directory; Git status check is unavailable"]
 
-    result = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(repo_root),
-            "-c",
-            "core.quotepath=false",
-            "status",
-            "--short",
-            "--untracked-files=all",
-        ],
-        check=False,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    if result.returncode != 0:
-        return "", [result.stderr.strip() or "git status failed"]
-    return result.stdout, []
+    try:
+        охват = _загрузить_сценарий_связности(
+            "читатель_закреплённой_связности", Path(__file__).with_name("сверить-материалы-этапа.py")
+        )
+        _, строки, _ = охват._статус_от_читателя(
+            lambda *аргументы: _гит_инвентаря(repo_root, list(аргументы))
+        )
+    except (ProjectFilesError, OSError, ValueError, subprocess.SubprocessError) as ошибка:
+        return "", [str(ошибка) or "git status failed"]
+    return строки, []
 
 
 def validate_git_status(
     repo_root: Path,
     allowed_files: set[Path],
     git_status: str | None,
+    *,
+    читать_гит=None,
 ) -> list[str]:
     errors: list[str] = []
     status_text = git_status
     if status_text is None:
+        if читать_гит is not None:
+            raise ValueError("Закреплённой проверке нужен статус от того же читателя Git")
         status_text, status_errors = read_git_status(repo_root)
         errors.extend(status_errors)
     if errors:
@@ -1978,36 +2123,34 @@ def validate_git_status(
         if not строка.strip():
             continue
         код_статуса = строка[:2] if len(строка) >= 2 else строка
-        путь_статуса = строка[3:] if len(строка) > 3 else строка
-        if " -> " in путь_статуса:
-            путь_статуса = путь_статуса.split(" -> ", 1)[1]
-        нормализованный_путь = Path(decode_git_path(путь_статуса)).as_posix()
-        статусы_по_пути.setdefault(нормализованный_путь, set()).add(
-            код_статуса
-        )
+        for путь_статуса in parse_git_status_paths(строка):
+            нормализованный_путь = Path(путь_статуса).as_posix()
+            статусы_по_пути.setdefault(нормализованный_путь, set()).add(код_статуса)
     for локальный_путь in sorted(локально_сохранённые):
         if "D " not in статусы_по_пути.get(локальный_путь, set()):
             errors.append(
                 "locally preserved untracked file must have exact staged "
                 f"deletion: {локальный_путь}"
             )
-        проверка_игнорирования = subprocess.run(
-            [
-                "git",
-                "-C",
-                str(root),
-                "check-ignore",
-                "--quiet",
-                "--no-index",
-                "--",
-                локальный_путь,
-            ],
-            check=False,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
-        if проверка_игнорирования.returncode != 0:
+        if читать_гит is None:
+            проверка_игнорирования = subprocess.run(
+                [
+                    "git", "-C", str(root), "-c", "core.fsmonitor=false",
+                    "check-ignore", "--quiet", "--no-index", "--", локальный_путь,
+                ],
+                env=_среда_чтения(),
+                stdin=subprocess.DEVNULL,
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            игнорируется = проверка_игнорирования.returncode == 0
+        else:
+            совпадения = читать_гит("--literal-pathspecs", "ls-files", "--others", "--ignored",
+                                   "--exclude-standard", "-z", "--", локальный_путь)
+            игнорируется = совпадения == os.fsencode(локальный_путь) + b"\0"
+        if not игнорируется:
             errors.append(
                 "locally preserved untracked file must match a Git ignore "
                 f"rule: {локальный_путь}"
@@ -2034,22 +2177,53 @@ def validate_git_status(
     return errors
 
 
-def validate_md_recency(repo_root: Path, *, проверка=None) -> list[str]:
+def _загрузить_сценарий_связности(имя: str, путь: Path):
+    спецификация = importlib.util.spec_from_file_location(имя, путь)
+    if спецификация is None or спецификация.loader is None:
+        raise ValueError(f"Недоступен сценарий связности: {путь.name}")
+    модуль = importlib.util.module_from_spec(спецификация)
+    sys.modules[имя] = модуль
+    try:
+        спецификация.loader.exec_module(модуль)
+    except BaseException:
+        del sys.modules[имя]
+        raise
+    return модуль
+
+
+def validate_md_recency(
+    repo_root: Path, *, проверка=None, читать_гит=None, без_чтения_областей: tuple[str, ...] = (),
+) -> list[str]:
     # Явный принятый callback сохраняет W как данные, не запускает W-код.
     if проверка is not None:
-        return проверка(repo_root)
+        if читать_гит is None:
+            return проверка(repo_root)
+        return проверка(repo_root, читать_гит=читать_гит)
     script = repo_root / "Инструменты" / "fum-svezhestj-markdown" / "scripts" / "update-md-recency.py"
+    if читать_гит is not None or без_чтения_областей:
+        источник = Path(__file__).resolve().parents[2] / "fum-svezhestj-markdown/scripts/update-md-recency.py"
+        try:
+            модуль = _загрузить_сценарий_связности("свежесть_закреплённой_связности", источник)
+            итог = модуль.update_repository(
+                repo_root, check=True, читать_гит=читать_гит, без_чтения_областей=без_чтения_областей,
+            )
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            return [f"md recency check failed: {exc}"]
+        return [f"md recency check failed: {ошибка}" for ошибка in итог.errors]
     if not script.exists():
         return []
 
     result = subprocess.run(
         [
             sys.executable,
+            "-B",
             str(script),
             "--repo-root",
             str(repo_root),
             "--check",
         ],
+        env=_среда_чтения(),
+        stdin=subprocess.DEVNULL,
         check=False,
         text=True,
         stdout=subprocess.PIPE,
@@ -2075,7 +2249,45 @@ def validate_session(
     писатель=None,
     допуск_ребёнка=None,
     допуск_слияния=None,
+    *,
+    каталог_замка: Path | None = None,
+    контекст_гита=None,
+    активный_запуск: str | None = None,
+    ожидаемый_файл_замка=None,
+    прежний_замок=None,
+    без_чтения_областей: tuple[str, ...] = (),
+    раздельный_отчёт: bool = False,
 ) -> list[str]:
+    try:
+        области = корневые_области(без_чтения_областей)
+    except ProjectFilesError as ошибка:
+        return [str(ошибка)]
+    ограниченная_точка = bool(области and контрольная_точка and раздельный_отчёт
+        and контекст_гита is not None and каталог_замка is not None and check_git_status
+        and type(контракт_журнала) is dict and писатель == expected_codex_thread_id
+        and писатель is not None and допуск_ребёнка is None and допуск_слияния is None
+        and commit_message is not None and git_status is None)
+    if области:
+        if not ограниченная_точка and (check_git_status or git_status or контрольная_точка or раздельный_отчёт or контекст_гита is not None
+                or контракт_журнала is not None or commit_message is not None):
+            return ["Диагностика вне областей несовместима с проверкой Git-статуса и контрольной точкой"]
+        if set(области).intersection({JOURNAL_DIRECTORY, "Инструменты", "Индексы"}):
+            return ["Диагностика требует Журнал, Инструменты и общий индекс"]
+    опора_областей = {"без_чтения_областей": области} if области else {}
+
+    if прежний_замок is not None and (
+        каталог_замка is None or (
+            not (раздельный_отчёт and not контрольная_точка)
+            and (контекст_гита is None or not контрольная_точка)
+        )
+    ):
+        return ['пара файлов замка требует контрольную точку, явный Git и каталог замка']
+    if ожидаемый_файл_замка is not None and каталог_замка is None:
+        return ['метка прежнего файла требует явный каталог замка связности']
+    if контекст_гита is not None and (not контрольная_точка or каталог_замка is None):
+        return ['закреплённый Git для отчёта требует контрольную точку и явный замок']
+    if активный_запуск is not None and контекст_гита is None:
+        return ['активный запуск связности требует явный Git']
     независимый = контракт_журнала is not None
     if not независимый and (выбранный_состав is not None or писатель is not None
             or допуск_ребёнка is not None or допуск_слияния is not None):
@@ -2086,21 +2298,51 @@ def validate_session(
     root = Path(repo_root) if независимый else Path(repo_root).resolve()
     request_path = absolute_path(request, root)
     errors: list[str] = []
+
+    читать_гит = None
+    статус_до = None
+    опоры_гита = {}
+    if контекст_гита is not None:
+        if check_git_status and git_status is not None:
+            return errors + ["Закреплённая связность не принимает переданный текст статуса Git"]
+        try:
+            база, исполнитель, отпечаток = контекст_гита
+            охват = _загрузить_сценарий_связности(
+                "читатель_закреплённой_связности", Path(__file__).with_name("сверить-материалы-этапа.py"))
+            читать_гит = охват._подготовить_чтение_с_явной_базой(
+                root, Path(база), Path(исполнитель), отпечаток, для_свежести=True, **опора_областей)
+            опоры_гита = {"читать_гит": читать_гит}
+            вершина_до = читать_гит("rev-parse", "HEAD")
+            ветка_до = читать_гит("symbolic-ref", "HEAD")
+            if check_git_status:
+                статус_до, git_status, _ = охват._статус_от_читателя(читать_гит, **опора_областей)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            return errors + [f"Не подтверждён закреплённый Git связности: {exc}"]
+
+    чтение_структуры = _читатель_структуры_вне_областей(root, области,
+        читать_гит=читать_гит) if ограниченная_точка else читать_гит
+    опоры_контракта = {"читать_гит": чтение_структуры} if чтение_структуры is not None else {}
     привязка_журнала = None
     снимок_индекса_слияния = None
     if независимый:
         try:
             import связность_независимого_журнала as независимый_журнал
-            привязка_журнала = независимый_журнал.проверить_контракт(root, контракт_журнала,
+            if контекст_гита is None and независимый_журнал.журнал()._пин_чтения is not None:
+                return ['Связность P.5 требует предъявленный закреплённый Git']
+            import project_files
+            проверка_контракта = (независимый_журнал.проверить_контракт_в_профиле_связности
+                if ограниченная_точка and project_files._профиль_связности is not None
+                else независимый_журнал.проверить_контракт)
+            привязка_журнала = проверка_контракта(root, контракт_журнала,
                 выбранный_состав=выбранный_состав, задача=expected_codex_thread_id,
                 писатель=писатель, запрос=str(request_path.relative_to(root)),
-                допуск_ребёнка=допуск_ребёнка, допуск_слияния=допуск_слияния)
+                допуск_ребёнка=допуск_ребёнка, допуск_слияния=допуск_слияния, **опоры_контракта)
             if допуск_слияния is not None:
                 вход = независимый_журнал.проверить_допуск_слияния(допуск_слияния, root)['параметры']
                 независимый_журнал.проверить_область_записей(вход,
                     выбранный_состав=выбранный_состав, допуск_слияния=допуск_слияния)
                 снимок_индекса_слияния = независимый_журнал._снимок_индекса_слияния(root)
-        except (ValueError, OSError, TypeError, KeyError, LayoutError) as ошибка:
+        except (ValueError, OSError, ImportError, TypeError, KeyError, LayoutError) as ошибка:
             return ['независимый Журнал: ' + str(ошибка)]
 
     if request_match(request_path) is None:
@@ -2114,20 +2356,28 @@ def validate_session(
         return errors + [f"request file does not exist: {request}"]
 
     try:
-        project_markdown = all_markdown_files(root)
-    except ProjectFilesError as exc:
+        project_markdown = all_markdown_files(root, **опоры_гита, **опора_областей)
+    except (ProjectFilesError, OSError, ValueError, subprocess.SubprocessError) as exc:
         return errors + [f"project Markdown inventory failed: {exc}"]
 
+    if области and (
+        not is_request_file(request_path, root) or request_path not in project_markdown
+        or expected_journal_path(request_path, root) not in project_markdown
+    ):
+        return errors + ["Диагностика требует доступную каноническую пару Журнала"]
+
     if not независимый:
-        errors.extend(validate_request_folder_layout(root))
+        errors.extend(validate_request_folder_layout(root, **опоры_гита, **опора_областей))
     else:
         try:
             строитель = независимый_журнал.журнал().каркас
             строитель._прочитать_шаблоны()
             from расширение_шаблонов import проверить_установленные_типы
             проверить_установленные_типы(root)
-            строитель._validate_retired_owned_areas(root)
-            строитель._validate_no_legacy_references(root)
+            состав_структуры = ({"состав": set(строитель._project_relative_files(root, читать_гит=чтение_структуры))}
+                if ограниченная_точка else {})
+            строитель._validate_retired_owned_areas(root, **состав_структуры)
+            строитель._validate_no_legacy_references(root, **состав_структуры)
         except (ValueError, RuntimeError, OSError) as ошибка:
             errors.append('независимая структура: ' + str(ошибка))
 
@@ -2137,9 +2387,7 @@ def validate_session(
         errors.append(f"request must start with heading: {expected_heading}")
 
     if независимый:
-        ожидаемая_навигация = ('Собственная открытая пара; хронологические связи принятого состава '
-            'проверяются в отдельном индексе Журнала.')
-        if (section_body(text, 'Навигация по запросам') or '').strip() != ожидаемая_навигация:
+        if (section_body(text, 'Навигация по запросам') or '').strip() != _НАВИГАЦИЯ_НЕЗАВИСИМОЙ_ПАРЫ:
             errors.append('изменена навигация собственной независимой пары')
     else:
         errors.extend(validate_navigation(
@@ -2148,7 +2396,17 @@ def validate_session(
             text,
             markdown_paths=project_markdown,
         ))
-    errors.extend(validate_journal(root, request_path, контрольная_точка=контрольная_точка))
+    опоры_отчёта = dict(
+        контрольная_точка=контрольная_точка, каталог_замка=каталог_замка,
+        **({'контекст_гита': контекст_гита} if контекст_гита is not None else {}),
+        **({'активный_запуск': активный_запуск} if активный_запуск is not None else {}),
+        **({'ожидаемый_файл_замка': ожидаемый_файл_замка} if ожидаемый_файл_замка is not None else {}),
+        **({'прежний_замок': прежний_замок} if прежний_замок is not None else {}),
+        **({'раздельный_отчёт': True} if раздельный_отчёт else {}),
+        **(опора_областей if ограниченная_точка else {}),
+    )
+    if читать_гит is None:
+        errors.extend(validate_journal(root, request_path, **опоры_отчёта))
     errors.extend(
         проверить_незаполненный_маркер_шаблона(text, request_path, root)
     )
@@ -2167,6 +2425,7 @@ def validate_session(
             request_path,
             expected_codex_thread_id,
             commit_message,
+            требовать_сообщение=not области or ограниченная_точка,
         )
     )
     errors.extend(
@@ -2191,6 +2450,8 @@ def validate_session(
         root,
     )
     errors.extend(affected_errors)
+    if ограниченная_точка and any(путь_вне_чтения(путь.relative_to(root), области) for путь in affected_files):
+        return errors + ["Состав контрольной точки содержит цель вне области чтения"]
 
     journal_path = expected_journal_path(request_path, root)
     expected_listed = {
@@ -2207,7 +2468,7 @@ def validate_session(
     session_markdown_paths.add(journal_path)
     session_markdown_paths.intersection_update(project_markdown)
 
-    errors.extend(validate_markdown_links(project_markdown, root))
+    errors.extend(validate_markdown_links(project_markdown, root, **опора_областей))
     errors.extend(validate_meta_request_coverage(session_markdown_paths, root))
     errors.extend(
         validate_answered_question_files(
@@ -2220,24 +2481,43 @@ def validate_session(
     if независимый:
         if допуск_слияния is not None:
             errors.extend(независимый_журнал.проверить_свежесть(root, session_markdown_paths,
-                выбранный_состав=выбранный_состав, допуск_слияния=допуск_слияния))
+                выбранный_состав=выбранный_состав, допуск_слияния=допуск_слияния, **опоры_гита))
+        elif ограниченная_точка:
+            errors.extend(независимый_журнал.проверить_полную_свежесть(
+                root, **опоры_гита, **опора_областей))
         elif писатель == expected_codex_thread_id:
-            errors.extend(validate_md_recency(root, проверка=независимый_журнал.проверить_полную_свежесть))
+            errors.extend(validate_md_recency(
+                root, проверка=независимый_журнал.проверить_полную_свежесть, **опоры_гита))
         else:
             errors.extend(независимый_журнал.проверить_свежесть(root, session_markdown_paths,
-                выбранный_состав=выбранный_состав, допуск_ребёнка=допуск_ребёнка))
+                выбранный_состав=выбранный_состав, допуск_ребёнка=допуск_ребёнка, **опоры_гита))
     else:
-        errors.extend(validate_md_recency(root))
+        errors.extend(validate_md_recency(root, **опоры_гита, **опора_областей))
 
     if check_git_status:
-        errors.extend(validate_git_status(root, affected_files, git_status))
+        try:
+            errors.extend(validate_git_status(root, affected_files, git_status, **опоры_гита))
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            errors.append(f"Не подтверждён состав изменений связности: {exc}")
+
+    if читать_гит is not None:
+        try:
+            if (читать_гит("rev-parse", "HEAD") != вершина_до
+                    or читать_гит("symbolic-ref", "HEAD") != ветка_до
+                    or (check_git_status and охват._статус_от_читателя(читать_гит, **опора_областей)[0] != статус_до)):
+                errors.append("Git-входы изменились во время проверки связности")
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            errors.append(f"Не подтверждена сохранность Git-входов связности: {exc}")
+        # Отпечатки раунда проверяются после обхода документов: одинаковый
+        # статус Git сам по себе не подтверждает неизменность содержимого.
+        errors.extend(validate_journal(root, request_path, **опоры_отчёта))
 
     if независимый:
         try:
-            повтор = независимый_журнал.проверить_контракт(root, контракт_журнала,
+            повтор = проверка_контракта(root, контракт_журнала,
                 выбранный_состав=выбранный_состав, задача=expected_codex_thread_id,
                 писатель=писатель, запрос=str(request_path.relative_to(root)),
-                допуск_ребёнка=допуск_ребёнка, допуск_слияния=допуск_слияния)
+                допуск_ребёнка=допуск_ребёнка, допуск_слияния=допуск_слияния, **опоры_контракта)
             if повтор != привязка_журнала: errors.append('независимый Журнал изменился при связности')
             if допуск_слияния is not None:
                 вход = независимый_журнал.проверить_допуск_слияния(допуск_слияния, root)['параметры']
@@ -2253,6 +2533,30 @@ def validate_session(
 
 def main() -> int:
     args = parse_args()
+    if args.без_чтения_области and args.контрольная_точка:
+        try:
+            import связность_независимого_журнала as журнал
+            корень = журнал.журнал().физический_корень(Path(args.repo_root))
+            база, исполнитель, отпечаток = args.контекст_гита
+            каталог_старого, _ = args.прежний_замок
+            запрос = absolute_path(args.request, корень).relative_to(корень).as_posix()
+            имя = 'fum-check-runs-' + hashlib.sha256(f'{корень}\0{запрос}'.encode('utf-8')).hexdigest() + '.lock'
+            каталоги = (args.каталог_замка, Path(каталог_старого))
+            приватные = (args.commit_message_file, args.контракт_независимого_журнала, args.выбранный_состав)
+            for путь in приватные:
+                сведения = путь.lstat()
+                if (not путь.is_absolute() or путь.resolve(strict=True) != путь or путь.is_relative_to(корень)
+                        or not stat.S_ISREG(сведения.st_mode) or сведения.st_nlink != 1
+                        or сведения.st_uid != os.geteuid() or stat.S_IMODE(сведения.st_mode) != 0o600):
+                    raise ValueError('Единый профиль требует точный собственный приватный вход')
+            входы = (*приватные, *(путь for каталог in каталоги for путь in (каталог, каталог / имя)))
+            охват = _загрузить_сценарий_связности(
+                'читатель_единого_профиля', Path(__file__).with_name('сверить-материалы-этапа.py'))
+            охват.ограничить_процесс_связности(корень, Path(база), Path(исполнитель), отпечаток,
+                tuple(args.без_чтения_области), входы)
+        except (OSError, ValueError, TypeError) as ошибка:
+            print(f'Не подтверждён единый профиль связности: {ошибка}', file=sys.stderr)
+            return 2
     if args.имя_автора is not None:
         ошибки_автора = проверить_имя_автора(args.repo_root, args.имя_автора)
         if ошибки_автора:
@@ -2326,13 +2630,25 @@ def main() -> int:
         expected_codex_thread_id=args.codex_thread_id,
         commit_message=commit_message,
         контрольная_точка=args.контрольная_точка,
+        каталог_замка=args.каталог_замка,
+        **({'контекст_гита': args.контекст_гита} if args.контекст_гита is not None else {}),
+        **({'активный_запуск': args.активный_запуск} if args.активный_запуск is not None else {}),
+        **({'ожидаемый_файл_замка': args.ожидаемый_файл_замка}
+           if getattr(args, 'ожидаемый_файл_замка', None) is not None else {}),
+        **({'прежний_замок': args.прежний_замок} if getattr(args, 'прежний_замок', None) is not None else {}),
+        **({'раздельный_отчёт': True} if getattr(args, 'раздельный_отчёт', False) else {}),
+        **({"без_чтения_областей": tuple(args.без_чтения_области)}
+           if getattr(args, "без_чтения_области", None) else {}),
         **новые,
     )
     if errors:
         for error in errors:
             print(error, file=sys.stderr)
         return 1
-    print("session coherence check passed")
+    if getattr(args, "без_чтения_области", None) and args.skip_git_status:
+        print("Диагностика связности доступных документов прошла. Проверка Git-статуса не выполнялась.")
+    else:
+        print("session coherence check passed")
     return 0
 
 
