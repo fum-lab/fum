@@ -58,7 +58,7 @@ class СвежийАвтор(unittest.TestCase):
         сам.assertFalse(база.коммит.готовность.путь_этапа(ф.параметры).exists())
 
     def test_готовность_сверяет_весь_подготовленный_автор(сам):
-        for имя in ('FUM Писатель [gpt-6-astra; effort=ultra]', 'FUM Codex', 'FUM Codex [gpt-6-astra; effort=low]'):
+        for имя in ('FUM Писатель [gpt-6-astra; effort=ultra]', 'FUM Codex [gpt-6-astra; effort=ultra]', 'FUM Codex [gpt-6-astra; effort=low]'):
             with сам.subTest(имя=имя):
                 ф = сам.фикстура(); ф.готовить(объявить_готовность=False)
                 путь = Path(ф.параметры['подготовка']); п = json.loads(путь.read_bytes())
@@ -85,7 +85,7 @@ class СвежийАвтор(unittest.TestCase):
             ф.готовить(); созданный = ф.создать()
         итог = созданный
         сырой = ф.гит('cat-file', 'commit', итог['коммит'])
-        сырой = сырой.replace('author FUM Codex [', 'author ' + роль + ' [', 1)
+        сырой = сырой.replace('author FUM Codex <', 'author ' + роль + ' [gpt-6-astra; effort=ultra] <', 1)
         прежний = subprocess.check_output(['git', '-C', str(ф.корень), 'hash-object', '-t', 'commit', '-w', '--stdin'], input=сырой, text=True).strip()
         ф.гит('update-ref', ф.параметры['ветка'], прежний, итог['коммит'])
         подготовка = Path(ф.параметры['подготовка']); п = json.loads(подготовка.read_bytes())

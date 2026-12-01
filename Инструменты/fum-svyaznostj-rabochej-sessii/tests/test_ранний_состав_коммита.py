@@ -127,7 +127,7 @@ class РаннийСоставКоммита(unittest.TestCase):
         итог = ф.создать()
         # Временная фикстура старого Git-объекта и квитанции; рабочая история не затрагивается.
         объект = ф.гит("cat-file", "commit", итог["коммит"])
-        объект = объект.replace("author FUM Codex [gpt-6-astra; effort=ultra] <", "author FUM Интегратор <", 1)
+        объект = объект.replace("author FUM Codex <", "author FUM Интегратор <", 1)
         прежний = subprocess.check_output(["git", "-C", str(ф.корень), "hash-object", "-t", "commit", "-w", "--stdin"], input=объект, text=True).strip()
         ф.гит("update-ref", ф.параметры["ветка"], прежний, итог["коммит"])
         сырой = сам.прежняя_подготовка(2)

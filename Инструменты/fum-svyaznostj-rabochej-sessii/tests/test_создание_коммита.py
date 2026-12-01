@@ -141,7 +141,7 @@ class СозданиеКоммита(unittest.TestCase):
         итог = сам.создать()
         сам.assertEqual(итог["коммит"], сам.гит("rev-parse", "HEAD").strip())
         сырой = сам.гит("cat-file", "commit", итог["коммит"])
-        сам.assertIn("author FUM Codex [gpt-6-astra; effort=ultra] <fixture@example.invalid>", сырой)
+        сам.assertIn("author FUM Codex <fixture@example.invalid>", сырой)
         сам.assertIn("committer FUM <fixture@example.invalid>", сырой)
         сам.assertIn(КОМАНДА, сырой)
         сам.assertIn("model: gpt-6-astra\neffort: ultra", сырой)
@@ -154,7 +154,7 @@ class СозданиеКоммита(unittest.TestCase):
         подготовка = json.loads(Path(сам.параметры["подготовка"]).read_bytes())
         сам.assertEqual("fum.подготовленный-коммит.4", подготовка["схема"])
         сам.assertEqual("FUM Codex", подготовка["параметры"]["имя_автора"])
-        сам.assertEqual("FUM Codex [gpt-6-astra; effort=ultra]", подготовка["имя_автора"])
+        сам.assertEqual("FUM Codex", подготовка["имя_автора"])
 
     def test_подмена_сохранённого_имени_отказывает_до_git(сам):
         сам.готовить()
@@ -293,7 +293,7 @@ class СозданиеКоммита(unittest.TestCase):
                 "GIT_COMMITTER_EMAIL": "committer@example.invalid", "GIT_AUTHOR_DATE": "2026-09-14T12:00:00+03:00", "GIT_COMMITTER_DATE": "2026-09-15T12:00:00+03:00"}):
             сам.готовить()
             итог = сам.создать()
-            сам.assertEqual("FUM Codex [gpt-6-astra; effort=ultra] <author@example.invalid> 1789376400 +0300", итог["автор"])
+            сам.assertEqual("FUM Codex <author@example.invalid> 1789376400 +0300", итог["автор"])
             сам.assertEqual("Исходный коммиттер <committer@example.invalid> 1789462800 +0300", итог["коммиттер"])
 
     def test_изменение_явной_даты_после_подготовки_отказывает(сам):
