@@ -191,24 +191,6 @@
       "reason": "Закрепляет точную строку определения проверки путей без разрешения соседних строк."
     },
     {
-      "id": "fixture-001",
-      "path": "Инструменты/fum-kompleksnaya-proverka-repozitoriya/tests/test_run_smoke_check.py",
-      "kind": "posix-absolute",
-      "line_sha256": "sha256:10cb79dec645a33e9cf6b24ea11489921907986fbec48032667b051f3d7ece2d",
-      "count": 1,
-      "category": "allow.test-fixture",
-      "reason": "Закрепляет точную тестовую фикстуру пути без разрешения соседних строк."
-    },
-    {
-      "id": "fixture-003",
-      "path": "Инструменты/fum-kompleksnaya-proverka-repozitoriya/tests/test_run_smoke_check.py",
-      "kind": "posix-absolute",
-      "line_sha256": "sha256:87f8e33c4fdefea1299610ce493028b11afa1051aac2f8328dce2381409b3953",
-      "count": 1,
-      "category": "allow.test-fixture",
-      "reason": "Закрепляет точную тестовую фикстуру пути без разрешения соседних строк."
-    },
-    {
       "id": "fixture-004",
       "path": "Инструменты/fum-kompleksnaya-proverka-repozitoriya/tests/test_run_smoke_check.py",
       "kind": "posix-user-home",

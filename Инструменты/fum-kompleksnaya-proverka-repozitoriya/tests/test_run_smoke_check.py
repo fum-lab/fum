@@ -489,6 +489,20 @@ assert значения['СВЯЗНОСТЬ'] == Path(sys.argv[2]) / 'Инстр
             ):
                 run_smoke_check.validate_project_skill_isolation(root)
 
+    def проверять_компоненты_плана_по_готовому_дереву(self, root: Path) -> None:
+        config = root / ".codex/config.toml"
+        config.parent.mkdir()
+        config.write_text("[skills]\ninclude_instructions = false\n", encoding="utf-8")
+        источник = Path(run_smoke_check.__file__).resolve().parents[3]
+        require_file = run_smoke_check.require_file
+
+        def проверить_компонент(корень, путь):
+            if корень == root and not (root / путь).exists():
+                return require_file(источник, путь)
+            return require_file(корень, путь)
+
+        self.enterContext(mock.patch.object(run_smoke_check, "require_file", проверить_компонент))
+
     def write_swift_package_fixture(self, root: Path, name: str) -> Path:
         package = root / "Прототипы" / name
         (package / "Sources" / "Fixture").mkdir(parents=True)
@@ -1488,121 +1502,76 @@ let package = Package(
 
     def test_стандартный_план_отклоняет_отсутствующий_разрешённый_набор(сам):
         with tempfile.TemporaryDirectory() as временный_каталог:
-            корень = Path(временный_каталог)
-            сам.write_script_fixture(корень)
-            сам.создать_фикстуры_документационных_тестов(корень)
-            shutil.rmtree(
-                корень
-                / "Инструменты"
-                / "fum-svezhestj-markdown"
-                / "tests"
-            )
+            область = Path(временный_каталог).resolve()
+            корень = область / "репозиторий"
+            config = корень / ".codex/config.toml"
+            config.parent.mkdir(parents=True)
+            config.write_text("[skills]\ninclude_instructions = false\n", encoding="utf-8")
+            набор = Path("Инструменты/fum-svezhestj-markdown/tests")
 
-            with сам.assertRaisesRegex(
-                FileNotFoundError,
-                "fum-svezhestj-markdown/tests",
-            ):
-                run_smoke_check.build_steps(
-                    корень,
-                    request=None,
-                    include_session=False,
-                    python="python3",
-                )
+            with mock.patch.object(run_smoke_check, "ДОКУМЕНТАЦИОННЫЕ_НАБОРЫ_ТЕСТОВ", (набор,)):
+                with сам.assertRaisesRegex(FileNotFoundError, "fum-svezhestj-markdown/tests"):
+                    run_smoke_check.build_steps(
+                        корень,
+                        request=None,
+                        include_session=False,
+                        python="python3",
+                    )
 
     def test_стандартный_план_не_требует_компоненты_полного_профиля(сам):
-        with tempfile.TemporaryDirectory() as временный_каталог:
-            корень = Path(временный_каталог)
-            сам.write_script_fixture(корень)
-            сам.создать_фикстуры_документационных_тестов(корень)
-            for путь in (
-                корень
-                / "Инструменты"
-                / "fum-zapusk-prototipov"
-                / "scripts"
-                / "check-prototype-launchers.py",
-                корень
-                / "Инструменты"
-                / "fum-proverka-nazvanij-avtomatizacij"
-                / "scripts"
-                / "proveritj-nazvaniya-avtomatizacij.py",
-                корень / "Инструменты" / "реестр-названий-автоматизаций.json",
-                корень
-                / "Инструменты"
-                / "fum-perevod-obyyavlenij-koda-na-russkij-yazyik"
-                / "scripts"
-                / "перевести-объявления-кода.py",
-                корень
-                / "Инструменты"
-                / "fum-perevod-obyyavlenij-koda-na-russkij-yazyik"
-                / "остаток-объявлений-кода.json",
-                корень
-                / "Инструменты"
-                / "fum-proverka-git-zavisimostej"
-                / "scripts"
-                / "proveritj-git-zavisimostj.py",
-                корень
-                / "Инструменты"
-                / "fum-svezhestj-grafa-obsidian"
-                / "scripts"
-                / "build-obsidian-graph-recency.py",
-            ):
-                путь.unlink()
+        корень = Path(run_smoke_check.__file__).resolve().parents[3]
+        полные_компоненты = {
+            run_smoke_check.PROTOTYPE_LAUNCH_CHECK_SCRIPT,
+            run_smoke_check.AUTOMATION_NAMES_CHECK_SCRIPT,
+            run_smoke_check.AUTOMATION_NAMES_REGISTRY,
+            run_smoke_check.СКРИПТ_ПРОВЕРКИ_ПЕРЕВОДА_ОБЪЯВЛЕНИЙ_КОДА,
+            run_smoke_check.СНИМОК_ОСТАТКА_ОБЪЯВЛЕНИЙ_КОДА,
+            run_smoke_check.GIT_DEPENDENCY_CHECK_SCRIPT,
+            run_smoke_check.OBSIDIAN_GRAPH_RECENCY_SCRIPT,
+        }
+        require_file = run_smoke_check.require_file
 
+        def проверить_компонент(root, путь):
+            if путь in полные_компоненты:
+                raise FileNotFoundError(путь)
+            return require_file(root, путь)
+
+        with mock.patch.object(run_smoke_check, "require_file", проверить_компонент):
             шаги = run_smoke_check.build_steps(
                 корень,
                 request=None,
                 include_session=False,
                 python="python3",
             )
-
-            сам.assertEqual(len(шаги), 23)
+        сам.assertEqual(len(шаги), 23)
 
     def test_стандартный_план_отклоняет_внешнюю_ссылку_набора(сам):
         with tempfile.TemporaryDirectory() as временный_каталог:
-            область = Path(временный_каталог)
+            область = Path(временный_каталог).resolve()
             корень = область / "репозиторий"
-            корень.mkdir()
-            сам.write_script_fixture(корень)
-            сам.создать_фикстуры_документационных_тестов(корень)
-            каталог = (
-                корень
-                / "Инструменты"
-                / "fum-svezhestj-markdown"
-                / "tests"
-            )
-            shutil.rmtree(каталог)
+            config = корень / ".codex/config.toml"
+            config.parent.mkdir(parents=True)
+            config.write_text("[skills]\ninclude_instructions = false\n", encoding="utf-8")
+            набор = Path("Инструменты/fum-svezhestj-markdown/tests")
             внешний = область / "внешние-тесты"
             внешний.mkdir()
-            (внешний / "test_внешний.py").write_text(
-                "import unittest\n",
-                encoding="utf-8",
-            )
-            каталог.symlink_to(внешний, target_is_directory=True)
+            (корень / набор).parent.mkdir(parents=True)
+            (корень / набор).symlink_to(внешний, target_is_directory=True)
 
-            with сам.assertRaisesRegex(ValueError, "обычным локальным каталогом"):
-                run_smoke_check.build_steps(
-                    корень,
-                    request=None,
-                    include_session=False,
-                    python="python3",
-                )
+            with mock.patch.object(run_smoke_check, "ДОКУМЕНТАЦИОННЫЕ_НАБОРЫ_ТЕСТОВ", (набор,)):
+                with сам.assertRaisesRegex(ValueError, "обычным локальным каталогом"):
+                    run_smoke_check.build_steps(
+                        корень,
+                        request=None,
+                        include_session=False,
+                        python="python3",
+                    )
 
     def test_полный_профиль_обнаруживает_дополнительный_набор(сам):
-        with tempfile.TemporaryDirectory() as временный_каталог:
-            корень = Path(временный_каталог)
-            сам.write_script_fixture(корень)
-            дополнительный = (
-                корень / "Инструменты" / "тяжёлый-инструмент" / "tests"
-            )
-            дополнительный.mkdir(parents=True)
-            (дополнительный / "test_тяжёлый.py").write_text(
-                "import unittest\n\n"
-                "class Фикстура(unittest.TestCase):\n"
-                "    def test_проходит(сам):\n"
-                "        pass\n",
-                encoding="utf-8",
-            )
-
+        корень = Path(run_smoke_check.__file__).resolve().parents[3]
+        дополнительный = корень / "Инструменты/fum-kompleksnaya-proverka-repozitoriya/интеграционные-тесты"
+        сам.assertNotIn(дополнительный, run_smoke_check.разрешить_документационные_наборы_тестов(корень))
+        with mock.patch.object(run_smoke_check, "build_swift_steps", return_value=[]):
             шаги = run_smoke_check.build_steps(
                 корень,
                 request=None,
@@ -1611,90 +1580,39 @@ let package = Package(
                 профиль=run_smoke_check.ПОЛНЫЙ_ПРОФИЛЬ,
             )
 
-            сам.assertIn(
-                "Тесты тяжёлый-инструмент",
-                [шаг.name for шаг in шаги],
-            )
+        сам.assertIn(
+            "Интеграционные тесты fum-kompleksnaya-proverka-repozitoriya",
+            [шаг.name for шаг in шаги],
+        )
 
     def test_builds_full_plan_from_local_automation_tests(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_script_fixture(root)
-            for tool_name in ["fum-alpha", "fum-beta"]:
-                test_dir = root / "Инструменты" / tool_name / "tests"
-                test_dir.mkdir(parents=True)
-                (test_dir / f"test_{tool_name}.py").write_text(
-                    "import unittest\n\nclass Fixture(unittest.TestCase):\n    pass\n",
-                    encoding="utf-8",
+        корень = Path(run_smoke_check.__file__).resolve().parents[3]
+        нужные = {
+            корень / "Инструменты/fum-indeks-readme/tests",
+            корень / "Инструменты/fum-materialyi-zaprosov/tests",
+        }
+        найденные = run_smoke_check.discover_test_dirs(корень)
+        выбранные = [каталог for каталог in найденные if каталог in нужные]
+        self.assertEqual(set(выбранные), нужные)
+        with mock.patch.object(run_smoke_check, "build_swift_steps", return_value=[]):
+            with mock.patch.object(run_smoke_check, "discover_test_dirs", return_value=выбранные):
+                steps = run_smoke_check.build_steps(
+                    корень,
+                    request=Path("Журнал/2026-07-01_14-12-17_MSK/запрос.md"),
+                    commit_message_file=корень / "fum-commit-message.txt",
+                    codex_thread_id="019f5dd0-c129-7fa0-9315-77e85dead3e7",
+                    include_session=True,
+                    python="python3",
+                    профиль=run_smoke_check.ПОЛНЫЙ_ПРОФИЛЬ,
                 )
 
-            steps = run_smoke_check.build_steps(
-                root,
-                request=Path("Журнал/2026-07-01_14-12-17_MSK/запрос.md"),
-                commit_message_file=Path("/tmp/fum-commit-message.txt"),
-                codex_thread_id="019f5dd0-c129-7fa0-9315-77e85dead3e7",
-                include_session=True,
-                python="python3",
-                профиль=run_smoke_check.ПОЛНЫЙ_ПРОФИЛЬ,
-            )
-
-            names = [step.name for step in steps]
-            self.assertEqual(
-                names,
-                [
-                    "Ранняя проверка полей Журнала",
-                    "Тесты fum-alpha",
-                    "Тесты fum-beta",
-                    "Проверка структуры папок запросов",
-                    "Сборка планового реестра",
-                    "Проверка планового реестра",
-                    "Ранняя проверка охвата запроса",
-                    "Проверка двунаправленности вопросов",
-                    "Применение братиславской проекции памяти",
-                    "Проверка братиславской проекции памяти",
-                    "Проверка реестра названий автоматизаций",
-                    "Проверка машинно-локальных путей",
-                    "Проверка декомпозиции правил агентов",
-                    "Проверка перевода объявлений кода",
-                    "Проверка Git-зависимости LinguisticKit",
-                    "Проверка скриптов запуска прототипов",
-                    "Проверка тематического индекса README",
-                    "Проверка recency-меток Markdown",
-                    "Проверка связности рабочей сессии",
-                ],
-            )
-            ранние_имена = {
+        names = [step.name for step in steps]
+        self.assertEqual(
+            names,
+            [
                 "Ранняя проверка полей Журнала",
-                "Проверка структуры папок запросов",
-                "Сборка планового реестра",
-                "Проверка планового реестра",
-                "Ранняя проверка охвата запроса",
-                "Применение братиславской проекции памяти",
-                "Проверка братиславской проекции памяти",
-                "Проверка реестра названий автоматизаций",
-                "Проверка машинно-локальных путей",
-                "Проверка декомпозиции правил агентов",
-                "Проверка перевода объявлений кода",
-                "Проверка Git-зависимости LinguisticKit",
-                "Проверка скриптов запуска прототипов",
-                "Проверка двунаправленности вопросов",
-                "Проверка тематического индекса README",
-                "Проверка recency-меток Markdown",
-                "Проверка связности рабочей сессии",
-            }
-            self.assertEqual(
-                {шаг.name for шаг in steps if шаг.ранняя_проверка},
-                ранние_имена,
-            )
-            self.assertTrue(steps[0].ранняя_проверка)
-            self.assertFalse(steps[1].ранняя_проверка)
-            self.assertFalse(steps[2].ранняя_проверка)
-            упорядоченные = run_smoke_check.упорядочить_тестовые_шаги(
-                steps,
-                {},
-            )
-            сам_ранний_префикс = [
-                "Ранняя проверка полей Журнала",
+                "Тесты fum-indeks-readme",
+                "Тесты fum-materialyi-zaprosov",
                 "Проверка структуры папок запросов",
                 "Сборка планового реестра",
                 "Проверка планового реестра",
@@ -1711,132 +1629,180 @@ let package = Package(
                 "Проверка тематического индекса README",
                 "Проверка recency-меток Markdown",
                 "Проверка связности рабочей сессии",
-            ]
-            self.assertEqual(
-                [шаг.name for шаг in упорядоченные[:17]],
-                сам_ранний_префикс,
-            )
-            self.assertTrue(
-                all(шаг.ранняя_проверка for шаг in упорядоченные[:17])
-            )
-            self.assertEqual(
-                [шаг.name for шаг in упорядоченные[17:]],
-                ["Тесты fum-alpha", "Тесты fum-beta"],
-            )
-            self.assertIn("Инструменты/fum-alpha/tests", steps[1].command)
-            self.assertEqual(
-                next(
-                    step
-                    for step in steps
-                    if step.name == "Проверка структуры папок запросов"
-                ).command,
-                (
-                    "python3",
-                    "Инструменты/fum-struktura-papok-zaprosov/scripts/"
-                    "struktura-papok-zaprosov.py",
-                    "validate",
-                    "--repo-root",
-                    ".",
-                ),
-            )
-            question_step = next(
+            ],
+        )
+        ранние_имена = {
+            "Ранняя проверка полей Журнала",
+            "Проверка структуры папок запросов",
+            "Сборка планового реестра",
+            "Проверка планового реестра",
+            "Ранняя проверка охвата запроса",
+            "Применение братиславской проекции памяти",
+            "Проверка братиславской проекции памяти",
+            "Проверка реестра названий автоматизаций",
+            "Проверка машинно-локальных путей",
+            "Проверка декомпозиции правил агентов",
+            "Проверка перевода объявлений кода",
+            "Проверка Git-зависимости LinguisticKit",
+            "Проверка скриптов запуска прототипов",
+            "Проверка двунаправленности вопросов",
+            "Проверка тематического индекса README",
+            "Проверка recency-меток Markdown",
+            "Проверка связности рабочей сессии",
+        }
+        self.assertEqual(
+            {шаг.name for шаг in steps if шаг.ранняя_проверка},
+            ранние_имена,
+        )
+        self.assertTrue(steps[0].ранняя_проверка)
+        self.assertFalse(steps[1].ранняя_проверка)
+        self.assertFalse(steps[2].ранняя_проверка)
+        упорядоченные = run_smoke_check.упорядочить_тестовые_шаги(
+            steps,
+            {},
+        )
+        сам_ранний_префикс = [
+            "Ранняя проверка полей Журнала",
+            "Проверка структуры папок запросов",
+            "Сборка планового реестра",
+            "Проверка планового реестра",
+            "Ранняя проверка охвата запроса",
+            "Проверка двунаправленности вопросов",
+            "Применение братиславской проекции памяти",
+            "Проверка братиславской проекции памяти",
+            "Проверка реестра названий автоматизаций",
+            "Проверка машинно-локальных путей",
+            "Проверка декомпозиции правил агентов",
+            "Проверка перевода объявлений кода",
+            "Проверка Git-зависимости LinguisticKit",
+            "Проверка скриптов запуска прототипов",
+            "Проверка тематического индекса README",
+            "Проверка recency-меток Markdown",
+            "Проверка связности рабочей сессии",
+        ]
+        self.assertEqual(
+            [шаг.name for шаг in упорядоченные[:17]],
+            сам_ранний_префикс,
+        )
+        self.assertTrue(
+            all(шаг.ранняя_проверка for шаг in упорядоченные[:17])
+        )
+        self.assertEqual(
+            [шаг.name for шаг in упорядоченные[17:]],
+            ["Тесты fum-indeks-readme", "Тесты fum-materialyi-zaprosov"],
+        )
+        self.assertIn("Инструменты/fum-indeks-readme/tests", steps[1].command)
+        self.assertEqual(
+            next(
                 step
                 for step in steps
-                if step.name == "Проверка двунаправленности вопросов"
-            )
-            self.assertEqual(
-                question_step.command,
-                (
-                    "python3",
-                    "Инструменты/fum-obratnyiye-ssyilki-voprosov/scripts/"
-                    "check-question-backlinks.py",
-                ),
-            )
-            readme_step = next(
+                if step.name == "Проверка структуры папок запросов"
+            ).command,
+            (
+                "python3",
+                "Инструменты/fum-struktura-papok-zaprosov/scripts/"
+                "struktura-papok-zaprosov.py",
+                "validate",
+                "--repo-root",
+                ".",
+            ),
+        )
+        question_step = next(
+            step
+            for step in steps
+            if step.name == "Проверка двунаправленности вопросов"
+        )
+        self.assertEqual(
+            question_step.command,
+            (
+                "python3",
+                "Инструменты/fum-obratnyiye-ssyilki-voprosov/scripts/"
+                "check-question-backlinks.py",
+            ),
+        )
+        readme_step = next(
+            step
+            for step in steps
+            if step.name == "Проверка тематического индекса README"
+        )
+        self.assertEqual(
+            readme_step.command,
+            (
+                "python3",
+                "Инструменты/fum-indeks-readme/scripts/"
+                "check-readme-index.py",
+                "--repo-root",
+                ".",
+            ),
+        )
+        self.assertEqual(
+            next(
                 step
                 for step in steps
-                if step.name == "Проверка тематического индекса README"
-            )
-            self.assertEqual(
-                readme_step.command,
-                (
-                    "python3",
-                    "Инструменты/fum-indeks-readme/scripts/"
-                    "check-readme-index.py",
-                    "--repo-root",
-                    ".",
-                ),
-            )
-            self.assertEqual(
-                next(
-                    step
-                    for step in steps
-                    if step.name == "Проверка машинно-локальных путей"
-                ).command,
-                (
-                    "python3",
-                    "Инструменты/fum-proverka-mashinno-lokaljnyikh-putej/"
-                    "scripts/proveritj-mashinno-lokaljnyiye-puti.py",
-                    "--repo-root",
-                    ".",
-                ),
-            )
-            self.assertEqual(
-                next(
-                    step
-                    for step in steps
-                    if step.name == "Проверка реестра названий автоматизаций"
-                ).command,
-                (
-                    "python3",
-                    "Инструменты/fum-proverka-nazvanij-avtomatizacij/scripts/"
-                    "proveritj-nazvaniya-avtomatizacij.py",
-                    "--repo-root",
-                    ".",
-                    "--registry",
-                    "Инструменты/реестр-названий-автоматизаций.json",
-                ),
-            )
-            self.assertEqual(
-                next(
-                    step
-                    for step in steps
-                    if step.name == "Проверка Git-зависимости LinguisticKit"
-                ).command,
-                (
-                    "python3",
-                    "Инструменты/fum-proverka-git-zavisimostej/scripts/"
-                    "proveritj-git-zavisimostj.py",
-                    "check",
-                    "--repo-root",
-                    ".",
-                    "--fork-url",
-                    "https://github.com/fum-lab/LinguisticKit.git",
-                    "--upstream-url",
-                    "https://github.com/Roman-Kerimov/LinguisticKit.git",
-                    "--path",
-                    "Зависимости/LinguisticKit",
-                    "--revision",
-                    "837e2ce107b97ee7b9d3344c9fe99142281fe393",
-                ),
-            )
-            self.assertEqual(
-                steps[-1].command[-6:],
-                (
-                    "--request",
-                    "Журнал/2026-07-01_14-12-17_MSK/запрос.md",
-                    "--commit-message-file",
-                    "/tmp/fum-commit-message.txt",
-                    "--codex-thread-id",
-                    "019f5dd0-c129-7fa0-9315-77e85dead3e7",
-                ),
-            )
+                if step.name == "Проверка машинно-локальных путей"
+            ).command,
+            (
+                "python3",
+                "Инструменты/fum-proverka-mashinno-lokaljnyikh-putej/"
+                "scripts/proveritj-mashinno-lokaljnyiye-puti.py",
+                "--repo-root",
+                ".",
+            ),
+        )
+        self.assertEqual(
+            next(
+                step
+                for step in steps
+                if step.name == "Проверка реестра названий автоматизаций"
+            ).command,
+            (
+                "python3",
+                "Инструменты/fum-proverka-nazvanij-avtomatizacij/scripts/"
+                "proveritj-nazvaniya-avtomatizacij.py",
+                "--repo-root",
+                ".",
+                "--registry",
+                "Инструменты/реестр-названий-автоматизаций.json",
+            ),
+        )
+        self.assertEqual(
+            next(
+                step
+                for step in steps
+                if step.name == "Проверка Git-зависимости LinguisticKit"
+            ).command,
+            (
+                "python3",
+                "Инструменты/fum-proverka-git-zavisimostej/scripts/"
+                "proveritj-git-zavisimostj.py",
+                "check",
+                "--repo-root",
+                ".",
+                "--fork-url",
+                "https://github.com/fum-lab/LinguisticKit.git",
+                "--upstream-url",
+                "https://github.com/Roman-Kerimov/LinguisticKit.git",
+                "--path",
+                "Зависимости/LinguisticKit",
+                "--revision",
+                "837e2ce107b97ee7b9d3344c9fe99142281fe393",
+            ),
+        )
+        self.assertEqual(
+            steps[-1].command[-6:],
+            (
+                "--request",
+                "Журнал/2026-07-01_14-12-17_MSK/запрос.md",
+                "--commit-message-file",
+                str(корень / "fum-commit-message.txt"),
+                "--codex-thread-id",
+                "019f5dd0-c129-7fa0-9315-77e85dead3e7",
+            ),
+        )
 
     def test_добавляет_проверки_правил_и_перевода_после_машинно_локальных_путей(сам):
-        with tempfile.TemporaryDirectory() as временный_каталог:
-            корень = Path(временный_каталог)
-            сам.write_script_fixture(корень)
-
+        корень = Path(run_smoke_check.__file__).resolve().parents[3]
+        with mock.patch.object(run_smoke_check, "build_swift_steps", return_value=[]):
             шаги = run_smoke_check.build_steps(
                 корень,
                 request=None,
@@ -1845,30 +1811,30 @@ let package = Package(
                 профиль=run_smoke_check.ПОЛНЫЙ_ПРОФИЛЬ,
             )
 
-            имена = [шаг.name for шаг in шаги]
-            индекс_путей = имена.index("Проверка машинно-локальных путей")
-            сам.assertEqual(
-                имена[индекс_путей + 1],
-                "Проверка декомпозиции правил агентов",
-            )
-            сам.assertEqual(
-                имена[индекс_путей + 2],
-                "Проверка перевода объявлений кода",
-            )
-            сам.assertEqual(
-                шаги[индекс_путей + 2].command,
-                (
-                    "python3",
-                    "Инструменты/fum-perevod-obyyavlenij-koda-na-russkij-yazyik/"
-                    "scripts/перевести-объявления-кода.py",
-                    "проверить",
-                    "--корень-репозитория",
-                    ".",
-                    "--снимок",
-                    "Инструменты/fum-perevod-obyyavlenij-koda-na-russkij-yazyik/"
-                    "остаток-объявлений-кода.json",
-                ),
-            )
+        имена = [шаг.name for шаг in шаги]
+        индекс_путей = имена.index("Проверка машинно-локальных путей")
+        сам.assertEqual(
+            имена[индекс_путей + 1],
+            "Проверка декомпозиции правил агентов",
+        )
+        сам.assertEqual(
+            имена[индекс_путей + 2],
+            "Проверка перевода объявлений кода",
+        )
+        сам.assertEqual(
+            шаги[индекс_путей + 2].command,
+            (
+                "python3",
+                "Инструменты/fum-perevod-obyyavlenij-koda-na-russkij-yazyik/"
+                "scripts/перевести-объявления-кода.py",
+                "проверить",
+                "--корень-репозитория",
+                ".",
+                "--снимок",
+                "Инструменты/fum-perevod-obyyavlenij-koda-na-russkij-yazyik/"
+                "остаток-объявлений-кода.json",
+            ),
+        )
 
     def test_конфигурация_форматтера_разрешает_кириллические_идентификаторы(сам):
         путь = SCRIPT_PATH.parents[1] / "swift-format.json"
@@ -1970,7 +1936,7 @@ let package = Package(
     def test_discovers_swift_packages_tests_products_and_strict_lint(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.write_script_fixture(root)
+            self.проверять_компоненты_плана_по_готовому_дереву(root)
             alpha = self.write_swift_package_fixture(root, "alpha")
             beta = self.write_swift_package_fixture(root, "beta")
             exception_hash = "sha256:" + "a" * 64
@@ -2108,7 +2074,9 @@ let package = Package(
     def test_rejects_stale_swift_lint_exception(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.write_script_fixture(root)
+            config = root / ".codex/config.toml"
+            config.parent.mkdir()
+            config.write_text("[skills]\ninclude_instructions = false\n", encoding="utf-8")
             package = self.write_swift_package_fixture(root, "alpha")
             policy_path = (
                 root
@@ -2246,7 +2214,9 @@ let package = Package(
     def test_rejects_missing_package_and_product_inventory_drift(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.write_script_fixture(root)
+            config = root / ".codex/config.toml"
+            config.parent.mkdir()
+            config.write_text("[skills]\ninclude_instructions = false\n", encoding="utf-8")
             package = self.write_swift_package_fixture(root, "alpha")
             policy_path = (
                 root
@@ -2318,7 +2288,9 @@ let package = Package(
     def test_rejects_swift_format_ignore_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.write_script_fixture(root)
+            config = root / ".codex/config.toml"
+            config.parent.mkdir()
+            config.write_text("[skills]\ninclude_instructions = false\n", encoding="utf-8")
             package = self.write_swift_package_fixture(root, "alpha")
             (package / ".swift-format-ignore").write_text(
                 "Sources/Fixture/Fixture.swift\n",
@@ -3424,7 +3396,7 @@ let package = Package(
     def test_полный_список_читает_манифест_но_не_запускает_шаги_пакета(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.write_script_fixture(root)
+            self.проверять_компоненты_плана_по_готовому_дереву(root)
             self.write_swift_package_fixture(root, "alpha")
             policy_path = (
                 root
