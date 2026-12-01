@@ -4,12 +4,12 @@
 from __future__ import annotations
 
 import argparse
-import ast
 import hashlib
 import os
 import re
-import subprocess
+import stat
 import sys
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -29,8 +29,12 @@ if str(PROJECT_FILES_SCRIPTS) not in sys.path:
 
 from project_files import (
     ProjectFilesError,
+    _run_git as _гит_инвентаря,
+    normalized_project_relative_path,
     project_markdown_paths,
     safe_project_output_path,
+    корневые_области,
+    путь_вне_чтения,
 )
 
 
@@ -105,6 +109,21 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Do not use Git status or history while choosing initial timestamps.",
     )
+    режим = parser.add_mutually_exclusive_group()
+    режим.add_argument(
+        "--без-чтения-области",
+        dest="области",
+        action="append",
+        metavar="КАТАЛОГ",
+        help="Обработать весь Markdown вне указанного корневого каталога. Можно повторить.",
+    )
+    режим.add_argument(
+        "--путь",
+        dest="пути",
+        action="append",
+        metavar="ФАЙЛ",
+        help="Пересчитать указанный Markdown-файл и его строку индекса без обхода и Git. Можно повторить.",
+    )
     return parser.parse_args()
 
 
@@ -141,7 +160,7 @@ def repo_relative(path: Path, repo_root: Path) -> str:
 
 
 def relative_link(target: Path, source: Path, repo_root: Path) -> str:
-    return Path(os.path.relpath(target.resolve(), source.parent.resolve())).as_posix()
+    return Path(os.path.relpath(target, source.parent)).as_posix()
 
 
 def canonical_content(text: str) -> str:
@@ -183,9 +202,8 @@ def стабильное_содержание_отчёта(
 ) -> tuple[str, bool]:
     части = Path(repo_relative(путь, корень_репозитория)).parts
     if not (
-        len(части) == 3
-        and части[0] == "Журнал"
-        and части[-1] == "отчёт.md"
+        части and части[0] == "Журнал"
+        and части[2:] in (("отчёт.md",), ("материалы", "проверки-v2", "отчёт-проверок.md"))
     ):
         return содержание, False
     число_начал = содержание.count("<!-- FUM-CHECK-RUNS:BEGIN ")
@@ -223,91 +241,53 @@ def attach_recency_block(content: str, timestamp: str, digest: str) -> str:
     return f"{canonical_content(content)}\n{render_recency_block(timestamp, digest)}"
 
 
-def find_markdown_paths(repo_root: Path) -> list[Path]:
-    paths = set(project_markdown_paths(repo_root))
+def find_markdown_paths(
+    repo_root: Path, *, читать_гит=None, без_чтения_областей: tuple[str, ...] = (),
+) -> list[Path]:
+    paths = set(project_markdown_paths(
+        repo_root, читать_гит=читать_гит, без_чтения_областей=без_чтения_областей,
+    ))
     paths.add(safe_project_output_path(repo_root / INDEX_PATH, repo_root))
     return sorted(paths)
 
 
-def decode_git_path(path: str) -> str:
-    value = path.strip()
-    if not (value.startswith('"') and value.endswith('"')):
-        return value
-
-    try:
-        decoded = ast.literal_eval(value)
-    except (SyntaxError, ValueError):
-        return value.strip('"')
-
-    try:
-        return decoded.encode("latin-1").decode("utf-8")
-    except UnicodeError:
-        return decoded
-
-
-def parse_git_status_paths(status_text: str) -> set[str]:
-    paths: set[str] = set()
-    for line in status_text.splitlines():
-        if not line.strip():
-            continue
-        path = line[3:] if len(line) > 3 else line
-        if " -> " in path:
-            path = path.split(" -> ", 1)[1]
-        paths.add(Path(decode_git_path(path)).as_posix())
-    return paths
-
-
-def git_dirty_paths(repo_root: Path, use_git: bool) -> set[str]:
-    if not use_git or not (repo_root / ".git").exists():
+def git_dirty_paths(repo_root: Path, use_git: bool, *, читать_гит=None) -> set[str]:
+    if читать_гит is None and (not use_git or not (repo_root / ".git").exists()):
         return set()
-    result = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(repo_root),
-            "-c",
-            "core.quotepath=false",
-            "status",
-            "--short",
-            "--untracked-files=all",
-        ],
-        check=False,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    if result.returncode != 0:
-        return set()
-    return parse_git_status_paths(result.stdout)
+    читать = читать_гит or (lambda *аргументы: _гит_инвентаря(repo_root, list(аргументы)))
+    сырые = читать('status', '--porcelain=v1', '-z', '--untracked-files=all',
+                   '--ignore-submodules=none')
+    if сырые and not сырые.endswith(b'\0'):
+        raise ValueError('Неполный Git-статус свежести Markdown')
+    записи = iter(сырые.split(b'\0')[:-1])
+    пути = set()
+    for запись in записи:
+        if len(запись) < 4 or запись[2:3] != b' ':
+            raise ValueError('Неверная запись Git-статуса свежести Markdown')
+        пути.add(os.fsdecode(запись[3:]))
+        if (b'R' in запись[:2] or b'C' in запись[:2]) and not next(записи, b''):
+            raise ValueError('Git-статус не содержит исходный путь переноса')
+    return пути
 
 
-def git_last_commit_time(path: Path, repo_root: Path, use_git: bool) -> str | None:
-    if not use_git or not (repo_root / ".git").exists():
+def git_last_commit_time(path: Path, repo_root: Path, use_git: bool, *, читать_гит=None) -> str | None:
+    if читать_гит is None and (not use_git or not (repo_root / ".git").exists()):
         return None
-    result = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(repo_root),
-            "log",
-            "-1",
-            "--format=%cI",
-            "--",
-            repo_relative(path, repo_root),
-        ],
-        check=False,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    if result.returncode != 0:
+    читать = читать_гит or (lambda *аргументы: _гит_инвентаря(repo_root, list(аргументы)))
+    try:
+        value = читать('--literal-pathspecs', 'log', '-1', '--format=%cI',
+                       '--', repo_relative(path, repo_root)).decode().strip()
+    except ProjectFilesError:
+        if читать_гит is not None:
+            raise
         return None
-    value = result.stdout.strip()
     if not value:
         return None
     try:
         return format_msk(datetime.fromisoformat(value))
     except ValueError:
+        if читать_гит is not None:
+            raise ValueError('Git вернул неверное время коммита Markdown') from None
         return None
 
 
@@ -317,11 +297,13 @@ def choose_initial_timestamp(
     dirty_paths: set[str],
     now_label: str,
     use_git: bool,
+    *,
+    читать_гит=None,
 ) -> str:
     rel_path = repo_relative(path, repo_root)
     if rel_path in dirty_paths:
         return now_label
-    return git_last_commit_time(path, repo_root, use_git) or now_label
+    return git_last_commit_time(path, repo_root, use_git, читать_гит=читать_гит) or now_label
 
 
 def process_markdown_file(
@@ -331,6 +313,9 @@ def process_markdown_file(
     now_label: str,
     check: bool,
     use_git: bool,
+    *,
+    читать_гит=None,
+    записи=None,
 ) -> tuple[MarkdownRecord | None, list[str], bool]:
     errors: list[str] = []
     if not path.exists():
@@ -360,6 +345,7 @@ def process_markdown_file(
             dirty_paths,
             now_label,
             use_git,
+            читать_гит=читать_гит,
         )
     elif metadata.digest not in {полный_хэш, стабильный_хэш}:
         if check:
@@ -380,7 +366,10 @@ def process_markdown_file(
     expected_text = attach_recency_block(content, timestamp, digest)
     changed = expected_text != original_text
     if changed and not check:
-        path.write_text(expected_text, encoding="utf-8")
+        if записи is None:
+            path.write_text(expected_text, encoding="utf-8")
+        else:
+            записи[path] = expected_text
     return record, errors, changed
 
 
@@ -427,21 +416,75 @@ def render_index_body(records: list[MarkdownRecord], index_path: Path, repo_root
     return "\n".join(lines) + "\n"
 
 
+def записи_существующего_индекса(
+    содержание: str,
+    метка: RecencyMetadata | None,
+    путь_индекса: Path,
+    корень: Path,
+) -> dict[str, MarkdownRecord]:
+    if метка is None or метка.digest != content_digest(содержание):
+        raise ProjectFilesError("Адресному пересчёту нужен сохранённый индекс с целой меткой свежести")
+
+    строка_индекса = re.compile(
+        r"\| \[(?P<каталог>" + re.escape(INDEX_PATH.parent.as_posix() + "/") + r")?"
+        r"(?P<имя>.+)\]\((?(каталог)|\.\./)(?P=имя)\) +\| (?P<время>[^|]+) \|"
+    )
+    записи_индекса: dict[str, MarkdownRecord] = {}
+    for строка in содержание.splitlines():
+        совпадение = строка_индекса.fullmatch(строка)
+        if совпадение is None:
+            continue
+        имя = (совпадение["каталог"] or "") + совпадение["имя"]
+        путь = Path(имя)
+        время = совпадение["время"].rstrip()
+        if (
+            путь.is_absolute() or ".." in путь.parts or путь.as_posix() != имя
+            or путь.suffix != ".md" or имя in записи_индекса
+            or DISPLAY_TIME_RE.fullmatch(время) is None
+        ):
+            raise ProjectFilesError("Некорректная строка сохранённого индекса свежести")
+        записи_индекса[имя] = MarkdownRecord(корень / путь, имя, время, "")
+
+    своя_строка = записи_индекса.get(INDEX_PATH.as_posix())
+    if (
+        своя_строка is None or своя_строка.timestamp != метка.timestamp
+        or render_index_body(list(записи_индекса.values()), путь_индекса, корень) != содержание
+    ):
+        raise ProjectFilesError("Сохранённый индекс свежести не совпадает с канонической таблицей")
+    return записи_индекса
+
+
 def process_index_file(
     records_without_index: list[MarkdownRecord],
     repo_root: Path,
     now_label: str,
     check: bool,
+    *,
+    записи=None,
+    адресный_пересчёт: bool = False,
+    без_чтения_областей: tuple[str, ...] = (),
 ) -> tuple[MarkdownRecord, list[str], bool]:
     index_path = safe_project_output_path(repo_root / INDEX_PATH, repo_root)
     rel_path = INDEX_PATH.as_posix()
     errors: list[str] = []
+    ограниченный = адресный_пересчёт or bool(без_чтения_областей)
+    if ограниченный and index_path.exists() and index_path.stat().st_nlink != 1:
+        raise ProjectFilesError("Пересчёт с ограничением чтения отклоняет индекс с жёсткой ссылкой")
     original_text = read_text(index_path) if index_path.exists() else ""
     existing_content, metadata, malformed = split_recency_block(original_text)
     existing_content = canonical_content(existing_content) if original_text else ""
 
     if malformed:
         errors.append(f"malformed recency metadata: {rel_path}")
+
+    if ограниченный:
+        прежние = записи_существующего_индекса(existing_content, metadata, index_path, repo_root)
+        прежние.pop(rel_path)
+        if без_чтения_областей:
+            прежние = {имя: строка for имя, строка in прежние.items()
+                       if путь_вне_чтения(Path(имя), без_чтения_областей)}
+        прежние.update((запись.rel_path, запись) for запись in records_without_index)
+        records_without_index = list(прежние.values())
 
     placeholder_timestamp = metadata.timestamp if metadata else now_label
     placeholder = MarkdownRecord(
@@ -479,9 +522,26 @@ def process_index_file(
     expected_text = attach_recency_block(body, record.timestamp, digest)
     changed = expected_text != original_text
     if changed and not check:
-        index_path.parent.mkdir(parents=True, exist_ok=True)
-        index_path.write_text(expected_text, encoding="utf-8")
+        if записи is None:
+            index_path.parent.mkdir(parents=True, exist_ok=True)
+            index_path.write_text(expected_text, encoding="utf-8")
+        else:
+            записи[index_path] = expected_text
     return record, errors, changed
+
+
+def записать_адресно(путь: Path, содержание: str) -> None:
+    режим = stat.S_IMODE(путь.stat().st_mode)
+    дескриптор, имя_временного = tempfile.mkstemp(prefix=".свежесть-", dir=путь.parent)
+    try:
+        with os.fdopen(дескриптор, "w", encoding="utf-8") as поток:
+            поток.write(содержание)
+            поток.flush()
+            os.fchmod(поток.fileno(), режим)
+            os.fsync(поток.fileno())
+        os.replace(имя_временного, путь)
+    finally:
+        Path(имя_временного).unlink(missing_ok=True)
 
 
 def update_repository(
@@ -489,22 +549,51 @@ def update_repository(
     now: datetime | None = None,
     check: bool = False,
     use_git: bool = True,
+    *,
+    читать_гит=None,
+    выбранные_пути: list[str] | None = None,
+    без_чтения_областей: tuple[str, ...] = (),
 ) -> RecencyResult:
+    адресный_пересчёт = выбранные_пути is not None
+    if адресный_пересчёт and (use_git or читать_гит is not None):
+        raise ValueError("Адресный пересчёт выполняется без Git")
+    if читать_гит is not None and not use_git:
+        raise ValueError('Явный Git-читатель несовместим с пересчётом без Git')
     root = Path(repo_root).resolve()
     now_label = format_msk(now or parse_now())
-    dirty_paths = git_dirty_paths(root, use_git)
     errors: list[str] = []
     changed_paths: list[Path] = []
     records: list[MarkdownRecord] = []
     try:
-        markdown_paths = find_markdown_paths(root)
+        области = корневые_области(без_чтения_областей)
+        if области and (адресный_пересчёт or INDEX_PATH.parts[0] in области):
+            raise ProjectFilesError("Граница областей несовместима с выбором файлов или исключает общий индекс")
         index_path = safe_project_output_path(root / INDEX_PATH, root)
+        if выбранные_пути is None:
+            markdown_paths = find_markdown_paths(
+                root, читать_гит=читать_гит, без_чтения_областей=области,
+            )
+        else:
+            if not выбранные_пути:
+                raise ProjectFilesError("Не указаны пути для адресного пересчёта")
+            markdown_paths = []
+            for имя in dict.fromkeys(выбранные_пути):
+                путь = root / normalized_project_relative_path(имя, root, must_exist=True)
+                if путь.suffix != ".md" or путь == index_path or путь.stat().st_nlink != 1:
+                    raise ProjectFilesError("Адресный пересчёт требует обычный Markdown-файл без жёстких ссылок")
+                markdown_paths.append(путь)
     except ProjectFilesError as exc:
         return RecencyResult(
             errors=[f"project Markdown inventory failed: {exc}"],
             changed_paths=[],
         )
 
+    ограниченный = адресный_пересчёт or bool(области)
+    try:
+        dirty_paths = set() if ограниченный else git_dirty_paths(root, use_git, читать_гит=читать_гит)
+    except (ProjectFilesError, ValueError) as exc:
+        return RecencyResult(errors=[f"Git status check failed: {exc}"], changed_paths=[])
+    записи = {} if (ограниченный or читать_гит is not None) and not check else None
     for path in markdown_paths:
         if path == index_path:
             continue
@@ -514,7 +603,9 @@ def update_repository(
             dirty_paths,
             now_label,
             check,
-            use_git,
+            use_git and not ограниченный,
+            читать_гит=None if ограниченный else читать_гит,
+            записи=записи,
         )
         errors.extend(file_errors)
         if record is not None:
@@ -528,16 +619,29 @@ def update_repository(
             root,
             now_label,
             check,
+            записи=записи,
+            адресный_пересчёт=адресный_пересчёт,
+            без_чтения_областей=области,
         )
-    except ProjectFilesError as exc:
+    except (ProjectFilesError, ValueError) as exc:
         return RecencyResult(
             errors=[*errors, f"project output path check failed: {exc}"],
-            changed_paths=sorted(changed_paths),
+            changed_paths=[] if записи is not None else sorted(changed_paths),
         )
     errors.extend(index_errors)
     if index_changed:
         changed_paths.append(index_record.path)
 
+    if записи is not None:
+        if errors:
+            return RecencyResult(errors=errors, changed_paths=[])
+        for путь, содержание in записи.items():
+            if путь == index_path:
+                путь.parent.mkdir(parents=True, exist_ok=True)
+            if ограниченный:
+                записать_адресно(путь, содержание)
+            else:
+                путь.write_text(содержание, encoding="utf-8")
     return RecencyResult(errors=errors, changed_paths=sorted(changed_paths))
 
 
@@ -547,13 +651,20 @@ def main() -> int:
         args.repo_root,
         now=parse_now(args.now),
         check=args.check,
-        use_git=not args.no_git,
+        use_git=not args.no_git and args.пути is None,
+        выбранные_пути=args.пути,
+        без_чтения_областей=tuple(args.области or ()),
     )
     if result.errors:
         for error in result.errors:
             print(error, file=sys.stderr)
         return 1
-    if args.check:
+    if args.пути is not None:
+        print(f"Адресный пересчёт свежести: путей {len(set(args.пути))}, изменений {len(result.changed_paths)}")
+    elif args.области:
+        print(f"Свежесть без чтения областей: исключённых областей {len(set(args.области))}, "
+              f"изменений {len(result.changed_paths)}")
+    elif args.check:
         print("md recency check passed")
     else:
         print(f"md recency updated: {len(result.changed_paths)} file(s) changed")

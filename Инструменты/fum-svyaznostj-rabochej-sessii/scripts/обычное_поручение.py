@@ -199,8 +199,12 @@ def проверить_область(корень, область, цели, *,
 
 
 def _гит(корень, *аргументы):
-    ответ_гита = subprocess.run(['git', '--no-optional-locks', '--no-replace-objects', '-C', str(корень), *аргументы],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    среда = охват._ограниченная_среда_git(os.defpath)
+    ответ_гита = subprocess.run(
+        ['git', '--no-optional-locks', '--no-replace-objects', '-C', str(корень),
+         '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=' + os.devnull,
+         '-c', 'protocol.allow=never', *аргументы],
+        env=среда, stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
     требовать(ответ_гита.returncode == 0, 'чтение Git отказало')
     return ответ_гита.stdout.decode().strip()
 

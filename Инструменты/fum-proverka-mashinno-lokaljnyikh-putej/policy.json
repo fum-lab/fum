@@ -5150,24 +5150,6 @@
       "reason": "Точная историческая управляющая цитата с безопасным адресом назначенного рабочего дерева; исходные текст, координаты, длина и цепочка событий сохраняются. Это свидетельство прежнего поручения, а не действующая машинная конфигурация."
     },
     {
-      "id": "root-facade-s546-file1-line334",
-      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/подготовка_этапа_коммита.py",
-      "kind": "posix-absolute",
-      "line_sha256": "sha256:66bf74d4eed560f742288d0f8dba3ce0bfdd1d07669adefd9367864274658d2f",
-      "count": 2,
-      "category": "allow.nonpath-syntax",
-      "reason": "Закрепляет точный программный суффикс относительного пути, операцию соединения компонентов либо экранированный байтовый литерал; адрес локальной машины эта строка не задаёт."
-    },
-    {
-      "id": "root-facade-s546-file1-line555",
-      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/подготовка_этапа_коммита.py",
-      "kind": "posix-absolute",
-      "line_sha256": "sha256:407564c78283ea1bc0188c8a98511039ba73db6697d8b867a805cb2e98da3307",
-      "count": 2,
-      "category": "allow.nonpath-syntax",
-      "reason": "Закрепляет точный программный суффикс относительного пути, операцию соединения компонентов либо экранированный байтовый литерал; адрес локальной машины эта строка не задаёт."
-    },
-    {
       "id": "root-facade-s546-file2-line73",
       "path": "Инструменты/fum-svyaznostj-rabochej-sessii/tests/test_подготовки_этапа_коммита.py",
       "kind": "posix-absolute",
@@ -8559,6 +8541,1203 @@
       "count": 1,
       "category": "allow.nonpath-syntax",
       "reason": "JSON-указатель внутри опубликованной фикстуры, ссылки на результат или доказательства сравнения; не файловый адрес. Точная строка и число её совпадений проверены перед включением."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-01",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:04ab6556af2642a546169baf4b7e5f0184255e0eebfab7cfe452b7726d702d8a",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-02",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:0bcfd0a72d5ba6620d98746c705fb71046a1f48c2d587431e8cbdf66d8e90a5c",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-03",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:0f9adec1a05c73561c8b7a7fe8c5c69956781c10821ba752ef578300f980dd88",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-04",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:1204f2e0b3bc8967e606d03140dcb012be3db1fad3254a7ec3cee707730ad89b",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-05",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:28eebb4d9071db3f2ac0c1214fae77b504962493bda1d8ee83d0cabfd71771e7",
+      "count": 2,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-06",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:28fc38b60791f95b7e1fb18e6fad07b7ca5daeecc1afe45295e51d588ab10540",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-07",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:29cc3bd2137fe12b20e0d9cf36fb5835e83de18f1cf4b5b90d7ed76b7a84b04f",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-08",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:2f1678af24c6a14dfd3ca9899cd48a96fb6d27fa7f4cd7e38b4eb3a2ecebcd71",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-09",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:31796a59c8b125355e5c11959c8c78114625c0eda4df1a246f8af239958f3072",
+      "count": 2,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-10",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:3612995b715aa12508313eabe8a0a4313f259ab5f640351fe8c8bd493af31c3a",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-11",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:39ed1f38383ab6cdee11441b898a46a309c86079392907315ae2a8a5f471c001",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-12",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:3c72151dd423eb9cf15580542ebc0d593c385eaa821b8d5e0628fb110374c000",
+      "count": 3,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-13",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:43fc9b57bc29ad9dbe3574ac19c948f8acb1e67f74f24903bf05826f4c328887",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-14",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:4454a1d0144c3f1f801f1b411dfccda1baaa6a236eee423986ddcc83a024f2d5",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-15",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:4aa0810343b98e053d9ad8c495f0ec0a499e98686ec31436a6609da670680afe",
+      "count": 2,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-16",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:56c8138b5b52b8fd94d18530077436856c28a9446dc32d8b0172e5e0c622c22c",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-17",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:6121fac6504de921d764b3618aa63fc07065412970db97b8b83c8718c1b01b08",
+      "count": 3,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-18",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:618b120c9aa90084f7024428014bc60c11ef9343ab982ac97ab410a8901d117f",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-19",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:787e4b2c2ae82f00dbde9199cac7e494060f5957b46c8bea32825ca69da0022a",
+      "count": 2,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-20",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:7cb822096f7b34c63fb766839e126e2eef7d12240e846bc4a9be540c6bda0dff",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-21",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:877db677ff17fe5460d4d6a2ec52aadc9e897be4446229af1b973a22835d9974",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-22",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:8ad7c6fc12f6a761a5d17826cf9d84a4cdd7bb3949bb2b1d5f019a05ddfd1f41",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-23",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:91369f5601b887578b75306ad6ef5e0e77a097546dbf6a2cf4e68851ccac0a1a",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-24",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:945b09a2f7a0ee0082bd4b58d2f31177cb11cded234512d885e5c35b39054aad",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-25",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:9565ee5fb3a92cab85adb3ce88c55e0149ced1ecb6d143bd1f65cf0f91d71b78",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-26",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:9b33314c3bfb41fc289acbb849d4ce2a343d4f62a9d3ea0918248fe72fb51481",
+      "count": 2,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-27",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:aff092040eb5ea269129f813638cc114045c542d1b2edac1ea29858a4538b6be",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-28",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:b460a8f824e8f541d4fd10957fb4b95ca2cb101d706c1334f01c8c8f1fb29c0f",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-29",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:b972d0b85d8b9fb07228024d5fe59ec19dba3c13ef52c832e4f88ac01b512741",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-30",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c22e9de3a0ff3296b27e4a7dff9e9aa47a3b4c8815383cc73fb87cca8500c230",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-31",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c3aa36147de1331b3314b99c1ed9afd6f7d9ede52d73c2b3654b8c82c4340394",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-32",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c4043365f6ab2a9dca8ad64df348ff653769d684c4b4d424f768f235e1c601cd",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-33",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:ca124bc2f794250417a355da1dc198ffa328fe0b5989638da7d09bafca5e90e8",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-34",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:d1047a91c16ecd4c1a460b7800d34a9e6630cda3e532ace807e9a5b76e68a939",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-35",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:def472279b4bc12cba95933321ac21742866c0a4defc9a6d243f4e028d29a1a7",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-36",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:e8351158026e5c597fad0800e6b481a37fa8b1522e91cdb650d066ac85724e59",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-37",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:ea1368f96df6e02e135dffd94549c42340f55e1b3ea97f901060604b5b44ebe5",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-38",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:f0fb3bfea3828a81ba9cc7a0db133c0d8bb101823f2cec99cc6ba90f287a64f5",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-39",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:f1b932c3b43feafd1e96eac73ec5db4217c025fdb624c215070c85f58390a4d8",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-swift-protocol-fixture-40",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/ProtocolTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:f544bdce03d25a7547e37fa18809c132c855fe6a45aa7a3fba80275a823ef3ae",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Точный аргумент или ожидаемая строка Swift-теста протокола запуска."
+    },
+    {
+      "id": "wrapper-bitmask-invert-01",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "home-expansion",
+      "line_sha256": "sha256:6149d22affc2f5d0b1b92e90d39fe542d9a236cd782a7859f090ca57a6203b02",
+      "count": 1,
+      "category": "allow.nonpath-syntax",
+      "reason": "Побитовое отрицание Python в маске режима или флагов дескриптора."
+    },
+    {
+      "id": "wrapper-bitmask-invert-02",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "home-expansion",
+      "line_sha256": "sha256:a924cc2f5bbb5532f3d8e8b7f92f4dd3be8289eb5d637824324dd3f05b0231f6",
+      "count": 1,
+      "category": "allow.nonpath-syntax",
+      "reason": "Побитовое отрицание Python в маске режима или флагов дескриптора."
+    },
+    {
+      "id": "wrapper-bitmask-invert-03",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "home-expansion",
+      "line_sha256": "sha256:fa82b1937f50ca3188bdf1f03a54c6836c72dfb2be7e4fa0f5f2e6041ba8c5f3",
+      "count": 1,
+      "category": "allow.nonpath-syntax",
+      "reason": "Побитовое отрицание Python в маске режима или флагов дескриптора."
+    },
+    {
+      "id": "wrapper-initial-env-01",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/ПроверкаНачальнойСреды/ПроверкаНачальнойСреды.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:15d993bf04875d1508eba17682b851dc9a4cf34255b036377cc9e4fca7256b48",
+      "count": 2,
+      "category": "allow.test-fixture",
+      "reason": "Фикстура Swift-теста исходной среды и собственных дескрипторов."
+    },
+    {
+      "id": "wrapper-initial-env-02",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/ПроверкаНачальнойСреды/ПроверкаНачальнойСреды.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:165ce85ece16471808bbca353b26275e701ca64c56897e69f327c331a35ed7c5",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Фикстура Swift-теста исходной среды и собственных дескрипторов."
+    },
+    {
+      "id": "wrapper-initial-env-03",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/ПроверкаНачальнойСреды/ПроверкаНачальнойСреды.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:2c629ce15e9c36e18eaf9eb5b69ff7ef43e37f07ecf4400d69b30eba195966b7",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Фикстура Swift-теста исходной среды и собственных дескрипторов."
+    },
+    {
+      "id": "wrapper-initial-env-04",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/ПроверкаНачальнойСреды/ПроверкаНачальнойСреды.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:4479c801a73ce2845e28765969866be04800514d0cc2aa1dff702d907ab18167",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Фикстура Swift-теста исходной среды и собственных дескрипторов."
+    },
+    {
+      "id": "wrapper-initial-env-05",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/ПроверкаНачальнойСреды/ПроверкаНачальнойСреды.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:47d0ebed018bb780c933e27de1ce249b208155d346542691a98d6d76c8f85fbc",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Фикстура Swift-теста исходной среды и собственных дескрипторов."
+    },
+    {
+      "id": "wrapper-initial-env-06",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/ПроверкаНачальнойСреды/ПроверкаНачальнойСреды.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:a2eb54645f8a491a4d93adce24ba989a1b477696dcd4d24747733fba7da9aa92",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Фикстура Swift-теста исходной среды и собственных дескрипторов."
+    },
+    {
+      "id": "wrapper-initial-env-07",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/ПроверкаНачальнойСреды/ПроверкаНачальнойСреды.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:b7aead4d8a2b3542430fba78593051596a36ed14cdad21703d4c3d465985df0d",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Фикстура Swift-теста исходной среды и собственных дескрипторов."
+    },
+    {
+      "id": "wrapper-initial-env-08",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/ПроверкаНачальнойСреды/ПроверкаНачальнойСреды.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:bdfc5fa0684a24266cd219150e85d0453d4f50c7622831aebf2fa20548aebb7a",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Фикстура Swift-теста исходной среды и собственных дескрипторов."
+    },
+    {
+      "id": "wrapper-initial-env-09",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/ПроверкаНачальнойСреды/ПроверкаНачальнойСреды.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:dd1ef1aa417b1c219a342ad1332606a162a38414760cd6534cc064017fd6be2e",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Фикстура Swift-теста исходной среды и собственных дескрипторов."
+    },
+    {
+      "id": "wrapper-git-suffix-01",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:1cf75e7e5627b7fe2c261a618ee74dd4833df58b5c467b717680b241cd457ac8",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверяет стандартный суффикс пути Git внутри явно заданного дерева."
+    },
+    {
+      "id": "wrapper-git-suffix-02",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:22ff97891c89bc99c127a70b8fb66b39d06d5669de8a7fc0682d083e4804e659",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверяет стандартный суффикс пути Git внутри явно заданного дерева."
+    },
+    {
+      "id": "wrapper-git-suffix-03",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:40ea231e576991e6d962ff5a974647d4baca507dd135e85f8cf13ee0f4f17d96",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверяет стандартный суффикс пути Git внутри явно заданного дерева."
+    },
+    {
+      "id": "wrapper-git-suffix-04",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:5fc76077f56b52641dad4b0044c45f00c66d39cacd7668dc51a4f973ddd59b50",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверяет стандартный суффикс пути Git внутри явно заданного дерева."
+    },
+    {
+      "id": "wrapper-git-suffix-05",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:d3dd99fed428d0cc9115313fb00207b6c6bd1078d0b8f3459acfd013ecc906e8",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверяет стандартный суффикс пути Git внутри явно заданного дерева."
+    },
+    {
+      "id": "wrapper-git-suffix-06",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:dd096920083319fd8324d9e16965be8852ecc5d7bca4e312875906f17023ae84",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверяет стандартный суффикс пути Git внутри явно заданного дерева."
+    },
+    {
+      "id": "wrapper-git-suffix-07",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:eb65a7d4d3b1c63e9bd2003082073aab67f18e0ea2271abfa215225f3eb131df",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверяет стандартный суффикс пути Git внутри явно заданного дерева."
+    },
+    {
+      "id": "wrapper-git-suffix-08",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:f5fca19886c0a64ed0fabf0b0e2625318810d8dbe8b6ef8310e39419538c0c76",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверяет стандартный суффикс пути Git внутри явно заданного дерева."
+    },
+    {
+      "id": "wrapper-git-suffix-09",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:fe1060427b2f84938b1cd5fdebb5b10f5737939746fe251cb09ee4f27d0bc4d2",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверяет стандартный суффикс пути Git внутри явно заданного дерева."
+    },
+    {
+      "id": "wrapper-tmp-boundary-01",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:018fa8ccfe486e7951006061f0bc06b9e2fe73456a9e8e6b0aa109770b880338",
+      "count": 2,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-02",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:0abecaab06633ed4e92a1594abb419f95811b50674d39fdfb92b95c0828d1f66",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-03",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:0ed5d69fbd3fa3046273947b5eecabb4115152752bc5dd1438bb7a879835dc5d",
+      "count": 2,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-04",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:349d6d8df3b923b4db23e40c90f6f3172e9432cce6ac4577dd88aefa0a39764f",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-05",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:5220de10fff2908d2f7f5752cef601c242ca93a4ad65e62324339f9c7cc9f537",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-06",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:5bb8e99df44e68f2a3193bbb89ba5b9eadfb544a040a9369e16112c28f4558ea",
+      "count": 10,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-07",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:6a623a0d4ac04b0733f46dd52e745781bc8f0a15afe8ba34408aa8c768e0f811",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-08",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:6d6004ad56e6d407a1b310db82b1edda6807604ab16ecd446237c4a8ed397d50",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-09",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:749786d90205e42aaf76b08970dae8185186c140276d97f4209f4e4e5efc2758",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-10",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:7ae4016f668ee03dedfe28447e6c8518221ebfc95cd404d55b819e5e50830e06",
+      "count": 2,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-11",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:91505068feb187061caa8c3ae4a1acdcf9a8cd3097235a00dee8ec7a4136e301",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-12",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:a0060b0b70b2b7359b6c52b88243342f4f9c7b3891533aed46d530c74e4e5776",
+      "count": 2,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-13",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:bd92f58dca1499ce05e14b3f79f765ec83379a5c31a15f2a2ea504d71f878e6e",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-14",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c156c24922e48897a90551766a36115ebb9a4ba9bcb1d28ddea02fd49749e32f",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-15",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c345331a14aaf3f9599209acfb6966ea2face7f90d24990599af9f28f911776c",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-16",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c4c2c807e942b7b143472e0ea5d2d283e488ab54a87b9dd1bfc1921c175ac610",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-17",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:cc5049bd6cc132992fd5e6ffd47abb177aefa65d1c357be51d13434ddf113696",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-18",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:d9f86cdd1190c86ae24988460a46f3899b60c5dc77e409d62514618e5d0edc09",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-tmp-boundary-19",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:e064e674c08d05ae9c3a355299be208476c92c7d6714b53ba5d338c326518bca",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Явная граница временного дерева в проверке пути или её описание."
+    },
+    {
+      "id": "wrapper-pair-test-01",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests/JournalDirectoryPublicationTests.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:0545aecf49d1566fa1e8a9347cbbd0a9fee782f2dd1a6be6a212c918d03a4b7a",
+      "count": 1,
+      "category": "allow.test-fixture",
+      "reason": "Собственный временный каталог Swift-теста атомарной публикации."
+    },
+    {
+      "id": "wrapper-darwin-runtime-01",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/FUMAnchorWitness/main.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:17960bbf98fefdc72e86692106c2e9d346e0dd759a54b8b170de66096cab31c8",
+      "count": 2,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-02",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/FUMAnchorWitness/main.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:2c629ce15e9c36e18eaf9eb5b69ff7ef43e37f07ecf4400d69b30eba195966b7",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-03",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/FUMAnchorWitness/main.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:47d0ebed018bb780c933e27de1ce249b208155d346542691a98d6d76c8f85fbc",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-04",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/FUMAnchorWitness/main.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:f047cb4be27a3eb1204f8c8cfc38a6aac30e77d522610bb6a6b8f0aa4107b688",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-05",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/FUMProcessProtocol/Protocol.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:7626984ed0b7b1fade75012e319519d2acd71c351bf872acb29ac057bc3ca012",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-06",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/FUMProcessSupervisor/main.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:f5bf834e205eecb6e9acdafe922b7898873aa8efdb293579d8f74bc629f56a4a",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-07",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:0e78f6eab328872e2f738a209985973080bc407f5843a0039dc06ed829dc36e1",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-08",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:0fa7aa6a4bf6f6c62e2901da188ab3eb1bd468249b677a041046aa5e04a31c61",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-09",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:1d4b75e433ec93d1fd0e0ebe59a87813bd3268b62c1cbf1258753b7b5e8347fa",
+      "count": 2,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-10",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:2cbfa672b10ab6b5afdc5ea06eee132e042169fde43430605a24294fb3140c4d",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-11",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:68086e1533db90b17199b2245460a7522634af03a9e573e60ab681ec784f6796",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-12",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:70d70b79178067ed36fe65bf81abe747c7330b2619daf8598a8d4042a0966940",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-13",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:7ee1b046eebf98e0e4fc378f2a21bf2046e2e63ae10b699220d7c4304374bff9",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-14",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:a027683295007704c7b91c2affaff61c9aea4b158b30d210205b3217219bdc1c",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-15",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:b75b7e7e220c162d9be2546fd94dbe6d7aabb70b4bd0628dae6d7b15c29987e9",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-16",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c1fd0ad27d3eafad7f3699792c86d90e5026d307f64d4c5447e4e5c381e2237d",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-17",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c3130212c0e0d71aee5475d4dcc313a0b39fcc82a98f40ca64b38e8a5aa6e3a6",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-18",
+      "path": "Инструменты/fum-proyektnyiye-fajlyi/scripts/project_files.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:3bb8093165d92e1b62a61e8bdd1111eb96e583ed01342173e8bfb4b8281bf4b0",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-19",
+      "path": "Инструменты/fum-struktura-papok-zaprosov/scripts/request_folder_layout.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c1fd0ad27d3eafad7f3699792c86d90e5026d307f64d4c5447e4e5c381e2237d",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-20",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/подготовка_этапа_коммита.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:c644187ebf46cd1b818ab27bce651e1ed92a610100095761b3351ff3cad43635",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-21",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/подготовка_этапа_коммита.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:cd8158ea42b9afba28f4af52f134026c9cc8cc8bd1bc40c14dbd90d1a94479d8",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-22",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:21bb78805a9dc6ccb12a3aafa31d3b7f83423b897f9bbfb97e8c11a1b32fa515",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-23",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:40ed925528210a2df2cdd1f06366c448e479632d386cd32924698ea8c6dddd25",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-24",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:893d0cb3722b0cd3849c3075456fc0c88197d9219a55efe4bcca4f57b6d19fbc",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-25",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:91c6215d79fb9fc08988878a763cabafaef48dd0d30a49ee993a9992a7f7c32b",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-26",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:fd12f93fe2955974cf243390d12f158d8451df6d9849d2b8dedc4695e9ed26a5",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-27",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/создание_коммита.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:592f97c43fb6718b94180aeaa38030558af00655ffcd145c869e029c731838dd",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-28",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/создание_коммита.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:6895cbf5b4401dfa329375c5b4508750b671da9e36c1893dab415b59736f7d7c",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-darwin-runtime-29",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/создание_коммита.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:9314bf1471320bc2194ceea127e4408ef97ce369b534a0e76ea6b472e52deba8",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Закреплённое системное устройство, команда, библиотека или путь поиска Darwin."
+    },
+    {
+      "id": "wrapper-relative-boundary-01",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:0a272329cf528d557f436aa28a0ebed5d515d08286bd7c4dd78ff5a086b867e0",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-02",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:1047efafe36718fb54b372590dd203a3ea9533f5ca215fa017fe88d63b9a6f5a",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-03",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:3d483cf6f5267f3c5403fde3b21329308f15257a0dc262e06c9fdd1a1021e652",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-04",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:54ce631650fb2db1917ae49563159f409a899972a2a6a91396ec5ac72ea158cb",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-05",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:94ae68f0db7a36b977de1006e7c700d2091e5c094387a178d4867038c7f4b819",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-06",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:a710a124402408a96b0e1fd1a9689e755a00628f9acf8081ecd175adc9e44fc3",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-07",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:ac661f6f9e937509404212df5f22866178b11ee81c5d957c688a6fa9f20e2cc2",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-08",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:e7a1e0b4d4dd8fb1766d7d06ef296b122b44882fe87b18970d23a42fa7e81acc",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-09",
+      "path": "Инструменты/fum-struktura-papok-zaprosov/scripts/блоки_карточки.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:e590a677df10387c3ba36e82b166bac13706157c8914da13616bad7c120607c0",
+      "count": 1,
+      "category": "allow.nonpath-syntax",
+      "reason": "Правила кодирования или шаблон относительного пути."
+    },
+    {
+      "id": "wrapper-relative-boundary-10",
+      "path": "Инструменты/fum-struktura-papok-zaprosov/scripts/независимый_журнал.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:923d47a027f293b084d959e801ad2ae8b30d0909fc97e485d8c99f7e9de157b7",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-11",
+      "path": "Инструменты/fum-struktura-papok-zaprosov/scripts/независимый_журнал.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:9c3f06d7a2a12770902b91e4ecfff7ee9bade0d9a05eb07e6a947f8e2fd5765a",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-12",
+      "path": "Инструменты/fum-struktura-papok-zaprosov/scripts/независимый_журнал.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:bbaae27008a617ed2bd974a27898c9caa3389dcbf236f9b395163ed4f490c478",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-13",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:0dc02d8140710591fa6b3c751c561a4035746d67062e795929b783faecfd4b60",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-14",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:8cacdb51b82c9c6aac532c5b015715a7749e11829c007d051109ace66d77804a",
+      "count": 4,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-15",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:a3abbe0d502e4e27bb0554ebd8fca7eeb5353eca2476c82f6a38d8d472a9c155",
+      "count": 1,
+      "category": "allow.nonpath-syntax",
+      "reason": "Правила кодирования или шаблон относительного пути."
+    },
+    {
+      "id": "wrapper-relative-boundary-16",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/сверить-материалы-этапа.py",
+      "kind": "posix-user-home",
+      "line_sha256": "sha256:8cacdb51b82c9c6aac532c5b015715a7749e11829c007d051109ace66d77804a",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-relative-boundary-17",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/связность_независимого_журнала.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:53c82e12a8d6a9380678ad02fc0d162dc282a4cc2082c97c41b2266efd89b36e",
+      "count": 1,
+      "category": "allow.path-validation-definition",
+      "reason": "Проверка пути, суффикс дерева или корень системной изоляции."
+    },
+    {
+      "id": "wrapper-fixed-root-01",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/FUMProcessProtocol/Protocol.swift",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:034a284c3ce452f64411f9e236fe9eb4b32035e4c68fe54c0d7df40a8b43397d",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Точный системный каталог поиска или временных данных без наследования среды."
+    },
+    {
+      "id": "wrapper-fixed-root-03",
+      "path": "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/отчёты_о_запусках_проверок.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:d8a5240499dcf5d7ee5a78f225f841051fdb416675fac6eba5213c8fdab61240",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Точный системный каталог поиска или временных данных без наследования среды."
+    },
+    {
+      "id": "wrapper-fixed-root-04",
+      "path": "Инструменты/fum-struktura-papok-zaprosov/scripts/request_folder_layout.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:ec2a20a41acce9634569ddb86cd39e7fae39ef21385101b7609e08040c7270cd",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Точный системный каталог поиска или временных данных без наследования среды."
+    },
+    {
+      "id": "wrapper-fixed-root-05",
+      "path": "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/связность_независимого_журнала.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:79b03b6cd46151e9fc1dcc91a1493d5b1c4bb42928608c1ffc273217ba6101db",
+      "count": 2,
+      "category": "allow.system-runtime",
+      "reason": "Точный системный каталог поиска или временных данных без наследования среды."
+    },
+    {
+      "id": "wrapper-runtime-root-definition-01",
+      "path": "Инструменты/fum-proverka-mashinno-lokaljnyikh-putej/scripts/proveritj-mashinno-lokaljnyiye-puti.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:705cc9cf69fbb8de43510e422ef59d68205dafb361bb0f8b46b228d14c4805e2",
+      "count": 5,
+      "category": "allow.path-validation-definition",
+      "reason": "Определяет точное множество допустимых системных корней сканера."
+    },
+    {
+      "id": "journal-launcher-darwin-acl-runtime",
+      "path": "Инструменты/fum-struktura-papok-zaprosov/scripts/независимый_журнал.py",
+      "kind": "posix-absolute",
+      "line_sha256": "sha256:b1a1fea7e194d6863ebe73714a414f0c530608f1ba26285a16244d5916f9ca16",
+      "count": 1,
+      "category": "allow.system-runtime",
+      "reason": "Абсолютный системный путь Darwin закрепляет источник функций ACL для проверки доверенного загрузчика."
     }
   ],
   "метаданные": [
