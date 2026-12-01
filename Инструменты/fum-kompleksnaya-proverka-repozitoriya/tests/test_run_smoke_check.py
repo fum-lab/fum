@@ -3326,45 +3326,12 @@ let package = Package(
             )
 
     def test_full_runner_stops_on_tracked_machine_local_path_regression(self):
+        источник = Path(run_smoke_check.__file__).resolve().parents[3]
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_script_fixture(root)
-            target_automation = (
-                root
-                / "Инструменты"
-                / "fum-proverka-mashinno-lokaljnyikh-putej"
-            )
-            shutil.copy2(
-                MACHINE_LOCAL_PATH_AUTOMATION_DIR
-                / "scripts"
-                / "proveritj-mashinno-lokaljnyiye-puti.py",
-                target_automation
-                / "scripts"
-                / "proveritj-mashinno-lokaljnyiye-puti.py",
-            )
-            shutil.copy2(
-                MACHINE_LOCAL_PATH_AUTOMATION_DIR / "scripts" / "path_forms.py",
-                target_automation / "scripts" / "path_forms.py",
-            )
-            shutil.copy2(
-                REQUEST_FOLDER_LAYOUT_AUTOMATION_DIR
-                / "scripts"
-                / "request_folder_layout.py",
-                root
-                / "Инструменты"
-                / "fum-struktura-papok-zaprosov"
-                / "scripts"
-                / "request_folder_layout.py",
-            )
-            (target_automation / "policy.json").write_text(
-                json.dumps(
-                    {
-                        "schema": "fum.machine-local-path-policy.v2",
-                        "exceptions": [],
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n",
+            root = Path(tmp).resolve()
+            policy = root / "policy.json"
+            policy.write_text(
+                json.dumps({"schema": "fum.machine-local-path-policy.v2", "exceptions": []}) + "\n",
                 encoding="utf-8",
             )
             regression = root / "Документация" / "регрессия.md"
@@ -3373,40 +3340,48 @@ let package = Package(
                 "/Users/private-name/secret-project\n",
                 encoding="utf-8",
             )
-            subprocess.run(
-                ["git", "init"],
-                cwd=root,
-                check=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-            subprocess.run(["git", "add", "."], cwd=root, check=True)
-            steps = run_smoke_check.build_steps(
-                root,
-                request=None,
-                include_session=False,
-                python=sys.executable,
-                профиль=run_smoke_check.ПОЛНЫЙ_ПРОФИЛЬ,
-            )
+            for args in (("init", "--quiet"), ("add", "--", regression.relative_to(root).as_posix())):
+                subprocess.run(
+                    ("git", "-C", str(root), *args),
+                    env=run_smoke_check.smoke_env(),
+                    check=True,
+                    capture_output=True,
+                )
+            with mock.patch.object(run_smoke_check, "build_swift_steps", return_value=[]):
+                plan = run_smoke_check.build_steps(
+                    источник,
+                    request=None,
+                    include_session=False,
+                    python=sys.executable,
+                    профиль=run_smoke_check.ПОЛНЫЙ_ПРОФИЛЬ,
+                )
+            scan, = [
+                step for step in plan
+                if step.name == "Проверка машинно-локальных путей"
+            ]
+            self.assertEqual(scan.command[2:], ("--repo-root", "."))
+            scanner = источник / scan.command[1]
+            marker = root / "следующий-шаг.DATA"
+            steps = [
+                replace(scan, command=(sys.executable, str(scanner), "--repo-root", str(root),
+                                       "--policy", str(policy))),
+                run_smoke_check.SmokeStep(
+                    name="Следующий шаг",
+                    command=(sys.executable, "-c",
+                             "from pathlib import Path; import sys; Path(sys.argv[1]).touch()", str(marker)),
+                ),
+            ]
             stdout = io.StringIO()
             stderr = io.StringIO()
 
-            with (
-                contextlib.redirect_stdout(stdout),
-                contextlib.redirect_stderr(stderr),
-            ):
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
                 result = run_smoke_check.run_steps(steps, root)
 
             self.assertEqual(result, 1)
-            self.assertIn(
-                "Документация/регрессия.md:1:error.posix-user-home",
-                stdout.getvalue(),
-            )
+            self.assertIn("Документация/регрессия.md:1:error.posix-user-home", stdout.getvalue())
             self.assertNotIn("private-name", stdout.getvalue())
-            self.assertIn(
-                "Проверка машинно-локальных путей",
-                stderr.getvalue(),
-            )
+            self.assertIn("Проверка машинно-локальных путей", stderr.getvalue())
+            self.assertFalse(marker.exists())
 
     def test_стандартный_список_не_строит_полные_контуры(сам):
         with tempfile.TemporaryDirectory() as временный_каталог:
