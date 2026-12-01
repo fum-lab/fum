@@ -377,5 +377,91 @@ class ТестыСвязиОтпечаткаСКоммитом(unittest.TestCase
         сам.assertEqual(сам.вызвать(коммит, "v4:anything").returncode, 1)
 
 
+
+class ТестОграниченногоЧтенияGit(unittest.TestCase):
+    @staticmethod
+    def загрузить_узкий_контур():
+        import ast, selectors, threading, time
+        путь = Path(__file__).resolve().parents[1] / 'scripts' / 'связь_отпечатка_с_коммитом.py'
+        дерево = ast.parse(путь.read_bytes())
+        имена = {'ограниченная_среда_чтения_гит', 'выполнить_чтение_репозитория'}
+        узлы = [n for n in дерево.body if getattr(n, 'name', None) in имена]
+        class Ошибка(RuntimeError): pass
+        среда = {'Path': Path, 'os': os, 'subprocess': subprocess, 'selectors': selectors,
+                 'threading': threading, 'time': time, 'ОшибкаОтчёта': Ошибка,
+                 '_неизвестные_чтения_git': [], '_замок_чтения_git': threading.Lock()}
+        exec(compile(ast.Module(body=узлы, type_ignores=[]), '<git-read>', 'exec'), среда)
+        return среда, Ошибка
+
+    def test_реальный_git_выход_вход_и_ненулевой_код(self):
+        среда, Ошибка = self.загрузить_узкий_контур()
+        безопасная = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C', 'GIT_OPTIONAL_LOCKS': '0',
+                     'GIT_NO_LAZY_FETCH': '1', 'GIT_NO_REPLACE_OBJECTS': '1',
+                     'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null'}
+        with tempfile.TemporaryDirectory(dir='/private/tmp') as каталог:
+            subprocess.run(['git', '-C', каталог, 'init', '-q'], env=безопасная, check=True,
+                           stdin=subprocess.DEVNULL, capture_output=True, timeout=5)
+            читать = среда['выполнить_чтение_репозитория']
+            self.assertEqual(читать(Path(каталог), 'rev-parse', '--git-dir'), b'.git\n')
+            self.assertEqual(читать(Path(каталог), 'hash-object', '--stdin', вход=b''),
+                             b'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\n')
+            with self.assertRaises(Ошибка) as ошибка:
+                читать(Path(каталог), 'rev-parse', '--verify', 'missing-revision')
+            self.assertEqual(ошибка.exception.returncode, 128)
+            self.assertIsInstance(ошибка.exception.stdout, bytes)
+            self.assertIsInstance(ошибка.exception.stderr, bytes)
+            self.assertEqual(среда['_неизвестные_чтения_git'], [])
+
+    def test_popen_без_handle_закрывает_следующий_вход(self):
+        среда, Ошибка = self.загрузить_узкий_контур()
+        with mock.patch.object(subprocess, 'Popen', side_effect=OSError('unknown spawn')) as popen:
+            with self.assertRaises(Ошибка):
+                среда['выполнить_чтение_репозитория'](Path('/fixture'), 'status')
+            with self.assertRaises(Ошибка):
+                среда['выполнить_чтение_репозитория'](Path('/fixture'), 'status')
+            self.assertEqual(popen.call_count, 1)
+            self.assertEqual(среда['_неизвестные_чтения_git'][0]['фаза'], 'Popen начат')
+
+    def test_timeout_сбора_не_повторяет_wait_kill_или_close(self):
+        import selectors
+        среда, Ошибка = self.загрузить_узкий_контур()
+        процесс = mock.Mock()
+        процесс.stdout.fileno.return_value = 81
+        процесс.stderr.fileno.return_value = 82
+        процесс.wait.side_effect = subprocess.TimeoutExpired('git', 30)
+        селектор = mock.Mock()
+        селектор.get_map.return_value = {}
+        with mock.patch.object(subprocess, 'Popen', return_value=процесс) as popen, \
+             mock.patch.object(selectors, 'DefaultSelector', return_value=селектор), \
+             mock.patch.object(os, 'set_blocking'):
+            with self.assertRaises(Ошибка):
+                среда['выполнить_чтение_репозитория'](Path('/fixture'), 'status')
+            with self.assertRaises(Ошибка):
+                среда['выполнить_чтение_репозитория'](Path('/fixture'), 'status')
+        self.assertEqual(popen.call_count, 1)
+        self.assertEqual(процесс.wait.call_count, 1)
+        процесс.kill.assert_not_called(); процесс.poll.assert_not_called()
+        процесс.stdout.close.assert_not_called(); процесс.stderr.close.assert_not_called()
+        селектор.close.assert_not_called()
+        self.assertIs(среда['_неизвестные_чтения_git'][0]['процесс'], процесс)
+
+    def test_истечение_обмена_удерживает_каналы(self):
+        import selectors
+        среда, Ошибка = self.загрузить_узкий_контур()
+        процесс = mock.Mock()
+        процесс.stdout.fileno.return_value = 81
+        процесс.stderr.fileno.return_value = 82
+        селектор = mock.Mock()
+        селектор.get_map.return_value = {'stdout': 1}
+        селектор.select.return_value = []
+        with mock.patch.object(subprocess, 'Popen', return_value=процесс), \
+             mock.patch.object(selectors, 'DefaultSelector', return_value=селектор), \
+             mock.patch.object(os, 'set_blocking'):
+            with self.assertRaises(Ошибка):
+                среда['выполнить_чтение_репозитория'](Path('/fixture'), 'status')
+        процесс.wait.assert_not_called(); процесс.kill.assert_not_called()
+        процесс.stdout.close.assert_not_called(); процесс.stderr.close.assert_not_called()
+        self.assertIs(среда['_неизвестные_чтения_git'][0]['процесс'], процесс)
+
 if __name__ == "__main__":
     unittest.main()

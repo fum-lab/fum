@@ -8,6 +8,9 @@ import hashlib
 import json
 import os
 import re
+import selectors
+import threading
+import time
 import subprocess
 import sys
 from pathlib import Path
@@ -36,16 +39,95 @@ def ограниченная_среда_чтения_гит() -> dict[str, str]:
     }
 
 
-def выполнить_чтение_репозитория(корень: Path, *аргументы: str, вход: bytes | None = None) -> bytes:
-    итог = subprocess.run(
-        ["git", "-C", str(корень), "-c", "core.fsmonitor=false", *аргументы],
-        capture_output=True, env=ограниченная_среда_чтения_гит(), check=False,
-        **({"stdin": subprocess.DEVNULL} if вход is None else {"input": вход}),
-    )
-    if итог.returncode:
-        raise ОшибкаОтчёта("чтение локальных объектов Git не выполнено: " + итог.stderr.decode("utf-8", errors="replace").strip())
-    return итог.stdout
+_неизвестные_чтения_git = []
+_замок_чтения_git = threading.Lock()
 
+
+def выполнить_чтение_репозитория(корень: Path, *аргументы: str, вход: bytes | None = None) -> bytes:
+    """Один ограниченный обмен; неопределённые эффекты удерживаются до восстановления."""
+    if вход is not None and type(вход) is not bytes:
+        raise ValueError('Git stdin должен быть bytes')
+    if not _замок_чтения_git.acquire(blocking=False):
+        raise ОшибкаОтчёта('чтение Git уже выполняется')
+    try:
+        if _неизвестные_чтения_git:
+            raise ОшибкаОтчёта('предыдущее чтение Git имеет неизвестный исход')
+        срок = time.monotonic() + 30.0
+        запись = {'фаза': 'Popen начат', 'процесс': None, 'селектор': None}
+        _неизвестные_чтения_git.append(запись)
+        try:
+            процесс = subprocess.Popen(
+                ['git', '-C', str(корень), '-c', 'core.fsmonitor=false', *аргументы],
+                stdin=subprocess.DEVNULL if вход is None else subprocess.PIPE,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=ограниченная_среда_чтения_гит(),
+                bufsize=0,
+            )
+            запись['процесс'] = процесс
+            запись['фаза'] = 'обмен'
+            селектор = selectors.DefaultSelector()
+            запись['селектор'] = селектор
+            выходы = {'stdout': bytearray(), 'stderr': bytearray()}
+            for имя in ('stdout', 'stderr'):
+                поток = getattr(процесс, имя)
+                os.set_blocking(поток.fileno(), False)
+                селектор.register(поток, selectors.EVENT_READ, имя)
+            отправлено = 0
+            if вход is not None:
+                os.set_blocking(процесс.stdin.fileno(), False)
+                if вход:
+                    селектор.register(процесс.stdin, selectors.EVENT_WRITE, 'stdin')
+                else:
+                    процесс.stdin.close()
+            while селектор.get_map():
+                осталось = срок - time.monotonic()
+                if осталось <= 0:
+                    raise TimeoutError('истёк срок обмена Git')
+                события = селектор.select(осталось)
+                if not события:
+                    raise TimeoutError('истёк срок обмена Git')
+                for ключ, _ in события:
+                    поток, имя = ключ.fileobj, ключ.data
+                    if имя == 'stdin':
+                        try:
+                            число = os.write(поток.fileno(), вход[отправлено:отправлено + 65536])
+                        except BrokenPipeError:
+                            число = 0
+                            отправлено = len(вход)
+                        else:
+                            if число <= 0:
+                                raise OSError('неполная запись stdin Git')
+                            отправлено += число
+                        if отправлено == len(вход):
+                            селектор.unregister(поток)
+                            поток.close()
+                    else:
+                        часть = os.read(поток.fileno(), 65536)
+                        if часть:
+                            выходы[имя].extend(часть)
+                        else:
+                            селектор.unregister(поток)
+                            поток.close()
+            запись['фаза'] = 'сбор начат'
+            осталось = срок - time.monotonic()
+            if осталось <= 0:
+                raise TimeoutError('истёк срок сбора Git')
+            код = процесс.wait(timeout=осталось)
+            селектор.close()
+            запись['фаза'] = 'подтверждено'
+            _неизвестные_чтения_git.remove(запись)
+        except BaseException as ошибка:
+            # Не повторяем незавершённые действия и не сигналим по PID.
+            if isinstance(ошибка, Exception):
+                raise ОшибкаОтчёта('неизвестный исход ограниченного чтения Git') from ошибка
+            raise
+        stdout, stderr = bytes(выходы['stdout']), bytes(выходы['stderr'])
+        if код:
+            ошибка = ОшибкаОтчёта('чтение локальных объектов Git не выполнено: ' + stderr.decode('utf-8', errors='replace').strip())
+            ошибка.stdout, ошибка.stderr, ошибка.returncode = stdout, stderr, код
+            raise ошибка
+        return stdout
+    finally:
+        _замок_чтения_git.release()
 
 def пути_границы(сессия: str) -> list[str]:
     проверить_аналитический_ключ(сессия, "сессия")
