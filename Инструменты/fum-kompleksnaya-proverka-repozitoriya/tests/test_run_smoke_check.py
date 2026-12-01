@@ -98,7 +98,6 @@ class RunSmokeCheckTests(unittest.TestCase):
             каталог.parent.mkdir(parents=True)
             внешний = область / "внешний"
             внешний.mkdir()
-            (внешний / "test_образец.py").write_text("import unittest\n")
             каталог.symlink_to(внешний, target_is_directory=True)
             with сам.assertRaisesRegex(ValueError, "интеграционный"):
                 run_smoke_check.discover_test_dirs(корень)
