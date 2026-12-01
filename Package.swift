@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "FUMProcessProtocol", targets: ["FUMProcessProtocol"]),
         .executable(name: "фум-публикация-папки-журнала", targets: ["ПубликацияПапкиЖурнала"]),
+        .executable(name: "фум-запуск-публикатора-журнала", targets: ["ЗапускПубликатораЖурнала"]),
     ],
     targets: [
         .systemLibrary(
@@ -25,6 +26,11 @@ let package = Package(
             path: "\(nativeSupervisor)/Sources/ПубликацияПапкиЖурнала",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])],
             linkerSettings: [.linkedLibrary("swiftDarwin", .when(platforms: [.macOS]))]
+        ),
+        .executableTarget(
+            name: "ЗапускПубликатораЖурнала",
+            path: "\(nativeSupervisor)/Sources/ЗапускПубликатораЖурнала",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .testTarget(
             name: "FUMProcessProtocolTests",
