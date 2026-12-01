@@ -1191,11 +1191,19 @@ def выбрать_адресные_наборы_тестов(
 def получить_изменённые_пути_из_git(корень_репозитория: Path) -> tuple[str, ...]:
     """Читает staged, unstaged и неотслеживаемые пути без записи."""
     корень = корень_репозитория.resolve()
-    окружение = os.environ.copy()
-    окружение["GIT_OPTIONAL_LOCKS"] = "0"
+    окружение = {
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ATTR_NOSYSTEM": "1",
+    }
     команды = (
-        ("git", "diff", "--name-only", "-z", "HEAD", "--"),
-        ("git", "ls-files", "--others", "--exclude-standard", "-z"),
+        ("git", "-C", str(корень), "diff", "--name-only", "-z", "HEAD", "--"),
+        ("git", "-C", str(корень), "ls-files", "--others", "--exclude-standard", "-z"),
     )
     пути: list[str] = []
     for команда in команды:
