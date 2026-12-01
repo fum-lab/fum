@@ -1257,100 +1257,94 @@ let package = Package(
             )
 
     def test_стандартный_план_содержит_точный_разрешённый_перечень(сам):
-        with tempfile.TemporaryDirectory() as временный_каталог:
-            корень = Path(временный_каталог)
-            сам.write_script_fixture(корень)
-            сам.создать_фикстуры_документационных_тестов(корень)
-            тяжёлые_тесты = корень / "Инструменты" / "тяжёлый-инструмент" / "tests"
-            тяжёлые_тесты.mkdir(parents=True)
-            (тяжёлые_тесты / "test_тяжёлый.py").write_text(
-                "import unittest\n\n"
-                "class Фикстура(unittest.TestCase):\n"
-                "    def test_проходит(сам):\n"
-                "        pass\n",
-                encoding="utf-8",
-            )
+        корень = Path(run_smoke_check.__file__).resolve().parents[3]
+        дополнительные = {
+            каталог.relative_to(корень).as_posix()
+            for каталог in run_smoke_check.discover_test_dirs(корень)
+        } - {путь.as_posix() for путь in run_smoke_check.ДОКУМЕНТАЦИОННЫЕ_НАБОРЫ_ТЕСТОВ}
+        сам.assertTrue(дополнительные)
+        шаги = run_smoke_check.build_steps(
+            корень,
+            request=Path("Журнал/2026-07-01_14-12-17_MSK/запрос.md"),
+            include_session=True,
+            python="python3",
+        )
 
-            шаги = run_smoke_check.build_steps(
-                корень,
-                request=Path("Журнал/2026-07-01_14-12-17_MSK/запрос.md"),
-                include_session=True,
-                python="python3",
-            )
+        сам.assertTrue(дополнительные.isdisjoint(шаг.аналитический_ключ for шаг in шаги))
 
-            упорядоченные = run_smoke_check.упорядочить_тестовые_шаги(
-                шаги,
-                {},
+        упорядоченные = run_smoke_check.упорядочить_тестовые_шаги(
+            шаги,
+            {},
+        )
+        сам.assertEqual(
+            [шаг.name for шаг in упорядоченные],
+            [
+                "Ранняя проверка полей Журнала",
+                "Проверка структуры папок запросов",
+                "Сборка планового реестра",
+                "Проверка планового реестра",
+                "Ранняя проверка охвата запроса",
+                "Проверка двунаправленности вопросов",
+                "Применение братиславской проекции памяти",
+                "Проверка братиславской проекции памяти",
+                "Проверка машинно-локальных путей",
+                "Проверка декомпозиции правил агентов",
+                "Проверка тематического индекса README",
+                "Проверка recency-меток Markdown",
+                "Проверка связности рабочей сессии",
+                "Тесты fum-bratislavskaya-proyekciya-pamyati",
+                "Тесты fum-indeks-readme",
+                "Тесты fum-kompleksnaya-proverka-repozitoriya",
+                "Тесты fum-materialyi-zaprosov",
+                "Тесты fum-moskovskoye-vremya-rabochej-sessii",
+                "Тесты fum-obratnyiye-ssyilki-voprosov",
+                "Тесты fum-otchyotyi-o-zapuskakh-proverok",
+                "Тесты fum-proverka-mashinno-lokaljnyikh-putej",
+                "Тесты fum-proyektnyiye-fajlyi",
+                "Тесты fum-reyestr-planirovaniya",
+                "Тесты fum-struktura-papok-zaprosov",
+                "Тесты fum-svezhestj-markdown",
+                "Тесты fum-svyaznostj-rabochej-sessii",
+            ],
+        )
+        сам.assertTrue(
+            all(шаг.ранняя_проверка for шаг in упорядоченные[:13])
+        )
+        сам.assertTrue(
+            all(
+                шаг.аналитический_ключ is not None
+                for шаг in упорядоченные[13:]
             )
-            сам.assertEqual(
-                [шаг.name for шаг in упорядоченные],
-                [
-                    "Ранняя проверка полей Журнала",
-                    "Проверка структуры папок запросов",
-                    "Сборка планового реестра",
-                    "Проверка планового реестра",
-                    "Ранняя проверка охвата запроса",
-                    "Проверка двунаправленности вопросов",
-                    "Применение братиславской проекции памяти",
-                    "Проверка братиславской проекции памяти",
-                    "Проверка машинно-локальных путей",
-                    "Проверка декомпозиции правил агентов",
-                    "Проверка тематического индекса README",
-                    "Проверка recency-меток Markdown",
-                    "Проверка связности рабочей сессии",
-                    "Тесты fum-bratislavskaya-proyekciya-pamyati",
-                    "Тесты fum-indeks-readme",
-                    "Тесты fum-kompleksnaya-proverka-repozitoriya",
-                    "Тесты fum-materialyi-zaprosov",
-                    "Тесты fum-moskovskoye-vremya-rabochej-sessii",
-                    "Тесты fum-obratnyiye-ssyilki-voprosov",
-                    "Тесты fum-otchyotyi-o-zapuskakh-proverok",
-                    "Тесты fum-proverka-mashinno-lokaljnyikh-putej",
-                    "Тесты fum-proyektnyiye-fajlyi",
-                    "Тесты fum-reyestr-planirovaniya",
-                    "Тесты fum-struktura-papok-zaprosov",
-                    "Тесты fum-svezhestj-markdown",
-                    "Тесты fum-svyaznostj-rabochej-sessii",
-                ],
-            )
-            сам.assertTrue(
-                all(шаг.ранняя_проверка for шаг in упорядоченные[:13])
-            )
-            сам.assertTrue(
-                all(
-                    шаг.аналитический_ключ is not None
-                    for шаг in упорядоченные[13:]
-                )
-            )
-            по_именам = {шаг.name: шаг for шаг in упорядоченные}
-            скрипт = "Инструменты/fum-bratislavskaya-proyekciya-pamyati/scripts/братиславская_проекция_памяти.py"
-            контракт = "Инструменты/fum-bratislavskaya-proyekciya-pamyati/контракт-v2.json"
-            сам.assertEqual(
-                по_именам["Применение братиславской проекции памяти"].command,
-                (
-                    "python3",
-                    скрипт,
-                    "применить",
-                    "--корень-репозитория",
-                    ".",
-                    "--контракт",
-                    контракт,
-                ),
-            )
-            сам.assertEqual(
-                по_именам["Проверка братиславской проекции памяти"].command,
-                (
-                    "python3",
-                    скрипт,
-                    "проверить-манифест",
-                    "--корень-репозитория",
-                    ".",
-                    "--контракт",
-                    контракт,
-                    "--манифест",
-                    "Proyekcii/Bratislavskaya-pamyatj/manifest-proiskhozhdeniya-v2.json",
-                ),
-            )
+        )
+        по_именам = {шаг.name: шаг for шаг in упорядоченные}
+        скрипт = "Инструменты/fum-bratislavskaya-proyekciya-pamyati/scripts/братиславская_проекция_памяти.py"
+        контракт = "Инструменты/fum-bratislavskaya-proyekciya-pamyati/контракт-v2.json"
+        сам.assertEqual(
+            по_именам["Применение братиславской проекции памяти"].command,
+            (
+                "python3",
+                скрипт,
+                "применить",
+                "--корень-репозитория",
+                ".",
+                "--контракт",
+                контракт,
+            ),
+        )
+        сам.assertEqual(
+            по_именам["Проверка братиславской проекции памяти"].command,
+            (
+                "python3",
+                скрипт,
+                "проверить-манифест",
+                "--корень-репозитория",
+                ".",
+                "--контракт",
+                контракт,
+                "--манифест",
+                "Proyekcii/Bratislavskaya-pamyatj/manifest-proiskhozhdeniya-v2.json",
+            ),
+        )
 
     def test_стандартный_план_не_строит_тяжёлые_контуры(сам):
         with tempfile.TemporaryDirectory() as временный_каталог:
