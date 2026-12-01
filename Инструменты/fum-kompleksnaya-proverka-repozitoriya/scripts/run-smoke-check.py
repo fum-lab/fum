@@ -2834,12 +2834,17 @@ def build_steps(
 
 
 def smoke_env() -> dict[str, str]:
-    env = os.environ.copy()
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    env.pop("FUM_CHECKED_CODE_ROOT", None)
-    env.pop(ПЕРЕМЕННАЯ_ПУТИ_НАБЛЮДЕНИЙ, None)
-    env.pop(ПЕРЕМЕННАЯ_ИДЕНТИФИКАТОРА_ЗАПУСКА, None)
-    return env
+    return {
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ATTR_NOSYSTEM": "1",
+    }
 
 
 def print_output(result: subprocess.CompletedProcess[str]) -> None:
@@ -2870,11 +2875,6 @@ def run_steps(
     )
     env = smoke_env()
     if корень_реализации is not None:
-        env = {ключ: значение for ключ, значение in env.items()
-               if not ключ.startswith(("PYTHON", "GIT_"))}
-        env["PYTHONDONTWRITEBYTECODE"] = "1"
-        env["GIT_NO_REPLACE_OBJECTS"] = "1"
-        env["GIT_NO_LAZY_FETCH"] = "1"
         assert префикс_кэша is not None
         if префикс_кэша.is_symlink() or not префикс_кэша.is_dir() or any(префикс_кэша.iterdir()):
             raise ValueError("нужен пустой собственный каталог кэша Python")
