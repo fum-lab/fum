@@ -457,8 +457,6 @@ assert значения['СВЯЗНОСТЬ'] == Path(sys.argv[2]) / 'Инстр
     def test_build_plan_requires_project_skill_isolation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.write_script_fixture(root)
-            (root / ".codex" / "config.toml").unlink()
 
             with self.assertRaisesRegex(
                 ValueError,
@@ -477,14 +475,15 @@ assert значения['СВЯЗНОСТЬ'] == Path(sys.argv[2]) / 'Инстр
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             root = workspace / "repo"
-            root.mkdir()
-            self.write_script_fixture(root)
+            config = root / ".codex" / "config.toml"
+            config.parent.mkdir(parents=True)
+            config.write_text("[skills]\ninclude_instructions = false\n", encoding="utf-8")
 
             external_skill = workspace / "external" / "SKILL.md"
             external_skill.parent.mkdir()
             external_skill.write_text("# External\n", encoding="utf-8")
             local_skill = root / "Инструменты" / "fum-linked" / "SKILL.md"
-            local_skill.parent.mkdir()
+            local_skill.parent.mkdir(parents=True)
             local_skill.symlink_to(external_skill)
 
             with self.assertRaisesRegex(
