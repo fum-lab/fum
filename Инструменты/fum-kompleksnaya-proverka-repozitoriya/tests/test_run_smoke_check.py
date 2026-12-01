@@ -127,11 +127,20 @@ class RunSmokeCheckTests(unittest.TestCase):
             корень = область / "репозиторий"
             каталог = корень / "Инструменты/образец/интеграционные-тесты"
             каталог.mkdir(parents=True)
-            внешний = область / "внешний.py"
-            внешний.write_text("import unittest\n")
-            (каталог / "test_образец.py").symlink_to(внешний)
-            with сам.assertRaisesRegex(ValueError, "требует обычные локальные test_"):
-                run_smoke_check.discover_test_dirs(корень)
+            внешний = область / "внешний.txt"
+            внешний.write_text("фикстура")
+            ссылка = каталог / "ссылка.txt"
+            ссылка.symlink_to(внешний)
+            обычный_glob = Path.glob
+
+            def найти_в_каталоге(путь, шаблон):
+                if путь == каталог and шаблон == "test_*.py":
+                    return iter((ссылка,))
+                return обычный_glob(путь, шаблон)
+
+            with mock.patch.object(Path, "glob", найти_в_каталоге):
+                with сам.assertRaisesRegex(ValueError, "требует обычные локальные test_"):
+                    run_smoke_check.discover_test_dirs(корень)
 
     def test_контур_слияния_сохраняет_тесты_и_фикстуры_источника(сам):
         with tempfile.TemporaryDirectory() as временный:
