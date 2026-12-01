@@ -180,3 +180,24 @@ class ПроверкаОхвата(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class ПроверкаКадрированияСтатуса(unittest.TestCase):
+    @staticmethod
+    def разобрать(данные):
+        import ast
+        дерево = ast.parse(ПУТЬ.read_bytes())
+        функция = next(x for x in дерево.body if isinstance(x, ast.FunctionDef) and x.name == 'прочитать_статус')
+        среда = {'выполнить_git': lambda *args: данные}
+        exec(compile(ast.Module(body=[функция], type_ignores=[]), '<status>', 'exec'), среда)
+        return среда['прочитать_статус'](Path('/fixture'))
+
+    def test_корректный_статус_и_rename(self):
+        self.assertEqual(self.разобрать(b'')[2], [])
+        self.assertEqual(self.разобрать(' M путь 🟢\0'.encode())[2], ['путь 🟢'])
+        self.assertEqual(self.разобрать(b'R  new\0old\0')[2], ['new', 'old'])
+        self.assertEqual(self.разобрать(b'C  new\0old\0')[2], ['new', 'old'])
+
+    def test_неполный_или_неоднозначный_статус_отклонён(self):
+        for данные in (b' M a', b' M a\0\0 M b\0', b' M \0', b'R  new\0', b'R  new\0\0', b' Mxa\0', b' M \xff\0'):
+            with self.subTest(данные=данные), self.assertRaises(ValueError):
+                self.разобрать(данные)

@@ -54,16 +54,25 @@ def точный_путь(корень, имя, кэш=None):
 
 def прочитать_статус(корень):
     байты = выполнить_git(корень, 'status', '--porcelain=v1', '-z', '--untracked-files=all')
-    части = iter(байты.split(b'\0'))
+    if байты and not байты.endswith(b'\0'):
+        raise ValueError('Неполный NUL-снимок Git status')
+    части = iter(байты[:-1].split(b'\0') if байты else ())
     строки = []
     пути = set()
     for часть in части:
-        if not часть: continue
+        if len(часть) < 4 or часть[2:3] != b' ':
+            raise ValueError('Неверная запись Git status')
         статус = часть[:2].decode('ascii')
         имя = часть[3:].decode('utf-8')
         пары = [(статус, имя)]
         if 'R' in статус or 'C' in статус:
-            исходное = next(части).decode('utf-8')
+            try:
+                исходные_байты = next(части)
+            except StopIteration as ошибка:
+                raise ValueError('Нет исходного пути Git rename/copy') from ошибка
+            if not исходные_байты:
+                raise ValueError('Пустой исходный путь Git rename/copy')
+            исходное = исходные_байты.decode('utf-8')
             пары.append((' D' if 'R' in статус else ' M', исходное))
         for код, путь in пары:
             # Старый построчный валидатор не различает буквальную стрелку и rename.
