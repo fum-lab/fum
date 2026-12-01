@@ -40,8 +40,16 @@ def байты(значение):
 
 def прочитать_гит(корень, *аргументы):
     """Прежняя RO-граница; fsmonitor/hooks не получают побочного запуска."""
-    среда = {к: в for к, в in os.environ.items() if not к.startswith('GIT_')}
-    среда.update(GIT_NO_LAZY_FETCH='1', GIT_OPTIONAL_LOCKS='0')
+    среда = {
+        'PATH': os.defpath,
+        'LC_ALL': 'C',
+        'GIT_OPTIONAL_LOCKS': '0',
+        'GIT_NO_LAZY_FETCH': '1',
+        'GIT_NO_REPLACE_OBJECTS': '1',
+        'GIT_CONFIG_NOSYSTEM': '1',
+        'GIT_CONFIG_GLOBAL': os.devnull,
+        'GIT_ATTR_NOSYSTEM': '1',
+    }
     процесс = subprocess.run(['git', '--no-optional-locks', '--no-replace-objects', '--no-lazy-fetch',
         '-c', 'trace2.normalTarget=0', '-c', 'trace2.eventTarget=0', '-c', 'trace2.perfTarget=0',
         '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath='+os.devnull, '-c', 'submodule.recurse=false',
@@ -287,14 +295,6 @@ def закрепить_вложенный_гит(каталог, снимки, �
         закрепить(корень_гит)
         for имя in ('HEAD', 'commondir', 'config', 'config.worktree', 'packed-refs', 'refs', 'reftable'):
             закрепить(корень_гит/имя, рекурсивно=имя in ('refs', 'reftable'))
-    for переменная in ('GIT_CONFIG_SYSTEM', 'GIT_CONFIG_GLOBAL'):
-        требовать(all(not any(знак in os.environ.get(ключ, '') for знак in ('\n', '\r'))
-            for ключ in ('HOME', 'XDG_CONFIG_HOME')), 'неподдержанный LF в config address')
-        адреса = гит(каталог, 'var', переменная).decode().splitlines()
-        требовать(1<=len(адреса)<=(1 if переменная=='GIT_CONFIG_SYSTEM' else 2), 'неоднозначные config candidates Git')
-        for имя in адреса:
-            требовать(Path(имя).is_absolute(), 'неабсолютный config candidate Git')
-            конфигурация(Path(имя))
     # Git сообщает фактические config origins. Значения не экспортируются;
     # включённые и отсутствующие include-цели также входят в FS-замыкание.
     части = гит(каталог, 'config', '--includes', '--null', '--show-origin', '--name-only', '--list').split(b'\0')
@@ -321,14 +321,14 @@ def закрепить_вложенный_гит(каталог, снимки, �
             основа = Path(os.fsdecode(источник[5:]))
             основа = основа if основа.is_absolute() else каталог/основа
             имя = os.fsdecode(значение)
-            if имя.startswith(chr(126)):
-                раскрытое = os.path.expanduser(имя)
-                if раскрытое.startswith(chr(126)):
-                    требовать(условное, 'неразрешимый include.path'); continue
-                имя = раскрытое
-            elif имя.startswith('%(prefix)/'):
-                имя = гит(каталог, '-c', 'fum.snapshotpath='+имя, 'config', '--type=path',
-                    '--null', '--get', 'fum.snapshotpath').removesuffix(b'\0').decode()
+            if имя.startswith((chr(126), '%(prefix)/')):
+                try:
+                    имя = гит(каталог, '-c', 'fum.snapshotpath='+имя, 'config', '--type=path',
+                        '--null', '--get', 'fum.snapshotpath').removesuffix(b'\0').decode()
+                except ValueError:
+                    if условное and имя.startswith(chr(126)):
+                        continue
+                    raise
             путь = Path(имя)
             конфигурация(путь if путь.is_absolute() else основа.parent/путь)
     # Редкий symref к pseudoref вне refs/ тоже закрепляется. Разрешение
