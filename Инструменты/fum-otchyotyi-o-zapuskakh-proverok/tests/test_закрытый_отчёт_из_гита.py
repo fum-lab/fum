@@ -382,5 +382,182 @@ Path(os.environ["FUM_CHECK_RUN_OBSERVATIONS_PATH"]).write_text(json.dumps(зна
             сам.модуль.проверить_отчёт_в_коммите(сам.корень, коммит, путь_запроса)
 
 
+
+class ТестПакетногоСбораGit(unittest.TestCase):
+    @staticmethod
+    def подготовить(ошибка_wait=None, *, код=0, лишние=b''):
+        import ast
+        import contextlib
+        import threading
+        путь = Path(__file__).resolve().parents[1] / 'scripts' / 'закрытый_отчёт_из_гита.py'
+        дерево = ast.parse(путь.read_bytes())
+        функция = next(x for x in дерево.body if isinstance(x, ast.FunctionDef) and x.name == 'поток_объектов')
+        class Ошибка(RuntimeError): pass
+        class Неизвестный(Ошибка): pass
+        события = []
+        class Файл:
+            def __init__(self, имя): self.имя = имя
+            def close(self): события.append(('close', self.имя))
+        class Процесс:
+            def __init__(self): self.stdin, self.stdout = Файл('stdin'), Файл('stdout')
+            def wait(self, *, timeout):
+                события.append(('wait', timeout))
+                if ошибка_wait: raise ошибка_wait
+                return код
+            def poll(self): raise AssertionError('повторный poll')
+            def kill(self): raise AssertionError('сигнал неизвестному процессу')
+        процесс = Процесс()
+        class API:
+            PIPE = object(); DEVNULL = object(); TimeoutExpired = subprocess.TimeoutExpired
+            @staticmethod
+            def Popen(*args, **kwargs):
+                события.append(('spawn', kwargs['env']))
+                return процесс
+        class Вывод:
+            def __init__(self, p): self.процесс = p
+            def прочитать(self, n, *, допустить_конец): return лишние
+        безопасная_среда = {'PATH': '/bin:/usr/bin', 'GIT_OPTIONAL_LOCKS': '0',
+                           'GIT_NO_REPLACE_OBJECTS': '1', 'GIT_NO_LAZY_FETCH': '1'}
+        среда = {'contextmanager': contextlib.contextmanager, 'Path': Path, 'subprocess': API,
+                 'ОшибкаОтчёта': Ошибка, '_НеизвестныйПотокGit': Неизвестный, '_замок_потока_git': threading.RLock(),
+                 '_неизвестные_потоки_git': [], 'ОграниченныйВыводGit': Вывод,
+                 'ограниченная_среда_чтения_гит': lambda: безопасная_среда}
+        exec(compile(ast.Module(body=[функция], type_ignores=[]), '<batch>', 'exec'), среда)
+        return среда, события, процесс, Ошибка
+
+    def test_успех_собирает_ровно_раз(self):
+        среда, события, процесс, _ = self.подготовить()
+        with среда['поток_объектов'](Path('/fixture')): pass
+        self.assertEqual(события[1:], [('close', 'stdin'), ('wait', 30), ('close', 'stdout')])
+        self.assertEqual(среда['_неизвестные_потоки_git'], [])
+
+    def test_неизвестный_wait_не_повторяет_сбор_или_закрытие(self):
+        среда, события, процесс, Ошибка = self.подготовить(subprocess.TimeoutExpired('git', 30))
+        with self.assertRaises(Ошибка):
+            with среда['поток_объектов'](Path('/fixture')): pass
+        self.assertEqual(события[1:], [('close', 'stdin'), ('wait', 30)])
+        self.assertEqual(среда['_неизвестные_потоки_git'], [процесс])
+        with self.assertRaises(Ошибка):
+            with среда['поток_объектов'](Path('/fixture')): pass
+        self.assertEqual(sum(1 for событие in события if событие[0] == 'spawn'), 1)
+
+    def test_ненулевой_код_известен_и_не_блокирует_следующий_запуск(self):
+        среда, события, процесс, Ошибка = self.подготовить(код=7)
+        with self.assertRaises(Ошибка):
+            with среда['поток_объектов'](Path('/fixture')): pass
+        self.assertEqual(события[1:], [('close', 'stdin'), ('wait', 30), ('close', 'stdout')])
+        self.assertEqual(среда['_неизвестные_потоки_git'], [])
+        with self.assertRaises(Ошибка):
+            with среда['поток_объектов'](Path('/fixture')): pass
+        self.assertEqual(sum(1 for событие in события if событие[0] == 'spawn'), 2)
+
+    def test_ошибка_тела_сохраняется_после_однократной_очистки(self):
+        среда, события, процесс, Ошибка = self.подготовить()
+        первичная = ValueError('bad blob')
+        with self.assertRaises(ValueError) as поймана:
+            with среда['поток_объектов'](Path('/fixture')): raise первичная
+        self.assertIs(поймана.exception, первичная)
+        self.assertEqual(события[1:], [('close', 'stdin'), ('close', 'stdout'), ('wait', 30)])
+        self.assertEqual(среда['_неизвестные_потоки_git'], [])
+
+    def test_лишние_байты_дают_известный_отказ_после_сбора(self):
+        среда, события, процесс, Ошибка = self.подготовить(лишние=b'x')
+        with self.assertRaises(Ошибка):
+            with среда['поток_объектов'](Path('/fixture')): pass
+        self.assertEqual(события[1:], [('close', 'stdin'), ('close', 'stdout'), ('wait', 30)])
+        self.assertEqual(среда['_неизвестные_потоки_git'], [])
+
+    def test_ошибка_тела_при_неизвестном_wait_сохраняет_первичную(self):
+        среда, события, процесс, Ошибка = self.подготовить(subprocess.TimeoutExpired('git', 30))
+        первичная = ValueError('bad blob')
+        with self.assertRaises(ValueError) as поймана:
+            with среда['поток_объектов'](Path('/fixture')): raise первичная
+        self.assertIs(поймана.exception, первичная)
+        self.assertEqual(события[1:], [('close', 'stdin'), ('close', 'stdout'), ('wait', 30)])
+        self.assertEqual(среда['_неизвестные_потоки_git'], [процесс])
+
+    def test_асинхронный_сбой_тела_оставляет_каналы_без_повторного_IO(self):
+        среда, события, процесс, Ошибка = self.подготовить()
+        with self.assertRaises(KeyboardInterrupt):
+            with среда['поток_объектов'](Path('/fixture')): raise KeyboardInterrupt()
+        self.assertEqual(len(события), 1)
+        self.assertEqual(среда['_неизвестные_потоки_git'], [процесс])
+
+    def test_предметный_ошибка_отчёта_очищает_и_сохраняет_первичную(self):
+        среда, события, процесс, Ошибка = self.подготовить()
+        первичная = Ошибка('неверный OID, тип или размер потокового blob Git')
+        with self.assertRaises(Ошибка) as поймана:
+            with среда['поток_объектов'](Path('/fixture')): raise первичная
+        self.assertIs(поймана.exception, первичная)
+        self.assertEqual(события[1:], [('close', 'stdin'), ('close', 'stdout'), ('wait', 30)])
+        self.assertEqual(среда['_неизвестные_потоки_git'], [])
+
+    def test_таймаут_потокового_чтения_сохраняет_unknown(self):
+        среда, события, процесс, Ошибка = self.подготовить()
+        with self.assertRaises(Ошибка):
+            with среда['поток_объектов'](Path('/fixture')):
+                raise среда['_НеизвестныйПотокGit']('тайм-аут потокового чтения Git')
+        self.assertEqual(len(события), 1)
+        self.assertEqual(среда['_неизвестные_потоки_git'], [процесс])
+
+    def test_вложенные_потоки_собираются_по_одному_разу(self):
+        среда, события, первый, Ошибка = self.подготовить()
+        второй = type(первый)()
+        процессы = [первый, второй]
+        операции = []
+        for номер, процесс in enumerate(процессы):
+            процесс.stdin.close = lambda n=номер: операции.append((n, 'stdin'))
+            процесс.stdout.close = lambda n=номер: операции.append((n, 'stdout'))
+            процесс.wait = lambda *, timeout, n=номер: операции.append((n, 'wait', timeout)) or 0
+        def создать(*args, **kwargs):
+            события.append(('spawn', kwargs['env']))
+            return процессы.pop(0)
+        среда['subprocess'].Popen = создать
+        with среда['поток_объектов'](Path('/outer')):
+            with среда['поток_объектов'](Path('/inner')): pass
+        self.assertEqual(операции, [(1, 'stdin'), (1, 'wait', 30), (1, 'stdout'),
+                                    (0, 'stdin'), (0, 'wait', 30), (0, 'stdout')])
+        self.assertEqual(среда['_неизвестные_потоки_git'], [])
+
+    def test_другой_поток_закрыто_отказывает_без_spawn(self):
+        import threading
+        среда, события, процесс, Ошибка = self.подготовить()
+        готов, отпустить = threading.Event(), threading.Event()
+        def держать():
+            with среда['_замок_потока_git']:
+                готов.set(); отпустить.wait(3)
+        t = threading.Thread(target=держать); t.start()
+        try:
+            self.assertTrue(готов.wait(3))
+            with self.assertRaises(Ошибка):
+                with среда['поток_объектов'](Path('/fixture')): pass
+            self.assertEqual(события, [])
+        finally:
+            отпустить.set(); t.join(3)
+            self.assertFalse(t.is_alive())
+
+    def test_реальный_парсер_bad_blob_вызывает_безопасную_очистку(self):
+        import ast
+        import hashlib
+        import re
+        среда, события, процесс, Ошибка = self.подготовить()
+        процесс.stdin.write = lambda data: len(data)
+        class НеверныйПоток:
+            def __init__(self, p): self.процесс = p
+            def строка(self, предел): return b'invalid header\n'
+        среда['ОграниченныйВыводGit'] = НеверныйПоток
+        путь = Path(__file__).resolve().parents[1] / 'scripts' / 'закрытый_отчёт_из_гита.py'
+        дерево = ast.parse(путь.read_bytes())
+        парсер = next(x for x in дерево.body if isinstance(x, ast.FunctionDef)
+                      and x.name == 'добавить_блоб_в_отпечаток')
+        среда['re'] = re
+        exec(compile(ast.Module(body=[парсер], type_ignores=[]), '<parser>', 'exec'), среда)
+        with self.assertRaisesRegex(Ошибка, 'неверный OID'):
+            with среда['поток_объектов'](Path('/fixture')) as поток:
+                среда['добавить_блоб_в_отпечаток'](hashlib.sha256(), 'fixture', '0' * 40, поток)
+        self.assertEqual(события[1:], [('close', 'stdin'), ('close', 'stdout'), ('wait', 30)])
+        self.assertEqual(среда['_неизвестные_потоки_git'], [])
+
+
 if __name__ == "__main__":
     unittest.main()

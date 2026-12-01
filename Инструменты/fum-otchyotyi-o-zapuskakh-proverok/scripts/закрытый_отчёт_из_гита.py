@@ -11,6 +11,7 @@ import select
 import stat
 import subprocess
 import sys
+import threading
 from collections.abc import Mapping
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,6 +19,7 @@ from pathlib import Path
 import отчёты_о_запусках_проверок as отчёты
 from связь_отпечатка_с_коммитом import (
     выполнить_чтение_репозитория,
+    ограниченная_среда_чтения_гит,
     пути_границы,
     связать_отпечаток_с_коммитом,
     связать_отпечаток_со_слиянием,
@@ -221,34 +223,65 @@ def прочитать_листья_дерева(корень: Path, комми�
     return листья
 
 
+class _НеизвестныйПотокGit(ОшибкаОтчёта):
+    """Неизвестный исход IO или сбора конкретного процесса."""
+
+
+_неизвестные_потоки_git = []
+_замок_потока_git = threading.RLock()
+
+
 @contextmanager
 def поток_объектов(корень: Path):
-    """Один процесс Git; blob-данные читаются ограниченными порциями."""
-    границы = {"GIT_CONFIG_SYSTEM", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM"}
-    окружение = {имя: значение for имя, значение in os.environ.items() if not имя.startswith("GIT_") or имя in границы}
-    окружение.update({"GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1", "LC_ALL": "C"})
+    """Один Git; неизвестный исход удерживается без повторного сбора."""
+    if not _замок_потока_git.acquire(blocking=False):
+        raise ОшибкаОтчёта("пакетный поток Git уже занят")
     try:
-        процесс = subprocess.Popen(
-            ["git", "-C", str(корень), "-c", "core.fsmonitor=false", "cat-file", "--batch"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=окружение, bufsize=0,
-        )
-    except OSError as ошибка:
-        raise ОшибкаОтчёта("поток Git не запустился") from ошибка
-    поток = ОграниченныйВыводGit(процесс)
-    try:
-        yield поток
-        процесс.stdin.close()
-        if поток.прочитать(1, допустить_конец=True) or процесс.wait(timeout=30) != 0:
-            raise ОшибкаОтчёта("пакетный поток Git не завершился точно")
-    except (OSError, subprocess.TimeoutExpired) as ошибка:
-        raise ОшибкаОтчёта("поток Git недоступен или превысил время ожидания") from ошибка
-    finally:
-        if процесс.poll() is None:
-            процесс.kill()
-            процесс.wait()
-        if not процесс.stdin.closed:
+        if _неизвестные_потоки_git:
+            raise ОшибкаОтчёта("предыдущий пакетный поток Git имеет неизвестный исход")
+        try:
+            процесс = subprocess.Popen(
+                ["git", "-C", str(корень), "-c", "core.fsmonitor=false", "cat-file", "--batch"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                env=ограниченная_среда_чтения_гит(), bufsize=0,
+            )
+        except OSError as ошибка:
+            raise ОшибкаОтчёта("поток Git не запустился") from ошибка
+        первичная = None
+        try:
+            поток = ОграниченныйВыводGit(процесс)
+            yield поток
+        except (ValueError, ОшибкаОтчёта) as ошибка:
+            if isinstance(ошибка, _НеизвестныйПотокGit) or _неизвестные_потоки_git:
+                _неизвестные_потоки_git.append(процесс)
+                raise
+            первичная = ошибка
+        except BaseException:
+            _неизвестные_потоки_git.append(процесс)
+            raise
+        try:
             процесс.stdin.close()
-        процесс.stdout.close()
+            лишние = b'' if первичная is not None else поток.прочитать(1, допустить_конец=True)
+            if первичная is not None or лишние:
+                процесс.stdout.close()
+                код = процесс.wait(timeout=30)
+            else:
+                код = процесс.wait(timeout=30)
+                процесс.stdout.close()
+        except BaseException as ошибка:
+            _неизвестные_потоки_git.append(процесс)
+            if первичная is not None:
+                первичная.add_note('Не подтверждён сбор или закрытие пакетного Git; сохранён UNKNOWN')
+                raise первичная from ошибка
+            if isinstance(ошибка, (OSError, subprocess.TimeoutExpired)):
+                raise _НеизвестныйПотокGit("поток Git недоступен или превысил время ожидания") from ошибка
+            raise
+        if первичная is not None:
+            raise первичная
+        if лишние or код != 0:
+            raise ОшибкаОтчёта("пакетный поток Git не завершился точно")
+    finally:
+        _замок_потока_git.release()
 
 
 class ОграниченныйВыводGit:
@@ -261,7 +294,7 @@ class ОграниченныйВыводGit:
     def пополнить(сам) -> bool:
         готов, _, _ = select.select([сам.процесс.stdout.fileno()], [], [], 30)
         if not готов:
-            raise ОшибкаОтчёта("тайм-аут потокового чтения Git")
+            raise _НеизвестныйПотокGit("тайм-аут потокового чтения Git")
         часть = os.read(сам.процесс.stdout.fileno(), 65536)
         сам.буфер.extend(часть)
         return bool(часть)
