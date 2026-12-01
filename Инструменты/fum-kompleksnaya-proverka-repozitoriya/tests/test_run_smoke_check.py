@@ -47,26 +47,23 @@ spec.loader.exec_module(run_smoke_check)
 
 class RunSmokeCheckTests(unittest.TestCase):
     def test_поля_журнала_первыми_останавливают_реальный_план(сам):
-        with tempfile.TemporaryDirectory() as временный:
-            корень = Path(временный).resolve()
-            сам.write_script_fixture(корень)
-            сам.создать_фикстуры_документационных_тестов(корень)
-            запрос = Path("Журнал/2026-07-01_14-12-17_MSK/запрос.md")
-            шаги = run_smoke_check.build_steps(корень, запрос, python="python3")
-            упорядоченные = run_smoke_check.упорядочить_тестовые_шаги(шаги, {})
-            сам.assertEqual(шаги[0].name, "Ранняя проверка полей Журнала")
-            сам.assertEqual(упорядоченные[0], шаги[0])
-            сам.assertEqual(шаги[0].command, (
-                "python3",
-                "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/проверить-поля-журнала.py",
-                "--корень", ".", "--запрос", запрос.as_posix(),
-            ))
-            with mock.patch.object(run_smoke_check.subprocess, "run", return_value=
-                                   subprocess.CompletedProcess(шаги[0].command, 1, "", "")) as запуск:
-                with contextlib.redirect_stdout(io.StringIO()):
-                    код = run_smoke_check.run_steps(упорядоченные, корень)
-            сам.assertEqual(код, 1)
-            сам.assertEqual([вызов.args[0] for вызов in запуск.call_args_list], [шаги[0].command])
+        корень = Path(run_smoke_check.__file__).resolve().parents[3]
+        запрос = Path("Журнал/2026-07-01_14-12-17_MSK/запрос.md")
+        шаги = run_smoke_check.build_steps(корень, запрос, python="python3")
+        упорядоченные = run_smoke_check.упорядочить_тестовые_шаги(шаги, {})
+        сам.assertEqual(шаги[0].name, "Ранняя проверка полей Журнала")
+        сам.assertEqual(упорядоченные[0], шаги[0])
+        сам.assertEqual(шаги[0].command, (
+            "python3",
+            "Инструменты/fum-svyaznostj-rabochej-sessii/scripts/проверить-поля-журнала.py",
+            "--корень", ".", "--запрос", запрос.as_posix(),
+        ))
+        with mock.patch.object(run_smoke_check.subprocess, "run", return_value=
+                               subprocess.CompletedProcess(шаги[0].command, 1, "", "")) as запуск:
+            with contextlib.redirect_stdout(io.StringIO()):
+                код = run_smoke_check.run_steps(упорядоченные, корень)
+        сам.assertEqual(код, 1)
+        сам.assertEqual([вызов.args[0] for вызов in запуск.call_args_list], [шаги[0].command])
 
     def test_автономный_набор_не_содержит_реальную_композицию(сам):
         имена = unittest.TestLoader().getTestCaseNames(RunSmokeCheckTests)
@@ -1883,108 +1880,92 @@ let package = Package(
         )
 
     def test_session_check_can_be_skipped_for_partial_local_runs(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_script_fixture(root)
-            self.создать_фикстуры_документационных_тестов(root)
+        root = Path(run_smoke_check.__file__).resolve().parents[3]
+        steps = run_smoke_check.build_steps(
+            root,
+            request=None,
+            commit_message_file=None,
+            codex_thread_id=None,
+            include_session=False,
+            python="python3",
+        )
 
-            steps = run_smoke_check.build_steps(
+        names = [step.name for step in steps]
+        self.assertNotIn("Проверка связности рабочей сессии", names)
+        self.assertIn("Проверка структуры папок запросов", names)
+        self.assertIn("Проверка recency-меток Markdown", names)
+        self.assertNotIn("Проверка тепловой карты графа Obsidian", names)
+
+    def test_new_request_requires_commit_context(self):
+        root = Path(run_smoke_check.__file__).resolve().parents[3]
+        request = Path(
+            "Журнал/2026-07-14_02-31-47_MSK_добавлять-"
+            "идентификатор-сеанса-Codex/запрос.md"
+        )
+
+        for missing_message, missing_thread_id, expected_flag in [
+            (True, False, "--commit-message-file"),
+            (False, True, "--codex-thread-id"),
+        ]:
+            with self.subTest(expected_flag=expected_flag):
+                with self.assertRaisesRegex(ValueError, expected_flag):
+                    run_smoke_check.build_steps(
+                        root,
+                        request=request,
+                        commit_message_file=(
+                            None
+                            if missing_message
+                            else root / "fum-commit-message.txt"
+                        ),
+                        codex_thread_id=(
+                            None
+                            if missing_thread_id
+                            else "019f5dd0-c129-7fa0-9315-77e85dead3e7"
+                        ),
+                        include_session=True,
+                        python="python3",
+                    )
+
+    def test_rejects_request_folder_without_time_prefix(self):
+        root = Path(run_smoke_check.__file__).resolve().parents[3]
+        with self.assertRaisesRegex(
+            ValueError,
+            "YYYY-MM-DD_HH-MM-SS_MSK",
+        ):
+            run_smoke_check.build_steps(
                 root,
-                request=None,
-                commit_message_file=None,
-                codex_thread_id=None,
-                include_session=False,
+                request=Path("Журнал/добавить-запрос/запрос.md"),
+                include_session=True,
                 python="python3",
             )
 
-            names = [step.name for step in steps]
-            self.assertNotIn("Проверка связности рабочей сессии", names)
-            self.assertIn("Проверка структуры папок запросов", names)
-            self.assertIn("Проверка recency-меток Markdown", names)
-            self.assertNotIn("Проверка тепловой карты графа Obsidian", names)
-
-    def test_new_request_requires_commit_context(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_script_fixture(root)
-            request = Path(
-                "Журнал/2026-07-14_02-31-47_MSK_добавлять-"
-                "идентификатор-сеанса-Codex/запрос.md"
-            )
-
-            for missing_message, missing_thread_id, expected_flag in [
-                (True, False, "--commit-message-file"),
-                (False, True, "--codex-thread-id"),
-            ]:
-                with self.subTest(expected_flag=expected_flag):
-                    with self.assertRaisesRegex(ValueError, expected_flag):
-                        run_smoke_check.build_steps(
-                            root,
-                            request=request,
-                            commit_message_file=(
-                                None
-                                if missing_message
-                                else Path("/tmp/fum-commit-message.txt")
-                            ),
-                            codex_thread_id=(
-                                None
-                                if missing_thread_id
-                                else "019f5dd0-c129-7fa0-9315-77e85dead3e7"
-                            ),
-                            include_session=True,
-                            python="python3",
-                        )
-
-    def test_rejects_request_folder_without_time_prefix(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_script_fixture(root)
-
-            with self.assertRaisesRegex(
-                ValueError,
-                "YYYY-MM-DD_HH-MM-SS_MSK",
-            ):
-                run_smoke_check.build_steps(
-                    root,
-                    request=Path("Журнал/добавить-запрос/запрос.md"),
-                    include_session=True,
-                    python="python3",
-                )
-
     def test_historical_request_allows_missing_commit_context(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_script_fixture(root)
-            self.создать_фикстуры_документационных_тестов(root)
+        root = Path(run_smoke_check.__file__).resolve().parents[3]
+        steps = run_smoke_check.build_steps(
+            root,
+            request=Path("Журнал/2026-07-01_14-12-17_MSK/запрос.md"),
+            commit_message_file=None,
+            codex_thread_id=None,
+            include_session=True,
+            python="python3",
+        )
 
-            steps = run_smoke_check.build_steps(
+        self.assertEqual(
+            steps[-1].command[-2:],
+            ("--request", "Журнал/2026-07-01_14-12-17_MSK/запрос.md"),
+        )
+
+    def test_requires_request_when_session_check_is_enabled(self):
+        root = Path(run_smoke_check.__file__).resolve().parents[3]
+        with self.assertRaisesRegex(ValueError, "--request"):
+            run_smoke_check.build_steps(
                 root,
-                request=Path("Журнал/2026-07-01_14-12-17_MSK/запрос.md"),
+                request=None,
                 commit_message_file=None,
                 codex_thread_id=None,
                 include_session=True,
                 python="python3",
             )
-
-            self.assertEqual(
-                steps[-1].command[-2:],
-                ("--request", "Журнал/2026-07-01_14-12-17_MSK/запрос.md"),
-            )
-
-    def test_requires_request_when_session_check_is_enabled(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_script_fixture(root)
-
-            with self.assertRaisesRegex(ValueError, "--request"):
-                run_smoke_check.build_steps(
-                    root,
-                    request=None,
-                    commit_message_file=None,
-                    codex_thread_id=None,
-                    include_session=True,
-                    python="python3",
-                )
 
     def test_discovers_swift_packages_tests_products_and_strict_lint(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -3384,64 +3365,61 @@ let package = Package(
             self.assertFalse(marker.exists())
 
     def test_стандартный_список_не_строит_полные_контуры(сам):
-        with tempfile.TemporaryDirectory() as временный_каталог:
-            корень = Path(временный_каталог)
-            сам.write_script_fixture(корень)
-            сам.создать_фикстуры_документационных_тестов(корень)
-            аргументы = types.SimpleNamespace(
-                источник_проверок=None,
-                ведущая_основа=None,
-                свидетельство_контура=None,
-                repo_root=корень,
-                request=None,
-                commit_message_file=None,
-                codex_thread_id=None,
-                skip_session_coherence=True,
-                профиль=run_smoke_check.ДОКУМЕНТАЦИОННЫЙ_ПРОФИЛЬ,
-                list=True,
+        корень = Path(run_smoke_check.__file__).resolve().parents[3]
+        аргументы = types.SimpleNamespace(
+            источник_проверок=None,
+            ведущая_основа=None,
+            свидетельство_контура=None,
+            repo_root=корень,
+            request=None,
+            commit_message_file=None,
+            codex_thread_id=None,
+            skip_session_coherence=True,
+            профиль=run_smoke_check.ДОКУМЕНТАЦИОННЫЙ_ПРОФИЛЬ,
+            list=True,
+        )
+        вывод = io.StringIO()
+        значения_часов = iter((10.0, 11.0, 12.0, 13.0))
+
+        with (
+            mock.patch.object(
+                run_smoke_check,
+                "parse_args",
+                return_value=аргументы,
+            ),
+            mock.patch.object(
+                run_smoke_check,
+                "discover_test_dirs",
+            ) as автопоиск,
+            mock.patch.object(
+                run_smoke_check,
+                "build_swift_steps",
+            ) as swift_контур,
+            mock.patch.object(
+                run_smoke_check,
+                "загрузить_статистику_закрытых_запусков",
+            ) as история,
+            mock.patch.object(
+                run_smoke_check.subprocess,
+                "run",
+            ) as процесс,
+            contextlib.redirect_stdout(вывод),
+        ):
+            результат = run_smoke_check.main(
+                clock=lambda: next(значения_часов),
             )
-            вывод = io.StringIO()
-            значения_часов = iter((10.0, 11.0, 12.0, 13.0))
 
-            with (
-                mock.patch.object(
-                    run_smoke_check,
-                    "parse_args",
-                    return_value=аргументы,
-                ),
-                mock.patch.object(
-                    run_smoke_check,
-                    "discover_test_dirs",
-                ) as автопоиск,
-                mock.patch.object(
-                    run_smoke_check,
-                    "build_swift_steps",
-                ) as swift_контур,
-                mock.patch.object(
-                    run_smoke_check,
-                    "загрузить_статистику_закрытых_запусков",
-                ) as история,
-                mock.patch.object(
-                    run_smoke_check.subprocess,
-                    "run",
-                ) as процесс,
-                contextlib.redirect_stdout(вывод),
-            ):
-                результат = run_smoke_check.main(
-                    clock=lambda: next(значения_часов),
-                )
-
-            сам.assertEqual(результат, 0)
-            автопоиск.assert_not_called()
-            swift_контур.assert_not_called()
-            история.assert_not_called()
-            процесс.assert_not_called()
-            текст = вывод.getvalue()
-            сам.assertIn("Тесты fum-kompleksnaya-proverka-repozitoriya", текст)
-            сам.assertNotIn("SwiftPM", текст)
-            сам.assertNotIn("тяжёлый-инструмент", текст)
-            сам.assertNotIn("Проверка перевода объявлений кода", текст)
-            сам.assertNotIn("Проверка скриптов запуска прототипов", текст)
+        сам.assertEqual(результат, 0)
+        автопоиск.assert_not_called()
+        swift_контур.assert_not_called()
+        история.assert_not_called()
+        процесс.assert_not_called()
+        текст = вывод.getvalue()
+        сам.assertIn("Тесты fum-kompleksnaya-proverka-repozitoriya", текст)
+        сам.assertNotIn("SwiftPM", текст)
+        сам.assertNotIn("тяжёлый-инструмент", текст)
+        сам.assertNotIn("Проверка перевода объявлений кода", текст)
+        сам.assertNotIn("Проверка скриптов запуска прототипов", текст)
 
     def test_полный_список_читает_манифест_но_не_запускает_шаги_пакета(self):
         with tempfile.TemporaryDirectory() as tmp:

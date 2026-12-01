@@ -200,15 +200,6 @@
       "reason": "Закрепляет точную тестовую фикстуру пути без разрешения соседних строк."
     },
     {
-      "id": "fixture-002",
-      "path": "Инструменты/fum-kompleksnaya-proverka-repozitoriya/tests/test_run_smoke_check.py",
-      "kind": "posix-absolute",
-      "line_sha256": "sha256:3a776f9c5615bfd1ae431da011b680d96c5089293344891128b4872e5afbf8e3",
-      "count": 1,
-      "category": "allow.test-fixture",
-      "reason": "Закрепляет точную тестовую фикстуру пути без разрешения соседних строк."
-    },
-    {
       "id": "fixture-003",
       "path": "Инструменты/fum-kompleksnaya-proverka-repozitoriya/tests/test_run_smoke_check.py",
       "kind": "posix-absolute",
