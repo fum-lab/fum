@@ -124,6 +124,41 @@ final class ПроверкиГрафаJSON: XCTestCase {
     XCTAssertThrowsError(try выполнить(#"["разделить-точно",1,3]"#))
   }
 
+  func test_ГенераторПоказаСвязываетКвитанциюСКадром() throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { корень.deleteLastPathComponent() }
+    let пакеты = корень.appendingPathComponent("fuma/packages")
+    struct НеТекстовыйРезультат: Error {}
+    func исходник(_ путь: String, _ вход: String) throws -> String {
+      let данные = try Data(contentsOf: пакеты.appendingPathComponent(путь))
+      XCTAssertLessThanOrEqual(данные.count, 24_576)
+      let оператор = try ОпределениеОператора.разобрать(данные)
+      let ответ = try AutomationExecutor.выполнить(оператор, вход: .текст(вход))
+      guard case .текст(let json) = ответ.результат else {
+        throw НеТекстовыйРезультат()
+      }
+      let объект = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+      return try XCTUnwrap(объект["исходник"] as? String)
+    }
+    let окно = try исходник(
+      "zhivaya-geometriya-okna-v2/определение-окна.json",
+      #"{"версия":2,"схема":"fum.программа-живой-геометрии.2","узел":{"вид":"окно-геометрии-А","профиль":2}}"#)
+    let помощник = try исходник(
+      "zhivaya-geometriya-okna/определение-помощника.json",
+      #"{"версия":1,"схема":"fum.программа-живой-геометрии.1","узел":{"вид":"помощник-состояния","профиль":1}}"#)
+    let запросПоказа = try XCTUnwrap(окно.range(of: "приём.показ(команды,поверхность,кандидат,self)"))
+    let отправкаGPU = try XCTUnwrap(окно.range(of: "команды.commit()"))
+    XCTAssertLessThan(запросПоказа.lowerBound, отправкаGPU.lowerBound)
+    let подписка = try XCTUnwrap(помощник.range(of: "поверхность.addPresentedHandler"))
+    let предъявление = try XCTUnwrap(помощник.range(of: "команды.present(поверхность)"))
+    XCTAssertLessThan(подписка.lowerBound, предъявление.lowerBound)
+    let проверкаВремени = try XCTUnwrap(помощник.range(of: "guard время.isFinite && время > 0"))
+    let квитанция = try XCTUnwrap(помощник.range(of: "fum.свидетельство-показа-окна.1"))
+    XCTAssertLessThan(проверкаВремени.lowerBound, квитанция.lowerBound)
+    XCTAssertTrue(помощник.contains(#""номерНативногоСигналаКандидата":номер"#))
+    XCTAssertTrue(помощник.contains(#""предъявлениеПодтверждено":true"#))
+  }
+
   func test_ПоследовательныйПриёмГеометрииИПланы() throws {
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<5 { корень.deleteLastPathComponent() }
