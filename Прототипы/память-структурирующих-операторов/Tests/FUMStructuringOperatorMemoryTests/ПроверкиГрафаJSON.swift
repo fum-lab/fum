@@ -146,6 +146,9 @@ final class ПроверкиГрафаJSON: XCTestCase {
     let помощник = try исходник(
       "zhivaya-geometriya-okna/определение-помощника.json",
       #"{"версия":1,"схема":"fum.программа-живой-геометрии.1","узел":{"вид":"помощник-состояния","профиль":1}}"#)
+    let установкаСлоя = try XCTUnwrap(окно.range(of: "полотно.layer = слой"))
+    let включениеСлоя = try XCTUnwrap(окно.range(of: "полотно.wantsLayer = true"))
+    XCTAssertLessThan(установкаСлоя.lowerBound, включениеСлоя.lowerBound)
     let запросПоказа = try XCTUnwrap(окно.range(of: "приём.показ(команды,поверхность,кандидат,self)"))
     let отправкаGPU = try XCTUnwrap(окно.range(of: "команды.commit()"))
     XCTAssertLessThan(запросПоказа.lowerBound, отправкаGPU.lowerBound)

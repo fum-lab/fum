@@ -9738,6 +9738,15 @@
       "count": 1,
       "category": "allow.system-runtime",
       "reason": "Абсолютный системный путь Darwin закрепляет источник функций ACL для проверки доверенного загрузчика."
+    },
+    {
+      "id": "fuma-geometry-checkout-source-fixtures",
+      "path": "Прототипы/память-структурирующих-операторов/Tests/FUMStructuringOperatorMemoryTests/ПроверкиГрафаJSON.swift",
+      "kind": "compiler-file-path",
+      "line_sha256": "sha256:b75f78343aba6e062640c5dfd883580990be4388f8f93f9dd627aa816ef7e6d7",
+      "count": 2,
+      "category": "allow.test-fixture",
+      "reason": "Два теста находят открытые исходники FUMA относительно самого файла теста."
     }
   ],
   "метаданные": [
