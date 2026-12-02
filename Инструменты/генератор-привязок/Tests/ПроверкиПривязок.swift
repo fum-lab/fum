@@ -470,6 +470,34 @@ import Testing
         #expect(!индекс.кодИмпортов.contains("Picture") && !индекс.кодИмпортов.contains("Extent"))
     }
 
+    @Test func единственноеВладениеБуфером() {
+        let имя = "CoreVideo.CVMutablePixelBuffer"
+        let тип = "CVMutablePixelBuffer"
+        let создать = Привязка(имя:имя+".init", выражение:"{ CVMutablePixelBuffer($0) }",
+                               входы:["CVPixelBufferCreationAttributes"], выход:тип, возможнаОшибка:true)
+        let читать = Привязка(имя:имя+".size", выражение:"{ $0.size }", входы:[тип], выход:"CVImageSize")
+        #expect(создать.вызов.contains("{ try ВладелецAPI(CVMutablePixelBuffer($0)) }"))
+        #expect(создать.вызов.hasSuffix("-> ВладелецAPI<CVMutablePixelBuffer>"))
+        #expect(читать.вызов.contains("{ $0.значение.size }"))
+        #expect(читать.ключ == "CoreVideo.CVMutablePixelBuffer.size(CVMutablePixelBuffer)")
+        for функция in ["Other.CVMutablePixelBuffer.size", "CoreVideo.CVReadOnlyPixelBuffer.init"] {
+            let другая = Привязка(имя:функция, выражение:"{ f($0) }", входы:[тип], выход:"Int")
+            #expect(!другая.вызов.contains("ВладелецAPI"))
+        }
+    }
+
+    @Test func типКодаФорматаCoreVideo() throws {
+        let граф = Data(#"""
+        {"module":{"name":"CoreVideo"},"symbols":[
+          {"kind":{"identifier":"swift.func"},"pathComponents":["format()"],"functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"OSType","preciseIdentifier":"c:@T@OSType"}]}},
+          {"kind":{"identifier":"swift.func"},"pathComponents":["other()"],"functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"OSType","preciseIdentifier":"c:@T@Other"}]}}
+        ]}
+        """#.utf8)
+        let набор = try кандидатыГрафа(граф, количество: 2)
+        #expect(набор.map(\.ключ) == ["CoreVideo.format()"])
+        #expect(набор.first?.выход == "OSType")
+    }
+
     @Test func затенениеВВыраженииНеМеняетИдентичностьТипа() {
         let вызов = Привязка(имя:"M.f", выражение:"M.f",
             входы:["IOSurface.IOSurface?", "[ObjectiveC.Protocol]", "Other.ObjectiveC.Protocol"],

@@ -542,13 +542,29 @@ struct Привязка: Hashable {
             let аргументы = входы.indices.map { "$\($0)" }.joined(separator: ", ")
             функция = "{ \(выражение)(\(аргументы)) }"
         }
+        var параметры = входы.map(Self.типВSwift)
+        var результат = Self.типВSwift(выход)
+        // В графе CoreVideo нет отметки ~Copyable из интерфейса Swift.
+        // Получаем владение только на выходе, заимствуем только получатель.
+        if имя.hasPrefix("CoreVideo.CVMutablePixelBuffer.") {
+            let тип = "CVMutablePixelBuffer"
+            let владелец = "ВладелецAPI<" + тип + ">"
+            if входы.first == тип, функция.hasPrefix("{ $0.") {
+                параметры[0] = владелец
+                функция = "{ $0.значение." + функция.dropFirst("{ $0.".count)
+            }
+            if выход == тип, функция.hasPrefix("{ "), функция.hasSuffix(" }") {
+                результат = владелец
+                функция = "{ ВладелецAPI(" + функция.dropFirst(2).dropLast(2) + ") }"
+            }
+        }
         let изоляция = главныйАктор ? "@MainActor " : ""
         if функция.hasPrefix("{ ") {
             let префикс = (возможнаОшибка ? "try " : "") + (ожидает ? "await " : "")
             функция = "{ " + префикс + функция.dropFirst(2)
         }
         let префикс = изменяет ? "inout " : ""
-        return "\(функция) as \(изоляция)@Sendable (\(префикс)\(входы.map(Self.типВSwift).joined(separator: ", ")))\(эффект) -> \(Self.типВSwift(выход))"
+        return "\(функция) as \(изоляция)@Sendable (\(префикс)\(параметры.joined(separator: ", ")))\(эффект) -> \(результат)"
     }
 
     var половиннаяТочность: Bool {
@@ -583,6 +599,12 @@ private extension Граф.Символ {
                 if индекс + 1 < части.count, части[индекс + 1].spelling.hasPrefix(".") { return часть.spelling }
                 if индекс > 0, части[индекс - 1].spelling.hasSuffix(".") { return часть.spelling }
                 let имя = часть.spelling
+                // MacTypes.h объявляет OSType → FourCharCode → UInt32.
+                if модуль == "CoreVideo", имя == "OSType", часть.kind == "typeIdentifier",
+                   часть.preciseIdentifier == "c:@T@OSType" {
+                    внешние.insert(имя)
+                    return имя
+                }
                 guard !типы.contains(имя), let источник = часть.модульТипа,
                       источник != импортSDK(модуль), !поддерживается(имя) else { return имя }
                 let полное = источник + "." + имя

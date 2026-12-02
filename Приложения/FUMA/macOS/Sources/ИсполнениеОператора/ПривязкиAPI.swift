@@ -11,6 +11,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 import simd
 
+@MainActor final class ВладелецAPI<T: ~Copyable> {
+    var значение: T
+    init(_ значение: consuming T) { self.значение = значение }
+}
+
 private protocol СоставнаяСсылкаAPI {
     @MainActor static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self
 }
@@ -390,6 +395,11 @@ extension Optional: СоставнаяСсылкаAPI {
 }
 
 let текстПамятиAPI = #"""
+@MainActor final class ВладелецAPI<T: ~Copyable> {
+    var значение: T
+    init(_ значение: consuming T) { self.значение = значение }
+}
+
 private protocol СоставнаяСсылкаAPI {
     @MainActor static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self
 }

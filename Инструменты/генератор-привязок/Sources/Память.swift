@@ -1,5 +1,12 @@
 /// Этот исходник включается в сборку FUMA и в самостоятельную программу.
-let исходникПамяти = #"""
+let исходникВладельца = """
+@MainActor final class ВладелецAPI<T: ~Copyable> {
+    var значение: T
+    init(_ значение: consuming T) { self.значение = значение }
+}
+"""
+
+let исходникПамяти = исходникВладельца + "\n\n" + #"""
 private protocol СоставнаяСсылкаAPI {
     @MainActor static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self
 }

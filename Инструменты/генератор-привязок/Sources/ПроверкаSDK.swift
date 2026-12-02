@@ -317,6 +317,9 @@ enum ПроверкаSDK {
             строки.append("func принятьОжидание<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) async throws -> U) {}")
             if модуль == "Foundation" { строки.append("import AppKit") }
             строки += зависимости.map { "import " + $0 }
+            if вызовы.contains(where: { $0.вызов.contains("ВладелецAPI<") }) {
+                строки += исходникВладельца.components(separatedBy: "\n")
+            }
             let первая = строки.count + 1
             строки += вызовы.enumerated().map { индекс, кандидат in
                 let функция = кандидат.запись!.ожидает ? "принятьОжидание" : кандидат.запись!.изменяет ? "принятьИзменение" : "принять"
