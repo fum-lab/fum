@@ -289,6 +289,46 @@ private struct ОтветТеста: Decodable {
         }
     }
 
+    @Test func перемещениеИУдалениеВСрезе() throws {
+        var память = ПамятьAPI()
+        _ = try память.вызвать(["сохранить":"часть"], { Slice(base: [7,8,9,10], bounds: 2..<4) })
+        let тип = "Slice<Array<Int>>"
+        let проверить: @MainActor @Sendable (Slice<[Int]>, Int) -> Bool = { _, _ in true }
+        for (метод, аргумент, i) in [("index","after:Int",4), ("index","before:Int",2),
+                                     ("removeFirst","Int",3), ("removeLast","Int",-1), ("remove","Int",1)] {
+            #expect(throws: ПамятьAPI.Отказ.аргументы) {
+                try память.вызвать(["1":"@часть","2":String(i)], проверить,
+                                   операция:"Swift." + тип + "." + метод + "(" + тип + "," + аргумент + ")")
+            }
+        }
+        let пара: @MainActor @Sendable (Slice<[Int]>, Int, Int) -> Bool = { _, _, _ in true }
+        for (метод, i, j) in [("index",3,Int.max), ("distance",1,4), ("insert",7,5)] {
+            #expect(throws: ПамятьAPI.Отказ.аргументы) {
+                try память.вызвать(["1":"@часть","2":String(i),"3":String(j)], пара,
+                                   операция:"Swift." + тип + "." + метод + "(" + тип + ",Int,Int)")
+            }
+        }
+    }
+
+    @Test func границыБазыИВложенногоСреза() throws {
+        var память = ПамятьAPI()
+        let база = [7, 8, 9, 10][1...]
+        _ = try память.вызвать(["сохранить":"база"], { база })
+        let ключ = "Swift.Slice<ArraySlice<Int>>.init(base:ArraySlice<Int>,bounds:Range<Int>)"
+        let создать: @MainActor @Sendable (ArraySlice<Int>, Range<Int>) -> Bool = { _, _ in true }
+        for границы in ["[0,2]", "[2,5]"] {
+            #expect(throws: ПамятьAPI.Отказ.аргументы) {
+                try память.вызвать(["1":"@база","2":границы], создать, операция:ключ)
+            }
+        }
+        #expect(try память.вызвать(["1":"@база","2":"[4,4]"], создать, операция:ключ) == "true")
+        _ = try память.вызвать(["сохранить":"часть"], { Slice(base: база, bounds: 2..<4) })
+        #expect(throws: ПамятьAPI.Отказ.аргументы) {
+            try память.вызвать(["1":"@часть","2":"1"], { (_: Slice<ArraySlice<Int>>, i: Int) in i },
+                               операция:"Swift.Slice<ArraySlice<Int>>.subscript(Slice<ArraySlice<Int>>,Int)")
+        }
+    }
+
     @Test func границыСрезаПоИсходнымИндексам() throws {
         var память = ПамятьAPI()
         _ = try память.вызвать(["сохранить":"срез"], { [10, 20, 30, 40][2...] })

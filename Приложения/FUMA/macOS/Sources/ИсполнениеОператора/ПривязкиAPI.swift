@@ -175,20 +175,53 @@ extension Optional: СоставнаяСсылкаAPI {
 
     // У ArraySlice нижняя граница может отличаться от нуля.
     private func проверитьСрез<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
-        guard операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
+        let срез = операция.hasPrefix("Swift.Slice<")
+        guard срез || операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
                 || операция.hasPrefix("Swift.ContiguousArray<") else { return }
         let имя = операция.prefix { $0 != "(" }
         guard let точка = имя.lastIndex(of: ".") else { return }
         let метод = имя[имя.index(after: точка)...]
         switch метод {
+        case "init" where срез && операция.contains(".init(base:"): break
+        case "index", "distance", "removeFirst", "removeLast", "remove", "insert": break
         case "prefix", "suffix", "dropFirst", "dropLast", "subscript", "removeSubrange", "swapAt", "split": break
         default: return
         }
         var поля: [Any] = []
         for вход in repeat each входы { поля.append(вход) }
-        guard поля.count >= 2, let массив = поля[0] as? any RandomAccessCollection,
+        guard let массив = поля.first as? any RandomAccessCollection,
               let начало = массив.startIndex as? Int, let конец = массив.endIndex as? Int
         else { throw Отказ.аргументы }
+        let позиции = начало...конец
+        if метод == "removeFirst" || метод == "removeLast" {
+            let число = поля.count == 1 ? 1 : поля[1] as? Int
+            guard let число, (0...массив.count).contains(число) else { throw Отказ.аргументы }
+            return
+        }
+        guard поля.count >= 2 else { throw Отказ.аргументы }
+        if метод == "index" || метод == "distance" {
+            guard let i = поля[1] as? Int, позиции.contains(i) else { throw Отказ.аргументы }
+            if метод == "distance" {
+                guard поля.count == 3, let j = поля[2] as? Int, позиции.contains(j) else { throw Отказ.аргументы }
+            } else if поля.count == 2 {
+                guard операция.contains(",after:Int)") ? i < конец : i > начало else { throw Отказ.аргументы }
+            } else {
+                guard let шаг = поля[2] as? Int else { throw Отказ.аргументы }
+                let (j, переполнение) = i.addingReportingOverflow(шаг)
+                guard !переполнение else { throw Отказ.аргументы }
+                if поля.count == 4 {
+                    guard let предел = поля[3] as? Int, позиции.contains(предел) else { throw Отказ.аргументы }
+                    // При пересечении предела Swift возвращает nil.
+                    if (i <= предел && предел < j) || (j < предел && предел <= i) { return }
+                }
+                guard позиции.contains(j) else { throw Отказ.аргументы }
+            }
+            return
+        }
+        if метод == "insert" {
+            guard поля.count == 3, let i = поля[2] as? Int, позиции.contains(i) else { throw Отказ.аргументы }
+            return
+        }
         if метод == "split" {
             guard поля.count == 4, let предел = поля[2] as? Int, предел >= 0 else { throw Отказ.аргументы }
         } else if let срез = поля[1] as? Range<Int> {
@@ -198,7 +231,7 @@ extension Optional: СоставнаяСсылкаAPI {
             if метод == "swapAt" {
                 guard поля.count == 3, let j = поля[2] as? Int,
                       (начало..<конец).contains(i), (начало..<конец).contains(j) else { throw Отказ.аргументы }
-            } else if метод == "subscript" || операция.contains(",through:Int)") {
+            } else if метод == "subscript" || метод == "remove" || операция.contains(",through:Int)") {
                 guard (начало..<конец).contains(i) else { throw Отказ.аргументы }
             } else if операция.contains(",upTo:Int)") || операция.contains(",from:Int)") {
                 guard (начало...конец).contains(i) else { throw Отказ.аргументы }
@@ -513,20 +546,53 @@ extension Optional: СоставнаяСсылкаAPI {
 
     // У ArraySlice нижняя граница может отличаться от нуля.
     private func проверитьСрез<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
-        guard операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
+        let срез = операция.hasPrefix("Swift.Slice<")
+        guard срез || операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
                 || операция.hasPrefix("Swift.ContiguousArray<") else { return }
         let имя = операция.prefix { $0 != "(" }
         guard let точка = имя.lastIndex(of: ".") else { return }
         let метод = имя[имя.index(after: точка)...]
         switch метод {
+        case "init" where срез && операция.contains(".init(base:"): break
+        case "index", "distance", "removeFirst", "removeLast", "remove", "insert": break
         case "prefix", "suffix", "dropFirst", "dropLast", "subscript", "removeSubrange", "swapAt", "split": break
         default: return
         }
         var поля: [Any] = []
         for вход in repeat each входы { поля.append(вход) }
-        guard поля.count >= 2, let массив = поля[0] as? any RandomAccessCollection,
+        guard let массив = поля.first as? any RandomAccessCollection,
               let начало = массив.startIndex as? Int, let конец = массив.endIndex as? Int
         else { throw Отказ.аргументы }
+        let позиции = начало...конец
+        if метод == "removeFirst" || метод == "removeLast" {
+            let число = поля.count == 1 ? 1 : поля[1] as? Int
+            guard let число, (0...массив.count).contains(число) else { throw Отказ.аргументы }
+            return
+        }
+        guard поля.count >= 2 else { throw Отказ.аргументы }
+        if метод == "index" || метод == "distance" {
+            guard let i = поля[1] as? Int, позиции.contains(i) else { throw Отказ.аргументы }
+            if метод == "distance" {
+                guard поля.count == 3, let j = поля[2] as? Int, позиции.contains(j) else { throw Отказ.аргументы }
+            } else if поля.count == 2 {
+                guard операция.contains(",after:Int)") ? i < конец : i > начало else { throw Отказ.аргументы }
+            } else {
+                guard let шаг = поля[2] as? Int else { throw Отказ.аргументы }
+                let (j, переполнение) = i.addingReportingOverflow(шаг)
+                guard !переполнение else { throw Отказ.аргументы }
+                if поля.count == 4 {
+                    guard let предел = поля[3] as? Int, позиции.contains(предел) else { throw Отказ.аргументы }
+                    // При пересечении предела Swift возвращает nil.
+                    if (i <= предел && предел < j) || (j < предел && предел <= i) { return }
+                }
+                guard позиции.contains(j) else { throw Отказ.аргументы }
+            }
+            return
+        }
+        if метод == "insert" {
+            guard поля.count == 3, let i = поля[2] as? Int, позиции.contains(i) else { throw Отказ.аргументы }
+            return
+        }
         if метод == "split" {
             guard поля.count == 4, let предел = поля[2] as? Int, предел >= 0 else { throw Отказ.аргументы }
         } else if let срез = поля[1] as? Range<Int> {
@@ -536,7 +602,7 @@ extension Optional: СоставнаяСсылкаAPI {
             if метод == "swapAt" {
                 guard поля.count == 3, let j = поля[2] as? Int,
                       (начало..<конец).contains(i), (начало..<конец).contains(j) else { throw Отказ.аргументы }
-            } else if метод == "subscript" || операция.contains(",through:Int)") {
+            } else if метод == "subscript" || метод == "remove" || операция.contains(",through:Int)") {
                 guard (начало..<конец).contains(i) else { throw Отказ.аргументы }
             } else if операция.contains(",upTo:Int)") || операция.contains(",from:Int)") {
                 guard (начало...конец).contains(i) else { throw Отказ.аргументы }

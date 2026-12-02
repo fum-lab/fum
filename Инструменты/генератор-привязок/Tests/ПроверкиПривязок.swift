@@ -298,6 +298,31 @@ import Testing
         #expect(вызовы.contains { $0.входы.last == сравнение.выход })
     }
 
+    @Test func связанныйТипБазовойКоллекцииСреза() throws {
+        func тип(_ имя: String, _ параметр: String) -> String {
+            #"{"kind":{"identifier":"swift.struct"},"pathComponents":["\#(имя)"],"swiftGenerics":{"parameters":[{"name":"\#(параметр)","depth":0,"index":0}]}}"#
+        }
+        func индекс(_ имя: String, _ значение: String) -> String {
+            #"{"kind":{"identifier":"swift.typealias"},"pathComponents":["\#(имя)","Index"],"declarationFragments":[{"spelling":"typealias Index = \#(значение)"}]}"#
+        }
+        func свойство(_ имя: String, _ тип: String) -> String {
+            #"{"kind":{"identifier":"swift.property"},"pathComponents":["Slice","\#(имя)"],"declarationFragments":[{"spelling":"var \#(имя): \#(тип) { get }"}]}"#
+        }
+        func результаты(_ база: String, _ ещё: [String] = []) throws -> [String] {
+            let символы = [тип("Array", "Element"), тип("Slice", "Base"), индекс("Array", "Int"),
+                           индекс("Slice", "Base.Index"), свойство("startIndex", "Slice<Base>.Index"),
+                           свойство("first", "Base.Element?"), свойство("bad", "Other.Slice<Base>.Index"),
+                           свойство("count", "Int")] + ещё
+            let граф = Data(#"{"module":{"name":"Swift"},"symbols":[\#(символы.joined(separator: ","))]}"#.utf8)
+            return try кандидатыГрафа(граф, количество: символы.count,
+                специализации: [Специализация(тип:"Slice", аргументы:[база])]).map(\.выход).sorted()
+        }
+        #expect(try результаты("Array<String>") == ["Int", "Int", "String?"])
+        #expect(try результаты("[String]") == ["Int", "Int", "String?"])
+        #expect(try результаты("Array<String>", [индекс("Array", "UInt")]) == ["Int", "String?"])
+        #expect(try результаты("[String:Int]") == ["Int"])
+    }
+
     @Test func псевдонимыКоллекцииИзЕёГрафа() throws {
         let массив = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","depth":0,"index":0}]}}"#
         let метод = #"{"kind":{"identifier":"swift.method"},"pathComponents":["Array","prefix(upTo:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"end: Self.Index"}]}],"returns":[{"spelling":"Self.SubSequence"}]}}"#
