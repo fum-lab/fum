@@ -1,0 +1,8 @@
+{"id":"1","операция":"CoreText.CTFontUIFontType.system()","аргументы":{"сохранить":"kind"}}
+{"id":"2","операция":"CoreText.CTFontCreateUIFontForLanguage(CTFontUIFontType,CGFloat,CoreFoundation.CFString?)","аргументы":{"1":"@kind","2":"18","3":"null","сохранить":"font"}}
+{"id":"3","операция":"CoreText.CTFontGetSize(CTFont)","аргументы":{"1":"@!font"}}
+{"id":"4","операция":"CoreText.CTFontGetUnitsPerEm(CTFont)","аргументы":{"1":"@!font"}}
+{"id":"5","операция":"CoreText.CTFontGetGlyphCount(CTFont)","аргументы":{"1":"@!font"}}
+{"id":"6","операция":"CoreText.CTFontGetAscent(CTFont)","аргументы":{"1":"@!font"}}
+{"id":"7","операция":"CoreText.CTFontGetDescent(CTFont)","аргументы":{"1":"@!font"}}
+{"id":"8","операция":"CoreText.CTFontGetSize(CTFont)","аргументы":{"1":"@kind"}}

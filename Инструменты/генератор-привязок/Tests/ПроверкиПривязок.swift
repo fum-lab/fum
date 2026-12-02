@@ -3,6 +3,22 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func воспроизводимоеПодключениеSDK() throws {
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let выпуск = корень.appendingPathComponent("Приложения/FUMA/Привязки/arm64-apple-macos27.3")
+        let данные = try Data(contentsOf: корень.appendingPathComponent("Приложения/FUMA/Привязки/подключение-macOS.json"))
+        let выбор = try JSONDecoder().decode([String:[Int]].self, from: данные)
+        let код = try ПроверкаSDK.подключение(выпуск, выбор: выбор)
+        let файл = try Data(contentsOf: корень.appendingPathComponent("Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПодключениеSDK.swift"))
+        #expect(Data(код.utf8) == файл)
+        for части in [[197], [198,198], [513], []] {
+            #expect(throws: (any Error).self) {
+                try ПроверкаSDK.подключение(выпуск, выбор: ["CoreText":части])
+            }
+        }
+    }
+
     @Test func развёрнутыйДокументБезПотериЦелых() throws {
         let вход = ["числа": [Int64.min, Int64.max]]
         let данные = try документJSON(вход)

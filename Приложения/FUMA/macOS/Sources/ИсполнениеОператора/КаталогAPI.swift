@@ -39,6 +39,7 @@ struct КаталогAPI: Sendable {
         #if compiler(>=6.4) && canImport(AccessoryAccess)
         if #available(macOS 27.3, *) {
             модуль513(); модуль514()
+            подключитьВыпускSDK()
             модуль792(); модуль793(); модуль794(); модуль795(); модуль796()
         } else { основаVZ() }
         #else

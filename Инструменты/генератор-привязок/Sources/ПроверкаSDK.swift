@@ -2,6 +2,56 @@ import CryptoKit
 import Foundation
 
 extension ПроверкаSDK {
+    /// Собирает полные пространства имён из доверенного выпуска macOS 27.3.
+    static func подключение(_ выпуск: URL, выбор: [String: [Int]]) throws -> String {
+        guard !выбор.isEmpty else { throw Отказ("Пустой выбор SDK") }
+        let суммы = try String(contentsOf: выпуск.appendingPathComponent("SHA256SUMS"), encoding: .utf8)
+        func прочитать(_ имя: String) throws -> String {
+            let данные = try Data(contentsOf: выпуск.appendingPathComponent(имя))
+            let хэш = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+            let строки = суммы.split(separator: "\n").filter { $0.hasSuffix("  " + имя) }
+            guard строки == [Substring(хэш + "  " + имя)], let код = String(data: данные, encoding: .utf8)
+            else { throw Отказ("Неверная сумма " + имя) }
+            return код
+        }
+        let отчёт = try прочитать("охват.tsv").split(separator: "\n")
+        var импорты = Set<String>(), ключи = Set<String>(), вызовы = [String]()
+        for модуль in выбор.keys.sorted() {
+            let строки = отчёт.filter { $0.hasPrefix(модуль + "\t") }
+            guard строки.count == 1,
+                  let поле = строки[0].split(separator: "\t").dropFirst().first,
+                  let всего = Int(поле), всего > 0 else { throw Отказ(модуль) }
+            let начало = вызовы.count
+            for i in выбор[модуль]!.sorted() {
+                let код = try прочитать("модуль-\(i).swift")
+                guard код.hasPrefix(меткаПривязок + "\n"),
+                      код.contains("mutating func модуль\(i)()") else { throw Отказ(модуль) }
+                let до = вызовы.count
+                for строка in код.split(separator: "\n") {
+                    if строка.hasPrefix("import ") { импорты.insert(String(строка)) }
+                    guard строка.hasPrefix("        добавить"),
+                          let имя = строка.split(separator: "\"", maxSplits: 2).dropFirst().first,
+                          имя.hasPrefix(модуль + ".") else { continue }
+                    guard ключи.insert(String(имя)).inserted else { throw Отказ("Повтор " + имя) }
+                    вызовы.append(String(строка))
+                }
+                guard вызовы.count > до else { throw Отказ("Пустая часть \(i)") }
+            }
+            guard вызовы.count - начало == всего else { throw Отказ("Неполный выпуск " + модуль) }
+        }
+        let части = Array(stride(from: 0, to: вызовы.count, by: 48))
+        var код = [меткаПривязок, "#if compiler(>=6.4) && canImport(AccessoryAccess)"] + импорты.sorted()
+        код += ["@available(macOS 27.3, *)", "extension КаталогAPI {", "    mutating func подключитьВыпускSDK() {"]
+        код += части.map { "        выпуск\($0)()" }
+        код.append("    }")
+        for i in части {
+            код.append("    private mutating func выпуск\(i)() {")
+            код.append(contentsOf: вызовы[i..<min(i+48,вызовы.count)])
+            код.append("    }")
+        }
+        return (код + ["}", "#endif", ""]).joined(separator: "\n")
+    }
+
     static func подключитьMetal(_ выпуск: URL, _ выход: URL) throws {
         let суммы = try String(contentsOf: выпуск.appendingPathComponent("SHA256SUMS"), encoding: .utf8)
         var файлы: [(URL, Data)] = []

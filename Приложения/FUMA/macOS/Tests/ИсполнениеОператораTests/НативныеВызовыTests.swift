@@ -41,6 +41,19 @@ private struct ОтветТеста: Decodable {
         #expect(throws: (any Error).self) { try ГостьLinux.разобрать(Data(ответ.utf8), "getppid") }
     }
     #if compiler(>=6.4) && canImport(AccessoryAccess)
+    @Test func системныйШрифтИзВыпуска() async throws {
+        guard #available(macOS 27.3, *) else { return }
+        let каталог = КаталогAPI.общий
+        var память = ПамятьAPI()
+        let вид = "CoreText.CTFontUIFontType.system()"
+        let создать = "CoreText.CTFontCreateUIFontForLanguage(CTFontUIFontType,CGFloat,CoreFoundation.CFString?)"
+        let размер = "CoreText.CTFontGetSize(CTFont)"
+        _ = try await каталог.вызвать(вид, аргументы: ["сохранить":"kind"], память: &память)
+        _ = try await каталог.вызвать(создать, аргументы: ["1":"@kind","2":"18","3":"null","сохранить":"font"], память: &память)
+        let ответ = try await каталог.вызвать(размер, аргументы: ["1":"@!font"], память: &память)
+        #expect(Double(ответ) == 18)
+        #expect(try каталог.перевести([вид,создать,размер]).contains("import CoreText"))
+    }
     @Test func размерыMetalИзВыпуска() async throws {
         guard #available(macOS 27.3, *) else { return }
         let каталог = КаталогAPI.общий

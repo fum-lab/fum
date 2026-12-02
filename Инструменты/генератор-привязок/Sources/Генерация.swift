@@ -1154,6 +1154,13 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 print("    }\n}")
                 return
             }
+            if пути.first == "--подключить-sdk", пути.count == 4 {
+                let данные = try Data(contentsOf: URL(fileURLWithPath: пути[2]))
+                let выбор = try JSONDecoder().decode([String: [Int]].self, from: данные)
+                let код = try ПроверкаSDK.подключение(URL(fileURLWithPath: пути[1]), выбор: выбор)
+                try Data(код.utf8).write(to: URL(fileURLWithPath: пути[3]), options: .atomic)
+                return
+            }
             if пути.first == "--подключить-metal", пути.count == 3 {
                 try ПроверкаSDK.подключитьMetal(URL(fileURLWithPath: пути[1]), URL(fileURLWithPath: пути[2]))
                 return
