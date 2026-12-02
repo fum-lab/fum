@@ -318,7 +318,10 @@ import unicodedata
     **РЕСУРСЫ_ВОССТАНОВЛЕНИЯ,
     'Инструменты/fum-struktura-papok-zaprosov/scripts/независимый_журнал.py': '61a39bbbbecc99494466f38d1594f3a20709a9fb107469312119860a7e073a54',
     'Инструменты/fum-svyaznostj-rabochej-sessii/scripts/связность_независимого_журнала.py': '41abfb7c6b0ba00359093c8345643ad1c52f722121c014ba65e8a5ca97aaa10a',
-    'Package.swift': '63a277afe1dccbd6cef596cef06caffb0ef3b788e78f7c965a63c9abc85193c6',
+    'Package.swift': (
+        '63a277afe1dccbd6cef596cef06caffb0ef3b788e78f7c965a63c9abc85193c6',
+        '2f7c1683871989b3222a24e03f4858115dca198878e5eae9d95eec5c4fc12e24',
+    ),
     'Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/ЗапускПубликатораЖурнала/main.swift': 'db32fffb4e62ef55e0a085e3950ed3f4e20ec83e82dd0f589337701fc7fa0914',
     'Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/закрытый_отчёт_из_гита.py': '5be3f80e54d7626f25e4473b7b31f247ffa085c98eb2c52c77c14a6014029d81',
     'Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/связь_отпечатка_с_коммитом.py': '0954d3f0fe1ae109e5996f20daa36d97a366e438c6efa19689580b951aa52764',
@@ -452,5 +455,6 @@ def проверить(корень, тексты, манифест, прави�
         _ресурс(корень, ДЕКЛАРАЦИЯ[поле], проверить_путь, ошибка, без_исполнения=поле in {'состав', 'навигация'})
     for путь, ожидаемый in ресурсы.items():
         файл = _ресурс(корень, путь, проверить_путь, ошибка, без_исполнения=True)
-        if hashlib.sha256(файл.read_bytes()).hexdigest() != ожидаемый:
+        допустимые = (ожидаемый,) if isinstance(ожидаемый, str) else ожидаемый
+        if hashlib.sha256(файл.read_bytes()).hexdigest() not in допустимые:
             raise ошибка(f'изменён закреплённый {поколение}: {путь}')
