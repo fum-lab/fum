@@ -1,5 +1,38 @@
 /// Этот исходник включается в сборку FUMA и в самостоятельную программу.
 let исходникПамяти = #"""
+private protocol СоставнаяСсылкаAPI {
+    @MainActor static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self
+}
+
+extension Array: СоставнаяСсылкаAPI {
+    @MainActor fileprivate static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self {
+        guard let имена = try? JSONDecoder().decode([String].self, from: Data(текст.dropFirst().utf8))
+        else { throw ПамятьAPI.Отказ.аргументы }
+        return try имена.map { try памяти.прочитать(Element.self, $0) }
+    }
+}
+
+extension Dictionary: СоставнаяСсылкаAPI where Key == String {
+    @MainActor fileprivate static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self {
+        guard let имена = try? JSONDecoder().decode([String: String].self, from: Data(текст.dropFirst().utf8))
+        else { throw ПамятьAPI.Отказ.аргументы }
+        var итог = Self()
+        // Стабильный порядок нужен и при нескольких разных ошибках ссылок.
+        for (ключ, имя) in имена.sorted(by: { $0.key < $1.key }) {
+            итог.updateValue(try памяти.прочитать(Value.self, имя), forKey: ключ)
+        }
+        return итог
+    }
+}
+
+extension Optional: СоставнаяСсылкаAPI {
+    @MainActor fileprivate static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self {
+        if текст == "null" { return .none }
+        guard текст.hasPrefix("@?") else { throw ПамятьAPI.Отказ.аргументы }
+        return .some(try памяти.прочитать(Wrapped.self, String(текст.dropFirst(2))))
+    }
+}
+
 @MainActor struct ПамятьAPI {
     enum Отказ: String, Error {
         case аргументы = "неверные-аргументы"
@@ -32,12 +65,21 @@ let исходникПамяти = #"""
         return String(decoding: данные, as: UTF8.self)
     }
 
+    fileprivate func прочитать<T>(_ тип: T.Type, _ имя: String) throws -> T {
+        guard let ячейка = ячейки[имя] else { throw Отказ.ссылка }
+        guard let точная = ячейка as? Ячейка<T> else { throw Отказ.тип }
+        return точная.значение
+    }
+
     private func взять<T>(_ тип: T.Type, _ текст: String) throws -> T {
-        if текст.hasPrefix("@") {
-            guard let ячейка = ячейки[String(текст.dropFirst())] else { throw Отказ.ссылка }
-            guard let точная = ячейка as? Ячейка<T> else { throw Отказ.тип }
-            return точная.значение
+        if текст.hasPrefix("@[") || текст.hasPrefix("@{") || текст.hasPrefix("@?")
+            || (текст == "null" && !(тип is any Decodable.Type)) {
+            guard let сборка = тип as? any СоставнаяСсылкаAPI.Type,
+                  let значение = try сборка.собрать(текст, из: self) as? T
+            else { throw Отказ.аргументы }
+            return значение
         }
+        if текст.hasPrefix("@") { return try прочитать(тип, String(текст.dropFirst())) }
         guard let декодируемый = тип as? any Decodable.Type,
               let исходное = try? JSONDecoder().decode(декодируемый, from: Data(текст.utf8)),
               let значение = исходное as? T else { throw Отказ.аргументы }
