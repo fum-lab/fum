@@ -80,6 +80,35 @@ import Testing
         #expect(try охват(Data(указатель.utf8)).contains("тип-входа"))
     }
 
+    @Test func точныйВыборКонструктора() throws {
+        let рамка = String(repeating: "\u{60}", count: 3)
+        let список = рамка + "json\n" + #"{"модуль":"Swift","сигнатуры":["Swift.Int.init(exactly:Double)"]}"# + "\n" + рамка
+        let граф = """
+        {"module":{"name":"Swift"},"symbols":[
+        {"kind":{"identifier":"swift.init"},"pathComponents":["Int","init(exactly:)"],
+        "declarationFragments":[{"spelling":"init?(exactly source: Double)"}],
+        "functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"source: Double"}]}]}},
+        {"kind":{"identifier":"swift.init"},"pathComponents":["Int","init(_:)"],
+        "declarationFragments":[{"spelling":"init(_ source: Double)"}],
+        "functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"source: Double"}]}]}}]}
+        """
+        let набор = try СписокПривязок(карточка: список, граф: Data(граф.utf8))
+        #expect(набор.привязки.map(\.ключ) == ["Swift.Int.init(exactly:Double)"])
+        #expect(набор.привязки.first?.выход == "Int?")
+        #expect(набор.привязки.first?.выражение == "{ Int(exactly: $0) }")
+        let повтор = граф.replacingOccurrences(of: "init(_:)", with: "init(exactly:)")
+            .replacingOccurrences(of: "init(_ source:", with: "init?(exactly source:")
+        let одинаковые = try СписокПривязок(карточка: список, граф: Data(повтор.utf8))
+        #expect(одинаковые.привязки.count == 1)
+        let разные = граф.replacingOccurrences(of: "init(_:)", with: "init(exactly:)")
+        #expect(throws: (any Error).self) {
+            try сгенерировать([СписокПривязок(карточка: список, граф: Data(разные.utf8))])
+        }
+        #expect(throws: (any Error).self) {
+            try СписокПривязок(карточка: список.replacingOccurrences(of: "Double", with: "String"), граф: Data(граф.utf8))
+        }
+    }
+
     @Test func порядокСимволовНеВлияетНаКод() throws {
         let типы = ["SIMD2<Float>", "SIMD3<Double>", "UnsafePointer<Float>"]
         let первый = try сгенерировать([вход(["abs"], типы)])

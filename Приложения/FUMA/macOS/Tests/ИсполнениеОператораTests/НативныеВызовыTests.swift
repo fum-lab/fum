@@ -54,6 +54,20 @@ private func обмен(_ строки: String, параметры: [String] = [
         #expect(ответы.map(\.результат) == ["3", "true", "8"])
     }
 
+    @Test func конструкторыИСтроки() throws {
+        let ответы = try обмен(#"""
+        {"id":"1","операция":"Swift.Int.init(String)","аргументы":{"1":"\"42\""}}
+        {"id":"2","операция":"Swift.Int.init(String)","аргументы":{"1":"\"сорок два\""}}
+        {"id":"3","операция":"Swift.Int.init(String)","аргументы":{"1":"42"}}
+        {"id":"4","операция":"Swift.Int.init(exactly:Double)","аргументы":{"1":"1.25"}}
+        {"id":"5","операция":"Swift.String.uppercased(String)","аргументы":{"1":"\"ёж\""}}
+        {"id":"6","операция":"CoreGraphics.CGRect.init(x:Int,y:Int,width:Int,height:Int)","аргументы":{"1":"1","2":"2","3":"3","4":"4"}}
+
+        """#)
+        #expect(ответы.map(\.результат) == ["42", "null", nil, "null", "\"ЁЖ\"", "[[1,2],[3,4]]"])
+        #expect(ответы[2].ошибка == "неверные-аргументы")
+    }
+
     @Test func геометрияОкна() throws {
         let ответы = try обмен("""
         {"id":"1","операция":"CoreGraphics.CGRect.contains(CGRect,CGPoint)","аргументы":{"1":"[[1,2],[3,4]]","2":"[2,4]"}}

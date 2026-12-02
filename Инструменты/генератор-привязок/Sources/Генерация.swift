@@ -9,8 +9,9 @@ private func идентификатор(_ имя: String) -> Bool {
     имя.range(of: #"\A[A-Za-z][A-Za-z0-9_]*\z"#, options: .regularExpression) != nil
 }
 
-private func поддерживается(_ тип: String) -> Bool {
-    if ["CGFloat", "CGPoint", "CGSize", "CGRect", "CGVector", "CGAffineTransform"].contains(тип) { return true }
+private func поддерживается(_ значение: String) -> Bool {
+    let тип = значение.hasSuffix("?") ? String(значение.dropLast()) : значение
+    if ["String", "CGFloat", "CGPoint", "CGSize", "CGRect", "CGVector", "CGAffineTransform"].contains(тип) { return true }
     let скаляр = #"(?:Double|Float16|Float|U?Int(?:8|16|32|64)?|Bool|CChar)"#
     let вектор = #"SIMD(?:2|3|4|8|16|32|64)<"# + скаляр + ">"
     let системный = #"simd_(?:bool|(?:half|float|double|u?char|u?short|u?int|u?long)(?:1|2|3|4|8|16|32|64))"#
@@ -20,7 +21,8 @@ private func поддерживается(_ тип: String) -> Bool {
 
 private struct Карточка: Decodable {
     let модуль: String
-    let функции: [String]
+    let функции: [String]?
+    let сигнатуры: [String]?
 
     static func прочитать(_ текст: String) throws -> Self {
         let блоки = текст.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "```json\n")
@@ -29,9 +31,12 @@ private struct Карточка: Decodable {
         }
         let данные = Data(блоки[1][..<конец.lowerBound].utf8)
         let карточка = try JSONDecoder().decode(Self.self, from: данные)
-        guard идентификатор(карточка.модуль), !карточка.функции.isEmpty,
-              карточка.функции.allSatisfy({ $0.components(separatedBy: ".").allSatisfy(идентификатор) }),
-              Set(карточка.функции).count == карточка.функции.count else {
+        let функции = карточка.функции ?? []
+        let сигнатуры = карточка.сигнатуры ?? []
+        guard идентификатор(карточка.модуль), !функции.isEmpty || !сигнатуры.isEmpty,
+              Set(сигнатуры).count == сигнатуры.count,
+              функции.allSatisfy({ $0.components(separatedBy: ".").allSatisfy(идентификатор) }),
+              Set(функции).count == функции.count else {
             throw Отказ("Проверьте имя модуля и уникальность имён функций")
         }
         return карточка
@@ -78,13 +83,19 @@ private struct Граф: Decodable {
     let symbols: [Символ]
 }
 
-struct Привязка {
+struct Привязка: Hashable {
     let имя: String
     let выражение: String
     let входы: [String]
     let выход: String
 
-    var ключ: String { имя + "(" + входы.joined(separator: ",") + ")" }
+    var метки: [String] = []
+    var ключ: String {
+        let параметры = входы.enumerated().map { индекс, тип in
+            метки.isEmpty || метки[индекс] == "_" ? тип : метки[индекс] + ":" + тип
+        }
+        return имя + "(" + параметры.joined(separator: ",") + ")"
+    }
     var половиннаяТочность: Bool {
         (входы + [выход]).contains { $0.contains("Float16") || $0.contains("simd_half") }
     }
@@ -126,9 +137,12 @@ private extension Граф.Символ {
             let функция = модуль + "." + имя
             return .success(Привязка(имя: функция, выражение: функция, входы: входы, выход: выход))
         }
-        let свойство = вид == "swift.property"
-        let метод = вид == "swift.method"
-        let член = свойство || метод
+        let конструктор = вид == "swift.init"
+        let статический = вид == "swift.type.method" || вид == "swift.type.property"
+        let свойство = вид == "swift.property" || вид == "swift.type.property"
+        let метод = вид == "swift.method" || вид == "swift.type.method"
+        let член = свойство || метод || конструктор
+        let экземпляр = член && !статический && !конструктор
         guard вид == "swift.func" || член else { return пропуск("вид") }
         guard pathComponents.count == (член ? 2 : 1), let запись = pathComponents.last else {
             return пропуск("вложенность")
@@ -142,13 +156,15 @@ private extension Граф.Символ {
         func уточнить(_ тип: String) -> String { тип == "Self" ? носитель : тип }
         let полноеИмя = модуль + "." + имя
         var выражение = полноеИмя
-        var входы: [String] = член ? [носитель] : []
+        var входы: [String] = экземпляр ? [носитель] : []
+        var меткиКлюча: [String] = []
+        let получатель = экземпляр ? "$0" : носитель
         let выход: String
         if свойство {
             let текст = (declarationFragments ?? []).map(\.spelling).joined()
             guard let начало = текст.range(of: ": ") else { return пропуск("объявление") }
             выход = уточнить(String(текст[начало.upperBound...].prefix { $0 != " " }))
-            выражение = "{ $0.\(название) }"
+            выражение = "{ \(получатель).\(название) }"
         } else {
             guard let сигнатура = functionSignature else { return пропуск("объявление") }
             let параметры = сигнатура.parameters ?? []
@@ -156,23 +172,32 @@ private extension Граф.Символ {
                 let текст = параметр.declarationFragments.map(\.spelling).joined()
                 return уточнить(текст.components(separatedBy: ": ").last ?? "")
             }
-            выход = уточнить((сигнатура.returns ?? []).map(\.spelling).joined())
-            if метод {
+            if конструктор {
+                let объявление = (declarationFragments ?? []).map(\.spelling).joined()
+                guard название == "init", объявление.contains("init"), !объявление.contains("init!")
+                else { return пропуск("объявление") }
+                выход = носитель + (объявление.contains("init?") ? "?" : "")
+            } else {
+                выход = уточнить((сигнатура.returns ?? []).map(\.spelling).joined())
+            }
+            if метод || конструктор {
                 guard запись.hasSuffix(")"), запись.hasPrefix(название + "(") else { return пропуск("метки") }
                 let список = запись.dropFirst(название.count + 1).dropLast()
                 let метки = список.split(separator: ":").map(String.init)
                 guard метки.count == параметры.count,
                       список == метки.map({ $0 + ":" }).joined(),
                       метки.allSatisfy({ $0 == "_" || идентификатор($0) }) else { return пропуск("метки") }
+                if !экземпляр { меткиКлюча = метки }
                 let аргументы = метки.enumerated().map { индекс, метка in
-                    (метка == "_" ? "" : метка + ": ") + "$\(индекс + 1)"
+                    (метка == "_" ? "" : метка + ": ") + "$\(экземпляр ? индекс + 1 : индекс)"
                 }.joined(separator: ", ")
-                выражение = "{ $0.\(название)(\(аргументы)) }"
+                let вызов = конструктор ? носитель : получатель + "." + название
+                выражение = "{ \(вызов)(\(аргументы)) }"
             }
         }
         guard входы.allSatisfy(поддерживается) else { return пропуск("тип-входа") }
         guard поддерживается(выход) else { return пропуск("тип-результата") }
-        return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход))
+        return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход, метки: меткиКлюча))
     }
 }
 
@@ -229,16 +254,24 @@ struct СписокПривязок {
         let описание = try JSONDecoder().decode(Граф.self, from: граф)
         guard описание.module.name == список.модуль else { throw Отказ("Модули графа и карточки различаются") }
         модуль = список.модуль
-        let имена = Set(список.функции)
+        let имена = Set(список.функции ?? [])
+        let ключи = Set(список.сигнатуры ?? [])
+        let точныеИмена = Set(ключи.map { String($0.prefix { $0 != "(" }) })
         var найдены = Set<String>()
         var результат: [Привязка] = []
+        var точные = Set<Привязка>()
         for символ in описание.symbols {
-            guard имена.contains(символ.имя),
-                  case .success(let привязка) = символ.разобрать(модуль) else { continue }
+            let поИмени = имена.contains(символ.имя) &&
+                !["swift.init", "swift.type.method", "swift.type.property"].contains(символ.kind.identifier)
+            guard поИмени || точныеИмена.contains(модуль + "." + символ.имя),
+                  case .success(let привязка) = символ.разобрать(модуль),
+                  поИмени || ключи.contains(привязка.ключ) else { continue }
+            if ключи.contains(привязка.ключ) && !точные.insert(привязка).inserted { continue }
             результат.append(привязка)
-            найдены.insert(символ.имя)
+            if поИмени { найдены.insert(символ.имя) }
+            найдены.insert(привязка.ключ)
         }
-        let пропуски = имена.subtracting(найдены)
+        let пропуски = имена.union(ключи).subtracting(найдены)
         guard пропуски.isEmpty else {
             throw Отказ("Нет поддержанных сигнатур для \(пропуски.sorted().joined(separator: ", "))")
         }

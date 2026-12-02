@@ -134,7 +134,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2270, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2535, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -145,8 +145,8 @@ func проверить(_ путь: String, перевод: Bool) throws {
     guard ключи == Set(ключи).sorted(), ключи.contains(часы),
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
-          ключи.filter({ $0.hasPrefix("Swift.") }).count == 190,
-          ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 72
+          ключи.filter({ $0.hasPrefix("Swift.") }).count == 437,
+          ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
 
     let до = mach_continuous_time()
@@ -161,7 +161,18 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let имя = запись.операция
         let типы = имя.drop(while: { $0 != "(" }).dropFirst().dropLast().split(separator: ",")
         var аргументы: [String: String] = [:]
-        for (индекс, тип) in типы.enumerated() {
+        for (индекс, параметр) in типы.enumerated() {
+            let тип = параметр.split(separator: ":").last ?? параметр
+            if тип == "String" {
+                let строка = имя.hasPrefix("Swift.String.") ? "ёж \"да\"\n👩🏽‍💻" :
+                    (имя == "Swift.Bool.init(String)" ? "true" : "42")
+                аргументы[String(индекс + 1)] = String(decoding: try JSONEncoder().encode(строка), as: UTF8.self)
+                continue
+            }
+            if тип == "Bool" {
+                аргументы[String(индекс + 1)] = "true"
+                continue
+            }
             let фигуры = ["CGRect": "[[1,2],[3,4]]", "CGPoint": "[2,3]", "CGSize": "[3,4]",
                           "CGAffineTransform": "[1,0,0,1,2,3]"]
             if let фигура = фигуры[String(тип)] {
@@ -176,7 +187,10 @@ func проверить(_ путь: String, перевод: Bool) throws {
         }
         let текст = try вызов(имя, аргументы)
         let данные = Data(текст.utf8)
+        if запись.возвращает.hasSuffix("?") && текст == "null" { continue }
         switch запись.возвращает {
+        case "String": _ = try JSONDecoder().decode(String.self, from: данные); continue
+        case "CGVector": _ = try JSONDecoder().decode(CGVector.self, from: данные); continue
         case "CGRect": _ = try JSONDecoder().decode(CGRect.self, from: данные); continue
         case "CGPoint": _ = try JSONDecoder().decode(CGPoint.self, from: данные); continue
         case "CGSize": _ = try JSONDecoder().decode(CGSize.self, from: данные); continue
@@ -191,6 +205,12 @@ func проверить(_ путь: String, перевод: Bool) throws {
     if перевод {
         _ = try вызов("simd.log(simd_double2)", ["1":"[0,1]"], ошибка: "недопустимый-результат")
     }
+    let изСтроки = "Swift.Int.init(String)"
+    _ = try вызов(изСтроки, ["1": "42"], ошибка: "неверные-аргументы")
+    guard try вызов(изСтроки, ["1": "\"42\""]) == "42",
+          try вызов(изСтроки, ["1": "\"сорок два\""]) == "null",
+          try вызов("Swift.String.count(String)", ["1":"\"ё👩🏽‍💻\""]) == "2"
+    else { throw Отказ(причина: "Строки и Optional") }
     let скалярное = "simd.dot(SIMD3<Float>,SIMD3<Float>)"
     _ = try вызов(скалярное, ["1":"[1,2]", "2":"[4,5,6]"], ошибка: "неверные-аргументы")
     guard try вызов(скалярное, ["1":"[1,2,3]", "2":"[4,5,6]"]) == "32",

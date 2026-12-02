@@ -54,10 +54,20 @@ extension КаталогAPI {
         часть2160()
         часть2208()
         часть2256()
+        часть2304()
+        часть2352()
+        часть2400()
+        часть2448()
+        часть2496()
     }
 
     private mutating func часть0() {
         добавить("CoreGraphics.CGAffineTransform.concatenating(CGAffineTransform,CGAffineTransform)", "CGAffineTransform", "{ $0.concatenating($1) } as @Sendable (CGAffineTransform, CGAffineTransform) -> CGAffineTransform", { $0.concatenating($1) } as @Sendable (CGAffineTransform, CGAffineTransform) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.identity()", "CGAffineTransform", "{ CGAffineTransform.identity } as @Sendable () -> CGAffineTransform", { CGAffineTransform.identity } as @Sendable () -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.init(CGFloat,CGFloat,CGFloat,CGFloat,CGFloat,CGFloat)", "CGAffineTransform", "{ CGAffineTransform($0, $1, $2, $3, $4, $5) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) -> CGAffineTransform", { CGAffineTransform($0, $1, $2, $3, $4, $5) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.init(rotationAngle:CGFloat)", "CGAffineTransform", "{ CGAffineTransform(rotationAngle: $0) } as @Sendable (CGFloat) -> CGAffineTransform", { CGAffineTransform(rotationAngle: $0) } as @Sendable (CGFloat) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.init(scaleX:CGFloat,y:CGFloat)", "CGAffineTransform", "{ CGAffineTransform(scaleX: $0, y: $1) } as @Sendable (CGFloat, CGFloat) -> CGAffineTransform", { CGAffineTransform(scaleX: $0, y: $1) } as @Sendable (CGFloat, CGFloat) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.init(translationX:CGFloat,y:CGFloat)", "CGAffineTransform", "{ CGAffineTransform(translationX: $0, y: $1) } as @Sendable (CGFloat, CGFloat) -> CGAffineTransform", { CGAffineTransform(translationX: $0, y: $1) } as @Sendable (CGFloat, CGFloat) -> CGAffineTransform)
         добавить("CoreGraphics.CGAffineTransform.inverted(CGAffineTransform)", "CGAffineTransform", "{ $0.inverted() } as @Sendable (CGAffineTransform) -> CGAffineTransform", { $0.inverted() } as @Sendable (CGAffineTransform) -> CGAffineTransform)
         добавить("CoreGraphics.CGAffineTransform.isIdentity(CGAffineTransform)", "Bool", "{ $0.isIdentity } as @Sendable (CGAffineTransform) -> Bool", { $0.isIdentity } as @Sendable (CGAffineTransform) -> Bool)
         добавить("CoreGraphics.CGAffineTransform.rotated(CGAffineTransform,CGFloat)", "CGAffineTransform", "{ $0.rotated(by: $1) } as @Sendable (CGAffineTransform, CGFloat) -> CGAffineTransform", { $0.rotated(by: $1) } as @Sendable (CGAffineTransform, CGFloat) -> CGAffineTransform)
@@ -65,11 +75,17 @@ extension КаталогAPI {
         добавить("CoreGraphics.CGAffineTransform.translatedBy(CGAffineTransform,CGFloat,CGFloat)", "CGAffineTransform", "{ $0.translatedBy(x: $1, y: $2) } as @Sendable (CGAffineTransform, CGFloat, CGFloat) -> CGAffineTransform", { $0.translatedBy(x: $1, y: $2) } as @Sendable (CGAffineTransform, CGFloat, CGFloat) -> CGAffineTransform)
         добавить("CoreGraphics.CGPoint.applying(CGPoint,CGAffineTransform)", "CGPoint", "{ $0.applying($1) } as @Sendable (CGPoint, CGAffineTransform) -> CGPoint", { $0.applying($1) } as @Sendable (CGPoint, CGAffineTransform) -> CGPoint)
         добавить("CoreGraphics.CGPoint.equalTo(CGPoint,CGPoint)", "Bool", "{ $0.equalTo($1) } as @Sendable (CGPoint, CGPoint) -> Bool", { $0.equalTo($1) } as @Sendable (CGPoint, CGPoint) -> Bool)
+        добавить("CoreGraphics.CGPoint.init(x:Double,y:Double)", "CGPoint", "{ CGPoint(x: $0, y: $1) } as @Sendable (Double, Double) -> CGPoint", { CGPoint(x: $0, y: $1) } as @Sendable (Double, Double) -> CGPoint)
+        добавить("CoreGraphics.CGPoint.init(x:Int,y:Int)", "CGPoint", "{ CGPoint(x: $0, y: $1) } as @Sendable (Int, Int) -> CGPoint", { CGPoint(x: $0, y: $1) } as @Sendable (Int, Int) -> CGPoint)
+        добавить("CoreGraphics.CGPoint.zero()", "CGPoint", "{ CGPoint.zero } as @Sendable () -> CGPoint", { CGPoint.zero } as @Sendable () -> CGPoint)
         добавить("CoreGraphics.CGRect.applying(CGRect,CGAffineTransform)", "CGRect", "{ $0.applying($1) } as @Sendable (CGRect, CGAffineTransform) -> CGRect", { $0.applying($1) } as @Sendable (CGRect, CGAffineTransform) -> CGRect)
         добавить("CoreGraphics.CGRect.contains(CGRect,CGPoint)", "Bool", "{ $0.contains($1) } as @Sendable (CGRect, CGPoint) -> Bool", { $0.contains($1) } as @Sendable (CGRect, CGPoint) -> Bool)
         добавить("CoreGraphics.CGRect.contains(CGRect,CGRect)", "Bool", "{ $0.contains($1) } as @Sendable (CGRect, CGRect) -> Bool", { $0.contains($1) } as @Sendable (CGRect, CGRect) -> Bool)
         добавить("CoreGraphics.CGRect.equalTo(CGRect,CGRect)", "Bool", "{ $0.equalTo($1) } as @Sendable (CGRect, CGRect) -> Bool", { $0.equalTo($1) } as @Sendable (CGRect, CGRect) -> Bool)
         добавить("CoreGraphics.CGRect.height(CGRect)", "CGFloat", "{ $0.height } as @Sendable (CGRect) -> CGFloat", { $0.height } as @Sendable (CGRect) -> CGFloat)
+        добавить("CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)", "CGRect", "{ CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> CGRect", { CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> CGRect)
+        добавить("CoreGraphics.CGRect.init(x:Double,y:Double,width:Double,height:Double)", "CGRect", "{ CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (Double, Double, Double, Double) -> CGRect", { CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (Double, Double, Double, Double) -> CGRect)
+        добавить("CoreGraphics.CGRect.init(x:Int,y:Int,width:Int,height:Int)", "CGRect", "{ CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (Int, Int, Int, Int) -> CGRect", { CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (Int, Int, Int, Int) -> CGRect)
         добавить("CoreGraphics.CGRect.insetBy(CGRect,CGFloat,CGFloat)", "CGRect", "{ $0.insetBy(dx: $1, dy: $2) } as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect", { $0.insetBy(dx: $1, dy: $2) } as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect)
         добавить("CoreGraphics.CGRect.integral(CGRect)", "CGRect", "{ $0.integral } as @Sendable (CGRect) -> CGRect", { $0.integral } as @Sendable (CGRect) -> CGRect)
         добавить("CoreGraphics.CGRect.intersection(CGRect,CGRect)", "CGRect", "{ $0.intersection($1) } as @Sendable (CGRect, CGRect) -> CGRect", { $0.intersection($1) } as @Sendable (CGRect, CGRect) -> CGRect)
@@ -87,8 +103,18 @@ extension КаталогAPI {
         добавить("CoreGraphics.CGRect.standardized(CGRect)", "CGRect", "{ $0.standardized } as @Sendable (CGRect) -> CGRect", { $0.standardized } as @Sendable (CGRect) -> CGRect)
         добавить("CoreGraphics.CGRect.union(CGRect,CGRect)", "CGRect", "{ $0.union($1) } as @Sendable (CGRect, CGRect) -> CGRect", { $0.union($1) } as @Sendable (CGRect, CGRect) -> CGRect)
         добавить("CoreGraphics.CGRect.width(CGRect)", "CGFloat", "{ $0.width } as @Sendable (CGRect) -> CGFloat", { $0.width } as @Sendable (CGRect) -> CGFloat)
+        добавить("CoreGraphics.CGRect.zero()", "CGRect", "{ CGRect.zero } as @Sendable () -> CGRect", { CGRect.zero } as @Sendable () -> CGRect)
         добавить("CoreGraphics.CGSize.applying(CGSize,CGAffineTransform)", "CGSize", "{ $0.applying($1) } as @Sendable (CGSize, CGAffineTransform) -> CGSize", { $0.applying($1) } as @Sendable (CGSize, CGAffineTransform) -> CGSize)
         добавить("CoreGraphics.CGSize.equalTo(CGSize,CGSize)", "Bool", "{ $0.equalTo($1) } as @Sendable (CGSize, CGSize) -> Bool", { $0.equalTo($1) } as @Sendable (CGSize, CGSize) -> Bool)
+        добавить("CoreGraphics.CGSize.init(width:Double,height:Double)", "CGSize", "{ CGSize(width: $0, height: $1) } as @Sendable (Double, Double) -> CGSize", { CGSize(width: $0, height: $1) } as @Sendable (Double, Double) -> CGSize)
+        добавить("CoreGraphics.CGSize.init(width:Int,height:Int)", "CGSize", "{ CGSize(width: $0, height: $1) } as @Sendable (Int, Int) -> CGSize", { CGSize(width: $0, height: $1) } as @Sendable (Int, Int) -> CGSize)
+        добавить("CoreGraphics.CGSize.zero()", "CGSize", "{ CGSize.zero } as @Sendable () -> CGSize", { CGSize.zero } as @Sendable () -> CGSize)
+        добавить("CoreGraphics.CGVector.init(dx:Double,dy:Double)", "CGVector", "{ CGVector(dx: $0, dy: $1) } as @Sendable (Double, Double) -> CGVector", { CGVector(dx: $0, dy: $1) } as @Sendable (Double, Double) -> CGVector)
+    }
+
+    private mutating func часть48() {
+        добавить("CoreGraphics.CGVector.init(dx:Int,dy:Int)", "CGVector", "{ CGVector(dx: $0, dy: $1) } as @Sendable (Int, Int) -> CGVector", { CGVector(dx: $0, dy: $1) } as @Sendable (Int, Int) -> CGVector)
+        добавить("CoreGraphics.CGVector.zero()", "CGVector", "{ CGVector.zero } as @Sendable () -> CGVector", { CGVector.zero } as @Sendable () -> CGVector)
         добавить("CoreGraphics.acos(CGFloat)", "CGFloat", "CoreGraphics.acos as @Sendable (CGFloat) -> CGFloat", CoreGraphics.acos as @Sendable (CGFloat) -> CGFloat)
         добавить("CoreGraphics.acosh(CGFloat)", "CGFloat", "CoreGraphics.acosh as @Sendable (CGFloat) -> CGFloat", CoreGraphics.acosh as @Sendable (CGFloat) -> CGFloat)
         добавить("CoreGraphics.asin(CGFloat)", "CGFloat", "CoreGraphics.asin as @Sendable (CGFloat) -> CGFloat", CoreGraphics.asin as @Sendable (CGFloat) -> CGFloat)
@@ -105,9 +131,6 @@ extension КаталогAPI {
         добавить("CoreGraphics.exp(CGFloat)", "CGFloat", "CoreGraphics.exp as @Sendable (CGFloat) -> CGFloat", CoreGraphics.exp as @Sendable (CGFloat) -> CGFloat)
         добавить("CoreGraphics.exp2(CGFloat)", "CGFloat", "CoreGraphics.exp2 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.exp2 as @Sendable (CGFloat) -> CGFloat)
         добавить("CoreGraphics.expm1(CGFloat)", "CGFloat", "CoreGraphics.expm1 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.expm1 as @Sendable (CGFloat) -> CGFloat)
-    }
-
-    private mutating func часть48() {
         добавить("CoreGraphics.fdim(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.fdim as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.fdim as @Sendable (CGFloat, CGFloat) -> CGFloat)
         добавить("CoreGraphics.fmax(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.fmax as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.fmax as @Sendable (CGFloat, CGFloat) -> CGFloat)
         добавить("CoreGraphics.fmin(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.fmin as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.fmin as @Sendable (CGFloat, CGFloat) -> CGFloat)
@@ -135,13 +158,41 @@ extension КаталогAPI {
         добавить("Darwin.getpagesize()", "Int32", "Darwin.getpagesize as @Sendable () -> Int32", Darwin.getpagesize as @Sendable () -> Int32)
         добавить("Darwin.getpid()", "Int32", "Darwin.getpid as @Sendable () -> Int32", Darwin.getpid as @Sendable () -> Int32)
         добавить("Darwin.mach_continuous_time()", "UInt64", "Darwin.mach_continuous_time as @Sendable () -> UInt64", Darwin.mach_continuous_time as @Sendable () -> UInt64)
+        добавить("Swift.Bool.description(Bool)", "String", "{ $0.description } as @Sendable (Bool) -> String", { $0.description } as @Sendable (Bool) -> String)
+        добавить("Swift.Bool.init()", "Bool", "{ Bool() } as @Sendable () -> Bool", { Bool() } as @Sendable () -> Bool)
+        добавить("Swift.Bool.init(Bool)", "Bool", "{ Bool($0) } as @Sendable (Bool) -> Bool", { Bool($0) } as @Sendable (Bool) -> Bool)
+    }
+
+    private mutating func часть96() {
+        добавить("Swift.Bool.init(String)", "Bool?", "{ Bool($0) } as @Sendable (String) -> Bool?", { Bool($0) } as @Sendable (String) -> Bool?)
+        добавить("Swift.Bool.init(booleanLiteral:Bool)", "Bool", "{ Bool(booleanLiteral: $0) } as @Sendable (Bool) -> Bool", { Bool(booleanLiteral: $0) } as @Sendable (Bool) -> Bool)
         добавить("Swift.Double.addingProduct(Double,Double,Double)", "Double", "{ $0.addingProduct($1, $2) } as @Sendable (Double, Double, Double) -> Double", { $0.addingProduct($1, $2) } as @Sendable (Double, Double, Double) -> Double)
         добавить("Swift.Double.advanced(Double,Double)", "Double", "{ $0.advanced(by: $1) } as @Sendable (Double, Double) -> Double", { $0.advanced(by: $1) } as @Sendable (Double, Double) -> Double)
         добавить("Swift.Double.binade(Double)", "Double", "{ $0.binade } as @Sendable (Double) -> Double", { $0.binade } as @Sendable (Double) -> Double)
         добавить("Swift.Double.bitPattern(Double)", "UInt64", "{ $0.bitPattern } as @Sendable (Double) -> UInt64", { $0.bitPattern } as @Sendable (Double) -> UInt64)
+        добавить("Swift.Double.debugDescription(Double)", "String", "{ $0.debugDescription } as @Sendable (Double) -> String", { $0.debugDescription } as @Sendable (Double) -> String)
+        добавить("Swift.Double.description(Double)", "String", "{ $0.description } as @Sendable (Double) -> String", { $0.description } as @Sendable (Double) -> String)
         добавить("Swift.Double.distance(Double,Double)", "Double", "{ $0.distance(to: $1) } as @Sendable (Double, Double) -> Double", { $0.distance(to: $1) } as @Sendable (Double, Double) -> Double)
         добавить("Swift.Double.exponent(Double)", "Int", "{ $0.exponent } as @Sendable (Double) -> Int", { $0.exponent } as @Sendable (Double) -> Int)
+        добавить("Swift.Double.exponentBitCount()", "Int", "{ Double.exponentBitCount } as @Sendable () -> Int", { Double.exponentBitCount } as @Sendable () -> Int)
         добавить("Swift.Double.exponentBitPattern(Double)", "UInt", "{ $0.exponentBitPattern } as @Sendable (Double) -> UInt", { $0.exponentBitPattern } as @Sendable (Double) -> UInt)
+        добавить("Swift.Double.greatestFiniteMagnitude()", "Double", "{ Double.greatestFiniteMagnitude } as @Sendable () -> Double", { Double.greatestFiniteMagnitude } as @Sendable () -> Double)
+        добавить("Swift.Double.init()", "Double", "{ Double() } as @Sendable () -> Double", { Double() } as @Sendable () -> Double)
+        добавить("Swift.Double.init(Double)", "Double", "{ Double($0) } as @Sendable (Double) -> Double", { Double($0) } as @Sendable (Double) -> Double)
+        добавить("Swift.Double.init(Float)", "Double", "{ Double($0) } as @Sendable (Float) -> Double", { Double($0) } as @Sendable (Float) -> Double)
+        #if arch(arm64)
+        добавить("Swift.Double.init(Float16)", "Double", "{ Double($0) } as @Sendable (Float16) -> Double", { Double($0) } as @Sendable (Float16) -> Double)
+        #endif
+        добавить("Swift.Double.init(Int)", "Double", "{ Double($0) } as @Sendable (Int) -> Double", { Double($0) } as @Sendable (Int) -> Double)
+        добавить("Swift.Double.init(bitPattern:UInt64)", "Double", "{ Double(bitPattern: $0) } as @Sendable (UInt64) -> Double", { Double(bitPattern: $0) } as @Sendable (UInt64) -> Double)
+        добавить("Swift.Double.init(exactly:Double)", "Double?", "{ Double(exactly: $0) } as @Sendable (Double) -> Double?", { Double(exactly: $0) } as @Sendable (Double) -> Double?)
+        добавить("Swift.Double.init(exactly:Float)", "Double?", "{ Double(exactly: $0) } as @Sendable (Float) -> Double?", { Double(exactly: $0) } as @Sendable (Float) -> Double?)
+        #if arch(arm64)
+        добавить("Swift.Double.init(exactly:Float16)", "Double?", "{ Double(exactly: $0) } as @Sendable (Float16) -> Double?", { Double(exactly: $0) } as @Sendable (Float16) -> Double?)
+        #endif
+        добавить("Swift.Double.init(floatLiteral:Double)", "Double", "{ Double(floatLiteral: $0) } as @Sendable (Double) -> Double", { Double(floatLiteral: $0) } as @Sendable (Double) -> Double)
+        добавить("Swift.Double.init(integerLiteral:Int64)", "Double", "{ Double(integerLiteral: $0) } as @Sendable (Int64) -> Double", { Double(integerLiteral: $0) } as @Sendable (Int64) -> Double)
+        добавить("Swift.Double.init(signOf:Double,magnitudeOf:Double)", "Double", "{ Double(signOf: $0, magnitudeOf: $1) } as @Sendable (Double, Double) -> Double", { Double(signOf: $0, magnitudeOf: $1) } as @Sendable (Double, Double) -> Double)
         добавить("Swift.Double.isCanonical(Double)", "Bool", "{ $0.isCanonical } as @Sendable (Double) -> Bool", { $0.isCanonical } as @Sendable (Double) -> Bool)
         добавить("Swift.Double.isEqual(Double,Double)", "Bool", "{ $0.isEqual(to: $1) } as @Sendable (Double, Double) -> Bool", { $0.isEqual(to: $1) } as @Sendable (Double, Double) -> Bool)
         добавить("Swift.Double.isFinite(Double)", "Bool", "{ $0.isFinite } as @Sendable (Double) -> Bool", { $0.isFinite } as @Sendable (Double) -> Bool)
@@ -154,27 +205,58 @@ extension КаталогAPI {
         добавить("Swift.Double.isSubnormal(Double)", "Bool", "{ $0.isSubnormal } as @Sendable (Double) -> Bool", { $0.isSubnormal } as @Sendable (Double) -> Bool)
         добавить("Swift.Double.isTotallyOrdered(Double,Double)", "Bool", "{ $0.isTotallyOrdered(belowOrEqualTo: $1) } as @Sendable (Double, Double) -> Bool", { $0.isTotallyOrdered(belowOrEqualTo: $1) } as @Sendable (Double, Double) -> Bool)
         добавить("Swift.Double.isZero(Double)", "Bool", "{ $0.isZero } as @Sendable (Double) -> Bool", { $0.isZero } as @Sendable (Double) -> Bool)
+        добавить("Swift.Double.leastNonzeroMagnitude()", "Double", "{ Double.leastNonzeroMagnitude } as @Sendable () -> Double", { Double.leastNonzeroMagnitude } as @Sendable () -> Double)
+        добавить("Swift.Double.leastNormalMagnitude()", "Double", "{ Double.leastNormalMagnitude } as @Sendable () -> Double", { Double.leastNormalMagnitude } as @Sendable () -> Double)
         добавить("Swift.Double.magnitude(Double)", "Double", "{ $0.magnitude } as @Sendable (Double) -> Double", { $0.magnitude } as @Sendable (Double) -> Double)
+        добавить("Swift.Double.maximum(Double,Double)", "Double", "{ Double.maximum($0, $1) } as @Sendable (Double, Double) -> Double", { Double.maximum($0, $1) } as @Sendable (Double, Double) -> Double)
+        добавить("Swift.Double.maximumMagnitude(Double,Double)", "Double", "{ Double.maximumMagnitude($0, $1) } as @Sendable (Double, Double) -> Double", { Double.maximumMagnitude($0, $1) } as @Sendable (Double, Double) -> Double)
+        добавить("Swift.Double.minimum(Double,Double)", "Double", "{ Double.minimum($0, $1) } as @Sendable (Double, Double) -> Double", { Double.minimum($0, $1) } as @Sendable (Double, Double) -> Double)
+        добавить("Swift.Double.minimumMagnitude(Double,Double)", "Double", "{ Double.minimumMagnitude($0, $1) } as @Sendable (Double, Double) -> Double", { Double.minimumMagnitude($0, $1) } as @Sendable (Double, Double) -> Double)
         добавить("Swift.Double.nextDown(Double)", "Double", "{ $0.nextDown } as @Sendable (Double) -> Double", { $0.nextDown } as @Sendable (Double) -> Double)
+        добавить("Swift.Double.nextUp(Double)", "Double", "{ $0.nextUp } as @Sendable (Double) -> Double", { $0.nextUp } as @Sendable (Double) -> Double)
+        добавить("Swift.Double.pi()", "Double", "{ Double.pi } as @Sendable () -> Double", { Double.pi } as @Sendable () -> Double)
+        добавить("Swift.Double.radix()", "Int", "{ Double.radix } as @Sendable () -> Int", { Double.radix } as @Sendable () -> Int)
     }
 
-    private mutating func часть96() {
-        добавить("Swift.Double.nextUp(Double)", "Double", "{ $0.nextUp } as @Sendable (Double) -> Double", { $0.nextUp } as @Sendable (Double) -> Double)
+    private mutating func часть144() {
         добавить("Swift.Double.remainder(Double,Double)", "Double", "{ $0.remainder(dividingBy: $1) } as @Sendable (Double, Double) -> Double", { $0.remainder(dividingBy: $1) } as @Sendable (Double, Double) -> Double)
         добавить("Swift.Double.rounded(Double)", "Double", "{ $0.rounded() } as @Sendable (Double) -> Double", { $0.rounded() } as @Sendable (Double) -> Double)
         добавить("Swift.Double.significand(Double)", "Double", "{ $0.significand } as @Sendable (Double) -> Double", { $0.significand } as @Sendable (Double) -> Double)
+        добавить("Swift.Double.significandBitCount()", "Int", "{ Double.significandBitCount } as @Sendable () -> Int", { Double.significandBitCount } as @Sendable () -> Int)
         добавить("Swift.Double.significandBitPattern(Double)", "UInt64", "{ $0.significandBitPattern } as @Sendable (Double) -> UInt64", { $0.significandBitPattern } as @Sendable (Double) -> UInt64)
         добавить("Swift.Double.significandWidth(Double)", "Int", "{ $0.significandWidth } as @Sendable (Double) -> Int", { $0.significandWidth } as @Sendable (Double) -> Int)
         добавить("Swift.Double.squareRoot(Double)", "Double", "{ $0.squareRoot() } as @Sendable (Double) -> Double", { $0.squareRoot() } as @Sendable (Double) -> Double)
         добавить("Swift.Double.truncatingRemainder(Double,Double)", "Double", "{ $0.truncatingRemainder(dividingBy: $1) } as @Sendable (Double, Double) -> Double", { $0.truncatingRemainder(dividingBy: $1) } as @Sendable (Double, Double) -> Double)
         добавить("Swift.Double.ulp(Double)", "Double", "{ $0.ulp } as @Sendable (Double) -> Double", { $0.ulp } as @Sendable (Double) -> Double)
+        добавить("Swift.Double.ulpOfOne()", "Double", "{ Double.ulpOfOne } as @Sendable () -> Double", { Double.ulpOfOne } as @Sendable () -> Double)
+        добавить("Swift.Double.zero()", "Double", "{ Double.zero } as @Sendable () -> Double", { Double.zero } as @Sendable () -> Double)
         добавить("Swift.Float.addingProduct(Float,Float,Float)", "Float", "{ $0.addingProduct($1, $2) } as @Sendable (Float, Float, Float) -> Float", { $0.addingProduct($1, $2) } as @Sendable (Float, Float, Float) -> Float)
         добавить("Swift.Float.advanced(Float,Float)", "Float", "{ $0.advanced(by: $1) } as @Sendable (Float, Float) -> Float", { $0.advanced(by: $1) } as @Sendable (Float, Float) -> Float)
         добавить("Swift.Float.binade(Float)", "Float", "{ $0.binade } as @Sendable (Float) -> Float", { $0.binade } as @Sendable (Float) -> Float)
         добавить("Swift.Float.bitPattern(Float)", "UInt32", "{ $0.bitPattern } as @Sendable (Float) -> UInt32", { $0.bitPattern } as @Sendable (Float) -> UInt32)
+        добавить("Swift.Float.debugDescription(Float)", "String", "{ $0.debugDescription } as @Sendable (Float) -> String", { $0.debugDescription } as @Sendable (Float) -> String)
+        добавить("Swift.Float.description(Float)", "String", "{ $0.description } as @Sendable (Float) -> String", { $0.description } as @Sendable (Float) -> String)
         добавить("Swift.Float.distance(Float,Float)", "Float", "{ $0.distance(to: $1) } as @Sendable (Float, Float) -> Float", { $0.distance(to: $1) } as @Sendable (Float, Float) -> Float)
         добавить("Swift.Float.exponent(Float)", "Int", "{ $0.exponent } as @Sendable (Float) -> Int", { $0.exponent } as @Sendable (Float) -> Int)
+        добавить("Swift.Float.exponentBitCount()", "Int", "{ Float.exponentBitCount } as @Sendable () -> Int", { Float.exponentBitCount } as @Sendable () -> Int)
         добавить("Swift.Float.exponentBitPattern(Float)", "UInt", "{ $0.exponentBitPattern } as @Sendable (Float) -> UInt", { $0.exponentBitPattern } as @Sendable (Float) -> UInt)
+        добавить("Swift.Float.greatestFiniteMagnitude()", "Float", "{ Float.greatestFiniteMagnitude } as @Sendable () -> Float", { Float.greatestFiniteMagnitude } as @Sendable () -> Float)
+        добавить("Swift.Float.init()", "Float", "{ Float() } as @Sendable () -> Float", { Float() } as @Sendable () -> Float)
+        добавить("Swift.Float.init(Double)", "Float", "{ Float($0) } as @Sendable (Double) -> Float", { Float($0) } as @Sendable (Double) -> Float)
+        добавить("Swift.Float.init(Float)", "Float", "{ Float($0) } as @Sendable (Float) -> Float", { Float($0) } as @Sendable (Float) -> Float)
+        #if arch(arm64)
+        добавить("Swift.Float.init(Float16)", "Float", "{ Float($0) } as @Sendable (Float16) -> Float", { Float($0) } as @Sendable (Float16) -> Float)
+        #endif
+        добавить("Swift.Float.init(Int)", "Float", "{ Float($0) } as @Sendable (Int) -> Float", { Float($0) } as @Sendable (Int) -> Float)
+        добавить("Swift.Float.init(bitPattern:UInt32)", "Float", "{ Float(bitPattern: $0) } as @Sendable (UInt32) -> Float", { Float(bitPattern: $0) } as @Sendable (UInt32) -> Float)
+        добавить("Swift.Float.init(exactly:Double)", "Float?", "{ Float(exactly: $0) } as @Sendable (Double) -> Float?", { Float(exactly: $0) } as @Sendable (Double) -> Float?)
+        добавить("Swift.Float.init(exactly:Float)", "Float?", "{ Float(exactly: $0) } as @Sendable (Float) -> Float?", { Float(exactly: $0) } as @Sendable (Float) -> Float?)
+        #if arch(arm64)
+        добавить("Swift.Float.init(exactly:Float16)", "Float?", "{ Float(exactly: $0) } as @Sendable (Float16) -> Float?", { Float(exactly: $0) } as @Sendable (Float16) -> Float?)
+        #endif
+        добавить("Swift.Float.init(floatLiteral:Float)", "Float", "{ Float(floatLiteral: $0) } as @Sendable (Float) -> Float", { Float(floatLiteral: $0) } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.init(integerLiteral:Int64)", "Float", "{ Float(integerLiteral: $0) } as @Sendable (Int64) -> Float", { Float(integerLiteral: $0) } as @Sendable (Int64) -> Float)
+        добавить("Swift.Float.init(signOf:Float,magnitudeOf:Float)", "Float", "{ Float(signOf: $0, magnitudeOf: $1) } as @Sendable (Float, Float) -> Float", { Float(signOf: $0, magnitudeOf: $1) } as @Sendable (Float, Float) -> Float)
         добавить("Swift.Float.isCanonical(Float)", "Bool", "{ $0.isCanonical } as @Sendable (Float) -> Bool", { $0.isCanonical } as @Sendable (Float) -> Bool)
         добавить("Swift.Float.isEqual(Float,Float)", "Bool", "{ $0.isEqual(to: $1) } as @Sendable (Float, Float) -> Bool", { $0.isEqual(to: $1) } as @Sendable (Float, Float) -> Bool)
         добавить("Swift.Float.isFinite(Float)", "Bool", "{ $0.isFinite } as @Sendable (Float) -> Bool", { $0.isFinite } as @Sendable (Float) -> Bool)
@@ -187,17 +269,31 @@ extension КаталогAPI {
         добавить("Swift.Float.isSubnormal(Float)", "Bool", "{ $0.isSubnormal } as @Sendable (Float) -> Bool", { $0.isSubnormal } as @Sendable (Float) -> Bool)
         добавить("Swift.Float.isTotallyOrdered(Float,Float)", "Bool", "{ $0.isTotallyOrdered(belowOrEqualTo: $1) } as @Sendable (Float, Float) -> Bool", { $0.isTotallyOrdered(belowOrEqualTo: $1) } as @Sendable (Float, Float) -> Bool)
         добавить("Swift.Float.isZero(Float)", "Bool", "{ $0.isZero } as @Sendable (Float) -> Bool", { $0.isZero } as @Sendable (Float) -> Bool)
+        добавить("Swift.Float.leastNonzeroMagnitude()", "Float", "{ Float.leastNonzeroMagnitude } as @Sendable () -> Float", { Float.leastNonzeroMagnitude } as @Sendable () -> Float)
+        добавить("Swift.Float.leastNormalMagnitude()", "Float", "{ Float.leastNormalMagnitude } as @Sendable () -> Float", { Float.leastNormalMagnitude } as @Sendable () -> Float)
+    }
+
+    private mutating func часть192() {
         добавить("Swift.Float.magnitude(Float)", "Float", "{ $0.magnitude } as @Sendable (Float) -> Float", { $0.magnitude } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.maximum(Float,Float)", "Float", "{ Float.maximum($0, $1) } as @Sendable (Float, Float) -> Float", { Float.maximum($0, $1) } as @Sendable (Float, Float) -> Float)
+        добавить("Swift.Float.maximumMagnitude(Float,Float)", "Float", "{ Float.maximumMagnitude($0, $1) } as @Sendable (Float, Float) -> Float", { Float.maximumMagnitude($0, $1) } as @Sendable (Float, Float) -> Float)
+        добавить("Swift.Float.minimum(Float,Float)", "Float", "{ Float.minimum($0, $1) } as @Sendable (Float, Float) -> Float", { Float.minimum($0, $1) } as @Sendable (Float, Float) -> Float)
+        добавить("Swift.Float.minimumMagnitude(Float,Float)", "Float", "{ Float.minimumMagnitude($0, $1) } as @Sendable (Float, Float) -> Float", { Float.minimumMagnitude($0, $1) } as @Sendable (Float, Float) -> Float)
         добавить("Swift.Float.nextDown(Float)", "Float", "{ $0.nextDown } as @Sendable (Float) -> Float", { $0.nextDown } as @Sendable (Float) -> Float)
         добавить("Swift.Float.nextUp(Float)", "Float", "{ $0.nextUp } as @Sendable (Float) -> Float", { $0.nextUp } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.pi()", "Float", "{ Float.pi } as @Sendable () -> Float", { Float.pi } as @Sendable () -> Float)
+        добавить("Swift.Float.radix()", "Int", "{ Float.radix } as @Sendable () -> Int", { Float.radix } as @Sendable () -> Int)
         добавить("Swift.Float.remainder(Float,Float)", "Float", "{ $0.remainder(dividingBy: $1) } as @Sendable (Float, Float) -> Float", { $0.remainder(dividingBy: $1) } as @Sendable (Float, Float) -> Float)
         добавить("Swift.Float.rounded(Float)", "Float", "{ $0.rounded() } as @Sendable (Float) -> Float", { $0.rounded() } as @Sendable (Float) -> Float)
         добавить("Swift.Float.significand(Float)", "Float", "{ $0.significand } as @Sendable (Float) -> Float", { $0.significand } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.significandBitCount()", "Int", "{ Float.significandBitCount } as @Sendable () -> Int", { Float.significandBitCount } as @Sendable () -> Int)
         добавить("Swift.Float.significandBitPattern(Float)", "UInt32", "{ $0.significandBitPattern } as @Sendable (Float) -> UInt32", { $0.significandBitPattern } as @Sendable (Float) -> UInt32)
         добавить("Swift.Float.significandWidth(Float)", "Int", "{ $0.significandWidth } as @Sendable (Float) -> Int", { $0.significandWidth } as @Sendable (Float) -> Int)
         добавить("Swift.Float.squareRoot(Float)", "Float", "{ $0.squareRoot() } as @Sendable (Float) -> Float", { $0.squareRoot() } as @Sendable (Float) -> Float)
         добавить("Swift.Float.truncatingRemainder(Float,Float)", "Float", "{ $0.truncatingRemainder(dividingBy: $1) } as @Sendable (Float, Float) -> Float", { $0.truncatingRemainder(dividingBy: $1) } as @Sendable (Float, Float) -> Float)
         добавить("Swift.Float.ulp(Float)", "Float", "{ $0.ulp } as @Sendable (Float) -> Float", { $0.ulp } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.ulpOfOne()", "Float", "{ Float.ulpOfOne } as @Sendable () -> Float", { Float.ulpOfOne } as @Sendable () -> Float)
+        добавить("Swift.Float.zero()", "Float", "{ Float.zero } as @Sendable () -> Float", { Float.zero } as @Sendable () -> Float)
         #if arch(arm64)
         добавить("Swift.Float16.addingProduct(Float16,Float16,Float16)", "Float16", "{ $0.addingProduct($1, $2) } as @Sendable (Float16, Float16, Float16) -> Float16", { $0.addingProduct($1, $2) } as @Sendable (Float16, Float16, Float16) -> Float16)
         #endif
@@ -211,13 +307,59 @@ extension КаталогAPI {
         добавить("Swift.Float16.bitPattern(Float16)", "UInt16", "{ $0.bitPattern } as @Sendable (Float16) -> UInt16", { $0.bitPattern } as @Sendable (Float16) -> UInt16)
         #endif
         #if arch(arm64)
+        добавить("Swift.Float16.debugDescription(Float16)", "String", "{ $0.debugDescription } as @Sendable (Float16) -> String", { $0.debugDescription } as @Sendable (Float16) -> String)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.description(Float16)", "String", "{ $0.description } as @Sendable (Float16) -> String", { $0.description } as @Sendable (Float16) -> String)
+        #endif
+        #if arch(arm64)
         добавить("Swift.Float16.distance(Float16,Float16)", "Float16", "{ $0.distance(to: $1) } as @Sendable (Float16, Float16) -> Float16", { $0.distance(to: $1) } as @Sendable (Float16, Float16) -> Float16)
         #endif
         #if arch(arm64)
         добавить("Swift.Float16.exponent(Float16)", "Int", "{ $0.exponent } as @Sendable (Float16) -> Int", { $0.exponent } as @Sendable (Float16) -> Int)
         #endif
+        добавить("Swift.Float16.exponentBitCount()", "Int", "{ Float16.exponentBitCount } as @Sendable () -> Int", { Float16.exponentBitCount } as @Sendable () -> Int)
         #if arch(arm64)
         добавить("Swift.Float16.exponentBitPattern(Float16)", "UInt", "{ $0.exponentBitPattern } as @Sendable (Float16) -> UInt", { $0.exponentBitPattern } as @Sendable (Float16) -> UInt)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.greatestFiniteMagnitude()", "Float16", "{ Float16.greatestFiniteMagnitude } as @Sendable () -> Float16", { Float16.greatestFiniteMagnitude } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init()", "Float16", "{ Float16() } as @Sendable () -> Float16", { Float16() } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(Double)", "Float16", "{ Float16($0) } as @Sendable (Double) -> Float16", { Float16($0) } as @Sendable (Double) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(Float)", "Float16", "{ Float16($0) } as @Sendable (Float) -> Float16", { Float16($0) } as @Sendable (Float) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(Float16)", "Float16", "{ Float16($0) } as @Sendable (Float16) -> Float16", { Float16($0) } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(Int)", "Float16", "{ Float16($0) } as @Sendable (Int) -> Float16", { Float16($0) } as @Sendable (Int) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(bitPattern:UInt16)", "Float16", "{ Float16(bitPattern: $0) } as @Sendable (UInt16) -> Float16", { Float16(bitPattern: $0) } as @Sendable (UInt16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(exactly:Double)", "Float16?", "{ Float16(exactly: $0) } as @Sendable (Double) -> Float16?", { Float16(exactly: $0) } as @Sendable (Double) -> Float16?)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(exactly:Float)", "Float16?", "{ Float16(exactly: $0) } as @Sendable (Float) -> Float16?", { Float16(exactly: $0) } as @Sendable (Float) -> Float16?)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(exactly:Float16)", "Float16?", "{ Float16(exactly: $0) } as @Sendable (Float16) -> Float16?", { Float16(exactly: $0) } as @Sendable (Float16) -> Float16?)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(floatLiteral:Float16)", "Float16", "{ Float16(floatLiteral: $0) } as @Sendable (Float16) -> Float16", { Float16(floatLiteral: $0) } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(integerLiteral:Int64)", "Float16", "{ Float16(integerLiteral: $0) } as @Sendable (Int64) -> Float16", { Float16(integerLiteral: $0) } as @Sendable (Int64) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(signOf:Float16,magnitudeOf:Float16)", "Float16", "{ Float16(signOf: $0, magnitudeOf: $1) } as @Sendable (Float16, Float16) -> Float16", { Float16(signOf: $0, magnitudeOf: $1) } as @Sendable (Float16, Float16) -> Float16)
         #endif
         #if arch(arm64)
         добавить("Swift.Float16.isCanonical(Float16)", "Bool", "{ $0.isCanonical } as @Sendable (Float16) -> Bool", { $0.isCanonical } as @Sendable (Float16) -> Bool)
@@ -225,9 +367,6 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("Swift.Float16.isEqual(Float16,Float16)", "Bool", "{ $0.isEqual(to: $1) } as @Sendable (Float16, Float16) -> Bool", { $0.isEqual(to: $1) } as @Sendable (Float16, Float16) -> Bool)
         #endif
-    }
-
-    private mutating func часть144() {
         #if arch(arm64)
         добавить("Swift.Float16.isFinite(Float16)", "Bool", "{ $0.isFinite } as @Sendable (Float16) -> Bool", { $0.isFinite } as @Sendable (Float16) -> Bool)
         #endif
@@ -237,6 +376,9 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("Swift.Float16.isLess(Float16,Float16)", "Bool", "{ $0.isLess(than: $1) } as @Sendable (Float16, Float16) -> Bool", { $0.isLess(than: $1) } as @Sendable (Float16, Float16) -> Bool)
         #endif
+    }
+
+    private mutating func часть240() {
         #if arch(arm64)
         добавить("Swift.Float16.isLessThanOrEqualTo(Float16,Float16)", "Bool", "{ $0.isLessThanOrEqualTo($1) } as @Sendable (Float16, Float16) -> Bool", { $0.isLessThanOrEqualTo($1) } as @Sendable (Float16, Float16) -> Bool)
         #endif
@@ -259,7 +401,25 @@ extension КаталогAPI {
         добавить("Swift.Float16.isZero(Float16)", "Bool", "{ $0.isZero } as @Sendable (Float16) -> Bool", { $0.isZero } as @Sendable (Float16) -> Bool)
         #endif
         #if arch(arm64)
+        добавить("Swift.Float16.leastNonzeroMagnitude()", "Float16", "{ Float16.leastNonzeroMagnitude } as @Sendable () -> Float16", { Float16.leastNonzeroMagnitude } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.leastNormalMagnitude()", "Float16", "{ Float16.leastNormalMagnitude } as @Sendable () -> Float16", { Float16.leastNormalMagnitude } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
         добавить("Swift.Float16.magnitude(Float16)", "Float16", "{ $0.magnitude } as @Sendable (Float16) -> Float16", { $0.magnitude } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.maximum(Float16,Float16)", "Float16", "{ Float16.maximum($0, $1) } as @Sendable (Float16, Float16) -> Float16", { Float16.maximum($0, $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.maximumMagnitude(Float16,Float16)", "Float16", "{ Float16.maximumMagnitude($0, $1) } as @Sendable (Float16, Float16) -> Float16", { Float16.maximumMagnitude($0, $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.minimum(Float16,Float16)", "Float16", "{ Float16.minimum($0, $1) } as @Sendable (Float16, Float16) -> Float16", { Float16.minimum($0, $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.minimumMagnitude(Float16,Float16)", "Float16", "{ Float16.minimumMagnitude($0, $1) } as @Sendable (Float16, Float16) -> Float16", { Float16.minimumMagnitude($0, $1) } as @Sendable (Float16, Float16) -> Float16)
         #endif
         #if arch(arm64)
         добавить("Swift.Float16.nextDown(Float16)", "Float16", "{ $0.nextDown } as @Sendable (Float16) -> Float16", { $0.nextDown } as @Sendable (Float16) -> Float16)
@@ -267,6 +427,10 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("Swift.Float16.nextUp(Float16)", "Float16", "{ $0.nextUp } as @Sendable (Float16) -> Float16", { $0.nextUp } as @Sendable (Float16) -> Float16)
         #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.pi()", "Float16", "{ Float16.pi } as @Sendable () -> Float16", { Float16.pi } as @Sendable () -> Float16)
+        #endif
+        добавить("Swift.Float16.radix()", "Int", "{ Float16.radix } as @Sendable () -> Int", { Float16.radix } as @Sendable () -> Int)
         #if arch(arm64)
         добавить("Swift.Float16.remainder(Float16,Float16)", "Float16", "{ $0.remainder(dividingBy: $1) } as @Sendable (Float16, Float16) -> Float16", { $0.remainder(dividingBy: $1) } as @Sendable (Float16, Float16) -> Float16)
         #endif
@@ -276,6 +440,7 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("Swift.Float16.significand(Float16)", "Float16", "{ $0.significand } as @Sendable (Float16) -> Float16", { $0.significand } as @Sendable (Float16) -> Float16)
         #endif
+        добавить("Swift.Float16.significandBitCount()", "Int", "{ Float16.significandBitCount } as @Sendable () -> Int", { Float16.significandBitCount } as @Sendable () -> Int)
         #if arch(arm64)
         добавить("Swift.Float16.significandBitPattern(Float16)", "UInt16", "{ $0.significandBitPattern } as @Sendable (Float16) -> UInt16", { $0.significandBitPattern } as @Sendable (Float16) -> UInt16)
         #endif
@@ -291,112 +456,311 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("Swift.Float16.ulp(Float16)", "Float16", "{ $0.ulp } as @Sendable (Float16) -> Float16", { $0.ulp } as @Sendable (Float16) -> Float16)
         #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.ulpOfOne()", "Float16", "{ Float16.ulpOfOne } as @Sendable () -> Float16", { Float16.ulpOfOne } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.zero()", "Float16", "{ Float16.zero } as @Sendable () -> Float16", { Float16.zero } as @Sendable () -> Float16)
+        #endif
         добавить("Swift.Int.bigEndian(Int)", "Int", "{ $0.bigEndian } as @Sendable (Int) -> Int", { $0.bigEndian } as @Sendable (Int) -> Int)
+        добавить("Swift.Int.bitWidth()", "Int", "{ Int.bitWidth } as @Sendable () -> Int", { Int.bitWidth } as @Sendable () -> Int)
         добавить("Swift.Int.bitWidth(Int)", "Int", "{ $0.bitWidth } as @Sendable (Int) -> Int", { $0.bitWidth } as @Sendable (Int) -> Int)
         добавить("Swift.Int.byteSwapped(Int)", "Int", "{ $0.byteSwapped } as @Sendable (Int) -> Int", { $0.byteSwapped } as @Sendable (Int) -> Int)
+        добавить("Swift.Int.description(Int)", "String", "{ $0.description } as @Sendable (Int) -> String", { $0.description } as @Sendable (Int) -> String)
+        добавить("Swift.Int.init()", "Int", "{ Int() } as @Sendable () -> Int", { Int() } as @Sendable () -> Int)
+        добавить("Swift.Int.init(String)", "Int?", "{ Int($0) } as @Sendable (String) -> Int?", { Int($0) } as @Sendable (String) -> Int?)
+        добавить("Swift.Int.init(bigEndian:Int)", "Int", "{ Int(bigEndian: $0) } as @Sendable (Int) -> Int", { Int(bigEndian: $0) } as @Sendable (Int) -> Int)
+        добавить("Swift.Int.init(bitPattern:UInt)", "Int", "{ Int(bitPattern: $0) } as @Sendable (UInt) -> Int", { Int(bitPattern: $0) } as @Sendable (UInt) -> Int)
+        добавить("Swift.Int.init(exactly:Double)", "Int?", "{ Int(exactly: $0) } as @Sendable (Double) -> Int?", { Int(exactly: $0) } as @Sendable (Double) -> Int?)
+        добавить("Swift.Int.init(exactly:Float)", "Int?", "{ Int(exactly: $0) } as @Sendable (Float) -> Int?", { Int(exactly: $0) } as @Sendable (Float) -> Int?)
+        #if arch(arm64)
+        добавить("Swift.Int.init(exactly:Float16)", "Int?", "{ Int(exactly: $0) } as @Sendable (Float16) -> Int?", { Int(exactly: $0) } as @Sendable (Float16) -> Int?)
+        #endif
+        добавить("Swift.Int.init(integerLiteral:Int)", "Int", "{ Int(integerLiteral: $0) } as @Sendable (Int) -> Int", { Int(integerLiteral: $0) } as @Sendable (Int) -> Int)
+        добавить("Swift.Int.init(littleEndian:Int)", "Int", "{ Int(littleEndian: $0) } as @Sendable (Int) -> Int", { Int(littleEndian: $0) } as @Sendable (Int) -> Int)
         добавить("Swift.Int.isMultiple(Int,Int)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (Int, Int) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (Int, Int) -> Bool)
+        добавить("Swift.Int.isSigned()", "Bool", "{ Int.isSigned } as @Sendable () -> Bool", { Int.isSigned } as @Sendable () -> Bool)
         добавить("Swift.Int.leadingZeroBitCount(Int)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (Int) -> Int", { $0.leadingZeroBitCount } as @Sendable (Int) -> Int)
         добавить("Swift.Int.littleEndian(Int)", "Int", "{ $0.littleEndian } as @Sendable (Int) -> Int", { $0.littleEndian } as @Sendable (Int) -> Int)
         добавить("Swift.Int.magnitude(Int)", "UInt", "{ $0.magnitude } as @Sendable (Int) -> UInt", { $0.magnitude } as @Sendable (Int) -> UInt)
+    }
+
+    private mutating func часть288() {
+        добавить("Swift.Int.max()", "Int", "{ Int.max } as @Sendable () -> Int", { Int.max } as @Sendable () -> Int)
+        добавить("Swift.Int.min()", "Int", "{ Int.min } as @Sendable () -> Int", { Int.min } as @Sendable () -> Int)
         добавить("Swift.Int.nonzeroBitCount(Int)", "Int", "{ $0.nonzeroBitCount } as @Sendable (Int) -> Int", { $0.nonzeroBitCount } as @Sendable (Int) -> Int)
         добавить("Swift.Int.signum(Int)", "Int", "{ $0.signum() } as @Sendable (Int) -> Int", { $0.signum() } as @Sendable (Int) -> Int)
         добавить("Swift.Int.trailingZeroBitCount(Int)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (Int) -> Int", { $0.trailingZeroBitCount } as @Sendable (Int) -> Int)
+        добавить("Swift.Int.zero()", "Int", "{ Int.zero } as @Sendable () -> Int", { Int.zero } as @Sendable () -> Int)
         добавить("Swift.Int16.bigEndian(Int16)", "Int16", "{ $0.bigEndian } as @Sendable (Int16) -> Int16", { $0.bigEndian } as @Sendable (Int16) -> Int16)
+        добавить("Swift.Int16.bitWidth()", "Int", "{ Int16.bitWidth } as @Sendable () -> Int", { Int16.bitWidth } as @Sendable () -> Int)
         добавить("Swift.Int16.bitWidth(Int16)", "Int", "{ $0.bitWidth } as @Sendable (Int16) -> Int", { $0.bitWidth } as @Sendable (Int16) -> Int)
         добавить("Swift.Int16.byteSwapped(Int16)", "Int16", "{ $0.byteSwapped } as @Sendable (Int16) -> Int16", { $0.byteSwapped } as @Sendable (Int16) -> Int16)
+        добавить("Swift.Int16.description(Int16)", "String", "{ $0.description } as @Sendable (Int16) -> String", { $0.description } as @Sendable (Int16) -> String)
+        добавить("Swift.Int16.init()", "Int16", "{ Int16() } as @Sendable () -> Int16", { Int16() } as @Sendable () -> Int16)
+        добавить("Swift.Int16.init(String)", "Int16?", "{ Int16($0) } as @Sendable (String) -> Int16?", { Int16($0) } as @Sendable (String) -> Int16?)
+        добавить("Swift.Int16.init(bigEndian:Int16)", "Int16", "{ Int16(bigEndian: $0) } as @Sendable (Int16) -> Int16", { Int16(bigEndian: $0) } as @Sendable (Int16) -> Int16)
+        добавить("Swift.Int16.init(bitPattern:UInt16)", "Int16", "{ Int16(bitPattern: $0) } as @Sendable (UInt16) -> Int16", { Int16(bitPattern: $0) } as @Sendable (UInt16) -> Int16)
+        добавить("Swift.Int16.init(exactly:Double)", "Int16?", "{ Int16(exactly: $0) } as @Sendable (Double) -> Int16?", { Int16(exactly: $0) } as @Sendable (Double) -> Int16?)
+        добавить("Swift.Int16.init(exactly:Float)", "Int16?", "{ Int16(exactly: $0) } as @Sendable (Float) -> Int16?", { Int16(exactly: $0) } as @Sendable (Float) -> Int16?)
+        #if arch(arm64)
+        добавить("Swift.Int16.init(exactly:Float16)", "Int16?", "{ Int16(exactly: $0) } as @Sendable (Float16) -> Int16?", { Int16(exactly: $0) } as @Sendable (Float16) -> Int16?)
+        #endif
+        добавить("Swift.Int16.init(integerLiteral:Int16)", "Int16", "{ Int16(integerLiteral: $0) } as @Sendable (Int16) -> Int16", { Int16(integerLiteral: $0) } as @Sendable (Int16) -> Int16)
+        добавить("Swift.Int16.init(littleEndian:Int16)", "Int16", "{ Int16(littleEndian: $0) } as @Sendable (Int16) -> Int16", { Int16(littleEndian: $0) } as @Sendable (Int16) -> Int16)
         добавить("Swift.Int16.isMultiple(Int16,Int16)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (Int16, Int16) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (Int16, Int16) -> Bool)
+        добавить("Swift.Int16.isSigned()", "Bool", "{ Int16.isSigned } as @Sendable () -> Bool", { Int16.isSigned } as @Sendable () -> Bool)
         добавить("Swift.Int16.leadingZeroBitCount(Int16)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (Int16) -> Int", { $0.leadingZeroBitCount } as @Sendable (Int16) -> Int)
         добавить("Swift.Int16.littleEndian(Int16)", "Int16", "{ $0.littleEndian } as @Sendable (Int16) -> Int16", { $0.littleEndian } as @Sendable (Int16) -> Int16)
         добавить("Swift.Int16.magnitude(Int16)", "UInt16", "{ $0.magnitude } as @Sendable (Int16) -> UInt16", { $0.magnitude } as @Sendable (Int16) -> UInt16)
+        добавить("Swift.Int16.max()", "Int16", "{ Int16.max } as @Sendable () -> Int16", { Int16.max } as @Sendable () -> Int16)
+        добавить("Swift.Int16.min()", "Int16", "{ Int16.min } as @Sendable () -> Int16", { Int16.min } as @Sendable () -> Int16)
         добавить("Swift.Int16.nonzeroBitCount(Int16)", "Int", "{ $0.nonzeroBitCount } as @Sendable (Int16) -> Int", { $0.nonzeroBitCount } as @Sendable (Int16) -> Int)
         добавить("Swift.Int16.signum(Int16)", "Int16", "{ $0.signum() } as @Sendable (Int16) -> Int16", { $0.signum() } as @Sendable (Int16) -> Int16)
         добавить("Swift.Int16.trailingZeroBitCount(Int16)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (Int16) -> Int", { $0.trailingZeroBitCount } as @Sendable (Int16) -> Int)
+        добавить("Swift.Int16.zero()", "Int16", "{ Int16.zero } as @Sendable () -> Int16", { Int16.zero } as @Sendable () -> Int16)
         добавить("Swift.Int32.bigEndian(Int32)", "Int32", "{ $0.bigEndian } as @Sendable (Int32) -> Int32", { $0.bigEndian } as @Sendable (Int32) -> Int32)
+        добавить("Swift.Int32.bitWidth()", "Int", "{ Int32.bitWidth } as @Sendable () -> Int", { Int32.bitWidth } as @Sendable () -> Int)
         добавить("Swift.Int32.bitWidth(Int32)", "Int", "{ $0.bitWidth } as @Sendable (Int32) -> Int", { $0.bitWidth } as @Sendable (Int32) -> Int)
         добавить("Swift.Int32.byteSwapped(Int32)", "Int32", "{ $0.byteSwapped } as @Sendable (Int32) -> Int32", { $0.byteSwapped } as @Sendable (Int32) -> Int32)
+        добавить("Swift.Int32.description(Int32)", "String", "{ $0.description } as @Sendable (Int32) -> String", { $0.description } as @Sendable (Int32) -> String)
+        добавить("Swift.Int32.init()", "Int32", "{ Int32() } as @Sendable () -> Int32", { Int32() } as @Sendable () -> Int32)
+        добавить("Swift.Int32.init(String)", "Int32?", "{ Int32($0) } as @Sendable (String) -> Int32?", { Int32($0) } as @Sendable (String) -> Int32?)
+        добавить("Swift.Int32.init(bigEndian:Int32)", "Int32", "{ Int32(bigEndian: $0) } as @Sendable (Int32) -> Int32", { Int32(bigEndian: $0) } as @Sendable (Int32) -> Int32)
+        добавить("Swift.Int32.init(bitPattern:UInt32)", "Int32", "{ Int32(bitPattern: $0) } as @Sendable (UInt32) -> Int32", { Int32(bitPattern: $0) } as @Sendable (UInt32) -> Int32)
+        добавить("Swift.Int32.init(exactly:Double)", "Int32?", "{ Int32(exactly: $0) } as @Sendable (Double) -> Int32?", { Int32(exactly: $0) } as @Sendable (Double) -> Int32?)
+        добавить("Swift.Int32.init(exactly:Float)", "Int32?", "{ Int32(exactly: $0) } as @Sendable (Float) -> Int32?", { Int32(exactly: $0) } as @Sendable (Float) -> Int32?)
+        #if arch(arm64)
+        добавить("Swift.Int32.init(exactly:Float16)", "Int32?", "{ Int32(exactly: $0) } as @Sendable (Float16) -> Int32?", { Int32(exactly: $0) } as @Sendable (Float16) -> Int32?)
+        #endif
+        добавить("Swift.Int32.init(integerLiteral:Int32)", "Int32", "{ Int32(integerLiteral: $0) } as @Sendable (Int32) -> Int32", { Int32(integerLiteral: $0) } as @Sendable (Int32) -> Int32)
+        добавить("Swift.Int32.init(littleEndian:Int32)", "Int32", "{ Int32(littleEndian: $0) } as @Sendable (Int32) -> Int32", { Int32(littleEndian: $0) } as @Sendable (Int32) -> Int32)
         добавить("Swift.Int32.isMultiple(Int32,Int32)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (Int32, Int32) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (Int32, Int32) -> Bool)
+        добавить("Swift.Int32.isSigned()", "Bool", "{ Int32.isSigned } as @Sendable () -> Bool", { Int32.isSigned } as @Sendable () -> Bool)
         добавить("Swift.Int32.leadingZeroBitCount(Int32)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (Int32) -> Int", { $0.leadingZeroBitCount } as @Sendable (Int32) -> Int)
-        добавить("Swift.Int32.littleEndian(Int32)", "Int32", "{ $0.littleEndian } as @Sendable (Int32) -> Int32", { $0.littleEndian } as @Sendable (Int32) -> Int32)
-        добавить("Swift.Int32.magnitude(Int32)", "UInt32", "{ $0.magnitude } as @Sendable (Int32) -> UInt32", { $0.magnitude } as @Sendable (Int32) -> UInt32)
     }
 
-    private mutating func часть192() {
+    private mutating func часть336() {
+        добавить("Swift.Int32.littleEndian(Int32)", "Int32", "{ $0.littleEndian } as @Sendable (Int32) -> Int32", { $0.littleEndian } as @Sendable (Int32) -> Int32)
+        добавить("Swift.Int32.magnitude(Int32)", "UInt32", "{ $0.magnitude } as @Sendable (Int32) -> UInt32", { $0.magnitude } as @Sendable (Int32) -> UInt32)
+        добавить("Swift.Int32.max()", "Int32", "{ Int32.max } as @Sendable () -> Int32", { Int32.max } as @Sendable () -> Int32)
+        добавить("Swift.Int32.min()", "Int32", "{ Int32.min } as @Sendable () -> Int32", { Int32.min } as @Sendable () -> Int32)
         добавить("Swift.Int32.nonzeroBitCount(Int32)", "Int", "{ $0.nonzeroBitCount } as @Sendable (Int32) -> Int", { $0.nonzeroBitCount } as @Sendable (Int32) -> Int)
         добавить("Swift.Int32.signum(Int32)", "Int32", "{ $0.signum() } as @Sendable (Int32) -> Int32", { $0.signum() } as @Sendable (Int32) -> Int32)
         добавить("Swift.Int32.trailingZeroBitCount(Int32)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (Int32) -> Int", { $0.trailingZeroBitCount } as @Sendable (Int32) -> Int)
+        добавить("Swift.Int32.zero()", "Int32", "{ Int32.zero } as @Sendable () -> Int32", { Int32.zero } as @Sendable () -> Int32)
         добавить("Swift.Int64.bigEndian(Int64)", "Int64", "{ $0.bigEndian } as @Sendable (Int64) -> Int64", { $0.bigEndian } as @Sendable (Int64) -> Int64)
+        добавить("Swift.Int64.bitWidth()", "Int", "{ Int64.bitWidth } as @Sendable () -> Int", { Int64.bitWidth } as @Sendable () -> Int)
         добавить("Swift.Int64.bitWidth(Int64)", "Int", "{ $0.bitWidth } as @Sendable (Int64) -> Int", { $0.bitWidth } as @Sendable (Int64) -> Int)
         добавить("Swift.Int64.byteSwapped(Int64)", "Int64", "{ $0.byteSwapped } as @Sendable (Int64) -> Int64", { $0.byteSwapped } as @Sendable (Int64) -> Int64)
+        добавить("Swift.Int64.description(Int64)", "String", "{ $0.description } as @Sendable (Int64) -> String", { $0.description } as @Sendable (Int64) -> String)
+        добавить("Swift.Int64.init()", "Int64", "{ Int64() } as @Sendable () -> Int64", { Int64() } as @Sendable () -> Int64)
+        добавить("Swift.Int64.init(String)", "Int64?", "{ Int64($0) } as @Sendable (String) -> Int64?", { Int64($0) } as @Sendable (String) -> Int64?)
+        добавить("Swift.Int64.init(bigEndian:Int64)", "Int64", "{ Int64(bigEndian: $0) } as @Sendable (Int64) -> Int64", { Int64(bigEndian: $0) } as @Sendable (Int64) -> Int64)
+        добавить("Swift.Int64.init(bitPattern:UInt64)", "Int64", "{ Int64(bitPattern: $0) } as @Sendable (UInt64) -> Int64", { Int64(bitPattern: $0) } as @Sendable (UInt64) -> Int64)
+        добавить("Swift.Int64.init(exactly:Double)", "Int64?", "{ Int64(exactly: $0) } as @Sendable (Double) -> Int64?", { Int64(exactly: $0) } as @Sendable (Double) -> Int64?)
+        добавить("Swift.Int64.init(exactly:Float)", "Int64?", "{ Int64(exactly: $0) } as @Sendable (Float) -> Int64?", { Int64(exactly: $0) } as @Sendable (Float) -> Int64?)
+        #if arch(arm64)
+        добавить("Swift.Int64.init(exactly:Float16)", "Int64?", "{ Int64(exactly: $0) } as @Sendable (Float16) -> Int64?", { Int64(exactly: $0) } as @Sendable (Float16) -> Int64?)
+        #endif
+        добавить("Swift.Int64.init(integerLiteral:Int64)", "Int64", "{ Int64(integerLiteral: $0) } as @Sendable (Int64) -> Int64", { Int64(integerLiteral: $0) } as @Sendable (Int64) -> Int64)
+        добавить("Swift.Int64.init(littleEndian:Int64)", "Int64", "{ Int64(littleEndian: $0) } as @Sendable (Int64) -> Int64", { Int64(littleEndian: $0) } as @Sendable (Int64) -> Int64)
         добавить("Swift.Int64.isMultiple(Int64,Int64)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (Int64, Int64) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (Int64, Int64) -> Bool)
+        добавить("Swift.Int64.isSigned()", "Bool", "{ Int64.isSigned } as @Sendable () -> Bool", { Int64.isSigned } as @Sendable () -> Bool)
         добавить("Swift.Int64.leadingZeroBitCount(Int64)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (Int64) -> Int", { $0.leadingZeroBitCount } as @Sendable (Int64) -> Int)
         добавить("Swift.Int64.littleEndian(Int64)", "Int64", "{ $0.littleEndian } as @Sendable (Int64) -> Int64", { $0.littleEndian } as @Sendable (Int64) -> Int64)
         добавить("Swift.Int64.magnitude(Int64)", "UInt64", "{ $0.magnitude } as @Sendable (Int64) -> UInt64", { $0.magnitude } as @Sendable (Int64) -> UInt64)
+        добавить("Swift.Int64.max()", "Int64", "{ Int64.max } as @Sendable () -> Int64", { Int64.max } as @Sendable () -> Int64)
+        добавить("Swift.Int64.min()", "Int64", "{ Int64.min } as @Sendable () -> Int64", { Int64.min } as @Sendable () -> Int64)
         добавить("Swift.Int64.nonzeroBitCount(Int64)", "Int", "{ $0.nonzeroBitCount } as @Sendable (Int64) -> Int", { $0.nonzeroBitCount } as @Sendable (Int64) -> Int)
         добавить("Swift.Int64.signum(Int64)", "Int64", "{ $0.signum() } as @Sendable (Int64) -> Int64", { $0.signum() } as @Sendable (Int64) -> Int64)
         добавить("Swift.Int64.trailingZeroBitCount(Int64)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (Int64) -> Int", { $0.trailingZeroBitCount } as @Sendable (Int64) -> Int)
+        добавить("Swift.Int64.zero()", "Int64", "{ Int64.zero } as @Sendable () -> Int64", { Int64.zero } as @Sendable () -> Int64)
         добавить("Swift.Int8.bigEndian(Int8)", "Int8", "{ $0.bigEndian } as @Sendable (Int8) -> Int8", { $0.bigEndian } as @Sendable (Int8) -> Int8)
+        добавить("Swift.Int8.bitWidth()", "Int", "{ Int8.bitWidth } as @Sendable () -> Int", { Int8.bitWidth } as @Sendable () -> Int)
         добавить("Swift.Int8.bitWidth(Int8)", "Int", "{ $0.bitWidth } as @Sendable (Int8) -> Int", { $0.bitWidth } as @Sendable (Int8) -> Int)
         добавить("Swift.Int8.byteSwapped(Int8)", "Int8", "{ $0.byteSwapped } as @Sendable (Int8) -> Int8", { $0.byteSwapped } as @Sendable (Int8) -> Int8)
+        добавить("Swift.Int8.description(Int8)", "String", "{ $0.description } as @Sendable (Int8) -> String", { $0.description } as @Sendable (Int8) -> String)
+        добавить("Swift.Int8.init()", "Int8", "{ Int8() } as @Sendable () -> Int8", { Int8() } as @Sendable () -> Int8)
+        добавить("Swift.Int8.init(String)", "Int8?", "{ Int8($0) } as @Sendable (String) -> Int8?", { Int8($0) } as @Sendable (String) -> Int8?)
+        добавить("Swift.Int8.init(bigEndian:Int8)", "Int8", "{ Int8(bigEndian: $0) } as @Sendable (Int8) -> Int8", { Int8(bigEndian: $0) } as @Sendable (Int8) -> Int8)
+        добавить("Swift.Int8.init(bitPattern:UInt8)", "Int8", "{ Int8(bitPattern: $0) } as @Sendable (UInt8) -> Int8", { Int8(bitPattern: $0) } as @Sendable (UInt8) -> Int8)
+        добавить("Swift.Int8.init(exactly:Double)", "Int8?", "{ Int8(exactly: $0) } as @Sendable (Double) -> Int8?", { Int8(exactly: $0) } as @Sendable (Double) -> Int8?)
+        добавить("Swift.Int8.init(exactly:Float)", "Int8?", "{ Int8(exactly: $0) } as @Sendable (Float) -> Int8?", { Int8(exactly: $0) } as @Sendable (Float) -> Int8?)
+        #if arch(arm64)
+        добавить("Swift.Int8.init(exactly:Float16)", "Int8?", "{ Int8(exactly: $0) } as @Sendable (Float16) -> Int8?", { Int8(exactly: $0) } as @Sendable (Float16) -> Int8?)
+        #endif
+        добавить("Swift.Int8.init(integerLiteral:Int8)", "Int8", "{ Int8(integerLiteral: $0) } as @Sendable (Int8) -> Int8", { Int8(integerLiteral: $0) } as @Sendable (Int8) -> Int8)
+        добавить("Swift.Int8.init(littleEndian:Int8)", "Int8", "{ Int8(littleEndian: $0) } as @Sendable (Int8) -> Int8", { Int8(littleEndian: $0) } as @Sendable (Int8) -> Int8)
         добавить("Swift.Int8.isMultiple(Int8,Int8)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (Int8, Int8) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (Int8, Int8) -> Bool)
+    }
+
+    private mutating func часть384() {
+        добавить("Swift.Int8.isSigned()", "Bool", "{ Int8.isSigned } as @Sendable () -> Bool", { Int8.isSigned } as @Sendable () -> Bool)
         добавить("Swift.Int8.leadingZeroBitCount(Int8)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (Int8) -> Int", { $0.leadingZeroBitCount } as @Sendable (Int8) -> Int)
         добавить("Swift.Int8.littleEndian(Int8)", "Int8", "{ $0.littleEndian } as @Sendable (Int8) -> Int8", { $0.littleEndian } as @Sendable (Int8) -> Int8)
         добавить("Swift.Int8.magnitude(Int8)", "UInt8", "{ $0.magnitude } as @Sendable (Int8) -> UInt8", { $0.magnitude } as @Sendable (Int8) -> UInt8)
+        добавить("Swift.Int8.max()", "Int8", "{ Int8.max } as @Sendable () -> Int8", { Int8.max } as @Sendable () -> Int8)
+        добавить("Swift.Int8.min()", "Int8", "{ Int8.min } as @Sendable () -> Int8", { Int8.min } as @Sendable () -> Int8)
         добавить("Swift.Int8.nonzeroBitCount(Int8)", "Int", "{ $0.nonzeroBitCount } as @Sendable (Int8) -> Int", { $0.nonzeroBitCount } as @Sendable (Int8) -> Int)
         добавить("Swift.Int8.signum(Int8)", "Int8", "{ $0.signum() } as @Sendable (Int8) -> Int8", { $0.signum() } as @Sendable (Int8) -> Int8)
         добавить("Swift.Int8.trailingZeroBitCount(Int8)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (Int8) -> Int", { $0.trailingZeroBitCount } as @Sendable (Int8) -> Int)
+        добавить("Swift.Int8.zero()", "Int8", "{ Int8.zero } as @Sendable () -> Int8", { Int8.zero } as @Sendable () -> Int8)
+        добавить("Swift.String.count(String)", "Int", "{ $0.count } as @Sendable (String) -> Int", { $0.count } as @Sendable (String) -> Int)
+        добавить("Swift.String.debugDescription(String)", "String", "{ $0.debugDescription } as @Sendable (String) -> String", { $0.debugDescription } as @Sendable (String) -> String)
+        добавить("Swift.String.description(String)", "String", "{ $0.description } as @Sendable (String) -> String", { $0.description } as @Sendable (String) -> String)
+        добавить("Swift.String.hasPrefix(String,String)", "Bool", "{ $0.hasPrefix($1) } as @Sendable (String, String) -> Bool", { $0.hasPrefix($1) } as @Sendable (String, String) -> Bool)
+        добавить("Swift.String.hasSuffix(String,String)", "Bool", "{ $0.hasSuffix($1) } as @Sendable (String, String) -> Bool", { $0.hasSuffix($1) } as @Sendable (String, String) -> Bool)
+        добавить("Swift.String.init()", "String", "{ String() } as @Sendable () -> String", { String() } as @Sendable () -> String)
+        добавить("Swift.String.init(stringLiteral:String)", "String", "{ String(stringLiteral: $0) } as @Sendable (String) -> String", { String(stringLiteral: $0) } as @Sendable (String) -> String)
+        добавить("Swift.String.isEmpty(String)", "Bool", "{ $0.isEmpty } as @Sendable (String) -> Bool", { $0.isEmpty } as @Sendable (String) -> Bool)
+        добавить("Swift.String.lowercased(String)", "String", "{ $0.lowercased() } as @Sendable (String) -> String", { $0.lowercased() } as @Sendable (String) -> String)
+        добавить("Swift.String.underestimatedCount(String)", "Int", "{ $0.underestimatedCount } as @Sendable (String) -> Int", { $0.underestimatedCount } as @Sendable (String) -> Int)
+        добавить("Swift.String.uppercased(String)", "String", "{ $0.uppercased() } as @Sendable (String) -> String", { $0.uppercased() } as @Sendable (String) -> String)
         добавить("Swift.UInt.bigEndian(UInt)", "UInt", "{ $0.bigEndian } as @Sendable (UInt) -> UInt", { $0.bigEndian } as @Sendable (UInt) -> UInt)
+        добавить("Swift.UInt.bitWidth()", "Int", "{ UInt.bitWidth } as @Sendable () -> Int", { UInt.bitWidth } as @Sendable () -> Int)
         добавить("Swift.UInt.bitWidth(UInt)", "Int", "{ $0.bitWidth } as @Sendable (UInt) -> Int", { $0.bitWidth } as @Sendable (UInt) -> Int)
         добавить("Swift.UInt.byteSwapped(UInt)", "UInt", "{ $0.byteSwapped } as @Sendable (UInt) -> UInt", { $0.byteSwapped } as @Sendable (UInt) -> UInt)
+        добавить("Swift.UInt.description(UInt)", "String", "{ $0.description } as @Sendable (UInt) -> String", { $0.description } as @Sendable (UInt) -> String)
+        добавить("Swift.UInt.init()", "UInt", "{ UInt() } as @Sendable () -> UInt", { UInt() } as @Sendable () -> UInt)
+        добавить("Swift.UInt.init(String)", "UInt?", "{ UInt($0) } as @Sendable (String) -> UInt?", { UInt($0) } as @Sendable (String) -> UInt?)
+        добавить("Swift.UInt.init(bigEndian:UInt)", "UInt", "{ UInt(bigEndian: $0) } as @Sendable (UInt) -> UInt", { UInt(bigEndian: $0) } as @Sendable (UInt) -> UInt)
+        добавить("Swift.UInt.init(bitPattern:Int)", "UInt", "{ UInt(bitPattern: $0) } as @Sendable (Int) -> UInt", { UInt(bitPattern: $0) } as @Sendable (Int) -> UInt)
+        добавить("Swift.UInt.init(exactly:Double)", "UInt?", "{ UInt(exactly: $0) } as @Sendable (Double) -> UInt?", { UInt(exactly: $0) } as @Sendable (Double) -> UInt?)
+        добавить("Swift.UInt.init(exactly:Float)", "UInt?", "{ UInt(exactly: $0) } as @Sendable (Float) -> UInt?", { UInt(exactly: $0) } as @Sendable (Float) -> UInt?)
+        #if arch(arm64)
+        добавить("Swift.UInt.init(exactly:Float16)", "UInt?", "{ UInt(exactly: $0) } as @Sendable (Float16) -> UInt?", { UInt(exactly: $0) } as @Sendable (Float16) -> UInt?)
+        #endif
+        добавить("Swift.UInt.init(integerLiteral:UInt)", "UInt", "{ UInt(integerLiteral: $0) } as @Sendable (UInt) -> UInt", { UInt(integerLiteral: $0) } as @Sendable (UInt) -> UInt)
+        добавить("Swift.UInt.init(littleEndian:UInt)", "UInt", "{ UInt(littleEndian: $0) } as @Sendable (UInt) -> UInt", { UInt(littleEndian: $0) } as @Sendable (UInt) -> UInt)
         добавить("Swift.UInt.isMultiple(UInt,UInt)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt, UInt) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt, UInt) -> Bool)
+        добавить("Swift.UInt.isSigned()", "Bool", "{ UInt.isSigned } as @Sendable () -> Bool", { UInt.isSigned } as @Sendable () -> Bool)
         добавить("Swift.UInt.leadingZeroBitCount(UInt)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (UInt) -> Int", { $0.leadingZeroBitCount } as @Sendable (UInt) -> Int)
         добавить("Swift.UInt.littleEndian(UInt)", "UInt", "{ $0.littleEndian } as @Sendable (UInt) -> UInt", { $0.littleEndian } as @Sendable (UInt) -> UInt)
         добавить("Swift.UInt.magnitude(UInt)", "UInt", "{ $0.magnitude } as @Sendable (UInt) -> UInt", { $0.magnitude } as @Sendable (UInt) -> UInt)
+        добавить("Swift.UInt.max()", "UInt", "{ UInt.max } as @Sendable () -> UInt", { UInt.max } as @Sendable () -> UInt)
+        добавить("Swift.UInt.min()", "UInt", "{ UInt.min } as @Sendable () -> UInt", { UInt.min } as @Sendable () -> UInt)
         добавить("Swift.UInt.nonzeroBitCount(UInt)", "Int", "{ $0.nonzeroBitCount } as @Sendable (UInt) -> Int", { $0.nonzeroBitCount } as @Sendable (UInt) -> Int)
         добавить("Swift.UInt.signum(UInt)", "UInt", "{ $0.signum() } as @Sendable (UInt) -> UInt", { $0.signum() } as @Sendable (UInt) -> UInt)
         добавить("Swift.UInt.trailingZeroBitCount(UInt)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (UInt) -> Int", { $0.trailingZeroBitCount } as @Sendable (UInt) -> Int)
+        добавить("Swift.UInt.zero()", "UInt", "{ UInt.zero } as @Sendable () -> UInt", { UInt.zero } as @Sendable () -> UInt)
         добавить("Swift.UInt16.bigEndian(UInt16)", "UInt16", "{ $0.bigEndian } as @Sendable (UInt16) -> UInt16", { $0.bigEndian } as @Sendable (UInt16) -> UInt16)
+        добавить("Swift.UInt16.bitWidth()", "Int", "{ UInt16.bitWidth } as @Sendable () -> Int", { UInt16.bitWidth } as @Sendable () -> Int)
+    }
+
+    private mutating func часть432() {
         добавить("Swift.UInt16.bitWidth(UInt16)", "Int", "{ $0.bitWidth } as @Sendable (UInt16) -> Int", { $0.bitWidth } as @Sendable (UInt16) -> Int)
         добавить("Swift.UInt16.byteSwapped(UInt16)", "UInt16", "{ $0.byteSwapped } as @Sendable (UInt16) -> UInt16", { $0.byteSwapped } as @Sendable (UInt16) -> UInt16)
+        добавить("Swift.UInt16.description(UInt16)", "String", "{ $0.description } as @Sendable (UInt16) -> String", { $0.description } as @Sendable (UInt16) -> String)
+        добавить("Swift.UInt16.init()", "UInt16", "{ UInt16() } as @Sendable () -> UInt16", { UInt16() } as @Sendable () -> UInt16)
+        добавить("Swift.UInt16.init(String)", "UInt16?", "{ UInt16($0) } as @Sendable (String) -> UInt16?", { UInt16($0) } as @Sendable (String) -> UInt16?)
+        добавить("Swift.UInt16.init(bigEndian:UInt16)", "UInt16", "{ UInt16(bigEndian: $0) } as @Sendable (UInt16) -> UInt16", { UInt16(bigEndian: $0) } as @Sendable (UInt16) -> UInt16)
+        добавить("Swift.UInt16.init(bitPattern:Int16)", "UInt16", "{ UInt16(bitPattern: $0) } as @Sendable (Int16) -> UInt16", { UInt16(bitPattern: $0) } as @Sendable (Int16) -> UInt16)
+        добавить("Swift.UInt16.init(exactly:Double)", "UInt16?", "{ UInt16(exactly: $0) } as @Sendable (Double) -> UInt16?", { UInt16(exactly: $0) } as @Sendable (Double) -> UInt16?)
+        добавить("Swift.UInt16.init(exactly:Float)", "UInt16?", "{ UInt16(exactly: $0) } as @Sendable (Float) -> UInt16?", { UInt16(exactly: $0) } as @Sendable (Float) -> UInt16?)
+        #if arch(arm64)
+        добавить("Swift.UInt16.init(exactly:Float16)", "UInt16?", "{ UInt16(exactly: $0) } as @Sendable (Float16) -> UInt16?", { UInt16(exactly: $0) } as @Sendable (Float16) -> UInt16?)
+        #endif
+        добавить("Swift.UInt16.init(integerLiteral:UInt16)", "UInt16", "{ UInt16(integerLiteral: $0) } as @Sendable (UInt16) -> UInt16", { UInt16(integerLiteral: $0) } as @Sendable (UInt16) -> UInt16)
+        добавить("Swift.UInt16.init(littleEndian:UInt16)", "UInt16", "{ UInt16(littleEndian: $0) } as @Sendable (UInt16) -> UInt16", { UInt16(littleEndian: $0) } as @Sendable (UInt16) -> UInt16)
         добавить("Swift.UInt16.isMultiple(UInt16,UInt16)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt16, UInt16) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt16, UInt16) -> Bool)
+        добавить("Swift.UInt16.isSigned()", "Bool", "{ UInt16.isSigned } as @Sendable () -> Bool", { UInt16.isSigned } as @Sendable () -> Bool)
         добавить("Swift.UInt16.leadingZeroBitCount(UInt16)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (UInt16) -> Int", { $0.leadingZeroBitCount } as @Sendable (UInt16) -> Int)
         добавить("Swift.UInt16.littleEndian(UInt16)", "UInt16", "{ $0.littleEndian } as @Sendable (UInt16) -> UInt16", { $0.littleEndian } as @Sendable (UInt16) -> UInt16)
         добавить("Swift.UInt16.magnitude(UInt16)", "UInt16", "{ $0.magnitude } as @Sendable (UInt16) -> UInt16", { $0.magnitude } as @Sendable (UInt16) -> UInt16)
+        добавить("Swift.UInt16.max()", "UInt16", "{ UInt16.max } as @Sendable () -> UInt16", { UInt16.max } as @Sendable () -> UInt16)
+        добавить("Swift.UInt16.min()", "UInt16", "{ UInt16.min } as @Sendable () -> UInt16", { UInt16.min } as @Sendable () -> UInt16)
         добавить("Swift.UInt16.nonzeroBitCount(UInt16)", "Int", "{ $0.nonzeroBitCount } as @Sendable (UInt16) -> Int", { $0.nonzeroBitCount } as @Sendable (UInt16) -> Int)
         добавить("Swift.UInt16.signum(UInt16)", "UInt16", "{ $0.signum() } as @Sendable (UInt16) -> UInt16", { $0.signum() } as @Sendable (UInt16) -> UInt16)
         добавить("Swift.UInt16.trailingZeroBitCount(UInt16)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (UInt16) -> Int", { $0.trailingZeroBitCount } as @Sendable (UInt16) -> Int)
+        добавить("Swift.UInt16.zero()", "UInt16", "{ UInt16.zero } as @Sendable () -> UInt16", { UInt16.zero } as @Sendable () -> UInt16)
         добавить("Swift.UInt32.bigEndian(UInt32)", "UInt32", "{ $0.bigEndian } as @Sendable (UInt32) -> UInt32", { $0.bigEndian } as @Sendable (UInt32) -> UInt32)
+        добавить("Swift.UInt32.bitWidth()", "Int", "{ UInt32.bitWidth } as @Sendable () -> Int", { UInt32.bitWidth } as @Sendable () -> Int)
         добавить("Swift.UInt32.bitWidth(UInt32)", "Int", "{ $0.bitWidth } as @Sendable (UInt32) -> Int", { $0.bitWidth } as @Sendable (UInt32) -> Int)
         добавить("Swift.UInt32.byteSwapped(UInt32)", "UInt32", "{ $0.byteSwapped } as @Sendable (UInt32) -> UInt32", { $0.byteSwapped } as @Sendable (UInt32) -> UInt32)
+        добавить("Swift.UInt32.description(UInt32)", "String", "{ $0.description } as @Sendable (UInt32) -> String", { $0.description } as @Sendable (UInt32) -> String)
+        добавить("Swift.UInt32.init()", "UInt32", "{ UInt32() } as @Sendable () -> UInt32", { UInt32() } as @Sendable () -> UInt32)
+        добавить("Swift.UInt32.init(String)", "UInt32?", "{ UInt32($0) } as @Sendable (String) -> UInt32?", { UInt32($0) } as @Sendable (String) -> UInt32?)
+        добавить("Swift.UInt32.init(bigEndian:UInt32)", "UInt32", "{ UInt32(bigEndian: $0) } as @Sendable (UInt32) -> UInt32", { UInt32(bigEndian: $0) } as @Sendable (UInt32) -> UInt32)
+        добавить("Swift.UInt32.init(bitPattern:Int32)", "UInt32", "{ UInt32(bitPattern: $0) } as @Sendable (Int32) -> UInt32", { UInt32(bitPattern: $0) } as @Sendable (Int32) -> UInt32)
+        добавить("Swift.UInt32.init(exactly:Double)", "UInt32?", "{ UInt32(exactly: $0) } as @Sendable (Double) -> UInt32?", { UInt32(exactly: $0) } as @Sendable (Double) -> UInt32?)
+        добавить("Swift.UInt32.init(exactly:Float)", "UInt32?", "{ UInt32(exactly: $0) } as @Sendable (Float) -> UInt32?", { UInt32(exactly: $0) } as @Sendable (Float) -> UInt32?)
+        #if arch(arm64)
+        добавить("Swift.UInt32.init(exactly:Float16)", "UInt32?", "{ UInt32(exactly: $0) } as @Sendable (Float16) -> UInt32?", { UInt32(exactly: $0) } as @Sendable (Float16) -> UInt32?)
+        #endif
+        добавить("Swift.UInt32.init(integerLiteral:UInt32)", "UInt32", "{ UInt32(integerLiteral: $0) } as @Sendable (UInt32) -> UInt32", { UInt32(integerLiteral: $0) } as @Sendable (UInt32) -> UInt32)
+        добавить("Swift.UInt32.init(littleEndian:UInt32)", "UInt32", "{ UInt32(littleEndian: $0) } as @Sendable (UInt32) -> UInt32", { UInt32(littleEndian: $0) } as @Sendable (UInt32) -> UInt32)
         добавить("Swift.UInt32.isMultiple(UInt32,UInt32)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt32, UInt32) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt32, UInt32) -> Bool)
+        добавить("Swift.UInt32.isSigned()", "Bool", "{ UInt32.isSigned } as @Sendable () -> Bool", { UInt32.isSigned } as @Sendable () -> Bool)
         добавить("Swift.UInt32.leadingZeroBitCount(UInt32)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (UInt32) -> Int", { $0.leadingZeroBitCount } as @Sendable (UInt32) -> Int)
-    }
-
-    private mutating func часть240() {
         добавить("Swift.UInt32.littleEndian(UInt32)", "UInt32", "{ $0.littleEndian } as @Sendable (UInt32) -> UInt32", { $0.littleEndian } as @Sendable (UInt32) -> UInt32)
         добавить("Swift.UInt32.magnitude(UInt32)", "UInt32", "{ $0.magnitude } as @Sendable (UInt32) -> UInt32", { $0.magnitude } as @Sendable (UInt32) -> UInt32)
+        добавить("Swift.UInt32.max()", "UInt32", "{ UInt32.max } as @Sendable () -> UInt32", { UInt32.max } as @Sendable () -> UInt32)
+        добавить("Swift.UInt32.min()", "UInt32", "{ UInt32.min } as @Sendable () -> UInt32", { UInt32.min } as @Sendable () -> UInt32)
         добавить("Swift.UInt32.nonzeroBitCount(UInt32)", "Int", "{ $0.nonzeroBitCount } as @Sendable (UInt32) -> Int", { $0.nonzeroBitCount } as @Sendable (UInt32) -> Int)
         добавить("Swift.UInt32.signum(UInt32)", "UInt32", "{ $0.signum() } as @Sendable (UInt32) -> UInt32", { $0.signum() } as @Sendable (UInt32) -> UInt32)
         добавить("Swift.UInt32.trailingZeroBitCount(UInt32)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (UInt32) -> Int", { $0.trailingZeroBitCount } as @Sendable (UInt32) -> Int)
+        добавить("Swift.UInt32.zero()", "UInt32", "{ UInt32.zero } as @Sendable () -> UInt32", { UInt32.zero } as @Sendable () -> UInt32)
+    }
+
+    private mutating func часть480() {
         добавить("Swift.UInt64.bigEndian(UInt64)", "UInt64", "{ $0.bigEndian } as @Sendable (UInt64) -> UInt64", { $0.bigEndian } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.bitWidth()", "Int", "{ UInt64.bitWidth } as @Sendable () -> Int", { UInt64.bitWidth } as @Sendable () -> Int)
         добавить("Swift.UInt64.bitWidth(UInt64)", "Int", "{ $0.bitWidth } as @Sendable (UInt64) -> Int", { $0.bitWidth } as @Sendable (UInt64) -> Int)
         добавить("Swift.UInt64.byteSwapped(UInt64)", "UInt64", "{ $0.byteSwapped } as @Sendable (UInt64) -> UInt64", { $0.byteSwapped } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.description(UInt64)", "String", "{ $0.description } as @Sendable (UInt64) -> String", { $0.description } as @Sendable (UInt64) -> String)
+        добавить("Swift.UInt64.init()", "UInt64", "{ UInt64() } as @Sendable () -> UInt64", { UInt64() } as @Sendable () -> UInt64)
+        добавить("Swift.UInt64.init(String)", "UInt64?", "{ UInt64($0) } as @Sendable (String) -> UInt64?", { UInt64($0) } as @Sendable (String) -> UInt64?)
+        добавить("Swift.UInt64.init(bigEndian:UInt64)", "UInt64", "{ UInt64(bigEndian: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(bigEndian: $0) } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.init(bitPattern:Int64)", "UInt64", "{ UInt64(bitPattern: $0) } as @Sendable (Int64) -> UInt64", { UInt64(bitPattern: $0) } as @Sendable (Int64) -> UInt64)
+        добавить("Swift.UInt64.init(exactly:Double)", "UInt64?", "{ UInt64(exactly: $0) } as @Sendable (Double) -> UInt64?", { UInt64(exactly: $0) } as @Sendable (Double) -> UInt64?)
+        добавить("Swift.UInt64.init(exactly:Float)", "UInt64?", "{ UInt64(exactly: $0) } as @Sendable (Float) -> UInt64?", { UInt64(exactly: $0) } as @Sendable (Float) -> UInt64?)
+        #if arch(arm64)
+        добавить("Swift.UInt64.init(exactly:Float16)", "UInt64?", "{ UInt64(exactly: $0) } as @Sendable (Float16) -> UInt64?", { UInt64(exactly: $0) } as @Sendable (Float16) -> UInt64?)
+        #endif
+        добавить("Swift.UInt64.init(integerLiteral:UInt64)", "UInt64", "{ UInt64(integerLiteral: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(integerLiteral: $0) } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.init(littleEndian:UInt64)", "UInt64", "{ UInt64(littleEndian: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(littleEndian: $0) } as @Sendable (UInt64) -> UInt64)
         добавить("Swift.UInt64.isMultiple(UInt64,UInt64)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt64, UInt64) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt64, UInt64) -> Bool)
+        добавить("Swift.UInt64.isSigned()", "Bool", "{ UInt64.isSigned } as @Sendable () -> Bool", { UInt64.isSigned } as @Sendable () -> Bool)
         добавить("Swift.UInt64.leadingZeroBitCount(UInt64)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (UInt64) -> Int", { $0.leadingZeroBitCount } as @Sendable (UInt64) -> Int)
         добавить("Swift.UInt64.littleEndian(UInt64)", "UInt64", "{ $0.littleEndian } as @Sendable (UInt64) -> UInt64", { $0.littleEndian } as @Sendable (UInt64) -> UInt64)
         добавить("Swift.UInt64.magnitude(UInt64)", "UInt64", "{ $0.magnitude } as @Sendable (UInt64) -> UInt64", { $0.magnitude } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.max()", "UInt64", "{ UInt64.max } as @Sendable () -> UInt64", { UInt64.max } as @Sendable () -> UInt64)
+        добавить("Swift.UInt64.min()", "UInt64", "{ UInt64.min } as @Sendable () -> UInt64", { UInt64.min } as @Sendable () -> UInt64)
         добавить("Swift.UInt64.nonzeroBitCount(UInt64)", "Int", "{ $0.nonzeroBitCount } as @Sendable (UInt64) -> Int", { $0.nonzeroBitCount } as @Sendable (UInt64) -> Int)
         добавить("Swift.UInt64.signum(UInt64)", "UInt64", "{ $0.signum() } as @Sendable (UInt64) -> UInt64", { $0.signum() } as @Sendable (UInt64) -> UInt64)
         добавить("Swift.UInt64.trailingZeroBitCount(UInt64)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (UInt64) -> Int", { $0.trailingZeroBitCount } as @Sendable (UInt64) -> Int)
+        добавить("Swift.UInt64.zero()", "UInt64", "{ UInt64.zero } as @Sendable () -> UInt64", { UInt64.zero } as @Sendable () -> UInt64)
         добавить("Swift.UInt8.bigEndian(UInt8)", "UInt8", "{ $0.bigEndian } as @Sendable (UInt8) -> UInt8", { $0.bigEndian } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.bitWidth()", "Int", "{ UInt8.bitWidth } as @Sendable () -> Int", { UInt8.bitWidth } as @Sendable () -> Int)
         добавить("Swift.UInt8.bitWidth(UInt8)", "Int", "{ $0.bitWidth } as @Sendable (UInt8) -> Int", { $0.bitWidth } as @Sendable (UInt8) -> Int)
         добавить("Swift.UInt8.byteSwapped(UInt8)", "UInt8", "{ $0.byteSwapped } as @Sendable (UInt8) -> UInt8", { $0.byteSwapped } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.description(UInt8)", "String", "{ $0.description } as @Sendable (UInt8) -> String", { $0.description } as @Sendable (UInt8) -> String)
+        добавить("Swift.UInt8.init()", "UInt8", "{ UInt8() } as @Sendable () -> UInt8", { UInt8() } as @Sendable () -> UInt8)
+        добавить("Swift.UInt8.init(String)", "UInt8?", "{ UInt8($0) } as @Sendable (String) -> UInt8?", { UInt8($0) } as @Sendable (String) -> UInt8?)
+        добавить("Swift.UInt8.init(bigEndian:UInt8)", "UInt8", "{ UInt8(bigEndian: $0) } as @Sendable (UInt8) -> UInt8", { UInt8(bigEndian: $0) } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.init(bitPattern:Int8)", "UInt8", "{ UInt8(bitPattern: $0) } as @Sendable (Int8) -> UInt8", { UInt8(bitPattern: $0) } as @Sendable (Int8) -> UInt8)
+        добавить("Swift.UInt8.init(exactly:Double)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (Double) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (Double) -> UInt8?)
+        добавить("Swift.UInt8.init(exactly:Float)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (Float) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (Float) -> UInt8?)
+        #if arch(arm64)
+        добавить("Swift.UInt8.init(exactly:Float16)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (Float16) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (Float16) -> UInt8?)
+        #endif
+        добавить("Swift.UInt8.init(integerLiteral:UInt8)", "UInt8", "{ UInt8(integerLiteral: $0) } as @Sendable (UInt8) -> UInt8", { UInt8(integerLiteral: $0) } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.init(littleEndian:UInt8)", "UInt8", "{ UInt8(littleEndian: $0) } as @Sendable (UInt8) -> UInt8", { UInt8(littleEndian: $0) } as @Sendable (UInt8) -> UInt8)
         добавить("Swift.UInt8.isMultiple(UInt8,UInt8)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt8, UInt8) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt8, UInt8) -> Bool)
+        добавить("Swift.UInt8.isSigned()", "Bool", "{ UInt8.isSigned } as @Sendable () -> Bool", { UInt8.isSigned } as @Sendable () -> Bool)
         добавить("Swift.UInt8.leadingZeroBitCount(UInt8)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (UInt8) -> Int", { $0.leadingZeroBitCount } as @Sendable (UInt8) -> Int)
         добавить("Swift.UInt8.littleEndian(UInt8)", "UInt8", "{ $0.littleEndian } as @Sendable (UInt8) -> UInt8", { $0.littleEndian } as @Sendable (UInt8) -> UInt8)
         добавить("Swift.UInt8.magnitude(UInt8)", "UInt8", "{ $0.magnitude } as @Sendable (UInt8) -> UInt8", { $0.magnitude } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.max()", "UInt8", "{ UInt8.max } as @Sendable () -> UInt8", { UInt8.max } as @Sendable () -> UInt8)
+        добавить("Swift.UInt8.min()", "UInt8", "{ UInt8.min } as @Sendable () -> UInt8", { UInt8.min } as @Sendable () -> UInt8)
         добавить("Swift.UInt8.nonzeroBitCount(UInt8)", "Int", "{ $0.nonzeroBitCount } as @Sendable (UInt8) -> Int", { $0.nonzeroBitCount } as @Sendable (UInt8) -> Int)
         добавить("Swift.UInt8.signum(UInt8)", "UInt8", "{ $0.signum() } as @Sendable (UInt8) -> UInt8", { $0.signum() } as @Sendable (UInt8) -> UInt8)
+    }
+
+    private mutating func часть528() {
         добавить("Swift.UInt8.trailingZeroBitCount(UInt8)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (UInt8) -> Int", { $0.trailingZeroBitCount } as @Sendable (UInt8) -> Int)
+        добавить("Swift.UInt8.zero()", "UInt8", "{ UInt8.zero } as @Sendable () -> UInt8", { UInt8.zero } as @Sendable () -> UInt8)
         добавить("simd.abs(SIMD2<Double>)", "SIMD2<Double>", "simd.abs as @Sendable (SIMD2<Double>) -> SIMD2<Double>", simd.abs as @Sendable (SIMD2<Double>) -> SIMD2<Double>)
         добавить("simd.abs(SIMD2<Float>)", "SIMD2<Float>", "simd.abs as @Sendable (SIMD2<Float>) -> SIMD2<Float>", simd.abs as @Sendable (SIMD2<Float>) -> SIMD2<Float>)
         добавить("simd.abs(SIMD2<Int32>)", "SIMD2<Int32>", "simd.abs as @Sendable (SIMD2<Int32>) -> SIMD2<Int32>", simd.abs as @Sendable (SIMD2<Int32>) -> SIMD2<Int32>)
@@ -420,9 +784,6 @@ extension КаталогAPI {
         добавить("simd.acosh(simd_double4)", "simd_double4", "simd.acosh as @Sendable (simd_double4) -> simd_double4", simd.acosh as @Sendable (simd_double4) -> simd_double4)
         добавить("simd.acosh(simd_double8)", "simd_double8", "simd.acosh as @Sendable (simd_double8) -> simd_double8", simd.acosh as @Sendable (simd_double8) -> simd_double8)
         добавить("simd.acosh(simd_float16)", "simd_float16", "simd.acosh as @Sendable (simd_float16) -> simd_float16", simd.acosh as @Sendable (simd_float16) -> simd_float16)
-    }
-
-    private mutating func часть288() {
         добавить("simd.acosh(simd_float2)", "simd_float2", "simd.acosh as @Sendable (simd_float2) -> simd_float2", simd.acosh as @Sendable (simd_float2) -> simd_float2)
         добавить("simd.acosh(simd_float3)", "simd_float3", "simd.acosh as @Sendable (simd_float3) -> simd_float3", simd.acosh as @Sendable (simd_float3) -> simd_float3)
         добавить("simd.acosh(simd_float4)", "simd_float4", "simd.acosh as @Sendable (simd_float4) -> simd_float4", simd.acosh as @Sendable (simd_float4) -> simd_float4)
@@ -446,6 +807,9 @@ extension КаталогAPI {
         добавить("simd.asinh(simd_float4)", "simd_float4", "simd.asinh as @Sendable (simd_float4) -> simd_float4", simd.asinh as @Sendable (simd_float4) -> simd_float4)
         добавить("simd.asinh(simd_float8)", "simd_float8", "simd.asinh as @Sendable (simd_float8) -> simd_float8", simd.asinh as @Sendable (simd_float8) -> simd_float8)
         добавить("simd.atan(simd_double2)", "simd_double2", "simd.atan as @Sendable (simd_double2) -> simd_double2", simd.atan as @Sendable (simd_double2) -> simd_double2)
+    }
+
+    private mutating func часть576() {
         добавить("simd.atan(simd_double3)", "simd_double3", "simd.atan as @Sendable (simd_double3) -> simd_double3", simd.atan as @Sendable (simd_double3) -> simd_double3)
         добавить("simd.atan(simd_double4)", "simd_double4", "simd.atan as @Sendable (simd_double4) -> simd_double4", simd.atan as @Sendable (simd_double4) -> simd_double4)
         добавить("simd.atan(simd_double8)", "simd_double8", "simd.atan as @Sendable (simd_double8) -> simd_double8", simd.atan as @Sendable (simd_double8) -> simd_double8)
@@ -471,9 +835,6 @@ extension КаталогAPI {
         добавить("simd.atanh(simd_float2)", "simd_float2", "simd.atanh as @Sendable (simd_float2) -> simd_float2", simd.atanh as @Sendable (simd_float2) -> simd_float2)
         добавить("simd.atanh(simd_float3)", "simd_float3", "simd.atanh as @Sendable (simd_float3) -> simd_float3", simd.atanh as @Sendable (simd_float3) -> simd_float3)
         добавить("simd.atanh(simd_float4)", "simd_float4", "simd.atanh as @Sendable (simd_float4) -> simd_float4", simd.atanh as @Sendable (simd_float4) -> simd_float4)
-    }
-
-    private mutating func часть336() {
         добавить("simd.atanh(simd_float8)", "simd_float8", "simd.atanh as @Sendable (simd_float8) -> simd_float8", simd.atanh as @Sendable (simd_float8) -> simd_float8)
         добавить("simd.cbrt(simd_double2)", "simd_double2", "simd.cbrt as @Sendable (simd_double2) -> simd_double2", simd.cbrt as @Sendable (simd_double2) -> simd_double2)
         добавить("simd.cbrt(simd_double3)", "simd_double3", "simd.cbrt as @Sendable (simd_double3) -> simd_double3", simd.cbrt as @Sendable (simd_double3) -> simd_double3)
@@ -497,6 +858,9 @@ extension КаталогAPI {
         добавить("simd.clamp(SIMD2<Int32>,Int32,Int32)", "SIMD2<Int32>", "simd.clamp as @Sendable (SIMD2<Int32>, Int32, Int32) -> SIMD2<Int32>", simd.clamp as @Sendable (SIMD2<Int32>, Int32, Int32) -> SIMD2<Int32>)
         добавить("simd.clamp(SIMD2<Int32>,SIMD2<Int32>,SIMD2<Int32>)", "SIMD2<Int32>", "simd.clamp as @Sendable (SIMD2<Int32>, SIMD2<Int32>, SIMD2<Int32>) -> SIMD2<Int32>", simd.clamp as @Sendable (SIMD2<Int32>, SIMD2<Int32>, SIMD2<Int32>) -> SIMD2<Int32>)
         добавить("simd.clamp(SIMD2<UInt32>,SIMD2<UInt32>,SIMD2<UInt32>)", "SIMD2<UInt32>", "simd.clamp as @Sendable (SIMD2<UInt32>, SIMD2<UInt32>, SIMD2<UInt32>) -> SIMD2<UInt32>", simd.clamp as @Sendable (SIMD2<UInt32>, SIMD2<UInt32>, SIMD2<UInt32>) -> SIMD2<UInt32>)
+    }
+
+    private mutating func часть624() {
         добавить("simd.clamp(SIMD2<UInt32>,UInt32,UInt32)", "SIMD2<UInt32>", "simd.clamp as @Sendable (SIMD2<UInt32>, UInt32, UInt32) -> SIMD2<UInt32>", simd.clamp as @Sendable (SIMD2<UInt32>, UInt32, UInt32) -> SIMD2<UInt32>)
         добавить("simd.clamp(SIMD3<Double>,Double,Double)", "SIMD3<Double>", "simd.clamp as @Sendable (SIMD3<Double>, Double, Double) -> SIMD3<Double>", simd.clamp as @Sendable (SIMD3<Double>, Double, Double) -> SIMD3<Double>)
         добавить("simd.clamp(SIMD3<Double>,SIMD3<Double>,SIMD3<Double>)", "SIMD3<Double>", "simd.clamp as @Sendable (SIMD3<Double>, SIMD3<Double>, SIMD3<Double>) -> SIMD3<Double>", simd.clamp as @Sendable (SIMD3<Double>, SIMD3<Double>, SIMD3<Double>) -> SIMD3<Double>)
@@ -522,9 +886,6 @@ extension КаталогAPI {
         добавить("simd.cos(simd_float2)", "simd_float2", "simd.cos as @Sendable (simd_float2) -> simd_float2", simd.cos as @Sendable (simd_float2) -> simd_float2)
         добавить("simd.cos(simd_float3)", "simd_float3", "simd.cos as @Sendable (simd_float3) -> simd_float3", simd.cos as @Sendable (simd_float3) -> simd_float3)
         добавить("simd.cos(simd_float4)", "simd_float4", "simd.cos as @Sendable (simd_float4) -> simd_float4", simd.cos as @Sendable (simd_float4) -> simd_float4)
-    }
-
-    private mutating func часть384() {
         добавить("simd.cos(simd_float8)", "simd_float8", "simd.cos as @Sendable (simd_float8) -> simd_float8", simd.cos as @Sendable (simd_float8) -> simd_float8)
         добавить("simd.cosh(simd_double2)", "simd_double2", "simd.cosh as @Sendable (simd_double2) -> simd_double2", simd.cosh as @Sendable (simd_double2) -> simd_double2)
         добавить("simd.cosh(simd_double3)", "simd_double3", "simd.cosh as @Sendable (simd_double3) -> simd_double3", simd.cosh as @Sendable (simd_double3) -> simd_double3)
@@ -548,6 +909,9 @@ extension КаталогAPI {
         добавить("simd.cross(SIMD2<Float>,SIMD2<Float>)", "SIMD3<Float>", "simd.cross as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD3<Float>", simd.cross as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD3<Float>)
         добавить("simd.cross(SIMD3<Double>,SIMD3<Double>)", "SIMD3<Double>", "simd.cross as @Sendable (SIMD3<Double>, SIMD3<Double>) -> SIMD3<Double>", simd.cross as @Sendable (SIMD3<Double>, SIMD3<Double>) -> SIMD3<Double>)
         добавить("simd.cross(SIMD3<Float>,SIMD3<Float>)", "SIMD3<Float>", "simd.cross as @Sendable (SIMD3<Float>, SIMD3<Float>) -> SIMD3<Float>", simd.cross as @Sendable (SIMD3<Float>, SIMD3<Float>) -> SIMD3<Float>)
+    }
+
+    private mutating func часть672() {
         добавить("simd.distance(SIMD2<Double>,SIMD2<Double>)", "Double", "simd.distance as @Sendable (SIMD2<Double>, SIMD2<Double>) -> Double", simd.distance as @Sendable (SIMD2<Double>, SIMD2<Double>) -> Double)
         добавить("simd.distance(SIMD2<Float>,SIMD2<Float>)", "Float", "simd.distance as @Sendable (SIMD2<Float>, SIMD2<Float>) -> Float", simd.distance as @Sendable (SIMD2<Float>, SIMD2<Float>) -> Float)
         добавить("simd.distance(SIMD3<Double>,SIMD3<Double>)", "Double", "simd.distance as @Sendable (SIMD3<Double>, SIMD3<Double>) -> Double", simd.distance as @Sendable (SIMD3<Double>, SIMD3<Double>) -> Double)
@@ -573,9 +937,6 @@ extension КаталогAPI {
         добавить("simd.erf(simd_float16)", "simd_float16", "simd.erf as @Sendable (simd_float16) -> simd_float16", simd.erf as @Sendable (simd_float16) -> simd_float16)
         добавить("simd.erf(simd_float2)", "simd_float2", "simd.erf as @Sendable (simd_float2) -> simd_float2", simd.erf as @Sendable (simd_float2) -> simd_float2)
         добавить("simd.erf(simd_float3)", "simd_float3", "simd.erf as @Sendable (simd_float3) -> simd_float3", simd.erf as @Sendable (simd_float3) -> simd_float3)
-    }
-
-    private mutating func часть432() {
         добавить("simd.erf(simd_float4)", "simd_float4", "simd.erf as @Sendable (simd_float4) -> simd_float4", simd.erf as @Sendable (simd_float4) -> simd_float4)
         добавить("simd.erf(simd_float8)", "simd_float8", "simd.erf as @Sendable (simd_float8) -> simd_float8", simd.erf as @Sendable (simd_float8) -> simd_float8)
         добавить("simd.erfc(simd_double2)", "simd_double2", "simd.erfc as @Sendable (simd_double2) -> simd_double2", simd.erfc as @Sendable (simd_double2) -> simd_double2)
@@ -599,6 +960,9 @@ extension КаталогAPI {
         добавить("simd.exp10(simd_double2)", "simd_double2", "simd.exp10 as @Sendable (simd_double2) -> simd_double2", simd.exp10 as @Sendable (simd_double2) -> simd_double2)
         добавить("simd.exp10(simd_double3)", "simd_double3", "simd.exp10 as @Sendable (simd_double3) -> simd_double3", simd.exp10 as @Sendable (simd_double3) -> simd_double3)
         добавить("simd.exp10(simd_double4)", "simd_double4", "simd.exp10 as @Sendable (simd_double4) -> simd_double4", simd.exp10 as @Sendable (simd_double4) -> simd_double4)
+    }
+
+    private mutating func часть720() {
         добавить("simd.exp10(simd_double8)", "simd_double8", "simd.exp10 as @Sendable (simd_double8) -> simd_double8", simd.exp10 as @Sendable (simd_double8) -> simd_double8)
         добавить("simd.exp10(simd_float16)", "simd_float16", "simd.exp10 as @Sendable (simd_float16) -> simd_float16", simd.exp10 as @Sendable (simd_float16) -> simd_float16)
         добавить("simd.exp10(simd_float2)", "simd_float2", "simd.exp10 as @Sendable (simd_float2) -> simd_float2", simd.exp10 as @Sendable (simd_float2) -> simd_float2)
@@ -624,9 +988,6 @@ extension КаталогAPI {
         добавить("simd.expm1(simd_float4)", "simd_float4", "simd.expm1 as @Sendable (simd_float4) -> simd_float4", simd.expm1 as @Sendable (simd_float4) -> simd_float4)
         добавить("simd.expm1(simd_float8)", "simd_float8", "simd.expm1 as @Sendable (simd_float8) -> simd_float8", simd.expm1 as @Sendable (simd_float8) -> simd_float8)
         добавить("simd.floor(SIMD2<Double>)", "SIMD2<Double>", "simd.floor as @Sendable (SIMD2<Double>) -> SIMD2<Double>", simd.floor as @Sendable (SIMD2<Double>) -> SIMD2<Double>)
-    }
-
-    private mutating func часть480() {
         добавить("simd.floor(SIMD2<Float>)", "SIMD2<Float>", "simd.floor as @Sendable (SIMD2<Float>) -> SIMD2<Float>", simd.floor as @Sendable (SIMD2<Float>) -> SIMD2<Float>)
         добавить("simd.floor(SIMD3<Double>)", "SIMD3<Double>", "simd.floor as @Sendable (SIMD3<Double>) -> SIMD3<Double>", simd.floor as @Sendable (SIMD3<Double>) -> SIMD3<Double>)
         добавить("simd.floor(SIMD3<Float>)", "SIMD3<Float>", "simd.floor as @Sendable (SIMD3<Float>) -> SIMD3<Float>", simd.floor as @Sendable (SIMD3<Float>) -> SIMD3<Float>)
@@ -650,6 +1011,9 @@ extension КаталогAPI {
         добавить("simd.fmin(SIMD2<Double>,SIMD2<Double>)", "SIMD2<Double>", "simd.fmin as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>", simd.fmin as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>)
         добавить("simd.fmin(SIMD2<Float>,SIMD2<Float>)", "SIMD2<Float>", "simd.fmin as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>", simd.fmin as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>)
         добавить("simd.fmin(SIMD3<Double>,SIMD3<Double>)", "SIMD3<Double>", "simd.fmin as @Sendable (SIMD3<Double>, SIMD3<Double>) -> SIMD3<Double>", simd.fmin as @Sendable (SIMD3<Double>, SIMD3<Double>) -> SIMD3<Double>)
+    }
+
+    private mutating func часть768() {
         добавить("simd.fmin(SIMD3<Float>,SIMD3<Float>)", "SIMD3<Float>", "simd.fmin as @Sendable (SIMD3<Float>, SIMD3<Float>) -> SIMD3<Float>", simd.fmin as @Sendable (SIMD3<Float>, SIMD3<Float>) -> SIMD3<Float>)
         добавить("simd.fmin(SIMD4<Double>,SIMD4<Double>)", "SIMD4<Double>", "simd.fmin as @Sendable (SIMD4<Double>, SIMD4<Double>) -> SIMD4<Double>", simd.fmin as @Sendable (SIMD4<Double>, SIMD4<Double>) -> SIMD4<Double>)
         добавить("simd.fmin(SIMD4<Float>,SIMD4<Float>)", "SIMD4<Float>", "simd.fmin as @Sendable (SIMD4<Float>, SIMD4<Float>) -> SIMD4<Float>", simd.fmin as @Sendable (SIMD4<Float>, SIMD4<Float>) -> SIMD4<Float>)
@@ -675,9 +1039,6 @@ extension КаталогAPI {
         добавить("simd.hypot(simd_float16,simd_float16)", "simd_float16", "simd.hypot as @Sendable (simd_float16, simd_float16) -> simd_float16", simd.hypot as @Sendable (simd_float16, simd_float16) -> simd_float16)
         добавить("simd.hypot(simd_float2,simd_float2)", "simd_float2", "simd.hypot as @Sendable (simd_float2, simd_float2) -> simd_float2", simd.hypot as @Sendable (simd_float2, simd_float2) -> simd_float2)
         добавить("simd.hypot(simd_float3,simd_float3)", "simd_float3", "simd.hypot as @Sendable (simd_float3, simd_float3) -> simd_float3", simd.hypot as @Sendable (simd_float3, simd_float3) -> simd_float3)
-    }
-
-    private mutating func часть528() {
         добавить("simd.hypot(simd_float4,simd_float4)", "simd_float4", "simd.hypot as @Sendable (simd_float4, simd_float4) -> simd_float4", simd.hypot as @Sendable (simd_float4, simd_float4) -> simd_float4)
         добавить("simd.hypot(simd_float8,simd_float8)", "simd_float8", "simd.hypot as @Sendable (simd_float8, simd_float8) -> simd_float8", simd.hypot as @Sendable (simd_float8, simd_float8) -> simd_float8)
         добавить("simd.isfinite(simd_double2)", "simd_long2", "simd.isfinite as @Sendable (simd_double2) -> simd_long2", simd.isfinite as @Sendable (simd_double2) -> simd_long2)
@@ -701,6 +1062,9 @@ extension КаталогAPI {
         добавить("simd.isnan(simd_double2)", "simd_long2", "simd.isnan as @Sendable (simd_double2) -> simd_long2", simd.isnan as @Sendable (simd_double2) -> simd_long2)
         добавить("simd.isnan(simd_double3)", "simd_long3", "simd.isnan as @Sendable (simd_double3) -> simd_long3", simd.isnan as @Sendable (simd_double3) -> simd_long3)
         добавить("simd.isnan(simd_double4)", "simd_long4", "simd.isnan as @Sendable (simd_double4) -> simd_long4", simd.isnan as @Sendable (simd_double4) -> simd_long4)
+    }
+
+    private mutating func часть816() {
         добавить("simd.isnan(simd_double8)", "simd_long8", "simd.isnan as @Sendable (simd_double8) -> simd_long8", simd.isnan as @Sendable (simd_double8) -> simd_long8)
         добавить("simd.isnan(simd_float16)", "simd_int16", "simd.isnan as @Sendable (simd_float16) -> simd_int16", simd.isnan as @Sendable (simd_float16) -> simd_int16)
         добавить("simd.isnan(simd_float2)", "simd_int2", "simd.isnan as @Sendable (simd_float2) -> simd_int2", simd.isnan as @Sendable (simd_float2) -> simd_int2)
@@ -726,9 +1090,6 @@ extension КаталогAPI {
         добавить("simd.length_squared(SIMD2<Float>)", "Float", "simd.length_squared as @Sendable (SIMD2<Float>) -> Float", simd.length_squared as @Sendable (SIMD2<Float>) -> Float)
         добавить("simd.length_squared(SIMD3<Double>)", "Double", "simd.length_squared as @Sendable (SIMD3<Double>) -> Double", simd.length_squared as @Sendable (SIMD3<Double>) -> Double)
         добавить("simd.length_squared(SIMD3<Float>)", "Float", "simd.length_squared as @Sendable (SIMD3<Float>) -> Float", simd.length_squared as @Sendable (SIMD3<Float>) -> Float)
-    }
-
-    private mutating func часть576() {
         добавить("simd.length_squared(SIMD4<Double>)", "Double", "simd.length_squared as @Sendable (SIMD4<Double>) -> Double", simd.length_squared as @Sendable (SIMD4<Double>) -> Double)
         добавить("simd.length_squared(SIMD4<Float>)", "Float", "simd.length_squared as @Sendable (SIMD4<Float>) -> Float", simd.length_squared as @Sendable (SIMD4<Float>) -> Float)
         добавить("simd.lgamma(simd_double2)", "simd_double2", "simd.lgamma as @Sendable (simd_double2) -> simd_double2", simd.lgamma as @Sendable (simd_double2) -> simd_double2)
@@ -752,6 +1113,9 @@ extension КаталогAPI {
         добавить("simd.log10(simd_double2)", "simd_double2", "simd.log10 as @Sendable (simd_double2) -> simd_double2", simd.log10 as @Sendable (simd_double2) -> simd_double2)
         добавить("simd.log10(simd_double3)", "simd_double3", "simd.log10 as @Sendable (simd_double3) -> simd_double3", simd.log10 as @Sendable (simd_double3) -> simd_double3)
         добавить("simd.log10(simd_double4)", "simd_double4", "simd.log10 as @Sendable (simd_double4) -> simd_double4", simd.log10 as @Sendable (simd_double4) -> simd_double4)
+    }
+
+    private mutating func часть864() {
         добавить("simd.log10(simd_double8)", "simd_double8", "simd.log10 as @Sendable (simd_double8) -> simd_double8", simd.log10 as @Sendable (simd_double8) -> simd_double8)
         добавить("simd.log10(simd_float16)", "simd_float16", "simd.log10 as @Sendable (simd_float16) -> simd_float16", simd.log10 as @Sendable (simd_float16) -> simd_float16)
         добавить("simd.log10(simd_float2)", "simd_float2", "simd.log10 as @Sendable (simd_float2) -> simd_float2", simd.log10 as @Sendable (simd_float2) -> simd_float2)
@@ -777,9 +1141,6 @@ extension КаталогAPI {
         добавить("simd.log2(simd_float4)", "simd_float4", "simd.log2 as @Sendable (simd_float4) -> simd_float4", simd.log2 as @Sendable (simd_float4) -> simd_float4)
         добавить("simd.log2(simd_float8)", "simd_float8", "simd.log2 as @Sendable (simd_float8) -> simd_float8", simd.log2 as @Sendable (simd_float8) -> simd_float8)
         добавить("simd.max(SIMD2<Double>,Double)", "SIMD2<Double>", "simd.max as @Sendable (SIMD2<Double>, Double) -> SIMD2<Double>", simd.max as @Sendable (SIMD2<Double>, Double) -> SIMD2<Double>)
-    }
-
-    private mutating func часть624() {
         добавить("simd.max(SIMD2<Double>,SIMD2<Double>)", "SIMD2<Double>", "simd.max as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>", simd.max as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>)
         добавить("simd.max(SIMD2<Float>,Float)", "SIMD2<Float>", "simd.max as @Sendable (SIMD2<Float>, Float) -> SIMD2<Float>", simd.max as @Sendable (SIMD2<Float>, Float) -> SIMD2<Float>)
         добавить("simd.max(SIMD2<Float>,SIMD2<Float>)", "SIMD2<Float>", "simd.max as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>", simd.max as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>)
@@ -803,6 +1164,9 @@ extension КаталогAPI {
         добавить("simd.max(SIMD4<Int32>,SIMD4<Int32>)", "SIMD4<Int32>", "simd.max as @Sendable (SIMD4<Int32>, SIMD4<Int32>) -> SIMD4<Int32>", simd.max as @Sendable (SIMD4<Int32>, SIMD4<Int32>) -> SIMD4<Int32>)
         добавить("simd.max(SIMD4<UInt32>,SIMD4<UInt32>)", "SIMD4<UInt32>", "simd.max as @Sendable (SIMD4<UInt32>, SIMD4<UInt32>) -> SIMD4<UInt32>", simd.max as @Sendable (SIMD4<UInt32>, SIMD4<UInt32>) -> SIMD4<UInt32>)
         добавить("simd.max(SIMD4<UInt32>,UInt32)", "SIMD4<UInt32>", "simd.max as @Sendable (SIMD4<UInt32>, UInt32) -> SIMD4<UInt32>", simd.max as @Sendable (SIMD4<UInt32>, UInt32) -> SIMD4<UInt32>)
+    }
+
+    private mutating func часть912() {
         добавить("simd.min(SIMD2<Double>,Double)", "SIMD2<Double>", "simd.min as @Sendable (SIMD2<Double>, Double) -> SIMD2<Double>", simd.min as @Sendable (SIMD2<Double>, Double) -> SIMD2<Double>)
         добавить("simd.min(SIMD2<Double>,SIMD2<Double>)", "SIMD2<Double>", "simd.min as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>", simd.min as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>)
         добавить("simd.min(SIMD2<Float>,Float)", "SIMD2<Float>", "simd.min as @Sendable (SIMD2<Float>, Float) -> SIMD2<Float>", simd.min as @Sendable (SIMD2<Float>, Float) -> SIMD2<Float>)
@@ -828,9 +1192,6 @@ extension КаталогAPI {
         добавить("simd.min(SIMD4<UInt32>,SIMD4<UInt32>)", "SIMD4<UInt32>", "simd.min as @Sendable (SIMD4<UInt32>, SIMD4<UInt32>) -> SIMD4<UInt32>", simd.min as @Sendable (SIMD4<UInt32>, SIMD4<UInt32>) -> SIMD4<UInt32>)
         добавить("simd.min(SIMD4<UInt32>,UInt32)", "SIMD4<UInt32>", "simd.min as @Sendable (SIMD4<UInt32>, UInt32) -> SIMD4<UInt32>", simd.min as @Sendable (SIMD4<UInt32>, UInt32) -> SIMD4<UInt32>)
         добавить("simd.mix(SIMD2<Double>,SIMD2<Double>,Double)", "SIMD2<Double>", "simd.mix as @Sendable (SIMD2<Double>, SIMD2<Double>, Double) -> SIMD2<Double>", simd.mix as @Sendable (SIMD2<Double>, SIMD2<Double>, Double) -> SIMD2<Double>)
-    }
-
-    private mutating func часть672() {
         добавить("simd.mix(SIMD2<Double>,SIMD2<Double>,SIMD2<Double>)", "SIMD2<Double>", "simd.mix as @Sendable (SIMD2<Double>, SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>", simd.mix as @Sendable (SIMD2<Double>, SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>)
         добавить("simd.mix(SIMD2<Float>,SIMD2<Float>,Float)", "SIMD2<Float>", "simd.mix as @Sendable (SIMD2<Float>, SIMD2<Float>, Float) -> SIMD2<Float>", simd.mix as @Sendable (SIMD2<Float>, SIMD2<Float>, Float) -> SIMD2<Float>)
         добавить("simd.mix(SIMD2<Float>,SIMD2<Float>,SIMD2<Float>)", "SIMD2<Float>", "simd.mix as @Sendable (SIMD2<Float>, SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>", simd.mix as @Sendable (SIMD2<Float>, SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>)
@@ -854,6 +1215,9 @@ extension КаталогAPI {
         добавить("simd.norm_inf(SIMD2<Double>)", "Double", "simd.norm_inf as @Sendable (SIMD2<Double>) -> Double", simd.norm_inf as @Sendable (SIMD2<Double>) -> Double)
         добавить("simd.norm_inf(SIMD2<Float>)", "Float", "simd.norm_inf as @Sendable (SIMD2<Float>) -> Float", simd.norm_inf as @Sendable (SIMD2<Float>) -> Float)
         добавить("simd.norm_inf(SIMD3<Double>)", "Double", "simd.norm_inf as @Sendable (SIMD3<Double>) -> Double", simd.norm_inf as @Sendable (SIMD3<Double>) -> Double)
+    }
+
+    private mutating func часть960() {
         добавить("simd.norm_inf(SIMD3<Float>)", "Float", "simd.norm_inf as @Sendable (SIMD3<Float>) -> Float", simd.norm_inf as @Sendable (SIMD3<Float>) -> Float)
         добавить("simd.norm_inf(SIMD4<Double>)", "Double", "simd.norm_inf as @Sendable (SIMD4<Double>) -> Double", simd.norm_inf as @Sendable (SIMD4<Double>) -> Double)
         добавить("simd.norm_inf(SIMD4<Float>)", "Float", "simd.norm_inf as @Sendable (SIMD4<Float>) -> Float", simd.norm_inf as @Sendable (SIMD4<Float>) -> Float)
@@ -879,9 +1243,6 @@ extension КаталогAPI {
         добавить("simd.pow(simd_float4,simd_float4)", "simd_float4", "simd.pow as @Sendable (simd_float4, simd_float4) -> simd_float4", simd.pow as @Sendable (simd_float4, simd_float4) -> simd_float4)
         добавить("simd.pow(simd_float8,simd_float8)", "simd_float8", "simd.pow as @Sendable (simd_float8, simd_float8) -> simd_float8", simd.pow as @Sendable (simd_float8, simd_float8) -> simd_float8)
         добавить("simd.project(SIMD2<Double>,SIMD2<Double>)", "SIMD2<Double>", "simd.project as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>", simd.project as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>)
-    }
-
-    private mutating func часть720() {
         добавить("simd.project(SIMD2<Float>,SIMD2<Float>)", "SIMD2<Float>", "simd.project as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>", simd.project as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>)
         добавить("simd.project(SIMD3<Double>,SIMD3<Double>)", "SIMD3<Double>", "simd.project as @Sendable (SIMD3<Double>, SIMD3<Double>) -> SIMD3<Double>", simd.project as @Sendable (SIMD3<Double>, SIMD3<Double>) -> SIMD3<Double>)
         добавить("simd.project(SIMD3<Float>,SIMD3<Float>)", "SIMD3<Float>", "simd.project as @Sendable (SIMD3<Float>, SIMD3<Float>) -> SIMD3<Float>", simd.project as @Sendable (SIMD3<Float>, SIMD3<Float>) -> SIMD3<Float>)
@@ -905,6 +1266,9 @@ extension КаталогAPI {
         добавить("simd.reduce_add(SIMD3<UInt32>)", "UInt32", "simd.reduce_add as @Sendable (SIMD3<UInt32>) -> UInt32", simd.reduce_add as @Sendable (SIMD3<UInt32>) -> UInt32)
         добавить("simd.reduce_add(SIMD4<Double>)", "Double", "simd.reduce_add as @Sendable (SIMD4<Double>) -> Double", simd.reduce_add as @Sendable (SIMD4<Double>) -> Double)
         добавить("simd.reduce_add(SIMD4<Float>)", "Float", "simd.reduce_add as @Sendable (SIMD4<Float>) -> Float", simd.reduce_add as @Sendable (SIMD4<Float>) -> Float)
+    }
+
+    private mutating func часть1008() {
         добавить("simd.reduce_add(SIMD4<Int32>)", "Int32", "simd.reduce_add as @Sendable (SIMD4<Int32>) -> Int32", simd.reduce_add as @Sendable (SIMD4<Int32>) -> Int32)
         добавить("simd.reduce_add(SIMD4<UInt32>)", "UInt32", "simd.reduce_add as @Sendable (SIMD4<UInt32>) -> UInt32", simd.reduce_add as @Sendable (SIMD4<UInt32>) -> UInt32)
         добавить("simd.reduce_max(SIMD2<Double>)", "Double", "simd.reduce_max as @Sendable (SIMD2<Double>) -> Double", simd.reduce_max as @Sendable (SIMD2<Double>) -> Double)
@@ -930,9 +1294,6 @@ extension КаталогAPI {
         добавить("simd.reduce_min(SIMD4<Double>)", "Double", "simd.reduce_min as @Sendable (SIMD4<Double>) -> Double", simd.reduce_min as @Sendable (SIMD4<Double>) -> Double)
         добавить("simd.reduce_min(SIMD4<Float>)", "Float", "simd.reduce_min as @Sendable (SIMD4<Float>) -> Float", simd.reduce_min as @Sendable (SIMD4<Float>) -> Float)
         добавить("simd.reduce_min(SIMD4<Int32>)", "Int32", "simd.reduce_min as @Sendable (SIMD4<Int32>) -> Int32", simd.reduce_min as @Sendable (SIMD4<Int32>) -> Int32)
-    }
-
-    private mutating func часть768() {
         добавить("simd.reduce_min(SIMD4<UInt32>)", "UInt32", "simd.reduce_min as @Sendable (SIMD4<UInt32>) -> UInt32", simd.reduce_min as @Sendable (SIMD4<UInt32>) -> UInt32)
         добавить("simd.reflect(SIMD2<Double>,SIMD2<Double>)", "SIMD2<Double>", "simd.reflect as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>", simd.reflect as @Sendable (SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>)
         добавить("simd.reflect(SIMD2<Float>,SIMD2<Float>)", "SIMD2<Float>", "simd.reflect as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>", simd.reflect as @Sendable (SIMD2<Float>, SIMD2<Float>) -> SIMD2<Float>)
@@ -956,6 +1317,9 @@ extension КаталогAPI {
         добавить("simd.remainder(simd_float4,simd_float4)", "simd_float4", "simd.remainder as @Sendable (simd_float4, simd_float4) -> simd_float4", simd.remainder as @Sendable (simd_float4, simd_float4) -> simd_float4)
         добавить("simd.remainder(simd_float8,simd_float8)", "simd_float8", "simd.remainder as @Sendable (simd_float8, simd_float8) -> simd_float8", simd.remainder as @Sendable (simd_float8, simd_float8) -> simd_float8)
         добавить("simd.round(simd_double2)", "simd_double2", "simd.round as @Sendable (simd_double2) -> simd_double2", simd.round as @Sendable (simd_double2) -> simd_double2)
+    }
+
+    private mutating func часть1056() {
         добавить("simd.round(simd_double3)", "simd_double3", "simd.round as @Sendable (simd_double3) -> simd_double3", simd.round as @Sendable (simd_double3) -> simd_double3)
         добавить("simd.round(simd_double4)", "simd_double4", "simd.round as @Sendable (simd_double4) -> simd_double4", simd.round as @Sendable (simd_double4) -> simd_double4)
         добавить("simd.round(simd_double8)", "simd_double8", "simd.round as @Sendable (simd_double8) -> simd_double8", simd.round as @Sendable (simd_double8) -> simd_double8)
@@ -981,9 +1345,6 @@ extension КаталогAPI {
         добавить("simd.sign(SIMD4<Double>)", "SIMD4<Double>", "simd.sign as @Sendable (SIMD4<Double>) -> SIMD4<Double>", simd.sign as @Sendable (SIMD4<Double>) -> SIMD4<Double>)
         добавить("simd.sign(SIMD4<Float>)", "SIMD4<Float>", "simd.sign as @Sendable (SIMD4<Float>) -> SIMD4<Float>", simd.sign as @Sendable (SIMD4<Float>) -> SIMD4<Float>)
         добавить("simd.simd_abs(simd_char16)", "simd_char16", "simd.simd_abs as @Sendable (simd_char16) -> simd_char16", simd.simd_abs as @Sendable (simd_char16) -> simd_char16)
-    }
-
-    private mutating func часть816() {
         добавить("simd.simd_abs(simd_char2)", "simd_char2", "simd.simd_abs as @Sendable (simd_char2) -> simd_char2", simd.simd_abs as @Sendable (simd_char2) -> simd_char2)
         добавить("simd.simd_abs(simd_char3)", "simd_char3", "simd.simd_abs as @Sendable (simd_char3) -> simd_char3", simd.simd_abs as @Sendable (simd_char3) -> simd_char3)
         добавить("simd.simd_abs(simd_char32)", "simd_char32", "simd.simd_abs as @Sendable (simd_char32) -> simd_char32", simd.simd_abs as @Sendable (simd_char32) -> simd_char32)
@@ -1019,6 +1380,9 @@ extension КаталогAPI {
         #endif
         добавить("simd.simd_abs(simd_int16)", "simd_int16", "simd.simd_abs as @Sendable (simd_int16) -> simd_int16", simd.simd_abs as @Sendable (simd_int16) -> simd_int16)
         добавить("simd.simd_abs(simd_int2)", "simd_int2", "simd.simd_abs as @Sendable (simd_int2) -> simd_int2", simd.simd_abs as @Sendable (simd_int2) -> simd_int2)
+    }
+
+    private mutating func часть1104() {
         добавить("simd.simd_abs(simd_int3)", "simd_int3", "simd.simd_abs as @Sendable (simd_int3) -> simd_int3", simd.simd_abs as @Sendable (simd_int3) -> simd_int3)
         добавить("simd.simd_abs(simd_int4)", "simd_int4", "simd.simd_abs as @Sendable (simd_int4) -> simd_int4", simd.simd_abs as @Sendable (simd_int4) -> simd_int4)
         добавить("simd.simd_abs(simd_int8)", "simd_int8", "simd.simd_abs as @Sendable (simd_int8) -> simd_int8", simd.simd_abs as @Sendable (simd_int8) -> simd_int8)
@@ -1044,9 +1408,6 @@ extension КаталогAPI {
         добавить("simd.simd_all(simd_int3)", "simd_bool", "simd.simd_all as @Sendable (simd_int3) -> simd_bool", simd.simd_all as @Sendable (simd_int3) -> simd_bool)
         добавить("simd.simd_all(simd_int4)", "simd_bool", "simd.simd_all as @Sendable (simd_int4) -> simd_bool", simd.simd_all as @Sendable (simd_int4) -> simd_bool)
         добавить("simd.simd_all(simd_int8)", "simd_bool", "simd.simd_all as @Sendable (simd_int8) -> simd_bool", simd.simd_all as @Sendable (simd_int8) -> simd_bool)
-    }
-
-    private mutating func часть864() {
         добавить("simd.simd_all(simd_long2)", "simd_bool", "simd.simd_all as @Sendable (simd_long2) -> simd_bool", simd.simd_all as @Sendable (simd_long2) -> simd_bool)
         добавить("simd.simd_all(simd_long3)", "simd_bool", "simd.simd_all as @Sendable (simd_long3) -> simd_bool", simd.simd_all as @Sendable (simd_long3) -> simd_bool)
         добавить("simd.simd_all(simd_long4)", "simd_bool", "simd.simd_all as @Sendable (simd_long4) -> simd_bool", simd.simd_all as @Sendable (simd_long4) -> simd_bool)
@@ -1070,6 +1431,9 @@ extension КаталогAPI {
         добавить("simd.simd_all(simd_uint4)", "simd_bool", "simd.simd_all as @Sendable (simd_uint4) -> simd_bool", simd.simd_all as @Sendable (simd_uint4) -> simd_bool)
         добавить("simd.simd_all(simd_uint8)", "simd_bool", "simd.simd_all as @Sendable (simd_uint8) -> simd_bool", simd.simd_all as @Sendable (simd_uint8) -> simd_bool)
         добавить("simd.simd_all(simd_ulong2)", "simd_bool", "simd.simd_all as @Sendable (simd_ulong2) -> simd_bool", simd.simd_all as @Sendable (simd_ulong2) -> simd_bool)
+    }
+
+    private mutating func часть1152() {
         добавить("simd.simd_all(simd_ulong3)", "simd_bool", "simd.simd_all as @Sendable (simd_ulong3) -> simd_bool", simd.simd_all as @Sendable (simd_ulong3) -> simd_bool)
         добавить("simd.simd_all(simd_ulong4)", "simd_bool", "simd.simd_all as @Sendable (simd_ulong4) -> simd_bool", simd.simd_all as @Sendable (simd_ulong4) -> simd_bool)
         добавить("simd.simd_all(simd_ulong8)", "simd_bool", "simd.simd_all as @Sendable (simd_ulong8) -> simd_bool", simd.simd_all as @Sendable (simd_ulong8) -> simd_bool)
@@ -1095,9 +1459,6 @@ extension КаталогAPI {
         добавить("simd.simd_any(simd_long3)", "simd_bool", "simd.simd_any as @Sendable (simd_long3) -> simd_bool", simd.simd_any as @Sendable (simd_long3) -> simd_bool)
         добавить("simd.simd_any(simd_long4)", "simd_bool", "simd.simd_any as @Sendable (simd_long4) -> simd_bool", simd.simd_any as @Sendable (simd_long4) -> simd_bool)
         добавить("simd.simd_any(simd_long8)", "simd_bool", "simd.simd_any as @Sendable (simd_long8) -> simd_bool", simd.simd_any as @Sendable (simd_long8) -> simd_bool)
-    }
-
-    private mutating func часть912() {
         добавить("simd.simd_any(simd_short16)", "simd_bool", "simd.simd_any as @Sendable (simd_short16) -> simd_bool", simd.simd_any as @Sendable (simd_short16) -> simd_bool)
         добавить("simd.simd_any(simd_short2)", "simd_bool", "simd.simd_any as @Sendable (simd_short2) -> simd_bool", simd.simd_any as @Sendable (simd_short2) -> simd_bool)
         добавить("simd.simd_any(simd_short3)", "simd_bool", "simd.simd_any as @Sendable (simd_short3) -> simd_bool", simd.simd_any as @Sendable (simd_short3) -> simd_bool)
@@ -1121,6 +1482,9 @@ extension КаталогAPI {
         добавить("simd.simd_any(simd_ulong4)", "simd_bool", "simd.simd_any as @Sendable (simd_ulong4) -> simd_bool", simd.simd_any as @Sendable (simd_ulong4) -> simd_bool)
         добавить("simd.simd_any(simd_ulong8)", "simd_bool", "simd.simd_any as @Sendable (simd_ulong8) -> simd_bool", simd.simd_any as @Sendable (simd_ulong8) -> simd_bool)
         добавить("simd.simd_any(simd_ushort16)", "simd_bool", "simd.simd_any as @Sendable (simd_ushort16) -> simd_bool", simd.simd_any as @Sendable (simd_ushort16) -> simd_bool)
+    }
+
+    private mutating func часть1200() {
         добавить("simd.simd_any(simd_ushort2)", "simd_bool", "simd.simd_any as @Sendable (simd_ushort2) -> simd_bool", simd.simd_any as @Sendable (simd_ushort2) -> simd_bool)
         добавить("simd.simd_any(simd_ushort3)", "simd_bool", "simd.simd_any as @Sendable (simd_ushort3) -> simd_bool", simd.simd_any as @Sendable (simd_ushort3) -> simd_bool)
         добавить("simd.simd_any(simd_ushort32)", "simd_bool", "simd.simd_any as @Sendable (simd_ushort32) -> simd_bool", simd.simd_any as @Sendable (simd_ushort32) -> simd_bool)
@@ -1154,9 +1518,6 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_bitselect(simd_half32,simd_half32,simd_short32)", "simd_half32", "simd.simd_bitselect as @Sendable (simd_half32, simd_half32, simd_short32) -> simd_half32", simd.simd_bitselect as @Sendable (simd_half32, simd_half32, simd_short32) -> simd_half32)
         #endif
-    }
-
-    private mutating func часть960() {
         #if arch(arm64)
         добавить("simd.simd_bitselect(simd_half4,simd_half4,simd_short4)", "simd_half4", "simd.simd_bitselect as @Sendable (simd_half4, simd_half4, simd_short4) -> simd_half4", simd.simd_bitselect as @Sendable (simd_half4, simd_half4, simd_short4) -> simd_half4)
         #endif
@@ -1184,6 +1545,9 @@ extension КаталогAPI {
         добавить("simd.simd_bitselect(simd_uchar32,simd_uchar32,simd_char32)", "simd_uchar32", "simd.simd_bitselect as @Sendable (simd_uchar32, simd_uchar32, simd_char32) -> simd_uchar32", simd.simd_bitselect as @Sendable (simd_uchar32, simd_uchar32, simd_char32) -> simd_uchar32)
         добавить("simd.simd_bitselect(simd_uchar4,simd_uchar4,simd_char4)", "simd_uchar4", "simd.simd_bitselect as @Sendable (simd_uchar4, simd_uchar4, simd_char4) -> simd_uchar4", simd.simd_bitselect as @Sendable (simd_uchar4, simd_uchar4, simd_char4) -> simd_uchar4)
         добавить("simd.simd_bitselect(simd_uchar64,simd_uchar64,simd_char64)", "simd_uchar64", "simd.simd_bitselect as @Sendable (simd_uchar64, simd_uchar64, simd_char64) -> simd_uchar64", simd.simd_bitselect as @Sendable (simd_uchar64, simd_uchar64, simd_char64) -> simd_uchar64)
+    }
+
+    private mutating func часть1248() {
         добавить("simd.simd_bitselect(simd_uchar8,simd_uchar8,simd_char8)", "simd_uchar8", "simd.simd_bitselect as @Sendable (simd_uchar8, simd_uchar8, simd_char8) -> simd_uchar8", simd.simd_bitselect as @Sendable (simd_uchar8, simd_uchar8, simd_char8) -> simd_uchar8)
         добавить("simd.simd_bitselect(simd_uint16,simd_uint16,simd_int16)", "simd_uint16", "simd.simd_bitselect as @Sendable (simd_uint16, simd_uint16, simd_int16) -> simd_uint16", simd.simd_bitselect as @Sendable (simd_uint16, simd_uint16, simd_int16) -> simd_uint16)
         добавить("simd.simd_bitselect(simd_uint2,simd_uint2,simd_int2)", "simd_uint2", "simd.simd_bitselect as @Sendable (simd_uint2, simd_uint2, simd_int2) -> simd_uint2", simd.simd_bitselect as @Sendable (simd_uint2, simd_uint2, simd_int2) -> simd_uint2)
@@ -1211,9 +1575,6 @@ extension КаталогAPI {
         добавить("simd.simd_clamp(simd_char32,simd_char32,simd_char32)", "simd_char32", "simd.simd_clamp as @Sendable (simd_char32, simd_char32, simd_char32) -> simd_char32", simd.simd_clamp as @Sendable (simd_char32, simd_char32, simd_char32) -> simd_char32)
         добавить("simd.simd_clamp(simd_char4,simd_char4,simd_char4)", "simd_char4", "simd.simd_clamp as @Sendable (simd_char4, simd_char4, simd_char4) -> simd_char4", simd.simd_clamp as @Sendable (simd_char4, simd_char4, simd_char4) -> simd_char4)
         добавить("simd.simd_clamp(simd_char64,simd_char64,simd_char64)", "simd_char64", "simd.simd_clamp as @Sendable (simd_char64, simd_char64, simd_char64) -> simd_char64", simd.simd_clamp as @Sendable (simd_char64, simd_char64, simd_char64) -> simd_char64)
-    }
-
-    private mutating func часть1008() {
         добавить("simd.simd_clamp(simd_char8,simd_char8,simd_char8)", "simd_char8", "simd.simd_clamp as @Sendable (simd_char8, simd_char8, simd_char8) -> simd_char8", simd.simd_clamp as @Sendable (simd_char8, simd_char8, simd_char8) -> simd_char8)
         добавить("simd.simd_clamp(simd_double2,simd_double2,simd_double2)", "simd_double2", "simd.simd_clamp as @Sendable (simd_double2, simd_double2, simd_double2) -> simd_double2", simd.simd_clamp as @Sendable (simd_double2, simd_double2, simd_double2) -> simd_double2)
         добавить("simd.simd_clamp(simd_double3,simd_double3,simd_double3)", "simd_double3", "simd.simd_clamp as @Sendable (simd_double3, simd_double3, simd_double3) -> simd_double3", simd.simd_clamp as @Sendable (simd_double3, simd_double3, simd_double3) -> simd_double3)
@@ -1249,6 +1610,9 @@ extension КаталогAPI {
         добавить("simd.simd_clamp(simd_int8,simd_int8,simd_int8)", "simd_int8", "simd.simd_clamp as @Sendable (simd_int8, simd_int8, simd_int8) -> simd_int8", simd.simd_clamp as @Sendable (simd_int8, simd_int8, simd_int8) -> simd_int8)
         добавить("simd.simd_clamp(simd_long2,simd_long2,simd_long2)", "simd_long2", "simd.simd_clamp as @Sendable (simd_long2, simd_long2, simd_long2) -> simd_long2", simd.simd_clamp as @Sendable (simd_long2, simd_long2, simd_long2) -> simd_long2)
         добавить("simd.simd_clamp(simd_long3,simd_long3,simd_long3)", "simd_long3", "simd.simd_clamp as @Sendable (simd_long3, simd_long3, simd_long3) -> simd_long3", simd.simd_clamp as @Sendable (simd_long3, simd_long3, simd_long3) -> simd_long3)
+    }
+
+    private mutating func часть1296() {
         добавить("simd.simd_clamp(simd_long4,simd_long4,simd_long4)", "simd_long4", "simd.simd_clamp as @Sendable (simd_long4, simd_long4, simd_long4) -> simd_long4", simd.simd_clamp as @Sendable (simd_long4, simd_long4, simd_long4) -> simd_long4)
         добавить("simd.simd_clamp(simd_long8,simd_long8,simd_long8)", "simd_long8", "simd.simd_clamp as @Sendable (simd_long8, simd_long8, simd_long8) -> simd_long8", simd.simd_clamp as @Sendable (simd_long8, simd_long8, simd_long8) -> simd_long8)
         добавить("simd.simd_clamp(simd_short16,simd_short16,simd_short16)", "simd_short16", "simd.simd_clamp as @Sendable (simd_short16, simd_short16, simd_short16) -> simd_short16", simd.simd_clamp as @Sendable (simd_short16, simd_short16, simd_short16) -> simd_short16)
@@ -1274,9 +1638,6 @@ extension КаталогAPI {
         добавить("simd.simd_clamp(simd_ulong4,simd_ulong4,simd_ulong4)", "simd_ulong4", "simd.simd_clamp as @Sendable (simd_ulong4, simd_ulong4, simd_ulong4) -> simd_ulong4", simd.simd_clamp as @Sendable (simd_ulong4, simd_ulong4, simd_ulong4) -> simd_ulong4)
         добавить("simd.simd_clamp(simd_ulong8,simd_ulong8,simd_ulong8)", "simd_ulong8", "simd.simd_clamp as @Sendable (simd_ulong8, simd_ulong8, simd_ulong8) -> simd_ulong8", simd.simd_clamp as @Sendable (simd_ulong8, simd_ulong8, simd_ulong8) -> simd_ulong8)
         добавить("simd.simd_clamp(simd_ushort16,simd_ushort16,simd_ushort16)", "simd_ushort16", "simd.simd_clamp as @Sendable (simd_ushort16, simd_ushort16, simd_ushort16) -> simd_ushort16", simd.simd_clamp as @Sendable (simd_ushort16, simd_ushort16, simd_ushort16) -> simd_ushort16)
-    }
-
-    private mutating func часть1056() {
         добавить("simd.simd_clamp(simd_ushort2,simd_ushort2,simd_ushort2)", "simd_ushort2", "simd.simd_clamp as @Sendable (simd_ushort2, simd_ushort2, simd_ushort2) -> simd_ushort2", simd.simd_clamp as @Sendable (simd_ushort2, simd_ushort2, simd_ushort2) -> simd_ushort2)
         добавить("simd.simd_clamp(simd_ushort3,simd_ushort3,simd_ushort3)", "simd_ushort3", "simd.simd_clamp as @Sendable (simd_ushort3, simd_ushort3, simd_ushort3) -> simd_ushort3", simd.simd_clamp as @Sendable (simd_ushort3, simd_ushort3, simd_ushort3) -> simd_ushort3)
         добавить("simd.simd_clamp(simd_ushort32,simd_ushort32,simd_ushort32)", "simd_ushort32", "simd.simd_clamp as @Sendable (simd_ushort32, simd_ushort32, simd_ushort32) -> simd_ushort32", simd.simd_clamp as @Sendable (simd_ushort32, simd_ushort32, simd_ushort32) -> simd_ushort32)
@@ -1304,6 +1665,9 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_equal(simd_half2,simd_half2)", "simd_bool", "simd.simd_equal as @Sendable (simd_half2, simd_half2) -> simd_bool", simd.simd_equal as @Sendable (simd_half2, simd_half2) -> simd_bool)
         #endif
+    }
+
+    private mutating func часть1344() {
         #if arch(arm64)
         добавить("simd.simd_equal(simd_half3,simd_half3)", "simd_bool", "simd.simd_equal as @Sendable (simd_half3, simd_half3) -> simd_bool", simd.simd_equal as @Sendable (simd_half3, simd_half3) -> simd_bool)
         #endif
@@ -1337,9 +1701,6 @@ extension КаталогAPI {
         добавить("simd.simd_equal(simd_uchar32,simd_uchar32)", "simd_bool", "simd.simd_equal as @Sendable (simd_uchar32, simd_uchar32) -> simd_bool", simd.simd_equal as @Sendable (simd_uchar32, simd_uchar32) -> simd_bool)
         добавить("simd.simd_equal(simd_uchar4,simd_uchar4)", "simd_bool", "simd.simd_equal as @Sendable (simd_uchar4, simd_uchar4) -> simd_bool", simd.simd_equal as @Sendable (simd_uchar4, simd_uchar4) -> simd_bool)
         добавить("simd.simd_equal(simd_uchar64,simd_uchar64)", "simd_bool", "simd.simd_equal as @Sendable (simd_uchar64, simd_uchar64) -> simd_bool", simd.simd_equal as @Sendable (simd_uchar64, simd_uchar64) -> simd_bool)
-    }
-
-    private mutating func часть1104() {
         добавить("simd.simd_equal(simd_uchar8,simd_uchar8)", "simd_bool", "simd.simd_equal as @Sendable (simd_uchar8, simd_uchar8) -> simd_bool", simd.simd_equal as @Sendable (simd_uchar8, simd_uchar8) -> simd_bool)
         добавить("simd.simd_equal(simd_uint16,simd_uint16)", "simd_bool", "simd.simd_equal as @Sendable (simd_uint16, simd_uint16) -> simd_bool", simd.simd_equal as @Sendable (simd_uint16, simd_uint16) -> simd_bool)
         добавить("simd.simd_equal(simd_uint2,simd_uint2)", "simd_bool", "simd.simd_equal as @Sendable (simd_uint2, simd_uint2) -> simd_bool", simd.simd_equal as @Sendable (simd_uint2, simd_uint2) -> simd_bool)
@@ -1365,6 +1726,9 @@ extension КаталогAPI {
         добавить("simd.simd_fast_recip(simd_double3)", "simd_double3", "simd.simd_fast_recip as @Sendable (simd_double3) -> simd_double3", simd.simd_fast_recip as @Sendable (simd_double3) -> simd_double3)
         добавить("simd.simd_fast_recip(simd_double4)", "simd_double4", "simd.simd_fast_recip as @Sendable (simd_double4) -> simd_double4", simd.simd_fast_recip as @Sendable (simd_double4) -> simd_double4)
         добавить("simd.simd_fast_recip(simd_double8)", "simd_double8", "simd.simd_fast_recip as @Sendable (simd_double8) -> simd_double8", simd.simd_fast_recip as @Sendable (simd_double8) -> simd_double8)
+    }
+
+    private mutating func часть1392() {
         добавить("simd.simd_fast_recip(simd_float16)", "simd_float16", "simd.simd_fast_recip as @Sendable (simd_float16) -> simd_float16", simd.simd_fast_recip as @Sendable (simd_float16) -> simd_float16)
         добавить("simd.simd_fast_recip(simd_float2)", "simd_float2", "simd.simd_fast_recip as @Sendable (simd_float2) -> simd_float2", simd.simd_fast_recip as @Sendable (simd_float2) -> simd_float2)
         добавить("simd.simd_fast_recip(simd_float3)", "simd_float3", "simd.simd_fast_recip as @Sendable (simd_float3) -> simd_float3", simd.simd_fast_recip as @Sendable (simd_float3) -> simd_float3)
@@ -1408,9 +1772,6 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_fast_rsqrt(simd_half2)", "simd_half2", "simd.simd_fast_rsqrt as @Sendable (simd_half2) -> simd_half2", simd.simd_fast_rsqrt as @Sendable (simd_half2) -> simd_half2)
         #endif
-    }
-
-    private mutating func часть1152() {
         #if arch(arm64)
         добавить("simd.simd_fast_rsqrt(simd_half3)", "simd_half3", "simd.simd_fast_rsqrt as @Sendable (simd_half3) -> simd_half3", simd.simd_fast_rsqrt as @Sendable (simd_half3) -> simd_half3)
         #endif
@@ -1456,6 +1817,9 @@ extension КаталогAPI {
         добавить("simd.simd_fract(simd_half8)", "simd_half8", "simd.simd_fract as @Sendable (simd_half8) -> simd_half8", simd.simd_fract as @Sendable (simd_half8) -> simd_half8)
         #endif
         добавить("simd.simd_make_char16(CChar)", "simd_char16", "simd.simd_make_char16 as @Sendable (CChar) -> simd_char16", simd.simd_make_char16 as @Sendable (CChar) -> simd_char16)
+    }
+
+    private mutating func часть1440() {
         добавить("simd.simd_make_char16(simd_char16)", "simd_char16", "simd.simd_make_char16 as @Sendable (simd_char16) -> simd_char16", simd.simd_make_char16 as @Sendable (simd_char16) -> simd_char16)
         добавить("simd.simd_make_char16(simd_char2)", "simd_char16", "simd.simd_make_char16 as @Sendable (simd_char2) -> simd_char16", simd.simd_make_char16 as @Sendable (simd_char2) -> simd_char16)
         добавить("simd.simd_make_char16(simd_char3)", "simd_char16", "simd.simd_make_char16 as @Sendable (simd_char3) -> simd_char16", simd.simd_make_char16 as @Sendable (simd_char3) -> simd_char16)
@@ -1481,9 +1845,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_char3(simd_char2,CChar)", "simd_char3", "simd.simd_make_char3 as @Sendable (simd_char2, CChar) -> simd_char3", simd.simd_make_char3 as @Sendable (simd_char2, CChar) -> simd_char3)
         добавить("simd.simd_make_char3(simd_char3)", "simd_char3", "simd.simd_make_char3 as @Sendable (simd_char3) -> simd_char3", simd.simd_make_char3 as @Sendable (simd_char3) -> simd_char3)
         добавить("simd.simd_make_char3(simd_char32)", "simd_char3", "simd.simd_make_char3 as @Sendable (simd_char32) -> simd_char3", simd.simd_make_char3 as @Sendable (simd_char32) -> simd_char3)
-    }
-
-    private mutating func часть1200() {
         добавить("simd.simd_make_char3(simd_char4)", "simd_char3", "simd.simd_make_char3 as @Sendable (simd_char4) -> simd_char3", simd.simd_make_char3 as @Sendable (simd_char4) -> simd_char3)
         добавить("simd.simd_make_char3(simd_char64)", "simd_char3", "simd.simd_make_char3 as @Sendable (simd_char64) -> simd_char3", simd.simd_make_char3 as @Sendable (simd_char64) -> simd_char3)
         добавить("simd.simd_make_char3(simd_char8)", "simd_char3", "simd.simd_make_char3 as @Sendable (simd_char8) -> simd_char3", simd.simd_make_char3 as @Sendable (simd_char8) -> simd_char3)
@@ -1507,6 +1868,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_char4(simd_char2,simd_char2)", "simd_char4", "simd.simd_make_char4 as @Sendable (simd_char2, simd_char2) -> simd_char4", simd.simd_make_char4 as @Sendable (simd_char2, simd_char2) -> simd_char4)
         добавить("simd.simd_make_char4(simd_char3)", "simd_char4", "simd.simd_make_char4 as @Sendable (simd_char3) -> simd_char4", simd.simd_make_char4 as @Sendable (simd_char3) -> simd_char4)
         добавить("simd.simd_make_char4(simd_char3,CChar)", "simd_char4", "simd.simd_make_char4 as @Sendable (simd_char3, CChar) -> simd_char4", simd.simd_make_char4 as @Sendable (simd_char3, CChar) -> simd_char4)
+    }
+
+    private mutating func часть1488() {
         добавить("simd.simd_make_char4(simd_char32)", "simd_char4", "simd.simd_make_char4 as @Sendable (simd_char32) -> simd_char4", simd.simd_make_char4 as @Sendable (simd_char32) -> simd_char4)
         добавить("simd.simd_make_char4(simd_char4)", "simd_char4", "simd.simd_make_char4 as @Sendable (simd_char4) -> simd_char4", simd.simd_make_char4 as @Sendable (simd_char4) -> simd_char4)
         добавить("simd.simd_make_char4(simd_char64)", "simd_char4", "simd.simd_make_char4 as @Sendable (simd_char64) -> simd_char4", simd.simd_make_char4 as @Sendable (simd_char64) -> simd_char4)
@@ -1532,9 +1896,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_double2(Double)", "simd_double2", "simd.simd_make_double2 as @Sendable (Double) -> simd_double2", simd.simd_make_double2 as @Sendable (Double) -> simd_double2)
         добавить("simd.simd_make_double2(Double,Double)", "simd_double2", "simd.simd_make_double2 as @Sendable (Double, Double) -> simd_double2", simd.simd_make_double2 as @Sendable (Double, Double) -> simd_double2)
         добавить("simd.simd_make_double2(simd_double2)", "simd_double2", "simd.simd_make_double2 as @Sendable (simd_double2) -> simd_double2", simd.simd_make_double2 as @Sendable (simd_double2) -> simd_double2)
-    }
-
-    private mutating func часть1248() {
         добавить("simd.simd_make_double2(simd_double3)", "simd_double2", "simd.simd_make_double2 as @Sendable (simd_double3) -> simd_double2", simd.simd_make_double2 as @Sendable (simd_double3) -> simd_double2)
         добавить("simd.simd_make_double2(simd_double4)", "simd_double2", "simd.simd_make_double2 as @Sendable (simd_double4) -> simd_double2", simd.simd_make_double2 as @Sendable (simd_double4) -> simd_double2)
         добавить("simd.simd_make_double2(simd_double8)", "simd_double2", "simd.simd_make_double2 as @Sendable (simd_double8) -> simd_double2", simd.simd_make_double2 as @Sendable (simd_double8) -> simd_double2)
@@ -1558,6 +1919,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_double4(simd_double3,Double)", "simd_double4", "simd.simd_make_double4 as @Sendable (simd_double3, Double) -> simd_double4", simd.simd_make_double4 as @Sendable (simd_double3, Double) -> simd_double4)
         добавить("simd.simd_make_double4(simd_double4)", "simd_double4", "simd.simd_make_double4 as @Sendable (simd_double4) -> simd_double4", simd.simd_make_double4 as @Sendable (simd_double4) -> simd_double4)
         добавить("simd.simd_make_double4(simd_double8)", "simd_double4", "simd.simd_make_double4 as @Sendable (simd_double8) -> simd_double4", simd.simd_make_double4 as @Sendable (simd_double8) -> simd_double4)
+    }
+
+    private mutating func часть1536() {
         добавить("simd.simd_make_double8(Double)", "simd_double8", "simd.simd_make_double8 as @Sendable (Double) -> simd_double8", simd.simd_make_double8 as @Sendable (Double) -> simd_double8)
         добавить("simd.simd_make_double8(simd_double2)", "simd_double8", "simd.simd_make_double8 as @Sendable (simd_double2) -> simd_double8", simd.simd_make_double8 as @Sendable (simd_double2) -> simd_double8)
         добавить("simd.simd_make_double8(simd_double3)", "simd_double8", "simd.simd_make_double8 as @Sendable (simd_double3) -> simd_double8", simd.simd_make_double8 as @Sendable (simd_double3) -> simd_double8)
@@ -1583,9 +1947,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_float3(Float,simd_float2)", "simd_float3", "simd.simd_make_float3 as @Sendable (Float, simd_float2) -> simd_float3", simd.simd_make_float3 as @Sendable (Float, simd_float2) -> simd_float3)
         добавить("simd.simd_make_float3(simd_float16)", "simd_float3", "simd.simd_make_float3 as @Sendable (simd_float16) -> simd_float3", simd.simd_make_float3 as @Sendable (simd_float16) -> simd_float3)
         добавить("simd.simd_make_float3(simd_float2)", "simd_float3", "simd.simd_make_float3 as @Sendable (simd_float2) -> simd_float3", simd.simd_make_float3 as @Sendable (simd_float2) -> simd_float3)
-    }
-
-    private mutating func часть1296() {
         добавить("simd.simd_make_float3(simd_float2,Float)", "simd_float3", "simd.simd_make_float3 as @Sendable (simd_float2, Float) -> simd_float3", simd.simd_make_float3 as @Sendable (simd_float2, Float) -> simd_float3)
         добавить("simd.simd_make_float3(simd_float3)", "simd_float3", "simd.simd_make_float3 as @Sendable (simd_float3) -> simd_float3", simd.simd_make_float3 as @Sendable (simd_float3) -> simd_float3)
         добавить("simd.simd_make_float3(simd_float4)", "simd_float3", "simd.simd_make_float3 as @Sendable (simd_float4) -> simd_float3", simd.simd_make_float3 as @Sendable (simd_float4) -> simd_float3)
@@ -1609,6 +1970,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_float8(simd_float3)", "simd_float8", "simd.simd_make_float8 as @Sendable (simd_float3) -> simd_float8", simd.simd_make_float8 as @Sendable (simd_float3) -> simd_float8)
         добавить("simd.simd_make_float8(simd_float4)", "simd_float8", "simd.simd_make_float8 as @Sendable (simd_float4) -> simd_float8", simd.simd_make_float8 as @Sendable (simd_float4) -> simd_float8)
         добавить("simd.simd_make_float8(simd_float4,simd_float4)", "simd_float8", "simd.simd_make_float8 as @Sendable (simd_float4, simd_float4) -> simd_float8", simd.simd_make_float8 as @Sendable (simd_float4, simd_float4) -> simd_float8)
+    }
+
+    private mutating func часть1584() {
         добавить("simd.simd_make_float8(simd_float8)", "simd_float8", "simd.simd_make_float8 as @Sendable (simd_float8) -> simd_float8", simd.simd_make_float8 as @Sendable (simd_float8) -> simd_float8)
         #if arch(arm64)
         добавить("simd.simd_make_half16(Float16)", "simd_half16", "simd.simd_make_half16 as @Sendable (Float16) -> simd_half16", simd.simd_make_half16 as @Sendable (Float16) -> simd_half16)
@@ -1682,9 +2046,6 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_make_half3(simd_half32)", "simd_half3", "simd.simd_make_half3 as @Sendable (simd_half32) -> simd_half3", simd.simd_make_half3 as @Sendable (simd_half32) -> simd_half3)
         #endif
-    }
-
-    private mutating func часть1344() {
         #if arch(arm64)
         добавить("simd.simd_make_half3(simd_half4)", "simd_half3", "simd.simd_make_half3 as @Sendable (simd_half4) -> simd_half3", simd.simd_make_half3 as @Sendable (simd_half4) -> simd_half3)
         #endif
@@ -1754,6 +2115,9 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_make_half4(simd_half4)", "simd_half4", "simd.simd_make_half4 as @Sendable (simd_half4) -> simd_half4", simd.simd_make_half4 as @Sendable (simd_half4) -> simd_half4)
         #endif
+    }
+
+    private mutating func часть1632() {
         #if arch(arm64)
         добавить("simd.simd_make_half4(simd_half8)", "simd_half4", "simd.simd_make_half4 as @Sendable (simd_half8) -> simd_half4", simd.simd_make_half4 as @Sendable (simd_half8) -> simd_half4)
         #endif
@@ -1797,9 +2161,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_int2(simd_int8)", "simd_int2", "simd.simd_make_int2 as @Sendable (simd_int8) -> simd_int2", simd.simd_make_int2 as @Sendable (simd_int8) -> simd_int2)
         добавить("simd.simd_make_int3(Int32)", "simd_int3", "simd.simd_make_int3 as @Sendable (Int32) -> simd_int3", simd.simd_make_int3 as @Sendable (Int32) -> simd_int3)
         добавить("simd.simd_make_int3(Int32,Int32,Int32)", "simd_int3", "simd.simd_make_int3 as @Sendable (Int32, Int32, Int32) -> simd_int3", simd.simd_make_int3 as @Sendable (Int32, Int32, Int32) -> simd_int3)
-    }
-
-    private mutating func часть1392() {
         добавить("simd.simd_make_int3(Int32,simd_int2)", "simd_int3", "simd.simd_make_int3 as @Sendable (Int32, simd_int2) -> simd_int3", simd.simd_make_int3 as @Sendable (Int32, simd_int2) -> simd_int3)
         добавить("simd.simd_make_int3(simd_int16)", "simd_int3", "simd.simd_make_int3 as @Sendable (simd_int16) -> simd_int3", simd.simd_make_int3 as @Sendable (simd_int16) -> simd_int3)
         добавить("simd.simd_make_int3(simd_int2)", "simd_int3", "simd.simd_make_int3 as @Sendable (simd_int2) -> simd_int3", simd.simd_make_int3 as @Sendable (simd_int2) -> simd_int3)
@@ -1823,6 +2184,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_int8(Int32)", "simd_int8", "simd.simd_make_int8 as @Sendable (Int32) -> simd_int8", simd.simd_make_int8 as @Sendable (Int32) -> simd_int8)
         добавить("simd.simd_make_int8(simd_int16)", "simd_int8", "simd.simd_make_int8 as @Sendable (simd_int16) -> simd_int8", simd.simd_make_int8 as @Sendable (simd_int16) -> simd_int8)
         добавить("simd.simd_make_int8(simd_int2)", "simd_int8", "simd.simd_make_int8 as @Sendable (simd_int2) -> simd_int8", simd.simd_make_int8 as @Sendable (simd_int2) -> simd_int8)
+    }
+
+    private mutating func часть1680() {
         добавить("simd.simd_make_int8(simd_int3)", "simd_int8", "simd.simd_make_int8 as @Sendable (simd_int3) -> simd_int8", simd.simd_make_int8 as @Sendable (simd_int3) -> simd_int8)
         добавить("simd.simd_make_int8(simd_int4)", "simd_int8", "simd.simd_make_int8 as @Sendable (simd_int4) -> simd_int8", simd.simd_make_int8 as @Sendable (simd_int4) -> simd_int8)
         добавить("simd.simd_make_int8(simd_int4,simd_int4)", "simd_int8", "simd.simd_make_int8 as @Sendable (simd_int4, simd_int4) -> simd_int8", simd.simd_make_int8 as @Sendable (simd_int4, simd_int4) -> simd_int8)
@@ -1848,9 +2212,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_long4(simd_long1,simd_long3)", "simd_long4", "simd.simd_make_long4 as @Sendable (simd_long1, simd_long3) -> simd_long4", simd.simd_make_long4 as @Sendable (simd_long1, simd_long3) -> simd_long4)
         добавить("simd.simd_make_long4(simd_long2)", "simd_long4", "simd.simd_make_long4 as @Sendable (simd_long2) -> simd_long4", simd.simd_make_long4 as @Sendable (simd_long2) -> simd_long4)
         добавить("simd.simd_make_long4(simd_long2,simd_long1,simd_long1)", "simd_long4", "simd.simd_make_long4 as @Sendable (simd_long2, simd_long1, simd_long1) -> simd_long4", simd.simd_make_long4 as @Sendable (simd_long2, simd_long1, simd_long1) -> simd_long4)
-    }
-
-    private mutating func часть1440() {
         добавить("simd.simd_make_long4(simd_long2,simd_long2)", "simd_long4", "simd.simd_make_long4 as @Sendable (simd_long2, simd_long2) -> simd_long4", simd.simd_make_long4 as @Sendable (simd_long2, simd_long2) -> simd_long4)
         добавить("simd.simd_make_long4(simd_long3)", "simd_long4", "simd.simd_make_long4 as @Sendable (simd_long3) -> simd_long4", simd.simd_make_long4 as @Sendable (simd_long3) -> simd_long4)
         добавить("simd.simd_make_long4(simd_long3,simd_long1)", "simd_long4", "simd.simd_make_long4 as @Sendable (simd_long3, simd_long1) -> simd_long4", simd.simd_make_long4 as @Sendable (simd_long3, simd_long1) -> simd_long4)
@@ -1874,6 +2235,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_short2(Int16,Int16)", "simd_short2", "simd.simd_make_short2 as @Sendable (Int16, Int16) -> simd_short2", simd.simd_make_short2 as @Sendable (Int16, Int16) -> simd_short2)
         добавить("simd.simd_make_short2(simd_short16)", "simd_short2", "simd.simd_make_short2 as @Sendable (simd_short16) -> simd_short2", simd.simd_make_short2 as @Sendable (simd_short16) -> simd_short2)
         добавить("simd.simd_make_short2(simd_short2)", "simd_short2", "simd.simd_make_short2 as @Sendable (simd_short2) -> simd_short2", simd.simd_make_short2 as @Sendable (simd_short2) -> simd_short2)
+    }
+
+    private mutating func часть1728() {
         добавить("simd.simd_make_short2(simd_short3)", "simd_short2", "simd.simd_make_short2 as @Sendable (simd_short3) -> simd_short2", simd.simd_make_short2 as @Sendable (simd_short3) -> simd_short2)
         добавить("simd.simd_make_short2(simd_short32)", "simd_short2", "simd.simd_make_short2 as @Sendable (simd_short32) -> simd_short2", simd.simd_make_short2 as @Sendable (simd_short32) -> simd_short2)
         добавить("simd.simd_make_short2(simd_short4)", "simd_short2", "simd.simd_make_short2 as @Sendable (simd_short4) -> simd_short2", simd.simd_make_short2 as @Sendable (simd_short4) -> simd_short2)
@@ -1899,9 +2263,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_short4(Int16)", "simd_short4", "simd.simd_make_short4 as @Sendable (Int16) -> simd_short4", simd.simd_make_short4 as @Sendable (Int16) -> simd_short4)
         добавить("simd.simd_make_short4(Int16,Int16,Int16,Int16)", "simd_short4", "simd.simd_make_short4 as @Sendable (Int16, Int16, Int16, Int16) -> simd_short4", simd.simd_make_short4 as @Sendable (Int16, Int16, Int16, Int16) -> simd_short4)
         добавить("simd.simd_make_short4(Int16,Int16,simd_short2)", "simd_short4", "simd.simd_make_short4 as @Sendable (Int16, Int16, simd_short2) -> simd_short4", simd.simd_make_short4 as @Sendable (Int16, Int16, simd_short2) -> simd_short4)
-    }
-
-    private mutating func часть1488() {
         добавить("simd.simd_make_short4(Int16,simd_short2,Int16)", "simd_short4", "simd.simd_make_short4 as @Sendable (Int16, simd_short2, Int16) -> simd_short4", simd.simd_make_short4 as @Sendable (Int16, simd_short2, Int16) -> simd_short4)
         добавить("simd.simd_make_short4(Int16,simd_short3)", "simd_short4", "simd.simd_make_short4 as @Sendable (Int16, simd_short3) -> simd_short4", simd.simd_make_short4 as @Sendable (Int16, simd_short3) -> simd_short4)
         добавить("simd.simd_make_short4(simd_short16)", "simd_short4", "simd.simd_make_short4 as @Sendable (simd_short16) -> simd_short4", simd.simd_make_short4 as @Sendable (simd_short16) -> simd_short4)
@@ -1925,6 +2286,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_uchar16(simd_uchar16)", "simd_uchar16", "simd.simd_make_uchar16 as @Sendable (simd_uchar16) -> simd_uchar16", simd.simd_make_uchar16 as @Sendable (simd_uchar16) -> simd_uchar16)
         добавить("simd.simd_make_uchar16(simd_uchar2)", "simd_uchar16", "simd.simd_make_uchar16 as @Sendable (simd_uchar2) -> simd_uchar16", simd.simd_make_uchar16 as @Sendable (simd_uchar2) -> simd_uchar16)
         добавить("simd.simd_make_uchar16(simd_uchar3)", "simd_uchar16", "simd.simd_make_uchar16 as @Sendable (simd_uchar3) -> simd_uchar16", simd.simd_make_uchar16 as @Sendable (simd_uchar3) -> simd_uchar16)
+    }
+
+    private mutating func часть1776() {
         добавить("simd.simd_make_uchar16(simd_uchar32)", "simd_uchar16", "simd.simd_make_uchar16 as @Sendable (simd_uchar32) -> simd_uchar16", simd.simd_make_uchar16 as @Sendable (simd_uchar32) -> simd_uchar16)
         добавить("simd.simd_make_uchar16(simd_uchar4)", "simd_uchar16", "simd.simd_make_uchar16 as @Sendable (simd_uchar4) -> simd_uchar16", simd.simd_make_uchar16 as @Sendable (simd_uchar4) -> simd_uchar16)
         добавить("simd.simd_make_uchar16(simd_uchar64)", "simd_uchar16", "simd.simd_make_uchar16 as @Sendable (simd_uchar64) -> simd_uchar16", simd.simd_make_uchar16 as @Sendable (simd_uchar64) -> simd_uchar16)
@@ -1950,9 +2314,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_uchar3(simd_uchar4)", "simd_uchar3", "simd.simd_make_uchar3 as @Sendable (simd_uchar4) -> simd_uchar3", simd.simd_make_uchar3 as @Sendable (simd_uchar4) -> simd_uchar3)
         добавить("simd.simd_make_uchar3(simd_uchar64)", "simd_uchar3", "simd.simd_make_uchar3 as @Sendable (simd_uchar64) -> simd_uchar3", simd.simd_make_uchar3 as @Sendable (simd_uchar64) -> simd_uchar3)
         добавить("simd.simd_make_uchar3(simd_uchar8)", "simd_uchar3", "simd.simd_make_uchar3 as @Sendable (simd_uchar8) -> simd_uchar3", simd.simd_make_uchar3 as @Sendable (simd_uchar8) -> simd_uchar3)
-    }
-
-    private mutating func часть1536() {
         добавить("simd.simd_make_uchar32(UInt8)", "simd_uchar32", "simd.simd_make_uchar32 as @Sendable (UInt8) -> simd_uchar32", simd.simd_make_uchar32 as @Sendable (UInt8) -> simd_uchar32)
         добавить("simd.simd_make_uchar32(simd_uchar16)", "simd_uchar32", "simd.simd_make_uchar32 as @Sendable (simd_uchar16) -> simd_uchar32", simd.simd_make_uchar32 as @Sendable (simd_uchar16) -> simd_uchar32)
         добавить("simd.simd_make_uchar32(simd_uchar16,simd_uchar16)", "simd_uchar32", "simd.simd_make_uchar32 as @Sendable (simd_uchar16, simd_uchar16) -> simd_uchar32", simd.simd_make_uchar32 as @Sendable (simd_uchar16, simd_uchar16) -> simd_uchar32)
@@ -1976,6 +2337,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_uchar4(simd_uchar32)", "simd_uchar4", "simd.simd_make_uchar4 as @Sendable (simd_uchar32) -> simd_uchar4", simd.simd_make_uchar4 as @Sendable (simd_uchar32) -> simd_uchar4)
         добавить("simd.simd_make_uchar4(simd_uchar4)", "simd_uchar4", "simd.simd_make_uchar4 as @Sendable (simd_uchar4) -> simd_uchar4", simd.simd_make_uchar4 as @Sendable (simd_uchar4) -> simd_uchar4)
         добавить("simd.simd_make_uchar4(simd_uchar64)", "simd_uchar4", "simd.simd_make_uchar4 as @Sendable (simd_uchar64) -> simd_uchar4", simd.simd_make_uchar4 as @Sendable (simd_uchar64) -> simd_uchar4)
+    }
+
+    private mutating func часть1824() {
         добавить("simd.simd_make_uchar4(simd_uchar8)", "simd_uchar4", "simd.simd_make_uchar4 as @Sendable (simd_uchar8) -> simd_uchar4", simd.simd_make_uchar4 as @Sendable (simd_uchar8) -> simd_uchar4)
         добавить("simd.simd_make_uchar64(UInt8)", "simd_uchar64", "simd.simd_make_uchar64 as @Sendable (UInt8) -> simd_uchar64", simd.simd_make_uchar64 as @Sendable (UInt8) -> simd_uchar64)
         добавить("simd.simd_make_uchar64(simd_uchar16)", "simd_uchar64", "simd.simd_make_uchar64 as @Sendable (simd_uchar16) -> simd_uchar64", simd.simd_make_uchar64 as @Sendable (simd_uchar16) -> simd_uchar64)
@@ -2001,9 +2365,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_uint16(simd_uint3)", "simd_uint16", "simd.simd_make_uint16 as @Sendable (simd_uint3) -> simd_uint16", simd.simd_make_uint16 as @Sendable (simd_uint3) -> simd_uint16)
         добавить("simd.simd_make_uint16(simd_uint4)", "simd_uint16", "simd.simd_make_uint16 as @Sendable (simd_uint4) -> simd_uint16", simd.simd_make_uint16 as @Sendable (simd_uint4) -> simd_uint16)
         добавить("simd.simd_make_uint16(simd_uint8)", "simd_uint16", "simd.simd_make_uint16 as @Sendable (simd_uint8) -> simd_uint16", simd.simd_make_uint16 as @Sendable (simd_uint8) -> simd_uint16)
-    }
-
-    private mutating func часть1584() {
         добавить("simd.simd_make_uint16(simd_uint8,simd_uint8)", "simd_uint16", "simd.simd_make_uint16 as @Sendable (simd_uint8, simd_uint8) -> simd_uint16", simd.simd_make_uint16 as @Sendable (simd_uint8, simd_uint8) -> simd_uint16)
         добавить("simd.simd_make_uint2(UInt32)", "simd_uint2", "simd.simd_make_uint2 as @Sendable (UInt32) -> simd_uint2", simd.simd_make_uint2 as @Sendable (UInt32) -> simd_uint2)
         добавить("simd.simd_make_uint2(UInt32,UInt32)", "simd_uint2", "simd.simd_make_uint2 as @Sendable (UInt32, UInt32) -> simd_uint2", simd.simd_make_uint2 as @Sendable (UInt32, UInt32) -> simd_uint2)
@@ -2027,6 +2388,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_uint4(UInt32,simd_uint2,UInt32)", "simd_uint4", "simd.simd_make_uint4 as @Sendable (UInt32, simd_uint2, UInt32) -> simd_uint4", simd.simd_make_uint4 as @Sendable (UInt32, simd_uint2, UInt32) -> simd_uint4)
         добавить("simd.simd_make_uint4(UInt32,simd_uint3)", "simd_uint4", "simd.simd_make_uint4 as @Sendable (UInt32, simd_uint3) -> simd_uint4", simd.simd_make_uint4 as @Sendable (UInt32, simd_uint3) -> simd_uint4)
         добавить("simd.simd_make_uint4(simd_uint16)", "simd_uint4", "simd.simd_make_uint4 as @Sendable (simd_uint16) -> simd_uint4", simd.simd_make_uint4 as @Sendable (simd_uint16) -> simd_uint4)
+    }
+
+    private mutating func часть1872() {
         добавить("simd.simd_make_uint4(simd_uint2)", "simd_uint4", "simd.simd_make_uint4 as @Sendable (simd_uint2) -> simd_uint4", simd.simd_make_uint4 as @Sendable (simd_uint2) -> simd_uint4)
         добавить("simd.simd_make_uint4(simd_uint2,UInt32,UInt32)", "simd_uint4", "simd.simd_make_uint4 as @Sendable (simd_uint2, UInt32, UInt32) -> simd_uint4", simd.simd_make_uint4 as @Sendable (simd_uint2, UInt32, UInt32) -> simd_uint4)
         добавить("simd.simd_make_uint4(simd_uint2,simd_uint2)", "simd_uint4", "simd.simd_make_uint4 as @Sendable (simd_uint2, simd_uint2) -> simd_uint4", simd.simd_make_uint4 as @Sendable (simd_uint2, simd_uint2) -> simd_uint4)
@@ -2052,9 +2416,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_ulong3(simd_ulong1,simd_ulong2)", "simd_ulong3", "simd.simd_make_ulong3 as @Sendable (simd_ulong1, simd_ulong2) -> simd_ulong3", simd.simd_make_ulong3 as @Sendable (simd_ulong1, simd_ulong2) -> simd_ulong3)
         добавить("simd.simd_make_ulong3(simd_ulong2)", "simd_ulong3", "simd.simd_make_ulong3 as @Sendable (simd_ulong2) -> simd_ulong3", simd.simd_make_ulong3 as @Sendable (simd_ulong2) -> simd_ulong3)
         добавить("simd.simd_make_ulong3(simd_ulong2,simd_ulong1)", "simd_ulong3", "simd.simd_make_ulong3 as @Sendable (simd_ulong2, simd_ulong1) -> simd_ulong3", simd.simd_make_ulong3 as @Sendable (simd_ulong2, simd_ulong1) -> simd_ulong3)
-    }
-
-    private mutating func часть1632() {
         добавить("simd.simd_make_ulong3(simd_ulong3)", "simd_ulong3", "simd.simd_make_ulong3 as @Sendable (simd_ulong3) -> simd_ulong3", simd.simd_make_ulong3 as @Sendable (simd_ulong3) -> simd_ulong3)
         добавить("simd.simd_make_ulong3(simd_ulong4)", "simd_ulong3", "simd.simd_make_ulong3 as @Sendable (simd_ulong4) -> simd_ulong3", simd.simd_make_ulong3 as @Sendable (simd_ulong4) -> simd_ulong3)
         добавить("simd.simd_make_ulong3(simd_ulong8)", "simd_ulong3", "simd.simd_make_ulong3 as @Sendable (simd_ulong8) -> simd_ulong3", simd.simd_make_ulong3 as @Sendable (simd_ulong8) -> simd_ulong3)
@@ -2078,6 +2439,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_ulong8(simd_ulong8)", "simd_ulong8", "simd.simd_make_ulong8 as @Sendable (simd_ulong8) -> simd_ulong8", simd.simd_make_ulong8 as @Sendable (simd_ulong8) -> simd_ulong8)
         добавить("simd.simd_make_ushort16(UInt16)", "simd_ushort16", "simd.simd_make_ushort16 as @Sendable (UInt16) -> simd_ushort16", simd.simd_make_ushort16 as @Sendable (UInt16) -> simd_ushort16)
         добавить("simd.simd_make_ushort16(simd_ushort16)", "simd_ushort16", "simd.simd_make_ushort16 as @Sendable (simd_ushort16) -> simd_ushort16", simd.simd_make_ushort16 as @Sendable (simd_ushort16) -> simd_ushort16)
+    }
+
+    private mutating func часть1920() {
         добавить("simd.simd_make_ushort16(simd_ushort2)", "simd_ushort16", "simd.simd_make_ushort16 as @Sendable (simd_ushort2) -> simd_ushort16", simd.simd_make_ushort16 as @Sendable (simd_ushort2) -> simd_ushort16)
         добавить("simd.simd_make_ushort16(simd_ushort3)", "simd_ushort16", "simd.simd_make_ushort16 as @Sendable (simd_ushort3) -> simd_ushort16", simd.simd_make_ushort16 as @Sendable (simd_ushort3) -> simd_ushort16)
         добавить("simd.simd_make_ushort16(simd_ushort32)", "simd_ushort16", "simd.simd_make_ushort16 as @Sendable (simd_ushort32) -> simd_ushort16", simd.simd_make_ushort16 as @Sendable (simd_ushort32) -> simd_ushort16)
@@ -2103,9 +2467,6 @@ extension КаталогAPI {
         добавить("simd.simd_make_ushort3(simd_ushort4)", "simd_ushort3", "simd.simd_make_ushort3 as @Sendable (simd_ushort4) -> simd_ushort3", simd.simd_make_ushort3 as @Sendable (simd_ushort4) -> simd_ushort3)
         добавить("simd.simd_make_ushort3(simd_ushort8)", "simd_ushort3", "simd.simd_make_ushort3 as @Sendable (simd_ushort8) -> simd_ushort3", simd.simd_make_ushort3 as @Sendable (simd_ushort8) -> simd_ushort3)
         добавить("simd.simd_make_ushort32(UInt16)", "simd_ushort32", "simd.simd_make_ushort32 as @Sendable (UInt16) -> simd_ushort32", simd.simd_make_ushort32 as @Sendable (UInt16) -> simd_ushort32)
-    }
-
-    private mutating func часть1680() {
         добавить("simd.simd_make_ushort32(simd_ushort16)", "simd_ushort32", "simd.simd_make_ushort32 as @Sendable (simd_ushort16) -> simd_ushort32", simd.simd_make_ushort32 as @Sendable (simd_ushort16) -> simd_ushort32)
         добавить("simd.simd_make_ushort32(simd_ushort16,simd_ushort16)", "simd_ushort32", "simd.simd_make_ushort32 as @Sendable (simd_ushort16, simd_ushort16) -> simd_ushort32", simd.simd_make_ushort32 as @Sendable (simd_ushort16, simd_ushort16) -> simd_ushort32)
         добавить("simd.simd_make_ushort32(simd_ushort2)", "simd_ushort32", "simd.simd_make_ushort32 as @Sendable (simd_ushort2) -> simd_ushort32", simd.simd_make_ushort32 as @Sendable (simd_ushort2) -> simd_ushort32)
@@ -2129,6 +2490,9 @@ extension КаталогAPI {
         добавить("simd.simd_make_ushort4(simd_ushort8)", "simd_ushort4", "simd.simd_make_ushort4 as @Sendable (simd_ushort8) -> simd_ushort4", simd.simd_make_ushort4 as @Sendable (simd_ushort8) -> simd_ushort4)
         добавить("simd.simd_make_ushort8(UInt16)", "simd_ushort8", "simd.simd_make_ushort8 as @Sendable (UInt16) -> simd_ushort8", simd.simd_make_ushort8 as @Sendable (UInt16) -> simd_ushort8)
         добавить("simd.simd_make_ushort8(simd_ushort16)", "simd_ushort8", "simd.simd_make_ushort8 as @Sendable (simd_ushort16) -> simd_ushort8", simd.simd_make_ushort8 as @Sendable (simd_ushort16) -> simd_ushort8)
+    }
+
+    private mutating func часть1968() {
         добавить("simd.simd_make_ushort8(simd_ushort2)", "simd_ushort8", "simd.simd_make_ushort8 as @Sendable (simd_ushort2) -> simd_ushort8", simd.simd_make_ushort8 as @Sendable (simd_ushort2) -> simd_ushort8)
         добавить("simd.simd_make_ushort8(simd_ushort3)", "simd_ushort8", "simd.simd_make_ushort8 as @Sendable (simd_ushort3) -> simd_ushort8", simd.simd_make_ushort8 as @Sendable (simd_ushort3) -> simd_ushort8)
         добавить("simd.simd_make_ushort8(simd_ushort32)", "simd_ushort8", "simd.simd_make_ushort8 as @Sendable (simd_ushort32) -> simd_ushort8", simd.simd_make_ushort8 as @Sendable (simd_ushort32) -> simd_ushort8)
@@ -2156,9 +2520,6 @@ extension КаталогAPI {
         добавить("simd.simd_max(simd_float3,simd_float3)", "simd_float3", "simd.simd_max as @Sendable (simd_float3, simd_float3) -> simd_float3", simd.simd_max as @Sendable (simd_float3, simd_float3) -> simd_float3)
         добавить("simd.simd_max(simd_float4,simd_float4)", "simd_float4", "simd.simd_max as @Sendable (simd_float4, simd_float4) -> simd_float4", simd.simd_max as @Sendable (simd_float4, simd_float4) -> simd_float4)
         добавить("simd.simd_max(simd_float8,simd_float8)", "simd_float8", "simd.simd_max as @Sendable (simd_float8, simd_float8) -> simd_float8", simd.simd_max as @Sendable (simd_float8, simd_float8) -> simd_float8)
-    }
-
-    private mutating func часть1728() {
         #if arch(arm64)
         добавить("simd.simd_max(simd_half16,simd_half16)", "simd_half16", "simd.simd_max as @Sendable (simd_half16, simd_half16) -> simd_half16", simd.simd_max as @Sendable (simd_half16, simd_half16) -> simd_half16)
         #endif
@@ -2194,6 +2555,9 @@ extension КаталогAPI {
         добавить("simd.simd_max(simd_short8,simd_short8)", "simd_short8", "simd.simd_max as @Sendable (simd_short8, simd_short8) -> simd_short8", simd.simd_max as @Sendable (simd_short8, simd_short8) -> simd_short8)
         добавить("simd.simd_max(simd_uchar16,simd_uchar16)", "simd_uchar16", "simd.simd_max as @Sendable (simd_uchar16, simd_uchar16) -> simd_uchar16", simd.simd_max as @Sendable (simd_uchar16, simd_uchar16) -> simd_uchar16)
         добавить("simd.simd_max(simd_uchar2,simd_uchar2)", "simd_uchar2", "simd.simd_max as @Sendable (simd_uchar2, simd_uchar2) -> simd_uchar2", simd.simd_max as @Sendable (simd_uchar2, simd_uchar2) -> simd_uchar2)
+    }
+
+    private mutating func часть2016() {
         добавить("simd.simd_max(simd_uchar3,simd_uchar3)", "simd_uchar3", "simd.simd_max as @Sendable (simd_uchar3, simd_uchar3) -> simd_uchar3", simd.simd_max as @Sendable (simd_uchar3, simd_uchar3) -> simd_uchar3)
         добавить("simd.simd_max(simd_uchar32,simd_uchar32)", "simd_uchar32", "simd.simd_max as @Sendable (simd_uchar32, simd_uchar32) -> simd_uchar32", simd.simd_max as @Sendable (simd_uchar32, simd_uchar32) -> simd_uchar32)
         добавить("simd.simd_max(simd_uchar4,simd_uchar4)", "simd_uchar4", "simd.simd_max as @Sendable (simd_uchar4, simd_uchar4) -> simd_uchar4", simd.simd_max as @Sendable (simd_uchar4, simd_uchar4) -> simd_uchar4)
@@ -2221,9 +2585,6 @@ extension КаталогAPI {
         #endif
         добавить("simd.simd_min(simd_char16,simd_char16)", "simd_char16", "simd.simd_min as @Sendable (simd_char16, simd_char16) -> simd_char16", simd.simd_min as @Sendable (simd_char16, simd_char16) -> simd_char16)
         добавить("simd.simd_min(simd_char2,simd_char2)", "simd_char2", "simd.simd_min as @Sendable (simd_char2, simd_char2) -> simd_char2", simd.simd_min as @Sendable (simd_char2, simd_char2) -> simd_char2)
-    }
-
-    private mutating func часть1776() {
         добавить("simd.simd_min(simd_char3,simd_char3)", "simd_char3", "simd.simd_min as @Sendable (simd_char3, simd_char3) -> simd_char3", simd.simd_min as @Sendable (simd_char3, simd_char3) -> simd_char3)
         добавить("simd.simd_min(simd_char32,simd_char32)", "simd_char32", "simd.simd_min as @Sendable (simd_char32, simd_char32) -> simd_char32", simd.simd_min as @Sendable (simd_char32, simd_char32) -> simd_char32)
         добавить("simd.simd_min(simd_char4,simd_char4)", "simd_char4", "simd.simd_min as @Sendable (simd_char4, simd_char4) -> simd_char4", simd.simd_min as @Sendable (simd_char4, simd_char4) -> simd_char4)
@@ -2259,6 +2620,9 @@ extension КаталогAPI {
         добавить("simd.simd_min(simd_int16,simd_int16)", "simd_int16", "simd.simd_min as @Sendable (simd_int16, simd_int16) -> simd_int16", simd.simd_min as @Sendable (simd_int16, simd_int16) -> simd_int16)
         добавить("simd.simd_min(simd_int2,simd_int2)", "simd_int2", "simd.simd_min as @Sendable (simd_int2, simd_int2) -> simd_int2", simd.simd_min as @Sendable (simd_int2, simd_int2) -> simd_int2)
         добавить("simd.simd_min(simd_int3,simd_int3)", "simd_int3", "simd.simd_min as @Sendable (simd_int3, simd_int3) -> simd_int3", simd.simd_min as @Sendable (simd_int3, simd_int3) -> simd_int3)
+    }
+
+    private mutating func часть2064() {
         добавить("simd.simd_min(simd_int4,simd_int4)", "simd_int4", "simd.simd_min as @Sendable (simd_int4, simd_int4) -> simd_int4", simd.simd_min as @Sendable (simd_int4, simd_int4) -> simd_int4)
         добавить("simd.simd_min(simd_int8,simd_int8)", "simd_int8", "simd.simd_min as @Sendable (simd_int8, simd_int8) -> simd_int8", simd.simd_min as @Sendable (simd_int8, simd_int8) -> simd_int8)
         добавить("simd.simd_min(simd_long2,simd_long2)", "simd_long2", "simd.simd_min as @Sendable (simd_long2, simd_long2) -> simd_long2", simd.simd_min as @Sendable (simd_long2, simd_long2) -> simd_long2)
@@ -2284,9 +2648,6 @@ extension КаталогAPI {
         добавить("simd.simd_min(simd_uint4,simd_uint4)", "simd_uint4", "simd.simd_min as @Sendable (simd_uint4, simd_uint4) -> simd_uint4", simd.simd_min as @Sendable (simd_uint4, simd_uint4) -> simd_uint4)
         добавить("simd.simd_min(simd_uint8,simd_uint8)", "simd_uint8", "simd.simd_min as @Sendable (simd_uint8, simd_uint8) -> simd_uint8", simd.simd_min as @Sendable (simd_uint8, simd_uint8) -> simd_uint8)
         добавить("simd.simd_min(simd_ulong2,simd_ulong2)", "simd_ulong2", "simd.simd_min as @Sendable (simd_ulong2, simd_ulong2) -> simd_ulong2", simd.simd_min as @Sendable (simd_ulong2, simd_ulong2) -> simd_ulong2)
-    }
-
-    private mutating func часть1824() {
         добавить("simd.simd_min(simd_ulong3,simd_ulong3)", "simd_ulong3", "simd.simd_min as @Sendable (simd_ulong3, simd_ulong3) -> simd_ulong3", simd.simd_min as @Sendable (simd_ulong3, simd_ulong3) -> simd_ulong3)
         добавить("simd.simd_min(simd_ulong4,simd_ulong4)", "simd_ulong4", "simd.simd_min as @Sendable (simd_ulong4, simd_ulong4) -> simd_ulong4", simd.simd_min as @Sendable (simd_ulong4, simd_ulong4) -> simd_ulong4)
         добавить("simd.simd_min(simd_ulong8,simd_ulong8)", "simd_ulong8", "simd.simd_min as @Sendable (simd_ulong8, simd_ulong8) -> simd_ulong8", simd.simd_min as @Sendable (simd_ulong8, simd_ulong8) -> simd_ulong8)
@@ -2316,6 +2677,9 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_mix(simd_half2,simd_half2,simd_half2)", "simd_half2", "simd.simd_mix as @Sendable (simd_half2, simd_half2, simd_half2) -> simd_half2", simd.simd_mix as @Sendable (simd_half2, simd_half2, simd_half2) -> simd_half2)
         #endif
+    }
+
+    private mutating func часть2112() {
         #if arch(arm64)
         добавить("simd.simd_mix(simd_half3,simd_half3,simd_half3)", "simd_half3", "simd.simd_mix as @Sendable (simd_half3, simd_half3, simd_half3) -> simd_half3", simd.simd_mix as @Sendable (simd_half3, simd_half3, simd_half3) -> simd_half3)
         #endif
@@ -2365,9 +2729,6 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_precise_recip(Float16)", "Float16", "simd.simd_precise_recip as @Sendable (Float16) -> Float16", simd.simd_precise_recip as @Sendable (Float16) -> Float16)
         #endif
-    }
-
-    private mutating func часть1872() {
         добавить("simd.simd_precise_recip(simd_double2)", "simd_double2", "simd.simd_precise_recip as @Sendable (simd_double2) -> simd_double2", simd.simd_precise_recip as @Sendable (simd_double2) -> simd_double2)
         добавить("simd.simd_precise_recip(simd_double3)", "simd_double3", "simd.simd_precise_recip as @Sendable (simd_double3) -> simd_double3", simd.simd_precise_recip as @Sendable (simd_double3) -> simd_double3)
         добавить("simd.simd_precise_recip(simd_double4)", "simd_double4", "simd.simd_precise_recip as @Sendable (simd_double4) -> simd_double4", simd.simd_precise_recip as @Sendable (simd_double4) -> simd_double4)
@@ -2405,6 +2766,9 @@ extension КаталогAPI {
         добавить("simd.simd_precise_rsqrt(simd_double4)", "simd_double4", "simd.simd_precise_rsqrt as @Sendable (simd_double4) -> simd_double4", simd.simd_precise_rsqrt as @Sendable (simd_double4) -> simd_double4)
         добавить("simd.simd_precise_rsqrt(simd_double8)", "simd_double8", "simd.simd_precise_rsqrt as @Sendable (simd_double8) -> simd_double8", simd.simd_precise_rsqrt as @Sendable (simd_double8) -> simd_double8)
         добавить("simd.simd_precise_rsqrt(simd_float16)", "simd_float16", "simd.simd_precise_rsqrt as @Sendable (simd_float16) -> simd_float16", simd.simd_precise_rsqrt as @Sendable (simd_float16) -> simd_float16)
+    }
+
+    private mutating func часть2160() {
         добавить("simd.simd_precise_rsqrt(simd_float2)", "simd_float2", "simd.simd_precise_rsqrt as @Sendable (simd_float2) -> simd_float2", simd.simd_precise_rsqrt as @Sendable (simd_float2) -> simd_float2)
         добавить("simd.simd_precise_rsqrt(simd_float3)", "simd_float3", "simd.simd_precise_rsqrt as @Sendable (simd_float3) -> simd_float3", simd.simd_precise_rsqrt as @Sendable (simd_float3) -> simd_float3)
         добавить("simd.simd_precise_rsqrt(simd_float4)", "simd_float4", "simd.simd_precise_rsqrt as @Sendable (simd_float4) -> simd_float4", simd.simd_precise_rsqrt as @Sendable (simd_float4) -> simd_float4)
@@ -2450,9 +2814,6 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_recip(simd_half3)", "simd_half3", "simd.simd_recip as @Sendable (simd_half3) -> simd_half3", simd.simd_recip as @Sendable (simd_half3) -> simd_half3)
         #endif
-    }
-
-    private mutating func часть1920() {
         #if arch(arm64)
         добавить("simd.simd_recip(simd_half32)", "simd_half32", "simd.simd_recip as @Sendable (simd_half32) -> simd_half32", simd.simd_recip as @Sendable (simd_half32) -> simd_half32)
         #endif
@@ -2490,6 +2851,9 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_reduce_add(simd_half32)", "Float16", "simd.simd_reduce_add as @Sendable (simd_half32) -> Float16", simd.simd_reduce_add as @Sendable (simd_half32) -> Float16)
         #endif
+    }
+
+    private mutating func часть2208() {
         #if arch(arm64)
         добавить("simd.simd_reduce_add(simd_half4)", "Float16", "simd.simd_reduce_add as @Sendable (simd_half4) -> Float16", simd.simd_reduce_add as @Sendable (simd_half4) -> Float16)
         #endif
@@ -2519,9 +2883,6 @@ extension КаталогAPI {
         добавить("simd.simd_reduce_add(simd_uchar64)", "UInt8", "simd.simd_reduce_add as @Sendable (simd_uchar64) -> UInt8", simd.simd_reduce_add as @Sendable (simd_uchar64) -> UInt8)
         добавить("simd.simd_reduce_add(simd_uchar8)", "UInt8", "simd.simd_reduce_add as @Sendable (simd_uchar8) -> UInt8", simd.simd_reduce_add as @Sendable (simd_uchar8) -> UInt8)
         добавить("simd.simd_reduce_add(simd_uint16)", "UInt32", "simd.simd_reduce_add as @Sendable (simd_uint16) -> UInt32", simd.simd_reduce_add as @Sendable (simd_uint16) -> UInt32)
-    }
-
-    private mutating func часть1968() {
         добавить("simd.simd_reduce_add(simd_uint2)", "UInt32", "simd.simd_reduce_add as @Sendable (simd_uint2) -> UInt32", simd.simd_reduce_add as @Sendable (simd_uint2) -> UInt32)
         добавить("simd.simd_reduce_add(simd_uint3)", "UInt32", "simd.simd_reduce_add as @Sendable (simd_uint3) -> UInt32", simd.simd_reduce_add as @Sendable (simd_uint3) -> UInt32)
         добавить("simd.simd_reduce_add(simd_uint4)", "UInt32", "simd.simd_reduce_add as @Sendable (simd_uint4) -> UInt32", simd.simd_reduce_add as @Sendable (simd_uint4) -> UInt32)
@@ -2545,6 +2906,9 @@ extension КаталогAPI {
         добавить("simd.simd_reduce_max(simd_char8)", "CChar", "simd.simd_reduce_max as @Sendable (simd_char8) -> CChar", simd.simd_reduce_max as @Sendable (simd_char8) -> CChar)
         добавить("simd.simd_reduce_max(simd_double2)", "Double", "simd.simd_reduce_max as @Sendable (simd_double2) -> Double", simd.simd_reduce_max as @Sendable (simd_double2) -> Double)
         добавить("simd.simd_reduce_max(simd_double3)", "Double", "simd.simd_reduce_max as @Sendable (simd_double3) -> Double", simd.simd_reduce_max as @Sendable (simd_double3) -> Double)
+    }
+
+    private mutating func часть2256() {
         добавить("simd.simd_reduce_max(simd_double4)", "Double", "simd.simd_reduce_max as @Sendable (simd_double4) -> Double", simd.simd_reduce_max as @Sendable (simd_double4) -> Double)
         добавить("simd.simd_reduce_max(simd_double8)", "Double", "simd.simd_reduce_max as @Sendable (simd_double8) -> Double", simd.simd_reduce_max as @Sendable (simd_double8) -> Double)
         добавить("simd.simd_reduce_max(simd_float16)", "Float", "simd.simd_reduce_max as @Sendable (simd_float16) -> Float", simd.simd_reduce_max as @Sendable (simd_float16) -> Float)
@@ -2582,9 +2946,6 @@ extension КаталогAPI {
         добавить("simd.simd_reduce_max(simd_short16)", "Int16", "simd.simd_reduce_max as @Sendable (simd_short16) -> Int16", simd.simd_reduce_max as @Sendable (simd_short16) -> Int16)
         добавить("simd.simd_reduce_max(simd_short2)", "Int16", "simd.simd_reduce_max as @Sendable (simd_short2) -> Int16", simd.simd_reduce_max as @Sendable (simd_short2) -> Int16)
         добавить("simd.simd_reduce_max(simd_short3)", "Int16", "simd.simd_reduce_max as @Sendable (simd_short3) -> Int16", simd.simd_reduce_max as @Sendable (simd_short3) -> Int16)
-    }
-
-    private mutating func часть2016() {
         добавить("simd.simd_reduce_max(simd_short32)", "Int16", "simd.simd_reduce_max as @Sendable (simd_short32) -> Int16", simd.simd_reduce_max as @Sendable (simd_short32) -> Int16)
         добавить("simd.simd_reduce_max(simd_short4)", "Int16", "simd.simd_reduce_max as @Sendable (simd_short4) -> Int16", simd.simd_reduce_max as @Sendable (simd_short4) -> Int16)
         добавить("simd.simd_reduce_max(simd_short8)", "Int16", "simd.simd_reduce_max as @Sendable (simd_short8) -> Int16", simd.simd_reduce_max as @Sendable (simd_short8) -> Int16)
@@ -2608,6 +2969,9 @@ extension КаталогAPI {
         добавить("simd.simd_reduce_max(simd_ushort2)", "UInt16", "simd.simd_reduce_max as @Sendable (simd_ushort2) -> UInt16", simd.simd_reduce_max as @Sendable (simd_ushort2) -> UInt16)
         добавить("simd.simd_reduce_max(simd_ushort3)", "UInt16", "simd.simd_reduce_max as @Sendable (simd_ushort3) -> UInt16", simd.simd_reduce_max as @Sendable (simd_ushort3) -> UInt16)
         добавить("simd.simd_reduce_max(simd_ushort32)", "UInt16", "simd.simd_reduce_max as @Sendable (simd_ushort32) -> UInt16", simd.simd_reduce_max as @Sendable (simd_ushort32) -> UInt16)
+    }
+
+    private mutating func часть2304() {
         добавить("simd.simd_reduce_max(simd_ushort4)", "UInt16", "simd.simd_reduce_max as @Sendable (simd_ushort4) -> UInt16", simd.simd_reduce_max as @Sendable (simd_ushort4) -> UInt16)
         добавить("simd.simd_reduce_max(simd_ushort8)", "UInt16", "simd.simd_reduce_max as @Sendable (simd_ushort8) -> UInt16", simd.simd_reduce_max as @Sendable (simd_ushort8) -> UInt16)
         добавить("simd.simd_reduce_min(simd_char16)", "CChar", "simd.simd_reduce_min as @Sendable (simd_char16) -> CChar", simd.simd_reduce_min as @Sendable (simd_char16) -> CChar)
@@ -2645,9 +3009,6 @@ extension КаталогAPI {
         добавить("simd.simd_reduce_min(simd_half8)", "Float16", "simd.simd_reduce_min as @Sendable (simd_half8) -> Float16", simd.simd_reduce_min as @Sendable (simd_half8) -> Float16)
         #endif
         добавить("simd.simd_reduce_min(simd_int16)", "Int32", "simd.simd_reduce_min as @Sendable (simd_int16) -> Int32", simd.simd_reduce_min as @Sendable (simd_int16) -> Int32)
-    }
-
-    private mutating func часть2064() {
         добавить("simd.simd_reduce_min(simd_int2)", "Int32", "simd.simd_reduce_min as @Sendable (simd_int2) -> Int32", simd.simd_reduce_min as @Sendable (simd_int2) -> Int32)
         добавить("simd.simd_reduce_min(simd_int3)", "Int32", "simd.simd_reduce_min as @Sendable (simd_int3) -> Int32", simd.simd_reduce_min as @Sendable (simd_int3) -> Int32)
         добавить("simd.simd_reduce_min(simd_int4)", "Int32", "simd.simd_reduce_min as @Sendable (simd_int4) -> Int32", simd.simd_reduce_min as @Sendable (simd_int4) -> Int32)
@@ -2671,6 +3032,9 @@ extension КаталогAPI {
         добавить("simd.simd_reduce_min(simd_uchar8)", "UInt8", "simd.simd_reduce_min as @Sendable (simd_uchar8) -> UInt8", simd.simd_reduce_min as @Sendable (simd_uchar8) -> UInt8)
         добавить("simd.simd_reduce_min(simd_uint16)", "UInt32", "simd.simd_reduce_min as @Sendable (simd_uint16) -> UInt32", simd.simd_reduce_min as @Sendable (simd_uint16) -> UInt32)
         добавить("simd.simd_reduce_min(simd_uint2)", "UInt32", "simd.simd_reduce_min as @Sendable (simd_uint2) -> UInt32", simd.simd_reduce_min as @Sendable (simd_uint2) -> UInt32)
+    }
+
+    private mutating func часть2352() {
         добавить("simd.simd_reduce_min(simd_uint3)", "UInt32", "simd.simd_reduce_min as @Sendable (simd_uint3) -> UInt32", simd.simd_reduce_min as @Sendable (simd_uint3) -> UInt32)
         добавить("simd.simd_reduce_min(simd_uint4)", "UInt32", "simd.simd_reduce_min as @Sendable (simd_uint4) -> UInt32", simd.simd_reduce_min as @Sendable (simd_uint4) -> UInt32)
         добавить("simd.simd_reduce_min(simd_uint8)", "UInt32", "simd.simd_reduce_min as @Sendable (simd_uint8) -> UInt32", simd.simd_reduce_min as @Sendable (simd_uint8) -> UInt32)
@@ -2698,9 +3062,6 @@ extension КаталогAPI {
         добавить("simd.simd_rsqrt(simd_float3)", "simd_float3", "simd.simd_rsqrt as @Sendable (simd_float3) -> simd_float3", simd.simd_rsqrt as @Sendable (simd_float3) -> simd_float3)
         добавить("simd.simd_rsqrt(simd_float4)", "simd_float4", "simd.simd_rsqrt as @Sendable (simd_float4) -> simd_float4", simd.simd_rsqrt as @Sendable (simd_float4) -> simd_float4)
         добавить("simd.simd_rsqrt(simd_float8)", "simd_float8", "simd.simd_rsqrt as @Sendable (simd_float8) -> simd_float8", simd.simd_rsqrt as @Sendable (simd_float8) -> simd_float8)
-    }
-
-    private mutating func часть2112() {
         #if arch(arm64)
         добавить("simd.simd_rsqrt(simd_half16)", "simd_half16", "simd.simd_rsqrt as @Sendable (simd_half16) -> simd_half16", simd.simd_rsqrt as @Sendable (simd_half16) -> simd_half16)
         #endif
@@ -2748,6 +3109,9 @@ extension КаталогAPI {
         #endif
         добавить("simd.simd_sign(Double)", "Double", "simd.simd_sign as @Sendable (Double) -> Double", simd.simd_sign as @Sendable (Double) -> Double)
         добавить("simd.simd_sign(Float)", "Float", "simd.simd_sign as @Sendable (Float) -> Float", simd.simd_sign as @Sendable (Float) -> Float)
+    }
+
+    private mutating func часть2400() {
         #if arch(arm64)
         добавить("simd.simd_sign(Float16)", "Float16", "simd.simd_sign as @Sendable (Float16) -> Float16", simd.simd_sign as @Sendable (Float16) -> Float16)
         #endif
@@ -2789,9 +3153,6 @@ extension КаталогAPI {
         добавить("simd.simd_smoothstep(simd_double8,simd_double8,simd_double8)", "simd_double8", "simd.simd_smoothstep as @Sendable (simd_double8, simd_double8, simd_double8) -> simd_double8", simd.simd_smoothstep as @Sendable (simd_double8, simd_double8, simd_double8) -> simd_double8)
         добавить("simd.simd_smoothstep(simd_float16,simd_float16,simd_float16)", "simd_float16", "simd.simd_smoothstep as @Sendable (simd_float16, simd_float16, simd_float16) -> simd_float16", simd.simd_smoothstep as @Sendable (simd_float16, simd_float16, simd_float16) -> simd_float16)
         добавить("simd.simd_smoothstep(simd_float2,simd_float2,simd_float2)", "simd_float2", "simd.simd_smoothstep as @Sendable (simd_float2, simd_float2, simd_float2) -> simd_float2", simd.simd_smoothstep as @Sendable (simd_float2, simd_float2, simd_float2) -> simd_float2)
-    }
-
-    private mutating func часть2160() {
         добавить("simd.simd_smoothstep(simd_float3,simd_float3,simd_float3)", "simd_float3", "simd.simd_smoothstep as @Sendable (simd_float3, simd_float3, simd_float3) -> simd_float3", simd.simd_smoothstep as @Sendable (simd_float3, simd_float3, simd_float3) -> simd_float3)
         добавить("simd.simd_smoothstep(simd_float4,simd_float4,simd_float4)", "simd_float4", "simd.simd_smoothstep as @Sendable (simd_float4, simd_float4, simd_float4) -> simd_float4", simd.simd_smoothstep as @Sendable (simd_float4, simd_float4, simd_float4) -> simd_float4)
         добавить("simd.simd_smoothstep(simd_float8,simd_float8,simd_float8)", "simd_float8", "simd.simd_smoothstep as @Sendable (simd_float8, simd_float8, simd_float8) -> simd_float8", simd.simd_smoothstep as @Sendable (simd_float8, simd_float8, simd_float8) -> simd_float8)
@@ -2833,6 +3194,9 @@ extension КаталогAPI {
         #if arch(arm64)
         добавить("simd.simd_step(simd_half2,simd_half2)", "simd_half2", "simd.simd_step as @Sendable (simd_half2, simd_half2) -> simd_half2", simd.simd_step as @Sendable (simd_half2, simd_half2) -> simd_half2)
         #endif
+    }
+
+    private mutating func часть2448() {
         #if arch(arm64)
         добавить("simd.simd_step(simd_half3,simd_half3)", "simd_half3", "simd.simd_step as @Sendable (simd_half3, simd_half3) -> simd_half3", simd.simd_step as @Sendable (simd_half3, simd_half3) -> simd_half3)
         #endif
@@ -2866,9 +3230,6 @@ extension КаталогAPI {
         добавить("simd.sinpi(simd_double2)", "simd_double2", "simd.sinpi as @Sendable (simd_double2) -> simd_double2", simd.sinpi as @Sendable (simd_double2) -> simd_double2)
         добавить("simd.sinpi(simd_double3)", "simd_double3", "simd.sinpi as @Sendable (simd_double3) -> simd_double3", simd.sinpi as @Sendable (simd_double3) -> simd_double3)
         добавить("simd.sinpi(simd_double4)", "simd_double4", "simd.sinpi as @Sendable (simd_double4) -> simd_double4", simd.sinpi as @Sendable (simd_double4) -> simd_double4)
-    }
-
-    private mutating func часть2208() {
         добавить("simd.sinpi(simd_double8)", "simd_double8", "simd.sinpi as @Sendable (simd_double8) -> simd_double8", simd.sinpi as @Sendable (simd_double8) -> simd_double8)
         добавить("simd.sinpi(simd_float16)", "simd_float16", "simd.sinpi as @Sendable (simd_float16) -> simd_float16", simd.sinpi as @Sendable (simd_float16) -> simd_float16)
         добавить("simd.sinpi(simd_float2)", "simd_float2", "simd.sinpi as @Sendable (simd_float2) -> simd_float2", simd.sinpi as @Sendable (simd_float2) -> simd_float2)
@@ -2892,6 +3253,9 @@ extension КаталогAPI {
         добавить("simd.tan(simd_double2)", "simd_double2", "simd.tan as @Sendable (simd_double2) -> simd_double2", simd.tan as @Sendable (simd_double2) -> simd_double2)
         добавить("simd.tan(simd_double3)", "simd_double3", "simd.tan as @Sendable (simd_double3) -> simd_double3", simd.tan as @Sendable (simd_double3) -> simd_double3)
         добавить("simd.tan(simd_double4)", "simd_double4", "simd.tan as @Sendable (simd_double4) -> simd_double4", simd.tan as @Sendable (simd_double4) -> simd_double4)
+    }
+
+    private mutating func часть2496() {
         добавить("simd.tan(simd_double8)", "simd_double8", "simd.tan as @Sendable (simd_double8) -> simd_double8", simd.tan as @Sendable (simd_double8) -> simd_double8)
         добавить("simd.tan(simd_float16)", "simd_float16", "simd.tan as @Sendable (simd_float16) -> simd_float16", simd.tan as @Sendable (simd_float16) -> simd_float16)
         добавить("simd.tan(simd_float2)", "simd_float2", "simd.tan as @Sendable (simd_float2) -> simd_float2", simd.tan as @Sendable (simd_float2) -> simd_float2)
@@ -2917,9 +3281,6 @@ extension КаталогAPI {
         добавить("simd.tanpi(simd_float4)", "simd_float4", "simd.tanpi as @Sendable (simd_float4) -> simd_float4", simd.tanpi as @Sendable (simd_float4) -> simd_float4)
         добавить("simd.tanpi(simd_float8)", "simd_float8", "simd.tanpi as @Sendable (simd_float8) -> simd_float8", simd.tanpi as @Sendable (simd_float8) -> simd_float8)
         добавить("simd.tgamma(simd_double2)", "simd_double2", "simd.tgamma as @Sendable (simd_double2) -> simd_double2", simd.tgamma as @Sendable (simd_double2) -> simd_double2)
-    }
-
-    private mutating func часть2256() {
         добавить("simd.tgamma(simd_double3)", "simd_double3", "simd.tgamma as @Sendable (simd_double3) -> simd_double3", simd.tgamma as @Sendable (simd_double3) -> simd_double3)
         добавить("simd.tgamma(simd_double4)", "simd_double4", "simd.tgamma as @Sendable (simd_double4) -> simd_double4", simd.tgamma as @Sendable (simd_double4) -> simd_double4)
         добавить("simd.tgamma(simd_double8)", "simd_double8", "simd.tgamma as @Sendable (simd_double8) -> simd_double8", simd.tgamma as @Sendable (simd_double8) -> simd_double8)
