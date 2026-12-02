@@ -1,0 +1,29 @@
+{
+  "схема": "fum.граф-зависимости.1",
+  "родитель": {
+    "адрес_форка": "https://github.com/fum-lab/libtorrent.git",
+    "адрес_оригинала": "https://github.com/arvidn/libtorrent.git",
+    "путь": "Зависимости/libtorrent",
+    "ревизия": "aab2a10e2f60d9eac78e885a696736d043527794"
+  },
+  "дерево": "12e2e374948c6000909d627f453688e83ba42b60",
+  "описание_подмодулей": "6a05a8236ad70cdb52a7929f03fdf57cd33f820db98e91417e87db9b4dbc422a",
+  "гитлинки": {
+    "deps/asio-gnutls": "a57d4d36923c5fafa9698e14be16b8bc2913700a",
+    "deps/try_signal": "105cce59972f925a33aa6b1c3109e4cd3caf583d",
+    "simulation/libsimulator": "1c1b3d53519f5c88875908ec8e032256cd3b55c7"
+  },
+  "листья": [
+    {
+      "адрес_форка": "https://github.com/fum-lab/try_signal.git",
+      "адрес_оригинала": "https://github.com/arvidn/try_signal.git",
+      "путь": "deps/try_signal",
+      "ревизия": "105cce59972f925a33aa6b1c3109e4cd3caf583d",
+      "дерево": "74ef06052ef4a0b56b31f5a51184bd80dd0b32b3"
+    }
+  ],
+  "нематериализованные": [
+    "deps/asio-gnutls",
+    "simulation/libsimulator"
+  ]
+}

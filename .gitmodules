@@ -14,3 +14,7 @@
 	path = Зависимости/TDLib
 	url = https://github.com/fum-lab/TDLib.git
 	fumUpstream = https://github.com/tdlib/td.git
+[submodule "Зависимости/libtorrent"]
+	path = Зависимости/libtorrent
+	url = https://github.com/fum-lab/libtorrent.git
+	fumUpstream = https://github.com/arvidn/libtorrent.git

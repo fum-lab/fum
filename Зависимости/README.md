@@ -1,5 +1,27 @@
 # Зависимости FUM
 
+## libtorrent
+
+Выбран тег v2.0.14 [fum-lab/libtorrent](https://github.com/fum-lab/libtorrent), лицензия [BSD](libtorrent/LICENSE). [Граф исходников](граф-libtorrent.json) фиксирует родительское дерево, все три вложенные ссылки и единственный нужный для профиля OpenSSL лист [fum-lab/try_signal](https://github.com/fum-lab/try_signal). Сценарий дополняет граф свежими ответами GitHub при проверке. GnuTLS и симулятор отключены. Оригинальная .gitmodules библиотеки сохранена. Из корня чистого клона выполните в bash
+
+```sh
+set -e
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+p="$PWD/Зависимости/libtorrent"
+git -C "$PWD" submodule update --init -- Зависимости/libtorrent
+git -C "$p" remote add upstream https://github.com/arvidn/libtorrent.git
+git -C "$p" fetch upstream
+git -C "$p" clone --no-checkout https://github.com/fum-lab/try_signal.git deps/try_signal
+leaf="$p/deps/try_signal"
+git -C "$leaf" remote add upstream https://github.com/arvidn/try_signal.git
+git -C "$leaf" fetch upstream
+git -C "$leaf" checkout --detach 105cce59972f925a33aa6b1c3109e4cd3caf583d
+git -C "$p" submodule absorbgitdirs -- deps/try_signal
+bash Зависимости/сверить-libtorrent.sh
+```
+
+Для проверки нужны GitHub CLI и Python 3 Homebrew. Ответы публичного API остаются в .fum-sdk. Не выполняйте рекурсивную инициализацию остальных узлов.
+
 ## TDLib
 
 [Форк fum-lab/TDLib](https://github.com/fum-lab/TDLib) содержит TDLib 1.8.67 на коммите `d1085f9cebc5a62379991ae1652673954f229c1f` из [tdlib/td](https://github.com/tdlib/td). Этот же коммит выбирала ветка Telegram. Условия поставки заданы в [Boost Software License 1.0](TDLib/LICENSE_1_0.txt).
@@ -56,6 +78,6 @@ python3 Инструменты/fum-proverka-git-zavisimostej/scripts/proveritj-g
 - [архивированная выбранная ревизия](../Источники/URL/https/github.com/Roman-Kerimov/LinguisticKit/commit/837e2ce107b97ee7b9d3344c9fe99142281fe393/source-index.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 18:06:36 MSK -->
-<!-- content-sha256: sha256:7e116b26cb416dfdca97ed8d01fe56ba758270a15a8533706845da9d5f1c360a -->
+<!-- last-content-edit: 2026-12-02 18:23:35 MSK -->
+<!-- content-sha256: sha256:61e83f1e3ffafb23c0bf9ba163d8b72b342feaabb0869e95217738ee953da65a -->
 <!-- FUM-MD-RECENCY:END -->
