@@ -1,0 +1,20 @@
+{"id":"0","операция":"AppKit.NSTextView.init(usingTextLayoutManager:Bool)","аргументы":{"1":"false","сохранить":"view"}}
+{"id":"1","операция":"AppKit.NSTextView.string(NSTextView,String) set","аргументы":{"1":"@view","2":"\"Xё👩‍💻!\""}}
+{"id":"2","операция":"AppKit.NSTextView.string(NSTextView)","аргументы":{"1":"@view","сохранить":"doc"}}
+{"id":"3","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@doc","2":"\"ё👩‍💻\"","3":"0","4":"true","сохранить":"hit"}}
+{"id":"4","операция":"FUMA.Text.select(NSTextView,TextRange)","аргументы":{"1":"@view","2":"@hit"}}
+{"id":"5","операция":"AppKit.NSTextView.selectedRange(NSTextView)","аргументы":{"1":"@view"}}
+{"id":"6","операция":"FUMA.Text.selection(NSTextView)","аргументы":{"1":"@view","сохранить":"copy"}}
+{"id":"7","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@copy"}}
+{"id":"8","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@copy"}}
+{"id":"9","операция":"AppKit.NSTextView.setSelectedRange(NSTextView,NSRange)","аргументы":{"1":"@view","2":"[4,1]"}}
+{"id":"10","операция":"AppKit.NSTextView.setSelectedRange(NSTextView,NSRange)","аргументы":{"1":"@view","2":"[8,3]"}}
+{"id":"11","операция":"AppKit.NSTextView.selectedRange(NSTextView)","аргументы":{"1":"@view"}}
+{"id":"12","операция":"AppKit.NSTextView.setSelectedRange(NSTextView,NSRange)","аргументы":{"1":"@view","2":"[8,0]"}}
+{"id":"13","операция":"AppKit.NSTextView.selectedRange(NSTextView)","аргументы":{"1":"@view"}}
+{"id":"14","операция":"Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating","аргументы":{"1":"@doc","2":"@copy","3":"\"🙂\""}}
+{"id":"15","операция":"AppKit.NSTextView.string(NSTextView,String) set","аргументы":{"1":"@view","2":"@doc"}}
+{"id":"16","операция":"AppKit.NSTextView.string(NSTextView)","аргументы":{"1":"@view"}}
+{"id":"17","операция":"AppKit.NSTextView.setSelectedRange(NSTextView,NSRange)","аргументы":{"1":"@view","2":"[1,2]"}}
+{"id":"18","операция":"FUMA.Text.select(NSTextView,TextRange)","аргументы":{"1":"@view","2":"@hit"}}
+{"id":"19","операция":"AppKit.NSTextView.selectedRange(NSTextView)","аргументы":{"1":"@view"}}

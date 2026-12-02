@@ -14,7 +14,7 @@ AdSupport	2	2	2	0	0
 AddressBook	184	184	184	0	0
 AppIntents	799	799	799	0	0
 AppIntentsTypeSupport	229	229	229	0	0
-AppKit	12060	12060	12060	0	0
+AppKit	12060	12064	12060	0	4
 AppTrackingTransparency	9	9	9	0	0
 AppleArchive	283	283	283	0	0
 AppleTextureEncoder	125	125	125	0	0
@@ -102,7 +102,7 @@ ExtensionKit	8	8	8	0	0
 ExternalAccessory	79	79	79	0	0
 FFI	65	65	65	0	0
 FSKit	575	575	575	0	0
-FUMA	0	89	0	0	89
+FUMA	0	93	0	0	93
 FamilyControls	19	19	19	0	0
 FileProvider	460	460	460	0	0
 FileProviderUI	14	14	14	0	0

@@ -52,6 +52,27 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func выделениеUTF16СовпадаетСГраницамиСимволов() throws {
+        let текст = "е\u{308}👩‍💻🇷🇺\r\n!"
+        let границы = [0, 2, 7, 11, 13, 14]
+        for начало in 0...14 {
+            for конец in начало...14 {
+                let диапазон = NSRange(location: начало, length: конец - начало)
+                if let a = границы.firstIndex(of: начало), let b = границы.firstIndex(of: конец) {
+                    let выбор = try ДиапазонТекстаAPI(текст, utf16: диапазон)
+                    #expect(выбор.lower == a && выбор.upper == b)
+                    #expect(try выбор.nsRange(in: текст) == диапазон)
+                } else {
+                    #expect(throws: POSIXError.self) { try ДиапазонТекстаAPI(текст, utf16: диапазон) }
+                }
+            }
+        }
+        for диапазон in [NSRange(location: NSNotFound, length: 0), NSRange(location: 1, length: Int.max),
+                         NSRange(location: -1, length: 1), NSRange(location: 0, length: -1)] {
+            #expect(throws: POSIXError.self) { try ДиапазонТекстаAPI(текст, utf16: диапазон) }
+        }
+    }
+
     @Test func поискПоСимволамВОбеСтороны() throws {
         let строки = ["", "AB AC AB", "aaaa", "👩‍💻👩🏽‍💻🇷🇺🇺🇸", "ёе\u{308}Ё", "\r\n\n"]
         for текст in строки {

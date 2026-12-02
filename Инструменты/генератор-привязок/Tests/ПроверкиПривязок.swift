@@ -3,6 +3,26 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func выделениеТребуетСигнатурAppKit() throws {
+        let граф = """
+        {"module":{"name":"AppKit"},"symbols":[
+          {"kind":{"identifier":"swift.property"},"pathComponents":["NSText","string"],
+           "declarationFragments":[{"spelling":"var string: String { get set }"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["NSTextView","setSelectedRange(_:)"],
+           "functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"bounds: NSRange"}]}],"returns":[{"spelling":"Void"}]}},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["NSTextInputClient","selectedRange()"],
+           "functionSignature":{"returns":[{"spelling":"NSRange"}]}}
+        ]}
+        """
+        let код = try выделениеAppKit(Data(граф.utf8))
+        #expect(код.contains("AppKit.NSTextView.setSelectedRange(NSTextView,NSRange)"))
+        for (было, стало) in [("NSRange", "Int"), ("AppKit", "Other"), ("get set", "get"),
+                              ("NSTextInputClient", "NSText"), ("swift.method", "swift.type.method")] {
+            let данные = Data(граф.replacingOccurrences(of: было, with: стало).utf8)
+            #expect(throws: Отказ.self) { try выделениеAppKit(данные) }
+        }
+    }
+
     @Test func диапазоныТекстаТребуютТрёхТочныхСигнатур() throws {
         func символ(_ имя: String, _ чтение: Bool, _ замена: Bool) -> [String: Any] {
             let типы = ["Range<String.Index>"] + (замена ? ["C"] : [])

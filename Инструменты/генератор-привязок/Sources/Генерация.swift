@@ -1074,6 +1074,87 @@ func охват(_ данные: Data, версия: ПлатформаApple = .�
     return строки.sorted().map { $0 + "\n" }.joined()
 }
 
+private func регистрацияТекста(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String],
+                               импорт: String, изменяет: Bool = false) -> String {
+    let функция = изменяет ? "добавитьИзменение" : "добавить"
+    let параметры = (изменяет ? "inout " : "") + входы.joined(separator: ", ")
+    let выражение = "{ " + тело + " } as @MainActor @Sendable (\(параметры)) throws -> \(выход)"
+    return "        \(функция)(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: выражение)), \(выражение), импорт: \(String(reflecting: импорт)), главныйАктор: true)"
+}
+
+func выделениеAppKit(_ данные: Data) throws -> String {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.module.name == "AppKit" else { throw Отказ("Нужен граф AppKit") }
+    func метод(_ класс: String, _ имя: String, _ параметры: [String], _ выход: String) throws -> String {
+        let выбор = граф.symbols.filter { $0.pathComponents == [класс, имя] && $0.kind.identifier == "swift.method" }
+        guard выбор.count == 1, let символ = выбор.first else { throw Отказ("Нет единственного метода \(имя)") }
+        let запись = try символ.разобрать("AppKit", типы: [класс, "NSRange"], версия: .исходная,
+                                          подстановка: nil, связь: nil, кортежи: false).get()
+        guard запись.входы == [класс] + параметры, запись.выход == выход,
+              !запись.изменяет, !запись.ожидает, !запись.возможнаОшибка else { throw Отказ("Сигнатура \(имя)") }
+        return String(запись.выражение.dropFirst(2).dropLast(2))
+    }
+    let чтение = try метод("NSTextInputClient", "selectedRange()", [], "NSRange")
+    let установка = try метод("NSTextView", "setSelectedRange(_:)", ["NSRange"], "Void")
+    let свойства = граф.symbols.filter { $0.pathComponents == ["NSText","string"] }
+    guard свойства.count == 1, let свойство = свойства.first, свойство.kind.identifier == "swift.property",
+          свойство.availability?.allSatisfy({ $0.доступна(.исходная) }) != false,
+          свойство.declarationFragments?.map(\.spelling).joined() == "var string: String { get set }"
+    else { throw Отказ("Сигнатура NSText.string") }
+
+    let код = """
+    extension ДиапазонТекстаAPI {
+        func nsRange(in text: String) throws -> NSRange {
+            NSRange(try indices(in: text), in: text)
+        }
+
+        init(_ text: String, utf16 range: NSRange) throws {
+            let size = text.utf16.count
+            guard range.location != NSNotFound, range.location >= 0, range.location <= size,
+                  range.length >= 0, range.length <= size - range.location else { throw POSIXError(.ERANGE) }
+            let end = range.location + range.length
+            var offset = 0, position = 0
+            var start: Int?
+            var index = text.startIndex
+            while true {
+                if offset == range.location { start = position }
+                if offset == end, let start {
+                    try self.init(text, start, position)
+                    return
+                }
+                guard offset < end, index != text.endIndex else { throw POSIXError(.EINVAL) }
+                let next = text.index(after: index)
+                offset += text[index..<next].utf16.count
+                index = next
+                position += 1
+            }
+        }
+    }
+    """
+    let тип = "ДиапазонТекстаAPI"
+    var строки = [меткаПривязок, "import Foundation", "#if canImport(AppKit)", "import AppKit", "#endif",
+                  код, "extension КаталогAPI {", "    mutating func подключитьВыделение() {"]
+    var ключи: [String] = []
+    func добавить(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String], _ импорт: String = "AppKit") {
+        ключи.append(ключ)
+        строки.append(регистрацияТекста(ключ, выход, тело, входы, импорт: импорт))
+    }
+    добавить("FUMA.Text.nsRange(String,TextRange)", "NSRange", "try $1.nsRange(in: $0)", ["String",тип], "Foundation")
+    добавить("FUMA.Text.fromNSRange(String,NSRange)", тип, "try ДиапазонТекстаAPI($0, utf16: $1)", ["String","NSRange"], "Foundation")
+    строки.append("        #if canImport(AppKit)")
+    добавить("AppKit.NSTextView.string(NSTextView)", "String", "$0.string", ["NSTextView"])
+    добавить("AppKit.NSTextView.string(NSTextView,String) set", "Void", "$0.string = $1", ["NSTextView","String"])
+    добавить("AppKit.NSTextView.selectedRange(NSTextView)", "NSRange", чтение, ["NSTextView"])
+    добавить("AppKit.NSTextView.setSelectedRange(NSTextView,NSRange)", "Void",
+             "_ = try ДиапазонТекстаAPI($0.string, utf16: $1); " + установка, ["NSTextView","NSRange"])
+    добавить("FUMA.Text.select(NSTextView,TextRange)", "Void",
+             "let bounds = try $1.nsRange(in: $0.string); " + установка.replacingOccurrences(of: "$1", with: "bounds"), ["NSTextView",тип])
+    добавить("FUMA.Text.selection(NSTextView)", тип, "try ДиапазонТекстаAPI($0.string, utf16: \(чтение))", ["NSTextView"])
+    строки += ["        #endif", "    }", "}", "let ключиВыделенияAPI: Set<String> = \(ключи)",
+               "let текстВыделенияAPI = \(String(reflecting: код))", ""]
+    return строки.joined(separator: "\n")
+}
+
 /// Оба исполнителя получают одно выражение. Индексы восстанавливаются только для исходных байтов.
 func диапазоныТекста(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
@@ -1121,10 +1202,7 @@ func диапазоныТекста(_ данные: Data) throws -> String {
                   "    mutating func подключитьДиапазоныТекста() {"]
     func добавить(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String], изменяет: Bool = false) {
         ключи.append(ключ)
-        let функция = изменяет ? "добавитьИзменение" : "добавить"
-        let параметры = (изменяет ? "inout " : "") + входы.joined(separator: ", ")
-        let выражение = "{ " + тело + " } as @MainActor @Sendable (\(параметры)) throws -> \(выход)"
-        строки.append("        \(функция)(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: выражение)), \(выражение), импорт: \"Swift\", главныйАктор: true)")
+        строки.append(регистрацияТекста(ключ, выход, тело, входы, импорт: "Swift", изменяет: изменяет))
     }
 
     добавить("FUMA.Text.value(String)", "String", "$0", ["String"])
@@ -1472,6 +1550,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                     : Специализация(тип: пути[2], аргументы: аргументы)
                 let ответ = try охват(граф, версия: версия, специализация: запрос)
                 try FileHandle.standardOutput.write(contentsOf: Data(ответ.utf8))
+                return
+            }
+            if пути.first == "--выделение-appkit" {
+                guard пути.count == 2 else { throw Отказ("--выделение-appkit AppKit.symbols.json") }
+                let код = try выделениеAppKit(Data(contentsOf: URL(fileURLWithPath: пути[1])))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
             if пути.first == "--диапазоны-текста" {
