@@ -33,6 +33,82 @@ let группы = [
 ]
 let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
 let выпуск = корень.appendingPathComponent("Приложения/FUMA/Привязки")
+func git(_ аргументы: [String], пустойПоиск: Bool = false) throws -> String {
+    let процесс = Process(), канал = Pipe()
+    процесс.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+    процесс.arguments = ["-C", корень.path, "--literal-pathspecs"] + аргументы
+    процесс.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_ATTR_NOSYSTEM": "1"]
+    процесс.standardOutput = канал
+    try процесс.run()
+    let данные = try канал.fileHandleForReading.readToEnd() ?? Data()
+    процесс.waitUntilExit()
+    guard процесс.terminationReason == .exit,
+          процесс.terminationStatus == 0 || (пустойПоиск && процесс.terminationStatus == 1 && данные.isEmpty),
+          let текст = String(data: данные, encoding: .utf8) else { exit(1) }
+    return текст
+}
+
+func доля(_ версия: String) throws {
+    guard try git(["rev-parse", "--show-prefix"]) == "\n" else { exit(2) }
+    let oid = try git(["rev-parse", "--verify", "--end-of-options", версия + "^{commit}"])
+        .trimmingCharacters(in: .newlines)
+    var размеры = [String: Int]()
+    for запись in try git(["ls-tree", "-rlz", oid]).split(separator: "\0") {
+        let поля = запись.split(separator: "\t", maxSplits: 1)
+        guard поля.count == 2 else { exit(1) }
+        let путь = String(поля[1])
+        let атрибуты = поля[0].split(separator: " ")
+        guard путь.hasSuffix(".swift"), ["100644","100755"].contains(атрибуты[0]) else { continue }
+        guard атрибуты.count == 4, let размер = Int(атрибуты[3]), размеры[путь] == nil else { exit(1) }
+        размеры[путь] = размер
+    }
+    let все = Set(размеры.keys)
+    let открытые = все.filter { путь in
+        путь == "Package.swift" || ["Инструменты/", "Приложения/", "Проекты/", "Прототипы/"].contains { путь.hasPrefix($0) }
+    }.sorted()
+    var отмечены = Set<String>()
+    for начало in stride(from: 0, to: открытые.count, by: 128) {
+        let пути = Array(открытые.dropFirst(начало).prefix(128))
+        let вывод = try git(["grep", "--no-color", "--no-textconv", "-anHz", "-m", "1",
+                             "-e", "^// @generated ", oid, "--"] + пути, пустойПоиск: true)
+        var остаток = вывод[...]
+        func взять(_ символ: Character) -> Substring {
+            guard let конец = остаток.firstIndex(of: символ) else { exit(1) }
+            let поле = остаток[..<конец]
+            остаток = остаток[остаток.index(after: конец)...]
+            return поле
+        }
+        while !остаток.isEmpty {
+            let имя = взять("\0"), номер = взять("\0"), строка = взять("\n")
+            guard имя.hasPrefix(oid + ":"), строка.hasPrefix("// @generated ") else { exit(1) }
+            let путь = String(имя.dropFirst(oid.count + 1))
+            guard пути.contains(путь) else { exit(1) }
+            if номер == "1" { отмечены.insert(путь) }
+        }
+    }
+    let sdk = все.filter { $0.hasPrefix("Приложения/FUMA/Привязки/arm64-apple-") }
+    func показать(_ имя: String, _ набор: Set<String>) {
+        let часть = набор.intersection(отмечены)
+        func байты(_ пути: Set<String>) -> Int { пути.reduce(0) { $0 + размеры[$1]! } }
+        func процент(_ n: Int, _ d: Int) -> String {
+            d == 0 ? "—" : String(format: "%.2f%%", Double(n) / Double(d) * 100)
+        }
+        print(имя, часть.count, набор.count, процент(часть.count, набор.count),
+              байты(часть), байты(набор), процент(байты(часть), байты(набор)), separator: "\t")
+    }
+    print(oid, "Только метаданные", все.count - открытые.count)
+    показать("Все", все)
+    показать("Выпуски SDK", sdk)
+    показать("Без выпусков SDK", все.subtracting(sdk))
+}
+
+if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--доля" {
+    try доля(CommandLine.arguments[2])
+    exit(0)
+}
+
 let миграция = CommandLine.arguments.dropFirst().elementsEqual(["--добавить"])
 guard миграция || CommandLine.arguments.count == 1 else { exit(2) }
 var число = 0
