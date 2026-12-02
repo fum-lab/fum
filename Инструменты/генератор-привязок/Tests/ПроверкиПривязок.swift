@@ -470,6 +470,16 @@ import Testing
         #expect(!индекс.кодИмпортов.contains("Picture") && !индекс.кодИмпортов.contains("Extent"))
     }
 
+    @Test func затенениеВВыраженииНеМеняетИдентичностьТипа() {
+        let вызов = Привязка(имя:"M.f", выражение:"M.f",
+            входы:["IOSurface.IOSurface?", "[ObjectiveC.Protocol]", "Other.ObjectiveC.Protocol"],
+            выход:"ObjectiveC.Protocol?")
+        #expect(вызов.ключ == "M.f(IOSurface.IOSurface?,[ObjectiveC.Protocol],Other.ObjectiveC.Protocol)")
+        #expect(вызов.вызов == "M.f as @Sendable (IOSurface?, [ObjectiveC.`Protocol`], Other.ObjectiveC.Protocol) -> ObjectiveC.`Protocol`?")
+        let другой = Привязка(имя:"M.g", выражение:"M.g", входы:["IOSurface.IOSurfaceRef"], выход:"P.Protocol")
+        #expect(другой.вызов == "M.g as @Sendable (IOSurface.IOSurfaceRef) -> P.Protocol")
+    }
+
     @Test func миниатюраИзДругогоМодуля() throws {
         let граф = Data(#"""
         {"module":{"name":"Pages"},"symbols":[

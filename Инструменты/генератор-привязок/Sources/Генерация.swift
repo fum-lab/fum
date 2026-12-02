@@ -524,6 +524,16 @@ struct Привязка: Hashable {
         }
         return имя + "(" + параметры.joined(separator: ",") + ")" + (доступ?.rawValue ?? (изменяет ? " mutating" : "")) + эффект + (указыватьВыход ? "->" + выход : "")
     }
+    private static func типВSwift(_ тип: String) -> String {
+        guard тип.contains("ObjectiveC.Protocol") || тип.contains("IOSurface.IOSurface") else { return тип }
+        // В позиции типа .Protocol имеет особый смысл. Класс IOSurface
+        // затеняет модуль. Ключ и список импортов сохраняют полные имена.
+        return тип.replacingOccurrences(of: #"(?<![\w.])ObjectiveC\.Protocol(?![\w.])"#,
+                                         with: "ObjectiveC.`Protocol`", options: .regularExpression)
+            .replacingOccurrences(of: #"(?<![\w.])IOSurface\.IOSurface(?![\w.])"#,
+                                  with: "IOSurface", options: .regularExpression)
+    }
+
     var вызов: String {
         var функция = выражение
         // При загрузке AppKit CGFloat и Double преобразуются в месте вызова.
@@ -538,7 +548,7 @@ struct Привязка: Hashable {
             функция = "{ " + префикс + функция.dropFirst(2)
         }
         let префикс = изменяет ? "inout " : ""
-        return "\(функция) as \(изоляция)@Sendable (\(префикс)\(входы.joined(separator: ", ")))\(эффект) -> \(выход)"
+        return "\(функция) as \(изоляция)@Sendable (\(префикс)\(входы.map(Self.типВSwift).joined(separator: ", ")))\(эффект) -> \(Self.типВSwift(выход))"
     }
 
     var половиннаяТочность: Bool {
