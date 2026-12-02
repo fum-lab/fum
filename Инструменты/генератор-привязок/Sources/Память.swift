@@ -1,0 +1,76 @@
+/// Этот исходник включается в сборку FUMA и в самостоятельную программу.
+let исходникПамяти = #"""
+struct ПамятьAPI {
+    enum Отказ: String, Error {
+        case аргументы = "неверные-аргументы"
+        case результат = "недопустимый-результат"
+        case имя = "неизвестная-операция"
+        case занято = "имя-занято"
+        case предел = "память-заполнена"
+        case тип = "тип-ссылки"
+        case ссылка = "неизвестная-ссылка"
+        case сохранить = "нужно-сохранить"
+    }
+
+    // Обёртка сохраняет точный тип, включая Optional.none.
+    private struct Ячейка<T> { let значение: T }
+    private var ячейки: [String: Any] = [:]
+
+    mutating func освободить(_ аргументы: [String: String]) throws -> String {
+        guard аргументы.count == 1, let имя = аргументы["имя"] else { throw Отказ.аргументы }
+        guard ячейки.removeValue(forKey: имя) != nil else { throw Отказ.ссылка }
+        return "true"
+    }
+
+    static func строка<T: Encodable>(_ значение: T) throws -> String {
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        guard let данные = try? кодировщик.encode(значение) else { throw Отказ.результат }
+        return String(decoding: данные, as: UTF8.self)
+    }
+
+    private func взять<T>(_ тип: T.Type, _ текст: String) throws -> T {
+        if текст.hasPrefix("@") {
+            guard let ячейка = ячейки[String(текст.dropFirst())] else { throw Отказ.ссылка }
+            guard let точная = ячейка as? Ячейка<T> else { throw Отказ.тип }
+            return точная.значение
+        }
+        guard let декодируемый = тип as? any Decodable.Type,
+              let исходное = try? JSONDecoder().decode(декодируемый, from: Data(текст.utf8)),
+              let значение = исходное as? T else { throw Отказ.аргументы }
+        return значение
+    }
+
+    mutating func вызвать<each Вход, Выход>(
+        _ аргументы: [String: String], _ функция: @Sendable (repeat each Вход) -> Выход
+    ) throws -> String {
+        let имя = аргументы["сохранить"]
+        if let имя {
+            guard !имя.isEmpty, имя.utf8.count <= 128,
+                  имя.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) || $0 == "_" || $0 == "-" })
+            else { throw Отказ.аргументы }
+            guard ячейки[имя] == nil else { throw Отказ.занято }
+            guard ячейки.count < 256 else { throw Отказ.предел }
+        } else if !(Выход.self is any Encodable.Type) {
+            throw Отказ.сохранить
+        }
+
+        var номер = 0
+        func следующий<T>(_ тип: T.Type) throws -> T {
+            номер += 1
+            guard let текст = аргументы[String(номер)] else { throw Отказ.аргументы }
+            return try взять(тип, текст)
+        }
+        let входы = (repeat try следующий((each Вход).self))
+        guard номер + (имя == nil ? 0 : 1) == аргументы.count else { throw Отказ.аргументы }
+        let результат = функция(repeat each входы)
+        if let имя {
+            let ссылка = try Self.строка("@" + имя)
+            ячейки[имя] = Ячейка(значение: результат)
+            return ссылка
+        }
+        guard let представление = результат as? any Encodable else { throw Отказ.результат }
+        return try Self.строка(представление)
+    }
+}
+"""#

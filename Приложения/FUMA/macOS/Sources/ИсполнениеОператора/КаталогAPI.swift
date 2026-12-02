@@ -1,15 +1,13 @@
 import Foundation
 
 struct КаталогAPI: Sendable {
-    enum Отказ: String, Error {
-        case аргументы = "неверные-аргументы"
-        case результат = "недопустимый-результат"
-        case имя = "неизвестная-операция"
-    }
+    typealias Отказ = ПамятьAPI.Отказ
 
     private struct Запись: Encodable, Sendable {
         let операция: String
         let возвращает: String
+        let требуетСохранения: Bool?
+        let ссылки: [Int]?
     }
 
     private struct Страница: Encodable {
@@ -21,37 +19,25 @@ struct КаталогAPI: Sendable {
     static let общий = КаталогAPI()
     private var записи: [Запись] = []
     private var инструкции: [String: (модуль: String, код: String)] = [:]
-    private var функции: [String: @Sendable ([String: String]) throws -> String] = [:]
+    private var функции: [String: @Sendable (inout ПамятьAPI, [String: String]) throws -> String] = [:]
 
     private init() { заполнить() }
 
-    private static func строка<T: Encodable>(_ значение: T) throws -> String {
-        let кодировщик = JSONEncoder()
-        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        guard let данные = try? кодировщик.encode(значение) else { throw Отказ.результат }
-        return String(decoding: данные, as: UTF8.self)
-    }
-
-    mutating func добавить<each Вход: Decodable & Sendable, Выход: Encodable & Sendable>(
+    mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
         _ функция: @escaping @Sendable (repeat each Вход) -> Выход
     ) {
-        записи.append(Запись(операция: имя, возвращает: тип))
-        инструкции[имя] = (String(имя.prefix { $0 != "." }), "    try выполнить(\"\(имя)\", \(выражение))")
-        функции[имя] = { аргументы in
-            let декодер = JSONDecoder()
-            var номер = 0
-            func взять<T: Decodable>(_ тип: T.Type) throws -> T {
-                номер += 1
-                guard let текст = аргументы[String(номер)],
-                      let значение = try? декодер.decode(тип, from: Data(текст.utf8))
-                else { throw Отказ.аргументы }
-                return значение
-            }
-            let входы = (repeat try взять((each Вход).self))
-            guard номер == аргументы.count else { throw Отказ.аргументы }
-            return try Self.строка(функция(repeat each входы))
+        var ссылки: [Int] = []
+        var номер = 0
+        for типВхода in repeat (each Вход).self {
+            номер += 1
+            if !(типВхода is any Decodable.Type) { ссылки.append(номер) }
         }
+        записи.append(Запись(операция: имя, возвращает: тип,
+                             требуетСохранения: Выход.self is any Encodable.Type ? nil : true,
+                             ссылки: ссылки.isEmpty ? nil : ссылки))
+        инструкции[имя] = (String(имя.prefix { $0 != "." }), "    try выполнить(&память, \"\(имя)\", \(выражение))")
+        функции[имя] = { память, аргументы in try память.вызвать(аргументы, функция) }
     }
 
     /// В исходник попадают только выражения из собранных привязок.
@@ -61,20 +47,25 @@ struct КаталогAPI: Sendable {
         var строки: [String] = []
         var части: [String] = []
         for (индекс, имя) in операции.enumerated() {
-            guard let инструкция = инструкции[имя] else { throw Отказ.имя }
+            let инструкция: (модуль: String, код: String)
+            if имя == "освободить-значение" {
+                инструкция = ("Foundation", "    try освободить(&память)")
+            } else if let запись = инструкции[имя] {
+                инструкция = запись
+            } else { throw Отказ.имя }
             модули.insert(инструкция.модуль)
             if индекс.isMultiple(of: 48) {
                 if индекс > 0 { строки.append("}") }
-                строки.append("func часть\(индекс)() throws {")
-                части.append("    try часть\(индекс)()")
+                строки.append("func часть\(индекс)(_ память: inout ПамятьAPI) throws {")
+                части.append("    try часть\(индекс)(&память)")
             }
             строки.append(инструкция.код)
         }
         let заголовок = модули.sorted().map { "import " + $0 }
-        строки += ["}", "do {"] + части
+        строки += ["}", "do {", "    var память = ПамятьAPI()"] + части
         строки += ["    guard getchar() == EOF else { throw Отказ.поток }",
                    "} catch {", "    exit(2)", "}", ""]
-        return (заголовок + [Self.обработчик] + строки).joined(separator: "\n")
+        return (заголовок + [текстПамятиAPI, Self.обработчик] + строки).joined(separator: "\n")
     }
 
     private static let обработчик = """
@@ -89,11 +80,9 @@ struct КаталогAPI: Sendable {
         var результат: String?
         var ошибка: String?
     }
-    enum Отказ: Error { case поток, аргументы }
+    enum Отказ: Error { case поток }
 
-    func выполнить<each Вход: Decodable, Выход: Encodable>(
-        _ имя: String, _ функция: @Sendable (repeat each Вход) -> Выход
-    ) throws {
+    func обработать(_ имя: String, _ действие: ([String: String]) throws -> String) throws {
         var строка = Data()
         while true {
             let байт = getchar()
@@ -105,32 +94,30 @@ struct КаталогAPI: Sendable {
         let запрос = try декодер.decode(Запрос.self, from: строка)
         guard запрос.операция == имя, !запрос.id.isEmpty else { throw Отказ.поток }
 
-        var номер = 0
-        func взять<T: Decodable>(_ тип: T.Type) throws -> T {
-            номер += 1
-            guard let текст = запрос.аргументы[String(номер)],
-                  let значение = try? декодер.decode(тип, from: Data(текст.utf8))
-            else { throw Отказ.аргументы }
-            return значение
-        }
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         var ответ = Ответ(id: запрос.id)
         do {
-            let входы = (repeat try взять((each Вход).self))
-            guard номер == запрос.аргументы.count else { throw Отказ.аргументы }
-            let данные = try кодировщик.encode(функция(repeat each входы))
-            ответ.результат = String(decoding: данные, as: UTF8.self)
-        } catch Отказ.аргументы {
-            ответ.ошибка = "неверные-аргументы"
-        } catch {
-            ответ.ошибка = "недопустимый-результат"
+            ответ.результат = try действие(запрос.аргументы)
+        } catch let отказ as ПамятьAPI.Отказ {
+            ответ.ошибка = отказ.rawValue
         }
         try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(ответ) + Data([10]))
     }
+
+    func выполнить<each Вход, Выход>(
+        _ память: inout ПамятьAPI, _ имя: String, _ функция: @Sendable (repeat each Вход) -> Выход
+    ) throws {
+        try обработать(имя) { try память.вызвать($0, функция) }
+    }
+
+    func освободить(_ память: inout ПамятьAPI) throws {
+        try обработать("освободить-значение") { try память.освободить($0) }
+    }
     """
 
-    func вызвать(_ имя: String, аргументы: [String: String]) throws -> String {
+    func вызвать(_ имя: String, аргументы: [String: String], память: inout ПамятьAPI) throws -> String {
+        if имя == "освободить-значение" { return try память.освободить(аргументы) }
         if имя == "каталог-функций" {
             guard Set(аргументы.keys).isSubset(of: ["начало", "префикс"]),
                   let начало = Int(аргументы["начало"] ?? "0"), начало >= 0
@@ -139,10 +126,10 @@ struct КаталогAPI: Sendable {
             let список = префикс.isEmpty ? записи : записи.filter { $0.операция.hasPrefix(префикс) }
             guard начало <= список.count else { throw Отказ.аргументы }
             let конец = начало + min(32, список.count - начало)
-            return try Self.строка(Страница(
+            return try ПамятьAPI.строка(Страница(
                 всего: список.count, функции: Array(список[начало..<конец]), далее: конец < список.count ? конец : nil))
         }
         guard let функция = функции[имя] else { throw Отказ.имя }
-        return try функция(аргументы)
+        return try функция(&память, аргументы)
     }
 }

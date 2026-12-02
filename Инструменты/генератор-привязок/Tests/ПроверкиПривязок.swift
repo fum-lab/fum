@@ -93,10 +93,26 @@ import Testing
         """
         let итог = try итогГрафа(Data(описание.utf8))
         #expect(итог.кандидаты == ["Library.Record.value(Record)"])
-        for протокол in ["s:SE", "s:Se", "s:s8SendableP"] {
+        let вложенный = описание.replacingOccurrences(of: "[\"Record\"", with: "[\"Outer\",\"Record\"")
+            .replacingOccurrences(of: "s:Se", with: "без-декодера")
+        #expect(try итогГрафа(Data(вложенный.utf8)).кандидаты == ["Library.Outer.Record.value(Outer.Record)"])
+        for протокол in ["s:s8SendableP"] {
             let неполное = описание.replacingOccurrences(of: "\"\(протокол)\"", with: "\"другой\"")
             #expect(try итогГрафа(Data(неполное.utf8)).кандидаты.isEmpty)
         }
+    }
+
+    @Test func случайПеречисления() throws {
+        let граф = """
+        {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.enum"},"identifier":{"precise":"rule"},"pathComponents":["Rule"]},
+          {"kind":{"identifier":"swift.enum.case"},"pathComponents":["Rule","up"],
+           "declarationFragments":[{"spelling":"case up"}]},
+          {"kind":{"identifier":"swift.enum.case"},"pathComponents":["Rule","value(_:)"],
+           "declarationFragments":[{"spelling":"case value(Int)"}]}],
+         "relationships":[{"source":"rule","kind":"conformsTo","target":"s:s8SendableP"}]}
+        """
+        #expect(try итогГрафа(Data(граф.utf8)).кандидаты == ["Swift.Rule.up()"])
     }
 
     @Test func точныйВыборКонструктора() throws {

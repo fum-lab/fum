@@ -11,6 +11,8 @@ struct Ответ: Decodable {
 struct Запись: Decodable {
     let операция: String
     let возвращает: String
+    let ссылки: [Int]?
+    let требуетСохранения: Bool?
 }
 struct Страница: Decodable {
     let всего: Int
@@ -134,7 +136,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2600, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2618, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -145,7 +147,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
     guard ключи == Set(ключи).sorted(), ключи.contains(часы),
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
-          ключи.filter({ $0.hasPrefix("Swift.") }).count == 437,
+          ключи.filter({ $0.hasPrefix("Swift.") }).count == 455,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
           ключи.filter({ $0.hasPrefix("Foundation.") }).count == 65
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
@@ -158,7 +160,46 @@ func проверить(_ путь: String, перевод: Bool) throws {
           try вызов("Darwin.getpagesize()") == String(getpagesize())
     else { throw Отказ(причина: "Сведения о процессе") }
 
-    for запись in записи where !запись.операция.hasPrefix("Darwin.") {
+    var соСсылкой = Set<String>()
+    for (имя, тип, длина) in [("utf8", "UTF8View", "6"), ("utf16", "UTF16View", "3"),
+                               ("unicodeScalars", "UnicodeScalarView", "2")] {
+        let создать = "Swift.String.\(имя)(String)"
+        let размер = "Swift.String.\(тип).count(String.\(тип))"
+        let пусто = "Swift.String.\(тип).isEmpty(String.\(тип))"
+        guard записи.first(where: { $0.операция == создать })?.требуетСохранения == true,
+              записи.first(where: { $0.операция == размер })?.ссылки == [1],
+              записи.first(where: { $0.операция == пусто })?.ссылки == [1] else { throw Отказ(причина: тип) }
+        соСсылкой.formUnion([создать, размер, пусто])
+        let данные = ["1": "\"ё😀\"", "сохранить": "вид"]
+        guard try вызов(создать, данные) == "\"@вид\"",
+              try вызов(размер, ["1":"@вид"]) == длина,
+              try вызов(пусто, ["1":"@вид"]) == "false" else { throw Отказ(причина: тип) }
+        if имя == "utf8" {
+            _ = try вызов(создать, данные, ошибка: "имя-занято")
+            _ = try вызов("Swift.String.count(String)", ["1":"@вид"], ошибка: "тип-ссылки")
+            _ = try вызов(создать, ["1":"\"ё\""], ошибка: "нужно-сохранить")
+        }
+        guard try вызов("освободить-значение", ["имя":"вид"]) == "true" else { throw Отказ(причина: тип) }
+        _ = try вызов(размер, ["1":"@вид"], ошибка: "неизвестная-ссылка")
+    }
+
+    for (правило, результат) in [("up", "3"), ("down", "2"), ("towardZero", "2"),
+                                  ("awayFromZero", "3"), ("toNearestOrEven", "2"),
+                                  ("toNearestOrAwayFromZero", "3")] {
+        let создать = "Swift.FloatingPointRoundingRule.\(правило)()"
+        соСсылкой.insert(создать)
+        guard try вызов(создать, ["сохранить":"правило"]) == "\"@правило\"" else { throw Отказ(причина: правило) }
+        for тип in ["Float16", "Float", "Double"] {
+            let округлить = "Swift.\(тип).rounded(\(тип),FloatingPointRoundingRule)"
+            соСсылкой.insert(округлить)
+            guard try вызов(округлить, ["1":"2.5","2":"@правило"]) == результат
+            else { throw Отказ(причина: округлить) }
+        }
+        _ = try вызов("освободить-значение", ["имя":"правило"])
+    }
+    guard соСсылкой.isSubset(of: Set(ключи)) else { throw Отказ(причина: "Неполный каталог ссылок") }
+
+    for запись in записи where !запись.операция.hasPrefix("Darwin.") && !соСсылкой.contains(запись.операция) {
         let имя = запись.операция
         let типы = имя.drop(while: { $0 != "(" }).dropFirst().dropLast().split(separator: ",")
         var аргументы: [String: String] = [:]

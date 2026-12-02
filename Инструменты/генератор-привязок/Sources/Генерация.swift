@@ -93,23 +93,31 @@ private struct Граф: Decodable {
 
     /// Идентификаторы протоколов Swift. Условные обобщённые типы требуют специализации.
     var типыЗначений: Set<String> {
-        let обязательные: Set<String> = ["s:SE", "s:Se", "s:s8SendableP"]
-        var соответствия: [String: Set<String>] = [:]
-        for связь in relationships ?? [] where связь.kind == "conformsTo" && обязательные.contains(связь.target) {
-            соответствия[связь.source, default: []].insert(связь.target)
-        }
+        let передаваемые = Set((relationships ?? []).lazy.filter {
+            $0.kind == "conformsTo" && $0.target == "s:s8SendableP"
+        }.map(\.source))
         var типы = Set<String>()
-        for символ in symbols where символ.pathComponents.count == 1 {
-            let имя = символ.pathComponents[0]
-            guard идентификатор(имя), символ.availability?.allSatisfy(\.доступна) != false else { continue }
+        let номинальные = ["swift.struct", "swift.enum", "swift.class"]
+        var недоступные = Set<String>()
+        for символ in symbols where номинальные.contains(символ.kind.identifier) {
+            let текст = (символ.declarationFragments ?? []).map(\.spelling).joined()
+            if текст.contains("<") || символ.availability?.allSatisfy(\.доступна) == false {
+                недоступные.insert(символ.pathComponents.joined(separator: "."))
+            }
+        }
+        for символ in symbols where номинальные.contains(символ.kind.identifier) || символ.kind.identifier == "swift.typealias" {
+            let путь = символ.pathComponents
+            guard !путь.isEmpty, путь.allSatisfy(идентификатор),
+                  символ.availability?.allSatisfy(\.доступна) != false,
+                  путь.indices.allSatisfy({ !недоступные.contains(путь[...$0].joined(separator: ".")) })
+            else { continue }
+            let имя = путь.joined(separator: ".")
             let текст = (символ.declarationFragments ?? []).map(\.spelling).joined()
             if символ.kind.identifier == "swift.typealias",
-               текст.hasPrefix("typealias " + имя + " = "),
+               текст.hasPrefix("typealias " + путь[путь.count - 1] + " = "),
                let основа = текст.components(separatedBy: " = ").last, поддерживается(основа) {
                 типы.insert(имя)
-            } else if ["swift.struct", "swift.enum"].contains(символ.kind.identifier),
-                      !текст.contains("<"), let ключ = символ.identifier?.precise,
-                      соответствия[ключ] == обязательные {
+            } else if let ключ = символ.identifier?.precise, передаваемые.contains(ключ) {
                 типы.insert(имя)
             }
         }
@@ -176,19 +184,20 @@ private extension Граф.Символ {
             return .success(Привязка(имя: функция, выражение: функция, входы: входы, выход: выход))
         }
         let конструктор = вид == "swift.init"
-        let статический = вид == "swift.type.method" || вид == "swift.type.property"
+        let вариант = вид == "swift.enum.case"
+        let статический = вид == "swift.type.method" || вид == "swift.type.property" || вариант
         let свойство = вид == "swift.property" || вид == "swift.type.property"
         let метод = вид == "swift.method" || вид == "swift.type.method"
-        let член = свойство || метод || конструктор
+        let член = свойство || метод || конструктор || вариант
         let экземпляр = член && !статический && !конструктор
         guard вид == "swift.func" || член else { return пропуск("вид") }
-        guard pathComponents.count == (член ? 2 : 1), let запись = pathComponents.last else {
+        guard (член ? pathComponents.count >= 2 : pathComponents.count == 1), let запись = pathComponents.last else {
             return пропуск("вложенность")
         }
         let название = String(запись.prefix { $0 != "(" })
         guard идентификатор(модуль), идентификатор(название) else { return пропуск("имя") }
-        let носитель = член ? pathComponents[0] : ""
-        if член && (!доступенТип(носитель) || !идентификатор(носитель)) {
+        let носитель = член ? pathComponents.dropLast().joined(separator: ".") : ""
+        if член && (!доступенТип(носитель) || !pathComponents.dropLast().allSatisfy(идентификатор)) {
             return пропуск("тип-получателя")
         }
         func уточнить(_ тип: String) -> String { тип == "Self" ? носитель : тип }
@@ -198,7 +207,12 @@ private extension Граф.Символ {
         var меткиКлюча: [String] = []
         let получатель = экземпляр ? "$0" : носитель
         let выход: String
-        if свойство {
+        if вариант {
+            let текст = (declarationFragments ?? []).map(\.spelling).joined()
+            guard запись == название, текст == "case " + название else { return пропуск("вариант") }
+            выход = носитель
+            выражение = "{ \(носитель).\(название) }"
+        } else if свойство {
             let текст = (declarationFragments ?? []).map(\.spelling).joined()
             guard let начало = текст.range(of: ": ") else { return пропуск("объявление") }
             выход = уточнить(String(текст[начало.upperBound...].prefix { $0 != " " }))
@@ -256,7 +270,8 @@ func итогГрафа(_ данные: Data) throws -> ИтогГрафа {
         case .success(let привязка): итог.кандидаты.append(привязка.ключ)
         case .failure(let причина):
             итог.пропуски[причина.description, default: 0] += 1
-            if причина.description == "тип-получателя", let тип = символ.pathComponents.first {
+            if причина.description == "тип-получателя" {
+                let тип = символ.pathComponents.dropLast().joined(separator: ".")
                 итог.получатели[тип, default: 0] += 1
             }
         }
@@ -303,10 +318,13 @@ struct СписокПривязок {
         var точные = Set<Привязка>()
         for символ in описание.symbols {
             let поИмени = имена.contains(символ.имя) &&
-                !["swift.init", "swift.type.method", "swift.type.property"].contains(символ.kind.identifier)
+                !["swift.init", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
             guard поИмени || точныеИмена.contains(модуль + "." + символ.имя),
                   case .success(let привязка) = символ.разобрать(модуль, типы: типы),
                   поИмени || ключи.contains(привязка.ключ) else { continue }
+            // Новые типы из связей графа подключаются по точному ключу.
+            if !ключи.contains(привязка.ключ),
+               !(привязка.входы + [привязка.выход]).allSatisfy(поддерживается) { continue }
             if ключи.contains(привязка.ключ) && !точные.insert(привязка).inserted { continue }
             результат.append(привязка)
             if поИмени { найдены.insert(символ.имя) }
@@ -328,8 +346,9 @@ func сгенерировать(_ наборы: [СписокПривязок]) 
     }
 
     var строки = ["// Создано генератором фум-привязки из карточек API."]
-    for модуль in Set(наборы.map(\.модуль)).sorted() { строки.append("import " + модуль) }
-    строки += ["", "extension КаталогAPI {", "    mutating func заполнить() {"]
+    for модуль in Set(наборы.map(\.модуль) + ["Foundation"]).sorted() { строки.append("import " + модуль) }
+    строки += ["", исходникПамяти, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#",
+               "", "extension КаталогAPI {", "    mutating func заполнить() {"]
     // Короткие функции упрощают проверку типов компилятором Swift.
     let шаг = 48
     let начала = stride(from: 0, to: записи.count, by: шаг)
