@@ -1109,18 +1109,30 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
-            if пути.first == "--окно-codex", пути.count == 2 {
+            if пути.count == 2, ["--окно-codex", "--браузер"].contains(пути[0]) {
+                let браузер = пути[0] == "--браузер"
+                let объект = браузер ? "Браузера" : "Окна"
+                let методПодключения = браузер ? "подключитьБраузер" : "подключитьОкно"
+                let область = браузер ? "Web" : "Codex"
                 let код = try String(contentsOfFile: пути[1], encoding: .utf8)
                 print("// Создано генератором фум-привязки.")
-                print("let текстОкнаAPI = " + String(reflecting: код))
-                print("extension КаталогAPI {\n    mutating func подключитьОкно() {")
-                for (имя, тип, выражение) in [
+                print("let текст\(объект)API = " + String(reflecting: код))
+                print("extension КаталогAPI {\n    mutating func \(методПодключения)() {")
+                let операции = браузер ? [
+                    ("create()", "Browser", "{ try await Браузер.создать() } as @MainActor @Sendable () async throws -> Браузер"),
+                    ("open(Browser,String)", "Page", "{ try await $0.открыть($1) } as @MainActor @Sendable (Браузер, String) async throws -> Браузер.Страница"),
+                    ("page(Browser)", "Page", "{ guard let страница = $0.текущая else { throw Браузер.Ошибка.страница }; return страница } as @MainActor @Sendable (Браузер) throws -> Браузер.Страница"),
+                    ("follow(Browser,String)", "Page", "{ try await $0.перейти($1) } as @MainActor @Sendable (Браузер, String) async throws -> Браузер.Страница"),
+                    ("back(Browser)", "Page", "{ try await $0.назад() } as @MainActor @Sendable (Браузер) async throws -> Браузер.Страница"),
+                    ("close(Browser)", "Bool", "{ $0.закрыть(); return true } as @MainActor @Sendable (Браузер) throws -> Bool")
+                ] : [
                     ("window()", "Window", "{ try ОкноCodexAPI.получить() } as @MainActor @Sendable () throws -> ОкноCodexAPI"),
                     ("frame(Window)", "Рамка", "{ try $0.рамка() } as @MainActor @Sendable (ОкноCodexAPI) throws -> ОкноCodexAPI.Рамка"),
                     ("resize(Window,Int,Int)", "Результат", "{ try await $0.изменить($1, $2) } as @MainActor @Sendable (ОкноCodexAPI, Int, Int) async throws -> ОкноCodexAPI.Результат")
-                ] {
+                ]
+                for (имя, тип, выражение) in операции {
                     let метод = выражение.contains(" async ") ? "добавитьОжидание" : "добавить"
-                    print("        \(метод)(\"FUMA.Codex.\(имя)\", \"\(тип)\", \(String(reflecting: выражение)), \(выражение), импорт: \"Foundation\", главныйАктор: true)")
+                    print("        \(метод)(\"FUMA.\(область).\(имя)\", \"\(тип)\", \(String(reflecting: выражение)), \(выражение), импорт: \"Foundation\", главныйАктор: true)")
                 }
                 print("    }\n}")
                 return

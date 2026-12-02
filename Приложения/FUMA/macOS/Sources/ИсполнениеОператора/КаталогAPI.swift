@@ -34,6 +34,7 @@ struct КаталогAPI: Sendable {
         #endif
         #if FUMA_MACOS
         подключитьОкно()
+        подключитьБраузер()
         #if compiler(>=6.4) && canImport(AccessoryAccess)
         if #available(macOS 27.3, *) {
             модуль792(); модуль793(); модуль794(); модуль795(); модуль796()
@@ -175,6 +176,9 @@ struct КаталогAPI: Sendable {
         var результат: [String: String] = [:]
         var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
         #if FUMA_MACOS
+        if операции.contains(where: { $0.hasPrefix("FUMA.Web.") }) {
+            строки.append(текстБраузераAPI)
+        }
         if операции.contains(where: { $0.hasPrefix("FUMA.Codex.") }) {
             строки.append(текстОкнаAPI)
         }

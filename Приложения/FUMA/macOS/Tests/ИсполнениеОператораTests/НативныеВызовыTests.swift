@@ -40,6 +40,22 @@ private struct ОтветТеста: Decodable {
         #expect(throws: (any Error).self) { try ГостьLinux.разобрать(пакет, "getpid") }
         #expect(throws: (any Error).self) { try ГостьLinux.разобрать(Data(ответ.utf8), "getppid") }
     }
+    @Test func браузерВКаталогеИПереводе() async throws {
+        let ключи = ["create()", "open(Browser,String)", "page(Browser)", "follow(Browser,String)",
+                     "back(Browser)", "close(Browser)"].map { "FUMA.Web." + $0 }
+        let код = try КаталогAPI.общий.перевести(ключи)
+        let путь = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/ИсполнениеОператора/Браузер.swift")
+        let оригинал = try String(contentsOf: путь, encoding: .utf8)
+        #expect(код.contains(оригинал))
+        let сеанс = СеансFUMA()
+        let создание = await сеанс.вызвать(ключи[0], аргументы: ["сохранить":"web"])
+        #expect(!создание.ошибка)
+        let отказ = await сеанс.вызвать(ключи[1], аргументы: ["1":"@web","2":#""file:///""#])
+        #expect(отказ.ошибка)
+        let конец = await сеанс.вызвать(ключи[5], аргументы: ["1":"@web"])
+        #expect(!конец.ошибка)
+    }
     @Test func файловаяСистемаИзКаталога() async throws {
         let каталог = КаталогAPI.общий
         var память = ПамятьAPI()

@@ -1,0 +1,8 @@
+{"id":"1","операция":"FUMA.Web.create()","аргументы":{"сохранить":"web"}}
+{"id":"2","операция":"FUMA.Web.open(Browser,String)","аргументы":{"1":"@web","2":"\"https://www.kernel.org/\""}}
+{"id":"3","операция":"FUMA.Web.page(Browser)","аргументы":{"1":"@web"}}
+{"id":"4","операция":"FUMA.Web.follow(Browser,String)","аргументы":{"1":"@web","2":"\"https://www.kernel.org/category/releases.html\""}}
+{"id":"5","операция":"FUMA.Web.back(Browser)","аргументы":{"1":"@web"}}
+{"id":"6","операция":"FUMA.Web.open(Browser,String)","аргументы":{"1":"@web","2":"\"http://www.kernel.org/\""}}
+{"id":"7","операция":"FUMA.Web.close(Browser)","аргументы":{"1":"@web"}}
+{"id":"8","операция":"FUMA.Web.back(Browser)","аргументы":{"1":"@web"}}
