@@ -4,7 +4,7 @@ cd "$(dirname "$0")/../../.."
 b=Приложения/FUMA/Симуляторы
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 case "${1:-}" in
-  linux|qemu) exec bash "$b/linux.sh" "$1";;
+  linux|qemu) exec bash "$b/linux.sh" "$@";;
   ios) sdk=iphonesimulator; runtime=iOS; os=ios;;
   tvos) sdk=appletvsimulator; runtime=tvOS; os=tvos;;
   visionos) sdk=xrsimulator; runtime=xrOS; os=xros;;
@@ -16,11 +16,27 @@ id=$(xcrun simctl list devices available -j | jq -er --arg r "com.apple.CoreSimu
 dir="$PWD/.fum-sdk/sim-$os"
 mkdir -p "$dir"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -target "arm64-apple-${os}${v}-simulator" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$dir/cache")
-xcrun --sdk "$sdk" swiftc "${flags[@]}" "$src"/{КаталогAPI,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
-spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$b/вход"; }
-spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp "$b/эталон" -
-spawn fum --перевести-вызовы-в-swift > "$dir/перевод.swift"
-cmp "$b/apple-перевод.swift" "$dir/перевод.swift"
-xcrun --sdk "$sdk" swiftc "${flags[@]}" "$dir/перевод.swift" -o "$dir/перевод"
-spawn перевод | jq -cS 'del(."процесс")' | cmp "$b/эталон" -
-echo "$runtime $v OK"
+xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "$src"/{КаталогAPI,КортежиSwift,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
+spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$input"; }
+check(){
+  local input=$1 expected=$2 code=$3 binary=$4 count=$5
+  test "$(wc -l <"$input")" -eq "$count"
+  test "$(wc -l <"$expected")" -eq "$count"
+  spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp "$expected" -
+  if [[ $# == 6 ]]; then
+    local diff=$6 actual reference
+    reference=$(patch -s -F0 -o - "$code" <"$diff" | shasum -a 256)
+    actual=$(spawn fum --перевести-вызовы-в-swift | shasum -a 256)
+    test "$reference" = "$actual"
+    patch -s -F0 -o - "$code" <"$diff" | xcrun --sdk "$sdk" swiftc "${flags[@]}" - -o "$dir/$binary"
+    echo "$runtime $v $actual"
+  else
+    spawn fum --перевести-вызовы-в-swift | cmp "$code" -
+    xcrun --sdk "$sdk" swiftc "${flags[@]}" "$code" -o "$dir/$binary"
+  fi
+  spawn "$binary" | jq -cS 'del(."процесс")' | cmp "$expected" -
+  echo "$runtime $v $count OK"
+}
+check "$b/вход" "$b/эталон" "$b/apple-перевод.swift" перевод 2
+api=Приложения/FUMA/Привязки/Swift
+check "$api/проверка.jsonl" "$api/ожидание.jsonl" "$api/перевод.swift" перевод-кортежей 362 "$api/Simulator.diff"
