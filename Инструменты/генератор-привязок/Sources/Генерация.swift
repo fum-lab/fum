@@ -19,7 +19,7 @@ private func поддерживается(_ значение: String) -> Bool {
     return тип.range(of: образец, options: .regularExpression) != nil
 }
 
-private struct Карточка: Decodable {
+struct Карточка: Decodable {
     let модуль: String
     let функции: [String]?
     let сигнатуры: [String]?
@@ -89,9 +89,19 @@ private struct Граф: Decodable {
     }
     let module: Модуль
     let symbols: [Символ]
+    struct Связь: Decodable {
+        let kind: String
+        let source: String
+        let target: String
+    }
+    let relationships: [Связь]?
 
     /// Компилятор проверяет Sendable или возможность использования внутри MainActor.
     var типыЗначений: Set<String> {
+        // Импорт структуры из C иногда представлен только псевдонимом и связями.
+        let передаваемые = Set((relationships ?? []).lazy.filter {
+            $0.kind == "conformsTo" && $0.target == "s:s8SendableP"
+        }.map(\.source))
         var типы = Set<String>()
         let номинальные = ["swift.struct", "swift.enum", "swift.class"]
         var недоступные = Set<String>()
@@ -113,7 +123,8 @@ private struct Граф: Decodable {
                текст.hasPrefix("typealias " + путь[путь.count - 1] + " = "),
                let основа = текст.components(separatedBy: " = ").last, поддерживается(основа) {
                 типы.insert(имя)
-            } else if номинальные.contains(символ.kind.identifier), символ.identifier?.precise.isEmpty == false {
+            } else if let ключ = символ.identifier?.precise, !ключ.isEmpty,
+                      номинальные.contains(символ.kind.identifier) || передаваемые.contains(ключ) {
                 типы.insert(имя)
             }
         }
@@ -443,6 +454,10 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     static func main() {
         do {
             let пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--сравнить-sdk" {
+                try ПроверкаSDK.сверить(пути)
+                return
+            }
             if пути.first == "--собрать-sdk" {
                 try ПроверкаSDK.собратьКаталог(пути)
                 return

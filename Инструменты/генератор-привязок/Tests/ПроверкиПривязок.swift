@@ -103,6 +103,30 @@ import Testing
         #expect(try итогГрафа(Data(обобщённое.utf8)).кандидаты.isEmpty)
     }
 
+    @Test func псевдонимСтруктурыИзЗаголовкаСохраняется() throws {
+        let данные = Data("""
+        {"module":{"name":"Foundation"},"symbols":[
+          {"kind":{"identifier":"swift.typealias"},"identifier":{"precise":"range"},
+           "pathComponents":["NSRange"],"declarationFragments":[{"spelling":"typealias NSRange = _NSRange"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["NSRange","length"],
+           "declarationFragments":[{"spelling":"var length: Int { get }"}]}],
+         "relationships":[{"source":"range","kind":"conformsTo","target":"s:s8SendableP"}]}
+        """.utf8)
+        #expect(try итогГрафа(данные).кандидаты == ["Foundation.NSRange.length(NSRange)"])
+    }
+
+    @Test func сверкаЗамечаетПотерюДажеПриРостеКаталога() {
+        let было = ["M.a()":"a", "M.b()":"b", "M.c()":"c", "M.d()":"d"]
+        let стало = ["M.a()":"a", "M.b()->Int":"b", "M.b()->Bool":"b2",
+                     "M.c()":"другое", "M.e()":"d"]
+        let итог = ПроверкаSDK.сравнить(было, стало)
+        #expect(итог.сохранились == 1)
+        #expect(итог.уточнения == ["M.b()":"M.b()->Int"])
+        #expect(итог.потери == ["M.c()", "M.d()"])
+        let повтор = ПроверкаSDK.сравнить(["M.b()":"b"], ["M.b()->Int":"b", "M.b()->UInt":"b"])
+        #expect(повтор.потери == ["M.b()"])
+    }
+
     @Test func случайПеречисления() throws {
         let граф = """
         {"module":{"name":"Swift"},"symbols":[

@@ -145,6 +145,81 @@ enum ПроверкаSDK {
         try записать("ПривязкиAPI.swift", сгенерировать([], части: части))
     }
 
+    struct Сверка: Encodable {
+        var сохранились = 0
+        var уточнения: [String: String] = [:]
+        var потери: [String] = []
+        var новые = 0
+    }
+
+    static func сравнить(_ было: [String: String], _ стало: [String: String]) -> Сверка {
+        struct Операция: Hashable {
+            let имя: String
+            let вызов: String
+            init(_ ключ: String, _ выражение: String) {
+                имя = String(ключ.prefix { $0 != "(" })
+                вызов = выражение
+            }
+        }
+        let прежние = Dictionary(grouping: было.keys.filter { стало[$0] == nil }) { Операция($0, было[$0]!) }
+        let новые = Dictionary(grouping: стало.keys.filter { было[$0] == nil }) { Операция($0, стало[$0]!) }
+        var итог = Сверка()
+        for (ключ, выражение) in было {
+            if стало[ключ] == выражение { итог.сохранились += 1 }
+            else if стало[ключ] == nil {
+                let операция = Операция(ключ, выражение)
+                if прежние[операция]?.count == 1, let замены = новые[операция], замены.count == 1 {
+                    итог.уточнения[ключ] = замены[0]
+                } else { итог.потери.append(ключ) }
+            } else { итог.потери.append(ключ) }
+        }
+        итог.потери.sort()
+        итог.новые = стало.count - итог.сохранились - итог.уточнения.count
+        return итог
+    }
+
+    static func сверить(_ пути: [String]) throws {
+        guard пути.count == 3 else { throw Отказ("фум-привязки --сравнить-sdk прежняя-проверка новая-проверка") }
+        let было = URL(fileURLWithPath: пути[1])
+        let стало = URL(fileURLWithPath: пути[2])
+        guard try Data(contentsOf: было.appendingPathComponent("реестр.json")) ==
+                  Data(contentsOf: стало.appendingPathComponent("реестр.json")) else {
+            throw Отказ("Разные реестры SDK")
+        }
+        func принятые(_ папка: URL) throws -> [String: String] {
+            let декодер = JSONDecoder()
+            let карты = try декодер.decode([String: String].self, from: Data(contentsOf: папка.appendingPathComponent("карточки.json")))
+            var ключи: Set<String> = []
+            for имя in карты.keys {
+                guard имя.range(of: #"\Aмодуль-[0-9]+-[0-9]+\.md\z"#, options: .regularExpression) != nil else {
+                    throw Отказ("Некорректное имя карточки")
+                }
+                let текст = try String(contentsOf: папка.appendingPathComponent(имя), encoding: .utf8)
+                let выбор = try Карточка.прочитать(текст)
+                guard let список = выбор.сигнатуры, ключи.isDisjoint(with: список) else { throw Отказ("Повтор ключа") }
+                ключи.formUnion(список)
+            }
+            let отчёты = try FileManager.default.contentsOfDirectory(atPath: папка.path)
+                .filter { $0.hasPrefix("модуль-") && $0.hasSuffix(".json") }
+            var результат: [String: String] = [:]
+            for индекс in отчёты.indices {
+                let данные = try Data(contentsOf: папка.appendingPathComponent("модуль-\(индекс).json"))
+                let отчёт = try декодер.decode([String: Кандидат].self, from: данные)
+                for (ключ, запись) in отчёт where запись.исход?.статус == "проверено" {
+                    guard ключи.remove(ключ) != nil else { throw Отказ("Неожиданный ключ \(ключ)") }
+                    результат[ключ] = запись.вызов
+                }
+            }
+            guard ключи.isEmpty, !результат.isEmpty else { throw Отказ("Неполный комплект отчётов") }
+            return результат
+        }
+        let итог = try сравнить(принятые(было), принятые(стало))
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys]
+        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(итог) + Data([10]))
+        guard итог.потери.isEmpty else { throw Отказ("Утрачены или изменены выражения SDK") }
+    }
+
     private struct Компилятор {
         let sdk: URL
         let цель: String
