@@ -8,6 +8,8 @@
 {
   "модуль": "Foundation",
   "сигнатуры": [
+    "Foundation.Progress.completedUnitCount(Progress)",
+    "Foundation.Progress.completedUnitCount(Progress,Int64) set",
     "Foundation.Progress.init(totalUnitCount:Int64)",
     "Foundation.Progress.isCancelled(Progress)",
     "Foundation.Progress.isPaused(Progress)",
@@ -18,7 +20,9 @@
 }
 ```
 
+Чтобы сообщить о выполненной части работы, передайте в `Foundation.Progress.completedUnitCount(Progress,Int64) set` ссылку `@процесс` и количество завершённых единиц работы. Чтение по ключу `Foundation.Progress.completedUnitCount(Progress)` вернёт новое значение.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 09:12:38 MSK -->
-<!-- content-sha256: sha256:d126557fb1bf71a8fe584b08f327a0a3e6753740d5df5f05fc1fcbde32a38737 -->
+<!-- last-content-edit: 2026-12-02 10:01:26 MSK -->
+<!-- content-sha256: sha256:1bd6a44cb1a7aa7648b7bda15d223ef0b92a7c8453f6f146a0302a0956514059 -->
 <!-- FUM-MD-RECENCY:END -->

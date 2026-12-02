@@ -177,6 +177,27 @@ import Testing
         }
     }
 
+    @Test func чтениеИЗаписьСвойства() throws {
+        let шаблон = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.property"},"pathComponents":["Int","value"],"declarationFragments":[{"spelling":"var value: Int { get set }"}]}]}"#
+        let граф = Data(шаблон.utf8)
+        let ключ = "Swift.Int.value(Int,Int) set"
+        let итог = try итогГрафа(граф)
+        #expect(итог.виды == ["swift.property": 1])
+        #expect(итог.кандидаты == ["Swift.Int.value(Int)", ключ])
+        let запись = try #require(кандидатыГрафа(граф, количество: 1).first { $0.ключ == ключ })
+        #expect(запись.вызов == "{ $0.value = $1 } as @Sendable (inout Int, Int) -> Void")
+        let статическое = Data(шаблон.replacingOccurrences(of: "swift.property", with: "swift.type.property").utf8)
+        #expect(try кандидатыГрафа(статическое, количество: 1).last?.вызов == "{ Int.value = $0 } as @Sendable (Int) -> Void")
+        for толькоЧтение in [" { get }", "", " { get private(set) }"] {
+            let данные = Data(шаблон.replacingOccurrences(of: " { get set }", with: толькоЧтение).utf8)
+            #expect(try итогГрафа(данные).кандидаты == ["Swift.Int.value(Int)"])
+        }
+        let рамка = String(repeating: "\u{60}", count: 3)
+        let выбор = #"{"модуль":"Swift","сигнатуры":["Swift.Int.value(Int,Int) set"]}"#
+        let список = try СписокПривязок(карточка: рамка + "json\n" + выбор + "\n" + рамка, граф: граф)
+        #expect(список.привязки.map(\.ключ) == [ключ])
+    }
+
     @Test func синхронныйОтказ() throws {
         let граф = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.method"},"pathComponents":["Int","test()"],"declarationFragments":[{"spelling":"throws"}],"functionSignature":{"returns":[{"spelling":"Bool"}]}}]}"#
         let записи = try кандидатыГрафа(Data(граф.utf8), количество: 1)
