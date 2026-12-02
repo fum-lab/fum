@@ -1,0 +1,234 @@
+import Foundation
+import CryptoKit
+
+extension ПроверкаSDK.Библиотеки {
+    typealias Запись = ПроверкаSDK.Регистрация
+
+    // Граница файла важна для разрешения имён Swift.
+    private struct Группа: Hashable {
+        let модуль: String
+        let цели: [String]
+        let импорты: [String]
+
+        var имя: String {
+            let поля = [модуль] + цели + [""] + импорты
+            let хеш = SHA256.hash(data: Data(поля.joined(separator: "\n").utf8))
+            return "б" + хеш.prefix(12).map { String(format: "%02x", $0) }.joined()
+        }
+    }
+
+    static func часть(_ имя: String, _ импорты: [String], _ записи: [Запись]) -> String {
+        let шаг = 48
+        let начала = stride(from: 0, to: записи.count, by: шаг)
+        var код = [меткаПривязок, "// Создано генератором фум-привязки из карточек API."] + импорты
+        код += ["", "extension КаталогAPI {", "    mutating func \(имя)() {"]
+        for i in начала { код.append("        часть\(i)()") }
+        код.append("    }")
+        for i in начала {
+            код += ["", "    private mutating func часть\(i)() {"]
+            код += записи[i..<min(i + шаг, записи.count)].map(\.строка)
+            код.append("    }")
+        }
+        return (код + ["}", ""]).joined(separator: "\n")
+    }
+
+    func файлы(основа: String) throws -> [String: Data] {
+        var группы = [Группа: [Запись]]()
+        for (запись, список) in цели {
+            let группа = Группа(модуль: запись.модуль, цели: список.sorted(), импорты: запись.импорты)
+            группы[группа, default: []].append(запись)
+        }
+        var файлы = ["Основа.swift": Data(основа.utf8)]
+        var пути = [String: [String]]()
+        var имена = Set<String>()
+        for (группа, записи) in группы {
+            let имя = группа.имя
+            guard имена.insert(имя).inserted else { throw Отказ("Повтор имени библиотеки " + имя) }
+            let путь = группа.модуль + "/" + имя + ".swift"
+            let код = Self.часть(имя, группа.импорты, записи.sorted { $0.ключ < $1.ключ })
+            файлы[путь] = Data(код.utf8)
+            for цель in группа.цели { пути[цель, default: []].append(путь) }
+        }
+        for (цель, части) in пути {
+            let префикс = "цели/" + цель
+            let список = части.sorted()
+            let состав = ["Основа.swift", префикс + ".swift"] + список
+            файлы[префикс + ".txt"] = Data((состав.joined(separator: "\n") + "\n").utf8)
+            let вызовы = список.map { "        " + URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent + "()" }
+            let код = [меткаПривязок, "extension КаталогAPI {", "    mutating func заполнить() {"] + вызовы + ["    }", "}", ""]
+            файлы[префикс + ".swift"] = Data(код.joined(separator: "\n").utf8)
+        }
+        guard Set(файлы.keys.map { $0.lowercased() }).count == файлы.count,
+              Set(группы.keys.map { $0.модуль.lowercased() }).count == Set(группы.keys.map(\.модуль)).count
+        else { throw Отказ("Коллизия регистра в библиотеке") }
+        return файлы
+    }
+
+    static func общий(_ файлы: Set<String>) throws -> Bool {
+        guard файлы.contains("библиотека.tsv") else { return false }
+        guard файлы.subtracting(["README.md"]) == ["библиотека.tsv", "SHA256SUMS", "охват.tsv"]
+        else { throw Отказ("Смешанный или неполный выпуск") }
+        return true
+    }
+
+    static func исходники(_ выпуск: URL) throws -> [String: Data]? {
+        let состав = Set(try FileManager.default.contentsOfDirectory(atPath: выпуск.path))
+        guard try общий(состав) else { return nil }
+        return try восстановить(выпуск, создатьКарту: false).файлы
+    }
+
+    static func упаковать(_ номера: [Int]) -> String {
+        var начало = 0, код = ""
+        while начало < номера.count {
+            var конец = начало + 1
+            while конец < номера.count, номера[конец] == номера[начало] { конец += 1 }
+            код += "\(номера[начало])\t\(конец - начало)\n"
+            начало = конец
+        }
+        return код
+    }
+
+    static func номера(_ код: String, частей: Int, записей: Int) throws -> [Int] {
+        var результат = [Int]()
+        for строка in код.split(separator: "\n") {
+            let поля = строка.split(separator: "\t")
+            guard поля.count == 2, let номер = Int(поля[0]), номер >= 0, номер < частей,
+                  let длина = Int(поля[1]), длина > 0, длина <= записей - результат.count
+            else { throw Отказ("Повреждён адрес регистрации") }
+            результат += repeatElement(номер, count: длина)
+        }
+        guard частей > 0, результат.count == записей, Set(результат).count == частей,
+              упаковать(результат) == код else { throw Отказ("Неполная карта частей") }
+        return результат
+    }
+
+    private static func прочитать(_ файл: URL) throws -> Data {
+        guard файл.path == файл.resolvingSymlinksInPath().path,
+              try файл.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw Отказ("Недопустимый файл " + файл.lastPathComponent)
+        }
+        return try Data(contentsOf: файл)
+    }
+
+    private static func хеш(_ данные: Data) -> String {
+        SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private struct Манифест {
+        let каталог: URL
+        let сумма: String
+        var суммы = [String: String]()
+
+        init(_ каталог: URL) throws {
+            self.каталог = каталог
+            let данные = try прочитать(каталог.appendingPathComponent("SHA256SUMS"))
+            сумма = хеш(данные)
+            for строка in String(decoding: данные, as: UTF8.self).split(separator: "\n") {
+                let поля = строка.components(separatedBy: "  ")
+                guard поля.count == 2, суммы.updateValue(поля[0], forKey: поля[1]) == nil
+                else { throw Отказ("Повреждён манифест") }
+            }
+        }
+
+        func текст(_ имя: String) throws -> String {
+            let данные = try прочитать(каталог.appendingPathComponent(имя))
+            guard суммы[имя] == хеш(данные), let код = String(data: данные, encoding: .utf8)
+            else { throw Отказ("Повреждён " + имя) }
+            return код
+        }
+    }
+
+    // В карте хранятся только номера исходных частей. Их порядок задаёт список цели.
+    static func восстановить(_ выпуск: URL, создатьКарту: Bool) throws -> (карта: String, файлы: [String: Data]) {
+        let цель = выпуск.lastPathComponent
+        let общий = try Манифест(выпуск.deletingLastPathComponent().appendingPathComponent("Библиотеки"))
+        let старый = try Манифест(выпуск)
+        let заголовок = "1\t\(цель)\t\(старый.сумма)\t\(общий.сумма)\n"
+        let число = старый.суммы.count - 2
+        guard число > 0 else { throw Отказ("Нет частей") }
+        let имена = (0..<число).map { "модуль-\($0).swift" }
+        guard Set(старый.суммы.keys) == Set(имена + ["ПривязкиAPI.swift", "охват.tsv"]) else {
+            throw Отказ("Изменился состав основного выпуска")
+        }
+        let пути = try общий.текст("цели/" + цель + ".txt").split(separator: "\n").map(String.init)
+        guard пути.prefix(2).elementsEqual(["Основа.swift", "цели/" + цель + ".swift"]),
+              пути.count > 2, Set(пути).count == пути.count else { throw Отказ("Список цели") }
+        let основа = try общий.текст(пути[0])
+        _ = try общий.текст(пути[1])
+        var все = [Запись]()
+        for путь in пути.dropFirst(2) {
+            guard путь.wholeMatch(of: #/[A-Za-z_][A-Za-z0-9_]*/б[0-9a-f]{24}\.swift/#) != nil
+            else { throw Отказ("Путь части библиотеки") }
+            все += try ПроверкаSDK.регистрации(общий.текст(путь), путь)
+        }
+        let карта: String
+        if создатьКарту {
+            var адреса = [String: Int]()
+            for (i, имя) in имена.enumerated() {
+                for запись in try ПроверкаSDK.регистрации(старый.текст(имя), имя) {
+                    guard адреса.updateValue(i, forKey: запись.ключ) == nil else { throw Отказ("Повтор ключа") }
+                }
+            }
+            let номера = try все.map { запись in
+                guard let номер = адреса.removeValue(forKey: запись.ключ) else { throw Отказ(запись.ключ) }
+                return номер
+            }
+            guard адреса.isEmpty else { throw Отказ("Потеря ключей") }
+            карта = заголовок + упаковать(номера)
+        } else {
+            карта = String(decoding: try прочитать(выпуск.appendingPathComponent("библиотека.tsv")), as: UTF8.self)
+            guard карта.hasPrefix(заголовок) else { throw Отказ("Изменились манифесты " + цель) }
+        }
+        let номера = try номера(String(карта.dropFirst(заголовок.count)), частей: число, записей: все.count)
+        var части = Array(repeating: [Запись](), count: число)
+        for (номер, запись) in zip(номера, все) { части[номер].append(запись) }
+        let вызовы = (0..<число).map { "        модуль\($0)()\n" }.joined()
+        let основная = основа + "extension КаталогAPI {\n    mutating func заполнить() {\n" + вызовы + "    }\n}\n"
+        var файлы = ["ПривязкиAPI.swift": Data(основная.utf8), "охват.tsv": Data(try старый.текст("охват.tsv").utf8)]
+        for (i, записи) in части.enumerated() {
+            let импорты = записи[0].импорты
+            guard записи.allSatisfy({ $0.импорты == импорты }) else { throw Отказ(имена[i]) }
+            let код = часть("модуль\(i)", импорты, записи.sorted { $0.ключ < $1.ключ })
+            файлы[имена[i]] = Data(код.utf8)
+        }
+        for (имя, данные) in файлы {
+            guard хеш(данные) == старый.суммы[имя] else { throw Отказ("Не восстановлен " + имя) }
+            if создатьКарту, try прочитать(выпуск.appendingPathComponent(имя)) != данные {
+                throw Отказ("Различается исходный файл " + имя)
+            }
+        }
+        return (карта, файлы)
+    }
+
+    func выпустить(_ каталог: URL) throws {
+        let фс = FileManager.default
+        guard let основа, каталог.path == каталог.resolvingSymlinksInPath().path else {
+            throw Отказ("Неизвестная основа или подмена пути библиотеки")
+        }
+        let набор = ПроверкаSDK.сМанифестом(try файлы(основа: основа))
+        let файлы = набор.keys.filter { $0 != "SHA256SUMS" }.sorted() + ["SHA256SUMS"]
+        let папки = Set(файлы.compactMap { путь -> String? in
+            guard let граница = путь.firstIndex(of: "/") else { return nil }
+            return String(путь[..<граница])
+        })
+        if !фс.fileExists(atPath: каталог.path) {
+            try фс.createDirectory(at: каталог, withIntermediateDirectories: false)
+            for имя in папки.sorted() {
+                try фс.createDirectory(at: каталог.appendingPathComponent(имя), withIntermediateDirectories: false)
+            }
+            for путь in файлы {
+                try набор[путь]!.write(to: каталог.appendingPathComponent(путь), options: .withoutOverwriting)
+            }
+        }
+        guard Set(try фс.subpathsOfDirectory(atPath: каталог.path)) == Set(файлы).union(папки) else {
+            throw Отказ("Изменён состав библиотеки")
+        }
+        for путь in файлы {
+            let адрес = каталог.appendingPathComponent(путь)
+            guard адрес.path == адрес.resolvingSymlinksInPath().path,
+                  try адрес.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true,
+                  try Data(contentsOf: адрес) == набор[путь] else { throw Отказ("Изменён " + путь) }
+        }
+        print("Вариантов \(цели.count), файлов \(файлы.count).")
+    }
+}

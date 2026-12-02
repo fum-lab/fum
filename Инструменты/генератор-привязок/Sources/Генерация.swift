@@ -1176,6 +1176,31 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 print("    }\n}")
                 return
             }
+            if пути.first == "--проверить-библиотеку-sdk" {
+                guard (2...3).contains(пути.count),
+                      let файлы = try ПроверкаSDK.Библиотеки.исходники(URL(fileURLWithPath: пути[1])) else {
+                    throw Отказ("Укажите выпуск с картой и необязательное имя файла")
+                }
+                if пути.count == 3 {
+                    guard let данные = файлы[пути[2]] else { throw Отказ("Нет такого файла") }
+                    try FileHandle.standardOutput.write(contentsOf: данные)
+                } else {
+                    print("Сверено файлов \(файлы.count).")
+                }
+                return
+            }
+            if пути.first == "--карта-библиотеки-sdk" {
+                guard пути.count == 2 else { throw Отказ("Укажите выпуск") }
+                let адреса = try ПроверкаSDK.Библиотеки.восстановить(URL(fileURLWithPath: пути[1]), создатьКарту: true)
+                try FileHandle.standardOutput.write(contentsOf: Data(адреса.карта.utf8))
+                return
+            }
+            if пути.first == "--библиотеки-sdk" {
+                guard пути.count >= 4 else { throw Отказ("Укажите выход и два или более выпуска") }
+                let выпуски = пути.dropFirst(2).map { URL(fileURLWithPath: $0) }
+                try ПроверкаSDK.библиотеки(выпуски).выпустить(URL(fileURLWithPath: пути[1]))
+                return
+            }
             if пути.first == "--охват-библиотек-sdk" {
                 let выпуски = пути.dropFirst().map { URL(fileURLWithPath: $0) }
                 print(try ПроверкаSDK.библиотеки(выпуски).таблица())

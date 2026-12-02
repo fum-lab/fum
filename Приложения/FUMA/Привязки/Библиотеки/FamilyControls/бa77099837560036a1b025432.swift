@@ -1,0 +1,38 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import FamilyControls
+import Foundation
+
+extension КаталогAPI {
+    mutating func бa77099837560036a1b025432() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("FamilyControls.AuthorizationCenter.authorizationStatus(AuthorizationCenter)", "AuthorizationStatus", "{ $0.authorizationStatus } as @MainActor @Sendable (AuthorizationCenter) -> AuthorizationStatus", { $0.authorizationStatus } as @MainActor @Sendable (AuthorizationCenter) -> AuthorizationStatus, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationCenter.shared()", "AuthorizationCenter", "{ AuthorizationCenter.shared } as @MainActor @Sendable () -> AuthorizationCenter", { AuthorizationCenter.shared } as @MainActor @Sendable () -> AuthorizationCenter, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationStatus.!=(AuthorizationStatus,AuthorizationStatus)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (AuthorizationStatus, AuthorizationStatus) -> Bool", { $0 != $1 } as @MainActor @Sendable (AuthorizationStatus, AuthorizationStatus) -> Bool, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationStatus.approved()", "AuthorizationStatus", "{ AuthorizationStatus.approved } as @MainActor @Sendable () -> AuthorizationStatus", { AuthorizationStatus.approved } as @MainActor @Sendable () -> AuthorizationStatus, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationStatus.approvedWithDataAccess()", "AuthorizationStatus", "{ AuthorizationStatus.approvedWithDataAccess } as @MainActor @Sendable () -> AuthorizationStatus", { AuthorizationStatus.approvedWithDataAccess } as @MainActor @Sendable () -> AuthorizationStatus, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationStatus.denied()", "AuthorizationStatus", "{ AuthorizationStatus.denied } as @MainActor @Sendable () -> AuthorizationStatus", { AuthorizationStatus.denied } as @MainActor @Sendable () -> AuthorizationStatus, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationStatus.description(AuthorizationStatus)", "String", "{ $0.description } as @MainActor @Sendable (AuthorizationStatus) -> String", { $0.description } as @MainActor @Sendable (AuthorizationStatus) -> String, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationStatus.hashValue(AuthorizationStatus)", "Int", "{ $0.hashValue } as @MainActor @Sendable (AuthorizationStatus) -> Int", { $0.hashValue } as @MainActor @Sendable (AuthorizationStatus) -> Int, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationStatus.init(rawValue:Int)", "AuthorizationStatus?", "{ AuthorizationStatus(rawValue: $0) } as @MainActor @Sendable (Int) -> AuthorizationStatus?", { AuthorizationStatus(rawValue: $0) } as @MainActor @Sendable (Int) -> AuthorizationStatus?, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationStatus.notDetermined()", "AuthorizationStatus", "{ AuthorizationStatus.notDetermined } as @MainActor @Sendable () -> AuthorizationStatus", { AuthorizationStatus.notDetermined } as @MainActor @Sendable () -> AuthorizationStatus, главныйАктор: true)
+        добавить("FamilyControls.AuthorizationStatus.rawValue(AuthorizationStatus)", "Int", "{ $0.rawValue } as @MainActor @Sendable (AuthorizationStatus) -> Int", { $0.rawValue } as @MainActor @Sendable (AuthorizationStatus) -> Int, главныйАктор: true)
+        добавить("FamilyControls.FamilyActivityData.shared()", "FamilyActivityData", "{ FamilyActivityData.shared } as @MainActor @Sendable () -> FamilyActivityData", { FamilyActivityData.shared } as @MainActor @Sendable () -> FamilyActivityData, главныйАктор: true)
+        добавить("FamilyControls.FamilyActivitySelection.!=(FamilyActivitySelection,FamilyActivitySelection)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (FamilyActivitySelection, FamilyActivitySelection) -> Bool", { $0 != $1 } as @MainActor @Sendable (FamilyActivitySelection, FamilyActivitySelection) -> Bool, главныйАктор: true)
+        добавить("FamilyControls.FamilyActivitySelection.==(FamilyActivitySelection,FamilyActivitySelection)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (FamilyActivitySelection, FamilyActivitySelection) -> Bool", { $0 == $1 } as @MainActor @Sendable (FamilyActivitySelection, FamilyActivitySelection) -> Bool, главныйАктор: true)
+        добавить("FamilyControls.FamilyActivitySelection.includeEntireCategory(FamilyActivitySelection)", "Bool", "{ $0.includeEntireCategory } as @MainActor @Sendable (FamilyActivitySelection) -> Bool", { $0.includeEntireCategory } as @MainActor @Sendable (FamilyActivitySelection) -> Bool, главныйАктор: true)
+        добавить("FamilyControls.FamilyActivitySelection.init()", "FamilyActivitySelection", "{ FamilyActivitySelection() } as @MainActor @Sendable () -> FamilyActivitySelection", { FamilyActivitySelection() } as @MainActor @Sendable () -> FamilyActivitySelection, главныйАктор: true)
+        добавить("FamilyControls.FamilyActivitySelection.init(includeEntireCategory:Bool)", "FamilyActivitySelection", "{ FamilyActivitySelection(includeEntireCategory: $0) } as @MainActor @Sendable (Bool) -> FamilyActivitySelection", { FamilyActivitySelection(includeEntireCategory: $0) } as @MainActor @Sendable (Bool) -> FamilyActivitySelection, главныйАктор: true)
+        добавить("FamilyControls.FamilyControlsError.unauthorized()", "FamilyControlsError", "{ FamilyControlsError.unauthorized } as @Sendable () -> FamilyControlsError", { FamilyControlsError.unauthorized } as @Sendable () -> FamilyControlsError)
+        добавить("FamilyControls.FamilyControlsMember.!=(FamilyControlsMember,FamilyControlsMember)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (FamilyControlsMember, FamilyControlsMember) -> Bool", { $0 != $1 } as @MainActor @Sendable (FamilyControlsMember, FamilyControlsMember) -> Bool, главныйАктор: true)
+        добавить("FamilyControls.FamilyControlsMember.child()", "FamilyControlsMember", "{ FamilyControlsMember.child } as @MainActor @Sendable () -> FamilyControlsMember", { FamilyControlsMember.child } as @MainActor @Sendable () -> FamilyControlsMember, главныйАктор: true)
+        добавить("FamilyControls.FamilyControlsMember.description(FamilyControlsMember)", "String", "{ $0.description } as @MainActor @Sendable (FamilyControlsMember) -> String", { $0.description } as @MainActor @Sendable (FamilyControlsMember) -> String, главныйАктор: true)
+        добавить("FamilyControls.FamilyControlsMember.hashValue(FamilyControlsMember)", "Int", "{ $0.hashValue } as @MainActor @Sendable (FamilyControlsMember) -> Int", { $0.hashValue } as @MainActor @Sendable (FamilyControlsMember) -> Int, главныйАктор: true)
+        добавить("FamilyControls.FamilyControlsMember.individual()", "FamilyControlsMember", "{ FamilyControlsMember.individual } as @MainActor @Sendable () -> FamilyControlsMember", { FamilyControlsMember.individual } as @MainActor @Sendable () -> FamilyControlsMember, главныйАктор: true)
+        добавить("FamilyControls.FamilyControlsMember.init(rawValue:Int)", "FamilyControlsMember?", "{ FamilyControlsMember(rawValue: $0) } as @MainActor @Sendable (Int) -> FamilyControlsMember?", { FamilyControlsMember(rawValue: $0) } as @MainActor @Sendable (Int) -> FamilyControlsMember?, главныйАктор: true)
+        добавить("FamilyControls.FamilyControlsMember.rawValue(FamilyControlsMember)", "Int", "{ $0.rawValue } as @MainActor @Sendable (FamilyControlsMember) -> Int", { $0.rawValue } as @MainActor @Sendable (FamilyControlsMember) -> Int, главныйАктор: true)
+    }
+}

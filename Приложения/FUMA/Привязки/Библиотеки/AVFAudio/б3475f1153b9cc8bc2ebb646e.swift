@@ -1,0 +1,31 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import AVFAudio
+import Foundation
+
+extension КаталогAPI {
+    mutating func б3475f1153b9cc8bc2ebb646e() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("AVFAudio.AVAudioApplication.microphoneInjectionPermission(AVAudioApplication)", "AVAudioApplication.MicrophoneInjectionPermission", "{ $0.microphoneInjectionPermission } as @Sendable (AVAudioApplication) -> AVAudioApplication.MicrophoneInjectionPermission", { $0.microphoneInjectionPermission } as @Sendable (AVAudioApplication) -> AVAudioApplication.MicrophoneInjectionPermission)
+        добавитьОжидание("AVFAudio.AVAudioApplication.requestMicrophoneInjectionPermission() async", "AVAudioApplication.MicrophoneInjectionPermission", "{ await AVAudioApplication.requestMicrophoneInjectionPermission() } as @Sendable () async -> AVAudioApplication.MicrophoneInjectionPermission", { await AVAudioApplication.requestMicrophoneInjectionPermission() } as @Sendable () async -> AVAudioApplication.MicrophoneInjectionPermission)
+        добавить("AVFAudio.AVAudioSession.CategoryOptions.defaultToSpeaker()", "AVAudioSession.CategoryOptions", "{ AVAudioSession.CategoryOptions.defaultToSpeaker } as @Sendable () -> AVAudioSession.CategoryOptions", { AVAudioSession.CategoryOptions.defaultToSpeaker } as @Sendable () -> AVAudioSession.CategoryOptions)
+        добавить("AVFAudio.AVAudioSession.CategoryOptions.overrideMutedMicrophoneInterruption()", "AVAudioSession.CategoryOptions", "{ AVAudioSession.CategoryOptions.overrideMutedMicrophoneInterruption } as @Sendable () -> AVAudioSession.CategoryOptions", { AVAudioSession.CategoryOptions.overrideMutedMicrophoneInterruption } as @Sendable () -> AVAudioSession.CategoryOptions)
+        добавить("AVFAudio.AVAudioSession.PolarPattern.stereo()", "AVAudioSession.PolarPattern", "{ AVAudioSession.PolarPattern.stereo } as @Sendable () -> AVAudioSession.PolarPattern", { AVAudioSession.PolarPattern.stereo } as @Sendable () -> AVAudioSession.PolarPattern)
+        добавить("AVFAudio.AVAudioSession.PortOverride.speaker()", "AVAudioSession.PortOverride", "{ AVAudioSession.PortOverride.speaker } as @Sendable () -> AVAudioSession.PortOverride", { AVAudioSession.PortOverride.speaker } as @Sendable () -> AVAudioSession.PortOverride)
+        добавить("AVFAudio.AVAudioSession.RouteSharingPolicy.longFormVideo()", "AVAudioSession.RouteSharingPolicy", "{ AVAudioSession.RouteSharingPolicy.longFormVideo } as @Sendable () -> AVAudioSession.RouteSharingPolicy", { AVAudioSession.RouteSharingPolicy.longFormVideo } as @Sendable () -> AVAudioSession.RouteSharingPolicy)
+        добавить("AVFAudio.AVAudioSession.inputOrientation(AVAudioSession)", "AVAudioSession.StereoOrientation", "{ $0.inputOrientation } as @Sendable (AVAudioSession) -> AVAudioSession.StereoOrientation", { $0.inputOrientation } as @Sendable (AVAudioSession) -> AVAudioSession.StereoOrientation)
+        добавить("AVFAudio.AVAudioSession.isEchoCancelledInputAvailable(AVAudioSession)", "Bool", "{ $0.isEchoCancelledInputAvailable } as @Sendable (AVAudioSession) -> Bool", { $0.isEchoCancelledInputAvailable } as @Sendable (AVAudioSession) -> Bool)
+        добавить("AVFAudio.AVAudioSession.isMicrophoneInjectionAvailable(AVAudioSession)", "Bool", "{ $0.isMicrophoneInjectionAvailable } as @Sendable (AVAudioSession) -> Bool", { $0.isMicrophoneInjectionAvailable } as @Sendable (AVAudioSession) -> Bool)
+        добавить("AVFAudio.AVAudioSession.preferredInputOrientation(AVAudioSession)", "AVAudioSession.StereoOrientation", "{ $0.preferredInputOrientation } as @Sendable (AVAudioSession) -> AVAudioSession.StereoOrientation", { $0.preferredInputOrientation } as @Sendable (AVAudioSession) -> AVAudioSession.StereoOrientation)
+        добавить("AVFAudio.AVAudioSession.preferredMicrophoneInjectionMode(AVAudioSession)", "AVAudioSession.MicrophoneInjectionMode", "{ $0.preferredMicrophoneInjectionMode } as @Sendable (AVAudioSession) -> AVAudioSession.MicrophoneInjectionMode", { $0.preferredMicrophoneInjectionMode } as @Sendable (AVAudioSession) -> AVAudioSession.MicrophoneInjectionMode)
+        добавить("AVFAudio.AVAudioSession.setAggregatedIOPreference(AVAudioSession,AVAudioSession.IOType) throws", "Void", "{ try $0.setAggregatedIOPreference($1) } as @Sendable (AVAudioSession, AVAudioSession.IOType) throws -> Void", { try $0.setAggregatedIOPreference($1) } as @Sendable (AVAudioSession, AVAudioSession.IOType) throws -> Void)
+        добавить("AVFAudio.AVAudioSession.setPreferredInputOrientation(AVAudioSession,AVAudioSession.StereoOrientation) throws", "Void", "{ try $0.setPreferredInputOrientation($1) } as @Sendable (AVAudioSession, AVAudioSession.StereoOrientation) throws -> Void", { try $0.setPreferredInputOrientation($1) } as @Sendable (AVAudioSession, AVAudioSession.StereoOrientation) throws -> Void)
+        добавить("AVFAudio.AVAudioSession.setPreferredMicrophoneInjectionMode(AVAudioSession,AVAudioSession.MicrophoneInjectionMode) throws", "Void", "{ try $0.setPreferredMicrophoneInjectionMode($1) } as @Sendable (AVAudioSession, AVAudioSession.MicrophoneInjectionMode) throws -> Void", { try $0.setPreferredMicrophoneInjectionMode($1) } as @Sendable (AVAudioSession, AVAudioSession.MicrophoneInjectionMode) throws -> Void)
+        добавить("AVFAudio.AVAudioSessionMicrophoneInjectionIsAvailableKey() get", "String", "{ AVFAudio.AVAudioSessionMicrophoneInjectionIsAvailableKey } as @Sendable () -> String", { AVFAudio.AVAudioSessionMicrophoneInjectionIsAvailableKey } as @Sendable () -> String)
+        добавить("AVFAudio.AVSpeechSynthesizer.mixToTelephonyUplink(AVSpeechSynthesizer)", "Bool", "{ $0.mixToTelephonyUplink } as @MainActor @Sendable (AVSpeechSynthesizer) -> Bool", { $0.mixToTelephonyUplink } as @MainActor @Sendable (AVSpeechSynthesizer) -> Bool, главныйАктор: true)
+        добавитьИзменение("AVFAudio.AVSpeechSynthesizer.mixToTelephonyUplink(AVSpeechSynthesizer,Bool) set", "Void", "{ $0.mixToTelephonyUplink = $1 } as @MainActor @Sendable (inout AVSpeechSynthesizer, Bool) -> Void", { $0.mixToTelephonyUplink = $1 } as @MainActor @Sendable (inout AVSpeechSynthesizer, Bool) -> Void, главныйАктор: true)
+    }
+}

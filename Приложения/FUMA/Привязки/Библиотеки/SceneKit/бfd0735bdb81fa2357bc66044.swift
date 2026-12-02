@@ -1,0 +1,82 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import SceneKit
+
+extension КаталогAPI {
+    mutating func бfd0735bdb81fa2357bc66044() {
+        часть0()
+        часть48()
+    }
+
+    private mutating func часть0() {
+        добавить("SceneKit.SCNCamera.projectionTransform(SCNCamera)", "SCNMatrix4", "{ $0.projectionTransform } as @MainActor @Sendable (SCNCamera) -> SCNMatrix4", { $0.projectionTransform } as @MainActor @Sendable (SCNCamera) -> SCNMatrix4, главныйАктор: true)
+        добавить("SceneKit.SCNCamera.projectionTransform(SCNCamera,CGSize)", "SCNMatrix4", "{ $0.projectionTransform(withViewportSize: $1) } as @MainActor @Sendable (SCNCamera, CGSize) -> SCNMatrix4", { $0.projectionTransform(withViewportSize: $1) } as @MainActor @Sendable (SCNCamera, CGSize) -> SCNMatrix4, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNCamera.projectionTransform(SCNCamera,SCNMatrix4) set", "Void", "{ $0.projectionTransform = $1 } as @MainActor @Sendable (inout SCNCamera, SCNMatrix4) -> Void", { $0.projectionTransform = $1 } as @MainActor @Sendable (inout SCNCamera, SCNMatrix4) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNHitTestResult.modelTransform(SCNHitTestResult)", "SCNMatrix4", "{ $0.modelTransform } as @MainActor @Sendable (SCNHitTestResult) -> SCNMatrix4", { $0.modelTransform } as @MainActor @Sendable (SCNHitTestResult) -> SCNMatrix4, главныйАктор: true)
+        добавить("SceneKit.SCNMaterialProperty.contentsTransform(SCNMaterialProperty)", "SCNMatrix4", "{ $0.contentsTransform } as @MainActor @Sendable (SCNMaterialProperty) -> SCNMatrix4", { $0.contentsTransform } as @MainActor @Sendable (SCNMaterialProperty) -> SCNMatrix4, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNMaterialProperty.contentsTransform(SCNMaterialProperty,SCNMatrix4) set", "Void", "{ $0.contentsTransform = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, SCNMatrix4) -> Void", { $0.contentsTransform = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, SCNMatrix4) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNMatrix4.init()", "SCNMatrix4", "{ SCNMatrix4() } as @Sendable () -> SCNMatrix4", { SCNMatrix4() } as @Sendable () -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4.init(m11:Float,m12:Float,m13:Float,m14:Float,m21:Float,m22:Float,m23:Float,m24:Float,m31:Float,m32:Float,m33:Float,m34:Float,m41:Float,m42:Float,m43:Float,m44:Float)", "SCNMatrix4", "{ SCNMatrix4(m11: $0, m12: $1, m13: $2, m14: $3, m21: $4, m22: $5, m23: $6, m24: $7, m31: $8, m32: $9, m33: $10, m34: $11, m41: $12, m42: $13, m43: $14, m44: $15) } as @Sendable (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> SCNMatrix4", { SCNMatrix4(m11: $0, m12: $1, m13: $2, m14: $3, m21: $4, m22: $5, m23: $6, m24: $7, m31: $8, m32: $9, m33: $10, m34: $11, m41: $12, m42: $13, m43: $14, m44: $15) } as @Sendable (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4.m11(SCNMatrix4)", "Float", "{ $0.m11 } as @Sendable (SCNMatrix4) -> Float", { $0.m11 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m12(SCNMatrix4)", "Float", "{ $0.m12 } as @Sendable (SCNMatrix4) -> Float", { $0.m12 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m13(SCNMatrix4)", "Float", "{ $0.m13 } as @Sendable (SCNMatrix4) -> Float", { $0.m13 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m14(SCNMatrix4)", "Float", "{ $0.m14 } as @Sendable (SCNMatrix4) -> Float", { $0.m14 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m21(SCNMatrix4)", "Float", "{ $0.m21 } as @Sendable (SCNMatrix4) -> Float", { $0.m21 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m22(SCNMatrix4)", "Float", "{ $0.m22 } as @Sendable (SCNMatrix4) -> Float", { $0.m22 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m23(SCNMatrix4)", "Float", "{ $0.m23 } as @Sendable (SCNMatrix4) -> Float", { $0.m23 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m24(SCNMatrix4)", "Float", "{ $0.m24 } as @Sendable (SCNMatrix4) -> Float", { $0.m24 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m31(SCNMatrix4)", "Float", "{ $0.m31 } as @Sendable (SCNMatrix4) -> Float", { $0.m31 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m32(SCNMatrix4)", "Float", "{ $0.m32 } as @Sendable (SCNMatrix4) -> Float", { $0.m32 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m33(SCNMatrix4)", "Float", "{ $0.m33 } as @Sendable (SCNMatrix4) -> Float", { $0.m33 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m34(SCNMatrix4)", "Float", "{ $0.m34 } as @Sendable (SCNMatrix4) -> Float", { $0.m34 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m41(SCNMatrix4)", "Float", "{ $0.m41 } as @Sendable (SCNMatrix4) -> Float", { $0.m41 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m42(SCNMatrix4)", "Float", "{ $0.m42 } as @Sendable (SCNMatrix4) -> Float", { $0.m42 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m43(SCNMatrix4)", "Float", "{ $0.m43 } as @Sendable (SCNMatrix4) -> Float", { $0.m43 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4.m44(SCNMatrix4)", "Float", "{ $0.m44 } as @Sendable (SCNMatrix4) -> Float", { $0.m44 } as @Sendable (SCNMatrix4) -> Float)
+        добавить("SceneKit.SCNMatrix4EqualToMatrix4(SCNMatrix4,SCNMatrix4)", "Bool", "SceneKit.SCNMatrix4EqualToMatrix4 as @Sendable (SCNMatrix4, SCNMatrix4) -> Bool", SceneKit.SCNMatrix4EqualToMatrix4 as @Sendable (SCNMatrix4, SCNMatrix4) -> Bool)
+        добавить("SceneKit.SCNMatrix4Identity() get", "SCNMatrix4", "{ SceneKit.SCNMatrix4Identity } as @Sendable () -> SCNMatrix4", { SceneKit.SCNMatrix4Identity } as @Sendable () -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4Invert(SCNMatrix4)", "SCNMatrix4", "SceneKit.SCNMatrix4Invert as @Sendable (SCNMatrix4) -> SCNMatrix4", SceneKit.SCNMatrix4Invert as @Sendable (SCNMatrix4) -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4IsIdentity(SCNMatrix4)", "Bool", "SceneKit.SCNMatrix4IsIdentity as @Sendable (SCNMatrix4) -> Bool", SceneKit.SCNMatrix4IsIdentity as @Sendable (SCNMatrix4) -> Bool)
+        добавить("SceneKit.SCNMatrix4MakeRotation(Float,Float,Float,Float)", "SCNMatrix4", "SceneKit.SCNMatrix4MakeRotation as @Sendable (Float, Float, Float, Float) -> SCNMatrix4", SceneKit.SCNMatrix4MakeRotation as @Sendable (Float, Float, Float, Float) -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4MakeScale(Float,Float,Float)", "SCNMatrix4", "SceneKit.SCNMatrix4MakeScale as @Sendable (Float, Float, Float) -> SCNMatrix4", SceneKit.SCNMatrix4MakeScale as @Sendable (Float, Float, Float) -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4MakeTranslation(Float,Float,Float)", "SCNMatrix4", "SceneKit.SCNMatrix4MakeTranslation as @Sendable (Float, Float, Float) -> SCNMatrix4", SceneKit.SCNMatrix4MakeTranslation as @Sendable (Float, Float, Float) -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4Mult(SCNMatrix4,SCNMatrix4)", "SCNMatrix4", "SceneKit.SCNMatrix4Mult as @Sendable (SCNMatrix4, SCNMatrix4) -> SCNMatrix4", SceneKit.SCNMatrix4Mult as @Sendable (SCNMatrix4, SCNMatrix4) -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4Rotate(SCNMatrix4,Float,Float,Float,Float)", "SCNMatrix4", "SceneKit.SCNMatrix4Rotate as @Sendable (SCNMatrix4, Float, Float, Float, Float) -> SCNMatrix4", SceneKit.SCNMatrix4Rotate as @Sendable (SCNMatrix4, Float, Float, Float, Float) -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4Scale(SCNMatrix4,Float,Float,Float)", "SCNMatrix4", "SceneKit.SCNMatrix4Scale as @Sendable (SCNMatrix4, Float, Float, Float) -> SCNMatrix4", SceneKit.SCNMatrix4Scale as @Sendable (SCNMatrix4, Float, Float, Float) -> SCNMatrix4)
+        добавить("SceneKit.SCNMatrix4Translate(SCNMatrix4,Float,Float,Float)", "SCNMatrix4", "SceneKit.SCNMatrix4Translate as @Sendable (SCNMatrix4, Float, Float, Float) -> SCNMatrix4", SceneKit.SCNMatrix4Translate as @Sendable (SCNMatrix4, Float, Float, Float) -> SCNMatrix4)
+        добавить("SceneKit.SCNNode.convertTransform(SCNNode,SCNMatrix4,from:SCNNode?)", "SCNMatrix4", "{ $0.convertTransform($1, from: $2) } as @MainActor @Sendable (SCNNode, SCNMatrix4, SCNNode?) -> SCNMatrix4", { $0.convertTransform($1, from: $2) } as @MainActor @Sendable (SCNNode, SCNMatrix4, SCNNode?) -> SCNMatrix4, главныйАктор: true)
+        добавить("SceneKit.SCNNode.convertTransform(SCNNode,SCNMatrix4,to:SCNNode?)", "SCNMatrix4", "{ $0.convertTransform($1, to: $2) } as @MainActor @Sendable (SCNNode, SCNMatrix4, SCNNode?) -> SCNMatrix4", { $0.convertTransform($1, to: $2) } as @MainActor @Sendable (SCNNode, SCNMatrix4, SCNNode?) -> SCNMatrix4, главныйАктор: true)
+        добавить("SceneKit.SCNNode.isFocused(SCNNode)", "Bool", "{ $0.isFocused } as @MainActor @Sendable (SCNNode) -> Bool", { $0.isFocused } as @MainActor @Sendable (SCNNode) -> Bool, главныйАктор: true)
+        добавить("SceneKit.SCNNode.pivot(SCNNode)", "SCNMatrix4", "{ $0.pivot } as @MainActor @Sendable (SCNNode) -> SCNMatrix4", { $0.pivot } as @MainActor @Sendable (SCNNode) -> SCNMatrix4, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNNode.pivot(SCNNode,SCNMatrix4) set", "Void", "{ $0.pivot = $1 } as @MainActor @Sendable (inout SCNNode, SCNMatrix4) -> Void", { $0.pivot = $1 } as @MainActor @Sendable (inout SCNNode, SCNMatrix4) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNNode.setWorldTransform(SCNNode,SCNMatrix4)", "Void", "{ $0.setWorldTransform($1) } as @MainActor @Sendable (SCNNode, SCNMatrix4) -> Void", { $0.setWorldTransform($1) } as @MainActor @Sendable (SCNNode, SCNMatrix4) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNNode.transform(SCNNode)", "SCNMatrix4", "{ $0.transform } as @MainActor @Sendable (SCNNode) -> SCNMatrix4", { $0.transform } as @MainActor @Sendable (SCNNode) -> SCNMatrix4, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNNode.transform(SCNNode,SCNMatrix4) set", "Void", "{ $0.transform = $1 } as @MainActor @Sendable (inout SCNNode, SCNMatrix4) -> Void", { $0.transform = $1 } as @MainActor @Sendable (inout SCNNode, SCNMatrix4) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNNode.worldTransform(SCNNode)", "SCNMatrix4", "{ $0.worldTransform } as @MainActor @Sendable (SCNNode) -> SCNMatrix4", { $0.worldTransform } as @MainActor @Sendable (SCNNode) -> SCNMatrix4, главныйАктор: true)
+        добавить("SceneKit.SCNPhysicsConeTwistJoint.frameA(SCNPhysicsConeTwistJoint)", "SCNMatrix4", "{ $0.frameA } as @MainActor @Sendable (SCNPhysicsConeTwistJoint) -> SCNMatrix4", { $0.frameA } as @MainActor @Sendable (SCNPhysicsConeTwistJoint) -> SCNMatrix4, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNPhysicsConeTwistJoint.frameA(SCNPhysicsConeTwistJoint,SCNMatrix4) set", "Void", "{ $0.frameA = $1 } as @MainActor @Sendable (inout SCNPhysicsConeTwistJoint, SCNMatrix4) -> Void", { $0.frameA = $1 } as @MainActor @Sendable (inout SCNPhysicsConeTwistJoint, SCNMatrix4) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNPhysicsConeTwistJoint.frameB(SCNPhysicsConeTwistJoint)", "SCNMatrix4", "{ $0.frameB } as @MainActor @Sendable (SCNPhysicsConeTwistJoint) -> SCNMatrix4", { $0.frameB } as @MainActor @Sendable (SCNPhysicsConeTwistJoint) -> SCNMatrix4, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNPhysicsConeTwistJoint.frameB(SCNPhysicsConeTwistJoint,SCNMatrix4) set", "Void", "{ $0.frameB = $1 } as @MainActor @Sendable (inout SCNPhysicsConeTwistJoint, SCNMatrix4) -> Void", { $0.frameB = $1 } as @MainActor @Sendable (inout SCNPhysicsConeTwistJoint, SCNMatrix4) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть48() {
+        добавить("SceneKit.SCNPhysicsConeTwistJoint.init(body:SCNPhysicsBody,frame:SCNMatrix4)", "SCNPhysicsConeTwistJoint", "{ SCNPhysicsConeTwistJoint(body: $0, frame: $1) } as @MainActor @Sendable (SCNPhysicsBody, SCNMatrix4) -> SCNPhysicsConeTwistJoint", { SCNPhysicsConeTwistJoint(body: $0, frame: $1) } as @MainActor @Sendable (SCNPhysicsBody, SCNMatrix4) -> SCNPhysicsConeTwistJoint, главныйАктор: true)
+        добавить("SceneKit.SCNPhysicsConeTwistJoint.init(bodyA:SCNPhysicsBody,frameA:SCNMatrix4,bodyB:SCNPhysicsBody,frameB:SCNMatrix4)", "SCNPhysicsConeTwistJoint", "{ SCNPhysicsConeTwistJoint(bodyA: $0, frameA: $1, bodyB: $2, frameB: $3) } as @MainActor @Sendable (SCNPhysicsBody, SCNMatrix4, SCNPhysicsBody, SCNMatrix4) -> SCNPhysicsConeTwistJoint", { SCNPhysicsConeTwistJoint(bodyA: $0, frameA: $1, bodyB: $2, frameB: $3) } as @MainActor @Sendable (SCNPhysicsBody, SCNMatrix4, SCNPhysicsBody, SCNMatrix4) -> SCNPhysicsConeTwistJoint, главныйАктор: true)
+        добавить("SceneKit.SCNRenderingAPI.openGLES2()", "SCNRenderingAPI", "{ SCNRenderingAPI.openGLES2 } as @Sendable () -> SCNRenderingAPI", { SCNRenderingAPI.openGLES2 } as @Sendable () -> SCNRenderingAPI)
+        добавить("SceneKit.SCNScene.addParticleSystem(SCNScene,SCNParticleSystem,SCNMatrix4)", "Void", "{ $0.addParticleSystem($1, transform: $2) } as @MainActor @Sendable (SCNScene, SCNParticleSystem, SCNMatrix4) -> Void", { $0.addParticleSystem($1, transform: $2) } as @MainActor @Sendable (SCNScene, SCNParticleSystem, SCNMatrix4) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNSkinner.baseGeometryBindTransform(SCNSkinner)", "SCNMatrix4", "{ $0.baseGeometryBindTransform } as @MainActor @Sendable (SCNSkinner) -> SCNMatrix4", { $0.baseGeometryBindTransform } as @MainActor @Sendable (SCNSkinner) -> SCNMatrix4, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNSkinner.baseGeometryBindTransform(SCNSkinner,SCNMatrix4) set", "Void", "{ $0.baseGeometryBindTransform = $1 } as @MainActor @Sendable (inout SCNSkinner, SCNMatrix4) -> Void", { $0.baseGeometryBindTransform = $1 } as @MainActor @Sendable (inout SCNSkinner, SCNMatrix4) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNVector3.init(x:Float,y:Float,z:Float)", "SCNVector3", "{ SCNVector3(x: $0, y: $1, z: $2) } as @Sendable (Float, Float, Float) -> SCNVector3", { SCNVector3(x: $0, y: $1, z: $2) } as @Sendable (Float, Float, Float) -> SCNVector3)
+        добавить("SceneKit.SCNVector3.x(SCNVector3)", "Float", "{ $0.x } as @Sendable (SCNVector3) -> Float", { $0.x } as @Sendable (SCNVector3) -> Float)
+        добавить("SceneKit.SCNVector3.y(SCNVector3)", "Float", "{ $0.y } as @Sendable (SCNVector3) -> Float", { $0.y } as @Sendable (SCNVector3) -> Float)
+        добавить("SceneKit.SCNVector3.z(SCNVector3)", "Float", "{ $0.z } as @Sendable (SCNVector3) -> Float", { $0.z } as @Sendable (SCNVector3) -> Float)
+        добавить("SceneKit.SCNVector3Make(Float,Float,Float)", "SCNVector3", "SceneKit.SCNVector3Make as @Sendable (Float, Float, Float) -> SCNVector3", SceneKit.SCNVector3Make as @Sendable (Float, Float, Float) -> SCNVector3)
+        добавить("SceneKit.SCNVector4.init(x:Float,y:Float,z:Float,w:Float)", "SCNVector4", "{ SCNVector4(x: $0, y: $1, z: $2, w: $3) } as @Sendable (Float, Float, Float, Float) -> SCNVector4", { SCNVector4(x: $0, y: $1, z: $2, w: $3) } as @Sendable (Float, Float, Float, Float) -> SCNVector4)
+        добавить("SceneKit.SCNVector4.w(SCNVector4)", "Float", "{ $0.w } as @Sendable (SCNVector4) -> Float", { $0.w } as @Sendable (SCNVector4) -> Float)
+        добавить("SceneKit.SCNVector4.x(SCNVector4)", "Float", "{ $0.x } as @Sendable (SCNVector4) -> Float", { $0.x } as @Sendable (SCNVector4) -> Float)
+        добавить("SceneKit.SCNVector4.y(SCNVector4)", "Float", "{ $0.y } as @Sendable (SCNVector4) -> Float", { $0.y } as @Sendable (SCNVector4) -> Float)
+        добавить("SceneKit.SCNVector4.z(SCNVector4)", "Float", "{ $0.z } as @Sendable (SCNVector4) -> Float", { $0.z } as @Sendable (SCNVector4) -> Float)
+        добавить("SceneKit.SCNVector4Make(Float,Float,Float,Float)", "SCNVector4", "SceneKit.SCNVector4Make as @Sendable (Float, Float, Float, Float) -> SCNVector4", SceneKit.SCNVector4Make as @Sendable (Float, Float, Float, Float) -> SCNVector4)
+    }
+}

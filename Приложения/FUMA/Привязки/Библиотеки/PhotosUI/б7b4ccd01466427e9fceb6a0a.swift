@@ -1,0 +1,33 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import PhotosUI
+
+extension КаталогAPI {
+    mutating func б7b4ccd01466427e9fceb6a0a() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.!=(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "Bool", "{ $0 != $1 } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool", { $0 != $1 } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.contains(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "Bool", "{ $0.contains($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool", { $0.contains($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool)
+        добавитьИзменение("PhotosUI.PHLivePhotoBadgeOptions.formIntersection(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Void", { $0.formIntersection($1) } as @Sendable (inout PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Void)
+        добавитьИзменение("PhotosUI.PHLivePhotoBadgeOptions.formSymmetricDifference(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Void)
+        добавитьИзменение("PhotosUI.PHLivePhotoBadgeOptions.formUnion(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Void", { $0.formUnion($1) } as @Sendable (inout PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Void)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.init()", "PHLivePhotoBadgeOptions", "{ PHLivePhotoBadgeOptions() } as @Sendable () -> PHLivePhotoBadgeOptions", { PHLivePhotoBadgeOptions() } as @Sendable () -> PHLivePhotoBadgeOptions)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.init(rawValue:UInt)", "PHLivePhotoBadgeOptions", "{ PHLivePhotoBadgeOptions(rawValue: $0) } as @Sendable (UInt) -> PHLivePhotoBadgeOptions", { PHLivePhotoBadgeOptions(rawValue: $0) } as @Sendable (UInt) -> PHLivePhotoBadgeOptions)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.intersection(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "PHLivePhotoBadgeOptions", "{ $0.intersection($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> PHLivePhotoBadgeOptions", { $0.intersection($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> PHLivePhotoBadgeOptions)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.isDisjoint(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.isEmpty(PHLivePhotoBadgeOptions)", "Bool", "{ $0.isEmpty } as @Sendable (PHLivePhotoBadgeOptions) -> Bool", { $0.isEmpty } as @Sendable (PHLivePhotoBadgeOptions) -> Bool)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.isStrictSubset(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.isStrictSuperset(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.isSubset(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool", { $0.isSubset(of: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.isSuperset(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Bool)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.liveOff()", "PHLivePhotoBadgeOptions", "{ PHLivePhotoBadgeOptions.liveOff } as @Sendable () -> PHLivePhotoBadgeOptions", { PHLivePhotoBadgeOptions.liveOff } as @Sendable () -> PHLivePhotoBadgeOptions)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.overContent()", "PHLivePhotoBadgeOptions", "{ PHLivePhotoBadgeOptions.overContent } as @Sendable () -> PHLivePhotoBadgeOptions", { PHLivePhotoBadgeOptions.overContent } as @Sendable () -> PHLivePhotoBadgeOptions)
+        добавитьИзменение("PhotosUI.PHLivePhotoBadgeOptions.subtract(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Void", { $0.subtract($1) } as @Sendable (inout PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> Void)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.subtracting(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "PHLivePhotoBadgeOptions", "{ $0.subtracting($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> PHLivePhotoBadgeOptions", { $0.subtracting($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> PHLivePhotoBadgeOptions)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.symmetricDifference(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "PHLivePhotoBadgeOptions", "{ $0.symmetricDifference($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> PHLivePhotoBadgeOptions", { $0.symmetricDifference($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> PHLivePhotoBadgeOptions)
+        добавить("PhotosUI.PHLivePhotoBadgeOptions.union(PHLivePhotoBadgeOptions,PHLivePhotoBadgeOptions)", "PHLivePhotoBadgeOptions", "{ $0.union($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> PHLivePhotoBadgeOptions", { $0.union($1) } as @Sendable (PHLivePhotoBadgeOptions, PHLivePhotoBadgeOptions) -> PHLivePhotoBadgeOptions)
+    }
+}

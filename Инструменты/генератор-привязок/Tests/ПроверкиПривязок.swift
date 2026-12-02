@@ -884,6 +884,57 @@ import Testing
         #expect(записи.allSatisfy { $0.выход == "Void" })
     }
 
+    @Test func выпускНеСмешиваетФорматы() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let мета: Set<String> = ["SHA256SUMS", "охват.tsv"]
+        let карта = мета.union(["библиотека.tsv", "README.md"])
+        #expect(try Б.общий(карта))
+        #expect(try !Б.общий(мета.union(["модуль-0.swift", "ПривязкиAPI.swift"])))
+        #expect(throws: (any Error).self) { try Б.общий(карта.union(["модуль-0.swift"])) }
+        #expect(throws: (any Error).self) { try Б.общий(карта.subtracting(["охват.tsv"])) }
+    }
+
+    @Test func обратныеАдресаБиблиотек() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let вход = [0, 0, 1, 2, 0]
+        let код = Б.упаковать(вход)
+        #expect(код == "0\t2\n1\t1\n2\t1\n0\t1\n")
+        #expect(try Б.номера(код, частей: 3, записей: 5) == вход)
+        for порча in ["", "0\t0\n", "0\t99999999999999\n", "-1\t1\n", "3\t1\n", "0\t5\n", код + "\n"] {
+            #expect(throws: (any Error).self) { try Б.номера(порча, частей: 3, записей: 5) }
+        }
+    }
+
+    @Test func общийИсходникПодключёнОдинРаз() throws {
+        typealias Р = ПроверкаSDK.Регистрация
+        let а = Р(ключ: "M.a()", строка: "        добавитьА()", импорты: ["import M"])
+        let б = Р(ключ: "M.b()", строка: "        добавитьБ()", импорты: ["import N"])
+        let в = Р(ключ: "M.b()", строка: "        добавитьВ()", импорты: б.импорты)
+        func выпуск(_ наоборот: Bool) throws -> [String: Data] {
+            var набор = ПроверкаSDK.Библиотеки()
+            let цели = [("ios", [а, б]), ("tvos", [в, а])]
+            for (цель, записи) in наоборот ? цели.reversed().map({ $0 }) : цели {
+                try набор.включить(цель, записи)
+            }
+            return try набор.файлы(основа: меткаПривязок + "\n")
+        }
+        let файлы = try выпуск(false)
+        let обратные = try выпуск(true)
+        #expect(файлы == обратные)
+        func пути(_ цель: String) throws -> Set<String> {
+            guard let список = файлы["цели/" + цель + ".txt"] else { throw Отказ(цель) }
+            return Set(String(decoding: список, as: UTF8.self).split(separator: "\n").map(String.init))
+        }
+        let аПути = try пути("ios"), бПути = try пути("tvos")
+        let общие = аПути.intersection(бПути).filter { $0.hasPrefix("M/") }
+        #expect(общие.count == 1)
+        #expect(аПути.count == 4 && бПути.count == 4)
+        let путь = try #require(общие.first)
+        let текст = String(decoding: try #require(файлы[путь]), as: UTF8.self)
+        #expect(текст.hasPrefix(меткаПривязок) && текст.contains(а.строка))
+        #expect(!текст.contains(б.строка) && !текст.contains(в.строка))
+    }
+
     @Test func библиотекаСохраняетВарианты() throws {
         typealias Р = ПроверкаSDK.Регистрация
         let а = Р(ключ: "M.f()", строка: "f()", импорты: ["import M"])

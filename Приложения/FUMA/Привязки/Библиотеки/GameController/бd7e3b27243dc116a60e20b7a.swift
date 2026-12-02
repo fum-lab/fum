@@ -1,0 +1,28 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import GameController
+
+extension КаталогAPI {
+    mutating func бd7e3b27243dc116a60e20b7a() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("GameController.GCGameControllerActivationContext.previousApplicationBundleID(GCGameControllerActivationContext)", "String?", "{ $0.previousApplicationBundleID } as @MainActor @Sendable (GCGameControllerActivationContext) -> String?", { $0.previousApplicationBundleID } as @MainActor @Sendable (GCGameControllerActivationContext) -> String?, главныйАктор: true)
+        добавить("GameController.GCVirtualController.Configuration.elements(GCVirtualController.Configuration)", "Set<String>", "{ $0.elements } as @MainActor @Sendable (GCVirtualController.Configuration) -> Set<String>", { $0.elements } as @MainActor @Sendable (GCVirtualController.Configuration) -> Set<String>, главныйАктор: true)
+        добавитьИзменение("GameController.GCVirtualController.Configuration.elements(GCVirtualController.Configuration,Set<String>) set", "Void", "{ $0.elements = $1 } as @MainActor @Sendable (inout GCVirtualController.Configuration, Set<String>) -> Void", { $0.elements = $1 } as @MainActor @Sendable (inout GCVirtualController.Configuration, Set<String>) -> Void, главныйАктор: true)
+        добавить("GameController.GCVirtualController.Configuration.isHidden(GCVirtualController.Configuration)", "Bool", "{ $0.isHidden } as @MainActor @Sendable (GCVirtualController.Configuration) -> Bool", { $0.isHidden } as @MainActor @Sendable (GCVirtualController.Configuration) -> Bool, главныйАктор: true)
+        добавитьИзменение("GameController.GCVirtualController.Configuration.isHidden(GCVirtualController.Configuration,Bool) set", "Void", "{ $0.isHidden = $1 } as @MainActor @Sendable (inout GCVirtualController.Configuration, Bool) -> Void", { $0.isHidden = $1 } as @MainActor @Sendable (inout GCVirtualController.Configuration, Bool) -> Void, главныйАктор: true)
+        добавить("GameController.GCVirtualController.ElementConfiguration.actsAsTouchpad(GCVirtualController.ElementConfiguration)", "Bool", "{ $0.actsAsTouchpad } as @MainActor @Sendable (GCVirtualController.ElementConfiguration) -> Bool", { $0.actsAsTouchpad } as @MainActor @Sendable (GCVirtualController.ElementConfiguration) -> Bool, главныйАктор: true)
+        добавитьИзменение("GameController.GCVirtualController.ElementConfiguration.actsAsTouchpad(GCVirtualController.ElementConfiguration,Bool) set", "Void", "{ $0.actsAsTouchpad = $1 } as @MainActor @Sendable (inout GCVirtualController.ElementConfiguration, Bool) -> Void", { $0.actsAsTouchpad = $1 } as @MainActor @Sendable (inout GCVirtualController.ElementConfiguration, Bool) -> Void, главныйАктор: true)
+        добавить("GameController.GCVirtualController.ElementConfiguration.isHidden(GCVirtualController.ElementConfiguration)", "Bool", "{ $0.isHidden } as @MainActor @Sendable (GCVirtualController.ElementConfiguration) -> Bool", { $0.isHidden } as @MainActor @Sendable (GCVirtualController.ElementConfiguration) -> Bool, главныйАктор: true)
+        добавитьИзменение("GameController.GCVirtualController.ElementConfiguration.isHidden(GCVirtualController.ElementConfiguration,Bool) set", "Void", "{ $0.isHidden = $1 } as @MainActor @Sendable (inout GCVirtualController.ElementConfiguration, Bool) -> Void", { $0.isHidden = $1 } as @MainActor @Sendable (inout GCVirtualController.ElementConfiguration, Bool) -> Void, главныйАктор: true)
+        добавитьОжидание("GameController.GCVirtualController.connect(GCVirtualController) async throws", "Void", "{ try await $0.connect() } as @MainActor @Sendable (GCVirtualController) async throws -> Void", { try await $0.connect() } as @MainActor @Sendable (GCVirtualController) async throws -> Void, главныйАктор: true)
+        добавить("GameController.GCVirtualController.controller(GCVirtualController)", "GCController?", "{ $0.controller } as @MainActor @Sendable (GCVirtualController) -> GCController?", { $0.controller } as @MainActor @Sendable (GCVirtualController) -> GCController?, главныйАктор: true)
+        добавить("GameController.GCVirtualController.disconnect(GCVirtualController)", "Void", "{ $0.disconnect() } as @MainActor @Sendable (GCVirtualController) -> Void", { $0.disconnect() } as @MainActor @Sendable (GCVirtualController) -> Void, главныйАктор: true)
+        добавить("GameController.GCVirtualController.init(configuration:GCVirtualController.Configuration)", "GCVirtualController", "{ GCVirtualController(configuration: $0) } as @MainActor @Sendable (GCVirtualController.Configuration) -> GCVirtualController", { GCVirtualController(configuration: $0) } as @MainActor @Sendable (GCVirtualController.Configuration) -> GCVirtualController, главныйАктор: true)
+        добавить("GameController.GCVirtualController.setPosition(GCVirtualController,CGPoint,String)", "Void", "{ $0.setPosition($1, forDirectionPadElement: $2) } as @MainActor @Sendable (GCVirtualController, CGPoint, String) -> Void", { $0.setPosition($1, forDirectionPadElement: $2) } as @MainActor @Sendable (GCVirtualController, CGPoint, String) -> Void, главныйАктор: true)
+        добавить("GameController.GCVirtualController.setValue(GCVirtualController,CGFloat,String)", "Void", "{ $0.setValue($1, forButtonElement: $2) } as @MainActor @Sendable (GCVirtualController, CGFloat, String) -> Void", { $0.setValue($1, forButtonElement: $2) } as @MainActor @Sendable (GCVirtualController, CGFloat, String) -> Void, главныйАктор: true)
+    }
+}

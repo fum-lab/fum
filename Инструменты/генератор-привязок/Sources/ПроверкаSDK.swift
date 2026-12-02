@@ -71,6 +71,7 @@ extension ПроверкаSDK {
     }
 
     struct Библиотеки {
+        var основа: String?
         private(set) var цели = [Регистрация: [String]]()
         private var имена = Set<String>()
 
@@ -113,6 +114,10 @@ extension ПроверкаSDK {
         for выпуск in выпуски.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
             try autoreleasepool {
                 let все = try выбрать(выпуск, ключи: nil)
+                if let основа = результат.основа, !основа.utf8.elementsEqual(все.основа.utf8) {
+                    throw Отказ("Различается основа " + выпуск.lastPathComponent)
+                }
+                результат.основа = все.основа
                 try результат.включить(выпуск.lastPathComponent, все.записи)
             }
         }
@@ -153,7 +158,9 @@ extension ПроверкаSDK {
 
     private static func выбрать(_ выпуск: URL, ключи: Set<String>?) throws -> Выборка {
         guard ключи?.isEmpty != true else { throw Отказ("Пустая выборка") }
+        let библиотека = try Библиотеки.исходники(выпуск)
         func читать(_ имя: String) throws -> Data {
+            if let данные = библиотека?[имя] { return данные }
             let файл = выпуск.appendingPathComponent(имя)
             guard файл.path == файл.resolvingSymlinksInPath().path,
                   try файл.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
@@ -172,7 +179,7 @@ extension ПроверкаSDK {
         guard число > 0 else { throw Отказ("Пустой выпуск") }
         let имена = (0..<число).map { "модуль-\($0).swift" }
         let состав = Set(имена + ["ПривязкиAPI.swift", "охват.tsv"])
-        let файлы = Set(try FileManager.default.contentsOfDirectory(atPath: выпуск.path))
+        let файлы = try библиотека.map { Set($0.keys) } ?? Set(FileManager.default.contentsOfDirectory(atPath: выпуск.path))
         guard Set(хэши.keys) == состав, файлы.subtracting(["README.md", "SHA256SUMS"]) == состав
         else { throw Отказ("Неверный состав выпуска") }
         func проверить(_ имя: String) throws -> String {
@@ -190,38 +197,47 @@ extension ПроверкаSDK {
         guard основа.hasSuffix(хвост) else { throw Отказ("Неизвестный формат каталога") }
         var осталось = ключи ?? [], записи = [Регистрация]()
         for имя in имена {
-            let строки = try проверить(имя).split(separator: "\n")
-            let импорты = строки.filter { $0.hasPrefix("import ") }.map(String.init)
-            var условие: Substring?
-            for строка in строки {
-                if строка == "        #if arch(arm64)", условие == nil {
-                    условие = строка
-                    continue
+            let часть = try регистрации(проверить(имя), имя, ключи)
+            if ключи != nil {
+                for запись in часть where осталось.remove(запись.ключ) == nil {
+                    throw Отказ("Повтор " + запись.ключ)
                 }
-                if строка == "        #endif", условие != nil {
-                    условие = nil
-                    continue
-                }
-                guard строка.hasPrefix("        добавить") else {
-                    let текст = строка.drop(while: { $0.isWhitespace })
-                    guard условие == nil, !текст.hasPrefix("#"), !текст.hasPrefix("@available"),
-                          !текст.hasPrefix("if #available") else { throw Отказ("Неизвестное условие " + имя) }
-                    continue
-                }
-                let поля = строка.split(separator: "\"", maxSplits: 2)
-                guard поля.count == 3 else { throw Отказ("Неизвестная регистрация") }
-                let ключ = String(поля[1])
-                if let ключи {
-                    guard ключи.contains(ключ) else { continue }
-                    guard осталось.remove(ключ) != nil else { throw Отказ("Повтор " + ключ) }
-                }
-                let вызов = условие.map { "\($0)\n\(строка)\n        #endif" } ?? String(строка)
-                записи.append(Регистрация(ключ: ключ, строка: вызов, импорты: импорты))
             }
-            guard условие == nil else { throw Отказ("Незакрытое условие " + имя) }
+            записи.append(contentsOf: часть)
         }
         guard осталось.isEmpty else { throw Отказ("В выпуске нет " + осталось.sorted()[0]) }
         return Выборка(основа: String(основа.dropLast(хвост.count)), записи: записи)
+    }
+
+    static func регистрации(_ код: String, _ имя: String, _ ключи: Set<String>? = nil) throws -> [Регистрация] {
+        var записи = [Регистрация]()
+        let строки = код.split(separator: "\n")
+        let импорты = строки.filter { $0.hasPrefix("import ") }.map(String.init)
+        var условие: Substring?
+        for строка in строки {
+            if строка == "        #if arch(arm64)", условие == nil {
+                условие = строка
+                continue
+            }
+            if строка == "        #endif", условие != nil {
+                условие = nil
+                continue
+            }
+            guard строка.hasPrefix("        добавить") else {
+                let текст = строка.drop(while: { $0.isWhitespace })
+                guard условие == nil, !текст.hasPrefix("#"), !текст.hasPrefix("@available"),
+                      !текст.hasPrefix("if #available") else { throw Отказ("Неизвестное условие " + имя) }
+                continue
+            }
+            let поля = строка.split(separator: "\"", maxSplits: 2)
+            guard поля.count == 3 else { throw Отказ("Неизвестная регистрация") }
+            let ключ = String(поля[1])
+            if let ключи, !ключи.contains(ключ) { continue }
+            let вызов = условие.map { "\($0)\n\(строка)\n        #endif" } ?? String(строка)
+            записи.append(Регистрация(ключ: ключ, строка: вызов, импорты: импорты))
+        }
+        guard условие == nil else { throw Отказ("Незакрытое условие " + имя) }
+        return записи
     }
 
     private static func исходник(_ выборка: Выборка) -> String {
@@ -243,8 +259,9 @@ extension ПроверкаSDK {
     static func подключение(_ выпуск: URL, выбор: [String: [Int]]) throws -> String {
         guard !выбор.isEmpty else { throw Отказ("Пустой выбор SDK") }
         let суммы = try String(contentsOf: выпуск.appendingPathComponent("SHA256SUMS"), encoding: .utf8)
+        let библиотека = try Библиотеки.исходники(выпуск)
         func прочитать(_ имя: String) throws -> String {
-            let данные = try Data(contentsOf: выпуск.appendingPathComponent(имя))
+            let данные = try библиотека?[имя] ?? Data(contentsOf: выпуск.appendingPathComponent(имя))
             let хэш = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
             let строки = суммы.split(separator: "\n").filter { $0.hasSuffix("  " + имя) }
             guard строки == [Substring(хэш + "  " + имя)], let код = String(data: данные, encoding: .utf8)
@@ -292,9 +309,10 @@ extension ПроверкаSDK {
     static func подключитьMetal(_ выпуск: URL, _ выход: URL) throws {
         let суммы = try String(contentsOf: выпуск.appendingPathComponent("SHA256SUMS"), encoding: .utf8)
         var файлы: [(URL, Data)] = []
+        let библиотека = try Библиотеки.исходники(выпуск)
         for (i,n) in [(513,3179),(514,2)] {
             let имя = "модуль-\(i).swift"
-            let байты = try Data(contentsOf: выпуск.appendingPathComponent(имя))
+            let байты = try библиотека?[имя] ?? Data(contentsOf: выпуск.appendingPathComponent(имя))
             let хэш = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
             guard суммы.split(separator: "\n").contains(Substring(хэш + "  " + имя)),
                   let код = String(data: байты, encoding: .utf8),
@@ -686,6 +704,10 @@ enum ПроверкаSDK {
         let имена = данные.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
         let содержимое = сМанифестом(данные)
         if файлы.fileExists(atPath: выход.path) {
+            if let общие = try Библиотеки.исходники(выход) {
+                guard общие == данные else { throw Отказ("Изменился выпуск из библиотеки") }
+                return
+            }
             let есть = Set(try файлы.contentsOfDirectory(atPath: выход.path)).subtracting(["README.md"])
             guard есть == Set(содержимое.keys) else { throw Отказ("Изменился состав выпуска") }
             for (имя, данные) in содержимое {
