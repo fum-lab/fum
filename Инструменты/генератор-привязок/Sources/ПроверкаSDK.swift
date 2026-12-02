@@ -281,6 +281,9 @@ enum ПроверкаSDK {
         let система = try ВерсияMacOS(реестр.цель)
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
         let версия = SHA256.hash(data: настройки).map { String(format: "%02x", $0) }.joined()
+        if let выпуск = реестр.выпускSDK, try РеестрSDK.выпуск(настройки) != выпуск {
+            throw Отказ("Не совпал выпуск SDK")
+        }
         guard версия == реестр.версия, выбор.isSubset(of: Set(реестр.модули.map(\.имя))) else {
             throw Отказ("Проверьте версию SDK и имена модулей")
         }

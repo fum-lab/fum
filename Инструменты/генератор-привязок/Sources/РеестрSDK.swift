@@ -46,6 +46,12 @@ struct РеестрSDK: Codable {
 
     let цель: String
     let версия: String
+    let выпускSDK: String?
+
+    static func выпуск(_ данные: Data) throws -> String {
+        struct Настройки: Decodable { let Version: String }
+        return try JSONDecoder().decode(Настройки.self, from: данные).Version
+    }
     var модули: [Модуль]
 
     private static func найти(_ sdk: URL) throws -> [Модуль] {
@@ -117,7 +123,7 @@ struct РеестрSDK: Codable {
     }
 
     static func обойти(
-        _ sdk: URL, цель: String, версия: String, выход: URL, выбор: [String],
+        _ sdk: URL, цель: String, версия: String, выпускSDK: String? = nil, выход: URL, выбор: [String],
         извлечь: (String, URL) throws -> Int32
     ) throws -> Self {
         let файлы = FileManager.default
@@ -144,13 +150,14 @@ struct РеестрSDK: Codable {
         let декодер = JSONDecoder()
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        var реестр = Self(цель: цель, версия: версия, модули: список)
+        var реестр = Self(цель: цель, версия: версия, выпускSDK: выпускSDK, модули: список)
         func сохранить() throws {
             try кодировщик.encode(реестр).write(to: путь, options: .atomic)
         }
         if файлы.fileExists(atPath: путь.path) {
             реестр = try декодер.decode(Self.self, from: Data(contentsOf: путь))
             guard реестр.цель == цель, реестр.версия == версия,
+                  реестр.выпускSDK == nil || реестр.выпускSDK == выпускSDK,
                   реестр.модули.map(\.имя) == список.map(\.имя),
                   реестр.модули.map(\.источники) == список.map(\.источники)
             else { throw Отказ("Для другой версии SDK или цели нужен отдельный каталог") }
@@ -233,7 +240,7 @@ struct РеестрSDK: Codable {
         let выход = URL(fileURLWithPath: пути[3]).resolvingSymlinksInPath()
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
         let версия = SHA256.hash(data: настройки).map { String(format: "%02x", $0) }.joined()
-        let реестр = try обойти(sdk, цель: пути[2], версия: версия, выход: выход,
+        let реестр = try обойти(sdk, цель: пути[2], версия: версия, выпускSDK: выпуск(настройки), выход: выход,
                                 выбор: Array(пути.dropFirst(4))) { имя, папка in
             let журнал = папка.appendingPathComponent("диагностика.txt")
             try Data().write(to: журнал, options: .withoutOverwriting)
