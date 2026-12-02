@@ -204,7 +204,10 @@ struct КаталогAPI: Sendable {
         var результат: [String: String] = [:]
         var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
         #if FUMA_MACOS || FUMA_SEQUENCE
-        if операции.contains(where: { $0.hasPrefix("Swift.Sequence.") || $0.hasPrefix("FUMA.Function.") }) {
+        if операции.contains(where: {
+            $0.hasPrefix("FUMA.Function.") || $0.hasPrefix("Swift.Sequence.") ||
+            (($0.hasPrefix("Swift.Collection.") || $0.hasPrefix("Swift.BidirectionalCollection.")) && $0.contains("->"))
+        }) {
             строки.append(текстФункцииAPI)
         }
         #endif

@@ -6,6 +6,30 @@ import Testing
     @Test func последовательностиТребуютТочныхСигнатур() throws {
         let граф = """
         {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Collection","drop(while:)"],
+           "declarationFragments":[{"spelling":"func drop(while predicate: (Self.Element) throws -> Bool) rethrows -> Self.SubSequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Collection","prefix(while:)"],
+           "declarationFragments":[{"spelling":"func prefix(while predicate: (Self.Element) throws -> Bool) rethrows -> Self.SubSequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Collection","split(maxSplits:omittingEmptySubsequences:whereSeparator:)"],
+           "declarationFragments":[{"spelling":"func split(maxSplits: Int = Int.max, omittingEmptySubsequences: Bool = true, whereSeparator isSeparator: (Self.Element) throws -> Bool) rethrows -> [Self.SubSequence]"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Collection","firstIndex(where:)"],
+           "declarationFragments":[{"spelling":"func firstIndex(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Index?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["BidirectionalCollection","last(where:)"],
+           "declarationFragments":[{"spelling":"func last(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Element?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["BidirectionalCollection","lastIndex(where:)"],
+           "declarationFragments":[{"spelling":"func lastIndex(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Index?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","min(by:)"],
+           "declarationFragments":[{"spelling":"@warn_unqualified_access func min(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> Self.Element?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","max(by:)"],
+           "declarationFragments":[{"spelling":"@warn_unqualified_access func max(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> Self.Element?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","starts(with:by:)"],
+           "declarationFragments":[{"spelling":"func starts<PossiblePrefix>(with possiblePrefix: PossiblePrefix, by areEquivalent: (Self.Element, PossiblePrefix.Element) throws -> Bool) rethrows -> Bool where PossiblePrefix : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","elementsEqual(_:by:)"],
+           "declarationFragments":[{"spelling":"func elementsEqual<OtherSequence>(_ other: OtherSequence, by areEquivalent: (Self.Element, OtherSequence.Element) throws -> Bool) rethrows -> Bool where OtherSequence : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","lexicographicallyPrecedes(_:by:)"],
+           "declarationFragments":[{"spelling":"func lexicographicallyPrecedes<OtherSequence>(_ other: OtherSequence, by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> Bool where OtherSequence : Sequence, Self.Element == OtherSequence.Element"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","count(where:)"],
+           "declarationFragments":[{"spelling":"func count<E>(where predicate: (Self.Element) throws(E) -> Bool) throws(E) -> Int where E : Error"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","map(_:)"],
            "declarationFragments":[{"spelling":"func map<T, E>(_ transform: (Self.Element) throws(E) -> T) throws(E) -> [T] where E : Error"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","filter(_:)"],
@@ -23,24 +47,29 @@ import Testing
         ]}
         """
         let код = try последовательностиSwift(Data(граф.utf8))
-        #expect(код.contains("Swift.Sequence.map([Int8],Int8->Int8)"))
-        #expect(код.contains("FUMA.Function.scale(UInt64)"))
-        #expect(код.contains("@escaping (@Sendable (Int8, Int8) throws -> Int8)"))
-        #expect(код.contains("FUMA.Function.then(String->Int,Int->Bool)"))
-        #expect(код.contains("FUMA.Function.then(UInt8->Int,Int->String)"))
-        #expect(!код.contains("FUMA.Function.then(String->Int,Int8->Bool)"))
-        #expect(код.contains("Swift.Sequence.map([UInt8],UInt8->Int)"))
+        func содержит(_ фрагмент: String) -> Bool { код.contains(фрагмент) }
+        #expect(содержит("Swift.Sequence.map([Int8],Int8->Int8)"))
+        #expect(содержит("FUMA.Function.scale(UInt64)"))
+        #expect(содержит("@escaping (@Sendable (Int8, Int8) throws -> Int8)"))
+        #expect(содержит("FUMA.Function.then(String->Int,Int->Bool)"))
+        #expect(содержит("FUMA.Function.then(UInt8->Int,Int->String)"))
+        #expect(!содержит("FUMA.Function.then(String->Int,Int8->Bool)"))
+        #expect(содержит("Swift.Sequence.map([UInt8],UInt8->Int)"))
         let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить(") }.map { $0.split(separator: "\"")[1] }
-        #expect(ключи.count == 445)
-        #expect(код.contains("FUMA.Function.join(String->Int,String->Int,(Int,Int)->Bool)"))
-        #expect(код.contains("FUMA.Function.apply((Int,Int)->Int,Int,Int)"))
-        #expect(код.contains("FUMA.Function.agree<String>()"))
-        #expect(!код.contains("FUMA.Function.join(Int->Bool,String->Bool,"))
+        #expect(ключи.count == 602)
+        #expect(содержит("Swift.Collection.firstIndex([Int8],where:Int8->Bool)"))
+        #expect(содержит("Swift.BidirectionalCollection.last([String],where:String->Bool)"))
+        #expect(содержит("Swift.Sequence.count([Bool],where:Bool->Bool)"))
+        #expect(содержит("FUMA.Function.join(String->Int,String->Int,(Int,Int)->Bool)"))
+        #expect(содержит("FUMA.Function.apply((Int,Int)->Int,Int,Int)"))
+        #expect(содержит("FUMA.Function.agree<String>()"))
+        #expect(!содержит("FUMA.Function.join(Int->Bool,String->Bool,"))
         #expect(Set(ключи).count == ключи.count)
         for (было, стало) in [("Swift", "Other"), ("Sequence", "Other"), ("rethrows", "throws"),
+                              ("BidirectionalCollection", "Collection"), ("maxSplits: Int", "maxSplits: UInt"),
                               ("filter(_:)", "map(_:)"), ("Self.Element?", "Self.Element")] {
             let данные = Data(граф.replacingOccurrences(of: было, with: стало).utf8)
-            #expect(throws: Отказ.self) { try последовательностиSwift(данные) }
+            #expect(throws: Отказ.self) { _ = try последовательностиSwift(данные) }
         }
     }
 

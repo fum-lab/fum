@@ -7,6 +7,7 @@ if [[ $# == 1 ]]; then
     --текст) dir=образы-Text; input=Swift/Text; compiled=перевод-текста ;;
     --utf16) dir=образы-UTF16; input=Swift/UTF16; compiled=перевод-utf16 ;;
     --sequence) dir=образы-Sequence; input=Swift/Sequence; compiled=перевод-sequence ;;
+    --collection) dir=образы-Collection; input=Swift/Collection; compiled=перевод-collection ;;
     *) exit 2 ;;
   esac
   test "$(uname -m)" = aarch64

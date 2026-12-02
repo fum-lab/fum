@@ -52,6 +52,18 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func переводПоискаСодержитТипФункцииБезЕёКонструктора() throws {
+        let каталог = КаталогAPI.общий
+        for ключ in ["Swift.Collection.firstIndex([Int],where:Int->Bool)",
+                     "Swift.BidirectionalCollection.lastIndex([Int],where:Int->Bool)"] {
+            for раздельно in [false, true] {
+                let файлы = try каталог.исходники([ключ], раздельно: раздельно)
+                let определение = файлы["main.swift"]?.contains("struct ФункцияAPI<") == true
+                #expect(определение)
+            }
+        }
+    }
+
     @Test func бинарныйУзелПрерываетВычислениеНаПервойОшибке() throws {
         let отказ = ФункцияAPI<Int, Int> { _ in throw POSIXError(.ERANGE) }
         let пропустить = ФункцияAPI<Int, Int> { _ in

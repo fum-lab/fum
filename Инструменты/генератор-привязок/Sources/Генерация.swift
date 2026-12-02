@@ -1086,21 +1086,34 @@ func последовательностиSwift(_ данные: Data) throws -> S
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.module.name == "Swift" else { throw Отказ("Нужен граф Swift") }
     let сигнатуры = [
-        "map(_:)": "func map<T, E>(_ transform: (Self.Element) throws(E) -> T) throws(E) -> [T] where E : Error",
-        "filter(_:)": "func filter<E>(_ isIncluded: (Self.Element) throws(E) -> Bool) throws(E) -> [Self.Element] where E : Error",
-        "first(where:)": "func first(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Element?",
-        "contains(where:)": "func contains(where predicate: (Self.Element) throws -> Bool) rethrows -> Bool",
-        "allSatisfy(_:)": "func allSatisfy(_ predicate: (Self.Element) throws -> Bool) rethrows -> Bool",
-        "reduce(_:_:)": "func reduce<Result>(_ initialResult: Result, _ nextPartialResult: (Result, Self.Element) throws -> Result) rethrows -> Result",
-        "sorted(by:)": "func sorted(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> [Self.Element]"
+        ("Sequence", "map(_:)", "func map<T, E>(_ transform: (Self.Element) throws(E) -> T) throws(E) -> [T] where E : Error"),
+        ("Sequence", "filter(_:)", "func filter<E>(_ isIncluded: (Self.Element) throws(E) -> Bool) throws(E) -> [Self.Element] where E : Error"),
+        ("Sequence", "first(where:)", "func first(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Element?"),
+        ("Sequence", "contains(where:)", "func contains(where predicate: (Self.Element) throws -> Bool) rethrows -> Bool"),
+        ("Sequence", "allSatisfy(_:)", "func allSatisfy(_ predicate: (Self.Element) throws -> Bool) rethrows -> Bool"),
+        ("Sequence", "reduce(_:_:)", "func reduce<Result>(_ initialResult: Result, _ nextPartialResult: (Result, Self.Element) throws -> Result) rethrows -> Result"),
+        ("Sequence", "sorted(by:)", "func sorted(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> [Self.Element]"),
+        ("Collection", "drop(while:)", "func drop(while predicate: (Self.Element) throws -> Bool) rethrows -> Self.SubSequence"),
+        ("Collection", "prefix(while:)", "func prefix(while predicate: (Self.Element) throws -> Bool) rethrows -> Self.SubSequence"),
+        ("Collection", "split(maxSplits:omittingEmptySubsequences:whereSeparator:)", "func split(maxSplits: Int = Int.max, omittingEmptySubsequences: Bool = true, whereSeparator isSeparator: (Self.Element) throws -> Bool) rethrows -> [Self.SubSequence]"),
+        ("Collection", "firstIndex(where:)", "func firstIndex(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Index?"),
+        ("BidirectionalCollection", "last(where:)", "func last(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Element?"),
+        ("BidirectionalCollection", "lastIndex(where:)", "func lastIndex(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Index?"),
+        ("Sequence", "min(by:)", "@warn_unqualified_access func min(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> Self.Element?"),
+        ("Sequence", "max(by:)", "@warn_unqualified_access func max(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> Self.Element?"),
+        ("Sequence", "starts(with:by:)", "func starts<PossiblePrefix>(with possiblePrefix: PossiblePrefix, by areEquivalent: (Self.Element, PossiblePrefix.Element) throws -> Bool) rethrows -> Bool where PossiblePrefix : Sequence"),
+        ("Sequence", "elementsEqual(_:by:)", "func elementsEqual<OtherSequence>(_ other: OtherSequence, by areEquivalent: (Self.Element, OtherSequence.Element) throws -> Bool) rethrows -> Bool where OtherSequence : Sequence"),
+        ("Sequence", "lexicographicallyPrecedes(_:by:)", "func lexicographicallyPrecedes<OtherSequence>(_ other: OtherSequence, by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> Bool where OtherSequence : Sequence, Self.Element == OtherSequence.Element"),
+        ("Sequence", "count(where:)", "func count<E>(where predicate: (Self.Element) throws(E) -> Bool) throws(E) -> Int where E : Error")
     ]
-    let методы = граф.symbols.filter { $0.pathComponents.first == "Sequence" }
-    for имя in сигнатуры.keys.sorted() {
-        let выбор = методы.filter { $0.pathComponents == ["Sequence", имя] }
+    let владельцы = Set(сигнатуры.map { $0.0 })
+    let методы = граф.symbols.filter { владельцы.contains($0.pathComponents.first ?? "") }
+    for (протокол, имя, сигнатура) in сигнатуры {
+        let выбор = методы.filter { $0.pathComponents == [протокол, имя] }
         guard выбор.count == 1, let метод = выбор.first, метод.kind.identifier == "swift.method",
               метод.availability?.allSatisfy({ $0.доступна(.исходная) }) != false,
-              метод.declarationFragments?.map(\.spelling).joined() == сигнатуры[имя]
-        else { throw Отказ("Сигнатура Sequence.\(имя)") }
+              метод.declarationFragments?.map(\.spelling).joined() == сигнатура
+        else { throw Отказ("Сигнатура \(протокол).\(имя)") }
     }
     let код = """
     struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
@@ -1180,6 +1193,34 @@ func последовательностиSwift(_ данные: Data) throws -> S
     }
 
     func бинарная(_ a: String, _ b: String) -> String { "(@Sendable (\(a), \(a)) throws -> \(b))" }
+    добавить("FUMA.Function.order<Bool>(Bool)", бинарная("Bool","Bool"),
+             "ascending in { a, b in a != b && b == ascending }", ["Bool"])
+    for t in выходы.keys.sorted() {
+        let массив = "[\(t)]", условие = функция(t,"Bool"), пара = бинарная(t,"Bool")
+        добавить("FUMA.Function.equal<\(t)>()", пара, "return { a, b in a == b }", [])
+        for (протокол, имя, результат) in [
+            ("Sequence", "count", "Int"), ("Collection", "firstIndex", "Int?"),
+            ("BidirectionalCollection", "lastIndex", "Int?"), ("BidirectionalCollection", "last", t + "?")
+        ] {
+            добавить("Swift.\(протокол).\(имя)(\(массив),where:\(t)->Bool)", результат,
+                     "try $0.\(имя)(where: $1.вызов)", [массив, условие])
+        }
+        for имя in ["prefix", "drop"] {
+            добавить("Swift.Collection.\(имя)(\(массив),while:\(t)->Bool)", массив,
+                     "Array(try $0.\(имя)(while: $1.вызов))", [массив, условие])
+        }
+        добавить("Swift.Collection.split(\(массив),maxSplits:Int,omittingEmptySubsequences:Bool,whereSeparator:\(t)->Bool)",
+                 "[\(массив)]", "guard $1 >= 0 else { throw POSIXError(.EINVAL) }; return try $0.split(maxSplits: $1, omittingEmptySubsequences: $2, whereSeparator: $3.вызов).map { Array($0) }",
+                 [массив,"Int","Bool",условие])
+        for имя in ["min","max"] {
+            добавить("Swift.Sequence.\(имя)(\(массив),by:(\(t),\(t))->Bool)", t + "?",
+                     "try $0.\(имя)(by: $1)", [массив,пара])
+        }
+        for (имя, метка) in [("starts","with:"), ("elementsEqual",""), ("lexicographicallyPrecedes","")] {
+            добавить("Swift.Sequence.\(имя)(\(массив),\(метка)\(массив),by:(\(t),\(t))->Bool)", "Bool",
+                     "try $0.\(имя)(\(метка)$1, by: $2)", [массив,массив,пара])
+        }
+    }
     var сведения: [String: [String]] = [:]
     for t in выходы.keys.sorted() {
         создать("identity<\(t)>()", t, t, "ФункцияAPI { $0 }")
