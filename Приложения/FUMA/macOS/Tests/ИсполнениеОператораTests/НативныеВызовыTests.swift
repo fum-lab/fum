@@ -229,6 +229,30 @@ private struct ОтветТеста: Decodable {
         }
     }
 
+    @Test func чтениеНеобязательнойЯчейки() throws {
+        var память = ПамятьAPI()
+        _ = try память.вызвать(["сохранить":"есть"], { Optional(42) })
+        _ = try память.вызвать(["сохранить":"нет"], { Int?.none })
+        let число: @MainActor @Sendable (Int) -> Int = { $0 }
+        #expect(try память.вызвать(["1":"@!есть"], число) == "42")
+        #expect(throws: ПамятьAPI.Отказ.тип) { try память.вызвать(["1":"@есть"], число) }
+        #expect(throws: ПамятьAPI.Отказ.тип) { try память.вызвать(["1":"@!есть"], { (x: UInt) in x }) }
+        #expect(throws: ПамятьAPI.Отказ.ссылка) { try память.вызвать(["1":"@!чужое"], число) }
+        #expect(throws: ПамятьAPI.Отказ.аргументы) { try память.вызвать(["1":"@!нет"], число) }
+        #expect(throws: ПамятьAPI.Отказ.аргументы) {
+            try память.изменить(["1":"@!есть"], { (x: inout Int) in x = 0 })
+        }
+        #expect(try память.вызвать(["1":"@!есть"], число) == "42")
+    }
+
+    @Test func литералыCoreFoundation() throws {
+        var память = ПамятьAPI()
+        let размер: @MainActor @Sendable (CFDictionary) -> Int = { CFDictionaryGetCount($0) }
+        #expect(try память.вызвать(["1":#"{"ширина":17,"высота":9}"#], размер) == "2")
+        #expect(throws: ПамятьAPI.Отказ.аргументы) { try память.вызвать(["1":"[]"], размер) }
+        #expect(try память.вызвать(["1":#""ёж""#], { (x: CFString) in x as String }) == #""ёж""#)
+    }
+
     @Test func размерИндексаКоллекции() throws {
         var память = ПамятьAPI()
         _ = try память.вызвать(["сохранить":"один"], { IndexPath(index: 1) })

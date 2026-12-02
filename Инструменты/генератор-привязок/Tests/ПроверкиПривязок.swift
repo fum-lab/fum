@@ -265,6 +265,18 @@ import Testing
         #expect(try разобрать("+=").isEmpty)
     }
 
+    @Test func внешниеСсылкиCoreFoundation() throws {
+        func операции(_ идентичность: String) throws -> [Привязка] {
+            let граф = Data(#"{"module":{"name":"Values"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["read(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"kind":"typeIdentifier","spelling":"CFDictionary","preciseIdentifier":"\#(идентичность)"}]}],"returns":[{"kind":"typeIdentifier","spelling":"CFString","preciseIdentifier":"c:@T@CFStringRef"}]}}]}"#.utf8)
+            return try кандидатыГрафа(граф, количество: 1)
+        }
+        #expect(try операции("c:@T@CFArrayRef").isEmpty)
+        let чтение = try #require(операции("c:@T@CFDictionaryRef").first)
+        #expect(чтение.ключ == "Values.read(CoreFoundation.CFDictionary)")
+        #expect(чтение.выход == "CoreFoundation.CFString")
+        #expect(чтение.зависимости == ["CoreFoundation"])
+    }
+
     @Test func импортПерекрытогоМодуля() throws {
         let функция = Data(#"{"module":{"name":"IOSurface"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["readWidth()"],"functionSignature":{"returns":[{"spelling":"Int"}]}}]}"#.utf8)
         let чтение = try #require(кандидатыГрафа(функция, количество: 1).first)

@@ -83,7 +83,22 @@ extension Optional: СоставнаяСсылкаAPI {
             else { throw Отказ.аргументы }
             return значение
         }
+        if текст.hasPrefix("@!") {
+            let значение = try прочитать(Optional<T>.self, String(текст.dropFirst(2)))
+            guard let значение else { throw Отказ.аргументы }
+            return значение
+        }
         if текст.hasPrefix("@") { return try прочитать(тип, String(текст.dropFirst())) }
+        if тип == CFDictionary.self {
+            guard let словарь = (try? JSONSerialization.jsonObject(with: Data(текст.utf8))) as? [String: Any],
+                  let значение = (словарь as CFDictionary) as? T else { throw Отказ.аргументы }
+            return значение
+        }
+        if тип == CFString.self {
+            guard let строка = try? JSONDecoder().decode(String.self, from: Data(текст.utf8)),
+                  let значение = (строка as CFString) as? T else { throw Отказ.аргументы }
+            return значение
+        }
         guard let декодируемый = тип as? any Decodable.Type,
               let исходное = try? JSONDecoder().decode(декодируемый, from: Data(текст.utf8)),
               let значение = исходное as? T else { throw Отказ.аргументы }
@@ -129,7 +144,7 @@ extension Optional: СоставнаяСсылкаAPI {
         операция: String = ""
     ) throws -> String {
         guard let ссылка = аргументы["1"], ссылка.hasPrefix("@"),
-              !ссылка.hasPrefix("@?"), !ссылка.hasPrefix("@["), !ссылка.hasPrefix("@{")
+              !ссылка.hasPrefix("@?"), !ссылка.hasPrefix("@["), !ссылка.hasPrefix("@{"), !ссылка.hasPrefix("@!")
         else { throw Отказ.аргументы }
         let имя = String(ссылка.dropFirst())
         var новое: Ячейка<Первый>?

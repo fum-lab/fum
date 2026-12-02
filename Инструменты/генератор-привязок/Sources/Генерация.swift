@@ -204,8 +204,28 @@ private struct Граф: Decodable {
     struct Фрагмент: Decodable {
         let preciseIdentifier: String?
 
+        // Классы CoreFoundation из графа SDK macOS 27.3 с точным идентификатором C typedef.
+        private static let классыCF: Set<String> = [
+            "CFAllocator", "CFArray", "CFAttributedString", "CFBag",
+            "CFBinaryHeap", "CFBitVector", "CFBoolean", "CFBundle",
+            "CFCalendar", "CFCharacterSet", "CFData", "CFDate",
+            "CFDateFormatter", "CFDictionary", "CFError", "CFFileDescriptor",
+            "CFFileSecurity", "CFLocale", "CFMachPort", "CFMessagePort",
+            "CFMutableArray", "CFMutableAttributedString", "CFMutableBag", "CFMutableBitVector",
+            "CFMutableCharacterSet", "CFMutableData", "CFMutableDictionary", "CFMutableSet",
+            "CFMutableString", "CFNotificationCenter", "CFNull", "CFNumber",
+            "CFNumberFormatter", "CFPlugIn", "CFPlugInInstance", "CFReadStream",
+            "CFRunLoop", "CFRunLoopObserver", "CFRunLoopSource", "CFRunLoopTimer",
+            "CFSet", "CFSocket", "CFString", "CFStringTokenizer",
+            "CFTimeZone", "CFTree", "CFURL", "CFURLEnumerator",
+            "CFUUID", "CFUserNotification", "CFWriteStream", "CFXMLNode",
+            "CFXMLParser",
+        ]
+
         // Только полное имя номинального типа верхнего уровня без сокращений.
         var модульТипа: String? {
+            if kind == "typeIdentifier", Self.классыCF.contains(spelling),
+               preciseIdentifier == "c:@T@" + spelling + "Ref" { return "CoreFoundation" }
             guard kind == "typeIdentifier", let ключ = preciseIdentifier,
                   ключ.hasPrefix("s:"), let вид = ключ.last, "VOC".contains(вид)
             else { return nil }
