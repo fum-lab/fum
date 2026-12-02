@@ -144,6 +144,42 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
         #endif
     }
 
+    #if canImport(Metal)
+    func test_РастрНаMetal() throws {
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { корень.deleteLastPathComponent() }
+        func граф(_ имя: String) throws -> ОпределениеОператора {
+            try ОпределениеОператора.разобрать(Data(contentsOf: корень.appendingPathComponent(
+                "fuma/packages/" + имя + "/определение.json")))
+        }
+        let контур = try граф("контур-ttf")
+        let растр = try РастрMetal(программа: граф("растр-metal"), сетка: 4)
+        let сохранённый = try Data(contentsOf: корень.appendingPathComponent("fuma/packages/растр-metal/покрытие.metal"))
+        XCTAssertEqual(Data(растр.исходник.utf8), сохранённый)
+        let одиночный = try РастрMetal(программа: граф("растр-metal"), сетка: 1)
+        XCTAssertNotEqual(растр.исходник, одиночный.исходник)
+        XCTAssertEqual(try одиночный.маска(.init(), ширина: 3, высота: 1), [0,0,0])
+        func маска(_ линии: [[[Int]]]) throws -> [UInt8] {
+            let пути = try линии.map { try КонтурыSFNT.команды($0, программа: контур) }
+            var сцена = РастрMetal.Сцена()
+            for путь in пути { try сцена.добавить(путь, масштаб: 1, x: 0, y: 0) }
+            return try растр.маска(сцена, ширина: 4, высота: 4)
+        }
+        let рамка = [[0,0,1],[4,0,1],[4,4,1],[0,4,1]]
+        let центр = [[1,1,1],[1,3,1],[3,3,1],[3,1,1]]
+        XCTAssertEqual(try маска([рамка,центр]), [255,255,255,255,255,0,0,255,255,0,0,255,255,255,255,255])
+        let дуга = [[0,0,1],[0,4,0],[4,4,0],[4,0,1]]
+        let образец = try маска([дуга])
+        XCTAssertTrue(образец.contains { $0 > 0 && $0 < 255 })
+        for i in дуга.indices {
+            XCTAssertEqual(try маска([Array(дуга[i...]) + Array(дуга[..<i])]), образец)
+        }
+        XCTAssertThrowsError(try растр.маска(.init(), ширина: Int.max, высота: 1))
+        XCTAssertThrowsError(try РастрMetal(программа: граф("растр-metal"), сетка: 0))
+        print("Metal", растр.устройство)
+    }
+    #endif
+
     func test_Повреждения() throws {
         let байты = try synthax()
         let каталог = try ОператорРазбораSFNT.выполнить(байты)

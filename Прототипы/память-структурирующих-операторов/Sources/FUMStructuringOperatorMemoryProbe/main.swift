@@ -1,12 +1,69 @@
 import FUMStructuringOperatorMemory
 import Foundation
-#if canImport(CoreText) && !FUMA_NO_CORETEXT
+#if canImport(CoreText) && !FUMA_NO_CORETEXT && !FUMA_ONLY_METAL
 import CoreText
 #endif
 #if canImport(CoreGraphics) && canImport(ImageIO)
 import CoreGraphics
 import ImageIO
 
+private func пути(_ данные: Data, _ строка: String, _ размер: Int,
+  _ метрики: ОпределениеОператора, _ контур: ОпределениеОператора,
+  рисовать: ([[[Int]]], CGFloat, CGFloat) throws -> Void
+) throws {
+  let шрифт = try КонтурыSFNT(Array(данные))
+  let модель = try шрифт.модель(строка, метрики: метрики)
+  let глифы = try строка.unicodeScalars.map { символ in
+    guard let номер = шрифт.карта.глиф(символ),
+          let глиф = модель.найтиГлиф(идентификатор: .init(UInt32(номер)))
+    else { throw CocoaError(.fileReadCorruptFile) }
+    return глиф
+  }
+  let масштаб = CGFloat(размер) / CGFloat(шрифт.единицНаEm)
+  let ширина = CGFloat(глифы.reduce(0) { $0 + Int($1.метрики.ширинаПродвижения) }) * масштаб
+  guard ширина > 0, ширина < 920 else { throw CocoaError(.fileReadCorruptFile) }
+  var x = (960 - ширина) / 2
+  for глиф in глифы {
+    let пути = try глиф.контурнаяМодель.контуры.map { линия in
+      let точки = линия.точки.map { [Int($0.икс), Int($0.игрек), $0.наКривой ? 1 : 0] }
+      return try КонтурыSFNT.команды(точки, программа: контур)
+    }
+    try рисовать(пути, масштаб, x)
+    x += CGFloat(глиф.метрики.ширинаПродвижения) * масштаб
+  }
+}
+
+private let строкиОбразца = [("FUMA   Живая строка", 60, 115), ("Ёжик   Йй   Дд   Щщ   Юю   Яя", 40, 41)]
+
+#if canImport(Metal)
+private func металл(_ аргументы: [String]) throws {
+  guard аргументы.count == 6 else { throw CocoaError(.fileReadInvalidFileName) }
+  let данные = try Data(contentsOf: URL(fileURLWithPath: аргументы[1]))
+  func граф(_ i: Int) throws -> ОпределениеОператора {
+    try ОпределениеОператора.разобрать(КонечныйВвод.определение(аргументы[i]))
+  }
+  let метрики = try граф(2), контур = try граф(3)
+  let растр = try РастрMetal(программа: граф(4), сетка: 4)
+  var сцена = РастрMetal.Сцена()
+  for (строка, размер, высота) in строкиОбразца {
+    try пути(данные, строка, размер, метрики, контур) { линии, масштаб, x in
+      for линия in линии {
+        try сцена.добавить(линия, масштаб: Double(масштаб), x: Double(x), y: Double(высота))
+      }
+    }
+  }
+  let маска = try растр.маска(сцена, ширина: 960, высота: 220)
+  guard маска.contains(255), let источник = CGDataProvider(data: Data(маска) as CFData),
+        let изображение = CGImage(width: 960, height: 220, bitsPerComponent: 8, bitsPerPixel: 8,
+            bytesPerRow: 960, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: [],
+            provider: источник, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+  else { throw CocoaError(.fileWriteUnknown) }
+  try записатьPNG(изображение, аргументы[5])
+  print("Metal", растр.устройство, "пикселей", маска.count, "ненулевых", маска.filter { $0 > 0 }.count)
+}
+#endif
+
+#if !FUMA_ONLY_METAL
 private func образецШрифта(_ вход: String, _ выход: String, графы: (ОпределениеОператора, ОпределениеОператора)? = nil) throws {
   let данные = try Data(contentsOf: URL(fileURLWithPath: вход))
   guard let холст = CGContext(data: nil, width: 960, height: 220, bitsPerComponent: 8,
@@ -15,25 +72,12 @@ private func образецШрифта(_ вход: String, _ выход: String
   холст.setFillColor(red: 0.06, green: 0.10, blue: 0.16, alpha: 1)
   холст.fill(CGRect(x: 0, y: 0, width: 960, height: 220))
   холст.setFillColor(red: 0.82, green: 0.97, blue: 0.91, alpha: 1)
-  for (строка, размер, высота) in [("FUMA   Живая строка", 60, 115), ("Ёжик   Йй   Дд   Щщ   Юю   Яя", 40, 41)] {
+  for (строка, размер, высота) in строкиОбразца {
     if let (метрики, контур) = графы {
-      let шрифт = try КонтурыSFNT(Array(данные))
-      let модель = try шрифт.модель(строка, метрики: метрики)
-      let глифы = try строка.unicodeScalars.map { символ in
-        guard let номер = шрифт.карта.глиф(символ),
-              let глиф = модель.найтиГлиф(идентификатор: .init(UInt32(номер)))
-        else { throw CocoaError(.fileReadCorruptFile) }
-        return глиф
-      }
-      let масштаб = CGFloat(размер) / CGFloat(шрифт.единицНаEm)
-      let ширина = CGFloat(глифы.reduce(0) { $0 + Int($1.метрики.ширинаПродвижения) }) * масштаб
-      guard ширина > 0, ширина < 920 else { throw CocoaError(.fileReadCorruptFile) }
-      var x = (960 - ширина) / 2
-      for глиф in глифы {
+      try пути(данные, строка, размер, метрики, контур) { линии, масштаб, x in
         холст.beginPath()
-        for линия in глиф.контурнаяМодель.контуры {
-          let точки = линия.точки.map { [Int($0.икс), Int($0.игрек), $0.наКривой ? 1 : 0] }
-          for команда in try КонтурыSFNT.команды(точки, программа: контур) {
+        for линия in линии {
+          for команда in линия {
             func точка(_ i: Int) -> CGPoint {
               CGPoint(x: x + CGFloat(команда[i]) * масштаб / 2,
                       y: CGFloat(высота) + CGFloat(команда[i+1]) * масштаб / 2)
@@ -48,11 +92,10 @@ private func образецШрифта(_ вход: String, _ выход: String
           }
         }
         холст.fillPath()
-        x += CGFloat(глиф.метрики.ширинаПродвижения) * масштаб
       }
       continue
     }
-    #if canImport(CoreText) && !FUMA_NO_CORETEXT
+    #if canImport(CoreText) && !FUMA_NO_CORETEXT && !FUMA_ONLY_METAL
     let карта = try КартаSFNT(Array(данные))
     guard let источник = CGDataProvider(data: данные as CFData), let лицо = CGFont(источник)
     else { throw CocoaError(.fileReadCorruptFile) }
@@ -74,9 +117,14 @@ private func образецШрифта(_ вход: String, _ выход: String
     throw CocoaError(.featureUnsupported)
     #endif
   }
+  guard let изображение = холст.makeImage() else { throw CocoaError(.fileWriteUnknown) }
+  try записатьPNG(изображение, выход)
+}
+#endif
+
+private func записатьPNG(_ изображение: CGImage, _ выход: String) throws {
   let png = NSMutableData()
-  guard let изображение = холст.makeImage(),
-        let приёмник = CGImageDestinationCreateWithData(png, "public.png" as CFString, 1, nil)
+  guard let приёмник = CGImageDestinationCreateWithData(png, "public.png" as CFString, 1, nil)
   else { throw CocoaError(.fileWriteUnknown) }
   CGImageDestinationAddImage(приёмник, изображение, nil)
   guard CGImageDestinationFinalize(приёмник) else { throw CocoaError(.fileWriteUnknown) }
@@ -89,7 +137,13 @@ struct FUMStructuringOperatorMemoryProbe {
   static func main() {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
-      #if canImport(CoreGraphics) && canImport(ImageIO)
+      #if canImport(Metal) && canImport(CoreGraphics) && canImport(ImageIO)
+      if arguments.first == "металл-шрифта" {
+        try металл(arguments)
+        return
+      }
+      #endif
+      #if canImport(CoreGraphics) && canImport(ImageIO) && !FUMA_ONLY_METAL
       if arguments.first == "контуры-шрифта" {
         guard arguments.count == 5 else { throw CocoaError(.fileReadInvalidFileName) }
         let метрики = try ОпределениеОператора.разобрать(КонечныйВвод.определение(arguments[2]))
@@ -98,7 +152,7 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       #endif
-      #if canImport(CoreText) && !FUMA_NO_CORETEXT
+      #if canImport(CoreText) && !FUMA_NO_CORETEXT && !FUMA_ONLY_METAL
       if arguments.first == "контроль-шрифта" {
         guard arguments.count == 3 else { throw CocoaError(.fileReadInvalidFileName) }
         try образецШрифта(arguments[1], arguments[2])
