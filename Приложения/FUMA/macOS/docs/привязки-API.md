@@ -57,10 +57,14 @@ for module in simd Darwin Swift; do
   xcrun swift-symbolgraph-extract -module-name "$module" -target arm64-apple-macos14.0 \
     -minimum-access-level public -sdk "$(xcrun --show-sdk-path)" -output-dir "$out"
 done
+sdk="$(xcrun --show-sdk-path)"
+xcrun clang -extract-api -x c-header -target arm64-apple-macos14.0 -isysroot "$sdk" \
+  --product-name=Darwin "$sdk/usr/include/unistd.h" -o "$out/unistd.symbols.json"
 swift test --scratch-path "$out/сборка" --filter ПроверкиГенерации
 swift run --scratch-path "$out/сборка" фум-привязки \
   "$app/docs/привязки-API.md" "$out/simd.symbols.json" \
   "$app/docs/часы-Darwin.md" "$out/Darwin.symbols.json" \
+  "$app/docs/процесс-Darwin.md" "$out/unistd.symbols.json" \
   "$app/docs/числа-Swift.md" "$out/Swift.symbols.json" > "$out/ПривязкиAPI.swift"
 cmp "$out/ПривязкиAPI.swift" "$app/Sources/ИсполнениеОператора/ПривязкиAPI.swift"
 swift test --package-path "$app" --scratch-path "$FUM_BUILD_ROOT" --filter ПроверкиНативныхВызовов
@@ -71,6 +75,8 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 
 ## Добавление функций
 
+Для поиска объявлений SDK, включая расширения типов, используйте [реестр модулей](модули-SDK.md). Для публичного заголовка C можно использовать граф Clang. При разборе `c.func` поддержаны `int`, `unsigned int`, `pid_t`, `float` и `double`.
+
 1. Опишите назначение, разрешения и проверяемый результат. Напишите тест вызова из потока и получите отказ для нового имени.
 2. Дополните список имён или создайте карточку модуля по образцу [часов Darwin](часы-Darwin.md). Подключите библиотеку к обеим сборкам. Передайте генератору дополнительную пару путей к карточке и графу.
 3. Просмотрите различия с сохранённым Swift-файлом. Имя включает все подходящие перегрузки. Генератор отбирает синхронные свободные функции, методы и свойства экземпляров с поддержанными скалярными и векторными типами. Для имени без подходящих сигнатур или коллизии ключей он сообщает об ошибке. Новые перегрузки могут появиться и при смене SDK.
@@ -78,7 +84,7 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 
 ## Проверенный охват
 
-На macOS arm64 каталог содержит 2 005 сигнатур simd, [190 методов и свойств Swift](числа-Swift.md) и одну функцию Darwin. Всего 2 196 сигнатур у 345 имён с учётом модуля и типа получателя. Внешняя программа проверяет порядок страниц, уникальность сигнатур, PID, соответствие запроса ответу и форму числового результата на одном наборе входов для каждой сигнатуры. Отдельные проверки сверяют интервал показания часов, скалярное произведение, обработку ошибки и последующий вызов встроенной операции.
+На macOS arm64 каталог содержит 2 005 сигнатур simd, [190 методов и свойств Swift](числа-Swift.md) и три функции Darwin. Всего 2 198 сигнатур у 347 имён с учётом модуля и типа получателя. Внешняя программа проверяет порядок страниц, уникальность сигнатур, PID, соответствие запроса ответу и форму числового результата на одном наборе входов для каждой сигнатуры. Отдельные проверки сверяют [PID и размер страницы памяти](процесс-Darwin.md), интервал показания часов, скалярное произведение, обработку ошибки и последующий вызов встроенной операции.
 
 ## Разрешённые имена
 
@@ -125,6 +131,6 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 07:24:12 MSK -->
-<!-- content-sha256: sha256:633050259107e034fd82e00b08a34007ef52b277dd4b7adf38c9fa50ea19221f -->
+<!-- last-content-edit: 2026-12-02 07:31:39 MSK -->
+<!-- content-sha256: sha256:151d4e19fb510de73f2b7b0ea9e3771173064d13a4adae0419918f3cfe4a487e -->
 <!-- FUM-MD-RECENCY:END -->

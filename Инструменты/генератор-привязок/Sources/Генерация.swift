@@ -40,7 +40,10 @@ private struct Карточка: Decodable {
 private struct Граф: Decodable {
     struct Модуль: Decodable { let name: String }
     struct Вид: Decodable { let identifier: String }
-    struct Фрагмент: Decodable { let spelling: String }
+    struct Фрагмент: Decodable {
+        let spelling: String
+        let kind: String?
+    }
     struct Параметр: Decodable { let declarationFragments: [Фрагмент] }
     struct Сигнатура: Decodable {
         let parameters: [Параметр]?
@@ -99,6 +102,29 @@ private extension Граф.Символ {
         }) != true else { return пропуск("эффект") }
 
         let вид = kind.identifier
+        if вид == "c.func" {
+            guard pathComponents.count == 1, идентификатор(модуль), идентификатор(pathComponents[0]),
+                  let сигнатура = functionSignature,
+                  declarationFragments?.contains(where: { $0.spelling.contains("...") }) != true
+            else { return пропуск("объявление") }
+            func типC(_ части: [Граф.Фрагмент]) -> String? {
+                let текст = части.filter { $0.kind != "internalParam" }.map(\.spelling)
+                    .joined().trimmingCharacters(in: .whitespaces)
+                switch текст {
+                case "int", "pid_t": return "Int32"
+                case "unsigned int": return "UInt32"
+                case "float": return "Float"
+                case "double": return "Double"
+                default: return nil
+                }
+            }
+            let параметры = сигнатура.parameters ?? []
+            let входы = параметры.compactMap { типC($0.declarationFragments) }
+            guard входы.count == параметры.count else { return пропуск("тип-входа") }
+            guard let выход = типC(сигнатура.returns ?? []) else { return пропуск("тип-результата") }
+            let функция = модуль + "." + имя
+            return .success(Привязка(имя: функция, выражение: функция, входы: входы, выход: выход))
+        }
         let свойство = вид == "swift.property"
         let метод = вид == "swift.method"
         let член = свойство || метод
@@ -227,6 +253,10 @@ func сгенерировать(_ наборы: [СписокПривязок]) 
     static func main() {
         do {
             let пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--модули-sdk" {
+                try РеестрSDK.выполнить(пути)
+                return
+            }
             if пути.first == "--охват", пути.count == 2 {
                 let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
                 try FileHandle.standardOutput.write(contentsOf: Data(охват(граф).utf8))

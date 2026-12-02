@@ -54,6 +54,15 @@ private func обмен(_ строки: String, параметры: [String] = [
         #expect(ответы.map(\.результат) == ["3", "true", "8"])
     }
 
+    @Test func сведенияОПроцессе() throws {
+        let ответы = try обмен("""
+        {"id":"1","операция":"Darwin.getpid()","аргументы":{}}
+        {"id":"2","операция":"Darwin.getpagesize()","аргументы":{}}
+
+        """)
+        #expect(ответы.map(\.результат) == [String(getpid()), String(getpagesize())])
+    }
+
     @Test func системныеЧасы() throws {
         let до = mach_continuous_time()
         let ответы = try обмен("""

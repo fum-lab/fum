@@ -18,6 +18,68 @@ import Testing
                                   граф: граф)
     }
 
+    @Test func учётМодулейИПовтор() throws {
+        let файлы = FileManager.default
+        let основа = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? файлы.removeItem(at: основа) }
+        let sdk = основа.appendingPathComponent("SDK")
+        let выход = основа.appendingPathComponent("графы")
+        for путь in ["usr/include", "usr/lib/swift/A.swiftmodule", "System/Library/Frameworks/A.framework"] {
+            try файлы.createDirectory(at: sdk.appendingPathComponent(путь), withIntermediateDirectories: true)
+        }
+        let карта = """
+        // module Fake {}
+        extern module A "a.modulemap"
+        module _B [system] { module C { header "}.h" } }
+        module D {}
+        """
+        try Data(карта.utf8).write(to: sdk.appendingPathComponent("usr/include/module.modulemap"))
+        var вызовы: [String] = []
+        func извлечь(_ имя: String, _ папка: URL) throws -> Int32 {
+            вызовы.append(имя)
+            if имя == "_B" { return 2 }
+            let граф = #"{"symbols":[{},{}]}"#
+            try Data((имя == "D" ? #"{"symbols":[]}"# : граф).utf8)
+                .write(to: папка.appendingPathComponent(имя + ".symbols.json"))
+            if имя == "A" {
+                try Data(граф.utf8).write(to: папка.appendingPathComponent("A@Swift.symbols.json"))
+            }
+            return 0
+        }
+        func обход(_ выбор: [String]) throws -> РеестрSDK {
+            try РеестрSDK.обойти(sdk, цель: "arm64-apple-macos14.0", версия: "1", выход: выход,
+                                 выбор: выбор, извлечь: извлечь)
+        }
+        let начало = try обход(["A"])
+        #expect(начало.модули.map(\.имя) == ["A", "D", "_B"])
+        #expect(начало.модули[0].источники.count == 3)
+        #expect(начало.модули[0].графы["A@Swift.symbols.json"] == 2)
+        let итог = try обход(["--все"])
+        #expect(итог.модули.map(\.статус) == ["получен", "пусто", "ошибка"])
+        #expect(вызовы == ["A", "D", "_B"])
+        #expect(throws: (any Error).self) { try обход(["../A"]) }
+        let другая = основа.appendingPathComponent("второй")
+        try Data("module a {}".utf8).write(to: sdk.appendingPathComponent("usr/include/а.modulemap"))
+        var папки = Set<String>()
+        _ = try РеестрSDK.обойти(sdk, цель: "тест", версия: "1", выход: другая, выбор: ["A", "a"]) { имя, папка in
+            папки.insert(папка.lastPathComponent.lowercased())
+            return try извлечь(имя, папка)
+        }
+        #expect(папки.count == 2)
+    }
+
+    @Test func числаCИУказатель() throws {
+        let граф = """
+        {"module":{"name":"Darwin"},"symbols":[{"kind":{"identifier":"c.func"},
+        "pathComponents":["пример"],"functionSignature":{"parameters":[{"declarationFragments":[
+        {"kind":"typeIdentifier","spelling":"int"},{"kind":"text","spelling":" "},
+        {"kind":"internalParam","spelling":"x"}]}],"returns":[{"spelling":"pid_t"}]}}]}
+        """.replacingOccurrences(of: "пример", with: "sample")
+        #expect(try охват(Data(граф.utf8)).contains("Darwin.sample(Int32)"))
+        let указатель = граф.replacingOccurrences(of: "\"int\"", with: "\"int *\"")
+        #expect(try охват(Data(указатель.utf8)).contains("тип-входа"))
+    }
+
     @Test func порядокСимволовНеВлияетНаКод() throws {
         let типы = ["SIMD2<Float>", "SIMD3<Double>", "UnsafePointer<Float>"]
         let первый = try сгенерировать([вход(["abs"], типы)])

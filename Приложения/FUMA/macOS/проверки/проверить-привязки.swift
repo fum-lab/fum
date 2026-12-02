@@ -77,13 +77,15 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         if индекс == 0 {
             guard let такты = UInt64(ответ.результат ?? ""), (до...после).contains(такты)
             else { throw Отказ(причина: "Часы вне интервала") }
+        } else if индекс == 1 {
+            guard ответ.результат == String(pid) else { throw Отказ(причина: "Darwin.getpid()") }
         } else {
             guard ответ.результат.map({ Data($0.utf8) }) == ожидаемый.результат.map({ Data($0.utf8) })
             else { throw Отказ(причина: "Различие результатов \(ответ.id)") }
             if ответ.ошибка == nil { значения += 1 } else { ошибки += 1 }
         }
     }
-    print("Swift PID \(pid). Совпали значения \(значения), ошибки \(ошибки). Часы в интервале.")
+    print("Swift PID \(pid). Совпали значения \(значения), ошибки \(ошибки). PID подтверждён, часы в интервале.")
 }
 
 func проверить(_ путь: String, перевод: Bool) throws {
@@ -131,7 +133,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2196, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2198, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -139,7 +141,8 @@ func проверить(_ путь: String, перевод: Bool) throws {
     } while true
     let ключи = записи.map(\.операция)
     let часы = "Darwin.mach_continuous_time()"
-    guard ключи == Set(ключи).sorted(), ключи.first == часы,
+    guard ключи == Set(ключи).sorted(), ключи.contains(часы),
+          ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
           ключи.filter({ $0.hasPrefix("Swift.") }).count == 190
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
@@ -148,7 +151,11 @@ func проверить(_ путь: String, перевод: Bool) throws {
     guard let такты = UInt64(try вызов(часы)), (до...mach_continuous_time()).contains(такты)
     else { throw Отказ(причина: часы) }
 
-    for запись in записи.dropFirst() {
+    guard try вызов("Darwin.getpid()") == String(процесс.processIdentifier),
+          try вызов("Darwin.getpagesize()") == String(getpagesize())
+    else { throw Отказ(причина: "Сведения о процессе") }
+
+    for запись in записи where !запись.операция.hasPrefix("Darwin.") {
         let имя = запись.операция
         let типы = имя.drop(while: { $0 != "(" }).dropFirst().dropLast().split(separator: ",")
         var аргументы: [String: String] = [:]
