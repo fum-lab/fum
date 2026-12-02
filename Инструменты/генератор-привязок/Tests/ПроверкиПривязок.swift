@@ -221,6 +221,17 @@ import Testing
         }
     }
 
+    @Test func методИСвойствоСОднимИменем() throws {
+        let поле = #"{"kind":{"identifier":"swift.type.property"},"pathComponents":["Int","value"],"declarationFragments":[{"spelling":"static var value: Bool { get }"}]}"#
+        let метод = #"{"kind":{"identifier":"swift.type.method"},"pathComponents":["Int","value()"],"functionSignature":{"returns":[{"spelling":"Bool"}]}}"#
+        for символы in [[поле, метод], [метод, поле]] {
+            let данные = Data(#"{"module":{"name":"Swift"},"symbols":[\#(символы.joined(separator: ","))]}"#.utf8)
+            let записи = try кандидатыГрафа(данные, количество: 2)
+            #expect(записи.first { $0.ключ == "Swift.Int.value() get->Bool" }?.выражение == "{ Int.value }")
+            #expect(записи.first { $0.ключ == "Swift.Int.value()->Bool" }?.выражение == "{ Int.value() }")
+        }
+    }
+
     @Test func чтениеИЗаписьСвойства() throws {
         let шаблон = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.property"},"pathComponents":["Int","value"],"declarationFragments":[{"spelling":"var value: Int { get set }"}]}]}"#
         let граф = Data(шаблон.utf8)
