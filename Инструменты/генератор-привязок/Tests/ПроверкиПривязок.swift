@@ -80,6 +80,44 @@ import Testing
         #expect(try охват(Data(указатель.utf8)).contains("тип-входа"))
     }
 
+    @Test func версияЦелиОграничиваетТипИЧленНезависимо() throws {
+        let граф = Data("""
+        {"module":{"name":"Library"},"symbols":[
+          {"kind":{"identifier":"swift.struct"},"identifier":{"precise":"record"},"pathComponents":["Record"],
+           "availability":[{"domain":"macOS","introduced":{"major":15,"minor":1}}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["Record","value"],
+           "availability":[{"domain":"macOS","introduced":{"major":15,"minor":1,"patch":2}}],
+           "declarationFragments":[{"spelling":"var value: String { get }"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["Record","old"],
+           "declarationFragments":[{"spelling":"var old: String { get }"}]}]}
+        """.utf8)
+        let ключ = "Library.Record.value(Record)"
+        let старая = try ВерсияMacOS("x86_64-apple-macosx15.1.1")
+        let новая = try ВерсияMacOS("arm64-apple-macos15.1.2")
+        #expect(try итогГрафа(граф).кандидаты.isEmpty)
+        #expect(try итогГрафа(граф, версия: старая).кандидаты == ["Library.Record.old(Record)"])
+        #expect(try итогГрафа(граф, версия: новая).кандидаты.contains(ключ))
+        #expect(try охват(граф, версия: новая).contains(ключ))
+        #expect(try кандидатыГрафа(граф, количество: 3, версия: новая).map(\.ключ).contains(ключ))
+        let рамка = String(repeating: "\u{60}", count: 3)
+        let выбор = рамка + "json\n{\"модуль\":\"Library\",\"сигнатуры\":[\"\(ключ)\"]}\n" + рамка
+        #expect(throws: (any Error).self) { try СписокПривязок(карточка: выбор, граф: граф, версия: старая) }
+        #expect(try СписокПривязок(карточка: выбор, граф: граф, версия: новая).привязки.count == 1)
+        func карточка(_ версия: String) -> String {
+            выбор.replacingOccurrences(of: "\"сигнатуры\":", with: "\"начинаяСMacOS\":\"\(версия)\",\"сигнатуры\":")
+        }
+        let код = try сгенерировать([СписокПривязок(карточка: карточка("15.1.2"), граф: граф)])
+        #expect(код.contains("if #available(macOS 15.1.2, *)"))
+        #expect(код.contains("начинаяСMacOS: \"15.1.2\""))
+        for значение in ["15.1.1", "15.1.2, *) {}", "x15.1.2", ""] {
+            #expect(throws: (any Error).self) { try СписокПривязок(карточка: карточка(значение), граф: граф) }
+        }
+        for цель in ["", "arm64-apple-ios15", "arm64-apple-macos", "arm64-apple-macos15.",
+                     "arm64-apple-macos0", "arm64-apple-macos15.2.3.4", "arm64-apple-macos27.3-simulator"] {
+            #expect(throws: (any Error).self) { try ВерсияMacOS(цель) }
+        }
+    }
+
     @Test func типИзСвязейГрафа() throws {
         let описание = """
         {"module":{"name":"Library"},"symbols":[

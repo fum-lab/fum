@@ -46,7 +46,7 @@ swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$out/m
 
 ## Воспроизведение
 
-Команды выполняются из корня FUM на macOS arm64 после подготовки [зависимостей](../README.md#зависимости-и-сборка). Задайте переменную `FUM_BUILD_ROOT` с абсолютным путём к своему каталогу сборки вне Git. Для сохранённой версии использован SDK macOS 27.2 с целевой версией macOS 14.0.
+Команды выполняются из корня FUM на macOS arm64 после подготовки [зависимостей](../README.md#зависимости-и-сборка). Задайте переменную `FUM_BUILD_ROOT` с абсолютным путём к своему каталогу сборки вне Git. Для сохранённой версии использован SDK macOS 27.3 с целевой версией macOS 14.0.
 
 ```sh
 set -eu
@@ -72,6 +72,7 @@ swift run --scratch-path "$out/сборка" фум-привязки \
   "$app/docs/память-вызовов.md" "$out/Swift.symbols.json" \
   "$app/docs/угол-SwiftUI.md" "$out/SwiftUICore.symbols.json" \
   "$app/docs/главный-актор-AppKit.md" "$out/AppKit.symbols.json" \
+  "$app/docs/целые-128-Swift.md" "$out/Swift.symbols.json" \
   "$app/docs/числа-Swift.md" "$out/Swift.symbols.json" > "$out/ПривязкиAPI.swift"
 cmp "$out/ПривязкиAPI.swift" "$app/Sources/ИсполнениеОператора/ПривязкиAPI.swift"
 swift test --package-path "$app" --scratch-path "$FUM_BUILD_ROOT" --filter ПроверкиНативныхВызовов
@@ -138,6 +139,6 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 08:26:36 MSK -->
-<!-- content-sha256: sha256:c809c45086704a5a0e67c6393aae26fc9fe79594faabd0bcc898d6920b1cd203 -->
+<!-- last-content-edit: 2026-12-02 08:43:20 MSK -->
+<!-- content-sha256: sha256:ab5bfb1893b9693913a18abfe67eb2dea569bf1aa702fc906a20129db854c8ef -->
 <!-- FUM-MD-RECENCY:END -->

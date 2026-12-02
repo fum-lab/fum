@@ -24,6 +24,7 @@ struct Карточка: Decodable {
     let функции: [String]?
     let сигнатуры: [String]?
     let главныйАктор: [String]?
+    let начинаяСMacOS: String?
 
     static func прочитать(_ текст: String) throws -> Self {
         let блоки = текст.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "```json\n")
@@ -61,7 +62,7 @@ private struct Граф: Decodable {
         let returns: [Фрагмент]?
     }
     struct Доступность: Decodable {
-        struct Версия: Decodable { let major: Int; let minor: Int? }
+        struct Версия: Decodable { let major: Int; let minor: Int?; let patch: Int? }
         let domain: String
         let introduced: Версия?
         let deprecated: Версия?
@@ -69,12 +70,13 @@ private struct Граф: Decodable {
         let isUnconditionallyUnavailable: Bool?
         let isUnconditionallyDeprecated: Bool?
 
-        var доступна: Bool {
+        func доступна(_ версия: ВерсияMacOS) -> Bool {
             guard ["macOS", "Swift", "*"].contains(domain) else { return true }
             guard deprecated == nil, obsoleted == nil, isUnconditionallyUnavailable != true,
                   isUnconditionallyDeprecated != true else { return false }
             guard let introduced else { return true }
-            return (introduced.major, introduced.minor ?? 0) <= (domain == "Swift" ? 6 : 14, 0)
+            let предел = domain == "Swift" ? (6, 0, 0) : версия.номер
+            return (introduced.major, introduced.minor ?? 0, introduced.patch ?? 0) <= предел
         }
     }
     struct Идентичность: Decodable { let precise: String }
@@ -97,7 +99,7 @@ private struct Граф: Decodable {
     let relationships: [Связь]?
 
     /// Компилятор проверяет Sendable или возможность использования внутри MainActor.
-    var типыЗначений: Set<String> {
+    func типыЗначений(_ версия: ВерсияMacOS) -> Set<String> {
         // Импорт структуры из C иногда представлен только псевдонимом и связями.
         let передаваемые = Set((relationships ?? []).lazy.filter {
             $0.kind == "conformsTo" && $0.target == "s:s8SendableP"
@@ -107,14 +109,14 @@ private struct Граф: Decodable {
         var недоступные = Set<String>()
         for символ in symbols where номинальные.contains(символ.kind.identifier) {
             let текст = (символ.declarationFragments ?? []).map(\.spelling).joined()
-            if текст.contains("<") || символ.availability?.allSatisfy(\.доступна) == false {
+            if текст.contains("<") || символ.availability?.allSatisfy({ $0.доступна(версия) }) == false {
                 недоступные.insert(символ.pathComponents.joined(separator: "."))
             }
         }
         for символ in symbols where номинальные.contains(символ.kind.identifier) || символ.kind.identifier == "swift.typealias" {
             let путь = символ.pathComponents
             guard !путь.isEmpty, путь.allSatisfy(идентификатор),
-                  символ.availability?.allSatisfy(\.доступна) != false,
+                  символ.availability?.allSatisfy({ $0.доступна(версия) }) != false,
                   путь.indices.allSatisfy({ !недоступные.contains(путь[...$0].joined(separator: ".")) })
             else { continue }
             let имя = путь.joined(separator: ".")
@@ -151,6 +153,7 @@ struct Привязка: Hashable {
     var меткиЭкземпляра: [String] = []
     var указыватьВыход = false
     var главныйАктор = false
+    var начинаяСMacOS: String?
     var ключ: String {
         let параметры = входы.enumerated().map { индекс, тип in
             метки.isEmpty || метки[индекс] == "_" ? тип : метки[индекс] + ":" + тип
@@ -179,13 +182,13 @@ private extension Граф.Символ {
         pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
     }
 
-    func разобрать(_ модуль: String, типы: Set<String>) -> Result<Привязка, Отказ> {
+    func разобрать(_ модуль: String, типы: Set<String>, версия: ВерсияMacOS) -> Result<Привязка, Отказ> {
         func доступенТип(_ тип: String) -> Bool {
             let основа = тип.hasSuffix("?") ? String(тип.dropLast()) : тип
             return типы.contains(основа) || поддерживается(тип)
         }
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
-        guard availability?.allSatisfy(\.доступна) != false else { return пропуск("доступность") }
+        guard availability?.allSatisfy({ $0.доступна(версия) }) != false else { return пропуск("доступность") }
         guard declarationFragments?.contains(where: {
             ["async", "throws", "rethrows", "inout", "mutating"].contains($0.spelling)
         }) != true else { return пропуск("эффект") }
@@ -288,9 +291,9 @@ private extension Граф.Символ {
 
 private extension Граф {
     /// Короткий ключ сохраняется, пока он задаёт единственное выражение.
-    func разобрать(_ выбор: [Символ]) -> [Result<Привязка, Отказ>] {
-        let типы = типыЗначений
-        var записи = выбор.map { $0.разобрать(module.name, типы: типы) }
+    func разобрать(_ выбор: [Символ], версия: ВерсияMacOS) -> [Result<Привязка, Отказ>] {
+        let типы = типыЗначений(версия)
+        var записи = выбор.map { $0.разобрать(module.name, типы: типы, версия: версия) }
         func коллизии() -> Set<String> {
             var первые: [String: Привязка] = [:]
             var разные = Set<String>()
@@ -320,10 +323,10 @@ private extension Граф {
     }
 }
 
-func кандидатыГрафа(_ данные: Data, количество: Int) throws -> [Привязка] {
+func кандидатыГрафа(_ данные: Data, количество: Int, версия: ВерсияMacOS = .исходная) throws -> [Привязка] {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.symbols.count == количество else { throw Отказ("Изменилось число объявлений") }
-    return граф.разобрать(граф.symbols).compactMap { try? $0.get() }
+    return граф.разобрать(граф.symbols, версия: версия).compactMap { try? $0.get() }
 }
 
 struct ИтогГрафа: Encodable {
@@ -333,10 +336,10 @@ struct ИтогГрафа: Encodable {
     var кандидаты: [String] = []
 }
 
-func итогГрафа(_ данные: Data) throws -> ИтогГрафа {
+func итогГрафа(_ данные: Data, версия: ВерсияMacOS = .исходная) throws -> ИтогГрафа {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     var итог = ИтогГрафа()
-    for (символ, результат) in zip(граф.symbols, граф.разобрать(граф.symbols)) {
+    for (символ, результат) in zip(граф.symbols, граф.разобрать(граф.symbols, версия: версия)) {
         итог.виды[символ.kind.identifier, default: 0] += 1
         switch результат {
         case .success(let привязка): итог.кандидаты.append(привязка.ключ)
@@ -352,11 +355,11 @@ func итогГрафа(_ данные: Data) throws -> ИтогГрафа {
     return итог
 }
 
-func охват(_ данные: Data) throws -> String {
+func охват(_ данные: Data, версия: ВерсияMacOS = .исходная) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     let кодировщик = JSONEncoder()
     кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    let строки = try zip(граф.symbols, граф.разобрать(граф.symbols)).map { символ, результат in
+    let строки = try zip(граф.symbols, граф.разобрать(граф.symbols, версия: версия)).map { символ, результат in
         var запись = ["модуль": граф.module.name, "вид": символ.kind.identifier,
                       "имя": символ.имя, "путь": символ.pathComponents.joined(separator: "."),
                       "объявление": (символ.declarationFragments ?? []).map(\.spelling).joined()]
@@ -375,7 +378,7 @@ struct СписокПривязок {
     let модуль: String
     let привязки: [Привязка]
 
-    init(карточка: String, граф: Data) throws {
+    init(карточка: String, граф: Data, версия: ВерсияMacOS = .исходная) throws {
         let список = try Карточка.прочитать(карточка)
         let описание = try JSONDecoder().decode(Граф.self, from: граф)
         guard описание.module.name == список.модуль else { throw Отказ("Модули графа и карточки различаются") }
@@ -383,6 +386,8 @@ struct СписокПривязок {
         let имена = Set(список.функции ?? [])
         let ключи = Set(список.сигнатуры ?? [])
         let изоляция = Set(список.главныйАктор ?? [])
+        let минимум = try список.начинаяСMacOS.map { try ВерсияMacOS("arm64-apple-macosx" + $0) }
+        guard минимум == nil || имена.isEmpty else { throw Отказ("Для версии нужны точные сигнатуры") }
         let точныеИмена = Set(ключи.map { String($0.prefix { $0 != "(" }) })
         var найдены = Set<String>()
         var результат: [Привязка] = []
@@ -390,7 +395,7 @@ struct СписокПривязок {
         let выбор = описание.symbols.filter {
             имена.contains($0.имя) || точныеИмена.contains(список.модуль + "." + $0.имя)
         }
-        for (символ, исход) in zip(выбор, описание.разобрать(выбор)) {
+        for (символ, исход) in zip(выбор, описание.разобрать(выбор, версия: минимум ?? версия)) {
             let поИмени = имена.contains(символ.имя) &&
                 !["swift.init", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
             guard поИмени || точныеИмена.contains(модуль + "." + символ.имя),
@@ -401,6 +406,7 @@ struct СписокПривязок {
                !(привязка.входы + [привязка.выход]).allSatisfy(поддерживается) { continue }
             if ключи.contains(привязка.ключ) && !точные.insert(привязка).inserted { continue }
             привязка.главныйАктор = изоляция.contains(привязка.ключ)
+            привязка.начинаяСMacOS = минимум?.текст
             результат.append(привязка)
             if поИмени { найдены.insert(символ.имя) }
             найдены.insert(привязка.ключ)
@@ -442,7 +448,11 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             let модуль = импортSDK(источник)
             let импорт = модуль == источник ? "" : ", импорт: \"\(модуль)\""
             let актор = запись.главныйАктор ? ", главныйАктор: true" : ""
-            строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(актор))")
+            let версия = запись.начинаяСMacOS
+            let ограничение = версия.map { ", начинаяСMacOS: \"\($0)\"" } ?? ""
+            if let версия { строки.append("        if #available(macOS \(версия), *) {") }
+            строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(актор)\(ограничение))")
+            if версия != nil { строки.append("        }") }
             if запись.половиннаяТочность { строки.append("        #endif") }
         }
         строки.append("    }")
@@ -453,7 +463,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
 @main enum Генератор {
     static func main() {
         do {
-            let пути = Array(CommandLine.arguments.dropFirst())
+            var пути = Array(CommandLine.arguments.dropFirst())
             if пути.first == "--сравнить-sdk" {
                 try ПроверкаSDK.сверить(пути)
                 return
@@ -474,9 +484,15 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 try РеестрSDK.выполнить(пути)
                 return
             }
+            var версия = ВерсияMacOS.исходная
+            if пути.first == "--цель" {
+                guard пути.count >= 4 else { throw Отказ("После --цель нужны платформа и входы") }
+                версия = try ВерсияMacOS(пути[1])
+                пути.removeFirst(2)
+            }
             if пути.first == "--охват", пути.count == 2 {
                 let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
-                try FileHandle.standardOutput.write(contentsOf: Data(охват(граф).utf8))
+                try FileHandle.standardOutput.write(contentsOf: Data(охват(граф, версия: версия).utf8))
                 return
             }
             guard !пути.isEmpty, пути.count.isMultiple(of: 2) else {
@@ -485,7 +501,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             let наборы = try stride(from: 0, to: пути.count, by: 2).map { индекс in
                 try СписокПривязок(
                     карточка: String(contentsOfFile: пути[индекс], encoding: .utf8),
-                    граф: Data(contentsOf: URL(fileURLWithPath: пути[индекс + 1])))
+                    граф: Data(contentsOf: URL(fileURLWithPath: пути[индекс + 1])), версия: версия)
             }
             try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать(наборы).utf8))
         } catch {

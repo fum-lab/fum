@@ -10,6 +10,29 @@ func настроитьКомпилятор(_ процесс: Process, _ вых�
                            "TMPDIR": относительный ? "." : выход.path]
 }
 
+struct ВерсияMacOS: Sendable {
+    let номер: (Int, Int, Int)
+    static let исходная = Self(номер: (14, 0, 0))
+    var текст: String {
+        "\(номер.0).\(номер.1)" + (номер.2 == 0 ? "" : ".\(номер.2)")
+    }
+
+    private init(номер: (Int, Int, Int)) { self.номер = номер }
+
+    init(_ цель: String) throws {
+        guard let начало = цель.range(of: #"\A(arm64e?|x86_64h?)-apple-macosx?"#, options: .regularExpression)
+        else { throw Отказ("Ожидается целевая платформа macOS с версией") }
+        let части = цель[начало.upperBound...].split(separator: ".", omittingEmptySubsequences: false)
+        let числа = части.compactMap { часть -> Int? in
+            guard часть.utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
+            return Int(часть)
+        }
+        guard (1...3).contains(числа.count), числа.count == части.count, числа[0] > 0
+        else { throw Отказ("Недопустимая версия macOS") }
+        номер = (числа[0], числа.count >= 2 ? числа[1] : 0, числа.count == 3 ? числа[2] : 0)
+    }
+}
+
 struct РеестрSDK: Codable {
     struct Модуль: Codable {
         let имя: String
@@ -177,6 +200,7 @@ struct РеестрSDK: Codable {
         }
         let данные = try Data(contentsOf: папка.appendingPathComponent("реестр.json"))
         let реестр = try JSONDecoder().decode(Self.self, from: данные)
+        let версия = try ВерсияMacOS(реестр.цель)
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         for модуль in реестр.модули {
@@ -189,7 +213,7 @@ struct РеестрSDK: Codable {
                     guard граф.pathComponents.starts(with: корень),
                           граф.pathComponents.count == корень.count + 2,
                           имя.hasSuffix(".symbols.json") else { throw Отказ("Путь графа") }
-                    let итог = try итогГрафа(Data(contentsOf: граф, options: .mappedIfSafe))
+                    let итог = try итогГрафа(Data(contentsOf: граф, options: .mappedIfSafe), версия: версия)
                     guard итог.виды.values.reduce(0, +) == число else { throw Отказ("Изменилось число объявлений") }
                     строка.разбор[имя] = итог
                 } catch {
@@ -204,6 +228,7 @@ struct РеестрSDK: Codable {
         guard пути.count >= 4 else {
             throw Отказ("фум-привязки --модули-sdk SDK цель каталог [имена модулей или --все]")
         }
+        _ = try ВерсияMacOS(пути[2])
         let sdk = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
         let выход = URL(fileURLWithPath: пути[3]).resolvingSymlinksInPath()
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))

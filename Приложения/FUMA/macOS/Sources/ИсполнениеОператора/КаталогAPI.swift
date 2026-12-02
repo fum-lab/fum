@@ -9,6 +9,7 @@ struct КаталогAPI: Sendable {
         let требуетСохранения: Bool?
         let ссылки: [Int]?
         let главныйАктор: Bool?
+        let начинаяСMacOS: String?
     }
 
     private struct Страница: Encodable {
@@ -26,14 +27,16 @@ struct КаталогAPI: Sendable {
 
     mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
-        _ функция: @escaping @Sendable (repeat each Вход) -> Выход, импорт: String? = nil
+        _ функция: @escaping @Sendable (repeat each Вход) -> Выход, импорт: String? = nil,
+        начинаяСMacOS: String? = nil
     ) {
-        добавить(имя, тип, выражение, функция, импорт: импорт, главныйАктор: false)
+        добавить(имя, тип, выражение, функция, импорт: импорт, главныйАктор: false, начинаяСMacOS: начинаяСMacOS)
     }
 
     mutating func добавить<each Вход, Выход>(
         _ имя: String, _ тип: String, _ выражение: String,
-        _ функция: @escaping @MainActor @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, главныйАктор: Bool
+        _ функция: @escaping @MainActor @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, главныйАктор: Bool,
+        начинаяСMacOS: String? = nil
     ) {
         var ссылки: [Int] = []
         var номер = 0
@@ -43,8 +46,19 @@ struct КаталогAPI: Sendable {
         }
         записи.append(Запись(операция: имя, возвращает: тип,
                              требуетСохранения: Выход.self is any Encodable.Type ? nil : true,
-                             ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil))
-        инструкции[имя] = (импорт ?? String(имя.prefix { $0 != "." }), "    try выполнить(&память, \"\(имя)\", \(выражение))")
+                             ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,
+                             начинаяСMacOS: начинаяСMacOS))
+        var вызов = "    try выполнить(&память, \"\(имя)\", \(выражение))"
+        if let версия = начинаяСMacOS {
+            вызов = """
+                if #available(macOS \(версия), *) {
+                \(вызов)
+                } else {
+                    try обработать("\(имя)") { _ in throw ПамятьAPI.Отказ.имя }
+                }
+            """
+        }
+        инструкции[имя] = (импорт ?? String(имя.prefix { $0 != "." }), вызов)
         функции[имя] = { память, аргументы in try память.вызвать(аргументы, функция, операция: имя) }
     }
 

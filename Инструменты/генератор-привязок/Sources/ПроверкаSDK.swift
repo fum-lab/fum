@@ -49,7 +49,7 @@ enum ПроверкаSDK {
         enum CodingKeys: CodingKey { case вызов, граф, исход, безИзоляции }
     }
 
-    private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>) throws -> [String: Кандидат] {
+    private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>, версия: ВерсияMacOS) throws -> [String: Кандидат] {
         var набор: [String: Кандидат] = [:]
         for модуль in реестр.модули where выбор.isEmpty || выбор.contains(модуль.имя) {
             for (файл, число) in модуль.графы.sorted(by: { $0.key < $1.key }) {
@@ -59,7 +59,7 @@ enum ПроверкаSDK {
                       адрес.pathComponents.count == корень.pathComponents.count + 2,
                       файл.hasSuffix(".symbols.json") else { throw Отказ("Путь графа") }
                 let записи = try autoreleasepool {
-                    try кандидатыГрафа(Data(contentsOf: адрес, options: .mappedIfSafe), количество: число)
+                    try кандидатыГрафа(Data(contentsOf: адрес, options: .mappedIfSafe), количество: число, версия: версия)
                 }
                 for запись in записи {
                     let ключ = запись.ключ
@@ -96,7 +96,9 @@ enum ПроверкаSDK {
             guard файл.pathComponents.starts(with: база.pathComponents) else { throw Отказ("Путь вне каталога") }
             return try Data(contentsOf: файл)
         }
-        guard try прочитать(графы, "реестр.json") == прочитать(проверка, "реестр.json") else {
+        let реестр = try прочитать(графы, "реестр.json")
+        let версия = try ВерсияMacOS(JSONDecoder().decode(РеестрSDK.self, from: реестр).цель)
+        guard try реестр == прочитать(проверка, "реестр.json") else {
             throw Отказ("Изменился реестр SDK")
         }
         let декодер = JSONDecoder()
@@ -129,7 +131,7 @@ enum ПроверкаSDK {
                 let граф = карты.removeValue(forKey: имя)!
                 let список = try autoreleasepool {
                     try СписокПривязок(карточка: String(decoding: прочитать(проверка, имя), as: UTF8.self),
-                                       граф: прочитать(графы, граф))
+                                       граф: прочитать(графы, граф), версия: версия)
                 }
                 guard список.модуль == модуль,
                       список.привязки.allSatisfy({ принятые[$0.ключ]?.граф == граф }) else {
@@ -276,6 +278,7 @@ enum ПроверкаSDK {
         let выбор = Set(пути.dropFirst(4))
         let данные = try Data(contentsOf: корень.appendingPathComponent("реестр.json"))
         let реестр = try JSONDecoder().decode(РеестрSDK.self, from: данные)
+        let система = try ВерсияMacOS(реестр.цель)
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
         let версия = SHA256.hash(data: настройки).map { String(format: "%02x", $0) }.joined()
         guard версия == реестр.версия, выбор.isSubset(of: Set(реестр.модули.map(\.имя))) else {
@@ -283,7 +286,7 @@ enum ПроверкаSDK {
         }
         try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
         try данные.write(to: выход.appendingPathComponent("реестр.json"))
-        var набор = try собрать(корень, реестр, выбор)
+        var набор = try собрать(корень, реестр, выбор, версия: система)
         let группы = Dictionary(grouping: набор.keys.sorted()) { String($0.prefix { $0 != "." }) }
         let компилятор = Компилятор(sdk: sdk, цель: реестр.цель, выход: выход)
         let кодировщик = JSONEncoder()

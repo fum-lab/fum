@@ -15,6 +15,7 @@ struct Запись: Decodable {
     let ссылки: [Int]?
     let требуетСохранения: Bool?
     let главныйАктор: Bool?
+    let начинаяСMacOS: String?
 }
 struct Страница: Decodable {
     let всего: Int
@@ -66,7 +67,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     try запустить(URL(fileURLWithPath: путь), ["--перевести-вызовы-в-swift"], запись: исходник)
     try запустить(URL(fileURLWithPath: "/usr/bin/swiftc"),
                   ["-swift-version", "6", "-strict-concurrency=complete", "-warnings-as-errors",
-                   исходник.path, "-o", программа.path])
+                   "-target", "arm64-apple-macos14.0", исходник.path, "-o", программа.path])
     let до = mach_continuous_time()
     let pid = try запустить(программа, [], запись: выход)
     let после = mach_continuous_time()
@@ -134,11 +135,13 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     }
 
     var записи: [Запись] = []
+    let новых: Int
+    if #available(macOS 15.0, *) { новых = 8 } else { новых = 0 }
     repeat {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2643, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2643 + новых, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -149,7 +152,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     guard ключи == Set(ключи).sorted(), ключи.contains(часы),
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
-          ключи.filter({ $0.hasPrefix("Swift.") }).count == 460,
+          ключи.filter({ $0.hasPrefix("Swift.") }).count == 460 + новых,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
           ключи.filter({ $0.hasPrefix("Foundation.") }).count == 80,
           ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
@@ -207,6 +210,27 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         }
         _ = try вызов("освободить-значение", ["имя":"правило"])
     }
+    var широкие: Set<String> = []
+    if #available(macOS 15.0, *) {
+        for (тип, минимум, максимум) in [
+            ("Int128", "-170141183460469231731687303715884105728", "170141183460469231731687303715884105727"),
+            ("UInt128", "0", "340282366920938463463374607431768211455")
+        ] {
+            let имя = "Swift.\(тип)."
+            let описание = имя + "description(\(тип))"
+            широкие.formUnion([имя + "bitWidth()", имя + "min()", имя + "max()", описание])
+            guard try вызов(имя + "bitWidth()") == "128" else { throw Отказ(причина: тип) }
+            for (операция, число) in [("min()", минимум), ("max()", максимум)] {
+                guard try вызов(имя + операция, ["сохранить":"число"]) == "\"@число\"",
+                      try вызов(описание, ["1":"@число"]) == "\"\(число)\"",
+                      try вызов("освободить-значение", ["имя":"число"]) == "true"
+                else { throw Отказ(причина: тип + операция) }
+            }
+        }
+    }
+    guard широкие == Set(записи.filter { $0.начинаяСMacOS == "15.0" }.map(\.операция))
+    else { throw Отказ(причина: "Версии каталога") }
+    соСсылкой.formUnion(широкие)
     let константы = [
         "AppKit.NSCollectionView.elementKindSectionHeader()": NSCollectionView.elementKindSectionHeader,
         "AppKit.NSCollectionView.elementKindSectionFooter()": NSCollectionView.elementKindSectionFooter,

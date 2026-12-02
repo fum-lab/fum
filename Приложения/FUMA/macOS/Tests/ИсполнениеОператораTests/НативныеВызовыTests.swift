@@ -80,6 +80,17 @@ private struct ОтветТеста: Decodable {
         }
     }
 
+    @Test func переводСохраняетПроверкуДоступности() throws {
+        let ключ = "Swift.Int128.max()"
+        if #available(macOS 15.0, *) {
+            let текст = try КаталогAPI.общий.перевести([ключ])
+            #expect(текст.contains("if #available(macOS 15.0, *)"))
+            #expect(текст.contains("try обработать(\"\(ключ)\") { _ in throw ПамятьAPI.Отказ.имя }"))
+        } else {
+            #expect(throws: (any Error).self) { try КаталогAPI.общий.перевести([ключ]) }
+        }
+    }
+
     @Test func изоляцияСохраняетсяПриПереводе() throws {
         let запрос = #"{"id":"1","операция":"AppKit.NSCollectionView.elementKindSectionHeader()","аргументы":{}}"# + "\n"
         let код = try обработать(запрос, параметры: ["--перевести-вызовы-в-swift"])
