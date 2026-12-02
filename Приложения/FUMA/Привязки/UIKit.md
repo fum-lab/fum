@@ -4,6 +4,10 @@
 
 В каждой паре SDK 27.3 исходники совпали. Скомпонованы 12 программ. Целевая платформа каждого бинарника проверена по заголовку Mach-O. На каждом симуляторе рантайм и перевод дали шесть ожидаемых результатов и два ожидаемых отказа. Исполнение на физических устройствах не проверено. Команда `simctl spawn -s` запускает процесс без загрузки устройства и без доступа к системным службам. В использованном Xcode этот режим помечен устаревшим. Работа интерфейса приложения и вызовы служб требуют отдельных проверок.
 
+## Проверка существующего выпуска
+
+Из корня выполните `bash Приложения/FUMA/Привязки/проверить-UIKit.sh ios`. Сценарий выбирает первый доступный симулятор платформы 27.3. Если он был выключен, сценарий запускает его и по окончании выключает. Он сверяет перевод с [исходником в Git](UIKit/перевод.swift) и проверяет назначение обоих бинарников по Mach-O. На iOS после включения нового реестра библиотек проверка выполнена повторно. Физический телефон в ней не участвует.
+
 ## Воспроизведение
 
 В Bash из корня проекта укажите путь к собранному генератору в `tool`. Нужны шесть SDK и три среды симуляторов версии 27.3. Для новой проверки используйте незанятые каталоги отчётов. Существующие выпуски сверяются без перезаписи.
@@ -56,37 +60,11 @@ echo '{"Swift/Swift.symbols.json":[{"функция":"min(_:_:)","аргумен
 (cd "$release"; shasum -a256 *.swift охват.tsv | cmp SHA256SUMS -)
 jq -r '."операция"' "$input"|sort -u > "$dir/expected-keys"
 awk -F'"' '/^        добавить\(/{print $2}' "$release"/модуль-*.swift|sort|cmp "$dir/expected-keys" -
-src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
-sed -n '/^public enum ОшибкаКомандногоИсполнения:/,/^}/p' "$src/КомандноеИсполнение.swift" > "$dir/main.swift"
-echo 'try await ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$dir/main.swift"
-flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -sdk "$sdk" -target "$target" -module-cache-path "$dir/ui/.cache")
-xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "$release"/*.swift "$dir/main.swift" -o "$dir/fum"
-case $name in
- *simulator)
-  case $os in ios) runtime=iOS;; xros) runtime=xrOS;; tvos) runtime=tvOS;; esac
-  id=$(xcrun simctl list devices available -j | jq -er --arg r "com.apple.CoreSimulator.SimRuntime.$runtime-27-3" '.devices[$r][0].udid')
-  spawn() { xcrun simctl spawn -s "$id" "$PWD/$dir/$1" "${@:2}" < "$input"; }
-  spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")' > "$dir/ответ"
-  cmp "$dir/ожидание" "$dir/ответ"
-  spawn fum --перевести-вызовы-в-swift > "$dir/перевод.swift"
-  xcrun --sdk "$name" swiftc "${flags[@]}" "$dir/перевод.swift" -o "$dir/перевод"
-  spawn перевод | jq -cS 'del(."процесс")'|cmp "$dir/ответ" -
-  ;;
- *) sim="$target-simulator"
-  cmp "$release/SHA256SUMS" "Приложения/FUMA/Привязки/$sim-UIKit/SHA256SUMS"
-  xcrun --sdk "$name" swiftc "${flags[@]}" ".fum-sdk/$sim/перевод.swift" -o "$dir/перевод"
-  ;;
-esac
-case "$os" in ios) platform=IOS;; xros) platform=VISIONOS;; tvos) platform=TVOS;; esac
-case "$name" in *simulator) platform="${platform}SIMULATOR";; esac
-for exe in fum перевод;do
-  test "$(xcrun vtool -show-build "$dir/$exe" | awk '$1=="platform"{print $2}')" = "$platform"
 done
-echo "$target OK"
-done
+for os in ios tvos xros; do bash Приложения/FUMA/Привязки/проверить-UIKit.sh "$os"; done
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 15:09:15 MSK -->
-<!-- content-sha256: sha256:18b2d728a31701470d3ae7dd1759418769b380a9faf7881c4032933ec05bb117 -->
+<!-- last-content-edit: 2026-12-02 18:40:57 MSK -->
+<!-- content-sha256: sha256:450a8fe34c661a631d5da891adaa2f94cb1b1837074988e6b87acbb7c1204944 -->
 <!-- FUM-MD-RECENCY:END -->
