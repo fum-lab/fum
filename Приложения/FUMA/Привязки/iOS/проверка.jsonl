@@ -1,0 +1,16 @@
+{"id":"0","операция":"GLKit.GLKFogMode.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum0"}}
+{"id":"1","операция":"GLKit.GLKLightingType.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum1"}}
+{"id":"2","операция":"GLKit.GLKTextureEnvMode.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum2"}}
+{"id":"3","операция":"GLKit.GLKTextureInfoAlphaState.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum3"}}
+{"id":"4","операция":"GLKit.GLKTextureInfoOrigin.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum4"}}
+{"id":"5","операция":"GLKit.GLKTextureLoaderError.Code.init(rawValue:OpenGLES.GLuint)","аргументы":{"1":"0","сохранить":"enum5"}}
+{"id":"6","операция":"GLKit.GLKTextureTarget.init(rawValue:OpenGLES.GLenum)","аргументы":{"1":"0","сохранить":"enum6"}}
+{"id":"7","операция":"GLKit.GLKVertexAttrib.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum7"}}
+{"id":"8","операция":"GLKit.GLKViewDrawableColorFormat.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum8"}}
+{"id":"9","операция":"GLKit.GLKViewDrawableDepthFormat.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum9"}}
+{"id":"10","операция":"GLKit.GLKViewDrawableMultisample.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum10"}}
+{"id":"11","операция":"GLKit.GLKViewDrawableStencilFormat.init(rawValue:OpenGLES.GLint)","аргументы":{"1":"0","сохранить":"enum11"}}
+{"id":"12","операция":"UIKit.NSTextAttachment.init(data:Foundation.Data?,ofType:String?)","аргументы":{"1":"null","2":"null","сохранить":"item"}}
+{"id":"13","операция":"UIKit.NSAttributedString.init(attachment:UIKit.NSTextAttachment)","аргументы":{"1":"@item","сохранить":"string"}}
+{"id":"14","операция":"Foundation.NSAttributedString.length(NSAttributedString)","аргументы":{"1":"@string"}}
+{"id":"15","операция":"UIKit.NSAttributedString.init(attachment:UIKit.NSTextAttachment)","аргументы":{"1":"@string","сохранить":"invalid"}}

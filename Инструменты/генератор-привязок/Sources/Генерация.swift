@@ -629,11 +629,24 @@ private extension Граф.Символ {
                     внешние.insert(имя)
                     return имя
                 }
-                guard !типы.contains(имя), let источник = часть.модульТипа,
-                      источник != импортSDK(модуль), !поддерживается(имя) else { return имя }
+                guard !типы.contains(имя), let исходный = часть.модульТипа,
+                      исходный != импортSDK(модуль), !поддерживается(имя) else { return имя }
+                // C и Objective-C используют общие USR в разных SDK Apple.
+                let источник: String
+                switch (версия.домен, исходный, часть.preciseIdentifier) {
+                case ("iOS", "AppKit", "c:objc(cs)NSTextAttachment"),
+                     ("tvOS", "AppKit", "c:objc(cs)NSTextAttachment"),
+                     ("visionOS", "AppKit", "c:objc(cs)NSTextAttachment"):
+                    источник = "UIKit"
+                case ("iOS", "OpenGL", _), ("tvOS", "OpenGL", _):
+                    источник = ["c:@T@GLint", "c:@T@GLuint", "c:@T@GLenum"].contains(часть.preciseIdentifier ?? "")
+                        ? "OpenGLES" : исходный
+                default:
+                    источник = исходный
+                }
                 let полное = источник + "." + имя
                 внешние.insert(полное)
-                if источник != "Foundation" { зависимости.insert(источник) }
+                if источник != "Foundation", источник != импортSDK(модуль) { зависимости.insert(источник) }
                 return полное
             }.joined()
         }

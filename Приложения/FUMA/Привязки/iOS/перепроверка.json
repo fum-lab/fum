@@ -1,0 +1,17 @@
+[
+  "GLKit.GLKFogMode.init(rawValue:OpenGLES.GLint)",
+  "GLKit.GLKLightingType.init(rawValue:OpenGLES.GLint)",
+  "GLKit.GLKTextureEnvMode.init(rawValue:OpenGLES.GLint)",
+  "GLKit.GLKTextureInfoAlphaState.init(rawValue:OpenGLES.GLint)",
+  "GLKit.GLKTextureInfoOrigin.init(rawValue:OpenGLES.GLint)",
+  "GLKit.GLKTextureLoaderError.Code.init(rawValue:OpenGLES.GLuint)",
+  "GLKit.GLKTextureTarget.init(rawValue:OpenGLES.GLenum)",
+  "GLKit.GLKVertexAttrib.init(rawValue:OpenGLES.GLint)",
+  "GLKit.GLKViewDrawableColorFormat.init(rawValue:OpenGLES.GLint)",
+  "GLKit.GLKViewDrawableDepthFormat.init(rawValue:OpenGLES.GLint)",
+  "GLKit.GLKViewDrawableMultisample.init(rawValue:OpenGLES.GLint)",
+  "GLKit.GLKViewDrawableStencilFormat.init(rawValue:OpenGLES.GLint)",
+  "UIKit.NSAttributedString.init(attachment:UIKit.NSTextAttachment)",
+  "UIKit.NSTextAttachment.init(data:Foundation.Data?,ofType:String?)",
+  "Foundation.NSAttributedString.length(NSAttributedString)"
+]

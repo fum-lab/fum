@@ -94,14 +94,34 @@ extension ПроверкаSDK {
         for имя in имена {
             let строки = try проверить(имя).split(separator: "\n")
             let до = вызовы.count
-            for строка in строки where строка.hasPrefix("        добавить") {
+            var условие: Substring?
+            for строка in строки {
+                if строка == "        #if arch(arm64)", условие == nil {
+                    условие = строка
+                    continue
+                }
+                if строка == "        #endif", условие != nil {
+                    условие = nil
+                    continue
+                }
+                guard строка.hasPrefix("        добавить") else {
+                    let текст = строка.drop(while: { $0.isWhitespace })
+                    guard условие == nil, !текст.hasPrefix("#"), !текст.hasPrefix("@available"),
+                          !текст.hasPrefix("if #available") else { throw Отказ("Неизвестное условие " + имя) }
+                    continue
+                }
                 let поля = строка.split(separator: "\"", maxSplits: 2)
                 guard поля.count == 3 else { throw Отказ("Неизвестная регистрация") }
                 let ключ = String(поля[1])
                 guard ключи.contains(ключ) else { continue }
                 guard осталось.remove(ключ) != nil else { throw Отказ("Повтор " + ключ) }
-                вызовы.append(String(строка))
+                if let условие {
+                    вызовы.append("\(условие)\n\(строка)\n        #endif")
+                } else {
+                    вызовы.append(String(строка))
+                }
             }
+            guard условие == nil else { throw Отказ("Незакрытое условие " + имя) }
             if до != вызовы.count {
                 импорты.formUnion(строки.filter { $0.hasPrefix("import ") }.map(String.init))
             }

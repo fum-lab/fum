@@ -63,6 +63,13 @@ line=Приложения/FUMA/Привязки/ctline
 sources+=("$src/Библиотеки.swift" "$src/ПривязкиCTLine.swift")
 xcrun --sdk "$name" swiftc -D FUMA_CTLINE "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "${sources[@]}" "$dir/main.swift" -o "$dir/fum"
 xcrun --sdk "$name" swiftc "${flags[@]}" "$line/перевод.swift" -o "$dir/строка"
+if [[ $os == ios && ${3:-} == --полный ]]; then
+  base=Приложения/FUMA/Привязки
+  common="$base/arm64-apple-ios27.3-common"
+  (cd "$common"; shasum -a256 *.swift охват.tsv | cmp SHA256SUMS -)
+  xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "$common"/*.swift "$dir/main.swift" -o "$dir/общий"
+  xcrun --sdk "$name" swiftc "${flags[@]}" "$base/iOS/перевод.swift" -o "$dir/вложение"
+fi
 case $name in
  *simulator)
   case $os in ios) runtime=iOS;; xros) runtime=xrOS;; tvos) runtime=tvOS;; esac
@@ -84,6 +91,17 @@ case $name in
   spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")' > "$dir/позиции"
   jq -se -f "$line/проверка.jq" "$dir/позиции" >/dev/null
   spawn строка | jq -cS 'del(."процесс")' | cmp "$dir/позиции" -
+  if [[ $os == ios && ${3:-} == --полный ]]; then
+    input="$base/iOS/проверка.jsonl"
+    spawn общий --перевести-вызовы-в-swift | cmp - "$base/iOS/перевод.swift"
+    spawn общий --поток-нативных-вызовов | jq -cS 'del(."процесс")' > "$dir/вложения"
+    jq -se '
+      length == 16 and map(.id) == [range(0;16)|tostring] and
+      (.[0:15]|map(.["результат"]|fromjson)) ==
+        ([range(0;12)|"@enum"+tostring]+["@item","@string",1]) and
+      .[15]["ошибка"] == "тип-ссылки"' "$dir/вложения" >/dev/null
+    spawn вложение | jq -cS 'del(."процесс")' | cmp "$dir/вложения" -
+  fi
   if [[ "$state" = Shutdown ]]; then xcrun simctl shutdown "$id"; trap - EXIT; fi
   ;;
  *) sim="$target-simulator"
@@ -93,7 +111,9 @@ case $name in
 esac
 case "$os" in ios) platform=IOS;; xros) platform=VISIONOS;; tvos) platform=TVOS;; esac
 case "$name" in *simulator) platform="${platform}SIMULATOR";; esac
-for exe in fum перевод строка;do
+products=(fum перевод строка)
+if [[ $os == ios && ${3:-} == --полный ]]; then products+=(общий вложение); fi
+for exe in "${products[@]}";do
   test "$(xcrun vtool -show-build "$dir/$exe" | awk '$1=="platform"{print $2}')" = "$platform"
 done
 echo "$target OK"

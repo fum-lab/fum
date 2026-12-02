@@ -199,6 +199,27 @@ import Testing
         }
     }
 
+    @Test func владелецИмпортированногоТипаЗависитОтЦелевогоSDK() throws {
+        func проверить(_ модуль: String, _ тип: String, _ ключ: String, _ цель: String) throws -> String? {
+            let граф = """
+            {"module":{"name":"\(модуль)"},"symbols":[
+              {"kind":{"identifier":"swift.func"},"pathComponents":["sample()"],
+               "functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"\(тип)","preciseIdentifier":"\(ключ)"}]}}
+            ]}
+            """
+            return try кандидатыГрафа(Data(граф.utf8), количество: 1, версия: ПлатформаApple(цель)).first?.выход
+        }
+        for цель in ["arm64-apple-ios27.3", "arm64-apple-ios27.3-simulator"] {
+            #expect(try проверить("UIKit", "NSTextAttachment", "c:objc(cs)NSTextAttachment", цель) == "UIKit.NSTextAttachment")
+            for тип in ["GLint", "GLuint", "GLenum"] {
+                #expect(try проверить("GLKit", тип, "c:@T@" + тип, цель) == "OpenGLES." + тип)
+            }
+            #expect(try проверить("GLKit", "GLint", "c:@T@Other", цель) == nil)
+        }
+        #expect(try проверить("GLKit", "GLint", "c:@T@GLint", "arm64-apple-macos27.3") == "OpenGL.GLint")
+        #expect(try проверить("Library", "NSTextAttachment", "c:objc(cs)NSTextAttachment", "arm64-apple-macos27.3") == "AppKit.NSTextAttachment")
+    }
+
     @Test func внешниеТипыПоТочнымИдентификаторам() throws {
         let граф = """
         {"module":{"name":"Library"},"symbols":[
@@ -314,6 +335,21 @@ import Testing
         #expect(throws: (any Error).self) { try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.a()"]) }
         try Data(суммы.utf8).write(to: список)
         try выпустить(выпуск)
+        let имяЧасти = "модуль-1.swift"
+        let часть = try String(contentsOf: адрес.appendingPathComponent(имяЧасти), encoding: .utf8)
+        let вызов = try #require(часть.components(separatedBy: "\n").first { $0.hasPrefix("        добавить") })
+        let блок = "        #if arch(arm64)\n" + вызов + "\n        #endif"
+        func заменить(_ код: String) throws {
+            try записать(выпуск + "/" + имяЧасти, код)
+            let новые = суммы.replacingOccurrences(of: ТочкаSIL.хэш(Data(часть.utf8)),
+                                                   with: ТочкаSIL.хэш(Data(код.utf8)))
+            try Data(новые.utf8).write(to: список)
+        }
+        try заменить(часть.replacingOccurrences(of: вызов, with: блок))
+        #expect(try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.b()"]).contains(блок))
+        try заменить(часть.replacingOccurrences(of: вызов, with: "        #if arch(arm64)\n" + вызов))
+        #expect(throws: Отказ.self) { try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.b()"]) }
+        try заменить(часть)
         try записать(выпуск + "/модуль-0.swift", "изменён")
         #expect(throws: (any Error).self) { try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.b()"]) }
         #expect(throws: (any Error).self) { try выпустить(выпуск) }
