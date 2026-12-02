@@ -1,0 +1,9 @@
+[
+  "CoreText.CTFontCreateUIFontForLanguage(CTFontUIFontType,CGFloat,CoreFoundation.CFString?)",
+  "CoreText.CTFontGetAscent(CTFont)",
+  "CoreText.CTFontGetDescent(CTFont)",
+  "CoreText.CTFontGetGlyphCount(CTFont)",
+  "CoreText.CTFontGetSize(CTFont)",
+  "CoreText.CTFontGetUnitsPerEm(CTFont)",
+  "CoreText.CTFontUIFontType.system()"
+]

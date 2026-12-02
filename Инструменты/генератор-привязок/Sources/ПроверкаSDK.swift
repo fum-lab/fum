@@ -54,6 +54,48 @@ struct ТочкаSIL {
 extension ПроверкаSDK {
     /// Выборка из доверенного исходного кода. Суммы проверяют целостность, не авторство.
     static func изВыпуска(_ выпуск: URL, ключи: Set<String>) throws -> String {
+        исходник(try выбрать(выпуск, ключи: ключи))
+    }
+
+    private struct Регистрация {
+        let ключ: String
+        let строка: String
+        let импорты: [String]
+    }
+
+    private struct Выборка {
+        let основа: String
+        var записи: [Регистрация]
+    }
+
+    static func общие(_ выпуски: [URL], ключи: Set<String>) throws -> String {
+        guard выпуски.count >= 2,
+              Set(выпуски.map { $0.resolvingSymlinksInPath().path }).count == выпуски.count else {
+            throw Отказ("Нужны разные выпуски SDK")
+        }
+        var первая = try выбрать(выпуски[0], ключи: ключи)
+        первая.записи.sort { $0.ключ < $1.ключ }
+        for выпуск in выпуски.dropFirst() {
+            try autoreleasepool {
+                let другая = try выбрать(выпуск, ключи: ключи)
+                guard первая.основа.utf8.elementsEqual(другая.основа.utf8) else {
+                    throw Отказ("Различается основа каталога " + выпуск.lastPathComponent)
+                }
+                let записи = Dictionary(uniqueKeysWithValues: другая.записи.map { ($0.ключ, $0) })
+                for запись in первая.записи {
+                    guard let пара = записи[запись.ключ], запись.импорты == пара.импорты,
+                          запись.строка.utf8.elementsEqual(пара.строка.utf8) else {
+                        throw Отказ("Различается " + запись.ключ + " в " + выпуск.lastPathComponent)
+                    }
+                }
+            }
+        }
+        return исходник(первая)
+    }
+
+    private static let началоКаталога = "extension КаталогAPI {\n    mutating func заполнить() {\n"
+
+    private static func выбрать(_ выпуск: URL, ключи: Set<String>) throws -> Выборка {
         guard !ключи.isEmpty else { throw Отказ("Пустая выборка") }
         func читать(_ имя: String) throws -> Data {
             let файл = выпуск.appendingPathComponent(имя)
@@ -87,13 +129,13 @@ extension ПроверкаSDK {
         }
         _ = try проверить("охват.tsv")
         let основа = try проверить("ПривязкиAPI.swift")
-        let начало = "extension КаталогAPI {\n    mutating func заполнить() {\n"
+        let начало = началоКаталога
         let хвост = начало + (0..<число).map { "        модуль\($0)()\n" }.joined() + "    }\n}\n"
         guard основа.hasSuffix(хвост) else { throw Отказ("Неизвестный формат каталога") }
-        var осталось = ключи, импорты = Set<String>(), вызовы = [String]()
+        var осталось = ключи, записи = [Регистрация]()
         for имя in имена {
             let строки = try проверить(имя).split(separator: "\n")
-            let до = вызовы.count
+            let импорты = строки.filter { $0.hasPrefix("import ") }.map(String.init)
             var условие: Substring?
             for строка in строки {
                 if строка == "        #if arch(arm64)", условие == nil {
@@ -115,20 +157,20 @@ extension ПроверкаSDK {
                 let ключ = String(поля[1])
                 guard ключи.contains(ключ) else { continue }
                 guard осталось.remove(ключ) != nil else { throw Отказ("Повтор " + ключ) }
-                if let условие {
-                    вызовы.append("\(условие)\n\(строка)\n        #endif")
-                } else {
-                    вызовы.append(String(строка))
-                }
+                let вызов = условие.map { "\($0)\n\(строка)\n        #endif" } ?? String(строка)
+                записи.append(Регистрация(ключ: ключ, строка: вызов, импорты: импорты))
             }
             guard условие == nil else { throw Отказ("Незакрытое условие " + имя) }
-            if до != вызовы.count {
-                импорты.formUnion(строки.filter { $0.hasPrefix("import ") }.map(String.init))
-            }
         }
         guard осталось.isEmpty else { throw Отказ("В выпуске нет " + осталось.sorted()[0]) }
+        return Выборка(основа: String(основа.dropLast(хвост.count)), записи: записи)
+    }
+
+    private static func исходник(_ выборка: Выборка) -> String {
+        let вызовы = выборка.записи.map(\.строка)
+        let импорты = Set(выборка.записи.flatMap(\.импорты))
         let части = Array(stride(from: 0, to: вызовы.count, by: 48))
-        var код = [String(основа.dropLast(хвост.count))] + импорты.sorted() + [String(начало.dropLast())]
+        var код = [выборка.основа] + импорты.sorted() + [String(началоКаталога.dropLast())]
         код += части.map { "        выбор\($0)()" }
         код.append("    }")
         for i in части {

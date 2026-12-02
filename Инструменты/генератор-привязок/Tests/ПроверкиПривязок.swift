@@ -345,6 +345,20 @@ import Testing
                                                    with: ТочкаSIL.хэш(Data(код.utf8)))
             try Data(новые.utf8).write(to: список)
         }
+        let копия = папка.appendingPathComponent("другая-цель")
+        try файлы.copyItem(at: адрес, to: копия)
+        func общий() throws -> String {
+            try ПроверкаSDK.общие([адрес, копия], ключи: ["Swift.b()"])
+        }
+        #expect(try общий() == выбранное)
+        #expect(throws: Отказ.self) { try ПроверкаSDK.общие([адрес, адрес], ключи: ["Swift.b()"]) }
+        #expect(throws: Отказ.self) { try ПроверкаSDK.общие([адрес, копия], ключи: ["Swift.x()"]) }
+        for изменение in [блок, вызов + " // другая регистрация"] {
+            try заменить(часть.replacingOccurrences(of: вызов, with: изменение))
+            #expect(throws: Отказ.self) { try общий() }
+        }
+        try заменить(часть.replacingOccurrences(of: "import Foundation", with: "import Other"))
+        #expect(throws: Отказ.self) { try общий() }
         try заменить(часть.replacingOccurrences(of: вызов, with: блок))
         #expect(try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.b()"]).contains(блок))
         try заменить(часть.replacingOccurrences(of: вызов, with: "        #if arch(arm64)\n" + вызов))

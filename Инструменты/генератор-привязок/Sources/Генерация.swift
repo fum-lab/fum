@@ -1167,6 +1167,14 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 print("    }\n}")
                 return
             }
+            if пути.first == "--общие-привязки-sdk" {
+                guard пути.count >= 4 else { throw Отказ("фум-привязки --общие-привязки-sdk ключи.json выпуск1 выпуск2 …") }
+                let ключи = try ПроверкаSDK.прочитатьКлючи(пути[1])
+                let выпуски = пути.dropFirst(2).map { URL(fileURLWithPath: $0) }
+                let код = try ПроверкаSDK.общие(выпуски, ключи: ключи)
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
             if пути.first == "--из-выпуска-sdk" {
                 guard пути.count == 3 else { throw Отказ("фум-привязки --из-выпуска-sdk выпуск ключи.json") }
                 let код = try ПроверкаSDK.изВыпуска(URL(fileURLWithPath: пути[1]), ключи: ПроверкаSDK.прочитатьКлючи(пути[2]))
