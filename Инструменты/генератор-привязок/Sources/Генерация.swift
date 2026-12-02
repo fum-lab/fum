@@ -67,6 +67,28 @@ private func составнойТип(_ текст: String, типы: Set<String
     return скобки.isEmpty && число.contains(части.count) && части.allSatisfy(вложен)
 }
 
+private func поляВарианта(_ тело: Substring) -> [String]? {
+    var закрыть: [Character] = []
+    var начало = тело.startIndex
+    var поля: [String] = []
+    for индекс in тело.indices {
+        switch тело[индекс] {
+        case "[", "<":
+            guard закрыть.count < 16 else { return nil }
+            закрыть.append(тело[индекс] == "[" ? "]" : ">")
+        case "]", ">":
+            guard закрыть.popLast() == тело[индекс] else { return nil }
+        case "," where закрыть.isEmpty:
+            поля.append(тело[начало..<индекс].trimmingCharacters(in: .whitespaces))
+            начало = тело.index(after: индекс)
+        default: break
+        }
+    }
+    guard закрыть.isEmpty else { return nil }
+    поля.append(тело[начало...].trimmingCharacters(in: .whitespaces))
+    return поля
+}
+
 struct Специализация: Codable, Hashable {
     let тип: String
     let аргументы: [String]
@@ -400,10 +422,31 @@ private extension Граф.Символ {
         let получатель = экземпляр ? "$0" : носитель
         let выход: String
         if вариант {
-            let текст = (declarationFragments ?? []).map(\.spelling).joined()
-            guard запись == название, текст == "case " + название else { return пропуск("вариант") }
+            let текст = текстТипа(declarationFragments ?? [])
+            let имяВарианта = текст.hasPrefix("case `") ? "`" + название + "`" : название
+            let начало = "case " + имяВарианта
             выход = носитель
-            выражение = "{ \(носитель).\(название) }"
+            if запись == название, текст == начало {
+                выражение = "{ \(носитель).\(имяВарианта) }"
+            } else {
+                guard текст.hasPrefix(начало + "("), текст.hasSuffix(")"),
+                      запись.hasPrefix(название + "("), запись.hasSuffix(")") else { return пропуск("вариант") }
+                let список = запись.dropFirst(название.count + 1).dropLast()
+                меткиКлюча = список.split(separator: ":").map(String.init)
+                guard !меткиКлюча.isEmpty, список == меткиКлюча.map({ $0 + ":" }).joined(),
+                      меткиКлюча.allSatisfy({ $0 == "_" || идентификатор($0) }),
+                      let поля = поляВарианта(текст.dropFirst(начало.count + 1).dropLast()),
+                      поля.count == меткиКлюча.count else { return пропуск("вариант") }
+                var аргументы: [String] = []
+                for (индекс, метка) in меткиКлюча.enumerated() {
+                    let префикс = метка == "_" ? "" : метка + ": "
+                    let поле = поля[индекс]
+                    guard поле.hasPrefix(префикс) else { return пропуск("метки") }
+                    входы.append(уточнить(String(поле.dropFirst(префикс.count))))
+                    аргументы.append(префикс + "$\(индекс)")
+                }
+                выражение = "{ \(носитель).\(имяВарианта)(\(аргументы.joined(separator: ", "))) }"
+            }
         } else if свойство {
             let текст = текстТипа(declarationFragments ?? [])
             guard let начало = текст.range(of: ": ") else { return пропуск("объявление") }

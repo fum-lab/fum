@@ -291,7 +291,16 @@ import Testing
            "declarationFragments":[{"spelling":"case value(Int)"}]}],
          "relationships":[{"source":"rule","kind":"conformsTo","target":"s:s8SendableP"}]}
         """
-        #expect(try итогГрафа(Data(граф.utf8)).кандидаты == ["Swift.Rule.up()"])
+        #expect(try итогГрафа(Data(граф.utf8)).кандидаты == ["Swift.Rule.up()", "Swift.Rule.value(Int)"])
+        let составной = граф.replacingOccurrences(of: "value(_:)", with: "value(name:_:)")
+            .replacingOccurrences(of: "value(Int)", with: "value(name: String, Dictionary<Int, String>)")
+        let записи = try кандидатыГрафа(Data(составной.utf8), количество: 3)
+        #expect(записи.last?.ключ == "Swift.Rule.value(name:String,Dictionary<Int, String>)")
+        #expect(записи.last?.выражение == "{ Rule.value(name: $0, $1) }")
+        for правка in ["value(Int, Int)", "value(name: Int)", "value([Int>)", "value(Int);exit(0)"] {
+            let данные = Data(граф.replacingOccurrences(of: "value(Int)", with: правка).utf8)
+            #expect(try итогГрафа(данные).кандидаты == ["Swift.Rule.up()"])
+        }
     }
 
     @Test func точныйВыборКонструктора() throws {

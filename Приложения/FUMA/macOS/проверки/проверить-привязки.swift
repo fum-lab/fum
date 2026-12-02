@@ -212,7 +212,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2710 + новых, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2713 + новых, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -223,7 +223,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     guard ключи == Set(ключи).sorted(), ключи.contains(часы),
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
-          ключи.filter({ $0.hasPrefix("Swift.") }).count == 473 + новых,
+          ключи.filter({ $0.hasPrefix("Swift.") }).count == 476 + новых,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
           ключи.filter({ $0.hasPrefix("Foundation.") }).count == 95,
           ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
@@ -418,6 +418,25 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     for имя in ["начало","конец","слева","справа","пусто"] {
         _ = try вызов("освободить-значение", ["имя":имя])
     }
+    let ничего = "Swift.Optional<Int?>.none()"
+    let значение = "Swift.Optional<Int?>.some(Int?)"
+    let описаниеОпции = "Swift.Optional<Int?>.debugDescription(Optional<Int?>)"
+    соСсылкой.formUnion([ничего, значение, описаниеОпции])
+    let варианты: [(String, [String:String], Int??)] = [
+        (ничего, [:], .none), (значение, ["1":"null"], .some(nil)), (значение, ["1":"7"], .some(7))
+    ]
+    var описания = Set<String>()
+    for (операция, вход, прямое) in варианты {
+        var параметры = вход
+        параметры["сохранить"] = "опция"
+        _ = try вызов(операция, параметры)
+        let текст = try вызов(описаниеОпции, ["1":"@опция"])
+        let ответ = try JSONDecoder().decode(String.self, from: Data(текст.utf8))
+        guard ответ == прямое.debugDescription else { throw Отказ(причина: описаниеОпции) }
+        описания.insert(ответ)
+        _ = try вызов("освободить-значение", ["имя":"опция"])
+    }
+    guard описания.count == 3 else { throw Отказ(причина: "Потеря уровня Optional") }
     let массив = "Swift.Array<Int>."
     let словарь = "Swift.Dictionary<String,Int>."
     func коллекция(_ ключ: String, _ входы: [String:String], _ ответ: String) throws {
