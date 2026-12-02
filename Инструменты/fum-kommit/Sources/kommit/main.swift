@@ -11,17 +11,17 @@ enum Oshibka: Error {
 struct Repozitorij {
     let korenj: String
 
-    func git(_ argumentyi: String..., avtorstvo: [String: String] = [:]) throws -> Data {
+    func git(_ argumentyi: String..., параметры: [String] = [], средаВызова: [String: String] = [:]) throws -> Data {
         let process = Process()
         let vyvod = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        process.arguments = ["-C", korenj, "-c", "core.hooksPath=/dev/null"] + argumentyi
+        process.arguments = ["-C", korenj, "-c", "core.hooksPath=/dev/null"] + параметры + argumentyi
         let sreda = [
             "PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_TERMINAL_PROMPT": "0",
             "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1",
             "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_ATTR_NOSYSTEM": "1",
         ]
-        process.environment = sreda.merging(avtorstvo) { _, novoye in novoye }
+        process.environment = sreda.merging(средаВызова) { _, novoye in novoye }
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = vyvod
         process.standardError = FileHandle.nullDevice
@@ -36,6 +36,34 @@ struct Repozitorij {
         guard let stroka = String(data: dannyye, encoding: .utf8), stroka.last == "\n"
         else { throw Oshibka.git }
         return String(stroka.dropLast())
+    }
+
+    func отправить(_ коммит: String, в ветку: String) throws {
+        guard let адрес = try? stroka(git("remote", "get-url", "--push", "--all", "origin")),
+              !адрес.isEmpty, адрес.rangeOfCharacter(from: .controlCharacters) == nil else {
+            throw ОшибкаДоставки("Для отправки требуется один адрес origin.")
+        }
+        var параметры = ["-c", "remote.origin.mirror=false"]
+        var среда: [String: String] = [:]
+        if let ссылка = URL(string: адрес), ссылка.scheme == "https", ссылка.host == "github.com",
+           let помощник = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"].first(where: {
+               FileManager.default.isExecutableFile(atPath: $0)
+           }), let каталог = getpwuid(getuid())?.pointee.pw_dir {
+            параметры += ["-c", "credential.https://github.com.helper=",
+                          "-c", "credential.https://github.com.helper=!\(помощник) auth git-credential"]
+            среда = ["HOME": String(cString: каталог), "GH_PROMPT_DISABLED": "1"]
+        }
+        let отправлен = (try? git("push", "--no-force", "--no-follow-tags", "--recurse-submodules=no",
+                                   "--", "origin", "\(коммит):\(ветку)", параметры: параметры, средаВызова: среда)) != nil
+        let ответ = try? git("ls-remote", "--refs", "--exit-code", "--", адрес, ветку,
+                              параметры: параметры, средаВызова: среда)
+        let совпадает = ответ == Data("\(коммит)\t\(ветку)\n".utf8)
+        guard отправлен && совпадает else {
+            let исход = отправлен ? "Git принял push." : "Команда push завершилась ошибкой."
+            let сверка = ответ == nil ? "Удалённую вершину прочитать не удалось." :
+                (совпадает ? "Удалённый OID совпадает." : "Удалённый OID отличается.")
+            throw ОшибкаДоставки("\(исход) \(сверка)")
+        }
     }
 
     func snimok(puti: [String]) throws -> Snimok {
@@ -90,6 +118,11 @@ struct Snimok: Equatable {
     let derevo: String
 }
 
+struct ОшибкаДоставки: Error {
+    let описание: String
+    init(_ описание: String) { self.описание = описание }
+}
+
 func vypolnitj() throws {
     let argumentyi = CommandLine.arguments
     guard argumentyi.count >= 4, argumentyi[2].hasPrefix("/") else { throw Oshibka.argumentyi }
@@ -128,15 +161,19 @@ func vypolnitj() throws {
     }
     let kommit = try repo.stroka(repo.git(
         "-c", "commit.gpgsign=false", "commit-tree", tekuschij.derevo,
-        "-p", tekuschij.baza, "-m", argumentyi[6], avtorstvo: avtorstvo
+        "-p", tekuschij.baza, "-m", argumentyi[6], средаВызова: avtorstvo
     ))
     guard try repo.snimok(puti: puti) == tekuschij else { throw Oshibka.sostoyaniye }
     _ = try repo.git("update-ref", "-m", "fum-kommit", tekuschij.vetka, kommit, tekuschij.baza)
     print(kommit)
+    try repo.отправить(kommit, в: tekuschij.vetka)
 }
 
 do {
     try vypolnitj()
+} catch let ошибка as ОшибкаДоставки {
+    FileHandle.standardError.write(Data("Локальный коммит сохранён. \(ошибка.описание)\n".utf8))
+    exit(2)
 } catch {
     let podskazka = """
     Otkaz fum-kommit.

@@ -3,7 +3,7 @@ import Testing
 
 private final class PaketProverok: NSObject {}
 
-private func zapustitj(_ putj: String, _ argumentyi: [String]) throws -> String {
+private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0) throws -> String {
     let process = Process()
     let vyvod = Pipe()
     process.executableURL = URL(fileURLWithPath: putj)
@@ -18,7 +18,7 @@ private func zapustitj(_ putj: String, _ argumentyi: [String]) throws -> String 
     try process.run()
     let bajtyi = vyvod.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
-    try #require(process.terminationStatus == 0)
+    try #require(process.terminationStatus == код)
     return String(decoding: bajtyi, as: UTF8.self)
 }
 
@@ -58,6 +58,15 @@ private func zapustitj(_ putj: String, _ argumentyi: [String]) throws -> String 
     _ = try git("-c", "commit.gpgsign=false", "-c", "user.name=Committer Fixture",
         "-c", "user.email=committer@example.invalid", "commit", "-qm", "base",
         "--author=FUM Codex [historical-model] <author@example.invalid>")
+    let приёмник = katalog.appendingPathComponent("origin.git").path
+    let ветка = "refs/heads/fum-lab/fum/master"
+    _ = try git("init", "--bare", "-q", приёмник)
+    _ = try git("remote", "add", "origin", приёмник)
+    _ = try git("branch", "соседняя")
+    _ = try git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                "tag", "-a", "метка", "-m", "fixture")
+    _ = try git("config", "push.followTags", "true")
+    _ = try git("config", "remote.origin.mirror", "true")
 
     let dannyyeGit = "|author@example.invalid|Committer Fixture|committer@example.invalid"
     let proverki: [(imya: String, parametry: [String])] = [
@@ -77,5 +86,36 @@ private func zapustitj(_ putj: String, _ argumentyi: [String]) throws -> String 
             + proverka.parametry + [imyaFajla])
         #expect(try git("rev-parse", "HEAD") == oid)
         #expect(try git("show", "-s", "--format=%an|%ae|%cn|%ce") == proverka.imya + dannyyeGit + "\n")
+        #expect(try git("ls-remote", "--refs", приёмник) == String(oid.dropLast()) + "\t" + ветка + "\n")
     }
+
+    // Удалённая ветка принимает независимое продолжение от общей вершины.
+    let опережающий = try git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                              "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "remote")
+        .trimmingCharacters(in: .newlines)
+    _ = try git("push", "--no-follow-tags", приёмник, опережающий + ":" + ветка)
+    func коммитСОтказом(_ сообщение: String) throws {
+        try podgotovitj(сообщение)
+        let план = try zapustitj(binarnik, ["plan", korenj, imyaFajla]).split(separator: "\n").map(String.init)
+        let локальный = try zapustitj(binarnik, ["kommit", korenj] + план + [сообщение, imyaFajla], код: 2)
+        #expect(try git("rev-parse", "HEAD") == локальный)
+        #expect(try git("show", "-s", "--format=%s", "HEAD") == сообщение + "\n")
+    }
+    try коммитСОтказом("отказ при расхождении")
+    #expect(try git("ls-remote", "--refs", приёмник) == опережающий + "\t" + ветка + "\n")
+
+    let второйПриёмник = katalog.appendingPathComponent("second.git").path
+    _ = try git("init", "--bare", "-q", второйПриёмник)
+    _ = try git("remote", "set-url", "--add", "--push", "origin", второйПриёмник)
+    _ = try git("remote", "set-url", "--add", "--push", "origin", приёмник)
+    try коммитСОтказом("отказ при двух адресах")
+    #expect(try git("ls-remote", "--refs", второйПриёмник).isEmpty)
+    #expect(try git("ls-remote", "--refs", приёмник) == опережающий + "\t" + ветка + "\n")
+
+    // Приёмник принимает push, но скрывает ветку от независимого чтения.
+    _ = try git("config", "--replace-all", "remote.origin.pushurl", второйПриёмник)
+    _ = try git("-C", второйПриёмник, "config", "uploadpack.hideRefs", ветка)
+    try коммитСОтказом("доставка требует сверки")
+    #expect(try git("ls-remote", "--refs", второйПриёмник).isEmpty)
+    #expect(try git("-C", второйПриёмник, "rev-parse", ветка) == git("rev-parse", "HEAD"))
 }

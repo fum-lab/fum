@@ -31,11 +31,15 @@ Pri nedostupnyikh ili protivorechivyikh dannyikh on zapisyiwayet `FUM Codex`.
 Pochta avtora i dannyye kommittera sokhranyayutsya. Komanda `kommit` bez
 konteksta khoda na glavnoj vetke ispoljzuyet `FUM Codex`.
 
-Instrument ne vypolnyayet push i ne zapuskayet khuki. Dopusk i obyazateljnyye
-proverki FUM vypolnyayutsya do vyzova `kommit`. Pokazannyij plan sam po sebe
-ne podtverzhdayet priyomku.
+## Автоматическая отправка
+
+`kommit` и `kommit-s-modelju` печатают OID созданного локального коммита, отправляют его обычным push в одноимённую ветку `origin` и читают эту ветку через `ls-remote` по адресу отправки. Отправка охватывает одну ветку. Команда `plan` работает локально. Проверки содержимого и состава публикации выполняются до коммита.
+
+Код выхода `0` у команд коммита означает, что push выполнен и удалённый OID совпал. Код `2` означает, что локальный коммит уже создан. Его OID остаётся в стандартном выводе, а диагностика указывает причину остановки или результаты отправки и сверки. При расхождении веток сохрани обе истории и сначала выясни их состояние. Повторное создание коммита для доставки не требуется.
+
+Для HTTPS на GitHub инструмент использует установленный GitHub CLI из стандартного каталога Homebrew. Git получает настройки помощника только для текущего вызова. Для локального теста подойдёт пустой bare-репозиторий в качестве `origin`.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 03:58:39 MSK -->
-<!-- content-sha256: sha256:edea1de1488a31b3ffd145e951bac8f7870273912adc94a62e6718c9a7e4b65f -->
+<!-- last-content-edit: 2026-12-02 04:49:44 MSK -->
+<!-- content-sha256: sha256:4105c8ed2f29d825ce3e8407a8206ecfdae56556e67609a31c3f6bb5a0f18f62 -->
 <!-- FUM-MD-RECENCY:END -->
