@@ -169,6 +169,50 @@ import Testing
         #expect(!первый.contains("UnsafePointer"))
     }
 
+    @Test func меткиРазличаютПерегрузкиВоВсехРежимах() throws {
+        func символ(_ метка: String) -> String {
+            """
+            {"kind":{"identifier":"swift.method"},"pathComponents":["Double","test(\(метка):)"],
+             "functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"x: Double"}]}],
+                                  "returns":[{"spelling":"Bool"}]}}
+            """
+        }
+        func граф(_ метки: [String]) -> Data {
+            Data("""
+            {"module":{"name":"Swift"},"symbols":[\(метки.map(символ).joined(separator: ","))]}
+            """.utf8)
+        }
+        let простой = "Swift.Double.test(Double,Double)"
+        let левый = "Swift.Double.test(Double,left:Double)"
+        let правый = "Swift.Double.test(Double,right:Double)"
+        #expect(try итогГрафа(граф(["left"])).кандидаты == [простой])
+        for порядок in [["left", "right"], ["right", "left"]] {
+            let данные = граф(порядок)
+            #expect(try итогГрафа(данные).кандидаты == [левый, правый])
+            #expect(try кандидатыГрафа(данные, количество: 2).map(\.ключ).sorted() == [левый, правый])
+            #expect(try охват(данные).contains(правый))
+            func выбрать(_ ключ: String) throws -> СписокПривязок {
+                let рамка = String(repeating: "\u{60}", count: 3)
+                return try СписокПривязок(карточка: рамка + "json\n"
+                    + "{\"модуль\":\"Swift\",\"сигнатуры\":[\"\(ключ)\"]}\n" + рамка, граф: данные)
+            }
+            #expect(throws: (any Error).self) { try выбрать(простой) }
+            #expect(try выбрать(левый).привязки.map(\.выражение) == ["{ $0.test(left: $1) }"])
+        }
+        #expect(try итогГрафа(граф(["left","left"])).кандидаты == [простой, простой])
+    }
+
+    @Test func типРезультатаРазличаетОдноимённыеСвойства() throws {
+        let данные = Data("""
+        {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.property"},"pathComponents":["Int","value"],
+           "declarationFragments":[{"spelling":"var value: Int { get }"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["Int","value"],
+           "declarationFragments":[{"spelling":"var value: Bool { get }"}]}]}
+        """.utf8)
+        #expect(try итогГрафа(данные).кандидаты == ["Swift.Int.value(Int)->Bool", "Swift.Int.value(Int)->Int"])
+    }
+
     @Test func методСМестнымТипомИМеткой() throws {
         let рамка = String(repeating: "\u{60}", count: 3)
         let список = рамка + "json\n" + #"{"модуль":"Swift","функции":["Double.isLess"]}"# + "\n" + рамка

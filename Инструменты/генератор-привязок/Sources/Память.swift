@@ -13,7 +13,10 @@ struct ПамятьAPI {
     }
 
     // Обёртка сохраняет точный тип, включая Optional.none.
-    private struct Ячейка<T> { let значение: T }
+    private struct Ячейка<T> {
+        let значение: T
+        let строкаИндекса: String?
+    }
     private var ячейки: [String: Any] = [:]
 
     mutating func освободить(_ аргументы: [String: String]) throws -> String {
@@ -41,8 +44,37 @@ struct ПамятьAPI {
         return значение
     }
 
+    // Равные по Unicode строки могут иметь разные смещения в UTF-8.
+    private func проверитьИндексы(_ операция: String, _ аргументы: [String: String]) throws -> String? {
+        let вперёд = "Swift.String.index(String,after:String.Index)"
+        let назад = "Swift.String.index(String,before:String.Index)"
+        let расстояние = "Swift.String.distance(String,String.Index,String.Index)"
+        switch операция {
+        case "Swift.String.startIndex(String)", "Swift.String.endIndex(String)", вперёд, назад, расстояние:
+            break
+        default: return nil
+        }
+        guard let текст = аргументы["1"] else { throw Отказ.аргументы }
+        let строка = try взять(String.self, текст)
+        func индекс(_ номер: String) throws -> String.Index {
+            guard let ссылка = аргументы[номер], ссылка.hasPrefix("@"),
+                  let ячейка = ячейки[String(ссылка.dropFirst())] as? Ячейка<String.Index>,
+                  let исходная = ячейка.строкаИндекса,
+                  исходная.utf8.elementsEqual(строка.utf8) else { throw Отказ.аргументы }
+            return ячейка.значение
+        }
+        if операция == расстояние {
+            _ = try индекс("2")
+            _ = try индекс("3")
+            return nil
+        }
+        if операция == вперёд, try индекс("2") == строка.endIndex { throw Отказ.аргументы }
+        if операция == назад, try индекс("2") == строка.startIndex { throw Отказ.аргументы }
+        return строка
+    }
+
     mutating func вызвать<each Вход, Выход>(
-        _ аргументы: [String: String], _ функция: @Sendable (repeat each Вход) -> Выход
+        _ аргументы: [String: String], _ функция: @Sendable (repeat each Вход) -> Выход, операция: String = ""
     ) throws -> String {
         let имя = аргументы["сохранить"]
         if let имя {
@@ -63,10 +95,11 @@ struct ПамятьAPI {
         }
         let входы = (repeat try следующий((each Вход).self))
         guard номер + (имя == nil ? 0 : 1) == аргументы.count else { throw Отказ.аргументы }
+        let исходная = try проверитьИндексы(операция, аргументы)
         let результат = функция(repeat each входы)
         if let имя {
             let ссылка = try Self.строка("@" + имя)
-            ячейки[имя] = Ячейка(значение: результат)
+            ячейки[имя] = Ячейка(значение: результат, строкаИндекса: исходная)
             return ссылка
         }
         guard let представление = результат as? any Encodable else { throw Отказ.результат }

@@ -141,11 +141,13 @@ struct Привязка: Hashable {
     let выход: String
 
     var метки: [String] = []
+    var меткиЭкземпляра: [String] = []
+    var указыватьВыход = false
     var ключ: String {
         let параметры = входы.enumerated().map { индекс, тип in
             метки.isEmpty || метки[индекс] == "_" ? тип : метки[индекс] + ":" + тип
         }
-        return имя + "(" + параметры.joined(separator: ",") + ")"
+        return имя + "(" + параметры.joined(separator: ",") + ")" + (указыватьВыход ? "->" + выход : "")
     }
     var вызов: String {
         var функция = выражение
@@ -259,7 +261,7 @@ private extension Граф.Символ {
                 guard метки.count == параметры.count,
                       список == метки.map({ $0 + ":" }).joined(),
                       метки.allSatisfy({ $0 == "_" || идентификатор($0) }) else { return пропуск("метки") }
-                if !экземпляр { меткиКлюча = метки }
+                меткиКлюча = экземпляр ? ["_"] + метки : метки
                 let аргументы = метки.enumerated().map { индекс, метка in
                     (метка == "_" ? "" : метка + ": ") + "$\(экземпляр ? индекс + 1 : индекс)"
                 }.joined(separator: ", ")
@@ -269,15 +271,50 @@ private extension Граф.Символ {
         }
         guard входы.allSatisfy(доступенТип) else { return пропуск("тип-входа") }
         guard доступенТип(выход) else { return пропуск("тип-результата") }
-        return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход, метки: меткиКлюча))
+        return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,
+                                 метки: экземпляр ? [] : меткиКлюча,
+                                 меткиЭкземпляра: экземпляр ? меткиКлюча : []))
+    }
+}
+
+private extension Граф {
+    /// Короткий ключ сохраняется, пока он задаёт единственное выражение.
+    func разобрать(_ выбор: [Символ]) -> [Result<Привязка, Отказ>] {
+        let типы = типыЗначений
+        var записи = выбор.map { $0.разобрать(module.name, типы: типы) }
+        func коллизии() -> Set<String> {
+            var первые: [String: Привязка] = [:]
+            var разные = Set<String>()
+            for case .success(let запись) in записи {
+                let ключ = запись.ключ
+                if let первая = первые[ключ] {
+                    if первая.вызов != запись.вызов { разные.insert(ключ) }
+                } else { первые[ключ] = запись }
+            }
+            return разные
+        }
+        let короткие = коллизии()
+        guard !короткие.isEmpty else { return записи }
+        for индекс in записи.indices {
+            guard case .success(var запись) = записи[индекс], короткие.contains(запись.ключ),
+                  !запись.меткиЭкземпляра.isEmpty else { continue }
+            запись.метки = запись.меткиЭкземпляра
+            записи[индекс] = .success(запись)
+        }
+        let полные = коллизии()
+        for индекс in записи.indices {
+            guard case .success(var запись) = записи[индекс], полные.contains(запись.ключ) else { continue }
+            запись.указыватьВыход = true
+            записи[индекс] = .success(запись)
+        }
+        return записи
     }
 }
 
 func кандидатыГрафа(_ данные: Data, количество: Int) throws -> [Привязка] {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.symbols.count == количество else { throw Отказ("Изменилось число объявлений") }
-    let типы = граф.типыЗначений
-    return граф.symbols.compactMap { try? $0.разобрать(граф.module.name, типы: типы).get() }
+    return граф.разобрать(граф.symbols).compactMap { try? $0.get() }
 }
 
 struct ИтогГрафа: Encodable {
@@ -289,11 +326,10 @@ struct ИтогГрафа: Encodable {
 
 func итогГрафа(_ данные: Data) throws -> ИтогГрафа {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
-    let типы = граф.типыЗначений
     var итог = ИтогГрафа()
-    for символ in граф.symbols {
+    for (символ, результат) in zip(граф.symbols, граф.разобрать(граф.symbols)) {
         итог.виды[символ.kind.identifier, default: 0] += 1
-        switch символ.разобрать(граф.module.name, типы: типы) {
+        switch результат {
         case .success(let привязка): итог.кандидаты.append(привязка.ключ)
         case .failure(let причина):
             итог.пропуски[причина.description, default: 0] += 1
@@ -309,14 +345,13 @@ func итогГрафа(_ данные: Data) throws -> ИтогГрафа {
 
 func охват(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
-    let типы = граф.типыЗначений
     let кодировщик = JSONEncoder()
     кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    let строки = try граф.symbols.map { символ in
+    let строки = try zip(граф.symbols, граф.разобрать(граф.symbols)).map { символ, результат in
         var запись = ["модуль": граф.module.name, "вид": символ.kind.identifier,
                       "имя": символ.имя, "путь": символ.pathComponents.joined(separator: "."),
                       "объявление": (символ.declarationFragments ?? []).map(\.spelling).joined()]
-        switch символ.разобрать(граф.module.name, типы: типы) {
+        switch результат {
         case .success(let привязка):
             запись["кандидат"] = привязка.ключ
             запись["возвращает"] = привязка.выход
@@ -338,16 +373,18 @@ struct СписокПривязок {
         модуль = список.модуль
         let имена = Set(список.функции ?? [])
         let ключи = Set(список.сигнатуры ?? [])
-        let типы = описание.типыЗначений
         let точныеИмена = Set(ключи.map { String($0.prefix { $0 != "(" }) })
         var найдены = Set<String>()
         var результат: [Привязка] = []
         var точные = Set<Привязка>()
-        for символ in описание.symbols {
+        let выбор = описание.symbols.filter {
+            имена.contains($0.имя) || точныеИмена.contains(список.модуль + "." + $0.имя)
+        }
+        for (символ, исход) in zip(выбор, описание.разобрать(выбор)) {
             let поИмени = имена.contains(символ.имя) &&
                 !["swift.init", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
             guard поИмени || точныеИмена.contains(модуль + "." + символ.имя),
-                  case .success(let привязка) = символ.разобрать(модуль, типы: типы),
+                  case .success(let привязка) = исход,
                   поИмени || ключи.contains(привязка.ключ) else { continue }
             // Новые типы из связей графа подключаются по точному ключу.
             if !ключи.contains(привязка.ключ),
