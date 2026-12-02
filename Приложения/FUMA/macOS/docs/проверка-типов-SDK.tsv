@@ -57,7 +57,7 @@ CoreFoundation	2029	0	0	0
 CoreGraphics	1744	2	0	0
 CoreHID	3149	18	0	0
 CoreHaptics	161	0	0	0
-CoreImage	667	1	0	0
+CoreImage	668	0	0	0
 CoreLocation	188	4	0	0
 CoreMIDI	736	1	0	0
 CoreML	759	0	0	0
@@ -69,7 +69,7 @@ CoreSpotlight	910	0	0	0
 CoreTelephony	25	0	0	0
 CoreText	2148	0	0	0
 CoreTransferable	45	0	0	0
-CoreVideo	1184	19	0	0
+CoreVideo	1308	0	0	0
 CoreWLAN	226	0	0	0
 CrashReportExtension	18	0	0	0
 CreateML	1124	16	0	0
@@ -107,7 +107,7 @@ FileProvider	460	0	0	0
 FileProviderUI	14	0	0	0
 FinderSync	17	0	0	0
 ForceFeedback	147	0	0	0
-Foundation	10342	43	0	0
+Foundation	10349	36	0	0
 FoundationModels	585	0	0	0
 GLKit	120	0	0	0
 GLUT	167	0	0	0
