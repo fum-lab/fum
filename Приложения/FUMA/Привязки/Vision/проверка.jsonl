@@ -1,0 +1,12 @@
+{"id":"0","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"0.25","2":"0.5","3":"0.5","4":"0.25","сохранить":"norm"}}
+{"id":"1","операция":"Vision.VNImageRectForNormalizedRect(CGRect,Int,Int)","аргументы":{"1":"@norm","2":"640","3":"480","сохранить":"px"}}
+{"id":"2","операция":"CoreGraphics.CGRect.minX(CGRect)","аргументы":{"1":"@px"}}
+{"id":"3","операция":"CoreGraphics.CGRect.minY(CGRect)","аргументы":{"1":"@px"}}
+{"id":"4","операция":"CoreGraphics.CGRect.width(CGRect)","аргументы":{"1":"@px"}}
+{"id":"5","операция":"CoreGraphics.CGRect.height(CGRect)","аргументы":{"1":"@px"}}
+{"id":"6","операция":"Vision.VNNormalizedRectForImageRect(CGRect,Int,Int)","аргументы":{"1":"@px","2":"640","3":"480","сохранить":"round"}}
+{"id":"7","операция":"CoreGraphics.CGRect.minX(CGRect)","аргументы":{"1":"@round"}}
+{"id":"8","операция":"CoreGraphics.CGRect.minY(CGRect)","аргументы":{"1":"@round"}}
+{"id":"9","операция":"CoreGraphics.CGRect.width(CGRect)","аргументы":{"1":"@round"}}
+{"id":"10","операция":"CoreGraphics.CGRect.height(CGRect)","аргументы":{"1":"@round"}}
+{"id":"11","операция":"Vision.VNRecognizeTextRequestRevision3() get","аргументы":{}}

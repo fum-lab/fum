@@ -4,10 +4,7 @@ export LC_ALL=C
 fum=${1:?Укажите путь к собранному fum}
 base=Приложения/FUMA/Привязки
 libs="$base/Библиотеки"
-dir="$base/WebKit"
 target=arm64-apple-macos27.3
-work=".fum-sdk/$target/webkit"
-mkdir -p "$work"
 (cd "$libs" && shasum -a256 -c SHA256SUMS >/dev/null)
 for module in Swift WebKit; do
   sources=(Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиAPI.swift)
@@ -24,10 +21,4 @@ for module in Swift WebKit; do
     sort | cmp <(printf '%s\n' "$expected") -
   echo "$module $total"
 done
-input="$dir/проверка.jsonl"
-"$fum" --перевести-вызовы-в-swift < "$input" | cmp "$dir/перевод.swift" -
-xcrun swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-    -target arm64-apple-macos14.0 -module-cache-path "$work/cache" "$dir/перевод.swift" -o "$work/перевод"
-"$fum" --поток-нативных-вызовов < "$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
-"$work/перевод" < "$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
-echo "Swift и WebKit 8/8"
+exec bash "$base/проверить-перевод.sh" "$fum" WebKit

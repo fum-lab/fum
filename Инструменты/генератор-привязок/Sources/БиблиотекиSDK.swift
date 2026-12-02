@@ -78,7 +78,18 @@ extension ПроверкаSDK.Библиотеки {
         }
     }
 
+    static func проверитьИсключения(_ причины: [String: String], _ ключи: Set<String>,
+                                      _ прежние: [String: String]) throws {
+        for (ключ, причина) in причины {
+            guard ключи.contains(ключ), прежние[ключ] == nil,
+                  !причина.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { throw Отказ("Неверное исключение " + ключ) }
+        }
+    }
+
     static func штатные(_ корень: URL, _ профиль: URL, _ прежние: URL, _ выход: URL) throws {
+        let файлПричин = профиль.deletingLastPathComponent().appendingPathComponent("недоступные-символы-macOS.json")
+        let причины = try JSONDecoder().decode([String: String].self, from: прочитать(файлПричин))
         let части = try JSONDecoder().decode([String: Int].self, from: прочитать(профиль))
         let общий = try Манифест(корень)
         let список = try общий.текст("цели/arm64-apple-macos27.3.txt")
@@ -113,7 +124,8 @@ extension ПроверкаSDK.Библиотеки {
             for i in 0..<число {
                 let имя = группа + "_\(i)"
                 let от = новые.count * i / число, до = новые.count * (i + 1) / число
-                let текст = часть(имя, первая.импорты, Array(новые[от..<до]))
+                let доступные = новые[от..<до].filter { причины[$0.ключ] == nil }
+                let текст = часть(имя, первая.импорты, доступные)
                     .replacingOccurrences(of: "\nextension КаталогAPI {", with: "\n@available(macOS 27.3, *)\nextension КаталогAPI {")
                 файлы[имя + ".swift"] = меткаПривязок + "\n" + условие + "\n"
                     + текст.dropFirst(меткаПривязок.count + 1) + "#endif\n"
@@ -121,6 +133,7 @@ extension ПроверкаSDK.Библиотеки {
             }
         }
         guard !части.isEmpty, модули == Set(части.keys) else { throw Отказ("Неполный профиль") }
+        try проверитьИсключения(причины, ключи, база)
         let код = [меткаПривязок, условие, "@available(macOS 27.3, *)", "extension КаталогAPI {",
                    "    mutating func подключитьОбщиеМодули() {"] + вызовы + ["    }", "}", "#endif", ""]
         файлы["ОбщиеМодули.swift"] = код.joined(separator: "\n")

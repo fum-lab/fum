@@ -884,6 +884,15 @@ import Testing
         #expect(записи.allSatisfy { $0.выход == "Void" })
     }
 
+    @Test func отказКомпоновкиИсключаетОдинКлюч() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let известные: Set<String> = ["M.f()", "M.g()"]
+        try Б.проверитьИсключения(["M.f()": "_f"], известные, [:])
+        #expect(throws: (any Error).self) { try Б.проверитьИсключения(["M": "все"], известные, [:]) }
+        #expect(throws: (any Error).self) { try Б.проверитьИсключения(["M.f()": ""], известные, [:]) }
+        #expect(throws: (any Error).self) { try Б.проверитьИсключения(["M.g()": "_g"], известные, ["M.g()":"g"]) }
+    }
+
     @Test func штатныйНаборСохраняетСовместимость() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let строка = #"        добавить("Swift.x()", "Int", "x", x)"#

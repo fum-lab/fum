@@ -16,6 +16,7 @@ struct Подключение: BuildToolPlugin {
         let выход = context.pluginWorkDirectoryURL
         var входы = [профиль, прежние, список, корень.appendingPathComponent("SHA256SUMS")]
         входы.append(прежние.deletingLastPathComponent().appendingPathComponent("ФайлыAPI.swift"))
+        входы.append(база.appendingPathComponent("недоступные-символы-macOS.json"))
         var файлы = [выход.appendingPathComponent("ОбщиеМодули.swift")]
         for строка in try String(contentsOf: список, encoding: .utf8).split(separator: "\n").dropFirst(2) {
             let путь = String(строка)
