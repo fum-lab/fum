@@ -351,6 +351,38 @@ import Testing
         #expect(операции.allSatisfy { $0.зависимости == ["class ColorSync.ColorSyncProfile"] })
     }
 
+    @Test func индексСсылокНеВыбираетПервыйИмпорт() throws {
+        func граф(_ модуль: String) -> Data {
+            Data(#"""
+            {"module":{"name":"\#(модуль)"},"symbols":[
+              {"kind":{"identifier":"swift.class"},"identifier":{"precise":"c:@T@ItemRef"},"pathComponents":["Item"]},
+              {"kind":{"identifier":"swift.class"},"identifier":{"precise":"c:@T@OtherRef"},"pathComponents":["Wrong"]},
+              {"kind":{"identifier":"swift.struct"},"identifier":{"precise":"c:@T@ValueRef"},"pathComponents":["Value"]}
+            ]}
+            """#.utf8)
+        }
+        var индекс = ИндексСсылокSDK()
+        #expect(throws: (any Error).self) { try индекс.добавить(граф("First"), модуль:"Second", количество:3) }
+        #expect(throws: (any Error).self) { try индекс.добавить(граф("First"), модуль:"First", количество:2) }
+        try индекс.добавить(граф("First"), модуль:"First", количество:3)
+        #expect(индекс.код.contains(#""Item": "First""#))
+        #expect(!индекс.код.contains("Wrong") && !индекс.код.contains("Value"))
+        try индекс.добавить(граф("Second"), модуль:"Second", количество:3)
+        #expect(!индекс.код.contains(#""Item":"#))
+        #expect(индекс.код.contains("Пропущен Item — First, Second."))
+    }
+
+    @Test func кадрImageIOИзВнешнегоТипа() throws {
+        func кадры(_ идентичность: String) throws -> [Привязка] {
+            let граф = Data(#"{"module":{"name":"ImageIO"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["frame()"],"functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"CGImage","preciseIdentifier":"\#(идентичность)"},{"spelling":"?"}]}}]}"#.utf8)
+            return try кандидатыГрафа(граф, количество: 1)
+        }
+        #expect(try кадры("c:@T@CGColorRef").isEmpty)
+        let кадр = try #require(кадры("c:@T@CGImageRef").first)
+        #expect(кадр.выход == "CoreGraphics.CGImage?")
+        #expect(кадр.зависимости == ["CoreGraphics"])
+    }
+
     @Test func внешниеСсылкиCoreFoundation() throws {
         func операции(_ идентичность: String) throws -> [Привязка] {
             let граф = Data(#"{"module":{"name":"Values"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["read(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"kind":"typeIdentifier","spelling":"CFDictionary","preciseIdentifier":"\#(идентичность)"}]}],"returns":[{"kind":"typeIdentifier","spelling":"CFString","preciseIdentifier":"c:@T@CFStringRef"}]}}]}"#.utf8)

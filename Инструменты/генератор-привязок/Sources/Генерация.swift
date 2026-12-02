@@ -237,28 +237,10 @@ private struct Граф: Decodable {
     struct Фрагмент: Decodable {
         let preciseIdentifier: String?
 
-        // Классы CoreFoundation из графа SDK macOS 27.3 с точным идентификатором C typedef.
-        private static let классыCF: Set<String> = [
-            "CFAllocator", "CFArray", "CFAttributedString", "CFBag",
-            "CFBinaryHeap", "CFBitVector", "CFBoolean", "CFBundle",
-            "CFCalendar", "CFCharacterSet", "CFData", "CFDate",
-            "CFDateFormatter", "CFDictionary", "CFError", "CFFileDescriptor",
-            "CFFileSecurity", "CFLocale", "CFMachPort", "CFMessagePort",
-            "CFMutableArray", "CFMutableAttributedString", "CFMutableBag", "CFMutableBitVector",
-            "CFMutableCharacterSet", "CFMutableData", "CFMutableDictionary", "CFMutableSet",
-            "CFMutableString", "CFNotificationCenter", "CFNull", "CFNumber",
-            "CFNumberFormatter", "CFPlugIn", "CFPlugInInstance", "CFReadStream",
-            "CFRunLoop", "CFRunLoopObserver", "CFRunLoopSource", "CFRunLoopTimer",
-            "CFSet", "CFSocket", "CFString", "CFStringTokenizer",
-            "CFTimeZone", "CFTree", "CFURL", "CFURLEnumerator",
-            "CFUUID", "CFUserNotification", "CFWriteStream", "CFXMLNode",
-            "CFXMLParser",
-        ]
-
         // Только полное имя номинального типа верхнего уровня без сокращений.
         var модульТипа: String? {
-            if kind == "typeIdentifier", Self.классыCF.contains(spelling),
-               preciseIdentifier == "c:@T@" + spelling + "Ref" { return "CoreFoundation" }
+            if kind == "typeIdentifier", let источник = владельцыСсылокSDK[spelling],
+               preciseIdentifier == ИндексСсылокSDK.ключ(spelling) { return источник }
             guard kind == "typeIdentifier", let ключ = preciseIdentifier,
                   ключ.hasPrefix("s:"), let вид = ключ.last, "VOC".contains(вид)
             else { return nil }
@@ -380,6 +362,62 @@ private struct Граф: Decodable {
             }
         }
         return типы
+    }
+}
+
+/// Идентификаторы C typedef не содержат имя Swift-модуля.
+struct ИндексСсылокSDK {
+    private var источники: [String: Set<String>] = [:]
+
+    static func ключ(_ имя: String) -> String {
+        "c:@T@" + имя + (имя.hasSuffix("Ref") ? "" : "Ref")
+    }
+
+    mutating func добавить(_ данные: Data, модуль: String, количество: Int) throws {
+        let граф = try JSONDecoder().decode(Граф.self, from: данные)
+        guard идентификатор(модуль), модуль == граф.module.name, граф.symbols.count == количество,
+              граф.module.зависимости.isEmpty else { throw Отказ("Изменился основной граф " + модуль) }
+        for символ in граф.symbols where символ.kind.identifier == "swift.class" && символ.pathComponents.count == 1 {
+            let имя = символ.pathComponents[0]
+            guard идентификатор(имя), символ.identifier?.precise == Self.ключ(имя) else { continue }
+            источники[имя, default: []].insert(импортSDK(модуль))
+        }
+    }
+
+    var код: String {
+        var строки = ["// Создано командой фум-привязки --владельцы-ссылок по основным графам SDK."]
+        var записи: [String] = []
+        for имя in источники.keys.sorted() {
+            let модули = источники[имя]!.sorted()
+            if модули.count == 1 {
+                записи.append("    \"\(имя)\": \"\(модули[0])\",")
+            } else {
+                строки.append("// Пропущен \(имя) — \(модули.joined(separator: ", ")).")
+            }
+        }
+        строки.append("let владельцыСсылокSDK: [String: String] = [")
+        строки += записи.isEmpty ? [":"] : записи
+        return (строки + ["]"]).joined(separator: "\n")
+    }
+
+    static func собрать(_ путь: String) throws -> String {
+        let корень = URL(fileURLWithPath: путь).resolvingSymlinksInPath()
+        let данные = try Data(contentsOf: корень.appendingPathComponent("реестр.json"))
+        let реестр = try JSONDecoder().decode(РеестрSDK.self, from: данные)
+        var индекс = Self()
+        for модуль in реестр.модули where идентификатор(модуль.имя) && модуль.статус == "получен" {
+            let имя = модуль.имя + ".symbols.json"
+            guard let количество = модуль.графы[имя] else { continue }
+            let файл = корень.appendingPathComponent(модуль.каталог ?? модуль.имя)
+                .appendingPathComponent(имя).resolvingSymlinksInPath()
+            guard файл.pathComponents.starts(with: корень.pathComponents),
+                  файл.pathComponents.count == корень.pathComponents.count + 2 else { throw Отказ("Путь графа") }
+            try autoreleasepool {
+                try индекс.добавить(Data(contentsOf: файл, options: .mappedIfSafe), модуль: модуль.имя, количество: количество)
+            }
+        }
+        guard !индекс.источники.isEmpty else { throw Отказ("Нет ссылочных типов в графах") }
+        return индекс.код
     }
 }
 
@@ -919,6 +957,10 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             }
             if пути.first == "--проверить-sdk" || пути.first == "--проверить-специализации" {
                 try ПроверкаSDK.выполнить(пути)
+                return
+            }
+            if пути.first == "--владельцы-ссылок", пути.count == 2 {
+                print(try ИндексСсылокSDK.собрать(пути[1]))
                 return
             }
             if пути.first == "--сводка-sdk", пути.count == 2 {
