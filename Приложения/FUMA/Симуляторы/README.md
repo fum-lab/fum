@@ -38,21 +38,28 @@ limactl shell fuma-kernel bash -s < "$b/swift.sh"
 
 Использованы GCC 13.3.0, glibc 2.39, официальный подписанный Swift 6.2.4 для Ubuntu ARM64, Lima 2.3.0 и QEMU 11.1.4. [Форки](форки.tsv) отделены от происхождения установленных бинарных инструментов. Ядро собирается из коммита [fa3ff5a9](https://github.com/fum-lab/linux/commit/fa3ff5a9ce6f5ada4510bda0d8b891018a0be4b7). Прочие инструменты в этом испытании не пересобирались из форков. Их транзитивные зависимости ещё не полностью закреплены.
 
-На файловой системе Mac без различения регистра 13 пар путей ядра совпадают. Локальная копия содержит все объекты выбранного дерева, но материализует только три файла. Полное дерево передаётся в сборочную машину через git archive. Внешние Python-скрипты при распаковке исключаются. Проверка подмодулей FUM запрещает скрытые флаги индекса, поэтому эта копия пока не зарегистрирована как подмодуль.
+Дерево Linux требует файловой системы с учётом регистра. На Mac смонтируйте отдельный том в пустую папку `Зависимости/linux`. Подмодуль расположен в `Зависимости/linux/ядро`, поэтому его владельцу не требуется менять права корня тома. В нашем запуске использован шифрованный том APFS с квотой 32 ГБ без резерва. Том разделяет место в контейнере с macOS и находится вне системной группы томов. Автоматическая разблокировка не настраивалась.
+
+После перезагрузки проверьте точку подключения. Если том заблокирован, определите его по UUID и имени в `diskutil apfs list`. Убедитесь, что точка подключения пуста. Укажите проверенный идентификатор в `volume` и введите пароль локально по запросу.
 
 ```bash
+sudo diskutil apfs unlockVolume "$volume" -mountpoint "$PWD/Зависимости/linux"
+```
+
+Если том уже смонтирован в другом месте, не создавайте поверх него второй клон. Для нового клона FUM инициализируйте подмодуль после подключения тома. Локальная история Linux получена без ограничения глубины. Для экономии места деревья старых ревизий могут отсутствовать. Все 86 738 путей закреплённой ревизии материализованы. Сборочная машина получает git archive этой ревизии без внешних Python-скриптов при распаковке.
+
+```bash
+export GIT_DISCOVERY_ACROSS_FILESYSTEM=1
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
-k="$PWD/Зависимости/linux"
-oid=fa3ff5a9ce6f5ada4510bda0d8b891018a0be4b7
-test ! -e "$k"
-git -C "$PWD" clone --depth=1 --no-checkout --branch v6.12.120 https://github.com/fum-lab/linux.git "$k"
-git -C "$k" remote add upstream https://github.com/gregkh/linux.git
-for remote in origin upstream; do
-  git -C "$k" fetch --no-tags --depth=1 "$remote" refs/tags/v6.12.120
-  test "$(git -C "$k" rev-parse 'FETCH_HEAD^{commit}')" = "$oid"
-done
-git -C "$k" sparse-checkout set --no-cone /Makefile /COPYING /README
-git -C "$k" checkout --detach "$oid"
+k="Зависимости/linux/ядро"
+if ! test -e "$k/.git"; then
+  git -C "$PWD" submodule update --init -- "$k"
+  git -C "$PWD/$k" remote add upstream https://github.com/gregkh/linux.git
+  for remote in origin upstream; do
+    git -C "$PWD/$k" fetch --no-tags "$remote" refs/heads/linux-6.12.y
+  done
+fi
+bash "$b/собрать.sh" --проверить-ядро
 bash "$b/собрать.sh"
 limactl stop fuma-kernel
 ```
@@ -71,6 +78,6 @@ codesign -s - -f --entitlements "$b/vz.plist" .fum-sdk/bin/fum-mcp
 В обычном каталоге на испробованном SDK доступны 526 [привязок Virtualization](привязки-VZ.sh). Сервер ограничивает доступ отдельным списком. Операция Linux.getppid() без аргументов проходит через проверку конфигурации, создание и запуск VM в каталоге FUMA на Mac, затем через Glibc.getppid() в каталоге FUMA гостя. Результат содержит операцию, PID и ответ. Настройка устройств, канал ответа и наблюдение состояния реализованы на Swift. Поддерживаются также getpid, getuid, geteuid, getgid и getegid. Произвольных команд, путей и операций записи через этот интерфейс нет. Наличие нового сервера в конкретном чате проверяется по инструменту fuma_call.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 16:00:19 MSK -->
-<!-- content-sha256: sha256:1b606b6546a28780b602ef56676abe19c073130cac1bcea16ee9124fe899581d -->
+<!-- last-content-edit: 2026-12-02 16:17:23 MSK -->
+<!-- content-sha256: sha256:ff5095c95aaf48e913f4b1b6b2ec4cdda288a46d8725d5abf676a07de7e48303 -->
 <!-- FUM-MD-RECENCY:END -->

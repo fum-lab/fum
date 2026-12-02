@@ -4,13 +4,37 @@ set -euo pipefail
 b=Приложения/FUMA/Симуляторы
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 dir=.fum-sdk/linux
-mkdir -p "$dir" .fum-sdk/bin
+case "${1:-}" in ""|--проверить-ядро) ;; *) exit 2;; esac
 guest(){ limactl shell fuma-kernel "$@"; }
-kernel(){ GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 git -C "$PWD/Зависимости/linux" "$@"; }
+k="$PWD/Зависимости/linux/ядро"
+test -e "$k/.git" || { echo "Подключите том и проверьте подмодуль Linux" >&2; exit 1; }
+kernel(){ GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 git -C "$k" "$@"; }
+test "$(kernel rev-parse --show-toplevel)" = "$k"
+test -f "$k/include/uapi/linux/netfilter/xt_CONNMARK.h"
+test -f "$k/include/uapi/linux/netfilter/xt_connmark.h"
+[[ ! "$k/include/uapi/linux/netfilter/xt_CONNMARK.h" -ef "$k/include/uapi/linux/netfilter/xt_connmark.h" ]]
 oid=fa3ff5a9ce6f5ada4510bda0d8b891018a0be4b7
 test "$(kernel rev-parse HEAD)" = "$oid"
 test "$(kernel remote get-url origin)" = https://github.com/fum-lab/linux.git
 test "$(kernel remote get-url upstream)" = https://github.com/gregkh/linux.git
+if test "${1:-}" = --проверить-ядро; then
+  kernel ls-files -z | perl -0ne '
+    chomp;
+    @st = lstat("Зависимости/linux/ядро/" . $_);
+    die "Missing path" unless @st;
+    if (exists $seen{lc $_}) {
+      die "Case collision" if $seen{lc $_} == $st[1];
+      ++$pairs;
+    }
+    $seen{lc $_} = $st[1];
+    ++$count;
+    END { die "Tree mismatch" unless $count == 86738 && $pairs == 13; }
+  '
+  kernel diff --quiet HEAD --
+  echo "Linux $oid OK"
+  exit 0
+fi
+mkdir -p "$dir" .fum-sdk/bin
 COPYFILE_DISABLE=1 tar cf - -C "$src" КаталогAPI.swift ПотокНативныхВызовов.swift ФайлыAPI.swift | guest tar xf -
 COPYFILE_DISABLE=1 tar cf - -C "$b" . | guest tar xf -
 if ! guest test -d ядро;then

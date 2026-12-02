@@ -2,3 +2,7 @@
 	path = Зависимости/LinguisticKit
 	url = https://github.com/fum-lab/LinguisticKit.git
 	fumUpstream = https://github.com/Roman-Kerimov/LinguisticKit.git
+[submodule "Зависимости/linux/ядро"]
+	path = Зависимости/linux/ядро
+	url = https://github.com/fum-lab/linux.git
+	fumUpstream = https://github.com/gregkh/linux.git
