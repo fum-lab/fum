@@ -5,14 +5,40 @@ import CoreGraphics
 import Darwin
 import Foundation
 
-func проверитьЦелые<T: FixedWidthInteger>(_ тип: T.Type, _ вызвать: (String, [String: String]) throws -> String) throws -> Set<String> {
+func проверитьЦелые<T: FixedWidthInteger>(_ тип: T.Type, отказ: (String, [String:String]) throws -> Void,
+                                                  _ вызвать: (String, [String: String]) throws -> String) throws -> Set<String> {
     let имя = String(describing: тип)
     let начало = "Swift." + имя + "."
     var ключи = Set<String>()
     func сверить(_ знак: String, _ вход: [String:String], _ ответ: String, изменение: Bool = false) throws {
-        let ключ = начало + знак + "(" + имя + (знак == "~" ? "" : "," + имя) + ")" + (изменение ? " mutating" : "")
+        let ключ = начало + знак + "(" + имя + (вход["2"] == nil ? "" : "," + имя) + ")" + (изменение ? " mutating" : "")
         ключи.insert(ключ)
         guard try вызвать(ключ, вход) == ответ else { throw Отказ(причина: ключ) }
+    }
+    let обычные: [(String, (T,T) -> T, T, T)] = [
+        ("+", { $0 + $1 }, T.max, 1), ("-", { $0 - $1 }, T.min, 1),
+        ("*", { $0 * $1 }, T.max, 2), ("/", { $0 / $1 }, 1, 0), ("%", { $0 % $1 }, 1, 0)
+    ]
+    let пара = "(" + имя + "," + имя + ")"
+    for (знак, действие, a, b) in обычные {
+        let результат = String(действие(7, 3))
+        try сверить(знак, ["1":"7","2":"3"], результат)
+        try отказ(начало + знак + пара, ["1":String(a),"2":String(b),"сохранить":"целое"])
+        try сверить("+", ["1":String(a), "сохранить":"целое"], #""@целое""#)
+        try отказ(начало + знак + "=" + пара + " mutating", ["1":"@целое","2":String(b)])
+        try сверить("+", ["1":"@целое"], String(a))
+        _ = try вызвать("освободить-значение", ["имя":"целое"])
+        try сверить("+", ["1":"7","сохранить":"целое"], #""@целое""#)
+        try сверить(знак + "=", ["1":"@целое","2":"3"], "null", изменение: true)
+        try сверить("+", ["1":"@целое"], результат)
+        _ = try вызвать("освободить-значение", ["имя":"целое"])
+    }
+    if T.isSigned {
+        try сверить("-", ["1":"7"], "-7")
+        try отказ(начало + "-(" + имя + ")", ["1":String(T.min)])
+        for знак in ["/","%"] {
+            try отказ(начало + знак + пара, ["1":String(T.min),"2":"-1"])
+        }
     }
     let операции: [(String, (T,T) -> T)] = [
         ("&+", { $0 &+ $1 }), ("&-", { $0 &- $1 }), ("&*", { $0 &* $1 }),
@@ -247,7 +273,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2957 + новых + передача, (1...32).contains(страница.функции.count),
+        guard страница.всего == 3072 + новых + передача, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -258,7 +284,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     guard ключи == Set(ключи).sorted(), ключи.contains(часы),
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
-          ключи.filter({ $0.hasPrefix("Swift.") }).count == 710 + новых,
+          ключи.filter({ $0.hasPrefix("Swift.") }).count == 825 + новых,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 92,
           ключи.filter({ $0.hasPrefix("Foundation.") }).count == 98,
           ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
@@ -501,7 +527,9 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         Int.self, UInt.self, Int8.self, UInt8.self, Int16.self, UInt16.self, Int32.self, UInt32.self, Int64.self, UInt64.self
     ]
     for тип in типыЦелых {
-        соСсылкой.formUnion(try проверитьЦелые(тип) { try вызов($0, $1) })
+        соСсылкой.formUnion(try проверитьЦелые(тип, отказ: { ключ, вход in
+            _ = try вызов(ключ, вход, ошибка:"неверные-аргументы")
+        }) { try вызов($0, $1) })
     }
     let индексКоллекции = "AppKit.IndexPath."
     let создатьИндекс = индексКоллекции + "init(item:Int,section:Int)"

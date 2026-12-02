@@ -142,6 +142,44 @@ extension Optional: СоставнаяСсылкаAPI {
         }, операция: операция)
     }
 
+    // Swift прерывает процесс на переполнении. Проверяем уже декодированные операнды.
+    private func проверитьАрифметику<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
+        let имя = операция.prefix { $0 != "(" }
+        guard let точка = имя.lastIndex(of: ".") else { return }
+        let знак = имя[имя.index(after: точка)...]
+        switch знак {
+        case "+", "-", "*", "/", "%", "+=", "-=", "*=", "/=", "%=": break
+        default: return
+        }
+        var левое: (any FixedWidthInteger)?
+        var правое: Any?
+        for вход in repeat each входы {
+            if левое == nil {
+                guard let число = вход as? any FixedWidthInteger else { return }
+                левое = число
+            } else { правое = вход }
+        }
+        func проверить<T: FixedWidthInteger>(_ a: T) throws {
+            guard let b = правое as? T else {
+                if правое == nil && знак == "-" && T.zero.subtractingReportingOverflow(a).overflow {
+                    throw Отказ.аргументы
+                }
+                return
+            }
+            let ошибка: Bool
+            switch знак {
+            case "+", "+=": ошибка = a.addingReportingOverflow(b).overflow
+            case "-", "-=": ошибка = a.subtractingReportingOverflow(b).overflow
+            case "*", "*=": ошибка = a.multipliedReportingOverflow(by: b).overflow
+            case "/", "/=": ошибка = b == 0 || a.dividedReportingOverflow(by: b).overflow
+            case "%", "%=": ошибка = b == 0 || a.remainderReportingOverflow(dividingBy: b).overflow
+            default: return
+            }
+            if ошибка { throw Отказ.аргументы }
+        }
+        if let левое { try проверить(левое) }
+    }
+
     private func подготовить<each Вход>(
         _ аргументы: [String: String], выход: Any.Type, типы: repeat (each Вход).Type
     ) throws -> (repeat each Вход) {
@@ -173,6 +211,7 @@ extension Optional: СоставнаяСсылкаAPI {
         _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход, операция: String = ""
     ) throws -> String {
         let входы = try подготовить(аргументы, выход: Выход.self, типы: repeat (each Вход).self)
+        try проверитьАрифметику(операция, repeat each входы)
         let исходная = try проверитьИндексы(операция, аргументы)
         let результат: Выход
         do { результат = try функция(repeat each входы) }
