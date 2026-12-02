@@ -140,8 +140,17 @@ enum ПроверкаSDK {
                 }
                 списки.append(список)
             }
-            try записать(основа + ".swift", часть(списки, ожидания: принятые.mapValues(\.вызов), номер: индекс))
-            части.append(индекс)
+            // Импорт действует на весь Swift-файл. Сохраняем границы проверки,
+            // чтобы, например, SwiftUI.Transaction не перекрыл StoreKit.Transaction.
+            let группы = Dictionary(grouping: списки) { $0.привязки.first?.зависимости ?? [] }
+            let ожидания = Dictionary(grouping: принятые.keys) { принятые[$0]!.зависимости ?? [] }
+            guard Set(группы.keys) == Set(ожидания.keys) else { throw Отказ("Неполные группы импортов") }
+            for зависимости in группы.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
+                let номер = части.count
+                let вызовы = Dictionary(uniqueKeysWithValues: ожидания[зависимости]!.map { ($0, принятые[$0]!.вызов) })
+                try записать("модуль-\(номер).swift", часть(группы[зависимости]!, ожидания: вызовы, номер: номер))
+                части.append(номер)
+            }
         }
         guard карты.isEmpty, !части.isEmpty else { throw Отказ("Нет полного комплекта карточек") }
         try записать("охват.tsv", таблица.joined(separator: "\n") + "\n")
