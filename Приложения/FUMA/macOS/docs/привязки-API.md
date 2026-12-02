@@ -53,7 +53,7 @@ set -eu
 app=Приложения/FUMA/macOS
 out="$FUM_BUILD_ROOT/привязки"
 mkdir -p "$out"
-for module in simd Darwin Swift CoreGraphics Foundation SwiftUICore AppKit; do
+for module in simd Darwin Swift CoreGraphics Foundation SwiftUICore AppKit SpriteKit; do
   xcrun swift-symbolgraph-extract -module-name "$module" -target arm64-apple-macos14.0 \
     -minimum-access-level public -sdk "$(xcrun --show-sdk-path)" -output-dir "$out"
 done
@@ -73,6 +73,7 @@ swift run --scratch-path "$out/сборка" фум-привязки \
   "$app/docs/память-вызовов.md" "$out/Swift.symbols.json" \
   "$app/docs/угол-SwiftUI.md" "$out/SwiftUICore.symbols.json" \
   "$app/docs/главный-актор-AppKit.md" "$out/AppKit.symbols.json" \
+  "$app/docs/флаги-SpriteKit.md" "$out/_SpriteKit_SwiftUI@SpriteKit.symbols.json" \
   "$app/docs/целые-128-Swift.md" "$out/Swift.symbols.json" \
   "$app/docs/числа-Swift.md" "$out/Swift.symbols.json" > "$out/ПривязкиAPI.swift"
 cmp "$out/ПривязкиAPI.swift" "$app/Sources/ИсполнениеОператора/ПривязкиAPI.swift"
@@ -93,7 +94,7 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 
 ## Проверенный охват
 
-На macOS arm64 каталог содержит 2 005 сигнатур simd, [190 числовых методов и свойств Swift](числа-Swift.md), [247 операций над значениями Swift](значения-Swift.md), три функции Darwin, [40 функций для CGFloat](числа-CoreGraphics.md), [50 геометрических операций](геометрия-CoreGraphics.md). В модуле Foundation доступны [80 операций](значения-Foundation.md) и [пять операций с коллекциями](коллекции-Foundation.md). Ещё [23 операции Swift](память-вызовов.md) работают с индексами и представлениями строки и правилами округления. Две операции [SwiftUI](угол-SwiftUI.md) создают угол и читают его значение в радианах. Три операции [AppKit](главный-актор-AppKit.md) возвращают имена элементов коллекции. Для macOS 14 предусмотрены 2 648 сигнатуры у 641 имён. Начиная с macOS 15 подключаются 42 операции [Int128 и UInt128](целые-128-Swift.md). Тогда в каталоге 2 690 сигнатур у 671 имён с учётом модуля и типа получателя. Внешняя программа проверяет порядок страниц, уникальность сигнатур, PID, соответствие запроса ответу и форму результата на одном наборе входов для каждой сигнатуры. Отдельные проверки сверяют [PID и размер страницы памяти](процесс-Darwin.md), интервал показания часов, скалярное произведение, обработку ошибки и последующий вызов встроенной операции.
+На macOS arm64 каталог содержит 2 005 сигнатур simd, [190 числовых методов и свойств Swift](числа-Swift.md), [247 операций над значениями Swift](значения-Swift.md), три функции Darwin, [40 функций для CGFloat](числа-CoreGraphics.md), [50 геометрических операций](геометрия-CoreGraphics.md). В модуле Foundation доступны [80 операций](значения-Foundation.md) и [пять операций с коллекциями](коллекции-Foundation.md). Ещё [23 операции Swift](память-вызовов.md) работают с индексами и представлениями строки и правилами округления. Две операции [SwiftUI](угол-SwiftUI.md) создают угол и читают его значение в радианах. Три операции [AppKit](главный-актор-AppKit.md) возвращают имена элементов коллекции. В [SpriteKit](флаги-SpriteKit.md) доступны 37 операций над флагами SpriteView. Для macOS 14 предусмотрены 2 685 сигнатуры у 676 имён. Начиная с macOS 15 подключаются 42 операции [Int128 и UInt128](целые-128-Swift.md). Тогда в каталоге 2 727 сигнатур у 706 имён с учётом модуля и типа получателя. Внешняя программа проверяет порядок страниц, уникальность сигнатур, PID, соответствие запроса ответу и форму результата на одном наборе входов для каждой сигнатуры. Отдельные проверки сверяют [PID и размер страницы памяти](процесс-Darwin.md), интервал показания часов, скалярное произведение, обработку ошибки и последующий вызов встроенной операции.
 
 ## Разрешённые имена
 
@@ -140,6 +141,6 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 09:01:40 MSK -->
-<!-- content-sha256: sha256:9365f5387f84130ee02c4c4863ebeca2a82d5551e06443603541e99186066863 -->
+<!-- last-content-edit: 2026-12-02 09:09:37 MSK -->
+<!-- content-sha256: sha256:97b218517e5ddb7c82db1a60390169dab7e329c2fc57d88cce797cd9cece1784 -->
 <!-- FUM-MD-RECENCY:END -->

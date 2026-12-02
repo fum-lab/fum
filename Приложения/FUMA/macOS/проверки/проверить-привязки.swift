@@ -1,7 +1,58 @@
 import AppKit
+import SpriteKit
+import SwiftUI
 import CoreGraphics
 import Darwin
 import Foundation
+
+func проверитьФлаги(_ вызвать: (String, [String: String]) throws -> String) throws -> Set<String> {
+    let флаги: [(String, [(String, Int)])] = [
+        ("SpriteView.Options", [
+            ("allowsTransparency", SpriteView.Options.allowsTransparency.rawValue),
+            ("ignoresSiblingOrder", SpriteView.Options.ignoresSiblingOrder.rawValue),
+            ("shouldCullNonVisibleNodes", SpriteView.Options.shouldCullNonVisibleNodes.rawValue)
+        ]),
+        ("SpriteView.DebugOptions", [
+            ("showsDrawCount", SpriteView.DebugOptions.showsDrawCount.rawValue),
+            ("showsFPS", SpriteView.DebugOptions.showsFPS.rawValue),
+            ("showsFields", SpriteView.DebugOptions.showsFields.rawValue),
+            ("showsNodeCount", SpriteView.DebugOptions.showsNodeCount.rawValue),
+            ("showsPhysics", SpriteView.DebugOptions.showsPhysics.rawValue),
+            ("showsQuadCount", SpriteView.DebugOptions.showsQuadCount.rawValue)
+        ])
+    ]
+    var ключи: Set<String> = []
+    for (тип, константы) in флаги {
+        func сверить(_ операция: String, _ входы: [String:String], _ ответ: String) throws {
+            let ключ = "SpriteKit." + тип + "." + операция
+            ключи.insert(ключ)
+            guard try вызвать(ключ, входы) == ответ else { throw Отказ(причина: ключ) }
+        }
+        func сверитьБиты(_ операция: String, _ входы: [String:String], _ биты: Int) throws {
+            var запрос = входы
+            запрос["сохранить"] = "маска"
+            try сверить(операция, запрос, #""@маска""#)
+            try сверить("rawValue(" + тип + ")", ["1":"@маска"], String(биты))
+            try сверить("isEmpty(" + тип + ")", ["1":"@маска"], String(биты == 0))
+            _ = try вызвать("освободить-значение", ["имя":"маска"])
+        }
+        for (имя, биты) in константы { try сверитьБиты(имя + "()", [:], биты) }
+        try сверитьБиты("init()", [:], 0)
+        try сверить("init(rawValue:Int)", ["1":"3","сохранить":"набор"], #""@набор""#)
+        try сверить("init(rawValue:Int)", ["1":"1","сохранить":"бит"], #""@бит""#)
+        let пара = "(" + тип + "," + тип + ")"
+        let входы = ["1":"@набор","2":"@бит"]
+        for (имя, биты) in [("intersection",1), ("union",3), ("subtracting",2), ("symmetricDifference",2)] {
+            try сверитьБиты(имя + пара, входы, биты)
+        }
+        for (имя, ответ) in [("contains",true), ("isDisjoint",false), ("isStrictSubset",false),
+                             ("isStrictSuperset",true), ("isSubset",false), ("isSuperset",true)] {
+            try сверить(имя + пара, входы, String(ответ))
+        }
+        for имя in ["набор","бит"] { _ = try вызвать("освободить-значение", ["имя":имя]) }
+    }
+    return ключи
+}
 
 struct Ответ: Decodable {
     let id: String
@@ -141,7 +192,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2648 + новых, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2685 + новых, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -339,6 +390,10 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     for имя in ["начало","конец","слева","справа","пусто"] {
         _ = try вызов("освободить-значение", ["имя":имя])
     }
+    let флаги = try проверитьФлаги { try вызов($0, $1) }
+    guard флаги.count == 37, флаги == Set(ключи.filter { $0.hasPrefix("SpriteKit.") })
+    else { throw Отказ(причина: "Неполная проверка SpriteKit") }
+    соСсылкой.formUnion(флаги)
     guard соСсылкой.isSubset(of: Set(ключи)) else { throw Отказ(причина: "Неполный каталог ссылок") }
 
     for запись in записи where !запись.операция.hasPrefix("Darwin.") && !соСсылкой.contains(запись.операция) {

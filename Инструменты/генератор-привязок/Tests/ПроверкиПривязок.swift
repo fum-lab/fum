@@ -123,6 +123,23 @@ import Testing
         }
     }
 
+    @Test func совместныеИмпортыГрафа() throws {
+        let граф = #"{"module":{"name":"SpriteKit","bystanders":["SwiftUICore","SpriteKit","SwiftUI"]},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["value()"],"functionSignature":{"returns":[{"spelling":"Int"}]}}]}"#
+        let карточка = """
+        ```json
+        {"модуль":"SpriteKit","сигнатуры":["SpriteKit.value()"]}
+        ```
+        """
+        let список = try СписокПривязок(карточка: карточка, граф: Data(граф.utf8))
+        let код = try сгенерировать([список])
+        #expect(код.components(separatedBy: "import SwiftUI\n").count == 2)
+        #expect(код.contains(#"зависимости: ["SwiftUI"]"#))
+        let подмена = граф.replacingOccurrences(of: "SwiftUICore", with: "SwiftUI;exit(0)")
+        #expect(throws: (any Error).self) {
+            try кандидатыГрафа(Data(подмена.utf8), количество: 1)
+        }
+    }
+
     @Test func коллекцииВСигнатурах() throws {
         func ключи(_ тип: String) throws -> [String] {
             let граф: [String: Any] = [

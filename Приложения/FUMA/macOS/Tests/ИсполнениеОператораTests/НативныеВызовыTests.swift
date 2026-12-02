@@ -32,6 +32,15 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func совместныеИмпортыПеревода() throws {
+        let запрос = #"{"id":"1","операция":"SpriteKit.SpriteView.DebugOptions.showsFPS()","аргументы":{"сохранить":"флаг"}}"#
+        let код = String(decoding: try обработать(запрос + "\n", параметры: ["--перевести-вызовы-в-swift"]), as: UTF8.self)
+        for модуль in ["SpriteKit", "SwiftUI"] {
+            #expect(код.components(separatedBy: "import " + модуль + "\n").count == 2)
+        }
+        #expect(!код.contains("import AppKit\n"))
+    }
+
     @Test func переводИзСигнатур() throws {
         let запрос = #"{"id":"private-id","операция":"simd.dot(SIMD3<Float>,SIMD3<Float>)","аргументы":{"1":"[1,2,3]","2":"[4,5,6]"}}"#
         let режим = ["--перевести-вызовы-в-swift"]

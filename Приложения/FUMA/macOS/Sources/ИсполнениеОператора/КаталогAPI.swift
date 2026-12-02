@@ -20,22 +20,22 @@ struct КаталогAPI: Sendable {
 
     static let общий = КаталогAPI()
     private var записи: [Запись] = []
-    private var инструкции: [String: (модуль: String, код: String)] = [:]
+    private var инструкции: [String: (модули: [String], код: String)] = [:]
     private var функции: [String: @MainActor @Sendable (inout ПамятьAPI, [String: String]) throws -> String] = [:]
 
     private init() { заполнить() }
 
     mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
-        _ функция: @escaping @Sendable (repeat each Вход) -> Выход, импорт: String? = nil,
+        _ функция: @escaping @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil
     ) {
-        добавить(имя, тип, выражение, функция, импорт: импорт, главныйАктор: false, начинаяСMacOS: начинаяСMacOS)
+        добавить(имя, тип, выражение, функция, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS)
     }
 
     mutating func добавить<each Вход, Выход>(
         _ имя: String, _ тип: String, _ выражение: String,
-        _ функция: @escaping @MainActor @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, главныйАктор: Bool,
+        _ функция: @escaping @MainActor @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, зависимости: [String] = [], главныйАктор: Bool,
         начинаяСMacOS: String? = nil
     ) {
         var ссылки: [Int] = []
@@ -58,7 +58,7 @@ struct КаталогAPI: Sendable {
                 }
             """
         }
-        инструкции[имя] = (импорт ?? String(имя.prefix { $0 != "." }), вызов)
+        инструкции[имя] = ([импорт ?? String(имя.prefix { $0 != "." })] + зависимости, вызов)
         функции[имя] = { память, аргументы in try память.вызвать(аргументы, функция, операция: имя) }
     }
 
@@ -69,13 +69,13 @@ struct КаталогAPI: Sendable {
         var строки: [String] = []
         var части: [String] = []
         for (индекс, имя) in операции.enumerated() {
-            let инструкция: (модуль: String, код: String)
+            let инструкция: (модули: [String], код: String)
             if имя == "освободить-значение" {
-                инструкция = ("Foundation", "    try освободить(&память)")
+                инструкция = (["Foundation"], "    try освободить(&память)")
             } else if let запись = инструкции[имя] {
                 инструкция = запись
             } else { throw Отказ.имя }
-            модули.insert(инструкция.модуль)
+            модули.formUnion(инструкция.модули)
             if индекс.isMultiple(of: 48) {
                 if индекс > 0 { строки.append("}") }
                 строки.append("@MainActor func часть\(индекс)(_ память: inout ПамятьAPI) throws {")

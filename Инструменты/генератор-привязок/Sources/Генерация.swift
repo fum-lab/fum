@@ -98,7 +98,20 @@ struct Карточка: Decodable {
 }
 
 private struct Граф: Decodable {
-    struct Модуль: Decodable { let name: String }
+    struct Модуль: Decodable {
+        let name: String
+        let зависимости: [String]
+
+        enum CodingKeys: CodingKey { case name, bystanders }
+
+        init(from decoder: any Decoder) throws {
+            let поля = try decoder.container(keyedBy: CodingKeys.self)
+            name = try поля.decode(String.self, forKey: .name)
+            let совместные = try поля.decodeIfPresent([String].self, forKey: .bystanders) ?? []
+            guard совместные.allSatisfy(идентификатор) else { throw Отказ("Недопустимый импорт графа") }
+            зависимости = Set(совместные.map(импортSDK)).subtracting([импортSDK(name)]).sorted()
+        }
+    }
     struct Вид: Decodable { let identifier: String }
     struct Фрагмент: Decodable {
         let spelling: String
@@ -199,6 +212,7 @@ struct Привязка: Hashable {
 
     var метки: [String] = []
     var меткиЭкземпляра: [String] = []
+    var зависимости: [String] = []
     var указыватьВыход = false
     var главныйАктор = false
     var начинаяСMacOS: String?
@@ -341,7 +355,13 @@ private extension Граф {
     /// Короткий ключ сохраняется, пока он задаёт единственное выражение.
     func разобрать(_ выбор: [Символ], версия: ВерсияMacOS) -> [Result<Привязка, Отказ>] {
         let типы = типыЗначений(версия)
-        var записи = выбор.map { $0.разобрать(module.name, типы: типы, версия: версия) }
+        var записи = выбор.map { символ in
+            символ.разобрать(module.name, типы: типы, версия: версия).map { исходная in
+                var запись = исходная
+                запись.зависимости = module.зависимости
+                return запись
+            }
+        }
         func коллизии() -> Set<String> {
             var первые: [String: Привязка] = [:]
             var разные = Set<String>()
@@ -475,7 +495,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     }
 
     var строки = ["// Создано генератором фум-привязки из карточек API."]
-    for модуль in Set(наборы.map { импортSDK($0.модуль) } + ["Foundation"]).sorted() { строки.append("import " + модуль) }
+    for модуль in Set(наборы.map { импортSDK($0.модуль) } + записи.flatMap(\.зависимости) + ["Foundation"]).sorted() { строки.append("import " + модуль) }
     if номер == nil {
         строки += ["", исходникПамяти, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#"]
     }
@@ -495,11 +515,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             let источник = String(запись.имя.prefix { $0 != "." })
             let модуль = импортSDK(источник)
             let импорт = модуль == источник ? "" : ", импорт: \"\(модуль)\""
+            let зависимости = запись.зависимости.isEmpty ? "" : ", зависимости: \(запись.зависимости)"
             let актор = запись.главныйАктор ? ", главныйАктор: true" : ""
             let версия = запись.начинаяСMacOS
             let ограничение = версия.map { ", начинаяСMacOS: \"\($0)\"" } ?? ""
             if let версия { строки.append("        if #available(macOS \(версия), *) {") }
-            строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(актор)\(ограничение))")
+            строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(зависимости)\(актор)\(ограничение))")
             if версия != nil { строки.append("        }") }
             if запись.половиннаяТочность { строки.append("        #endif") }
         }
