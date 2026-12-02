@@ -195,6 +195,40 @@ extension Optional: СоставнаяСсылкаAPI {
         }
     }
 
+    private func проверитьВектор<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
+        guard операция.hasPrefix("Swift.SIMD") else { return }
+        let имя = операция.prefix { $0 != "(" }
+        guard let точка = имя.lastIndex(of: ".") else { return }
+        let метод = имя[имя.index(after: точка)...]
+        switch метод {
+        case "subscript", "/", "/=", "%", "%=": break
+        default: return
+        }
+        var поля: [Any] = []
+        for вход in repeat each входы { поля.append(вход) }
+        guard поля.count == 2 else { throw Отказ.аргументы }
+        let левый = поля[0] as? any SIMD
+        let правый = поля[1] as? any SIMD
+        if метод == "subscript" {
+            guard let вектор = левый, let i = поля[1] as? Int, (0..<вектор.scalarCount).contains(i)
+            else { throw Отказ.аргументы }
+            return
+        }
+        // Скаляр применяется ко всем компонентам второго операнда.
+        guard let размер = левый?.scalarCount ?? правый?.scalarCount,
+              (правый?.scalarCount ?? размер) == размер else { throw Отказ.аргументы }
+        func проверить<T: FixedWidthInteger>(_ a: T, _ делитель: Any) throws {
+            guard let b = делитель as? T, b != 0, !a.dividedReportingOverflow(by: b).overflow
+            else { throw Отказ.аргументы }
+        }
+        for i in 0..<размер {
+            let a: Any = левый.map { $0[i] as Any } ?? поля[0]
+            guard let целое = a as? any FixedWidthInteger else { return }
+            let b: Any = правый.map { $0[i] as Any } ?? поля[1]
+            try проверить(целое, b)
+        }
+    }
+
     // Swift прерывает процесс на переполнении. Проверяем уже декодированные операнды.
     private func проверитьАрифметику<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
         let имя = операция.prefix { $0 != "(" }
@@ -266,6 +300,7 @@ extension Optional: СоставнаяСсылкаAPI {
         let входы = try подготовить(аргументы, выход: Выход.self, типы: repeat (each Вход).self)
         try проверитьАрифметику(операция, repeat each входы)
         try проверитьСрез(операция, repeat each входы)
+        try проверитьВектор(операция, repeat each входы)
         let исходная = try проверитьИндексы(операция, аргументы)
         let результат: Выход
         do { результат = try функция(repeat each входы) }

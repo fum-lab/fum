@@ -221,6 +221,24 @@ import Testing
         }
     }
 
+    @Test func маскаВектораИзГрафа() throws {
+        let граф = Data(#"""
+        {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.struct"},"pathComponents":["SIMD4"],"swiftGenerics":{"parameters":[{"name":"Scalar","depth":0,"index":0}]}},
+          {"kind":{"identifier":"swift.typealias"},"pathComponents":["SIMD4","MaskStorage"],"declarationFragments":[{"spelling":"typealias MaskStorage = SIMD4<Scalar.SIMDMaskScalar>"}]},
+          {"kind":{"identifier":"swift.func.op"},"pathComponents":["SIMD4",".<(_:_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"Self"}]},{"declarationFragments":[{"spelling":"Scalar"}]}],"returns":[{"spelling":"SIMDMask<SIMD4<Scalar>.MaskStorage>"}]}},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["SIMD4","read(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"SIMDMask<Self.MaskStorage>"}]}],"returns":[{"spelling":"Int"}]}},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["SIMD4","bad"],"declarationFragments":[{"spelling":"var bad: SIMDMask<Foreign.MaskStorage> { get }"}]}
+        ]}
+        """#.utf8)
+        let вызовы = try кандидатыГрафа(граф, количество: 5,
+            специализации: [Специализация(тип:"SIMD4", аргументы:["Float"])])
+        #expect(вызовы.count == 2)
+        let сравнение = try #require(вызовы.first { $0.выражение == "{ $0 .< $1 }" })
+        #expect(сравнение.выход == "SIMDMask<SIMD4<Float>.MaskStorage>")
+        #expect(вызовы.contains { $0.входы.last == сравнение.выход })
+    }
+
     @Test func псевдонимыКоллекцииИзЕёГрафа() throws {
         let массив = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","depth":0,"index":0}]}}"#
         let метод = #"{"kind":{"identifier":"swift.method"},"pathComponents":["Array","prefix(upTo:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"end: Self.Index"}]}],"returns":[{"spelling":"Self.SubSequence"}]}}"#

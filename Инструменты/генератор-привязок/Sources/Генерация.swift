@@ -39,7 +39,7 @@ private func составнойТип(_ текст: String, типы: Set<String
         switch текст[..<начало] {
         case "Array", "Set", "Optional": число = 1...1
         case "Dictionary": число = 2...2
-        case "ArraySlice", "ContiguousArray", "Slice", "Range", "ClosedRange", "DefaultIndices", "IndexingIterator":
+        case "SIMDMask", "ArraySlice", "ContiguousArray", "Slice", "Range", "ClosedRange", "DefaultIndices", "IndexingIterator":
             guard коллекции else { return false }
             число = 1...1
         default: return false
@@ -112,6 +112,7 @@ struct Специализация: Codable, Hashable {
 private struct Подстановка {
     let носитель: String
     let значения: [String: String]
+    private(set) var типМаски: String?
     let запрос: Специализация
 
     init(_ запрос: Специализация, граф: Граф, версия: ВерсияMacOS) throws {
@@ -151,6 +152,14 @@ private struct Подстановка {
                 guard группа.count == 1, идентификатор(имя), таблица[ключ] == nil,
                       let текст = группа[0].declarationFragments?.map(\.spelling).joined(),
                       текст.hasPrefix(начало) else { continue }
+                if граф.module.name == "Swift", let вектор = запрос.тип,
+                   имя == "MaskStorage", вектор.hasPrefix("SIMD"), поддерживается(носитель),
+                   текст == начало + вектор + "<Scalar.SIMDMaskScalar>" {
+                    // Конкретный знаковый тип выбирает Swift по Scalar.SIMDMaskScalar.
+                    типМаски = носитель + ".MaskStorage"
+                    таблица[ключ] = типМаски
+                    continue
+                }
                 let тип = Self.заменить(String(текст.dropFirst(начало.count)), значения: параметры)
                 if составнойТип(тип, типы: типы, коллекции: true) { таблица[ключ] = тип }
             }
@@ -431,13 +440,15 @@ struct Привязка: Hashable {
 }
 
 private enum Операторы {
-    static let унарные: Set<String> = ["+", "-", "!", "~"]
+    static let унарные: Set<String> = ["+", "-", "!", "~", ".!"]
     static let бинарные: Set<String> = [
         "+", "-", "*", "/", "%", "&+", "&-", "&*", "<<", ">>", "&<<", "&>>",
-        "|", "&", "^", "==", "!=", "<", ">", "<=", ">=", "~=", "===", "!=="
+        "|", "&", "^", "==", "!=", "<", ">", "<=", ">=", "~=", "===", "!==",
+        ".==", ".!=", ".<", ".>", ".<=", ".>=", ".&", ".|", ".^"
     ]
     static let присваивания: Set<String> = [
-        "+=", "-=", "*=", "/=", "%=", "&+=", "&-=", "&*=", "<<=", ">>=", "&<<=", "&>>=", "|=", "&=", "^="
+        "+=", "-=", "*=", "/=", "%=", "&+=", "&-=", "&*=", "<<=", ">>=", "&<<=", "&>>=", "|=", "&=", "^=",
+        ".&=", ".|=", ".^="
     ]
 }
 
@@ -675,6 +686,7 @@ private extension Граф {
     func разобрать(_ выбор: [Символ], версия: ВерсияMacOS, подстановка: Подстановка? = nil) -> [Result<Привязка, Отказ>] {
         var типы = типыЗначений(версия)
         if let подстановка { типы.insert(подстановка.носитель) }
+        if let маска = подстановка?.типМаски { типы.insert(маска) }
         var владельцы: [String: Связь] = [:]
         var неоднозначные = Set<String>()
         for связь in relationships ?? [] where связь.kind == "memberOf" && !связь.source.isEmpty {

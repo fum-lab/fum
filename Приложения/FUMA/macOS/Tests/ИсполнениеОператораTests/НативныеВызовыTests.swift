@@ -263,6 +263,32 @@ private struct ОтветТеста: Decodable {
         #expect(try память.вызвать(["1":#""ёж""#], { (x: CFString) in x as String }) == #""ёж""#)
     }
 
+    @Test func границыИДелителиВектора() throws {
+        var память = ПамятьAPI()
+        let чтение: @MainActor @Sendable (SIMD4<Int32>, Int) -> Int = { _, i in i }
+        let индекс = "Swift.SIMD4<Int32>.subscript(SIMD4<Int32>,Int)"
+        for i in [-1, 4] {
+            #expect(throws: ПамятьAPI.Отказ.аргументы) {
+                try память.вызвать(["1":"[1,2,3,4]","2":String(i)], чтение, операция:индекс)
+            }
+        }
+        let ключ = "Swift.SIMD4<Int32>./(SIMD4<Int32>,SIMD4<Int32>)"
+        let пара: @MainActor @Sendable (SIMD4<Int32>, SIMD4<Int32>) -> Bool = { _, _ in true }
+        for правое in ["[1,1,1,0]", "[1,-1,1,1]"] {
+            #expect(throws: ПамятьAPI.Отказ.аргументы) {
+                try память.вызвать(["1":"[1,-2147483648,3,4]","2":правое], пара, операция:ключ)
+            }
+        }
+        #expect(throws: ПамятьAPI.Отказ.аргументы) {
+            try память.вызвать(["1":"5","2":"[1,0,3,4]"], { (_:Int32, _:SIMD4<Int32>) in true },
+                               операция:"Swift.SIMD4<Int32>.%(Int32,SIMD4<Int32>)")
+        }
+        #expect(throws: ПамятьAPI.Отказ.аргументы) {
+            try память.вызвать(["1":"[1,2,3,4]","2":"0"], { (_:SIMD4<Int32>, _:Int32) in true },
+                               операция:"Swift.SIMD4<Int32>./(SIMD4<Int32>,Int32)")
+        }
+    }
+
     @Test func границыСрезаПоИсходнымИндексам() throws {
         var память = ПамятьAPI()
         _ = try память.вызвать(["сохранить":"срез"], { [10, 20, 30, 40][2...] })
