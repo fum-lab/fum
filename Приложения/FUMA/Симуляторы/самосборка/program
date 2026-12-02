@@ -1,0 +1,46 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/bin:/bin LC_ALL=C HOME=/tmp
+test "$1" = --собрать-ядро
+test "$(uname -r)" = 6.12.120-fuma
+test -c /dev/null || mknod /dev/null c 1 3
+test -c /dev/zero || mknod /dev/zero c 1 5
+test -c /dev/urandom || mknod /dev/urandom c 1 9
+ln -s /proc/self/fd /dev/fd
+echo "BUILD $(uname -r) $(gcc -dumpfullversion)"
+cd /
+# У минимальной машины нет RTC. make должен видеть исходники старше новых целей.
+stamp=$(stat -c %Y /input)
+if test "$(date +%s)" -lt "$stamp"; then
+    date -u -s "@$stamp" >/dev/null
+    echo FUMA:CLOCK
+fi
+test "$(date +%s)" -ge 1796039222
+# При остановке продвижения через 90 с выводим диагностику и завершаем сборку.
+(
+    last=-1
+    idle=0
+    while sleep 15; do
+        lines=$(wc -l </tmp/build.log)
+        if test "$lines" -eq "$last"; then idle=$((idle+1));else idle=0;fi
+        last=$lines
+        if test "$idle" -ge 6; then
+            echo "FUMA:STALL $lines"
+            tail -16 /tmp/build.log
+            for task in /proc/[0-9]*/comm; do cat "$task" || :; done |tail -12
+            kill -KILL "$$"
+            exit 1
+        fi
+    done
+) &
+watch=$!
+trap 'kill "$watch" 2>/dev/null || :' EXIT
+if ! gzip -dc /input | bash /kernel.sh 2>&1 | tee /tmp/build.log |
+    awk 'NR%100==0 {print "FUMA:STEP " NR; fflush()}'; then
+    tail -24 /tmp/build.log
+    exit 1
+fi
+diff -u /config /ядро/.config
+echo FUMA:IMAGE
+base64 /ядро/arch/arm64/boot/Image
+echo FUMA:END
