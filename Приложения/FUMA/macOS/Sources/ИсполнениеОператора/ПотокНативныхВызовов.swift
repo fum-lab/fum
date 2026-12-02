@@ -19,6 +19,7 @@ public enum ПотокНативныхВызовов {
         let процесс = getpid()
         var результат: String?
         var ошибка: String?
+        var сбой: ПамятьAPI.Сбой?
     }
 
     @MainActor private static func вызвать(_ строка: Data, память: inout ПамятьAPI) -> Ответ {
@@ -28,6 +29,8 @@ public enum ПотокНативныхВызовов {
             do {
                 let результат = try КаталогAPI.общий.вызвать(запрос.операция, аргументы: запрос.аргументы, память: &память)
                 return Ответ(id: запрос.id, результат: результат)
+            } catch let причина as ПамятьAPI.Сбой {
+                return Ответ(id: запрос.id, ошибка: "ошибка-api", сбой: причина)
             } catch let отказ as КаталогAPI.Отказ {
                 return Ответ(id: запрос.id, ошибка: отказ.rawValue)
             } catch {

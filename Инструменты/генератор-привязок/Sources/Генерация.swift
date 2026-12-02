@@ -270,6 +270,8 @@ struct Привязка: Hashable {
     var меткиЭкземпляра: [String] = []
     var зависимости: [String] = []
     var специализация: Специализация?
+    var возможнаОшибка = false
+    private var эффект: String { возможнаОшибка ? " throws" : "" }
     var указыватьВыход = false
     var главныйАктор = false
     var начинаяСMacOS: String?
@@ -277,7 +279,7 @@ struct Привязка: Hashable {
         let параметры = входы.enumerated().map { индекс, тип in
             метки.isEmpty || метки[индекс] == "_" ? тип : метки[индекс] + ":" + тип
         }
-        return имя + "(" + параметры.joined(separator: ",") + ")" + (указыватьВыход ? "->" + выход : "")
+        return имя + "(" + параметры.joined(separator: ",") + ")" + эффект + (указыватьВыход ? "->" + выход : "")
     }
     var вызов: String {
         var функция = выражение
@@ -288,7 +290,10 @@ struct Привязка: Hashable {
             функция = "{ \(выражение)(\(аргументы)) }"
         }
         let изоляция = главныйАктор ? "@MainActor " : ""
-        return "\(функция) as \(изоляция)@Sendable (\(входы.joined(separator: ", "))) -> \(выход)"
+        if возможнаОшибка && функция.hasPrefix("{ ") {
+            функция = "{ try " + функция.dropFirst(2)
+        }
+        return "\(функция) as \(изоляция)@Sendable (\(входы.joined(separator: ", ")))\(эффект) -> \(выход)"
     }
 
     var половиннаяТочность: Bool {
@@ -308,7 +313,7 @@ private extension Граф.Символ {
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
         guard availability?.allSatisfy({ $0.доступна(версия) }) != false else { return пропуск("доступность") }
         guard declarationFragments?.contains(where: {
-            ["async", "throws", "rethrows", "inout", "mutating"].contains($0.spelling)
+            ["async", "rethrows", "inout", "mutating"].contains($0.spelling)
         }) != true else { return пропуск("эффект") }
 
         let вид = kind.identifier
@@ -411,7 +416,8 @@ private extension Граф.Символ {
         guard выход == "Void" || доступенТип(выход) else { return пропуск("тип-результата") }
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,
                                  метки: экземпляр ? [] : меткиКлюча,
-                                 меткиЭкземпляра: экземпляр ? меткиКлюча : []))
+                                 меткиЭкземпляра: экземпляр ? меткиКлюча : [],
+                                 возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true))
     }
 }
 
@@ -559,6 +565,7 @@ struct СписокПривязок {
             guard подстановка != nil || поИмени || точныеИмена.contains(модуль + "." + символ.имя),
                   case .success(var привязка) = исход,
                   поИмени || ключи.contains(привязка.ключ) else { continue }
+            if привязка.возможнаОшибка && !ключи.contains(привязка.ключ) { continue }
             // Новые типы из графа подключаются по точному ключу.
             if !ключи.contains(привязка.ключ),
                !(привязка.входы + [привязка.выход]).allSatisfy(поддерживается) { continue }

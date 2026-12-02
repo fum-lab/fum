@@ -155,6 +155,17 @@ import Testing
         }
     }
 
+    @Test func синхронныйОтказ() throws {
+        let граф = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.method"},"pathComponents":["Int","test()"],"declarationFragments":[{"spelling":"throws"}],"functionSignature":{"returns":[{"spelling":"Bool"}]}}]}"#
+        let записи = try кандидатыГрафа(Data(граф.utf8), количество: 1)
+        #expect(записи.first?.ключ == "Swift.Int.test(Int) throws")
+        #expect(записи.first?.вызов == "{ try $0.test() } as @Sendable (Int) throws -> Bool")
+        for запрещённое in ["async", "mutating", "inout", "rethrows"] {
+            let правка = граф.replacingOccurrences(of: "throws", with: запрещённое)
+            #expect(try кандидатыГрафа(Data(правка.utf8), количество: 1).isEmpty)
+        }
+    }
+
     @Test func явноеОтсутствиеРезультата() throws {
         let граф = #"{"module":{"name":"Lib"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["run()"],"functionSignature":{"returns":[{"spelling":"Void"}]}},{"kind":{"identifier":"c.func"},"pathComponents":["runC"],"functionSignature":{"returns":[{"spelling":"void"}]}},{"kind":{"identifier":"swift.func"},"pathComponents":["unknown()"],"functionSignature":{}}]}"#
         let записи = try кандидатыГрафа(Data(граф.utf8), количество: 3)

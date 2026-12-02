@@ -27,7 +27,7 @@ struct КаталогAPI: Sendable {
 
     mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
-        _ функция: @escaping @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, зависимости: [String] = [],
+        _ функция: @escaping @Sendable (repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil
     ) {
         добавить(имя, тип, выражение, функция, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS)
@@ -35,7 +35,7 @@ struct КаталогAPI: Sendable {
 
     mutating func добавить<each Вход, Выход>(
         _ имя: String, _ тип: String, _ выражение: String,
-        _ функция: @escaping @MainActor @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, зависимости: [String] = [], главныйАктор: Bool,
+        _ функция: @escaping @MainActor @Sendable (repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [], главныйАктор: Bool,
         начинаяСMacOS: String? = nil
     ) {
         var ссылки: [Int] = []
@@ -120,6 +120,7 @@ struct КаталогAPI: Sendable {
         let процесс = getpid()
         var результат: String?
         var ошибка: String?
+        var сбой: ПамятьAPI.Сбой?
     }
     enum Отказ: Error { case поток }
 
@@ -140,6 +141,9 @@ struct КаталогAPI: Sendable {
         var ответ = Ответ(id: запрос.id)
         do {
             ответ.результат = try действие(запрос.аргументы)
+        } catch let причина as ПамятьAPI.Сбой {
+            ответ.ошибка = "ошибка-api"
+            ответ.сбой = причина
         } catch let отказ as ПамятьAPI.Отказ {
             ответ.ошибка = отказ.rawValue
         }
@@ -147,7 +151,7 @@ struct КаталогAPI: Sendable {
     }
 
     @MainActor func выполнить<each Вход, Выход>(
-        _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) -> Выход
+        _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход
     ) throws {
         try обработать(имя) { try память.вызвать($0, функция, операция: имя) }
     }

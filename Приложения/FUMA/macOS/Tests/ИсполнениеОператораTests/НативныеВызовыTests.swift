@@ -178,6 +178,22 @@ private struct ОтветТеста: Decodable {
         #expect(ответы.map(\.результат) == ["3", "true", "8"])
     }
 
+    @Test func потокПослеОшибкиAPI() throws {
+        let запросы = #"""
+        {"id":"1","операция":"Foundation.NSRegularExpression.Options.init()","аргументы":{"сохранить":"режим"}}
+        {"id":"2","операция":"Foundation.NSRegularExpression.init(pattern:String,options:NSRegularExpression.Options) throws","аргументы":{"1":"\"[\"","2":"@режим","сохранить":"выражение"}}
+        {"id":"3","операция":"Foundation.NSRegularExpression.numberOfCaptureGroups(NSRegularExpression)","аргументы":{"1":"@выражение"}}
+        {"id":"4","операция":"Foundation.NSRegularExpression.init(pattern:String,options:NSRegularExpression.Options) throws","аргументы":{"1":"\"(а)(б)\"","2":"@режим","сохранить":"выражение"}}
+        {"id":"5","операция":"Foundation.NSRegularExpression.numberOfCaptureGroups(NSRegularExpression)","аргументы":{"1":"@выражение"}}
+        """# + "\n"
+        let поток = try обработать(запросы, параметры: ["--поток-нативных-вызовов"])
+        let ответы = try поток.split(separator: 10).map { try JSONDecoder().decode(ОтветТеста.self, from: Data($0)) }
+        try #require(ответы.count == 5)
+        #expect(ответы[1].ошибка == "ошибка-api" && ответы[1].результат == nil)
+        #expect(ответы[2].ошибка == "неизвестная-ссылка")
+        #expect(ответы[3].ошибка == nil && ответы[4].результат == "2")
+    }
+
     @Test func действиеБезРезультата() throws {
         var память = ПамятьAPI()
         var счёт = 0

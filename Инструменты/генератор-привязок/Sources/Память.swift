@@ -34,6 +34,10 @@ extension Optional: СоставнаяСсылкаAPI {
 }
 
 @MainActor struct ПамятьAPI {
+    struct Сбой: Error, Encodable {
+        let домен: String
+        let код: Int
+    }
     enum Отказ: String, Error {
         case аргументы = "неверные-аргументы"
         case результат = "недопустимый-результат"
@@ -116,7 +120,7 @@ extension Optional: СоставнаяСсылкаAPI {
     }
 
     @MainActor mutating func вызвать<each Вход, Выход>(
-        _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) -> Выход, операция: String = ""
+        _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход, операция: String = ""
     ) throws -> String {
         let имя = аргументы["сохранить"]
         let действие = Выход.self == Void.self
@@ -140,7 +144,12 @@ extension Optional: СоставнаяСсылкаAPI {
         let входы = (repeat try следующий((each Вход).self))
         guard номер + (имя == nil ? 0 : 1) == аргументы.count else { throw Отказ.аргументы }
         let исходная = try проверитьИндексы(операция, аргументы)
-        let результат = функция(repeat each входы)
+        let результат: Выход
+        do { результат = try функция(repeat each входы) }
+        catch {
+            let причина = error as NSError
+            throw Сбой(домен: причина.domain, код: причина.code)
+        }
         if действие { return "null" }
         if let имя {
             let ссылка = try Self.строка("@" + имя)

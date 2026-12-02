@@ -54,7 +54,13 @@ func проверитьФлаги(_ вызвать: (String, [String: String]) t
     return ключи
 }
 
+struct СбойAPI: Decodable, Equatable {
+    let домен: String
+    let код: Int
+}
+
 struct Ответ: Decodable {
+    let сбой: СбойAPI?
     let id: String
     let процесс: Int32
     let результат: String?
@@ -143,7 +149,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     var значения = 0, ошибки = 0
     for (индекс, ожидаемый) in ответы.enumerated() {
         let ответ = try JSONDecoder().decode(Ответ.self, from: Data(строки[индекс]))
-        guard ответ.процесс == pid, ответ.id == ожидаемый.id, ответ.ошибка == ожидаемый.ошибка
+        guard ответ.процесс == pid, ответ.id == ожидаемый.id, ответ.ошибка == ожидаемый.ошибка, ответ.сбой == ожидаемый.сбой
         else { throw Отказ(причина: "Неверный ответ \(ожидаемый.id)") }
         if индекс == 0 {
             guard let такты = UInt64(ответ.результат ?? ""), (до...после).contains(такты)
@@ -173,7 +179,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     defer { if процесс.isRunning { процесс.terminate() } }
 
     var номер = 0
-    func вызов(_ имя: String, _ аргументы: [String: String] = [:], ошибка: String? = nil) throws -> String {
+    func вызов(_ имя: String, _ аргументы: [String: String] = [:], ошибка: String? = nil, сбой: СбойAPI? = nil) throws -> String {
         номер += 1
         let запрос: [String: Any] = ["id": String(номер), "операция": имя, "аргументы": аргументы]
         let данные = try JSONSerialization.data(withJSONObject: запрос)
@@ -189,7 +195,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         } while строка.last != 10
         let ответ = try JSONDecoder().decode(Ответ.self, from: строка)
         guard ответ.id == String(номер), ответ.процесс == процесс.processIdentifier,
-              ответ.ошибка == ошибка, (ответ.результат == nil) == (ошибка != nil)
+              ответ.ошибка == ошибка, ответ.сбой == сбой, (ответ.результат == nil) == (ошибка != nil)
         else { throw Отказ(причина: "\(имя) \(ответ.ошибка ?? "неожиданный ответ")") }
         if перевод && имя != "каталог-функций" && имя != "тип-содержимого" {
             запросы.append(данные)
@@ -206,7 +212,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2704 + новых, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2708 + новых, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -219,7 +225,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
           ключи.filter({ $0.hasPrefix("Swift.") }).count == 473 + новых,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
-          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 91,
+          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 95,
           ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
 
@@ -426,6 +432,30 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     try коллекция(поКлючу, ["1":картаЧисел, "2":#""ёлка""#], "3")
     try коллекция(поКлючу, ["1":картаЧисел, "2":#""дуб""#], "null")
     _ = try вызов(поКлючу, ["1":картаЧисел, "2":"3"], ошибка:"неверные-аргументы")
+    let опцииВыражения = "Foundation.NSRegularExpression.Options.init()"
+    let создатьВыражение = "Foundation.NSRegularExpression.init(pattern:String,options:NSRegularExpression.Options) throws"
+    let группы = "Foundation.NSRegularExpression.numberOfCaptureGroups(NSRegularExpression)"
+    let шаблон = "Foundation.NSRegularExpression.pattern(NSRegularExpression)"
+    соСсылкой.formUnion([опцииВыражения, создатьВыражение, группы, шаблон])
+    let ошибкаШаблона: СбойAPI
+    do {
+        _ = try NSRegularExpression(pattern: "[")
+        throw Отказ(причина: "Недопустимый шаблон принят")
+    } catch let отказ as Отказ {
+        throw отказ
+    } catch {
+        let причина = error as NSError
+        ошибкаШаблона = СбойAPI(домен: причина.domain, код: причина.code)
+    }
+    _ = try вызов(опцииВыражения, ["сохранить":"режим"])
+    _ = try вызов(создатьВыражение, ["1":#""[""#,"2":"@режим","сохранить":"выражение"],
+                  ошибка:"ошибка-api", сбой:ошибкаШаблона)
+    _ = try вызов(группы, ["1":"@выражение"], ошибка:"неизвестная-ссылка")
+    _ = try вызов(создатьВыражение, ["1":#""(а)(б)""#,"2":"@режим","сохранить":"выражение"])
+    guard try вызов(группы, ["1":"@выражение"]) == "2",
+          try вызов(шаблон, ["1":"@выражение"]) == #""(а)(б)""#
+    else { throw Отказ(причина: "Поток после ошибки шаблона") }
+    for имя in ["режим","выражение"] { _ = try вызов("освободить-значение", ["имя":имя]) }
     let прогресс = "Foundation.Progress."
     let создатьПрогресс = прогресс + "init(totalUnitCount:Int64)"
     let объект = ["1":"@процесс"]

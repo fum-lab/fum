@@ -253,7 +253,7 @@ enum ПроверкаSDK {
             let файл = выход.appendingPathComponent("пакет-\(номер).swift")
             let параметры = изоляция ? "each T, U" : "each T: Sendable, U: Sendable"
             var строки = ["import Foundation", "import " + импортSDK(модуль),
-                          "func принять<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) -> U) {}"]
+                          "func принять<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) throws -> U) {}"]
             if модуль == "Foundation" { строки.append("import AppKit") }
             строки += зависимости.map { "import " + $0 }
             let первая = строки.count + 1
