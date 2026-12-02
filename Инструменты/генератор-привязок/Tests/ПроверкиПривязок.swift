@@ -123,6 +123,13 @@ import Testing
         }
     }
 
+    @Test func явноеОтсутствиеРезультата() throws {
+        let граф = #"{"module":{"name":"Lib"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["run()"],"functionSignature":{"returns":[{"spelling":"Void"}]}},{"kind":{"identifier":"c.func"},"pathComponents":["runC"],"functionSignature":{"returns":[{"spelling":"void"}]}},{"kind":{"identifier":"swift.func"},"pathComponents":["unknown()"],"functionSignature":{}}]}"#
+        let записи = try кандидатыГрафа(Data(граф.utf8), количество: 3)
+        #expect(записи.map(\.ключ).sorted() == ["Lib.run()", "Lib.runC()"])
+        #expect(записи.allSatisfy { $0.выход == "Void" })
+    }
+
     @Test func совместныеИмпортыГрафа() throws {
         let граф = #"{"module":{"name":"SpriteKit","bystanders":["SwiftUICore","SpriteKit","SwiftUI"]},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["value()"],"functionSignature":{"returns":[{"spelling":"Int"}]}}]}"#
         let карточка = """

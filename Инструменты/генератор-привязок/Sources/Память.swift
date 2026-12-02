@@ -119,13 +119,15 @@ extension Optional: СоставнаяСсылкаAPI {
         _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) -> Выход, операция: String = ""
     ) throws -> String {
         let имя = аргументы["сохранить"]
+        let действие = Выход.self == Void.self
+        guard !действие || имя == nil else { throw Отказ.аргументы }
         if let имя {
             guard !имя.isEmpty, имя.utf8.count <= 128,
                   имя.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) || $0 == "_" || $0 == "-" })
             else { throw Отказ.аргументы }
             guard ячейки[имя] == nil else { throw Отказ.занято }
             guard ячейки.count < 256 else { throw Отказ.предел }
-        } else if !(Выход.self is any Encodable.Type) {
+        } else if !действие && !(Выход.self is any Encodable.Type) {
             throw Отказ.сохранить
         }
 
@@ -139,6 +141,7 @@ extension Optional: СоставнаяСсылкаAPI {
         guard номер + (имя == nil ? 0 : 1) == аргументы.count else { throw Отказ.аргументы }
         let исходная = try проверитьИндексы(операция, аргументы)
         let результат = функция(repeat each входы)
+        if действие { return "null" }
         if let имя {
             let ссылка = try Self.строка("@" + имя)
             ячейки[имя] = Ячейка(значение: результат, строкаИндекса: исходная)

@@ -126,6 +126,18 @@ private struct ОтветТеста: Decodable {
         #expect(ответы.map(\.результат) == ["3", "true", "8"])
     }
 
+    @Test func действиеБезРезультата() throws {
+        var память = ПамятьAPI()
+        var счёт = 0
+        let выполнить: @MainActor @Sendable (Int) -> Void = { счёт += $0 }
+        for вход in [["1":"1", "сохранить":"нет"], ["1":"false"], ["1":"1", "2":"0"]] {
+            #expect(throws: ПамятьAPI.Отказ.аргументы) { try память.вызвать(вход, выполнить) }
+        }
+        #expect(счёт == 0)
+        #expect(try память.вызвать(["1":"1"], выполнить) == "null")
+        #expect(счёт == 1)
+    }
+
     @Test func составныеСсылки() throws {
         struct Объект { let номер: Int }
         var память = ПамятьAPI()

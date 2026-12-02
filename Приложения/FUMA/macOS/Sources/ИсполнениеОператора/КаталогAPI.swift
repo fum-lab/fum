@@ -45,7 +45,7 @@ struct КаталогAPI: Sendable {
             if !(типВхода is any Decodable.Type) { ссылки.append(номер) }
         }
         записи.append(Запись(операция: имя, возвращает: тип,
-                             требуетСохранения: Выход.self is any Encodable.Type ? nil : true,
+                             требуетСохранения: Выход.self == Void.self || Выход.self is any Encodable.Type ? nil : true,
                              ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,
                              начинаяСMacOS: начинаяСMacOS))
         var вызов = "    try выполнить(&память, \"\(имя)\", \(выражение))"

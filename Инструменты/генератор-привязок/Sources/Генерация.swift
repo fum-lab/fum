@@ -274,7 +274,9 @@ private extension Граф.Символ {
             let параметры = сигнатура.parameters ?? []
             let входы = параметры.compactMap { типC($0.declarationFragments) }
             guard входы.count == параметры.count else { return пропуск("тип-входа") }
-            guard let выход = типC(сигнатура.returns ?? []) else { return пропуск("тип-результата") }
+            let результат = сигнатура.returns ?? []
+            let пустой = результат.map(\.spelling).joined().trimmingCharacters(in: .whitespaces) == "void"
+            guard let выход = пустой ? "Void" : типC(результат) else { return пропуск("тип-результата") }
             let функция = модуль + "." + имя
             return .success(Привязка(имя: функция, выражение: функция, входы: входы, выход: выход))
         }
@@ -326,7 +328,8 @@ private extension Граф.Символ {
                 else { return пропуск("объявление") }
                 выход = носитель + (объявление.contains("init?") ? "?" : "")
             } else {
-                выход = уточнить((сигнатура.returns ?? []).map(\.spelling).joined())
+                let результат = уточнить((сигнатура.returns ?? []).map(\.spelling).joined())
+                выход = ["()", "Swift.Void"].contains(результат) ? "Void" : результат
             }
             if метод || конструктор {
                 guard запись.hasSuffix(")"), запись.hasPrefix(название + "(") else { return пропуск("метки") }
@@ -344,7 +347,7 @@ private extension Граф.Символ {
             }
         }
         guard входы.allSatisfy(доступенТип) else { return пропуск("тип-входа") }
-        guard доступенТип(выход) else { return пропуск("тип-результата") }
+        guard выход == "Void" || доступенТип(выход) else { return пропуск("тип-результата") }
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,
                                  метки: экземпляр ? [] : меткиКлюча,
                                  меткиЭкземпляра: экземпляр ? меткиКлюча : []))
