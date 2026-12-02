@@ -514,7 +514,7 @@ struct Привязка: Hashable {
     var импортыКода: [String] {
         // CoreGraphics также экспортирует ColorSyncProfile.
         if имя.hasPrefix("ColorSync.ColorSyncProfile."),
-           имя.lowercased().contains("headroomadaptivegaincurve") {
+           ключ.lowercased().contains("headroomadaptivegaincurve") || выход.contains("HeadroomAdaptiveGainCurve") {
             return зависимости + ["class ColorSync.ColorSyncProfile"]
         }
         return зависимости
@@ -1203,6 +1203,14 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             }
             if пути.first == "--сравнить-sdk" {
                 try ПроверкаSDK.сверить(пути)
+                return
+            }
+            if пути.first == "--обновить-часть-пары-sdk" {
+                guard пути.count == 11, let номер = Int(пути[1]), номер >= 0 else {
+                    throw Отказ("Укажите номер общей части, её прежний SHA-256 и входы пары SDK")
+                }
+                try ПроверкаSDK.выпуститьПару(["--выпустить-пару-sdk"] + пути.dropFirst(3),
+                                               обновление: (номер, пути[2]))
                 return
             }
             if пути.first == "--выпустить-пару-sdk" {

@@ -406,7 +406,7 @@ enum ПроверкаSDK {
         }
     }
 
-    static func выпуститьПару(_ пути: [String]) throws {
+    static func выпуститьПару(_ пути: [String], обновление: (номер: Int, хеш: String)? = nil) throws {
         guard пути.count == 9,
               URL(fileURLWithPath: пути[3]).standardizedFileURL.path.lowercased()
                 != URL(fileURLWithPath: пути[7]).standardizedFileURL.path.lowercased() else {
@@ -422,6 +422,25 @@ enum ПроверкаSDK {
         }
         let первый = try а.завершить(а.выбрать(Set(записиА.map(\.ключ)).subtracting(ключи)), общие: общие)
         let второй = try б.завершить(б.выбрать(Set(записиБ.map(\.ключ)).subtracting(ключи)), общие: общие)
+        if let обновление {
+            guard общие.indices.contains(обновление.номер) else { throw Отказ("Нет такой общей части") }
+            let имя = "модуль-\(обновление.номер).swift"
+            let пара = [(а.выход, первый), (б.выход, второй)]
+            let изменения = try пара.map { каталог, данные in
+                let состав = Set(try FileManager.default.contentsOfDirectory(atPath: каталог.path))
+                return try замена(имя, обновление.хеш, данные, состав.subtracting(["README.md"])) { файл in
+                    let путь = каталог.appendingPathComponent(файл)
+                    guard путь.path == путь.resolvingSymlinksInPath().path else { throw Отказ("Подмена " + файл) }
+                    return try Data(contentsOf: путь)
+                }
+            }
+            // Обе проверки завершены. При прерывании манифест обнаружит неполный выпуск.
+            for файл in [имя, "SHA256SUMS"] {
+                for (индекс, выпуск) in пара.enumerated() {
+                    try изменения[индекс][файл]!.write(to: выпуск.0.appendingPathComponent(файл), options: .atomic)
+                }
+            }
+        }
         try записатьВыпуск(а.выход, первый)
         try записатьВыпуск(б.выход, второй)
         print("Общих операций \(ключи.count), частей \(общие.count). Всего \(записиА.count) и \(записиБ.count).")
@@ -576,9 +595,7 @@ enum ПроверкаSDK {
         return План(выход: выход, таблица: Data((таблица.joined(separator: "\n") + "\n").utf8), группы: части)
     }
 
-    private static func записатьВыпуск(_ выход: URL, _ данные: [String: Data]) throws {
-        let файлы = FileManager.default
-        guard выход.path == выход.resolvingSymlinksInPath().path else { throw Отказ("Подменён каталог выпуска") }
+    static func сМанифестом(_ данные: [String: Data]) -> [String: Data] {
         var содержимое = данные
         let имена = содержимое.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
         let суммы = имена.map { имя in
@@ -586,6 +603,30 @@ enum ПроверкаSDK {
             return хеш + "  " + имя + "\n"
         }.joined()
         содержимое["SHA256SUMS"] = Data(суммы.utf8)
+        return содержимое
+    }
+
+    static func замена(_ имя: String, _ прежний: String, _ новые: [String: Data],
+                       _ состав: Set<String>, читать: (String) throws -> Data) throws -> [String: Data] {
+        guard let после = новые[имя], состав == Set(новые.keys).union(["SHA256SUMS"]) else {
+            throw Отказ("Изменился состав выпуска")
+        }
+        let до = try читать(имя)
+        guard SHA256.hash(data: до).map({ String(format: "%02x", $0) }).joined() == прежний,
+              до != после else { throw Отказ("Неверная исходная часть " + имя) }
+        var исходные = новые
+        исходные[имя] = до
+        for (файл, байты) in сМанифестом(исходные) {
+            guard try читать(файл) == байты else { throw Отказ("Изменился " + файл) }
+        }
+        return [имя: после, "SHA256SUMS": сМанифестом(новые)["SHA256SUMS"]!]
+    }
+
+    private static func записатьВыпуск(_ выход: URL, _ данные: [String: Data]) throws {
+        let файлы = FileManager.default
+        guard выход.path == выход.resolvingSymlinksInPath().path else { throw Отказ("Подменён каталог выпуска") }
+        let имена = данные.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+        let содержимое = сМанифестом(данные)
         if файлы.fileExists(atPath: выход.path) {
             let есть = Set(try файлы.contentsOfDirectory(atPath: выход.path)).subtracting(["README.md"])
             guard есть == Set(содержимое.keys) else { throw Отказ("Изменился состав выпуска") }

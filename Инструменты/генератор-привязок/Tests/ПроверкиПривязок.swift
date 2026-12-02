@@ -884,6 +884,28 @@ import Testing
         #expect(записи.allSatisfy { $0.выход == "Void" })
     }
 
+    @Test func заменитьТолькоОбщуюЧасть() throws {
+        let имя = "модуль-0.swift"
+        let а = Data("a".utf8), б = Data("b".utf8)
+        let старые = [имя: а, "охват.tsv": б]
+        let новые = [имя: б, "охват.tsv": б]
+        let хеш = "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        let вход = ПроверкаSDK.сМанифестом(старые)
+        func план(_ файлы: [String: Data], _ прежний: String) throws -> [String: Data] {
+            try ПроверкаSDK.замена(имя, прежний, новые, Set(файлы.keys)) { файлы[$0]! }
+        }
+        let выход = try план(вход, хеш)
+        #expect(Set(выход.keys) == [имя, "SHA256SUMS"])
+        #expect(выход[имя] == б)
+        #expect(выход["SHA256SUMS"] == ПроверкаSDK.сМанифестом(новые)["SHA256SUMS"])
+        #expect(throws: (any Error).self) { try план(вход, "wrong") }
+        for ключ in [имя, "охват.tsv", "SHA256SUMS", "лишний"] {
+            var порча = вход
+            порча[ключ] = Data()
+            #expect(throws: (any Error).self) { try план(порча, хеш) }
+        }
+    }
+
     @Test func явныйВладелецПрофиляЦвета() {
         let запись = Привязка(имя: "ColorSync.ColorSyncProfile.headroomAdaptiveGainCurveMetadata",
             выражение: "{ $0.headroomAdaptiveGainCurveMetadata }", входы: ["ColorSyncProfile"], выход: "Data?")
@@ -891,6 +913,9 @@ import Testing
         #expect(запись.зависимости.isEmpty)
         let другая = Привязка(имя: "CoreGraphics.test", выражение: "test", входы: [], выход: "ColorSyncProfile")
         #expect(другая.импортыКода.isEmpty)
+        let добавление = Привязка(имя: "ColorSync.ColorSyncProfile.adding", выражение: "{ $0.adding($1) }",
+            входы: ["ColorSyncProfile", "ColorSyncProfile.HeadroomAdaptiveGainCurve"], выход: "ColorSyncProfile?")
+        #expect(добавление.импортыКода == запись.импортыКода)
     }
 
     @Test func совместныеИмпортыГрафа() throws {
