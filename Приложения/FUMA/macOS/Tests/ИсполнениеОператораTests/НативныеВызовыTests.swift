@@ -40,6 +40,38 @@ private struct ОтветТеста: Decodable {
         #expect(throws: (any Error).self) { try ГостьLinux.разобрать(пакет, "getpid") }
         #expect(throws: (any Error).self) { try ГостьLinux.разобрать(Data(ответ.utf8), "getppid") }
     }
+    #if compiler(>=6.4) && canImport(AccessoryAccess)
+    @Test func размерыMetalИзВыпуска() async throws {
+        guard #available(macOS 27.3, *) else { return }
+        let каталог = КаталогAPI.общий
+        var память = ПамятьAPI()
+        let ключ = "Metal.MTLSizeMake(Int,Int,Int)"
+        _ = try await каталог.вызвать(ключ, аргументы: ["1":"960","2":"220","3":"1","сохранить":"grid"], память: &память)
+        for (имя, ожидается) in [("width","960"),("height","220"),("depth","1")] {
+            let поле = "Metal.MTLSize." + имя + "(MTLSize)"
+            let значение = try await каталог.вызвать(поле, аргументы: ["1":"@grid"], память: &память)
+            #expect(значение == ожидается)
+            #expect(try каталог.перевести([ключ,поле]).contains("import Metal"))
+        }
+    }
+    #endif
+
+    @Test func растрВКаталогеИПереводе() async throws {
+        let каталог = КаталогAPI.общий
+        var память = ПамятьAPI()
+        let имя = "FUMA.Metal.coverage(Paths,Int,Int)"
+        let ответ = try await каталог.вызвать(имя, аргументы: [
+            "1":"[[[0,0,0],[1,4,0],[1,4,4],[1,0,4],[3]]]", "2":"2","3":"2"
+        ], память: &память)
+        #expect(ответ == "[255,255,255,255]")
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<6 { корень.deleteLastPathComponent() }
+        let адаптер = try String(contentsOf: корень.appendingPathComponent("Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/РастрMetal.swift"), encoding: .utf8)
+        let шейдер = try String(contentsOf: корень.appendingPathComponent("fuma/packages/растр-metal/покрытие.metal"), encoding: .utf8)
+        #expect(шейдерMetal == шейдер)
+        #expect(try каталог.перевести([имя]).contains(адаптер))
+    }
+
     @Test func браузерВКаталогеИПереводе() async throws {
         let ключи = ["create()", "open(Browser,String)", "page(Browser)", "follow(Browser,String)",
                      "back(Browser)", "close(Browser)"].map { "FUMA.Web." + $0 }

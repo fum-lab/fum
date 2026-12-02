@@ -1140,6 +1140,24 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 print("    }\n}")
                 return
             }
+            if пути.first == "--растр-metal", пути.count == 3 {
+                let код = try String(contentsOfFile: пути[1], encoding: .utf8)
+                let msl = try String(contentsOfFile: пути[2], encoding: .utf8)
+                let шейдер = "let шейдерMetal = " + String(reflecting: msl)
+                let выражение = "{ try РастрMetal.покрытие($0,$1,$2,msl:шейдерMetal) } as @Sendable ([[[Int]]],Int,Int) throws -> [UInt8]"
+                print(меткаПривязок)
+                print("import FUMStructuringOperatorMemory")
+                print(шейдер)
+                print("let текстРастраMetal = " + String(reflecting: код + "\n" + шейдер))
+                print("extension КаталогAPI {\n    mutating func подключитьРастрMetal() {")
+                print("        добавить(\"FUMA.Metal.coverage(Paths,Int,Int)\", \"[UInt8]\", \(String(reflecting: выражение)), \(выражение), импорт: \"Metal\")")
+                print("    }\n}")
+                return
+            }
+            if пути.first == "--подключить-metal", пути.count == 3 {
+                try ПроверкаSDK.подключитьMetal(URL(fileURLWithPath: пути[1]), URL(fileURLWithPath: пути[2]))
+                return
+            }
             if пути.first == "--сравнить-sdk" {
                 try ПроверкаSDK.сверить(пути)
                 return

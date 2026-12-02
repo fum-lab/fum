@@ -1,6 +1,19 @@
 import Foundation
 import МодельГлифа
 
+#if canImport(Metal)
+extension РастрMetal {
+
+    public init(программа: ОпределениеОператора, сетка: Int) throws {
+        let запрос = try каноническиеДанные(["сетка": сетка])
+        let итог = try AutomationExecutor.выполнить(программа, вход: .текст(String(decoding: запрос, as: UTF8.self)))
+        guard case .текст(let текст) = итог.результат,
+              let msl = try JSONDecoder().decode([String:String].self, from: Data(текст.utf8))["msl"] else { throw Ошибка.команда }
+        try self.init(msl: msl)
+    }
+}
+#endif
+
 public struct КонтурыSFNT: Sendable {
     public enum Ошибка: Error { case повреждение, отсутствует, составной, предел }
     public struct Запись: Sendable {

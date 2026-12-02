@@ -35,8 +35,10 @@ struct КаталогAPI: Sendable {
         #if FUMA_MACOS
         подключитьОкно()
         подключитьБраузер()
+        подключитьРастрMetal()
         #if compiler(>=6.4) && canImport(AccessoryAccess)
         if #available(macOS 27.3, *) {
+            модуль513(); модуль514()
             модуль792(); модуль793(); модуль794(); модуль795(); модуль796()
         } else { основаVZ() }
         #else
@@ -176,6 +178,9 @@ struct КаталогAPI: Sendable {
         var результат: [String: String] = [:]
         var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
         #if FUMA_MACOS
+        if операции.contains(where: { $0.hasPrefix("FUMA.Metal.") }) {
+            строки.append(текстРастраMetal)
+        }
         if операции.contains(where: { $0.hasPrefix("FUMA.Web.") }) {
             строки.append(текстБраузераAPI)
         }

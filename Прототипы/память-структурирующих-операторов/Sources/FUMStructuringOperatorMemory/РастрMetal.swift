@@ -4,18 +4,27 @@ import Metal
 
 /// Адаптер принимает только доверенную программу шейдера.
 public struct РастрMetal {
-    public enum Ошибка: Error { case устройство, предел, команда, выполнение }
+    public enum Ошибка: Int, CustomNSError {
+        case устройство = 1, предел = 2, команда = 3, выполнение = 4
+        public static var errorDomain: String { "FUMA.Metal" }
+        public var errorCode: Int { rawValue }
+    }
     public let исходник: String
     public var устройство: String { gpu.name }
     private let gpu: any MTLDevice
     private let конвейер: any MTLComputePipelineState
+    public static func покрытие(_ пути: [[[Int]]], _ ширина: Int, _ высота: Int, msl: String) throws -> [UInt8] {
+        guard (1...64).contains(ширина), (1...64).contains(высота),
+              пути.count <= 128 else { throw Ошибка.предел }
+        var сцена = Сцена()
+        for путь in пути { try сцена.добавить(путь, масштаб: 1, x: 0, y: 0) }
+        let растр = try РастрMetal(msl: msl)
+        return try растр.маска(сцена, ширина: ширина, высота: высота)
+    }
 
-    public init(программа: ОпределениеОператора, сетка: Int) throws {
-        let запрос = try каноническиеДанные(["сетка": сетка])
-        let итог = try AutomationExecutor.выполнить(программа, вход: .текст(String(decoding: запрос, as: UTF8.self)))
-        guard case .текст(let текст) = итог.результат,
-              let msl = try JSONDecoder().decode([String:String].self, from: Data(текст.utf8))["msl"],
-              let gpu = MTLCreateSystemDefaultDevice() else { throw Ошибка.устройство }
+    init(msl: String) throws {
+        guard let gpu = MTLCreateSystemDefaultDevice() else { throw Ошибка.устройство }
+
         let библиотека = try gpu.makeLibrary(source: msl, options: nil)
         guard let функция = библиотека.makeFunction(name: "coverage") else { throw Ошибка.команда }
         конвейер = try gpu.makeComputePipelineState(function: функция)

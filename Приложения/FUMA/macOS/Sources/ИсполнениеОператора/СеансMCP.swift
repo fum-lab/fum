@@ -4,6 +4,7 @@ import Foundation
 @MainActor public final class СеансFUMA {
     public static let операции = ["каталог-функций", "освободить-значение",
         "FUMA.Codex.window()", "FUMA.Codex.frame(Window)", "FUMA.Codex.resize(Window,Int,Int)",
+        "FUMA.Metal.coverage(Paths,Int,Int)",
         "FUMA.Web.create()", "FUMA.Web.open(Browser,String)", "FUMA.Web.page(Browser)",
         "FUMA.Web.follow(Browser,String)", "FUMA.Web.back(Browser)", "FUMA.Web.close(Browser)",
         "Virtualization.VZVirtualMachine.isSupported()"] + ГостьLinux.операции

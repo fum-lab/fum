@@ -1,6 +1,30 @@
 import CryptoKit
 import Foundation
 
+extension ПроверкаSDK {
+    static func подключитьMetal(_ выпуск: URL, _ выход: URL) throws {
+        let суммы = try String(contentsOf: выпуск.appendingPathComponent("SHA256SUMS"), encoding: .utf8)
+        var файлы: [(URL, Data)] = []
+        for (i,n) in [(513,3179),(514,2)] {
+            let имя = "модуль-\(i).swift"
+            let байты = try Data(contentsOf: выпуск.appendingPathComponent(имя))
+            let хэш = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
+            guard суммы.split(separator: "\n").contains(Substring(хэш + "  " + имя)),
+                  let код = String(data: байты, encoding: .utf8),
+                  код.hasPrefix(меткаПривязок + "\n"),
+                  код.components(separatedBy: "extension КаталогAPI {").count == 2,
+                  код.contains("mutating func модуль\(i)()") else { throw Отказ(имя) }
+            let вызовы = код.split(separator: "\n").filter { $0.hasPrefix("        добавить") }
+            guard вызовы.count == n, вызовы.allSatisfy({ $0.contains("(\"Metal.") }) else { throw Отказ(имя) }
+            let тело = код.dropFirst(меткаПривязок.count + 1)
+                .replacingOccurrences(of: "extension КаталогAPI {", with: "@available(macOS 27.3, *)\nextension КаталогAPI {")
+            let исходник = меткаПривязок + "\n#if compiler(>=6.4) && canImport(AccessoryAccess)\n" + тело + "#endif\n"
+            файлы.append((выход.appendingPathComponent("Metal\(i).swift"), Data(исходник.utf8)))
+        }
+        for (путь, данные) in файлы { try данные.write(to: путь, options: .atomic) }
+    }
+}
+
 private extension СписокПривязок {
     init(_ список: Self, ключи: Set<String>) {
         модуль = список.модуль

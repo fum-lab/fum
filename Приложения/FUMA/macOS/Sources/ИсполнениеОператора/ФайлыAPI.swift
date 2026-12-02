@@ -1,3 +1,4 @@
+// @generated файлы.sh | Правьте выпуск SDK или сценарий генерации.
 import Foundation
 extension КаталогAPI {
     mutating func подключитьФайлы() {
