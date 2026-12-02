@@ -29,6 +29,8 @@ private func вызов(_ аргументы: ArraySlice<String>) throws -> Си
         return .диспетчеризовать
     case "контекст" where команда.count == 2:
         return .сохранитьКонтекст(команда[1], try текст())
+    case "переключить" where команда.count == 2:
+        return .переключить(команда[1])
     case "прервать" where команда.count == 1:
         return .прервать(try вход(БлокУправленияПроцессом.self))
     case "зависимости" where команда.count == 2:
