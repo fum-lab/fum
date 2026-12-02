@@ -97,8 +97,8 @@ import Testing
            "declarationFragments":[{"spelling":"var old: String { get }"}]}]}
         """.utf8)
         let ключ = "Library.Record.value(Record)"
-        let старая = try ВерсияMacOS("x86_64-apple-macosx15.1.1")
-        let новая = try ВерсияMacOS("arm64-apple-macos15.1.2")
+        let старая = try ПлатформаApple("x86_64-apple-macosx15.1.1")
+        let новая = try ПлатформаApple("arm64-apple-macos15.1.2")
         #expect(try итогГрафа(граф).кандидаты.isEmpty)
         #expect(try итогГрафа(граф, версия: старая).кандидаты == ["Library.Record.old(Record)"])
         #expect(try итогГрафа(граф, версия: новая).кандидаты.contains(ключ))
@@ -117,9 +117,27 @@ import Testing
         for значение in ["15.1.1", "15.1.2, *) {}", "x15.1.2", ""] {
             #expect(throws: (any Error).self) { try СписокПривязок(карточка: карточка(значение), граф: граф) }
         }
-        for цель in ["", "arm64-apple-ios15", "arm64-apple-macos", "arm64-apple-macos15.",
+        for (платформа, домен) in [("ios","iOS"),("xros","visionOS"),("tvos","tvOS")] {
+            let мобильный = Data(String(decoding: граф, as: UTF8.self)
+                .replacingOccurrences(of: "macOS", with: домен).utf8)
+            for среда in ["", "-simulator"] {
+                let цель = "arm64-apple-" + платформа
+                let до = try ПлатформаApple(цель + "15.1.1" + среда)
+                let после = try ПлатформаApple(цель + "15.1.2" + среда)
+                let сосед = try ПлатформаApple(цель + "15.1.2" + (среда.isEmpty ? "-simulator" : ""))
+                let настройки = try JSONSerialization.data(withJSONObject: ["SupportedTargets": [после.sdk: [:]]])
+                try после.проверитьSDK(настройки)
+                #expect(throws: (any Error).self) { try сосед.проверитьSDK(настройки) }
+                #expect(try !итогГрафа(мобильный, версия: до).кандидаты.contains(ключ))
+                #expect(try итогГрафа(мобильный, версия: после).кандидаты.contains(ключ))
+                #expect(throws: (any Error).self) {
+                    try СписокПривязок(карточка: карточка("15.1.2"), граф: мобильный, версия: после)
+                }
+            }
+        }
+        for цель in ["", "arm64-apple-ios15-macabi", "arm64-apple-macos", "arm64-apple-macos15.",
                      "arm64-apple-macos0", "arm64-apple-macos15.2.3.4", "arm64-apple-macos27.3-simulator"] {
-            #expect(throws: (any Error).self) { try ВерсияMacOS(цель) }
+            #expect(throws: (any Error).self) { try ПлатформаApple(цель) }
         }
     }
 
@@ -182,9 +200,9 @@ import Testing
         let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try файлы.createDirectory(at: папка, withIntermediateDirectories: false)
         defer { try? файлы.removeItem(at: папка) }
-        let реестр = #"{"цель":"arm64-apple-macos14.0","версия":"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a","модули":[]}"#
+        let реестр = #"{"цель":"arm64-apple-macos14.0","версия":"e9ed4b251d0ad35a085b1abbd6015a716a216478469f4b761cf70814908da4d5","модули":[]}"#
         try Data(реестр.utf8).write(to: папка.appendingPathComponent("реестр.json"))
-        try Data("{}".utf8).write(to: папка.appendingPathComponent("SDKSettings.json"))
+        try Data(#"{"SupportedTargets":{"macosx":{}}}"#.utf8).write(to: папка.appendingPathComponent("SDKSettings.json"))
         let ключи = папка.appendingPathComponent("ключи.json")
         let выход = папка.appendingPathComponent("проверка")
         for (выбор, причина) in [(["Swift.a()"],"Не найден ключ Swift.a()"),

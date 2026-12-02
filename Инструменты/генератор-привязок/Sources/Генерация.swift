@@ -115,7 +115,7 @@ private struct Подстановка {
     private(set) var типМаски: String?
     let запрос: Специализация
 
-    init(_ запрос: Специализация, граф: Граф, версия: ВерсияMacOS) throws {
+    init(_ запрос: Специализация, граф: Граф, версия: ПлатформаApple) throws {
         self.запрос = запрос
         guard (запрос.тип == nil) != (запрос.функция == nil) else { throw Отказ("Задайте либо тип, либо функцию") }
         let имя = запрос.тип ?? String(запрос.функция!.prefix { $0 != "(" })
@@ -299,8 +299,9 @@ private struct Граф: Decodable {
         let isUnconditionallyUnavailable: Bool?
         let isUnconditionallyDeprecated: Bool?
 
-        func доступна(_ версия: ВерсияMacOS) -> Bool {
-            guard ["macOS", "Swift", "*"].contains(domain) else { return true }
+        func доступна(_ версия: ПлатформаApple) -> Bool {
+            let система = domain == "xrOS" ? "visionOS" : domain
+            guard [версия.домен, "Swift", "*"].contains(система) else { return true }
             guard deprecated == nil, obsoleted == nil, isUnconditionallyUnavailable != true,
                   isUnconditionallyDeprecated != true else { return false }
             guard let introduced else { return true }
@@ -358,7 +359,7 @@ private struct Граф: Decodable {
     let relationships: [Связь]?
 
     /// Компилятор проверяет Sendable или возможность использования внутри MainActor.
-    func типыЗначений(_ версия: ВерсияMacOS) -> Set<String> {
+    func типыЗначений(_ версия: ПлатформаApple) -> Set<String> {
         // Импорт структуры из C иногда представлен только псевдонимом и связями.
         let передаваемые = Set((relationships ?? []).lazy.filter {
             $0.kind == "conformsTo" && $0.target == "s:s8SendableP"
@@ -611,7 +612,7 @@ private extension Граф.Символ {
         pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
     }
 
-    func разобрать(_ модуль: String, типы: Set<String>, версия: ВерсияMacOS, подстановка: Подстановка?, связь: Граф.Связь?) -> Result<Привязка, Отказ> {
+    func разобрать(_ модуль: String, типы: Set<String>, версия: ПлатформаApple, подстановка: Подстановка?, связь: Граф.Связь?) -> Result<Привязка, Отказ> {
         var внешние = Set<String>()
         var зависимости = Set<String>()
         func текстТипа(_ части: [Граф.Фрагмент]) -> String {
@@ -831,7 +832,7 @@ private extension Граф.Символ {
 }
 
 private extension Граф {
-    func операции(_ выбор: [Символ], версия: ВерсияMacOS, подстановка: Подстановка? = nil) -> [(Символ, Result<Привязка, Отказ>)] {
+    func операции(_ выбор: [Символ], версия: ПлатформаApple, подстановка: Подстановка? = nil) -> [(Символ, Result<Привязка, Отказ>)] {
         let чтение = разобрать(выбор, версия: версия, подстановка: подстановка)
         var операции = Array(zip(выбор, чтение))
         for (символ, результат) in zip(выбор, чтение) {
@@ -852,7 +853,7 @@ private extension Граф {
     }
 
     // Связь наследования разрешает обычное приведение Swift к базовому классу.
-    private func приведения(_ версия: ВерсияMacOS) -> [String: Привязка] {
+    private func приведения(_ версия: ПлатформаApple) -> [String: Привязка] {
         var классы: [String: String] = [:]
         for символ in symbols where символ.kind.identifier == "swift.class" && символ.pathComponents.count == 1 {
             let имя = символ.pathComponents[0]
@@ -876,7 +877,7 @@ private extension Граф {
     }
 
     /// Короткий ключ сохраняется, пока он задаёт единственное выражение.
-    func разобрать(_ выбор: [Символ], версия: ВерсияMacOS, подстановка: Подстановка? = nil) -> [Result<Привязка, Отказ>] {
+    func разобрать(_ выбор: [Символ], версия: ПлатформаApple, подстановка: Подстановка? = nil) -> [Result<Привязка, Отказ>] {
         var типы = типыЗначений(версия)
         if let подстановка { типы.insert(подстановка.носитель) }
         if let маска = подстановка?.типМаски { типы.insert(маска) }
@@ -938,7 +939,7 @@ private extension Граф {
     }
 }
 
-func кандидатыГрафа(_ данные: Data, количество: Int, версия: ВерсияMacOS = .исходная,
+func кандидатыГрафа(_ данные: Data, количество: Int, версия: ПлатформаApple = .исходная,
                      специализации: [Специализация]? = nil) throws -> [Привязка] {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.symbols.count == количество else { throw Отказ("Изменилось число объявлений") }
@@ -963,7 +964,7 @@ struct ИтогГрафа: Encodable {
     var кандидаты: [String] = []
 }
 
-func итогГрафа(_ данные: Data, версия: ВерсияMacOS = .исходная) throws -> ИтогГрафа {
+func итогГрафа(_ данные: Data, версия: ПлатформаApple = .исходная) throws -> ИтогГрафа {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     var итог = ИтогГрафа()
     for символ in граф.symbols { итог.виды[символ.kind.identifier, default: 0] += 1 }
@@ -982,7 +983,7 @@ func итогГрафа(_ данные: Data, версия: ВерсияMacOS = 
     return итог
 }
 
-func охват(_ данные: Data, версия: ВерсияMacOS = .исходная, специализация: Специализация? = nil) throws -> String {
+func охват(_ данные: Data, версия: ПлатформаApple = .исходная, специализация: Специализация? = nil) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     let кодировщик = JSONEncoder()
     кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -1009,7 +1010,7 @@ struct СписокПривязок {
     let модуль: String
     let привязки: [Привязка]
 
-    init(карточка: String, граф: Data, версия: ВерсияMacOS = .исходная, выборка: Set<String>? = nil) throws {
+    init(карточка: String, граф: Data, версия: ПлатформаApple = .исходная, выборка: Set<String>? = nil) throws {
         let список = try Карточка.прочитать(карточка)
         let описание = try JSONDecoder().decode(Граф.self, from: граф)
         guard описание.module.name == список.модуль else { throw Отказ("Модули графа и карточки различаются") }
@@ -1019,8 +1020,9 @@ struct СписокПривязок {
         // Для точного выбора по-прежнему разбираем все перегрузки каждого имени.
         if имена.isEmpty, let выборка { ключи.formIntersection(выборка) }
         let изоляция = Set(список.главныйАктор ?? [])
-        let минимум = try список.начинаяСMacOS.map { try ВерсияMacOS("arm64-apple-macosx" + $0) }
+        let минимум = try список.начинаяСMacOS.map { try ПлатформаApple("arm64-apple-macosx" + $0) }
         guard минимум == nil || имена.isEmpty else { throw Отказ("Для версии нужны точные сигнатуры") }
+        guard минимум == nil || версия.домен == "macOS" else { throw Отказ("Версия macOS в карточке другой платформы") }
         let точныеИмена = Set(ключи.map { String($0.prefix { $0 != "(" }) })
         var найдены = Set<String>()
         var результат: [Привязка] = []
@@ -1135,10 +1137,10 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 try РеестрSDK.выполнить(пути)
                 return
             }
-            var версия = ВерсияMacOS.исходная
+            var версия = ПлатформаApple.исходная
             if пути.first == "--цель" {
                 guard пути.count >= 4 else { throw Отказ("После --цель нужны платформа и входы") }
-                версия = try ВерсияMacOS(пути[1])
+                версия = try ПлатформаApple(пути[1])
                 пути.removeFirst(2)
             }
             if ["--специализация", "--специализация-функции"].contains(пути.first ?? ""), пути.count >= 4 {

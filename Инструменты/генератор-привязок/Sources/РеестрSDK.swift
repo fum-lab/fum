@@ -10,25 +10,51 @@ func настроитьКомпилятор(_ процесс: Process, _ вых�
                            "TMPDIR": относительный ? "." : выход.path]
 }
 
-struct ВерсияMacOS: Sendable {
+struct ПлатформаApple: Sendable {
     let номер: (Int, Int, Int)
     static let исходная = Self(номер: (14, 0, 0))
     var текст: String {
         "\(номер.0).\(номер.1)" + (номер.2 == 0 ? "" : ".\(номер.2)")
     }
 
-    private init(номер: (Int, Int, Int)) { self.номер = номер }
+    let домен: String
+    let sdk: String
+
+    private init(номер: (Int, Int, Int)) {
+        self.номер = номер
+        домен = "macOS"
+        sdk = "macosx"
+    }
+
+    func проверитьSDK(_ настройки: Data) throws {
+        let объект = try JSONSerialization.jsonObject(with: настройки) as? [String: Any]
+        guard let цели = объект?["SupportedTargets"] as? [String: Any], цели[sdk] != nil
+        else { throw Отказ("SDK не поддерживает цель " + sdk) }
+    }
 
     init(_ цель: String) throws {
-        guard let начало = цель.range(of: #"\A(arm64e?|x86_64h?)-apple-macosx?"#, options: .regularExpression)
-        else { throw Отказ("Ожидается целевая платформа macOS с версией") }
-        let части = цель[начало.upperBound...].split(separator: ".", omittingEmptySubsequences: false)
+        let поля = цель.components(separatedBy: "-")
+        guard поля.count == 3 || (поля.count == 4 && поля[3] == "simulator"),
+              поля[1] == "apple", ["arm64", "arm64e", "x86_64", "x86_64h"].contains(поля[0])
+        else { throw Отказ("Недопустимая цель Apple") }
+        let симулятор = поля.count == 4
+        let имя = String(поля[2].prefix { $0.isLetter })
+        switch имя {
+        case "macos", "macosx":
+            guard !симулятор else { throw Отказ("Нет симулятора macOS") }
+            домен = "macOS"; sdk = "macosx"
+        case "ios": домен = "iOS"; sdk = симулятор ? "iphonesimulator" : "iphoneos"
+        case "xros": домен = "visionOS"; sdk = симулятор ? "xrsimulator" : "xros"
+        case "tvos": домен = "tvOS"; sdk = симулятор ? "appletvsimulator" : "appletvos"
+        default: throw Отказ("Неизвестная платформа Apple")
+        }
+        let части = поля[2].dropFirst(имя.count).split(separator: ".", omittingEmptySubsequences: false)
         let числа = части.compactMap { часть -> Int? in
             guard часть.utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
             return Int(часть)
         }
         guard (1...3).contains(числа.count), числа.count == части.count, числа[0] > 0
-        else { throw Отказ("Недопустимая версия macOS") }
+        else { throw Отказ("Недопустимая версия платформы Apple") }
         номер = (числа[0], числа.count >= 2 ? числа[1] : 0, числа.count == 3 ? числа[2] : 0)
     }
 }
@@ -207,7 +233,7 @@ struct РеестрSDK: Codable {
         }
         let данные = try Data(contentsOf: папка.appendingPathComponent("реестр.json"))
         let реестр = try JSONDecoder().decode(Self.self, from: данные)
-        let версия = try ВерсияMacOS(реестр.цель)
+        let версия = try ПлатформаApple(реестр.цель)
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         for модуль in реестр.модули {
@@ -235,10 +261,11 @@ struct РеестрSDK: Codable {
         guard пути.count >= 4 else {
             throw Отказ("фум-привязки --модули-sdk SDK цель каталог [имена модулей или --все]")
         }
-        _ = try ВерсияMacOS(пути[2])
+        let платформа = try ПлатформаApple(пути[2])
         let sdk = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
         let выход = URL(fileURLWithPath: пути[3]).resolvingSymlinksInPath()
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
+        try платформа.проверитьSDK(настройки)
         let версия = SHA256.hash(data: настройки).map { String(format: "%02x", $0) }.joined()
         let реестр = try обойти(sdk, цель: пути[2], версия: версия, выпускSDK: выпуск(настройки), выход: выход,
                                 выбор: Array(пути.dropFirst(4))) { имя, папка in

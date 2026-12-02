@@ -75,7 +75,7 @@ enum ПроверкаSDK {
         return ключи
     }
 
-    private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>, версия: ВерсияMacOS,
+    private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>, версия: ПлатформаApple,
                                 план: [String: [Специализация]]?, ключи: Set<String>?) throws -> [String: Кандидат] {
         var остаток = план ?? [:]
         var набор: [String: Кандидат] = [:]
@@ -141,7 +141,7 @@ enum ПроверкаSDK {
         }
         let реестр = try прочитать(графы, "реестр.json")
         let цель = try JSONDecoder().decode(РеестрSDK.self, from: реестр).цель
-        let версия = try ВерсияMacOS(цель)
+        let версия = try ПлатформаApple(цель)
         for проверка in проверки {
             guard try реестр == прочитать(проверка, "реестр.json") else { throw Отказ("Изменился реестр SDK") }
         }
@@ -379,7 +379,7 @@ enum ПроверкаSDK {
             let первый = изоляция ? "V" : "V: Sendable"
             строки.append("func принятьИзменение<\(первый), \(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (inout V, repeat each T) throws -> U) {}")
             строки.append("func принятьОжидание<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) async throws -> U) {}")
-            if модуль == "Foundation" { строки.append("import AppKit") }
+            if модуль == "Foundation", цель.contains("-apple-macos") { строки.append("import AppKit") }
             строки += зависимости.map { "import " + $0 }
             if вызовы.contains(where: { $0.вызов.contains("ВладелецAPI<") }) {
                 строки += исходникВладельца.components(separatedBy: "\n")
@@ -448,8 +448,9 @@ enum ПроверкаSDK {
         let выбор = план == nil ? Set(пути.dropFirst(ключи == nil ? 4 : 5)) : []
         let данные = try Data(contentsOf: корень.appendingPathComponent("реестр.json"))
         let реестр = try JSONDecoder().decode(РеестрSDK.self, from: данные)
-        let система = try ВерсияMacOS(реестр.цель)
+        let система = try ПлатформаApple(реестр.цель)
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
+        try система.проверитьSDK(настройки)
         let версия = SHA256.hash(data: настройки).map { String(format: "%02x", $0) }.joined()
         if let выпуск = реестр.выпускSDK, try РеестрSDK.выпуск(настройки) != выпуск {
             throw Отказ("Не совпал выпуск SDK")
