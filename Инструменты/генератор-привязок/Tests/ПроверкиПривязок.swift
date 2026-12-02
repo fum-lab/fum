@@ -225,6 +225,26 @@ import Testing
             let пути = (["a",выход,"ключи.json","b"] + ещё).map { папка.appendingPathComponent($0).path }
             try ПроверкаSDK.собратьКаталог(["--собрать-sdk", папка.path] + пути)
         }
+        let корень = папка.resolvingSymlinksInPath()
+        let выпуск = "Приложения/FUMA/Привязки/arm64-apple-macos14.0"
+        for имя in [".git", "Приложения/FUMA/Привязки"] {
+            try файлы.createDirectory(at: корень.appendingPathComponent(имя), withIntermediateDirectories: true)
+        }
+        func выпустить(_ адрес: String) throws {
+            try ПроверкаSDK.собратьКаталог(["--выпустить-sdk", корень.path,
+                корень.appendingPathComponent("a").path, корень.appendingPathComponent(адрес).path,
+                корень.appendingPathComponent("b").path])
+        }
+        #expect(throws: (any Error).self) { try выпустить(выпуск) }
+        for имя in ["a", "b"] { try записать(имя + "/стадия.txt", "-emit-sil\n") }
+        #expect(throws: (any Error).self) { try выпустить("мимо") }
+        try выпустить(выпуск)
+        let суммы = try String(contentsOf: корень.appendingPathComponent(выпуск + "/SHA256SUMS"), encoding: .utf8)
+        #expect(суммы.split(separator: "\n").count == 4)
+        try выпустить(выпуск)
+        try записать(выпуск + "/модуль-0.swift", "изменён")
+        #expect(throws: (any Error).self) { try выпустить(выпуск) }
+        #expect(try String(contentsOf: корень.appendingPathComponent(выпуск + "/модуль-0.swift"), encoding: .utf8) == "изменён")
         try собрать("код")
         let таблица = try String(contentsOf: папка.appendingPathComponent("код/охват.tsv"), encoding: .utf8)
         #expect(таблица.hasSuffix("\nSwift\t2\t0\t0\t0\n"))

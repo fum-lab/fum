@@ -125,9 +125,13 @@ enum ПроверкаSDK {
     /// Единственная общая точка входа записывается после сверки всех частей.
     static func собратьКаталог(_ пути: [String]) throws {
         guard пути.count >= 4 else { throw Отказ("фум-привязки --собрать-sdk графы проверка новый-каталог [ключи.json [другие-каталоги-проверки…]]") }
-        var остаток = пути.count >= 5 ? try прочитатьКлючи(пути[4]) : nil
+        let выпуск = пути.first == "--выпустить-sdk"
+        guard !выпуск || пути.count == 5 else {
+            throw Отказ("фум-привязки --выпустить-sdk графы основной-отчёт каталог-выпуска отчёт-специализаций")
+        }
+        var остаток = !выпуск && пути.count >= 5 ? try прочитатьКлючи(пути[4]) : nil
         let графы = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
-        let проверки = ([пути[2]] + пути.dropFirst(5)).map { URL(fileURLWithPath: $0).resolvingSymlinksInPath() }
+        let проверки = ([пути[2]] + пути.dropFirst(выпуск ? 4 : 5)).map { URL(fileURLWithPath: $0).resolvingSymlinksInPath() }
         guard Set(проверки).count == проверки.count else { throw Отказ("Повтор каталога проверки") }
         let выход = URL(fileURLWithPath: пути[3])
         func прочитать(_ база: URL, _ имя: String) throws -> Data {
@@ -136,15 +140,42 @@ enum ПроверкаSDK {
             return try Data(contentsOf: файл)
         }
         let реестр = try прочитать(графы, "реестр.json")
-        let версия = try ВерсияMacOS(JSONDecoder().decode(РеестрSDK.self, from: реестр).цель)
+        let цель = try JSONDecoder().decode(РеестрSDK.self, from: реестр).цель
+        let версия = try ВерсияMacOS(цель)
         for проверка in проверки {
             guard try реестр == прочитать(проверка, "реестр.json") else { throw Отказ("Изменился реестр SDK") }
         }
         let декодер = JSONDecoder()
         let файлы = FileManager.default
-        try файлы.createDirectory(at: выход, withIntermediateDirectories: false)
+        var содержимое: [String: Data] = [:]
+        if выпуск {
+            let родитель = выход.deletingLastPathComponent()
+            let корень = родитель.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            guard выход.path == выход.resolvingSymlinksInPath().path,
+                  родитель.path == корень.appendingPathComponent("Приложения/FUMA/Привязки").path,
+                  файлы.fileExists(atPath: корень.appendingPathComponent(".git").path),
+                  выход.lastPathComponent == цель || выход.lastPathComponent.hasPrefix(цель + "-")
+            else { throw Отказ("Требуется постоянный каталог выпуска в репозитории FUM") }
+            var все = Set<String>()
+            for проверка in проверки {
+                guard try прочитать(проверка, "стадия.txt") == Data((Компилятор.стадия + "\n").utf8)
+                else { throw Отказ("Выпуск требует отчётов Swift SIL") }
+                let до = все.count
+                for имя in try файлы.contentsOfDirectory(atPath: проверка.path)
+                    where имя.hasPrefix("модуль-") && имя.hasSuffix(".json") {
+                    let записи = try декодер.decode([String: Кандидат].self, from: прочитать(проверка, имя))
+                    все.formUnion(записи.compactMap { $0.value.исход?.статус == "проверено" ? $0.key : nil })
+                }
+                guard все.count > до else { throw Отказ("Отчёт не добавил операций") }
+            }
+            остаток = все
+        } else {
+            try файлы.createDirectory(at: выход, withIntermediateDirectories: false)
+        }
         func записать(_ имя: String, _ текст: String) throws {
-            try Data(текст.utf8).write(to: выход.appendingPathComponent(имя), options: .withoutOverwriting)
+            let данные = Data(текст.utf8)
+            if выпуск { содержимое[имя] = данные }
+            else { try данные.write(to: выход.appendingPathComponent(имя), options: .withoutOverwriting) }
         }
         var части: [Int] = []
         let выбор = остаток
@@ -234,6 +265,29 @@ enum ПроверкаSDK {
         guard !части.isEmpty else { throw Отказ("Нет полного комплекта карточек") }
         try записать("охват.tsv", таблица.joined(separator: "\n") + "\n")
         try записать("ПривязкиAPI.swift", сгенерировать([], части: части))
+        if выпуск {
+            let имена = содержимое.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+            let суммы = имена.map { имя in
+                let хеш = SHA256.hash(data: содержимое[имя]!).map { String(format: "%02x", $0) }.joined()
+                return хеш + "  " + имя + "\n"
+            }.joined()
+            содержимое["SHA256SUMS"] = Data(суммы.utf8)
+            if файлы.fileExists(atPath: выход.path) {
+                let есть = Set(try файлы.contentsOfDirectory(atPath: выход.path)).subtracting(["README.md"])
+                guard есть == Set(содержимое.keys) else { throw Отказ("Изменился состав выпуска") }
+                for (имя, данные) in содержимое {
+                    let файл = выход.appendingPathComponent(имя)
+                    guard файл.path == файл.resolvingSymlinksInPath().path,
+                          try прочитать(выход, имя) == данные else { throw Отказ("Изменился \(имя)") }
+                }
+            } else {
+                // Файл сумм появляется последним. Неполный выпуск не перезаписываем.
+                try файлы.createDirectory(at: выход, withIntermediateDirectories: false)
+                for имя in имена + ["SHA256SUMS"] {
+                    try содержимое[имя]!.write(to: выход.appendingPathComponent(имя), options: .withoutOverwriting)
+                }
+            }
+        }
     }
 
     struct Сверка: Encodable {
