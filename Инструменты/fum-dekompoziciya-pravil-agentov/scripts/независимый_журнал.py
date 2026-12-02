@@ -321,6 +321,7 @@ import unicodedata
     'Package.swift': (
         '63a277afe1dccbd6cef596cef06caffb0ef3b788e78f7c965a63c9abc85193c6',
         '2f7c1683871989b3222a24e03f4858115dca198878e5eae9d95eec5c4fc12e24',
+        '27997fb56bc30650024b4eb2daf1a7466b631a24307131f6c240b3c7f0eb0364',
     ),
     'Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/ЗапускПубликатораЖурнала/main.swift': 'db32fffb4e62ef55e0a085e3950ed3f4e20ec83e82dd0f589337701fc7fa0914',
     'Инструменты/fum-otchyotyi-o-zapuskakh-proverok/scripts/закрытый_отчёт_из_гита.py': '5be3f80e54d7626f25e4473b7b31f247ffa085c98eb2c52c77c14a6014029d81',

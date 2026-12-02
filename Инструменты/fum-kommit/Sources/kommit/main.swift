@@ -1,5 +1,8 @@
 import Darwin
 import Foundation
+import chteniyemodelikhoda
+
+private let glavnayaVetka = "refs/heads/fum-lab/fum/master"
 
 enum Oshibka: Error {
     case argumentyi, git, sostoyaniye
@@ -40,7 +43,7 @@ struct Repozitorij {
             throw Oshibka.sostoyaniye
         }
         let vetka = try stroka(git("symbolic-ref", "HEAD"))
-        guard vetka == "refs/heads/fum-lab/fum/master" || vetka.hasPrefix("refs/heads/codex/")
+        guard vetka == glavnayaVetka || vetka.hasPrefix("refs/heads/codex/")
         else { throw Oshibka.sostoyaniye }
         for marker in ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"] {
             let sutj = try stroka(git("rev-parse", "--path-format=absolute", "--git-path", marker))
@@ -58,7 +61,7 @@ struct Repozitorij {
 
     func ustanovitjAvtorstvo(_ snimok: Snimok) throws -> [String: String] {
         let polya: [String]
-        if snimok.vetka == "refs/heads/fum-lab/fum/master" {
+        if snimok.vetka == glavnayaVetka {
             let dannyye = try stroka(git("show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce", snimok.baza))
             let podtverzhdyonnyye = dannyye.components(separatedBy: "\0")
             guard podtverzhdyonnyye.count == 4,
@@ -99,15 +102,30 @@ func vypolnitj() throws {
         return
     }
 
-    guard argumentyi[1] == "kommit", argumentyi.count >= 8,
+    let sModelju = argumentyi[1] == "kommit-s-modelju"
+    let nachaloPutej = sModelju ? 10 : 7
+    guard sModelju || argumentyi[1] == "kommit", argumentyi.count > nachaloPutej,
           !argumentyi[6].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     else { throw Oshibka.argumentyi }
-    let puti = Array(argumentyi.dropFirst(7))
+    let kontekst: (putj: String, zadacha: UUID, khod: UUID)?
+    if sModelju {
+        guard argumentyi[3] == glavnayaVetka, argumentyi[7].hasPrefix("/"),
+              let zadacha = UUID(uuidString: argumentyi[8]), let khod = UUID(uuidString: argumentyi[9])
+        else { throw Oshibka.argumentyi }
+        kontekst = (argumentyi[7], zadacha, khod)
+    } else {
+        kontekst = nil
+    }
+    let puti = Array(argumentyi.dropFirst(nachaloPutej))
     let tekuschij = try repo.snimok(puti: puti)
     let ozhidayemyij = Snimok(vetka: argumentyi[3], baza: argumentyi[4], derevo: argumentyi[5])
     guard tekuschij == ozhidayemyij else { throw Oshibka.sostoyaniye }
 
-    let avtorstvo = try repo.ustanovitjAvtorstvo(tekuschij)
+    var avtorstvo = try repo.ustanovitjAvtorstvo(tekuschij)
+    if let kontekst,
+       let modelj = try? ModeljKhoda.prochitatj(putj: kontekst.putj, zadacha: kontekst.zadacha, khod: kontekst.khod) {
+        avtorstvo["GIT_AUTHOR_NAME"] = "FUM Codex [\(modelj)]"
+    }
     let kommit = try repo.stroka(repo.git(
         "-c", "commit.gpgsign=false", "commit-tree", tekuschij.derevo,
         "-p", tekuschij.baza, "-m", argumentyi[6], avtorstvo: avtorstvo
@@ -124,6 +142,7 @@ do {
     Otkaz fum-kommit.
     plan <korenj> <puti...>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> <puti...>
+    kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> <puti...>
     """
     FileHandle.standardError.write(Data(podskazka.utf8))
     exit(1)

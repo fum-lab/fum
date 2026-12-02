@@ -18,17 +18,30 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "kommit",
+            dependencies: ["chteniyemodelikhoda"],
             path: "Инструменты/fum-kommit/Sources/kommit",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .testTarget(
+            name: "proverkikommita",
+            dependencies: ["kommit"],
+            path: "Инструменты/fum-kommit/Tests/proverkikommita",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .target(
+            name: "chteniyemodelikhoda",
+            path: "Инструменты/fum-modelj-khoda/Sources/chteniyemodelikhoda",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .executableTarget(
             name: "modeljkhoda",
+            dependencies: ["chteniyemodelikhoda"],
             path: "Инструменты/fum-modelj-khoda/Sources/modeljkhoda",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .testTarget(
             name: "proverkimodelikhoda",
-            dependencies: ["modeljkhoda"],
+            dependencies: ["chteniyemodelikhoda"],
             path: "Инструменты/fum-modelj-khoda/Tests/proverkimodelikhoda",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),

@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-enum ModeljKhoda {
+package enum ModeljKhoda {
     static let predelZagolovka = 64 * 1024
     static let predelKhvosta = 1024 * 1024
 
@@ -30,7 +30,7 @@ enum ModeljKhoda {
         enum CodingKeys: String, CodingKey { case soderzhaniye = "payload" }
     }
 
-    static func prochitatj(putj: String, zadacha: UUID, khod: UUID) throws -> String? {
+    package static func prochitatj(putj: String, zadacha: UUID, khod: UUID) throws -> String? {
         guard putj.hasPrefix("/"), !putj.utf8.contains(0) else { return nil }
         let deskriptor = open(putj, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
         guard deskriptor >= 0 else { return nil }
@@ -85,7 +85,7 @@ enum ModeljKhoda {
 
     private static func dopustimayaModelj(_ znacheniye: String) -> Bool {
         let bajtyi = znacheniye.utf8
-        return (1...128).contains(bajtyi.count) && bajtyi.allSatisfy {
+        return znacheniye != "UNKNOWN" && (1...128).contains(bajtyi.count) && bajtyi.allSatisfy {
             (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
                 || $0 == 45 || $0 == 46 || $0 == 95
         }

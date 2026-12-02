@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import chteniyemodelikhoda
 
 let argumentyi = CommandLine.arguments
 guard argumentyi.count == 4, let zadacha = UUID(uuidString: argumentyi[2]),

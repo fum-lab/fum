@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import modeljkhoda
+import chteniyemodelikhoda
 
 private let zadacha = UUID()
 private let predydushchij = UUID()
@@ -35,6 +35,7 @@ private func prochitatj(_ jsonl: String, ozhidayemayaZadacha: UUID = zadacha) th
     #expect(try prochitatj(zagolovok() + kontekst(khod, "model") + "{") == nil)
     #expect(try prochitatj(zagolovok() + kontekst(khod, "first") + kontekst(khod, "second")) == nil)
     #expect(try prochitatj(zagolovok() + kontekst(khod, "invalid model")) == nil)
+    #expect(try prochitatj(zagolovok() + kontekst(khod, "UNKNOWN")) == nil)
     #expect(try prochitatj(zagolovok() + zagolovok() + kontekst(khod, "model")) == nil)
 }
 
