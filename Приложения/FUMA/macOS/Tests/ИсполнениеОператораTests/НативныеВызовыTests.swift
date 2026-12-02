@@ -52,6 +52,36 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func двойнаяРазрядностьСовпадаетСШирокимЦелым() async throws {
+        guard #available(macOS 15.0, *) else { return }
+        let каталог = КаталогAPI.общий
+        for x in -128...127 {
+            for y in [-128, -1, 127] {
+                var память = ПамятьAPI()
+                let произведение = x * y
+                _ = try await каталог.вызвать("Swift.Int8.multipliedFullWidth(Int8,Int8)",
+                    аргументы: ["1": String(x), "2": String(y), "сохранить": "p"], память: &память)
+                for d in [-128, -127, -1, 0, 1, 2, 127] {
+                    let имя = "q" + String(d)
+                    let отказ = d == 0 ? 33 : (Int8(exactly: произведение / d) == nil ? 34 : 0)
+                    do {
+                        _ = try await каталог.вызвать("Swift.Int8.dividingFullWidth(Int8,(high: Int8, low: UInt8))",
+                            аргументы: ["1": String(d), "2": "@p", "сохранить": имя], память: &память)
+                    } catch let ошибка as ПамятьAPI.Сбой {
+                        try #require(отказ != 0 && ошибка.домен == NSPOSIXErrorDomain && ошибка.код == отказ)
+                        continue
+                    }
+                    try #require(отказ == 0)
+                    for (поле, значение) in [("quotient", произведение / d), ("remainder", произведение % d)] {
+                        let ответ = try await каталог.вызвать("FUMA.Tuple." + поле + "((quotient: Int8, remainder: Int8))",
+                            аргументы: ["1": "@" + имя], память: &память)
+                        #expect(ответ == String(значение))
+                    }
+                }
+            }
+        }
+    }
+
     @Test func гостьПодтверждаетОперациюИВыключение() throws {
         let ответ = #"{"операция":"Glibc.getppid()","процесс":23,"результат":"1"}"#
         let пакет = Data((ответ + "\r\nFUMA:OK\r\n").utf8)

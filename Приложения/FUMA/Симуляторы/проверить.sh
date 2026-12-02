@@ -40,3 +40,5 @@ check(){
 check "$b/вход" "$b/эталон" "$b/apple-перевод.swift" перевод 2
 api=Приложения/FUMA/Привязки/Swift
 check "$api/проверка.jsonl" "$api/ожидание.jsonl" "$api/перевод.swift" перевод-кортежей 362 "$api/Simulator.diff"
+wide="$api/FullWidth"
+check "$wide/проверка.jsonl" "$wide/ожидание.jsonl" "$wide/перевод.swift" перевод-полной-разрядности 324 "$api/Simulator.diff"

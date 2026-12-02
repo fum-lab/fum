@@ -545,7 +545,38 @@ struct Привязка: Hashable {
                                   with: "IOSurface", options: .regularExpression)
     }
 
+    /// У деления Swift есть предусловия. В обоих исполнителях отказ возвращается до вызова.
+    private var делениеКортежа: String? {
+        guard входы.count == 2, let тип = входы.first, let модуль = модульЦелого(тип),
+              выход == "(quotient: \(тип), remainder: \(тип))" else { return nil }
+        let проверка: String
+        if имя == "Swift.\(тип).quotientAndRemainder", входы[1] == тип {
+            проверка = "guard $1 != 0 else { throw POSIXError(.EDOM) }; guard !$0.dividedReportingOverflow(by: $1).overflow else { throw POSIXError(.ERANGE) }"
+        } else if имя == "Swift.\(тип).dividingFullWidth", входы[1] == "(high: \(тип), low: \(модуль))" {
+            let граница: String
+            if тип == модуль {
+                граница = "guard $1.high < $0 else { throw POSIXError(.ERANGE) }"
+            } else {
+                // |делимое| должно быть строго меньше |делитель| × (предел частного + 1).
+                граница = [
+                    "let minus = $1.high < 0",
+                    "let bits = \(модуль)(truncatingIfNeeded: $1.high)",
+                    "let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits",
+                    "let low = minus ? (0 &- $1.low) : $1.low",
+                    "let limit = \(тип).min.magnitude + (minus != ($0 < 0) ? 1 : 0)",
+                    "let bound = limit.multipliedFullWidth(by: $0.magnitude)",
+                    "guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }"
+                ].joined(separator: "; ")
+            }
+            проверка = "guard $0 != 0 else { throw POSIXError(.EDOM) }; " + граница
+        } else { return nil }
+        let тело = выражение.dropFirst(2).dropLast(2)
+        let актор = главныйАктор ? "@MainActor " : ""
+        return "{ \(проверка); return \(тело) } as \(актор)@Sendable (\(входы.joined(separator: ", "))) throws -> \(выход)"
+    }
+
     var вызов: String {
+        if выход.hasPrefix("(quotient:"), let делениеКортежа { return делениеКортежа }
         var функция = выражение
         // При загрузке AppKit CGFloat и Double преобразуются в месте вызова.
         if имя == выражение, имя.hasPrefix("Foundation.NS"),
@@ -733,6 +764,17 @@ private extension Граф.Символ {
                 // Возможный nil в результате сохраняется без принудительного разворачивания.
                 return String(тип.dropLast()) + (вход ? "" : "?")
             }
+            if кортежи, тип.first == "(", тип.last == ")" {
+                let поля = тип.dropFirst().dropLast().components(separatedBy: ", ").map { поле in
+                    let части = поле.components(separatedBy: ": ")
+                    guard части.count == 2 else { return поле }
+                    if части[1] == "Self" { return части[0] + ": " + носитель }
+                    if модуль == "Swift", ["Self.Magnitude", носитель + ".Magnitude"].contains(части[1]),
+                       let типМодуля = модульЦелого(носитель) { return части[0] + ": " + типМодуля }
+                    return поле
+                }
+                return "(" + поля.joined(separator: ", ") + ")"
+            }
             return подстановка?.заменить(тип) ?? (тип == "Self" ? носитель : тип)
         }
         let свободная = подстановка?.запрос.функция != nil
@@ -844,7 +886,8 @@ private extension Граф.Символ {
         }) {
             зависимости.insert("class ColorSync.ColorSyncProfile")
         }
-        guard входы.allSatisfy(доступенТип) else { return пропуск("тип-входа") }
+        guard входы.allSatisfy({ доступенТип($0) || (кортежи && поляКортежа($0) != nil) })
+        else { return пропуск("тип-входа") }
         guard выход == "Void" || доступенТип(выход) || (кортежи && поляКортежа(выход) != nil)
         else { return пропуск("тип-результата") }
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,
@@ -1031,6 +1074,12 @@ func охват(_ данные: Data, версия: ПлатформаApple = .�
     return строки.sorted().map { $0 + "\n" }.joined()
 }
 
+private func модульЦелого(_ тип: String) -> String? {
+    let основа = тип.hasPrefix("U") ? String(тип.dropFirst()) : тип
+    guard ["Int", "Int8", "Int16", "Int32", "Int64", "Int128"].contains(основа) else { return nil }
+    return "U" + основа
+}
+
 private func поляКортежа(_ результат: String) -> [(имя: String, тип: String)]? {
     guard результат.first == "(", результат.last == ")" else { return nil }
     let элементы = результат.dropFirst().dropLast().components(separatedBy: ", ")
@@ -1052,11 +1101,15 @@ extension СписокПривязок {
     init(кортежи данные: Data, окончание: String, версия: ПлатформаApple) throws {
         let граф = try JSONDecoder().decode(Граф.self, from: данные)
         модуль = граф.module.name
-        guard идентификатор(окончание), версия.домен == "macOS" else { throw Отказ("Окончание имени или цель") }
-        let выбор = граф.symbols.filter { $0.имя.hasSuffix(окончание) }
+        let окончания = окончание.components(separatedBy: ",")
+        guard окончания.allSatisfy(идентификатор), версия.домен == "macOS" else { throw Отказ("Окончание имени или цель") }
+        var остаток = Set(окончания)
+        let выбор = граф.symbols.filter { окончания.contains(where: $0.имя.hasSuffix) }
         var записи = Set<Привязка>()
         for case .success(var запись) in граф.разобрать(выбор, версия: версия, кортежи: true) {
             guard let поля = поляКортежа(запись.выход) else { continue }
+            остаток.subtract(окончания.filter(запись.имя.hasSuffix))
+            if запись.входы.contains(where: { поляКортежа($0) != nil }) { запись.главныйАктор = true }
             запись.начинаяСMacOS = версия.текст
             записи.insert(запись)
             for (индекс, поле) in поля.enumerated() {
@@ -1065,7 +1118,7 @@ extension СписокПривязок {
                                         главныйАктор: true, начинаяСMacOS: версия.текст))
             }
         }
-        guard !записи.isEmpty else { throw Отказ("Нет поддержанных кортежей") }
+        guard остаток.isEmpty else { throw Отказ("Нет поддержанных кортежей для " + остаток.sorted().joined(separator: ", ")) }
         привязки = записи.sorted { $0.ключ < $1.ключ }
     }
 }

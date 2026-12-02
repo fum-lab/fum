@@ -6,6 +6,13 @@ base=Приложения/FUMA/Привязки
 module=${2:?Укажите модуль}
 [[ $module =~ ^[a-zA-Z_][a-zA-Z_0-9]*$ ]] || exit 2
 dir="$base/$module"
+if [[ $# == 3 ]]; then
+  [[ $3 =~ ^[a-zA-Z_][a-zA-Z_0-9]*$ ]] || exit 2
+  dir="$dir/$3"
+  module="$module-$3"
+else
+  test "$#" = 2
+fi
 target=arm64-apple-macos27.3
 work=".fum-sdk/$target/проверка-$module"
 mkdir -p "$work"

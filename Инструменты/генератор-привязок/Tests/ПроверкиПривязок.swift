@@ -3,6 +3,22 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func кортежНаВходеДеления() throws {
+        let граф = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.method"},"pathComponents":["Int8","dividingFullWidth(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"dividend: (high: Self, low: Self.Magnitude)"}]}],"returns":[{"spelling":"(quotient: Self, remainder: Self)"}]}}]}"#
+        let набор = try СписокПривязок(кортежи: Data(граф.utf8), окончание: "FullWidth", версия: .исходная)
+        let метод = try #require(набор.привязки.first { $0.имя.hasPrefix("Swift.") })
+        #expect(метод.ключ == "Swift.Int8.dividingFullWidth(Int8,(high: Int8, low: UInt8))")
+        #expect(метод.выход == "(quotient: Int8, remainder: Int8)")
+        #expect(метод.главныйАктор)
+        #expect(метод.вызов.contains("POSIXError(.ERANGE)"))
+        for тип in ["Self.Other", "Other.Magnitude", "Self.Magnitude?", "Selfish"] {
+            let данные = Data(граф.replacingOccurrences(of: "Self.Magnitude", with: тип).utf8)
+            #expect(throws: Отказ.self) {
+                try СписокПривязок(кортежи: данные, окончание: "FullWidth", версия: .исходная)
+            }
+        }
+    }
+
     @Test func именованныйКортежСохраняетОбаПоля() throws {
         let метод = #"{"kind":{"identifier":"swift.method"},"pathComponents":["Int8","plus(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"x: Int8"}]}],"returns":[{"spelling":"(value: Int8, flag: Bool)"}]}}"#
         let граф = #"{"module":{"name":"Swift"},"symbols":[\#(метод),\#(метод.replacingOccurrences(of: "plus", with: "minus"))]}"#
