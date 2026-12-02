@@ -5,6 +5,7 @@ let package = Package(
     name: "FUM",
     platforms: [.macOS(.v13)],
     products: [
+        .executable(name: "fum-kommit", targets: ["kommit"]),
         .library(name: "FUMProcessProtocol", targets: ["FUMProcessProtocol"]),
         .executable(name: "fum-process-supervisor", targets: ["FUMProcessSupervisor"]),
         .executable(name: "fum-process-anchor", targets: ["FUMProcessAnchor"]),
@@ -14,6 +15,11 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .executableTarget(
+            name: "kommit",
+            path: "Инструменты/fum-kommit/Sources/kommit",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
         .systemLibrary(
             name: "СистемныеВызовы",
             path: "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Sources/СистемныеВызовы"
