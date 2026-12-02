@@ -17,9 +17,13 @@ let package = Package(
       targets: ["FUMStructuringOperatorMemoryProbe"]
     ),
   ],
+  dependencies: [
+    .package(name: "МодельГлифа", path: "../../Приложения/FUMA/Packages/МодельГлифа"),
+  ],
   targets: [
     .target(
       name: "FUMStructuringOperatorMemory",
+      dependencies: [.product(name: "МодельГлифа", package: "МодельГлифа")],
       path: "Sources/FUMStructuringOperatorMemory",
       resources: [
         .copy("Фикстуры"),

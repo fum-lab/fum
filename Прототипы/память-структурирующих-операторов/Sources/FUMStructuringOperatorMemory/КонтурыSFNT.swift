@@ -1,0 +1,184 @@
+import МодельГлифа
+
+public struct КонтурыSFNT: Sendable {
+    public enum Ошибка: Error { case повреждение, отсутствует, составной, предел }
+    public struct Запись: Sendable {
+        public let глиф: Глиф
+        public let ширина, вынос, контур: Range<Int>
+        public let компоненты: [Range<Int>]
+    }
+    public let карта: КартаSFNT
+    public let единицНаEm, числоГлифов: Int
+    private let байты: [UInt8]
+    private let hmtx, полных: Int
+    private let адреса: [Int]
+
+    public init(_ байты: [UInt8]) throws {
+        guard байты.count <= 64 * 1024 * 1024 else { throw Ошибка.предел }
+        let каталог = try ОператорРазбораSFNT.выполнить(байты)
+        func таблица(_ тег: String, _ минимум: Int) throws -> Range<Int> {
+            guard let t = каталог.таблицы.first(where: { $0.тег == тег }),
+                  t.длина.значение >= минимум else { throw Ошибка.повреждение }
+            return Int(t.диапазонДанных.lowerBound)..<Int(t.диапазонДанных.upperBound)
+        }
+        func слово(_ p: Int) -> Int { Int(байты[p]) << 8 | Int(байты[p+1]) }
+        let head = try таблица("head", 54).lowerBound
+        let размер = слово(head + 18), формат = слово(head + 50)
+        let n = слово(try таблица("maxp", 6).lowerBound + 4)
+        let m = слово(try таблица("hhea", 36).lowerBound + 34)
+        guard (16...16384).contains(размер), формат <= 1, слово(head + 52) == 0,
+              m > 0, m <= n else { throw Ошибка.повреждение }
+        hmtx = try таблица("hmtx", m * 4 + (n - m) * 2).lowerBound
+        let шаг = формат == 0 ? 2 : 4
+        let loca = try таблица("loca", (n + 1) * шаг).lowerBound
+        let glyf = try таблица("glyf", 0)
+        var адреса: [Int] = []
+        for i in 0...n {
+            let p = loca + шаг * i
+            let d = формат == 0 ? слово(p) * 2 : (слово(p) << 16 | слово(p+2))
+            guard d <= glyf.count, glyf.lowerBound + d >= (адреса.last ?? glyf.lowerBound)
+            else { throw Ошибка.повреждение }
+            адреса.append(glyf.lowerBound + d)
+        }
+        карта = try КартаSFNT(байты)
+        self.байты = байты
+        self.адреса = адреса
+        единицНаEm = размер
+        числоГлифов = n
+        полных = m
+    }
+
+    private func поля(_ i: Int) throws -> (Int, Int) {
+        guard (0..<числоГлифов).contains(i) else { throw Ошибка.отсутствует }
+        let ширина = hmtx + min(i, полных - 1) * 4
+        return (ширина, i < полных ? ширина + 2 : hmtx + 4 * полных + 2 * (i - полных))
+    }
+    public func метрики(_ i: Int) throws -> МетрикиГлифа {
+        let (w, b) = try поля(i)
+        func слово(_ p: Int) -> UInt16 { UInt16(байты[p]) << 8 | UInt16(байты[p+1]) }
+        return МетрикиГлифа(ширинаПродвижения: Int32(слово(w)),
+                            левыйБоковойВынос: Int32(Int16(bitPattern: слово(b))))
+    }
+    public func прочитать(_ символ: Unicode.Scalar) throws -> Запись {
+        guard let i = карта.глиф(символ), i != 0 else { throw Ошибка.отсутствует }
+        return try прочитать(номер: Int(i))
+    }
+    public func прочитать(номер i: Int) throws -> Запись {
+        let (w, b) = try поля(i)
+        let r = адреса[i]..<адреса[i+1]
+        var контуры: [КонтурГлифа] = [], компоненты: [Range<Int>] = []
+        var путь = Set<Int>(), точек = 0
+        func собрать(_ j: Int, _ x: Int32, _ y: Int32) throws {
+            guard j < числоГлифов, путь.insert(j).inserted else { throw Ошибка.повреждение }
+            defer { путь.remove(j) }
+            guard путь.count <= 16, компоненты.count < 256 else { throw Ошибка.предел }
+            let область = адреса[j]..<адреса[j+1]
+            if путь.count > 1 { компоненты.append(область) }
+            let данные = байты[область]
+            if данные.first.map({ $0 >= 128 }) == true {
+                var p = область.lowerBound + 10
+                func взять(_ n: Int) throws -> Int {
+                    guard n <= область.upperBound - p else { throw Ошибка.повреждение }
+                    defer { p += n }
+                    return n == 1 ? Int(байты[p]) : Int(байты[p]) << 8 | Int(байты[p+1])
+                }
+                var флаги: Int
+                repeat {
+                    флаги = try взять(2)
+                    // Только целочисленные XY, без матриц и замены метрик.
+                    guard флаги & 2 != 0, флаги & ~0x0423 == 0 else { throw Ошибка.составной }
+                    let номер = try взять(2)
+                    func сдвиг() throws -> Int32 {
+                        if флаги & 1 == 0 { return Int32(Int8(bitPattern: UInt8(try взять(1)))) }
+                        return Int32(Int16(bitPattern: UInt16(try взять(2))))
+                    }
+                    let dx = try сдвиг(), dy = try сдвиг()
+                    try собрать(номер, x + dx, y + dy)
+                } while флаги & 32 != 0
+                return
+            }
+            for контур in try Self.разобрать(данные) {
+                guard контур.точки.count <= 65536 - точек else { throw Ошибка.предел }
+                let точки = контур.точки.map { t in
+                    defer { точек += 1 }
+                    return ТочкаГлифа(идентификатор: .init(UInt32(точек)),
+                                      икс: t.икс + x, игрек: t.игрек + y, наКривой: t.наКривой)
+                }
+                контуры.append(.init(идентификатор: .init(UInt32(контуры.count)), точки: точки))
+            }
+        }
+        try собрать(i, 0, 0)
+        let глиф = Глиф(идентификатор: .init(UInt32(i)), метрики: try метрики(i),
+                         контурнаяМодель: .init(контуры: контуры))
+        return Запись(глиф: глиф, ширина: w..<(w+2), вынос: b..<(b+2), контур: r, компоненты: компоненты)
+    }
+    public func модель(_ строка: String) throws -> МодельРедактированияГлифов {
+        guard строка.unicodeScalars.count <= 4096 else { throw Ошибка.предел }
+        var глифы = [UInt16: Глиф](), связи: [СопоставлениеСкалярногоЗначения] = []
+        var точек = 0
+        for символ in Set(строка.unicodeScalars).sorted() {
+            guard let i = карта.глиф(символ), i != 0 else { throw Ошибка.отсутствует }
+            if глифы[i] == nil {
+                let глиф = try прочитать(номер: Int(i)).глиф
+                точек += глиф.контурнаяМодель.контуры.reduce(0) { $0 + $1.точки.count }
+                guard точек <= 262144 else { throw Ошибка.предел }
+                глифы[i] = глиф
+            }
+            связи.append(.init(скаляр: Скаляр(символ.value)!, идентификаторГлифа: .init(UInt32(i))))
+        }
+        return try МодельРедактированияГлифов(глифы: Array(глифы.values), сопоставления: связи)
+    }
+
+    static func разобрать(_ данные: ArraySlice<UInt8>) throws -> [КонтурГлифа] {
+        if данные.isEmpty { return [] }
+        var p = данные.startIndex
+        func байт() throws -> Int {
+            guard p < данные.endIndex else { throw Ошибка.повреждение }
+            defer { p += 1 }
+            return Int(данные[p])
+        }
+        func слово() throws -> Int { try (байт() << 8) | байт() }
+        func знаковое() throws -> Int { Int(Int16(bitPattern: UInt16(try слово()))) }
+        let n = try знаковое()
+        guard данные.count >= 10 else { throw Ошибка.повреждение }
+        guard n >= 0 else { throw Ошибка.составной }
+        p += 8
+        if n == 0 && p == данные.endIndex { return [] }
+        var концы: [Int] = []
+        for _ in 0..<n {
+            let конец = try слово()
+            guard конец > (концы.last ?? -1) else { throw Ошибка.повреждение }
+            концы.append(конец)
+        }
+        let пропуск = try слово()
+        guard пропуск <= данные.endIndex - p else { throw Ошибка.повреждение }
+        p += пропуск // Инструкции хинтинга не исполняются.
+        let количество = (концы.last ?? -1) + 1
+        var флаги: [Int] = []
+        while флаги.count < количество {
+            let флаг = try байт()
+            let повтор = флаг & 8 == 0 ? 1 : 1 + (try байт())
+            guard флаг & 128 == 0, повтор <= количество - флаги.count else { throw Ошибка.повреждение }
+            флаги.append(contentsOf: repeatElement(флаг, count: повтор))
+        }
+        func координаты(_ короткое: Int, _ знак: Int) throws -> [Int32] {
+            var значение = 0
+            return try флаги.map { флаг in
+                if флаг & короткое != 0 {
+                    значение += (try байт()) * (флаг & знак == 0 ? -1 : 1)
+                } else if флаг & знак == 0 { значение += try знаковое() }
+                guard Int16(exactly: значение) != nil else { throw Ошибка.повреждение }
+                return Int32(значение)
+            }
+        }
+        let x = try координаты(2, 16), y = try координаты(4, 32)
+        var начало = 0
+        return концы.enumerated().map { индекс, конец in
+            defer { начало = конец + 1 }
+            let точки = (начало...конец).map { i in
+                ТочкаГлифа(идентификатор: .init(UInt32(i)), икс: x[i], игрек: y[i], наКривой: флаги[i] & 1 != 0)
+            }
+            return КонтурГлифа(идентификатор: .init(UInt32(индекс)), точки: точки)
+        }
+    }
+}
