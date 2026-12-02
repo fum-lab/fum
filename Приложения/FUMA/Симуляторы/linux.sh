@@ -13,20 +13,42 @@ case "${2:-}" in
   "") ;;
   *) exit 2;;
 esac
+test "$#" -le 3
+expected="$b/linux-эталон"
+case "${3:-}" in
+  --кортежи)
+    dir="$dir/Swift"
+    expected=Приложения/FUMA/Привязки/Swift/ожидание.jsonl
+    test "$(wc -l <"$expected")" -eq 362
+    if test "${2:-}" != --7.3.7; then
+      echo "776921191685ca4d1cfccde69d5905aad3cd0cec238ef93f7edd199f9ece1125  $image" | shasum -a256 -c -
+    fi
+    (cd "$dir" && shasum -a 256 fum.cpio.gz перевод.cpio.gz | cmp SHA256SUMS -)
+    for archive in fum перевод; do
+      tar -xOf "$dir/$archive.cpio.gz" input | cmp "$(dirname "$expected")/проверка.jsonl" -
+    done
+    ;;
+  "") ;;
+  *) exit 2 ;;
+esac
 for exe in fum перевод;do
   flag=''
   if test "$exe" = fum;then flag=--поток-нативных-вызовов;fi
-  log="$(dirname "$image")/$backend-$exe.log"
   if test "$backend" = linux;then
     .fum-sdk/bin/fum-linux "$image" "$dir/$exe.cpio.gz" "$flag"
   else
     /usr/bin/perl -e 'alarm 60; exec @ARGV or die $!' /opt/homebrew/bin/qemu-system-aarch64 -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg -smp 1 -m 256M -display none -monitor none -serial stdio -nic none -no-reboot -kernel "$image" -initrd "$dir/$exe.cpio.gz" -append "console=ttyAMA0 quiet panic=1 rdinit=/init -- $flag" </dev/null
-  fi | tr -d '\r' >"$log"
-  test "$(grep -xc FUMA:OK "$log")" = 1
-  grep -vE '^(FUMA:OK|reboot: Power down)$' "$log" | jq -csS '
+  fi | tr -d '\r' | awk '
+    /^FUMA:OK$/ && !ok {ok=1;next}
+    /^reboot: Power down$/ && ok && !down {down=1;next}
+    ok {exit 1}
+    {print}
+    END {if(!ok)exit 1}
+  ' | jq -csS '
     if (map(.["процесс"])|unique|length)!=1 or .[0]["процесс"]<=1 then error("PID") else .[] end |
     if .id=="getpid" then
       if .["результат"]==(.["процесс"]|tostring) then .["результат"]="PID" else error("getpid") end
-    else . end | del(.["процесс"])' | cmp "$b/linux-эталон" -
+    else . end | del(.["процесс"])' | cmp "$expected" -
+  echo "$backend $exe $(wc -l <"$expected" | tr -d ' ') OK"
 done
 echo "$backend OK"

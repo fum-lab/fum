@@ -1,5 +1,27 @@
 #!/bin/bash
 set -euo pipefail
+if [[ ${1:-} == --кортежи && $# == 1 ]]; then
+  test "$(uname -m)" = aarch64
+  test -x fum && test -x перевод-кортежей
+  umask 022
+  mkdir образы
+  gcc -static -nostdlib init.S -o образы/init
+  for exe in fum перевод-кортежей; do
+    tree="образы/$exe"
+    mkdir -p "$tree"/{dev,proc,empty}
+    install -m 755 образы/init "$tree/init"
+    install -m 644 Swift/проверка.jsonl "$tree/input"
+    strip -o "$tree/program" "$exe"
+    chmod 755 "$tree/program"
+    (cd "$tree"
+     touch -d @0 dev proc empty init input program
+     printf '%s\n' dev proc empty init input program |
+       cpio -o -H newc --owner=0:0 --reproducible | gzip -n -1) >"образы/${exe%-кортежей}.cpio.gz"
+  done
+  (cd образы && sha256sum fum.cpio.gz перевод.cpio.gz >SHA256SUMS)
+  exit
+fi
+test "$#" = 0
 bash таблица.sh
 swiftc=./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
