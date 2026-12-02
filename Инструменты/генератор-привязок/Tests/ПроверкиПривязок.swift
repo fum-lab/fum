@@ -221,6 +221,21 @@ import Testing
         }
     }
 
+    @Test func операторыИнфиксныеИПрисваивание() throws {
+        func разобрать(_ знак: String, _ изменение: Bool = false) throws -> [Привязка] {
+            let текст = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.func.op"},"pathComponents":["Int","\#(знак)(_:_:)"],"declarationFragments":[{"spelling":"\#(изменение ? "inout" : "static")"}],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"lhs: Self"}]},{"declarationFragments":[{"spelling":"rhs: Int"}]}],"returns":[{"spelling":"\#(изменение ? "()" : "Self")"}]}}]}"#
+            return try кандидатыГрафа(Data(текст.utf8), количество: 1)
+        }
+        #expect(try разобрать("&+").first?.вызов == "{ $0 &+ $1 } as @Sendable (Int, Int) -> Int")
+        let присваивание = try #require(разобрать("&+=", true).first)
+        #expect(присваивание.ключ == "Swift.Int.&+=(Int,Int) mutating")
+        #expect(присваивание.вызов == "{ $0 &+= $1 } as @Sendable (inout Int, Int) -> Void")
+        for знак in ["+", "=", "==", "/*", ";", "+;exit"] {
+            #expect(try разобрать(знак, true).isEmpty)
+        }
+        #expect(try разобрать("+=").isEmpty)
+    }
+
     @Test func глобальныеЗначенияТолькоПоКлючу() throws {
         let граф = Data(#"{"module":{"name":"Values"},"symbols":[{"kind":{"identifier":"swift.var"},"pathComponents":["one"],"declarationFragments":[{"spelling":"let one: Int"}]},{"kind":{"identifier":"swift.var"},"pathComponents":["two"],"declarationFragments":[{"spelling":"var two: Double { get }"}]},{"kind":{"identifier":"swift.var"},"pathComponents":["address"],"declarationFragments":[{"spelling":"var address: UnsafePointer<Int> { get }"}]}]}"#.utf8)
         let операции = try кандидатыГрафа(граф, количество: 3)

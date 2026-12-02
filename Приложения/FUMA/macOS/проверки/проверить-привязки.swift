@@ -5,6 +5,39 @@ import CoreGraphics
 import Darwin
 import Foundation
 
+func проверитьЦелые<T: FixedWidthInteger>(_ тип: T.Type, _ вызвать: (String, [String: String]) throws -> String) throws -> Set<String> {
+    let имя = String(describing: тип)
+    let начало = "Swift." + имя + "."
+    var ключи = Set<String>()
+    func сверить(_ знак: String, _ вход: [String:String], _ ответ: String, изменение: Bool = false) throws {
+        let ключ = начало + знак + "(" + имя + (знак == "~" ? "" : "," + имя) + ")" + (изменение ? " mutating" : "")
+        ключи.insert(ключ)
+        guard try вызвать(ключ, вход) == ответ else { throw Отказ(причина: ключ) }
+    }
+    let операции: [(String, (T,T) -> T)] = [
+        ("&+", { $0 &+ $1 }), ("&-", { $0 &- $1 }), ("&*", { $0 &* $1 }),
+        ("&<<", { $0 &<< $1 }), ("&>>", { $0 &>> $1 }),
+        ("&", { $0 & $1 }), ("|", { $0 | $1 }), ("^", { $0 ^ $1 })
+    ]
+    for (знак, действие) in операции {
+        let левое = знак == "&-" ? T.min : T.max
+        let правое = T(3)
+        let результат = String(действие(левое, правое))
+        try сверить(знак, ["1":String(левое), "2":String(правое)], результат)
+        try сверить("&+", ["1":String(левое), "2":"0", "сохранить":"целое"], #""@целое""#)
+        try сверить(знак + "=", ["1":"@целое", "2":String(правое)], "null", изменение: true)
+        try сверить("&+", ["1":"@целое", "2":"0"], результат)
+        _ = try вызвать("освободить-значение", ["имя":"целое"])
+    }
+    try сверить("~", ["1":String(T.max)], String(~T.max))
+    for (a,b) in [(T.min,T.max), (T.max,T.min), (T.max,T.max)] {
+        for (знак, результат) in [("==",a==b), ("!=",a != b), ("<",a<b), ("<=",a<=b), (">",a>b), (">=",a>=b)] {
+            try сверить(знак, ["1":String(a),"2":String(b)], String(результат))
+        }
+    }
+    return ключи
+}
+
 func проверитьФлаги(_ вызвать: (String, [String: String]) throws -> String) throws -> Set<String> {
     let флаги: [(String, [(String, Int)])] = [
         ("SpriteView.Options", [
@@ -214,7 +247,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2727 + новых + передача, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2957 + новых + передача, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -225,7 +258,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     guard ключи == Set(ключи).sorted(), ключи.contains(часы),
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
-          ключи.filter({ $0.hasPrefix("Swift.") }).count == 480 + новых,
+          ключи.filter({ $0.hasPrefix("Swift.") }).count == 710 + новых,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 92,
           ключи.filter({ $0.hasPrefix("Foundation.") }).count == 98,
           ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
@@ -464,6 +497,12 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     let безРезультата = "Foundation.NSNotFound() get"
     соСсылкой.insert(безРезультата)
     guard Int(try вызов(безРезультата)) == NSNotFound else { throw Отказ(причина: безРезультата) }
+    let типыЦелых: [any FixedWidthInteger.Type] = [
+        Int.self, UInt.self, Int8.self, UInt8.self, Int16.self, UInt16.self, Int32.self, UInt32.self, Int64.self, UInt64.self
+    ]
+    for тип in типыЦелых {
+        соСсылкой.formUnion(try проверитьЦелые(тип) { try вызов($0, $1) })
+    }
     let индексКоллекции = "AppKit.IndexPath."
     let создатьИндекс = индексКоллекции + "init(item:Int,section:Int)"
     соСсылкой.insert(создатьИндекс)

@@ -371,6 +371,17 @@ struct Привязка: Hashable {
     }
 }
 
+private enum Операторы {
+    static let унарные: Set<String> = ["+", "-", "!", "~"]
+    static let бинарные: Set<String> = [
+        "+", "-", "*", "/", "%", "&+", "&-", "&*", "<<", ">>", "&<<", "&>>",
+        "|", "&", "^", "==", "!=", "<", ">", "<=", ">=", "~=", "===", "!=="
+    ]
+    static let присваивания: Set<String> = [
+        "+=", "-=", "*=", "/=", "%=", "&+=", "&-=", "&*=", "<<=", ">>=", "&<<=", "&>>=", "|=", "&=", "^="
+    ]
+}
+
 private extension Граф.Символ {
     var имя: String {
         pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
@@ -398,15 +409,17 @@ private extension Граф.Символ {
         }
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
         guard availability?.allSatisfy({ $0.доступна(версия) }) != false else { return пропуск("доступность") }
-        guard declarationFragments?.contains(where: {
-            ["rethrows", "inout"].contains($0.spelling)
-        }) != true else { return пропуск("эффект") }
-
         let вид = kind.identifier
-        let изменяет = declarationFragments?.contains { $0.spelling == "mutating" } == true
+        let оператор = вид == "swift.func.op"
+        let ссылка = declarationFragments?.contains { $0.spelling == "inout" } == true
+        guard (!ссылка || оператор),
+              declarationFragments?.contains(where: { $0.spelling == "rethrows" }) != true
+        else { return пропуск("эффект") }
+
+        let изменяет = ссылка || declarationFragments?.contains { $0.spelling == "mutating" } == true
         let ожидает = declarationFragments?.contains { $0.spelling == "async" } == true
         if ожидает && изменяет { return пропуск("эффект") }
-        if изменяет && вид != "swift.method" { return пропуск("эффект") }
+        if изменяет && !оператор && вид != "swift.method" { return пропуск("эффект") }
         if вид == "c.func" {
             guard pathComponents.count == 1, идентификатор(модуль), идентификатор(pathComponents[0]),
                   let сигнатура = functionSignature,
@@ -434,18 +447,18 @@ private extension Граф.Символ {
         }
         let конструктор = вид == "swift.init"
         let вариант = вид == "swift.enum.case"
-        let статический = вид == "swift.type.method" || вид == "swift.type.property" || вариант
+        let статический = оператор || вид == "swift.type.method" || вид == "swift.type.property" || вариант
         let свойство = вид == "swift.property" || вид == "swift.type.property"
         let метод = вид == "swift.method" || вид == "swift.type.method" || вид == "swift.subscript"
-        let член = свойство || метод || конструктор || вариант
+        let член = (оператор && pathComponents.count >= 2) || свойство || метод || конструктор || вариант
         let экземпляр = член && !статический && !конструктор
         let глобальное = вид == "swift.var"
-        guard вид == "swift.func" || глобальное || член else { return пропуск("вид") }
+        guard вид == "swift.func" || глобальное || оператор || член else { return пропуск("вид") }
         guard (член ? pathComponents.count >= 2 : pathComponents.count == 1), let запись = pathComponents.last else {
             return пропуск("вложенность")
         }
         let название = String(запись.prefix { $0 != "(" })
-        guard идентификатор(модуль), идентификатор(название) else { return пропуск("имя") }
+        guard идентификатор(модуль), оператор || идентификатор(название) else { return пропуск("имя") }
         let локальноеИмя = подстановка?.носитель ?? (член ? pathComponents.dropLast().joined(separator: ".") : "")
         var носитель = локальноеИмя
         if член, подстановка == nil, !доступенТип(носитель),
@@ -515,7 +528,18 @@ private extension Граф.Символ {
                 let результат = уточнить(текстТипа(сигнатура.returns ?? []))
                 выход = ["()", "Swift.Void"].contains(результат) ? "Void" : результат
             }
-            if метод || конструктор {
+            if оператор {
+                guard !ожидает, declarationFragments?.contains(where: { $0.spelling == "throws" }) != true,
+                      запись == название + "(" + String(repeating: "_:", count: входы.count) + ")"
+                else { return пропуск("оператор") }
+                if входы.count == 1, !изменяет, Операторы.унарные.contains(название),
+                   declarationFragments?.contains(where: { $0.spelling == "postfix" }) != true {
+                    выражение = "{ \(название)$0 }"
+                } else if входы.count == 2,
+                          изменяет ? (выход == "Void" && Операторы.присваивания.contains(название)) : Операторы.бинарные.contains(название) {
+                    выражение = "{ $0 \(название) $1 }"
+                } else { return пропуск("оператор") }
+            } else if метод || конструктор {
                 guard запись.hasSuffix(")"), запись.hasPrefix(название + "(") else { return пропуск("метки") }
                 let список = запись.dropFirst(название.count + 1).dropLast()
                 let метки = список.split(separator: ":").map(String.init)
@@ -722,7 +746,7 @@ struct СписокПривязок {
         }
         for (символ, исход) in описание.операции(выбор, версия: минимум ?? версия, подстановка: подстановка) {
             let поИмени = имена.contains(символ.имя) &&
-                !["swift.var", "swift.init", "swift.subscript", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
+                !["swift.func.op", "swift.var", "swift.init", "swift.subscript", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
             guard подстановка != nil || поИмени || точныеИмена.contains(модуль + "." + символ.имя),
                   case .success(var привязка) = исход,
                   поИмени || ключи.contains(привязка.ключ) else { continue }
