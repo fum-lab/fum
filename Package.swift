@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .executable(name: "fum-linux", targets: ["МашинаLinux"]),
         .executable(name: "фум-привязки", targets: ["ГенераторПривязок"]),
+        .executable(name: "fum-send", targets: ["ПередачаФайлов"]),
         .executable(name: "fum-kommit", targets: ["kommit"]),
         .executable(name: "fum-modelj-khoda", targets: ["modeljkhoda"]),
         .executable(name: "fum-dispetcher-processov", targets: ["ДиспетчерПроцессов"]),
@@ -46,6 +47,14 @@ let package = Package(
             name: "ПроверкиДиспетчера",
             dependencies: ["ПланировщикПроцессов"],
             path: "Инструменты/fum-dispetcher-processov/Tests/ПроверкиДиспетчера",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .executableTarget(
+            name: "ПередачаФайлов", path: "Инструменты/передача-файлов/Sources",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .testTarget(
+            name: "ПроверкиПередачи", dependencies: ["ПередачаФайлов"], path: "Инструменты/передача-файлов/Tests",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .executableTarget(
