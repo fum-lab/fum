@@ -16,7 +16,7 @@ id=$(xcrun simctl list devices available -j | jq -er --arg r "com.apple.CoreSimu
 dir="$PWD/.fum-sdk/sim-$os"
 mkdir -p "$dir"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -target "arm64-apple-${os}${v}-simulator" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$dir/cache")
-xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "$src"/{КаталогAPI,КортежиSwift,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
+xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES -D FUMA_TEXT "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$input"; }
 check(){
   local input=$1 expected=$2 code=$3 binary=$4 count=$5
@@ -42,3 +42,5 @@ api=Приложения/FUMA/Привязки/Swift
 check "$api/проверка.jsonl" "$api/ожидание.jsonl" "$api/перевод.swift" перевод-кортежей 362 "$api/Simulator.diff"
 wide="$api/FullWidth"
 check "$wide/проверка.jsonl" "$wide/ожидание.jsonl" "$wide/перевод.swift" перевод-полной-разрядности 324 "$api/Simulator.diff"
+text="$api/Text"
+check "$text/проверка.jsonl" "$text/ожидание.jsonl" "$text/перевод.swift" перевод-текста 58 "$api/Simulator.diff"

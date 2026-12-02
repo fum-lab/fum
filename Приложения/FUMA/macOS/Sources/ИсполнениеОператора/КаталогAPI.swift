@@ -36,6 +36,9 @@ struct КаталогAPI: Sendable {
         #if FUMA_LINUX
         подключитьLinux()
         #endif
+        #if FUMA_MACOS || FUMA_TEXT
+        подключитьДиапазоныТекста()
+        #endif
         #if FUMA_MACOS || FUMA_LINUX || FUMA_TUPLES
         модуль10001()
         #endif
@@ -191,6 +194,9 @@ struct КаталогAPI: Sendable {
         if let предыдущая { файлы[предыдущая, default: []].append("}") }
         var результат: [String: String] = [:]
         var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
+        #if FUMA_MACOS || FUMA_TEXT
+        if операции.contains(where: ключиДиапазонаТекстаAPI.contains) { строки.append(текстДиапазонаТекстаAPI) }
+        #endif
         #if FUMA_MACOS
         if операции.contains(where: { $0.hasPrefix("FUMA.Metal.") }) {
             строки.append(текстРастраMetal)

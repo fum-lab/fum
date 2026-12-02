@@ -3,6 +3,31 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func диапазоныТекстаТребуютТрёхТочныхСигнатур() throws {
+        func символ(_ имя: String, _ чтение: Bool, _ замена: Bool) -> [String: Any] {
+            let типы = ["Range<String.Index>"] + (замена ? ["C"] : [])
+            return ["kind": ["identifier": чтение ? "swift.subscript" : "swift.method"],
+                    "pathComponents": ["String", имя],
+                    "declarationFragments": [["spelling": чтение ? "subscript" : "mutating"]],
+                    "functionSignature": [
+                        "parameters": типы.map { ["declarationFragments": [["spelling": "x: " + $0]]] },
+                        "returns": [["spelling": чтение ? "Substring" : "()"]]]]
+        }
+        let записи = [символ("subscript(_:)", true, false), символ("removeSubrange(_:)", false, false),
+                      символ("replaceSubrange(_:with:)", false, true)]
+        func создать(_ символы: [[String: Any]], _ модуль: String = "Swift") throws -> String {
+            let данные = try JSONSerialization.data(withJSONObject: ["module": ["name": модуль], "symbols": символы])
+            return try диапазоныТекста(данные)
+        }
+        let код = try создать(записи)
+        #expect(код.contains("Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating"))
+        #expect(код.contains("utf8.elementsEqual"))
+        #expect(try создать(записи.reversed()) == код)
+        #expect(throws: Отказ.self) { try создать(записи, "Other") }
+        #expect(throws: Отказ.self) { try создать(записи + [записи[1]]) }
+        #expect(throws: Отказ.self) { try создать(Array(записи.dropLast())) }
+    }
+
     @Test func кортежНаВходеДеления() throws {
         let граф = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.method"},"pathComponents":["Int8","dividingFullWidth(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"dividend: (high: Self, low: Self.Magnitude)"}]}],"returns":[{"spelling":"(quotient: Self, remainder: Self)"}]}}]}"#
         let набор = try СписокПривязок(кортежи: Data(граф.utf8), окончание: "FullWidth", версия: .исходная)

@@ -7,7 +7,7 @@ libs="$base/Библиотеки"
 target=arm64-apple-macos27.3
 (cd "$libs" && shasum -a256 -c SHA256SUMS >/dev/null)
 for module in Swift WebKit; do
-  sources=(Приложения/FUMA/macOS/Sources/ИсполнениеОператора/{ПривязкиAPI,КортежиSwift}.swift)
+  sources=(Приложения/FUMA/macOS/Sources/ИсполнениеОператора/{ПривязкиAPI,КортежиSwift,ДиапазоныТекста}.swift)
   while read -r file; do
     if [[ $file == "$module/"* ]]; then sources+=("$libs/$file"); fi
   done < "$libs/цели/$target.txt"

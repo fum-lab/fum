@@ -1074,6 +1074,94 @@ func охват(_ данные: Data, версия: ПлатформаApple = .�
     return строки.sorted().map { $0 + "\n" }.joined()
 }
 
+/// Оба исполнителя получают одно выражение. Индексы восстанавливаются только для исходных байтов.
+func диапазоныТекста(_ данные: Data) throws -> String {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.module.name == "Swift" else { throw Отказ("Нужен граф Swift") }
+    let диапазон = "Range<String.Index>"
+    let ячейка = "ДиапазонТекстаAPI"
+    let определение = """
+    struct ДиапазонТекстаAPI: Sendable {
+        let source: String
+        let lower: Int
+        let upper: Int
+
+        init(_ text: String, _ lower: Int, _ upper: Int) throws {
+            guard lower >= 0, lower <= upper, upper <= text.count else { throw POSIXError(.ERANGE) }
+            self.source = text
+            self.lower = lower
+            self.upper = upper
+        }
+
+        func indices(in text: String) throws -> Range<String.Index> {
+            guard text.utf8.elementsEqual(source.utf8) else { throw POSIXError(.EINVAL) }
+            let start = text.index(text.startIndex, offsetBy: lower)
+            return start..<text.index(start, offsetBy: upper - lower)
+        }
+
+        static func leap(_ text: String, _ needle: String, _ anchor: Int, _ forward: Bool) throws -> Self {
+            let n = text.count, width = needle.count
+            guard width > 0 else { throw POSIXError(.EINVAL) }
+            guard anchor >= -1, anchor <= n else { throw POSIXError(.ERANGE) }
+            let last = n - width
+            guard last >= 0, forward ? anchor < last : anchor > 0 else { throw POSIXError(.ENOENT) }
+            var i = forward ? anchor + 1 : min(anchor - 1, last)
+            var pos = text.index(text.startIndex, offsetBy: i)
+            while true {
+                if text[pos...].starts(with: needle) { return try Self(text, i, i + width) }
+                if forward ? i == last : i == 0 { throw POSIXError(.ENOENT) }
+                pos = forward ? text.index(after: pos) : text.index(before: pos)
+                i += forward ? 1 : -1
+            }
+        }
+    }
+    """
+    var ключи: [String] = []
+    var строки = [меткаПривязок, "import Foundation", "", определение, "", "extension КаталогAPI {",
+                  "    mutating func подключитьДиапазоныТекста() {"]
+    func добавить(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String], изменяет: Bool = false) {
+        ключи.append(ключ)
+        let функция = изменяет ? "добавитьИзменение" : "добавить"
+        let параметры = (изменяет ? "inout " : "") + входы.joined(separator: ", ")
+        let выражение = "{ " + тело + " } as @MainActor @Sendable (\(параметры)) throws -> \(выход)"
+        строки.append("        \(функция)(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: выражение)), \(выражение), импорт: \"Swift\", главныйАктор: true)")
+    }
+
+    добавить("FUMA.Text.value(String)", "String", "$0", ["String"])
+    добавить("FUMA.Text.string(Substring)", "String", "String($0)", ["Substring"])
+    добавить("FUMA.Text.range(String,Int,Int)", ячейка,
+             "try ДиапазонТекстаAPI($0, $1, $2)",
+             ["String", "Int", "Int"])
+    for поле in ["lower", "upper"] {
+        добавить("FUMA.Text.\(поле)(TextRange)", "Int", "$0." + поле, [ячейка])
+    }
+    добавить("FUMA.Text.leap(String,String,Int,Bool)", ячейка,
+             "try ДиапазонТекстаAPI.leap($0, $1, $2, $3)", ["String","String","Int","Bool"])
+
+    let выбор = ["subscript(_:)", "removeSubrange(_:)", "replaceSubrange(_:with:)"]
+    let типы: Set<String> = ["String", "Substring", диапазон, "C"]
+    for имя in выбор {
+        let чтение = имя == выбор[0], замена = имя == выбор[2]
+        let параметры = ["String", диапазон] + (замена ? ["C"] : [])
+        let выход = чтение ? "Substring" : "Void"
+        let записи = граф.symbols.filter {
+            $0.pathComponents == ["String", имя] && $0.kind.identifier == (чтение ? "swift.subscript" : "swift.method")
+        }.compactMap {
+            try? $0.разобрать("Swift", типы: типы, версия: .исходная, подстановка: nil, связь: nil, кортежи: false).get()
+        }.filter {
+            $0.входы == параметры && $0.выход == выход && $0.изменяет == !чтение && !$0.ожидает && !$0.возможнаОшибка
+        }
+        guard записи.count == 1, let запись = записи.first else { throw Отказ("Нет единственной сигнатуры String.\(имя)") }
+        let ключ = замена ? запись.ключ.replacingOccurrences(of: ",C)", with: ",String)") : запись.ключ
+        let вызов = запись.выражение.dropFirst(2).dropLast(2).replacingOccurrences(of: "$1", with: "bounds")
+        let тело = "let bounds = try $1.indices(in: $0); return " + вызов
+        добавить(ключ, выход, тело, ["String", ячейка] + (замена ? ["String"] : []), изменяет: запись.изменяет)
+    }
+    строки += ["    }", "}", "let ключиДиапазонаТекстаAPI: Set<String> = \(ключи)",
+               "let текстДиапазонаТекстаAPI = \(String(reflecting: определение))", ""]
+    return строки.joined(separator: "\n")
+}
+
 private func модульЦелого(_ тип: String) -> String? {
     let основа = тип.hasPrefix("U") ? String(тип.dropFirst()) : тип
     guard ["Int", "Int8", "Int16", "Int32", "Int64", "Int128"].contains(основа) else { return nil }
@@ -1384,6 +1472,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                     : Специализация(тип: пути[2], аргументы: аргументы)
                 let ответ = try охват(граф, версия: версия, специализация: запрос)
                 try FileHandle.standardOutput.write(contentsOf: Data(ответ.utf8))
+                return
+            }
+            if пути.first == "--диапазоны-текста" {
+                guard пути.count == 2 else { throw Отказ("--диапазоны-текста Swift.symbols.json") }
+                let код = try диапазоныТекста(Data(contentsOf: URL(fileURLWithPath: пути[1])))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
             if пути.first == "--кортежи-sdk" {

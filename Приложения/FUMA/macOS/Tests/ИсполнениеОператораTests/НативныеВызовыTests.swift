@@ -52,6 +52,34 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func поискПоСимволамВОбеСтороны() throws {
+        let строки = ["", "AB AC AB", "aaaa", "👩‍💻👩🏽‍💻🇷🇺🇺🇸", "ёе\u{308}Ё", "\r\n\n"]
+        for текст in строки {
+            let символы = Array(текст)
+            for запрос in ["A", "AB", "AZ", "aa", "👩", "👩‍💻", "🇺🇸", "ё", "Ё", "\n", "\r\n"] {
+                let образец = Array(запрос)
+                let совпадения = символы.indices.filter { i in
+                    i + образец.count <= символы.count &&
+                        Array(символы[i..<(i + образец.count)]) == образец
+                }
+                for якорь in -1...символы.count {
+                    for вперёд in [true, false] {
+                        let начало = вперёд ? совпадения.first { $0 > якорь } : совпадения.last { $0 < якорь }
+                        do {
+                            let выбор = try ДиапазонТекстаAPI.leap(текст, запрос, якорь, вперёд)
+                            #expect(выбор.lower == начало)
+                            #expect(выбор.upper == выбор.lower + образец.count)
+                            let диапазон = try выбор.indices(in: текст)
+                            #expect(Array(текст[диапазон]) == образец)
+                        } catch let ошибка as POSIXError {
+                            #expect(начало == nil && ошибка.code == .ENOENT)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test func двойнаяРазрядностьСовпадаетСШирокимЦелым() async throws {
         guard #available(macOS 15.0, *) else { return }
         let каталог = КаталогAPI.общий

@@ -1,0 +1,58 @@
+{"id":"0","операция":"FUMA.Text.value(String)","аргументы":{"1":"\"AB AC AB\"","сохранить":"d"}}
+{"id":"1","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"A\"","3":"3","4":"true","сохранить":"i1"}}
+{"id":"2","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@i1"}}
+{"id":"3","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@i1"}}
+{"id":"4","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"AB\"","3":"3","4":"true","сохранить":"i4"}}
+{"id":"5","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@i4"}}
+{"id":"6","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@i4"}}
+{"id":"7","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"A\"","3":"3","4":"true","сохранить":"i7"}}
+{"id":"8","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@i7"}}
+{"id":"9","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@i7"}}
+{"id":"10","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"AZ\"","3":"3","4":"true","сохранить":"z"}}
+{"id":"11","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"A\"","3":"3","4":"false","сохранить":"i11"}}
+{"id":"12","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@i11"}}
+{"id":"13","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@i11"}}
+{"id":"14","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"AB\"","3":"3","4":"false","сохранить":"i14"}}
+{"id":"15","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@i14"}}
+{"id":"16","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@i14"}}
+{"id":"17","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"A\"","3":"3","4":"false","сохранить":"i17"}}
+{"id":"18","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@i17"}}
+{"id":"19","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@i17"}}
+{"id":"20","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"AZ\"","3":"3","4":"false","сохранить":"z"}}
+{"id":"21","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"AB\"","3":"6","4":"true","сохранить":"z"}}
+{"id":"22","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"AB\"","3":"0","4":"false","сохранить":"z"}}
+{"id":"23","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"\"","3":"0","4":"true","сохранить":"z"}}
+{"id":"24","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@d","2":"\"A\"","3":"9","4":"false","сохранить":"z"}}
+{"id":"25","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"\"aaa\"","2":"\"aa\"","3":"0","4":"true","сохранить":"ov"}}
+{"id":"26","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@ov"}}
+{"id":"27","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@ov"}}
+{"id":"28","операция":"FUMA.Text.value(String)","аргументы":{"1":"\"ё👩‍💻🇷🇺!\"","сохранить":"u"}}
+{"id":"29","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@u","2":"\"ё\"","3":"-1","4":"true","сохранить":"a"}}
+{"id":"30","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@a"}}
+{"id":"31","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@a"}}
+{"id":"32","операция":"Swift.String.subscript(String,Range<String.Index>)","аргументы":{"1":"@u","2":"@a","сохранить":"frag"}}
+{"id":"33","операция":"FUMA.Text.string(Substring)","аргументы":{"1":"@frag"}}
+{"id":"34","операция":"Swift.String.subscript(String,Range<String.Index>)","аргументы":{"1":"\"ё👩‍💻🇷🇺!\"","2":"@a","сохранить":"z"}}
+{"id":"35","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@u","2":"\"👩\"","3":"0","4":"true","сохранить":"z"}}
+{"id":"36","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@u","2":"\"🇷🇺\"","3":"4","4":"false","сохранить":"flag"}}
+{"id":"37","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@flag"}}
+{"id":"38","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@flag"}}
+{"id":"39","операция":"FUMA.Text.range(String,Int,Int)","аргументы":{"1":"@u","2":"1","3":"3","сохранить":"mid"}}
+{"id":"40","операция":"Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating","аргументы":{"1":"@u","2":"@mid","3":"\"🙂\""}}
+{"id":"41","операция":"FUMA.Text.value(String)","аргументы":{"1":"@u"}}
+{"id":"42","операция":"Swift.String.removeSubrange(String,Range<String.Index>) mutating","аргументы":{"1":"@u","2":"@a"}}
+{"id":"43","операция":"FUMA.Text.value(String)","аргументы":{"1":"@u"}}
+{"id":"44","операция":"FUMA.Text.string(Substring)","аргументы":{"1":"@frag"}}
+{"id":"45","операция":"FUMA.Text.range(String,Int,Int)","аргументы":{"1":"@u","2":"1","3":"2","сохранить":"r"}}
+{"id":"46","операция":"Swift.String.removeSubrange(String,Range<String.Index>) mutating","аргументы":{"1":"@u","2":"@r"}}
+{"id":"47","операция":"FUMA.Text.value(String)","аргументы":{"1":"@u"}}
+{"id":"48","операция":"FUMA.Text.range(String,Int,Int)","аргументы":{"1":"@u","2":"2","3":"2","сохранить":"end"}}
+{"id":"49","операция":"Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating","аргументы":{"1":"@u","2":"@end","3":"\"Ф\""}}
+{"id":"50","операция":"FUMA.Text.value(String)","аргументы":{"1":"@u"}}
+{"id":"51","операция":"FUMA.Text.range(String,Int,Int)","аргументы":{"1":"@u","2":"-1","3":"1","сохранить":"z"}}
+{"id":"52","операция":"FUMA.Text.range(String,Int,Int)","аргументы":{"1":"@u","2":"2","3":"1","сохранить":"z"}}
+{"id":"53","операция":"FUMA.Text.range(String,Int,Int)","аргументы":{"1":"@u","2":"0","3":"4","сохранить":"z"}}
+{"id":"54","операция":"FUMA.Text.range(String,Int,Int)","аргументы":{"1":"@u","2":"0","3":"1"}}
+{"id":"55","операция":"Swift.String.removeSubrange(String,Range<String.Index>) mutating","аргументы":{"1":"@u","2":"@frag"}}
+{"id":"56","операция":"FUMA.Text.range(String,Int,Int)","аргументы":{"1":"\"\"","2":"0","3":"0","сохранить":"empty"}}
+{"id":"57","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"\"\"","2":"\"x\"","3":"-1","4":"true","сохранить":"z"}}
