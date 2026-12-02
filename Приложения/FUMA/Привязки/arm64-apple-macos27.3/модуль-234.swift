@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import DVDPlayback
+import Darwin
+import Foundation
+
+extension КаталогAPI {
+    mutating func модуль234() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("DVDPlayback.DVDState.init(rawValue:Darwin.OSStatus)", "DVDState?", "{ DVDState(rawValue: $0) } as @Sendable (Darwin.OSStatus) -> DVDState?", { DVDState(rawValue: $0) } as @Sendable (Darwin.OSStatus) -> DVDState?, зависимости: ["Darwin"])
+    }
+}

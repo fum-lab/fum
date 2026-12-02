@@ -1,0 +1,19 @@
+// Создано генератором фум-привязки из карточек API.
+import CoreFoundation
+import Foundation
+import IOBluetooth
+
+extension КаталогAPI {
+    mutating func модуль327() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("IOBluetooth.OBEXAddCountHeader(UInt32,CoreFoundation.CFMutableDictionary)", "OBEXError", "IOBluetooth.OBEXAddCountHeader as @MainActor @Sendable (UInt32, CoreFoundation.CFMutableDictionary) -> OBEXError", IOBluetooth.OBEXAddCountHeader as @MainActor @Sendable (UInt32, CoreFoundation.CFMutableDictionary) -> OBEXError, зависимости: ["CoreFoundation"], главныйАктор: true)
+        добавить("IOBluetooth.OBEXAddDescriptionHeader(CoreFoundation.CFString,CoreFoundation.CFMutableDictionary)", "OBEXError", "IOBluetooth.OBEXAddDescriptionHeader as @MainActor @Sendable (CoreFoundation.CFString, CoreFoundation.CFMutableDictionary) -> OBEXError", IOBluetooth.OBEXAddDescriptionHeader as @MainActor @Sendable (CoreFoundation.CFString, CoreFoundation.CFMutableDictionary) -> OBEXError, зависимости: ["CoreFoundation"], главныйАктор: true)
+        добавить("IOBluetooth.OBEXAddLengthHeader(UInt32,CoreFoundation.CFMutableDictionary)", "OBEXError", "IOBluetooth.OBEXAddLengthHeader as @MainActor @Sendable (UInt32, CoreFoundation.CFMutableDictionary) -> OBEXError", IOBluetooth.OBEXAddLengthHeader as @MainActor @Sendable (UInt32, CoreFoundation.CFMutableDictionary) -> OBEXError, зависимости: ["CoreFoundation"], главныйАктор: true)
+        добавить("IOBluetooth.OBEXAddNameHeader(CoreFoundation.CFString,CoreFoundation.CFMutableDictionary)", "OBEXError", "IOBluetooth.OBEXAddNameHeader as @MainActor @Sendable (CoreFoundation.CFString, CoreFoundation.CFMutableDictionary) -> OBEXError", IOBluetooth.OBEXAddNameHeader as @MainActor @Sendable (CoreFoundation.CFString, CoreFoundation.CFMutableDictionary) -> OBEXError, зависимости: ["CoreFoundation"], главныйАктор: true)
+        добавить("IOBluetooth.OBEXAddTime4ByteHeader(UInt32,CoreFoundation.CFMutableDictionary)", "OBEXError", "IOBluetooth.OBEXAddTime4ByteHeader as @MainActor @Sendable (UInt32, CoreFoundation.CFMutableDictionary) -> OBEXError", IOBluetooth.OBEXAddTime4ByteHeader as @MainActor @Sendable (UInt32, CoreFoundation.CFMutableDictionary) -> OBEXError, зависимости: ["CoreFoundation"], главныйАктор: true)
+        добавить("IOBluetooth.OBEXAddTypeHeader(CoreFoundation.CFString,CoreFoundation.CFMutableDictionary)", "OBEXError", "IOBluetooth.OBEXAddTypeHeader as @MainActor @Sendable (CoreFoundation.CFString, CoreFoundation.CFMutableDictionary) -> OBEXError", IOBluetooth.OBEXAddTypeHeader as @MainActor @Sendable (CoreFoundation.CFString, CoreFoundation.CFMutableDictionary) -> OBEXError, зависимости: ["CoreFoundation"], главныйАктор: true)
+    }
+}

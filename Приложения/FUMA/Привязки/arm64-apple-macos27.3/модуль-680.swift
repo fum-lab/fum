@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import CoreVideo
+import Foundation
+import ScreenTime
+
+extension КаталогAPI {
+    mutating func модуль680() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("ScreenTime.STWebHistory.ProfileIdentifier.rawAttachmentValueRepresentation(STWebHistory.ProfileIdentifier)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (STWebHistory.ProfileIdentifier) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (STWebHistory.ProfileIdentifier) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+    }
+}

@@ -1,0 +1,15 @@
+// Создано генератором фум-привязки из карточек API.
+import CoreFoundation
+import Foundation
+import IOSurface
+import func IOSurface.IOSurfaceCreate
+
+extension КаталогAPI {
+    mutating func модуль340() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("IOSurface.IOSurfaceCreate(CoreFoundation.CFDictionary)", "IOSurfaceRef?", "IOSurfaceCreate as @MainActor @Sendable (CoreFoundation.CFDictionary) -> IOSurfaceRef?", IOSurfaceCreate as @MainActor @Sendable (CoreFoundation.CFDictionary) -> IOSurfaceRef?, зависимости: ["CoreFoundation", "func IOSurface.IOSurfaceCreate"], главныйАктор: true)
+    }
+}

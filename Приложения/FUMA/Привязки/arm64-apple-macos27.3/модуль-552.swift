@@ -1,0 +1,15 @@
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import NetworkExtension
+import ObjectiveC
+
+extension КаталогAPI {
+    mutating func модуль552() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавитьОжидание("NetworkExtension.NEPacketTunnelProvider.startTunnel(NEPacketTunnelProvider,[String : ObjectiveC.NSObject]?) async throws", "Void", "{ try await $0.startTunnel(options: $1) } as @MainActor @Sendable (NEPacketTunnelProvider, [String : ObjectiveC.NSObject]?) async throws -> Void", { try await $0.startTunnel(options: $1) } as @MainActor @Sendable (NEPacketTunnelProvider, [String : ObjectiveC.NSObject]?) async throws -> Void, зависимости: ["ObjectiveC"], главныйАктор: true)
+        добавить("NetworkExtension.NEVPNConnection.startVPNTunnel(NEVPNConnection,[String : ObjectiveC.NSObject]?) throws", "Void", "{ try $0.startVPNTunnel(options: $1) } as @MainActor @Sendable (NEVPNConnection, [String : ObjectiveC.NSObject]?) throws -> Void", { try $0.startVPNTunnel(options: $1) } as @MainActor @Sendable (NEVPNConnection, [String : ObjectiveC.NSObject]?) throws -> Void, зависимости: ["ObjectiveC"], главныйАктор: true)
+    }
+}

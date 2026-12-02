@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import AppKit
+import Foundation
+import MediaPlayer
+
+extension КаталогAPI {
+    mutating func модуль509() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("MediaPlayer.MPMediaItemArtwork.image(MPMediaItemArtwork,CGSize)", "AppKit.NSImage?", "{ $0.image(at: $1) } as @MainActor @Sendable (MPMediaItemArtwork, CGSize) -> AppKit.NSImage?", { $0.image(at: $1) } as @MainActor @Sendable (MPMediaItemArtwork, CGSize) -> AppKit.NSImage?, зависимости: ["AppKit"], главныйАктор: true)
+    }
+}

@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import CoreVideo
+import Foundation
+import VisualIntelligence
+
+extension КаталогAPI {
+    mutating func модуль811() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("VisualIntelligence.SemanticContentDescriptor.pixelBuffer(SemanticContentDescriptor)", "CoreVideo.CVReadOnlyPixelBuffer?", "{ $0.pixelBuffer } as @Sendable (SemanticContentDescriptor) -> CoreVideo.CVReadOnlyPixelBuffer?", { $0.pixelBuffer } as @Sendable (SemanticContentDescriptor) -> CoreVideo.CVReadOnlyPixelBuffer?, зависимости: ["CoreVideo"])
+    }
+}

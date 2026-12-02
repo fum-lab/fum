@@ -1,0 +1,15 @@
+// Создано генератором фум-привязки из карточек API.
+import CoreAudioTypes
+import Foundation
+import RealityKit
+
+extension КаталогAPI {
+    mutating func модуль637() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("RealityFoundation.AudioGeneratorConfiguration.init(layoutTag:CoreAudioTypes.AudioChannelLayoutTag,mixGroupName:String?)", "AudioGeneratorConfiguration", "{ AudioGeneratorConfiguration(layoutTag: $0, mixGroupName: $1) } as @MainActor @Sendable (CoreAudioTypes.AudioChannelLayoutTag, String?) -> AudioGeneratorConfiguration", { AudioGeneratorConfiguration(layoutTag: $0, mixGroupName: $1) } as @MainActor @Sendable (CoreAudioTypes.AudioChannelLayoutTag, String?) -> AudioGeneratorConfiguration, импорт: "RealityKit", зависимости: ["CoreAudioTypes"], главныйАктор: true)
+        добавить("RealityFoundation.AudioGeneratorConfiguration.layoutTag(AudioGeneratorConfiguration)", "CoreAudioTypes.AudioChannelLayoutTag", "{ $0.layoutTag } as @MainActor @Sendable (AudioGeneratorConfiguration) -> CoreAudioTypes.AudioChannelLayoutTag", { $0.layoutTag } as @MainActor @Sendable (AudioGeneratorConfiguration) -> CoreAudioTypes.AudioChannelLayoutTag, импорт: "RealityKit", зависимости: ["CoreAudioTypes"], главныйАктор: true)
+    }
+}

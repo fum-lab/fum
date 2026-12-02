@@ -1,0 +1,15 @@
+// Создано генератором фум-привязки из карточек API.
+import CoreFoundation
+import Darwin
+import Foundation
+import ImageIO
+
+extension КаталогAPI {
+    mutating func модуль433() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("ImageIO.CGImageSourceSetAllowableTypes(CoreFoundation.CFArray)", "Darwin.OSStatus", "ImageIO.CGImageSourceSetAllowableTypes as @MainActor @Sendable (CoreFoundation.CFArray) -> Darwin.OSStatus", ImageIO.CGImageSourceSetAllowableTypes as @MainActor @Sendable (CoreFoundation.CFArray) -> Darwin.OSStatus, зависимости: ["CoreFoundation", "Darwin"], главныйАктор: true)
+    }
+}

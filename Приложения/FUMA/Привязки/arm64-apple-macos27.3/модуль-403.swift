@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import IOSurface
+import func IOSurface.IOSurfaceGetWidthOfPlane
+
+extension КаталогAPI {
+    mutating func модуль403() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("IOSurface.IOSurfaceGetWidthOfPlane(IOSurfaceRef,Int)", "Int", "IOSurfaceGetWidthOfPlane as @MainActor @Sendable (IOSurfaceRef, Int) -> Int", IOSurfaceGetWidthOfPlane as @MainActor @Sendable (IOSurfaceRef, Int) -> Int, зависимости: ["func IOSurface.IOSurfaceGetWidthOfPlane"], главныйАктор: true)
+    }
+}

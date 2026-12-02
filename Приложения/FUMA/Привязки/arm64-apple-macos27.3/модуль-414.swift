@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import IOSurface
+import var IOSurface.kIOSurfaceMapCopybackInnerCache
+
+extension КаталогAPI {
+    mutating func модуль414() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("IOSurface.kIOSurfaceMapCopybackInnerCache() get", "Int", "{ kIOSurfaceMapCopybackInnerCache } as @Sendable () -> Int", { kIOSurfaceMapCopybackInnerCache } as @Sendable () -> Int, зависимости: ["var IOSurface.kIOSurfaceMapCopybackInnerCache"])
+    }
+}

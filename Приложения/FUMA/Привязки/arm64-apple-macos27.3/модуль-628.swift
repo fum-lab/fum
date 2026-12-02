@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import AppKit
+import Foundation
+import QuickLookThumbnailing
+
+extension КаталогAPI {
+    mutating func модуль628() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("QuickLookThumbnailing.QLThumbnailRepresentation.nsImage(QLThumbnailRepresentation)", "AppKit.NSImage", "{ $0.nsImage } as @MainActor @Sendable (QLThumbnailRepresentation) -> AppKit.NSImage", { $0.nsImage } as @MainActor @Sendable (QLThumbnailRepresentation) -> AppKit.NSImage, зависимости: ["AppKit"], главныйАктор: true)
+    }
+}

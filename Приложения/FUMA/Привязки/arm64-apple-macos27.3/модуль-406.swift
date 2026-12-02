@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import IOSurface
+import func IOSurface.IOSurfaceLookup
+
+extension КаталогAPI {
+    mutating func модуль406() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("IOSurface.IOSurfaceLookup(IOSurfaceID)", "IOSurfaceRef?", "IOSurfaceLookup as @MainActor @Sendable (IOSurfaceID) -> IOSurfaceRef?", IOSurfaceLookup as @MainActor @Sendable (IOSurfaceID) -> IOSurfaceRef?, зависимости: ["func IOSurface.IOSurfaceLookup"], главныйАктор: true)
+    }
+}

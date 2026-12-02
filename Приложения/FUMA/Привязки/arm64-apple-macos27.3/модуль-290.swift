@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import CoreImage
+import Foundation
+import FoundationModels
+
+extension КаталогAPI {
+    mutating func модуль290() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("FoundationModels.Transcript.ImageAttachment.ciImage(Transcript.ImageAttachment)", "CoreImage.CIImage", "{ $0.ciImage } as @Sendable (Transcript.ImageAttachment) -> CoreImage.CIImage", { $0.ciImage } as @Sendable (Transcript.ImageAttachment) -> CoreImage.CIImage, зависимости: ["CoreImage"])
+    }
+}

@@ -1,0 +1,13 @@
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import ReplayKit
+
+extension КаталогAPI {
+    mutating func модуль652() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("ReplayKit.SCStreamErrorDomain() get", "String", "{ ReplayKit.SCStreamErrorDomain } as @Sendable () -> String", { ReplayKit.SCStreamErrorDomain } as @Sendable () -> String)
+    }
+}

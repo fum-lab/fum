@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import Accelerate
+import CoreFoundation
+import Foundation
+
+extension КаталогAPI {
+    mutating func модуль27() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("Accelerate.vImageCVImageFormat_SetChromaSiting(vImageCVImageFormat,CoreFoundation.CFString)", "vImage_Error", "Accelerate.vImageCVImageFormat_SetChromaSiting as @MainActor @Sendable (vImageCVImageFormat, CoreFoundation.CFString) -> vImage_Error", Accelerate.vImageCVImageFormat_SetChromaSiting as @MainActor @Sendable (vImageCVImageFormat, CoreFoundation.CFString) -> vImage_Error, зависимости: ["CoreFoundation"], главныйАктор: true)
+    }
+}

@@ -1,0 +1,14 @@
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import OSLog
+import os
+
+extension КаталогAPI {
+    mutating func модуль559() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("OSLog.OSLogEntrySignpost.signpostIdentifier(OSLogEntrySignpost)", "os.os_signpost_id_t", "{ $0.signpostIdentifier } as @MainActor @Sendable (OSLogEntrySignpost) -> os.os_signpost_id_t", { $0.signpostIdentifier } as @MainActor @Sendable (OSLogEntrySignpost) -> os.os_signpost_id_t, зависимости: ["os"], главныйАктор: true)
+    }
+}

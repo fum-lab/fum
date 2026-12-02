@@ -1,0 +1,15 @@
+// Создано генератором фум-привязки из карточек API.
+import AppKit
+import Foundation
+import OSAKit
+
+extension КаталогAPI {
+    mutating func модуль556() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("OSAKit.OSAScriptController.resultView(OSAScriptController)", "AppKit.NSTextView?", "{ $0.resultView } as @MainActor @Sendable (OSAScriptController) -> AppKit.NSTextView?", { $0.resultView } as @MainActor @Sendable (OSAScriptController) -> AppKit.NSTextView?, зависимости: ["AppKit"], главныйАктор: true)
+        добавитьИзменение("OSAKit.OSAScriptController.resultView(OSAScriptController,AppKit.NSTextView?) set", "Void", "{ $0.resultView = $1 } as @MainActor @Sendable (inout OSAScriptController, AppKit.NSTextView?) -> Void", { $0.resultView = $1 } as @MainActor @Sendable (inout OSAScriptController, AppKit.NSTextView?) -> Void, зависимости: ["AppKit"], главныйАктор: true)
+    }
+}
