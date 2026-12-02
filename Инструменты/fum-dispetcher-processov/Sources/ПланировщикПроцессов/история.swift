@@ -1,0 +1,106 @@
+import CryptoKit
+import Darwin
+import Foundation
+
+/// Начальный снимок и упорядоченные вызовы. Повтор меняет только модель диспетчера.
+package struct ИсторияДиспетчера {
+    private struct Переход: Codable {
+        let поколение: UInt64
+        let предыдущий: String
+        let вызов: СистемныйВызов
+        let результат: String
+    }
+
+    package private(set) var снимок: Планировщик
+    private var хвост: String
+
+    private static func код<T: Encodable>(_ значение: T) throws -> Data {
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return try кодировщик.encode(значение)
+    }
+
+    private static func сумма(_ данные: Data) -> String {
+        SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func проверитьПубликацию(_ данные: Data) throws {
+        let текст = String(decoding: данные, as: UTF8.self)
+        let запрет = #"(?i)(/Users/|/home/|/Volumes/|/private/|[^\s"]+\.ovpn|-----BEGIN |Bearer\s+|(?:[0-9]+\.){3}[0-9]+|[?&](?:auth|token|key)=)"#
+        guard текст.range(of: запрет, options: .regularExpression) == nil else {
+            throw Отказ.недопустимыйФайл
+        }
+    }
+
+    package init(начало: Планировщик, переходы: Data) throws {
+        try начало.проверитьСнимок()
+        let исходные = try Self.код(начало)
+        try Self.проверитьПубликацию(исходные)
+        снимок = начало
+        хвост = Self.сумма(исходные)
+        guard !переходы.isEmpty else { return }
+        guard переходы.last == 10 else { throw Отказ.некорректныйСнимок }
+        try Self.проверитьПубликацию(переходы)
+        var ожидаемая = хвост
+        for строка in переходы.dropLast().split(separator: 10, omittingEmptySubsequences: false) {
+            let запись = try JSONDecoder().decode(Переход.self, from: строка)
+            guard запись.предыдущий == хвост, try Self.код(запись) == строка else {
+                throw Отказ.некорректныйСнимок
+            }
+            снимок = try снимок.применить(запись.вызов, поколение: запись.поколение)
+            ожидаемая = запись.результат
+            хвост = Self.сумма(строка)
+        }
+        try снимок.проверитьСнимок()
+        guard try Self.сумма(Self.код(снимок)) == ожидаемая else { throw Отказ.некорректныйСнимок }
+    }
+
+    package mutating func добавить(_ вызов: СистемныйВызов, поколение: UInt64) throws -> Data {
+        let итог = try снимок.применить(вызов, поколение: поколение)
+        try итог.проверитьСнимок()
+        let байты = try Self.код(итог)
+        guard байты.count <= ХранилищеСнимка.пределБайтов else { throw Отказ.превышенПредел }
+        let запись = try Self.код(Переход(поколение: поколение, предыдущий: хвост,
+                                         вызов: вызов, результат: Self.сумма(байты)))
+        try Self.проверитьПубликацию(запись)
+        хвост = Self.сумма(запись)
+        снимок = итог
+        return запись + Data([10])
+    }
+
+    package static func выполнить(_ путь: String, запрос: (СистемныйВызов, UInt64)? = nil) throws -> Планировщик {
+        let каталог = URL(fileURLWithPath: путь)
+        guard путь.hasPrefix("/"), каталог.resolvingSymlinksInPath().path == путь else {
+            throw Отказ.недопустимыйФайл
+        }
+        func открыть(_ имя: String, _ режим: Int32) throws -> FileHandle {
+            let fd = open(каталог.appendingPathComponent(имя).path, режим | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+            guard fd >= 0 else { throw Отказ.недопустимыйФайл }
+            let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            var сведения = stat()
+            guard fstat(fd, &сведения) == 0, сведения.st_uid == getuid(),
+                  сведения.st_mode & S_IFMT == S_IFREG, сведения.st_mode & 0o022 == 0,
+                  сведения.st_nlink == 1 else { throw Отказ.недопустимыйФайл }
+            return файл
+        }
+        let журнал = try открыть("переходы.jsonl", запрос == nil ? O_RDONLY : O_RDWR | O_APPEND)
+        defer { try? журнал.close() }
+        guard flock(журнал.fileDescriptor, (запрос == nil ? LOCK_SH : LOCK_EX) | LOCK_NB) == 0 else {
+            throw Отказ.занято
+        }
+        let файл = try открыть("начало.json", O_RDONLY)
+        defer { try? файл.close() }
+        let начало = try JSONDecoder().decode(Планировщик.self, from: ХранилищеСнимка.прочитатьОграниченно(файл))
+        let записи = try ХранилищеСнимка.прочитатьОграниченно(журнал)
+        var история = try Self(начало: начало, переходы: записи)
+        if let (вызов, номер) = запрос {
+            let переход = try история.добавить(вызов, поколение: номер)
+            guard записи.count + переход.count <= ХранилищеСнимка.пределБайтов else {
+                throw Отказ.превышенПредел
+            }
+            try журнал.write(contentsOf: переход)
+            try журнал.synchronize()
+        }
+        return история.снимок
+    }
+}

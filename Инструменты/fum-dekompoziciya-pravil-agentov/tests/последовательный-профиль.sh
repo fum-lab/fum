@@ -10,16 +10,34 @@ check маршрут --триггер код --триггер изменение
 check маршрут --триггер источники | jq -e '.["пути"]|index("Правила/агентов/источники-описания-и-материалы.md")!=null'
 check проверить
 if check маршрут --триггер несуществующий; then exit 1; fi
-mkdir -p .fum-sdk
-f=.fum-sdk/инвентарь-$(uuidgen).json
-for filter in '.["маршруты"]["код"]=[]' '.["маршруты"]["диалог"]=["../x"]' '.["архив"]["commit"]="bad"' '.["правила"]=[]' '.["схема"]="неизвестно"'; do
-    jq "$filter" "$iv" > "$f"
-    if check --инвентарь "$f" проверить; then exit 1; fi
-done
 if check --инвентарь Правила/агентов/инвентарь-правил.v1.json маршрут --триггер диалог; then exit 1; fi
-printf '{"схема":1,"схема":2}\n' > "$f"
-if check --инвентарь "$f" маршрут --триггер диалог; then exit 1; fi
-ln -s "$PWD/$iv" "$f.link"
-trap 'rm -f -- "$f" "$f.link"' EXIT
-if check --инвентарь "$f.link" маршрут --триггер диалог; then exit 1; fi
+# Отрицательные случаи подменяют ввод в памяти процесса, без файлов на диске.
+python3 -I -S -B - "$v" "$iv" <<'PY'
+import json, runpy, stat, sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+validator, inventory = map(Path, sys.argv[1:])
+sys.path.insert(0, str(validator.parent))
+main = runpy.run_path(str(validator))["главная"]
+original = inventory.read_text(encoding="utf-8")
+inputs = ['{"схема":1,"схема":2}']
+for keys, value in [(["маршруты","код"], []), (["маршруты","диалог"], ["../x"]),
+                    (["архив","commit"], "bad"), (["правила"], []), (["схема"], "неизвестно")]:
+    manifest = json.loads(original)
+    node = manifest
+    for key in keys[:-1]:
+        node = node[key]
+    node[keys[-1]] = value
+    inputs.append(json.dumps(manifest, ensure_ascii=False))
+args = ["--корень-репозитория", ".", "проверить"]
+read = Path.read_text
+for data in inputs:
+    with patch.object(Path, "read_text", lambda p, *a, **kw: data if p == inventory.absolute() else read(p,*a,**kw)):
+        if main(args) == 0: raise SystemExit("Принят изменённый инвентарь")
+lstat = Path.lstat
+with patch.object(Path, "lstat", lambda p: SimpleNamespace(st_mode=stat.S_IFLNK) if p == inventory.absolute() else lstat(p)):
+    if main(args) == 0: raise SystemExit("Принята символическая ссылка")
+PY
+grep -Fq 'Временная память FUM запрещена' AGENTS.md
 echo 'Проверен последовательный профиль'
