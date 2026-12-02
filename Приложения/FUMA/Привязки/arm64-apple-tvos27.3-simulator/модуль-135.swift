@@ -1,0 +1,15 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import CoreFoundation
+import Foundation
+
+extension КаталогAPI {
+    mutating func модуль135() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("Foundation.RunLoop.getCFRunLoop(RunLoop)", "CoreFoundation.CFRunLoop", "{ $0.getCFRunLoop() } as @MainActor @Sendable (RunLoop) -> CoreFoundation.CFRunLoop", { $0.getCFRunLoop() } as @MainActor @Sendable (RunLoop) -> CoreFoundation.CFRunLoop, зависимости: ["CoreFoundation"], главныйАктор: true)
+        добавить("Foundation.kCFStringEncodingASCII() get", "CoreFoundation.CFStringEncoding", "{ Foundation.kCFStringEncodingASCII } as @Sendable () -> CoreFoundation.CFStringEncoding", { Foundation.kCFStringEncodingASCII } as @Sendable () -> CoreFoundation.CFStringEncoding, зависимости: ["CoreFoundation"])
+    }
+}

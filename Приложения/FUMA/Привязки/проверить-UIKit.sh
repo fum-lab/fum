@@ -19,34 +19,14 @@ for name in "${targets[@]}"; do
  case "$name" in *simulator) target="$target-simulator";; esac
  dir=.fum-sdk/$target
  mkdir -p "$dir"
-input="$dir/вход"
-cat >"$input" <<'REQUESTS'
-{"id":"0","операция":"UIKit.UIEdgeInsets.init(top:CGFloat,left:CGFloat,bottom:CGFloat,right:CGFloat)","аргументы":{"1":"1","2":"2.5","3":"3","4":"4","сохранить":"edge"}}
-{"id":"1","операция":"UIKit.UIEdgeInsets.top(UIEdgeInsets)","аргументы":{"1":"@edge"}}
-{"id":"2","операция":"UIKit.UIEdgeInsets.left(UIEdgeInsets)","аргументы":{"1":"@edge"}}
-{"id":"3","операция":"UIKit.UIEdgeInsets.bottom(UIEdgeInsets)","аргументы":{"1":"@edge"}}
-{"id":"4","операция":"UIKit.UIEdgeInsets.right(UIEdgeInsets)","аргументы":{"1":"@edge"}}
-{"id":"5","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"4","2":"-7"}}
-{"id":"6","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"4","2":"@edge"}}
-{"id":"7","операция":"UIKit.UIEdgeInsets.top(UIEdgeInsets)","аргументы":{"1":"@missing"}}
-REQUESTS
-cat >"$dir/ожидание" <<'EXPECTED'
-{"id":"0","результат":"\"@edge\""}
-{"id":"1","результат":"1"}
-{"id":"2","результат":"2.5"}
-{"id":"3","результат":"3"}
-{"id":"4","результат":"4"}
-{"id":"5","результат":"-7"}
-{"id":"6","ошибка":"тип-ссылки"}
-{"id":"7","ошибка":"неизвестная-ссылка"}
-EXPECTED
+ui=Приложения/FUMA/Привязки/UIKit
+input="$ui/проверка.jsonl"
+main=Приложения/FUMA/Симуляторы/main.swift
 release=Приложения/FUMA/Привязки/$target-UIKit
 (cd "$release"; shasum -a256 *.swift охват.tsv | cmp SHA256SUMS -)
-jq -r '."операция"' "$input"|sort -u > "$dir/expected-keys"
-awk -F'"' '/^        добавить\(/{print $2}' "$release"/модуль-*.swift|sort|cmp "$dir/expected-keys" -
+keys=$(jq -r '."операция"' "$input" | sort -u)
+awk -F'"' '/^        добавить\(/{print $2}' "$release"/модуль-*.swift|sort|cmp <(printf '%s\n' "$keys") -
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
-sed -n '/^public enum ОшибкаКомандногоИсполнения:/,/^}/p' "$src/КомандноеИсполнение.swift" > "$dir/main.swift"
-echo 'try await ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$dir/main.swift"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -sdk "$sdk" -target "$target" -module-cache-path "$dir/ui/.cache")
 sources=("$release"/*.swift)
 if [[ $# -ge 2 ]]; then
@@ -61,14 +41,38 @@ if [[ $# -ge 2 ]]; then
 fi
 line=Приложения/FUMA/Привязки/ctline
 sources+=("$src/Библиотеки.swift" "$src/ПривязкиCTLine.swift")
-xcrun --sdk "$name" swiftc -D FUMA_CTLINE "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "${sources[@]}" "$dir/main.swift" -o "$dir/fum"
+xcrun --sdk "$name" swiftc -D FUMA_CTLINE "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "${sources[@]}" "$main" -o "$dir/fum"
 xcrun --sdk "$name" swiftc "${flags[@]}" "$line/перевод.swift" -o "$dir/строка"
 if [[ $os == ios && ${3:-} == --полный ]]; then
   base=Приложения/FUMA/Привязки
   common="$base/arm64-apple-ios27.3-common"
   (cd "$common"; shasum -a256 *.swift охват.tsv | cmp SHA256SUMS -)
-  xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "$common"/*.swift "$dir/main.swift" -o "$dir/общий"
+  xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "$common"/*.swift "$main" -o "$dir/общий"
   xcrun --sdk "$name" swiftc "${flags[@]}" "$base/iOS/перевод.swift" -o "$dir/вложение"
+fi
+if [[ $os == tvos && ${3:-} == --полный ]]; then
+  base=Приложения/FUMA/Привязки
+  tv="$base/tvOS"
+  color="$base/ColorSync"
+  if [[ $name == appletvsimulator ]]; then
+    select_color() { "$1" --общие-привязки-sdk "$color/выборка.json" "$base/${target%-simulator}" "$base/$target"; }
+    if [[ ! -e $color/выборка.swift ]]; then
+      (set -C; select_color "$2" >"$color/выборка.swift")
+    else
+      select_color "$2" | cmp "$color/выборка.swift" -
+    fi
+  fi
+  xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "$color/выборка.swift" "$main" -o "$dir/цвет"
+  if [[ $name == appletvos ]]; then
+    xcrun --sdk "$name" swiftc "${flags[@]}" "$color/перевод.swift" -o "$dir/цвет-перевод"
+  fi
+  common="$base/${target%-simulator}-common"
+  (cd "$common"; shasum -a256 *.swift охват.tsv | cmp SHA256SUMS -)
+  if [[ $name == appletvsimulator ]]; then
+    "$2" --общие-привязки-sdk "$tv/выборка.json" "$base/${target%-simulator}" "$base/$target" "$base/${target%-simulator}-common" >/dev/null
+  fi
+  xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "$base/${target%-simulator}-common"/*.swift "$main" -o "$dir/полка"
+  xcrun --sdk "$name" swiftc "${flags[@]}" "$tv/перевод.swift" -o "$dir/полка-перевод"
 fi
 case $name in
  *simulator)
@@ -81,26 +85,39 @@ case $name in
   fi
   xcrun simctl bootstatus "$id" >/dev/null
   spawn() { xcrun simctl spawn -s "$id" "$PWD/$dir/$1" "${@:2}" < "$input"; }
-  spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")' > "$dir/ответ"
-  cmp "$dir/ожидание" "$dir/ответ"
+  spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp "$ui/ожидание.jsonl" -
   spawn fum --перевести-вызовы-в-swift | cmp - Приложения/FUMA/Привязки/UIKit/перевод.swift
   xcrun --sdk "$name" swiftc "${flags[@]}" Приложения/FUMA/Привязки/UIKit/перевод.swift -o "$dir/перевод"
-  spawn перевод | jq -cS 'del(."процесс")'|cmp "$dir/ответ" -
+  spawn перевод | jq -cS 'del(."процесс")'|cmp "$ui/ожидание.jsonl" -
   input="$line/проверка.jsonl"
   spawn fum --перевести-вызовы-в-swift | cmp - "$line/перевод.swift"
-  spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")' > "$dir/позиции"
-  jq -se -f "$line/проверка.jq" "$dir/позиции" >/dev/null
-  spawn строка | jq -cS 'del(."процесс")' | cmp "$dir/позиции" -
+  positions=$(spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")')
+  jq -se -f "$line/проверка.jq" <(printf '%s\n' "$positions") >/dev/null
+  spawn строка | jq -cS 'del(."процесс")' | cmp <(printf '%s\n' "$positions") -
   if [[ $os == ios && ${3:-} == --полный ]]; then
     input="$base/iOS/проверка.jsonl"
     spawn общий --перевести-вызовы-в-swift | cmp - "$base/iOS/перевод.swift"
-    spawn общий --поток-нативных-вызовов | jq -cS 'del(."процесс")' > "$dir/вложения"
+    attachments=$(spawn общий --поток-нативных-вызовов | jq -cS 'del(."процесс")')
     jq -se '
       length == 16 and map(.id) == [range(0;16)|tostring] and
       (.[0:15]|map(.["результат"]|fromjson)) ==
         ([range(0;12)|"@enum"+tostring]+["@item","@string",1]) and
-      .[15]["ошибка"] == "тип-ссылки"' "$dir/вложения" >/dev/null
-    spawn вложение | jq -cS 'del(."процесс")' | cmp "$dir/вложения" -
+      .[15]["ошибка"] == "тип-ссылки"' <(printf '%s\n' "$attachments") >/dev/null
+    spawn вложение | jq -cS 'del(."процесс")' | cmp <(printf '%s\n' "$attachments") -
+  fi
+  if [[ $os == tvos && ${3:-} == --полный ]]; then
+    input="$color/проверка.jsonl"
+    if [[ ! -e $color/перевод.swift ]]; then
+      (set -C; spawn цвет --перевести-вызовы-в-swift >"$color/перевод.swift")
+    fi
+    spawn цвет --перевести-вызовы-в-swift | cmp "$color/перевод.swift" -
+    xcrun --sdk "$name" swiftc "${flags[@]}" "$color/перевод.swift" -o "$dir/цвет-перевод"
+    spawn цвет --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp "$color/ожидание.jsonl" -
+    spawn цвет-перевод | jq -cS 'del(."процесс")' | cmp "$color/ожидание.jsonl" -
+    input="$tv/проверка.jsonl"
+    spawn полка --перевести-вызовы-в-swift | cmp "$tv/перевод.swift" -
+    spawn полка --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp "$tv/ожидание.jsonl" -
+    spawn полка-перевод | jq -cS 'del(."процесс")' | cmp "$tv/ожидание.jsonl" -
   fi
   if [[ "$state" = Shutdown ]]; then xcrun simctl shutdown "$id"; trap - EXIT; fi
   ;;
@@ -113,6 +130,7 @@ case "$os" in ios) platform=IOS;; xros) platform=VISIONOS;; tvos) platform=TVOS;
 case "$name" in *simulator) platform="${platform}SIMULATOR";; esac
 products=(fum перевод строка)
 if [[ $os == ios && ${3:-} == --полный ]]; then products+=(общий вложение); fi
+if [[ $os == tvos && ${3:-} == --полный ]]; then products+=(полка полка-перевод цвет цвет-перевод); fi
 for exe in "${products[@]}";do
   test "$(xcrun vtool -show-build "$dir/$exe" | awk '$1=="platform"{print $2}')" = "$platform"
 done

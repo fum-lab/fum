@@ -1,0 +1,13 @@
+{"id":"0","операция":"TVServices.TVTopShelfItem.init(identifier:String)","аргументы":{"1":"\"fum-test\"","сохранить":"item"}}
+{"id":"1","операция":"TVServices.TVTopShelfItem.identifier(TVTopShelfItem)","аргументы":{"1":"@item"}}
+{"id":"2","операция":"TVServices.TVTopShelfItem.expirationDate(TVTopShelfItem,Foundation.Date?) set","аргументы":{"1":"@item","2":"1234567"}}
+{"id":"3","операция":"TVServices.TVTopShelfItem.expirationDate(TVTopShelfItem)","аргументы":{"1":"@item"}}
+{"id":"4","операция":"TVServices.TVTopShelfItem.expirationDate(TVTopShelfItem,Foundation.Date?) set","аргументы":{"1":"@item","2":"null"}}
+{"id":"5","операция":"TVServices.TVTopShelfItem.expirationDate(TVTopShelfItem)","аргументы":{"1":"@item"}}
+{"id":"6","операция":"TVServices.TVTopShelfNamedAttribute.init(name:String,values:[String])","аргументы":{"1":"\"Жанры\"","2":"[\"Драма\",\"Комедия\"]","сохранить":"genre"}}
+{"id":"7","операция":"TVServices.TVTopShelfNamedAttribute.name(TVTopShelfNamedAttribute)","аргументы":{"1":"@genre"}}
+{"id":"8","операция":"TVServices.TVTopShelfNamedAttribute.values(TVTopShelfNamedAttribute)","аргументы":{"1":"@genre"}}
+{"id":"9","операция":"TVServices.TVTopShelfNamedAttribute.values(TVTopShelfNamedAttribute)","аргументы":{"1":"@item"}}
+{"id":"10","операция":"TVUIKit.NSCollectionLayoutSection.orthogonalLayoutSectionForMediaItems()","аргументы":{"сохранить":"section"}}
+{"id":"11","операция":"UIKit.NSCollectionLayoutSection.interGroupSpacing(NSCollectionLayoutSection,CGFloat) set","аргументы":{"1":"@section","2":"12.5"}}
+{"id":"12","операция":"UIKit.NSCollectionLayoutSection.interGroupSpacing(NSCollectionLayoutSection)","аргументы":{"1":"@section"}}

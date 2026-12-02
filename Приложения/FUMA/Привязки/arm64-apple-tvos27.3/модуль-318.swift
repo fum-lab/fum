@@ -1,0 +1,15 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import Network
+import NetworkExtension
+
+extension КаталогAPI {
+    mutating func модуль318() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("NetworkExtension.NEPacketTunnelProvider.virtualInterface(NEPacketTunnelProvider)", "Network.NWInterface?", "{ $0.virtualInterface } as @MainActor @Sendable (NEPacketTunnelProvider) -> Network.NWInterface?", { $0.virtualInterface } as @MainActor @Sendable (NEPacketTunnelProvider) -> Network.NWInterface?, зависимости: ["Network"], главныйАктор: true)
+    }
+}

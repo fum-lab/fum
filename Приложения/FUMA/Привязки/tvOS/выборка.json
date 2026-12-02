@@ -1,0 +1,11 @@
+[
+  "TVServices.TVTopShelfItem.expirationDate(TVTopShelfItem)",
+  "TVServices.TVTopShelfItem.expirationDate(TVTopShelfItem,Foundation.Date?) set",
+  "TVServices.TVTopShelfItem.identifier(TVTopShelfItem)",
+  "TVServices.TVTopShelfItem.init(identifier:String)",
+  "TVServices.TVTopShelfNamedAttribute.init(name:String,values:[String])",
+  "TVServices.TVTopShelfNamedAttribute.name(TVTopShelfNamedAttribute)",
+  "TVServices.TVTopShelfNamedAttribute.values(TVTopShelfNamedAttribute)",
+  "UIKit.NSCollectionLayoutSection.interGroupSpacing(NSCollectionLayoutSection)",
+  "UIKit.NSCollectionLayoutSection.interGroupSpacing(NSCollectionLayoutSection,CGFloat) set"
+]

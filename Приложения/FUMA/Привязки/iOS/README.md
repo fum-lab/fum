@@ -106,7 +106,7 @@ SHA-256 общего манифеста — `6d22e749ed385a70601e5a760d2f1f37710
 
 Для каждой цели все файлы выпуска прошли одновременную проверку типов Swift 6 со строгой конкурентностью и предупреждениями как ошибками. Исполнение на симуляторе проверено для выборки. Полная линковка и исполнение всех функций остаются открытыми.
 
-После проверки UIKit используйте созданный ею main.swift. Укажите `platform` (iphoneos или iphonesimulator), `target`, `dir` и `sil` для одной цели.
+Используйте общую точку входа из каталога симуляторов. Укажите `platform` (iphoneos или iphonesimulator), `target`, `dir` и `sil` для одной цели.
 
 ```sh
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
@@ -116,7 +116,7 @@ xcrun --sdk "$platform" swiftc -typecheck -D FUMA_CTLINE -whole-module-optimizat
   -swift-version 6 -strict-concurrency=complete -warnings-as-errors -sdk "$sdk" -target "$target" \
   -module-name ПроверкаFUMA -module-cache-path "$dir/$sil/.cache" \
   "$src"/{КаталогAPI,ПотокНативныхВызовов,Библиотеки,ПривязкиCTLine}.swift \
-  "$dir/main.swift" "$release"/*.swift
+  Приложения/FUMA/Симуляторы/main.swift "$release"/*.swift
 ```
 
 ## Общий код с macOS
@@ -179,6 +179,6 @@ END {
 [Проверка рантайма и перевода на общих данных UIKit](../UIKit.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 19:36:41 MSK -->
-<!-- content-sha256: sha256:e490da96e85ecb7d0ddac28114926c4a048ba53d75de452af9ae1da1273e3402 -->
+<!-- last-content-edit: 2026-12-02 21:51:49 MSK -->
+<!-- content-sha256: sha256:de6e28b4f73405b8b120c772696181727c63a3e46bfdf48ca5892b03795a54fd -->
 <!-- FUM-MD-RECENCY:END -->

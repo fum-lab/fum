@@ -1,0 +1,6 @@
+{"id":"0","операция":"ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurve.ColorVolumeTransform.ToneMapping.Method.Chromaticities.displayP3()","аргументы":{"сохранить":"p3"}}
+{"id":"1","операция":"ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurveOptions.init()","аргументы":{"сохранить":"options"}}
+{"id":"2","операция":"ColorSync.ColorSyncProfile.adding(ColorSyncProfile,ColorSyncProfile.HeadroomAdaptiveGainCurve)","аргументы":{"1":"@missing","2":"@missing"}}
+{"id":"3","операция":"ColorSync.ColorSyncProfile.adding(ColorSyncProfile,Foundation.Data,ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)","аргументы":{"1":"@missing","2":"\"\"","3":"@options"}}
+{"id":"4","операция":"ColorSync.ColorSyncProfile.adding(ColorSyncProfile,ColorSyncProfile.HeadroomAdaptiveGainCurve)","аргументы":{"1":"@missing","2":"@missing","сохранить":"profile"}}
+{"id":"5","операция":"ColorSync.ColorSyncProfile.adding(ColorSyncProfile,Foundation.Data,ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)","аргументы":{"1":"@missing","2":"\"\"","3":"@options","сохранить":"profile"}}

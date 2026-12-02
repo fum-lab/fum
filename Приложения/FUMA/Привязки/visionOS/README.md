@@ -67,7 +67,7 @@ for t in "$a" "$b"; do
         -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
         -sdk "$sdk" -target "$t" -module-name ПроверкаFUMA -module-cache-path "$d/SIL/.cache" \
         "$src"/{КаталогAPI,ПотокНативныхВызовов,Библиотеки,ПривязкиCTLine}.swift \
-        "$d/main.swift" "$base/$t"/*.swift
+        Приложения/FUMA/Симуляторы/main.swift "$base/$t"/*.swift
 done
 ```
 
@@ -79,6 +79,6 @@ done
 Обе цели прошли совместную проверку типов с предупреждениями как ошибками. Все 1306 файлов Swift отмечены как сгенерированные. Полные наборы ключей совпали с принятыми без повторов. На симуляторе в 8 случаях UIKit/Swift и 10 случаях CTLine ответы рантайма и скомпилированного перевода совпали после исключения идентификатора процесса. Для устройства проверены сборка примеров и платформа Mach-O. На физическом Apple Vision Pro программы не запускались.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 20:17:48 MSK -->
-<!-- content-sha256: sha256:46a6f8e6f1dca3c11e8aeb43e7c125ea06917fa0bf13f326625164c2f7a1de70 -->
+<!-- last-content-edit: 2026-12-02 21:51:49 MSK -->
+<!-- content-sha256: sha256:3585cbcc992a266182e8d6ce4d4397a28946bb99525b3d125ed7a681fd30ff4f -->
 <!-- FUM-MD-RECENCY:END -->

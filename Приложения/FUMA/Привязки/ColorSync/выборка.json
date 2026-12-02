@@ -1,0 +1,6 @@
+[
+  "ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurve.ColorVolumeTransform.ToneMapping.Method.Chromaticities.displayP3()",
+  "ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurveOptions.init()",
+  "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,ColorSyncProfile.HeadroomAdaptiveGainCurve)",
+  "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,Foundation.Data,ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)"
+]
