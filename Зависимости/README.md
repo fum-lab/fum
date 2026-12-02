@@ -1,5 +1,11 @@
 # Зависимости FUM
 
+## TDLib
+
+[Форк fum-lab/TDLib](https://github.com/fum-lab/TDLib) содержит TDLib 1.8.67 на коммите `d1085f9cebc5a62379991ae1652673954f229c1f` из [tdlib/td](https://github.com/tdlib/td). Этот же коммит выбирала ветка Telegram. Условия поставки заданы в [Boost Software License 1.0](TDLib/LICENSE_1_0.txt).
+
+Из корня чистого клона выполните `GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 git -C . submodule update --init -- Зависимости/TDLib`. Адрес исходного проекта задан полем fumUpstream в .gitmodules.
+
 ## libgit2
 
 Публичный [форк fum-lab/libgit2](https://github.com/fum-lab/libgit2) и [исходный проект](https://github.com/libgit2/libgit2) закреплены в .gitmodules. Выбран тег v1.9.7, коммит `49e408b3208bc3093757a1c2db938d3590f3f412`. Зависимость остаётся отдельным подмодулем под GPLv2 с исключением для связывания. Точный текст находится в [COPYING](libgit2/COPYING). Собственные файлы FUM сохраняют свою лицензию.
@@ -50,6 +56,6 @@ python3 Инструменты/fum-proverka-git-zavisimostej/scripts/proveritj-g
 - [архивированная выбранная ревизия](../Источники/URL/https/github.com/Roman-Kerimov/LinguisticKit/commit/837e2ce107b97ee7b9d3344c9fe99142281fe393/source-index.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 17:47:30 MSK -->
-<!-- content-sha256: sha256:642725830ee16cb0918bc81e544e634c8ae7bf2a667bda65b4d318ec3646a8eb -->
+<!-- last-content-edit: 2026-12-02 18:06:36 MSK -->
+<!-- content-sha256: sha256:7e116b26cb416dfdca97ed8d01fe56ba758270a15a8533706845da9d5f1c360a -->
 <!-- FUM-MD-RECENCY:END -->

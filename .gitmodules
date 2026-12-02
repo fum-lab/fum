@@ -10,3 +10,7 @@
 	path = Зависимости/libgit2
 	url = https://github.com/fum-lab/libgit2.git
 	fumUpstream = https://github.com/libgit2/libgit2.git
+[submodule "Зависимости/TDLib"]
+	path = Зависимости/TDLib
+	url = https://github.com/fum-lab/TDLib.git
+	fumUpstream = https://github.com/tdlib/td.git
