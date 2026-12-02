@@ -25,8 +25,14 @@ import Testing
         let код = try последовательностиSwift(Data(граф.utf8))
         #expect(код.contains("Swift.Sequence.map([Int8],Int8->Int8)"))
         #expect(код.contains("FUMA.Function.scale(UInt64)"))
-        #expect(код.contains("@escaping (@Sendable (Int8) throws -> Int8)"))
-        #expect(код.split(separator: "\n").filter { $0.hasPrefix("        добавить(") }.count == 143)
+        #expect(код.contains("@escaping (@Sendable (Int8, Int8) throws -> Int8)"))
+        #expect(код.contains("FUMA.Function.then(String->Int,Int->Bool)"))
+        #expect(код.contains("FUMA.Function.then(UInt8->Int,Int->String)"))
+        #expect(!код.contains("FUMA.Function.then(String->Int,Int8->Bool)"))
+        #expect(код.contains("Swift.Sequence.map([UInt8],UInt8->Int)"))
+        let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить(") }.map { $0.split(separator: "\"")[1] }
+        #expect(ключи.count == 322)
+        #expect(Set(ключи).count == ключи.count)
         for (было, стало) in [("Swift", "Other"), ("Sequence", "Other"), ("rethrows", "throws"),
                               ("filter(_:)", "map(_:)"), ("Self.Element?", "Self.Element")] {
             let данные = Data(граф.replacingOccurrences(of: было, with: стало).utf8)

@@ -203,6 +203,11 @@ struct КаталогAPI: Sendable {
         if let предыдущая { файлы[предыдущая, default: []].append("}") }
         var результат: [String: String] = [:]
         var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
+        #if FUMA_MACOS || FUMA_SEQUENCE
+        if операции.contains(where: { $0.hasPrefix("Swift.Sequence.") || $0.hasPrefix("FUMA.Function.") }) {
+            строки.append(текстФункцииAPI)
+        }
+        #endif
         #if FUMA_MACOS || FUMA_SELECTION
         #if FUMA_UIKIT_SELECTION
         let выделение = операции.contains { ключиВыделенияAPI.contains($0) || ключиВыделенияUIKit.contains($0) }

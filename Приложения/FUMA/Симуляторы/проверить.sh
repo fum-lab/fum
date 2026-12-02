@@ -67,4 +67,4 @@ check "$text/проверка.jsonl" "$text/ожидание.jsonl" "$text/пе�
 utf="$api/UTF16"
 check "$utf/проверка.jsonl" "$utf/ожидание.jsonl" "$utf/перевод.swift" перевод-utf16 42 "$api/Simulator.diff"
 seq="$api/Sequence"
-check "$seq/проверка.jsonl" "$seq/ожидание.jsonl" "$seq/перевод.swift" перевод-sequence 214 "$api/Simulator.diff"
+check "$seq/проверка.jsonl" "$seq/ожидание.jsonl" "$seq/перевод.swift" перевод-sequence 537 "$api/Simulator.diff"

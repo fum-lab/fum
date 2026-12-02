@@ -52,6 +52,45 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func группировкаФункцийСохраняетПорядокИПервуюОшибку() throws {
+        let длина = ФункцияAPI<String, Int> { $0.count }
+        let сравнение = ФункцияAPI<Int, Bool> { $0 > 1 }
+        let отрицание = ФункцияAPI<Bool, Bool> { !$0 }
+        let слева = try длина.затем(сравнение).затем(отрицание)
+        let справа = try длина.затем(сравнение.затем(отрицание))
+        for текст in ["", "е\u{308}", "👩‍💻", "🇺🇳", "👍👍", "кот"] {
+            let ожидается = текст.count <= 1
+            #expect(try слева.вызов(текст) == ожидается)
+            #expect(try справа.вызов(текст) == ожидается)
+        }
+        let первая = ФункцияAPI<Int, String> { _ in throw POSIXError(.ERANGE) }
+        let вторая = ФункцияAPI<String, Bool> { _ in throw POSIXError(.EINVAL) }
+        let пара = try первая.затем(вторая)
+        do {
+            _ = try пара.вызов(0)
+            Issue.record("Пропущена ошибка первого шага")
+        } catch let ошибка as POSIXError {
+            #expect(ошибка.code == .ERANGE)
+        }
+    }
+
+    @Test func длинаКомпозицииУчитываетОбеВетви() throws {
+        let шаг = ФункцияAPI<Int, Int> { $0 + 1 }
+        var цепочки = [шаг]
+        for _ in 1..<64 { цепочки.append(try цепочки[цепочки.count - 1].затем(шаг)) }
+        for n in 1...63 {
+            let левая = цепочки[n - 1]
+            let полная = try левая.затем(цепочки[63 - n])
+            #expect(try полная.вызов(0) == 64)
+            do {
+                _ = try левая.затем(цепочки[64 - n])
+                Issue.record("Допущена цепочка из 65 шагов")
+            } catch let ошибка as POSIXError {
+                #expect(ошибка.code == .E2BIG)
+            }
+        }
+    }
+
     @Test func выделениеUTF16СовпадаетСГраницамиСимволов() throws {
         let текст = "е\u{308}👩‍💻🇷🇺\r\n!"
         let границы = [0, 2, 7, 11, 13, 14]

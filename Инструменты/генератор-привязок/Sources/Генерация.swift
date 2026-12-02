@@ -1102,49 +1102,91 @@ func последовательностиSwift(_ данные: Data) throws -> S
               метод.declarationFragments?.map(\.spelling).joined() == сигнатуры[имя]
         else { throw Отказ("Сигнатура Sequence.\(имя)") }
     }
-    var строки = [меткаПривязок, "import Foundation", "extension КаталогAPI {",
+    let код = """
+    struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
+        let вызов: @Sendable (A) throws -> B
+        private let длина: Int
+
+        init(_ вызов: @escaping @Sendable (A) throws -> B) {
+            self.init(длина: 1, вызов: вызов)
+        }
+
+        private init(длина: Int, вызов: @escaping @Sendable (A) throws -> B) {
+            self.длина = длина
+            self.вызов = вызов
+        }
+
+        func затем<C>(_ другая: ФункцияAPI<B, C>) throws -> ФункцияAPI<A, C> {
+            guard длина <= 64 - другая.длина else { throw POSIXError(.E2BIG) }
+            return ФункцияAPI<A, C>(длина: длина + другая.длина) {
+                try другая.вызов(вызов($0))
+            }
+        }
+    }
+    """
+    var строки = [меткаПривязок, "import Foundation", код, "extension КаталогAPI {",
                   "    mutating func подключитьПоследовательности() {"]
     func добавить(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String]) {
         let типы = входы.map { $0.hasPrefix("(@Sendable") ? "@escaping " + $0 : $0 }
         строки.append(регистрацияТекста(ключ, выход, тело, типы, импорт: "Foundation"))
     }
-    func функция(_ вход: String, _ выход: String) -> String {
-        "(@Sendable (\(вход)) throws -> \(выход))"
+    func функция(_ a: String, _ b: String) -> String { "ФункцияAPI<\(a), \(b)>" }
+    var выходы: [String: Set<String>] = [:]
+    func создать(_ ключ: String, _ a: String, _ b: String, _ тело: String, _ параметры: [String] = []) {
+        выходы[a, default: []].insert(b)
+        добавить("FUMA.Function." + ключ, функция(a, b), тело, параметры)
     }
+    создать("not()", "Bool", "Bool", "ФункцияAPI { !$0 }")
     let целые = ["Int", "Int8", "Int16", "Int32", "Int64", "UInt", "UInt8", "UInt16", "UInt32", "UInt64"]
     for t in целые + ["String"] {
-        let массив = "[\(t)]", условие = функция(t, "Bool"), порядок = функция("\(t), \(t)", "Bool")
-        let сумма = функция("\(t), \(t)", t)
-        добавить("FUMA.Function.greaterThan(\(t))", условие, "limit in { value in value > limit }", [t])
+        let массив = "[\(t)]", условие = функция(t, "Bool")
+        let порядок = "(@Sendable (\(t), \(t)) throws -> Bool)"
+        let сумма = "(@Sendable (\(t), \(t)) throws -> \(t))"
+        создать("greaterThan(\(t))", t, "Bool", "limit in ФункцияAPI { value in value > limit }", [t])
         добавить("FUMA.Function.order<\(t)>(Bool)", порядок, "ascending in { a, b in ascending ? a < b : a > b }", ["Bool"])
         for (имя, метка, результат) in [("filter", "", массив), ("first", "where:", t + "?"),
                                          ("contains", "where:", "Bool"), ("allSatisfy", "", "Bool")] {
             добавить("Swift.Sequence.\(имя)(\(массив),\(метка)\(t)->Bool)", результат,
-                     "try $0.\(имя)(\(метка)$1)", [массив, условие])
+                     "try $0.\(имя)(\(метка)$1.вызов)", [массив, условие])
         }
         добавить("Swift.Sequence.sorted(\(массив),by:(\(t),\(t))->Bool)", массив,
                  "try $0.sorted(by: $1)", [массив, порядок])
         добавить("Swift.Sequence.reduce(\(массив),\(t),(\(t),\(t))->\(t))", t,
                  "try $0.reduce($1, $2)", [массив, t, сумма])
-        let другой = t == "String" ? "Int" : "String"
-        for выход in [t, другой] {
-            добавить("Swift.Sequence.map(\(массив),\(t)->\(выход))", "[\(выход)]",
-                     "try $0.map($1)", [массив, функция(t, выход)])
-        }
         if t == "String" {
-            добавить("FUMA.Function.length()", функция(t, другой), "return { value in value.count }", [])
-            добавить("FUMA.Function.uppercase()", функция(t, t), "return { value in value.uppercased() }", [])
+            создать("length()", t, "Int", "ФункцияAPI { value in value.count }")
+            создать("uppercase()", t, t, "ФункцияAPI { value in value.uppercased() }")
             добавить("FUMA.Function.concat()", сумма, "return { a, b in a + b }", [])
         } else {
             let проверка = "guard !r.overflow else { throw POSIXError(.ERANGE) }; return r.partialValue"
-            добавить("FUMA.Function.decimal<\(t)>()", функция(t, другой), "return { value in String(value) }", [])
-            добавить("FUMA.Function.scale(\(t))", функция(t, t),
-                     "factor in { value in let r = value.multipliedReportingOverflow(by: factor); \(проверка) }", [t])
+            создать("decimal<\(t)>()", t, "String", "ФункцияAPI { value in String(value) }")
+            создать("scale(\(t))", t, t,
+                    "factor in ФункцияAPI { value in let r = value.multipliedReportingOverflow(by: factor); \(проверка) }", [t])
             добавить("FUMA.Function.add<\(t)>()", сумма,
                      "return { a, b in let r = a.addingReportingOverflow(b); \(проверка) }", [])
         }
     }
-    строки += ["    }", "}", ""]
+
+    // Транзитивное замыкание графа типов. Учитываем и уже составленные функции.
+    let типы = выходы.keys.sorted()
+    for мост in типы {
+        let продолжения = выходы[мост, default: []]
+        for a in типы where выходы[a, default: []].contains(мост) {
+            выходы[a, default: []].formUnion(продолжения)
+        }
+    }
+    for a in типы {
+        for b in выходы[a, default: []].sorted() {
+            let f = функция(a, b)
+            добавить("Swift.Sequence.map([\(a)],\(a)->\(b))", "[\(b)]", "try $0.map($1.вызов)", ["[\(a)]", f])
+            добавить("FUMA.Function.apply(\(a)->\(b),\(a))", b, "try $0.вызов($1)", [f, a])
+            for c in выходы[b, default: []].sorted() {
+                добавить("FUMA.Function.then(\(a)->\(b),\(b)->\(c))", функция(a, c),
+                         "try $0.затем($1)", [f, функция(b, c)])
+            }
+        }
+    }
+    строки += ["    }", "}", "let текстФункцииAPI = \(String(reflecting: код))", ""]
     return строки.joined(separator: "\n")
 }
 
