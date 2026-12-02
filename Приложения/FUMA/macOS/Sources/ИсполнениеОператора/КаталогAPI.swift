@@ -22,6 +22,7 @@ struct КаталогAPI: Sendable {
     private var записи: [Запись] = []
     private var инструкции: [String: (модули: [String], код: String)] = [:]
     private var ожидания = Set<String>()
+    private var версияОбщихМодулей: String?
     private var функции: [String: @MainActor @Sendable (inout ПамятьAPI, [String: String]) async throws -> String] = [:]
 
     private init() {
@@ -43,6 +44,11 @@ struct КаталогAPI: Sendable {
         if #available(macOS 27.3, *) {
             модуль513(); модуль514()
             подключитьВыпускSDK()
+            #if arch(arm64)
+            версияОбщихМодулей = "27.3"
+            подключитьОбщиеМодули()
+            версияОбщихМодулей = nil
+            #endif
             модуль792(); модуль793(); модуль794(); модуль795(); модуль796()
         } else { основаVZ() }
         #else
@@ -126,6 +132,7 @@ struct КаталогAPI: Sendable {
     private mutating func зарегистрировать(_ имя: String, _ тип: String, _ выражение: String,
                                             изменяет: Bool = false, ожидает: Bool = false, выход: Any.Type, ссылки: [Int], импорт: String?, зависимости: [String],
                                             главныйАктор: Bool, начинаяСMacOS: String?) {
+        let начинаяСMacOS = начинаяСMacOS ?? версияОбщихМодулей
         записи.append(Запись(операция: имя, возвращает: тип,
                              требуетСохранения: выход == Void.self || выход is any Encodable.Type ? nil : true,
                              ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,

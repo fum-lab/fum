@@ -1,0 +1,8 @@
+{"id":"0","операция":"Swift.Array<String>.sorted(Array<String>)","аргументы":{"1":"[\"В\",\"А\",\"Б\"]"}}
+{"id":"1","операция":"WebKit.WKNavigationType.linkActivated()","аргументы":{"сохранить":"link"}}
+{"id":"2","операция":"WebKit.WKNavigationType.reload()","аргументы":{"сохранить":"reload"}}
+{"id":"3","операция":"WebKit.WKNavigationType.!=(WKNavigationType,WKNavigationType)","аргументы":{"1":"@link","2":"@reload"}}
+{"id":"4","операция":"WebKit.WKNavigationType.!=(WKNavigationType,WKNavigationType)","аргументы":{"1":"@reload","2":"@reload"}}
+{"id":"5","операция":"WebKit.WKNavigationType.!=(WKNavigationType,WKNavigationType)","аргументы":{"1":"@link","2":"@missing"}}
+{"id":"6","операция":"WebKit.WKContentWorld.world(name:String)","аргументы":{"1":"\"FUMA\"","сохранить":"world"}}
+{"id":"7","операция":"WebKit.WKContentWorld.name(WKContentWorld)","аргументы":{"1":"@world"}}

@@ -64,6 +64,69 @@ extension ПроверкаSDK.Библиотеки {
         return файлы
     }
 
+    // Сохраняем прежнюю реализацию и её более раннюю доступность.
+    static func дополнение(_ записи: [Запись], база: [String: String]) throws -> [Запись] {
+        try записи.filter { запись in
+            guard let старая = база[запись.ключ] else { return true }
+            let чистая = старая.replacingOccurrences(of: #", начинаяСMacOS: "[0-9.]+"\)$"#,
+                                                      with: ")", options: .regularExpression)
+            let вызов = запись.строка.split(separator: "\n").first { $0.hasPrefix("        добавить") }
+            guard let вызов, вызов.utf8.elementsEqual(чистая.utf8) else {
+                throw Отказ("Различаются реализации " + запись.ключ)
+            }
+            return false
+        }
+    }
+
+    static func штатные(_ корень: URL, _ профиль: URL, _ прежние: URL, _ выход: URL) throws {
+        let части = try JSONDecoder().decode([String: Int].self, from: прочитать(профиль))
+        let общий = try Манифест(корень)
+        let список = try общий.текст("цели/arm64-apple-macos27.3.txt")
+        var база = [String: String]()
+        for строка in String(decoding: try прочитать(прежние), as: UTF8.self).split(separator: "\n")
+            where строка.hasPrefix("        добавить") {
+            let поля = строка.split(separator: "\"", maxSplits: 2)
+            guard поля.count == 3, база.updateValue(String(строка), forKey: String(поля[1])) == nil
+            else { throw Отказ("Неоднозначная исходная регистрация") }
+        }
+        var модули = Set<String>(), ключи = Set<String>(), вызовы = [String]()
+        var файлы = [String: String]()
+        let условие = "#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)"
+        for путь in список.split(separator: "\n").dropFirst(2).map(String.init) {
+            let модуль = String(путь.prefix { $0 != "/" })
+            guard let число = части[модуль] else { continue }
+            guard (1...64).contains(число),
+                  путь.wholeMatch(of: #/[A-Za-z_][A-Za-z0-9_]*/б[0-9a-f]{24}\.swift/#) != nil
+            else { throw Отказ("Имя или число частей " + путь) }
+            let группа = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent
+            let записи = try ПроверкаSDK.регистрации(общий.текст(путь), путь)
+            guard let первая = записи.first, записи.allSatisfy({
+                $0.модуль == модуль && ключи.insert($0.ключ).inserted
+            }) else { throw Отказ("Состав группы " + путь) }
+            модули.insert(модуль)
+            let новые = try дополнение(записи, база: база)
+            for i in 0..<число {
+                let имя = группа + "_\(i)"
+                let от = новые.count * i / число, до = новые.count * (i + 1) / число
+                let текст = часть(имя, первая.импорты, Array(новые[от..<до]))
+                    .replacingOccurrences(of: "\nextension КаталогAPI {", with: "\n@available(macOS 27.3, *)\nextension КаталогAPI {")
+                файлы[имя + ".swift"] = меткаПривязок + "\n" + условие + "\n"
+                    + текст.dropFirst(меткаПривязок.count + 1) + "#endif\n"
+                вызовы.append("        " + имя + "()")
+            }
+        }
+        guard !части.isEmpty, модули == Set(части.keys) else { throw Отказ("Неполный профиль") }
+        let код = [меткаПривязок, условие, "@available(macOS 27.3, *)", "extension КаталогAPI {",
+                   "    mutating func подключитьОбщиеМодули() {"] + вызовы + ["    }", "}", "#endif", ""]
+        файлы["ОбщиеМодули.swift"] = код.joined(separator: "\n")
+        for (имя, код) in файлы {
+            let адрес = выход.appendingPathComponent(имя)
+            let данные = Data(код.utf8)
+            if FileManager.default.fileExists(atPath: адрес.path), try прочитать(адрес) == данные { continue }
+            try данные.write(to: адрес, options: .atomic)
+        }
+    }
+
     static func общий(_ файлы: Set<String>) throws -> Bool {
         guard файлы.contains("библиотека.tsv") else { return false }
         guard файлы.subtracting(["README.md"]) == ["библиотека.tsv", "SHA256SUMS", "охват.tsv"]

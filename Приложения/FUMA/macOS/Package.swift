@@ -14,6 +14,7 @@ let package = Package(
         .executable(name: "fum-attention-loop", targets: ["FUMAttentionLoop"])
     ],
     dependencies: [
+        .package(name: "FUM", path: "../../.."),
         .package(name: "FUMStructuringOperatorMemory", path: "../../../Прототипы/память-структурирующих-операторов"),
         .package(name: "КонтейнерНаблюдений", path: "../Packages/КонтейнерНаблюдений"),
         .package(name: "АрхивныйСнимокЗадачи", path: "../Packages/АрхивныйСнимокЗадачи")
@@ -43,7 +44,8 @@ let package = Package(
             .product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory"),
             .product(name: "КонтейнерНаблюдений", package: "КонтейнерНаблюдений"),
             .product(name: "АрхивныйСнимокЗадачи", package: "АрхивныйСнимокЗадачи")
-        ], swiftSettings: [.define("FUMA_MACOS"), .define("FUMA_CTLINE")]),
+        ], swiftSettings: [.define("FUMA_MACOS"), .define("FUMA_CTLINE")],
+           plugins: [.plugin(name: "FUMBindings", package: "FUM")]),
         .target(name: "FUMObservationJournal"),
         .testTarget(name: "ИсполнениеОператораTests", dependencies: ["ИсполнениеОператора"]),
         .testTarget(name: "FUMObservationJournalTests", dependencies: ["FUMObservationJournal"]),

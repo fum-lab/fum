@@ -1176,6 +1176,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 print("    }\n}")
                 return
             }
+            if пути.first == "--штатные-библиотеки-sdk" {
+                guard пути.count == 5 else { throw Отказ("Нужны библиотеки, профиль, исходная выборка и каталог SwiftPM") }
+                let файлы = пути.dropFirst().map { URL(fileURLWithPath: $0) }
+                try ПроверкаSDK.Библиотеки.штатные(файлы[0], файлы[1], файлы[2], файлы[3])
+                return
+            }
             if пути.first == "--проверить-библиотеку-sdk" {
                 guard (2...3).contains(пути.count),
                       let файлы = try ПроверкаSDK.Библиотеки.исходники(URL(fileURLWithPath: пути[1])) else {

@@ -884,6 +884,19 @@ import Testing
         #expect(записи.allSatisfy { $0.выход == "Void" })
     }
 
+    @Test func штатныйНаборСохраняетСовместимость() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let строка = #"        добавить("Swift.x()", "Int", "x", x)"#
+        let прежняя = String(строка.dropLast()) + #", начинаяСMacOS: "15.0")"#
+        let новый = #"        добавить("Swift.y()", "Int", "y", y)"#
+        let записи = try ПроверкаSDK.регистрации("import Swift\n" + строка + "\n" + новый, "Swift")
+        let фильтр = try Б.дополнение(записи, база: ["Swift.x()": прежняя])
+        #expect(фильтр.map(\.ключ) == ["Swift.y()"])
+        #expect(throws: (any Error).self) {
+            try Б.дополнение(записи, база: ["Swift.x()": прежняя.replacingOccurrences(of: "Int", with: "Int8")])
+        }
+    }
+
     @Test func выпускНеСмешиваетФорматы() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let мета: Set<String> = ["SHA256SUMS", "охват.tsv"]
