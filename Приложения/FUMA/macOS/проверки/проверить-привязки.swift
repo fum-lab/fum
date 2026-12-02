@@ -136,7 +136,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2618, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2633, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -149,7 +149,8 @@ func проверить(_ путь: String, перевод: Bool) throws {
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
           ключи.filter({ $0.hasPrefix("Swift.") }).count == 455,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
-          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 65
+          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 78,
+          ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
 
     let до = mach_continuous_time()
@@ -160,7 +161,14 @@ func проверить(_ путь: String, перевод: Bool) throws {
           try вызов("Darwin.getpagesize()") == String(getpagesize())
     else { throw Отказ(причина: "Сведения о процессе") }
 
-    var соСсылкой = Set<String>()
+    let угол = "SwiftUICore.Angle.init(degrees:Double)"
+    let радианы = "SwiftUICore.Angle.radians(Angle)"
+    var соСсылкой: Set<String> = [угол, радианы]
+    guard try вызов(угол, ["1":"180", "сохранить":"угол"]) == "\"@угол\"",
+          Double(try вызов(радианы, ["1":"@угол"])) == Double.pi,
+          try вызов("освободить-значение", ["имя":"угол"]) == "true",
+          try вызов("Foundation.NSWidth(NSRect)", ["1":"[[1,2],[3,4]]"]) == "3"
+    else { throw Отказ(причина: "Угол или ширина прямоугольника") }
     for (имя, тип, длина) in [("utf8", "UTF8View", "6"), ("utf16", "UTF16View", "3"),
                                ("unicodeScalars", "UnicodeScalarView", "2")] {
         let создать = "Swift.String.\(имя)(String)"
@@ -229,7 +237,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
                 аргументы[String(индекс + 1)] = "true"
                 continue
             }
-            let фигуры = ["CGRect": "[[1,2],[3,4]]", "CGPoint": "[2,3]", "CGSize": "[3,4]",
+            let фигуры = ["NSRect": "[[1,2],[3,4]]", "CGRect": "[[1,2],[3,4]]", "CGPoint": "[2,3]", "CGSize": "[3,4]",
                           "CGAffineTransform": "[1,0,0,1,2,3]"]
             if let фигура = фигуры[String(тип)] {
                 аргументы[String(индекс + 1)] = фигура
@@ -253,9 +261,9 @@ func проверить(_ путь: String, перевод: Bool) throws {
         case "Decimal": _ = try JSONDecoder().decode(Decimal.self, from: данные); continue
         case "String": _ = try JSONDecoder().decode(String.self, from: данные); continue
         case "CGVector": _ = try JSONDecoder().decode(CGVector.self, from: данные); continue
-        case "CGRect": _ = try JSONDecoder().decode(CGRect.self, from: данные); continue
-        case "CGPoint": _ = try JSONDecoder().decode(CGPoint.self, from: данные); continue
-        case "CGSize": _ = try JSONDecoder().decode(CGSize.self, from: данные); continue
+        case "NSRect", "CGRect": _ = try JSONDecoder().decode(CGRect.self, from: данные); continue
+        case "NSPoint", "CGPoint": _ = try JSONDecoder().decode(CGPoint.self, from: данные); continue
+        case "NSSize", "CGSize": _ = try JSONDecoder().decode(CGSize.self, from: данные); continue
         case "CGAffineTransform": _ = try JSONDecoder().decode(CGAffineTransform.self, from: данные); continue
         default: break
         }

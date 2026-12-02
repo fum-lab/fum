@@ -53,7 +53,7 @@ set -eu
 app=Приложения/FUMA/macOS
 out="$FUM_BUILD_ROOT/привязки"
 mkdir -p "$out"
-for module in simd Darwin Swift CoreGraphics Foundation; do
+for module in simd Darwin Swift CoreGraphics Foundation SwiftUICore; do
   xcrun swift-symbolgraph-extract -module-name "$module" -target arm64-apple-macos14.0 \
     -minimum-access-level public -sdk "$(xcrun --show-sdk-path)" -output-dir "$out"
 done
@@ -70,6 +70,7 @@ swift run --scratch-path "$out/сборка" фум-привязки \
   "$app/docs/значения-Swift.md" "$out/Swift.symbols.json" \
   "$app/docs/значения-Foundation.md" "$out/Foundation.symbols.json" \
   "$app/docs/память-вызовов.md" "$out/Swift.symbols.json" \
+  "$app/docs/угол-SwiftUI.md" "$out/SwiftUICore.symbols.json" \
   "$app/docs/числа-Swift.md" "$out/Swift.symbols.json" > "$out/ПривязкиAPI.swift"
 cmp "$out/ПривязкиAPI.swift" "$app/Sources/ИсполнениеОператора/ПривязкиAPI.swift"
 swift test --package-path "$app" --scratch-path "$FUM_BUILD_ROOT" --filter ПроверкиНативныхВызовов
@@ -89,7 +90,7 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 
 ## Проверенный охват
 
-На macOS arm64 каталог содержит 2 005 сигнатур simd, [190 числовых методов и свойств Swift](числа-Swift.md), [247 операций над значениями Swift](значения-Swift.md), три функции Darwin, [40 функций для CGFloat](числа-CoreGraphics.md), [50 геометрических операций](геометрия-CoreGraphics.md). В модуле Foundation доступны [65 операций](значения-Foundation.md). Ещё [18 операций Swift](память-вызовов.md) работают с представлениями строки и правилами округления. Всего 2 618 сигнатур у 612 имён с учётом модуля и типа получателя. Внешняя программа проверяет порядок страниц, уникальность сигнатур, PID, соответствие запроса ответу и форму результата на одном наборе входов для каждой сигнатуры. Отдельные проверки сверяют [PID и размер страницы памяти](процесс-Darwin.md), интервал показания часов, скалярное произведение, обработку ошибки и последующий вызов встроенной операции.
+На macOS arm64 каталог содержит 2 005 сигнатур simd, [190 числовых методов и свойств Swift](числа-Swift.md), [247 операций над значениями Swift](значения-Swift.md), три функции Darwin, [40 функций для CGFloat](числа-CoreGraphics.md), [50 геометрических операций](геометрия-CoreGraphics.md). В модуле Foundation доступны [78 операций](значения-Foundation.md). Ещё [18 операций Swift](память-вызовов.md) работают с представлениями строки и правилами округления. Две операции [SwiftUI](угол-SwiftUI.md) создают угол и читают его значение в радианах. Всего 2 633 сигнатуры у 627 имён с учётом модуля и типа получателя. Внешняя программа проверяет порядок страниц, уникальность сигнатур, PID, соответствие запроса ответу и форму результата на одном наборе входов для каждой сигнатуры. Отдельные проверки сверяют [PID и размер страницы памяти](процесс-Darwin.md), интервал показания часов, скалярное произведение, обработку ошибки и последующий вызов встроенной операции.
 
 ## Разрешённые имена
 
@@ -136,6 +137,6 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 07:52:06 MSK -->
-<!-- content-sha256: sha256:d52a7d239d586a492a87e2e450b11cfba05007f120dea8812f7743fabef2ac04 -->
+<!-- last-content-edit: 2026-12-02 08:04:53 MSK -->
+<!-- content-sha256: sha256:734307b26a5005cab8facade76fd4dd8983026529cd764175775cba1fe5bb2cf -->
 <!-- FUM-MD-RECENCY:END -->

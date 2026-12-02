@@ -1,0 +1,237 @@
+import CryptoKit
+import Foundation
+
+enum ПроверкаSDK {
+    struct Исход: Codable {
+        let статус: String
+        var причина: String?
+    }
+
+    /// Индексы в диагностике относятся к текущей попытке.
+    static func пакет(_ ключи: [String], проверить: ([String]) throws -> (Int32, [Int: String])) throws -> [String: Исход] {
+        var остаток = ключи
+        var итоги: [String: Исход] = [:]
+        while !остаток.isEmpty {
+            let (код, ошибки) = try проверить(остаток)
+            if код == 0 && ошибки.isEmpty {
+                for ключ in остаток { итоги[ключ] = Исход(статус: "проверено") }
+                break
+            }
+            guard код == 0 || код == 1, !ошибки.isEmpty, ошибки.keys.allSatisfy(остаток.indices.contains) else {
+                for ключ in остаток {
+                    итоги[ключ] = Исход(статус: "неизвестно", причина: "Код \(код). \(ошибки[-1] ?? "Нет адресной диагностики")")
+                }
+                break
+            }
+            var повтор: [String] = []
+            for (индекс, ключ) in остаток.enumerated() {
+                if let причина = ошибки[индекс] {
+                    итоги[ключ] = Исход(статус: "отклонено", причина: причина)
+                } else { повтор.append(ключ) }
+            }
+            остаток = повтор
+        }
+        return итоги
+    }
+
+    private struct Кандидат: Codable {
+        let вызов: String
+        let граф: String
+        var исход: Исход?
+    }
+
+    private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>) throws -> [String: Кандидат] {
+        var набор: [String: Кандидат] = [:]
+        for модуль in реестр.модули where выбор.isEmpty || выбор.contains(модуль.имя) {
+            for (файл, число) in модуль.графы.sorted(by: { $0.key < $1.key }) {
+                let путь = (модуль.каталог ?? модуль.имя) + "/" + файл
+                let адрес = корень.appendingPathComponent(путь).resolvingSymlinksInPath()
+                guard адрес.pathComponents.starts(with: корень.pathComponents),
+                      адрес.pathComponents.count == корень.pathComponents.count + 2,
+                      файл.hasSuffix(".symbols.json") else { throw Отказ("Путь графа") }
+                let записи = try autoreleasepool {
+                    try кандидатыГрафа(Data(contentsOf: адрес, options: .mappedIfSafe), количество: число)
+                }
+                for запись in записи {
+                    let ключ = запись.ключ
+                    if let прежняя = набор[ключ] {
+                        if прежняя.вызов != запись.вызов {
+                            набор[ключ]?.исход = Исход(статус: "коллизия", причина: путь)
+                        }
+                    } else {
+                        набор[ключ] = Кандидат(вызов: запись.вызов, граф: путь)
+                    }
+                }
+            }
+        }
+        return набор
+    }
+
+    static func часть(_ списки: [СписокПривязок], ожидания: [String: String], номер: Int) throws -> String {
+        let записи = списки.flatMap(\.привязки)
+        guard номер >= 0, !записи.isEmpty, записи.count == ожидания.count,
+              записи.allSatisfy({ ожидания[$0.ключ] == $0.вызов }) else {
+            throw Отказ("Часть \(номер) не совпала с проверенными выражениями")
+        }
+        return try сгенерировать(списки, номер: номер)
+    }
+
+    /// Единственная общая точка входа записывается после сверки всех частей.
+    static func собратьКаталог(_ пути: [String]) throws {
+        guard пути.count == 4 else { throw Отказ("фум-привязки --собрать-sdk графы проверка новый-каталог") }
+        let графы = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
+        let проверка = URL(fileURLWithPath: пути[2]).resolvingSymlinksInPath()
+        let выход = URL(fileURLWithPath: пути[3])
+        func прочитать(_ база: URL, _ имя: String) throws -> Data {
+            let файл = база.appendingPathComponent(имя).resolvingSymlinksInPath()
+            guard файл.pathComponents.starts(with: база.pathComponents) else { throw Отказ("Путь вне каталога") }
+            return try Data(contentsOf: файл)
+        }
+        guard try прочитать(графы, "реестр.json") == прочитать(проверка, "реестр.json") else {
+            throw Отказ("Изменился реестр SDK")
+        }
+        let декодер = JSONDecoder()
+        var карты = try декодер.decode([String: String].self, from: прочитать(проверка, "карточки.json"))
+        let файлы = FileManager.default
+        let отчёты = try файлы.contentsOfDirectory(atPath: проверка.path)
+            .filter { $0.hasPrefix("модуль-") && $0.hasSuffix(".json") }
+        try файлы.createDirectory(at: выход, withIntermediateDirectories: false)
+        func записать(_ имя: String, _ текст: String) throws {
+            try Data(текст.utf8).write(to: выход.appendingPathComponent(имя), options: .withoutOverwriting)
+        }
+        var части: [Int] = []
+        var модули = Set<String>()
+        let исходы = ["проверено", "отклонено", "коллизия", "неизвестно"]
+        var таблица = [(["модуль"] + исходы).joined(separator: "\t")]
+        for индекс in отчёты.indices {
+            let основа = "модуль-\(индекс)"
+            let отчёт = try декодер.decode([String: Кандидат].self, from: прочитать(проверка, основа + ".json"))
+            guard let ключ = отчёт.keys.first else { throw Отказ("Пустой отчёт") }
+            let модуль = String(ключ.prefix { $0 != "." })
+            guard модули.insert(модуль).inserted,
+                  отчёт.keys.allSatisfy({ $0.hasPrefix(модуль + ".") }) else { throw Отказ("Смешаны модули") }
+            let числа = исходы.map { статус in отчёт.values.filter { $0.исход?.статус == статус }.count }
+            guard числа.reduce(0, +) == отчёт.count else { throw Отказ("Неполные исходы") }
+            таблица.append(([модуль] + числа.map(String.init)).joined(separator: "\t"))
+            let принятые = отчёт.filter { $0.value.исход?.статус == "проверено" }
+            if принятые.isEmpty { continue }
+            var списки: [СписокПривязок] = []
+            for имя in карты.keys.filter({ $0.hasPrefix(основа + "-") }).sorted() {
+                let граф = карты.removeValue(forKey: имя)!
+                let список = try autoreleasepool {
+                    try СписокПривязок(карточка: String(decoding: прочитать(проверка, имя), as: UTF8.self),
+                                       граф: прочитать(графы, граф))
+                }
+                guard список.модуль == модуль,
+                      список.привязки.allSatisfy({ принятые[$0.ключ]?.граф == граф }) else {
+                    throw Отказ("Изменился источник карточки \(имя)")
+                }
+                списки.append(список)
+            }
+            try записать(основа + ".swift", часть(списки, ожидания: принятые.mapValues(\.вызов), номер: индекс))
+            части.append(индекс)
+        }
+        guard карты.isEmpty, !части.isEmpty else { throw Отказ("Нет полного комплекта карточек") }
+        try записать("охват.tsv", таблица.joined(separator: "\n") + "\n")
+        try записать("ПривязкиAPI.swift", сгенерировать([], части: части))
+    }
+
+    private struct Компилятор {
+        let sdk: URL
+        let цель: String
+        let выход: URL
+
+        func проверить(_ модуль: String, _ вызовы: [String], _ номер: Int) throws -> (Int32, [Int: String]) {
+            let файл = выход.appendingPathComponent("пакет-\(номер).swift")
+            var строки = ["import Foundation", "import " + импортSDK(модуль),
+                          "func принять<each T: Sendable, U: Sendable>(_ f: @Sendable (repeat each T) -> U) {}"]
+            if модуль == "Foundation" { строки.append("import AppKit") }
+            let первая = строки.count + 1
+            строки += вызовы.enumerated().map { "func проба\($0.offset)() { принять(\($0.element)) }" }
+            try Data(строки.joined(separator: "\n").utf8).write(to: файл, options: .withoutOverwriting)
+            let диагностика = файл.appendingPathExtension("log")
+            try Data().write(to: диагностика, options: .withoutOverwriting)
+            let журнал = try FileHandle(forWritingTo: диагностика)
+            defer { try? журнал.close() }
+
+            let процесс = Process()
+            процесс.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+            процесс.arguments = ["swiftc", "-typecheck", "-swift-version", "6", "-strict-concurrency=complete",
+                                 "-warnings-as-errors", "-diagnostic-style", "llvm", "-no-color-diagnostics",
+                                 "-sdk", sdk.path, "-target", цель, "-module-name", "ПроверкаFUMA",
+                                 "-module-cache-path", выход.appendingPathComponent(".cache").path, файл.path]
+            процесс.environment = ["PATH": "/usr/bin:/bin", "TMPDIR": выход.path, "HOME": выход.path]
+            процесс.standardInput = FileHandle.nullDevice
+            процесс.standardOutput = журнал
+            процесс.standardError = журнал
+            try процесс.run()
+            процесс.waitUntilExit()
+            let код = процесс.terminationReason == .exit ? процесс.terminationStatus : -процесс.terminationStatus
+            var ошибки: [Int: String] = [:]
+            let префикс = файл.path + ":"
+            let текст = try String(contentsOf: диагностика, encoding: .utf8)
+            for строка in текст.split(separator: "\n") where строка.hasPrefix(префикс) {
+                let поля = строка.dropFirst(префикс.count).split(separator: ":", maxSplits: 3)
+                guard поля.count == 4, let ряд = Int(поля[0]), [" error", " warning"].contains(поля[2]) else { continue }
+                let индекс = ряд < первая ? -1 : ряд - первая
+                if ошибки[индекс] == nil {
+                    ошибки[индекс] = поля[3].trimmingCharacters(in: .whitespaces)
+                }
+            }
+            return (код, ошибки)
+        }
+    }
+
+    static func выполнить(_ пути: [String]) throws {
+        guard пути.count >= 4 else { throw Отказ("фум-привязки --проверить-sdk SDK реестр новый-каталог [модули]") }
+        let sdk = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
+        let корень = URL(fileURLWithPath: пути[2]).resolvingSymlinksInPath()
+        let выход = URL(fileURLWithPath: пути[3]).resolvingSymlinksInPath()
+        let выбор = Set(пути.dropFirst(4))
+        let данные = try Data(contentsOf: корень.appendingPathComponent("реестр.json"))
+        let реестр = try JSONDecoder().decode(РеестрSDK.self, from: данные)
+        let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
+        let версия = SHA256.hash(data: настройки).map { String(format: "%02x", $0) }.joined()
+        guard версия == реестр.версия, выбор.isSubset(of: Set(реестр.модули.map(\.имя))) else {
+            throw Отказ("Проверьте версию SDK и имена модулей")
+        }
+        try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
+        try данные.write(to: выход.appendingPathComponent("реестр.json"))
+        var набор = try собрать(корень, реестр, выбор)
+        let группы = Dictionary(grouping: набор.keys.sorted()) { String($0.prefix { $0 != "." }) }
+        let компилятор = Компилятор(sdk: sdk, цель: реестр.цель, выход: выход)
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        var номер = 0
+        var карточки: [String: String] = [:]
+        for (индекс, модуль) in группы.keys.sorted().enumerated() {
+            let все = группы[модуль, default: []]
+            let ключи = все.filter { набор[$0]?.исход == nil }
+            let размер = 256
+            for начало in stride(from: 0, to: ключи.count, by: размер) {
+                let часть = Array(ключи[начало..<min(начало + размер, ключи.count)])
+                let итоги = try пакет(часть) { проверяемые in
+                    номер += 1
+                    return try компилятор.проверить(модуль, проверяемые.map { набор[$0]!.вызов }, номер)
+                }
+                for (ключ, исход) in итоги { набор[ключ]?.исход = исход }
+            }
+            let отчёт = Dictionary(uniqueKeysWithValues: все.map { ($0, набор[$0]!) })
+            try кодировщик.encode(отчёт).write(to: выход.appendingPathComponent("модуль-\(индекс).json"), options: .atomic)
+            let прошли = все.filter { набор[$0]?.исход?.статус == "проверено" }
+            let графы = Dictionary(grouping: прошли) { набор[$0]!.граф }
+            for граф in графы.keys.sorted() {
+                struct Выбор: Encodable { let модуль: String; let сигнатуры: [String] }
+                let выбор = Выбор(модуль: модуль, сигнатуры: графы[граф, default: []])
+                let json = String(decoding: try кодировщик.encode(выбор), as: UTF8.self)
+                let имя = "модуль-\(индекс)-\(карточки.count).md"
+                let карточка = "# \(модуль)\n\n```json\n\(json)\n```\n"
+                try Data(карточка.utf8).write(to: выход.appendingPathComponent(имя))
+                карточки[имя] = граф
+            }
+            try FileHandle.standardOutput.write(contentsOf: Data("\(модуль)\t\(все.count)\t\(прошли.count)\n".utf8))
+        }
+        guard набор.values.allSatisfy({ $0.исход != nil }) else { throw Отказ("Неполная проверка") }
+        try кодировщик.encode(карточки).write(to: выход.appendingPathComponent("карточки.json"), options: .atomic)
+    }
+}

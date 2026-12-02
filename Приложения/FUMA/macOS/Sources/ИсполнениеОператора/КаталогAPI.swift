@@ -25,7 +25,7 @@ struct КаталогAPI: Sendable {
 
     mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
-        _ функция: @escaping @Sendable (repeat each Вход) -> Выход
+        _ функция: @escaping @Sendable (repeat each Вход) -> Выход, импорт: String? = nil
     ) {
         var ссылки: [Int] = []
         var номер = 0
@@ -36,7 +36,7 @@ struct КаталогAPI: Sendable {
         записи.append(Запись(операция: имя, возвращает: тип,
                              требуетСохранения: Выход.self is any Encodable.Type ? nil : true,
                              ссылки: ссылки.isEmpty ? nil : ссылки))
-        инструкции[имя] = (String(имя.prefix { $0 != "." }), "    try выполнить(&память, \"\(имя)\", \(выражение))")
+        инструкции[имя] = (импорт ?? String(имя.prefix { $0 != "." }), "    try выполнить(&память, \"\(имя)\", \(выражение))")
         функции[имя] = { память, аргументы in try память.вызвать(аргументы, функция) }
     }
 

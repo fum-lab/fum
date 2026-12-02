@@ -10,6 +10,8 @@
 | UUID | Строка идентификатора |
 | URL | Строка адреса |
 | Decimal | Десятичное число |
+| NSRect | `[[x, y], [ширина, высота]]` |
+| NSPoint, NSSize | Пара чисел |
 
 Для `Foundation.Date.init(timeIntervalSince1970:TimeInterval)` вход `978307200` должен дать `0`. Для `Foundation.URL.init(string:String,relativeTo:URL?)` второй аргумент может содержать `null`. Вызов `Foundation.Data.count(Data)` со строкой Base64 `"AQID"` должен дать `3`.
 
@@ -17,6 +19,19 @@
 {
   "модуль": "Foundation",
   "сигнатуры": [
+    "Foundation.NSHeight(NSRect)",
+    "Foundation.NSInsetRect(NSRect,Double,Double)",
+    "Foundation.NSMakePoint(Double,Double)",
+    "Foundation.NSMakeRect(Double,Double,Double,Double)",
+    "Foundation.NSMakeSize(Double,Double)",
+    "Foundation.NSMaxX(NSRect)",
+    "Foundation.NSMaxY(NSRect)",
+    "Foundation.NSMidX(NSRect)",
+    "Foundation.NSMidY(NSRect)",
+    "Foundation.NSMinX(NSRect)",
+    "Foundation.NSMinY(NSRect)",
+    "Foundation.NSOffsetRect(NSRect,Double,Double)",
+    "Foundation.NSWidth(NSRect)",
     "Foundation.Data.count(Data)",
     "Foundation.Data.description(Data)",
     "Foundation.Data.init()",
@@ -89,6 +104,6 @@
 [Команды генерации и проверки](привязки-API.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 07:52:06 MSK -->
-<!-- content-sha256: sha256:a994b2668077f906ce6e003dd7644982662b0012bfa27052b71a9a3bc7e524bd -->
+<!-- last-content-edit: 2026-12-02 08:04:53 MSK -->
+<!-- content-sha256: sha256:3e8af587799e5ba9f1b2a8c603e829b72dd52bbf36938f8dceaf3912345aa7f2 -->
 <!-- FUM-MD-RECENCY:END -->

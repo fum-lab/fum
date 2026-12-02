@@ -125,6 +125,15 @@ private struct Граф: Decodable {
     }
 }
 
+func импортSDK(_ модуль: String) -> String {
+    switch модуль {
+    case "SwiftUICore": return "SwiftUI"
+    case "RealityFoundation": return "RealityKit"
+    case "AppIntentsTypeSupport": return "AppIntents"
+    default: return модуль
+    }
+}
+
 struct Привязка: Hashable {
     let имя: String
     let выражение: String
@@ -138,6 +147,17 @@ struct Привязка: Hashable {
         }
         return имя + "(" + параметры.joined(separator: ",") + ")"
     }
+    var вызов: String {
+        var функция = выражение
+        // При загрузке AppKit CGFloat и Double преобразуются в месте вызова.
+        if имя == выражение, имя.hasPrefix("Foundation.NS"),
+           (входы + [выход]).contains("Double") {
+            let аргументы = входы.indices.map { "$\($0)" }.joined(separator: ", ")
+            функция = "{ \(выражение)(\(аргументы)) }"
+        }
+        return "\(функция) as @Sendable (\(входы.joined(separator: ", "))) -> \(выход)"
+    }
+
     var половиннаяТочность: Bool {
         (входы + [выход]).contains { $0.contains("Float16") || $0.contains("simd_half") }
     }
@@ -253,6 +273,13 @@ private extension Граф.Символ {
     }
 }
 
+func кандидатыГрафа(_ данные: Data, количество: Int) throws -> [Привязка] {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.symbols.count == количество else { throw Отказ("Изменилось число объявлений") }
+    let типы = граф.типыЗначений
+    return граф.symbols.compactMap { try? $0.разобрать(граф.module.name, типы: типы).get() }
+}
+
 struct ИтогГрафа: Encodable {
     var виды: [String: Int] = [:]
     var пропуски: [String: Int] = [:]
@@ -338,7 +365,7 @@ struct СписокПривязок {
     }
 }
 
-func сгенерировать(_ наборы: [СписокПривязок]) throws -> String {
+func сгенерировать(_ наборы: [СписокПривязок], номер: Int? = nil, части: [Int] = []) throws -> String {
     let записи = наборы.flatMap(\.привязки).sorted { $0.ключ < $1.ключ }
     var ключи = Set<String>()
     for запись in записи where !ключи.insert(запись.ключ).inserted {
@@ -346,9 +373,13 @@ func сгенерировать(_ наборы: [СписокПривязок]) 
     }
 
     var строки = ["// Создано генератором фум-привязки из карточек API."]
-    for модуль in Set(наборы.map(\.модуль) + ["Foundation"]).sorted() { строки.append("import " + модуль) }
-    строки += ["", исходникПамяти, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#",
-               "", "extension КаталогAPI {", "    mutating func заполнить() {"]
+    for модуль in Set(наборы.map { импортSDK($0.модуль) } + ["Foundation"]).sorted() { строки.append("import " + модуль) }
+    if номер == nil {
+        строки += ["", исходникПамяти, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#"]
+    }
+    let точка = номер.map { "модуль\($0)" } ?? "заполнить"
+    строки += ["", "extension КаталогAPI {", "    mutating func \(точка)() {"]
+    for индекс in части { строки.append("        модуль\(индекс)()") }
     // Короткие функции упрощают проверку типов компилятором Swift.
     let шаг = 48
     let начала = stride(from: 0, to: записи.count, by: шаг)
@@ -358,9 +389,11 @@ func сгенерировать(_ наборы: [СписокПривязок]) 
         строки += ["", "    private mutating func часть\(начало)() {"]
         for запись in записи[начало..<min(начало + шаг, записи.count)] {
             if запись.половиннаяТочность { строки.append("        #if arch(arm64)") }
-            let типы = запись.входы.joined(separator: ", ")
-            let вызов = "\(запись.выражение) as @Sendable (\(типы)) -> \(запись.выход)"
-            строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов))")
+            let вызов = запись.вызов
+            let источник = String(запись.имя.prefix { $0 != "." })
+            let модуль = импортSDK(источник)
+            let импорт = модуль == источник ? "" : ", импорт: \"\(модуль)\""
+            строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт))")
             if запись.половиннаяТочность { строки.append("        #endif") }
         }
         строки.append("    }")
@@ -372,6 +405,14 @@ func сгенерировать(_ наборы: [СписокПривязок]) 
     static func main() {
         do {
             let пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--собрать-sdk" {
+                try ПроверкаSDK.собратьКаталог(пути)
+                return
+            }
+            if пути.first == "--проверить-sdk" {
+                try ПроверкаSDK.выполнить(пути)
+                return
+            }
             if пути.first == "--сводка-sdk", пути.count == 2 {
                 try РеестрSDK.сводка(URL(fileURLWithPath: пути[1]))
                 return

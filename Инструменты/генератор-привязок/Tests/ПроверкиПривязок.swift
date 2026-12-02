@@ -144,6 +144,22 @@ import Testing
         }
     }
 
+    @Test func перепроверкаПослеОшибки() throws {
+        var попытки: [[String]] = []
+        let результат = try ПроверкаSDK.пакет(["a","b","c"]) { ключи in
+            попытки.append(ключи)
+            if ключи.contains("b") { return (1, [1:"ошибка b"]) }
+            return (0, [:])
+        }
+        #expect(попытки == [["a","b","c"],["a","c"]])
+        #expect(результат["b"]?.статус == "отклонено")
+        #expect(результат["c"]?.статус == "проверено")
+        for код: Int32 in [1, -9] {
+            let сбой = try ПроверкаSDK.пакет(["a","b"]) { _ in (код, [:]) }
+            #expect(сбой.count == 2 && сбой.values.allSatisfy { $0.статус == "неизвестно" })
+        }
+    }
+
     @Test func порядокСимволовНеВлияетНаКод() throws {
         let типы = ["SIMD2<Float>", "SIMD3<Double>", "UnsafePointer<Float>"]
         let первый = try сгенерировать([вход(["abs"], типы)])
@@ -178,6 +194,42 @@ import Testing
         #expect(код.contains("$0.isLess(than: $1)"))
         let подмена = граф.replacingOccurrences(of: "than:", with: "exit(0):")
         #expect(throws: (any Error).self) { try СписокПривязок(карточка: список, граф: Data(подмена.utf8)) }
+    }
+
+    @Test func предупреждениеПриНулевомКодеИсключаетКлюч() throws {
+        let итоги = try ПроверкаSDK.пакет(["a", "b"]) { ключи in
+            ключи.contains("b") ? (0, [1: "нужен MainActor"]) : (0, [:])
+        }
+        #expect(итоги["a"]?.статус == "проверено")
+        #expect(итоги["b"]?.статус == "отклонено")
+    }
+
+    @Test func публичныйИмпортИГеометрия() throws {
+        #expect(импортSDK("SwiftUICore") == "SwiftUI")
+        #expect(импортSDK("RealityFoundation") == "RealityKit")
+        #expect(импортSDK("AppIntentsTypeSupport") == "AppIntents")
+        let запись = Привязка(имя: "Foundation.NSWidth", выражение: "Foundation.NSWidth",
+                              входы: ["NSRect"], выход: "Double")
+        #expect(запись.вызов.contains("{ Foundation.NSWidth($0) }"))
+    }
+
+    @Test func частиКаталогаСовпадаютСПровереннымиВыражениями() throws {
+        let набор = try вход(["abs"], ["Float"])
+        let запись = try #require(набор.привязки.first)
+        let ожидания = [запись.ключ: запись.вызов]
+        let часть = try ПроверкаSDK.часть([набор], ожидания: ожидания, номер: 7)
+        #expect(часть.contains("mutating func модуль7()"))
+        #expect(часть.contains(запись.вызов))
+        #expect(!часть.contains("struct ПамятьAPI"))
+        #expect(throws: (any Error).self) {
+            try ПроверкаSDK.часть([набор], ожидания: [запись.ключ: "другое выражение"], номер: 7)
+        }
+        #expect(throws: (any Error).self) {
+            try ПроверкаSDK.часть([], ожидания: ожидания, номер: 7)
+        }
+        #expect(throws: (any Error).self) {
+            try ПроверкаSDK.часть([набор, набор], ожидания: ожидания, номер: 7)
+        }
     }
 
     @Test func отклоняетКоллизииИПодстановкуКода() throws {
