@@ -7,10 +7,10 @@ case "${1:-}" in
   --исходники-linux)
     test "$#" = 1
     COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$b" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
-      -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
+      -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
       -C "$PWD/$b/Ubuntu-x86_64" установить.sh проверить.sh данные/вход.jsonl ожидание.jsonl \
       -C "$PWD/Приложения/FUMA/Привязки" Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
-      Swift/{FullWidth,Text,UTF16}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
+      Swift/{FullWidth,Text,UTF16,Sequence}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
     exit ;;
   linux|qemu) exec bash "$b/linux.sh" "$@";;
   ios) sdk=iphonesimulator; runtime=iOS; os=ios;;
@@ -25,7 +25,7 @@ dir="$PWD/.fum-sdk/sim-$os"
 mkdir -p "$dir"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -target "arm64-apple-${os}${v}-simulator" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$dir/cache")
 ui=Приложения/FUMA/Привязки/UIKit/Selection
-extra=(-D FUMA_SELECTION)
+extra=(-D FUMA_SELECTION -D FUMA_SEQUENCE "$src/Последовательности.swift")
 if [[ "$os" != watchos ]]; then extra+=(-D FUMA_UIKIT_SELECTION "$ui/привязки.swift"); fi
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$input"; }
@@ -66,3 +66,5 @@ text="$api/Text"
 check "$text/проверка.jsonl" "$text/ожидание.jsonl" "$text/перевод.swift" перевод-текста 58 "$api/Simulator.diff"
 utf="$api/UTF16"
 check "$utf/проверка.jsonl" "$utf/ожидание.jsonl" "$utf/перевод.swift" перевод-utf16 42 "$api/Simulator.diff"
+seq="$api/Sequence"
+check "$seq/проверка.jsonl" "$seq/ожидание.jsonl" "$seq/перевод.swift" перевод-sequence 214 "$api/Simulator.diff"

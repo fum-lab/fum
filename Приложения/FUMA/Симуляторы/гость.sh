@@ -6,6 +6,7 @@ if [[ $# == 1 ]]; then
     --полная-разрядность) dir=образы-FullWidth; input=Swift/FullWidth; compiled=перевод-полной-разрядности ;;
     --текст) dir=образы-Text; input=Swift/Text; compiled=перевод-текста ;;
     --utf16) dir=образы-UTF16; input=Swift/UTF16; compiled=перевод-utf16 ;;
+    --sequence) dir=образы-Sequence; input=Swift/Sequence; compiled=перевод-sequence ;;
     *) exit 2 ;;
   esac
   test "$(uname -m)" = aarch64
@@ -32,7 +33,7 @@ test "$#" = 0
 bash таблица.sh
 swiftc=./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
+"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
 ./fum --перевести-вызовы-в-swift <linux-вход >linux-перевод.swift
 "$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
 gcc -static -nostdlib init.S -o init

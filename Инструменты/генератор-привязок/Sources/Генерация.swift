@@ -1082,6 +1082,72 @@ private func регистрацияТекста(_ ключ: String, _ выход
     return "        \(функция)(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: выражение)), \(выражение), импорт: \(String(reflecting: импорт)), главныйАктор: true)"
 }
 
+func последовательностиSwift(_ данные: Data) throws -> String {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.module.name == "Swift" else { throw Отказ("Нужен граф Swift") }
+    let сигнатуры = [
+        "map(_:)": "func map<T, E>(_ transform: (Self.Element) throws(E) -> T) throws(E) -> [T] where E : Error",
+        "filter(_:)": "func filter<E>(_ isIncluded: (Self.Element) throws(E) -> Bool) throws(E) -> [Self.Element] where E : Error",
+        "first(where:)": "func first(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Element?",
+        "contains(where:)": "func contains(where predicate: (Self.Element) throws -> Bool) rethrows -> Bool",
+        "allSatisfy(_:)": "func allSatisfy(_ predicate: (Self.Element) throws -> Bool) rethrows -> Bool",
+        "reduce(_:_:)": "func reduce<Result>(_ initialResult: Result, _ nextPartialResult: (Result, Self.Element) throws -> Result) rethrows -> Result",
+        "sorted(by:)": "func sorted(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> [Self.Element]"
+    ]
+    let методы = граф.symbols.filter { $0.pathComponents.first == "Sequence" }
+    for имя in сигнатуры.keys.sorted() {
+        let выбор = методы.filter { $0.pathComponents == ["Sequence", имя] }
+        guard выбор.count == 1, let метод = выбор.first, метод.kind.identifier == "swift.method",
+              метод.availability?.allSatisfy({ $0.доступна(.исходная) }) != false,
+              метод.declarationFragments?.map(\.spelling).joined() == сигнатуры[имя]
+        else { throw Отказ("Сигнатура Sequence.\(имя)") }
+    }
+    var строки = [меткаПривязок, "import Foundation", "extension КаталогAPI {",
+                  "    mutating func подключитьПоследовательности() {"]
+    func добавить(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String]) {
+        let типы = входы.map { $0.hasPrefix("(@Sendable") ? "@escaping " + $0 : $0 }
+        строки.append(регистрацияТекста(ключ, выход, тело, типы, импорт: "Foundation"))
+    }
+    func функция(_ вход: String, _ выход: String) -> String {
+        "(@Sendable (\(вход)) throws -> \(выход))"
+    }
+    let целые = ["Int", "Int8", "Int16", "Int32", "Int64", "UInt", "UInt8", "UInt16", "UInt32", "UInt64"]
+    for t in целые + ["String"] {
+        let массив = "[\(t)]", условие = функция(t, "Bool"), порядок = функция("\(t), \(t)", "Bool")
+        let сумма = функция("\(t), \(t)", t)
+        добавить("FUMA.Function.greaterThan(\(t))", условие, "limit in { value in value > limit }", [t])
+        добавить("FUMA.Function.order<\(t)>(Bool)", порядок, "ascending in { a, b in ascending ? a < b : a > b }", ["Bool"])
+        for (имя, метка, результат) in [("filter", "", массив), ("first", "where:", t + "?"),
+                                         ("contains", "where:", "Bool"), ("allSatisfy", "", "Bool")] {
+            добавить("Swift.Sequence.\(имя)(\(массив),\(метка)\(t)->Bool)", результат,
+                     "try $0.\(имя)(\(метка)$1)", [массив, условие])
+        }
+        добавить("Swift.Sequence.sorted(\(массив),by:(\(t),\(t))->Bool)", массив,
+                 "try $0.sorted(by: $1)", [массив, порядок])
+        добавить("Swift.Sequence.reduce(\(массив),\(t),(\(t),\(t))->\(t))", t,
+                 "try $0.reduce($1, $2)", [массив, t, сумма])
+        let другой = t == "String" ? "Int" : "String"
+        for выход in [t, другой] {
+            добавить("Swift.Sequence.map(\(массив),\(t)->\(выход))", "[\(выход)]",
+                     "try $0.map($1)", [массив, функция(t, выход)])
+        }
+        if t == "String" {
+            добавить("FUMA.Function.length()", функция(t, другой), "return { value in value.count }", [])
+            добавить("FUMA.Function.uppercase()", функция(t, t), "return { value in value.uppercased() }", [])
+            добавить("FUMA.Function.concat()", сумма, "return { a, b in a + b }", [])
+        } else {
+            let проверка = "guard !r.overflow else { throw POSIXError(.ERANGE) }; return r.partialValue"
+            добавить("FUMA.Function.decimal<\(t)>()", функция(t, другой), "return { value in String(value) }", [])
+            добавить("FUMA.Function.scale(\(t))", функция(t, t),
+                     "factor in { value in let r = value.multipliedReportingOverflow(by: factor); \(проверка) }", [t])
+            добавить("FUMA.Function.add<\(t)>()", сумма,
+                     "return { a, b in let r = a.addingReportingOverflow(b); \(проверка) }", [])
+        }
+    }
+    строки += ["    }", "}", ""]
+    return строки.joined(separator: "\n")
+}
+
 func выделениеUIKit(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.module.name == "UIKit" else { throw Отказ("Нужен граф UIKit") }
@@ -1591,6 +1657,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                     : Специализация(тип: пути[2], аргументы: аргументы)
                 let ответ = try охват(граф, версия: версия, специализация: запрос)
                 try FileHandle.standardOutput.write(contentsOf: Data(ответ.utf8))
+                return
+            }
+            if пути.first == "--последовательности" {
+                guard пути.count == 2 else { throw Отказ("--последовательности Swift.symbols.json") }
+                let код = try последовательностиSwift(Data(contentsOf: URL(fileURLWithPath: пути[1])))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
             if пути.first == "--выделение-uikit" {

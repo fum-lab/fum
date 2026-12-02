@@ -3,6 +3,37 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func последовательностиТребуютТочныхСигнатур() throws {
+        let граф = """
+        {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","map(_:)"],
+           "declarationFragments":[{"spelling":"func map<T, E>(_ transform: (Self.Element) throws(E) -> T) throws(E) -> [T] where E : Error"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","filter(_:)"],
+           "declarationFragments":[{"spelling":"func filter<E>(_ isIncluded: (Self.Element) throws(E) -> Bool) throws(E) -> [Self.Element] where E : Error"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","first(where:)"],
+           "declarationFragments":[{"spelling":"func first(where predicate: (Self.Element) throws -> Bool) rethrows -> Self.Element?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","contains(where:)"],
+           "declarationFragments":[{"spelling":"func contains(where predicate: (Self.Element) throws -> Bool) rethrows -> Bool"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","allSatisfy(_:)"],
+           "declarationFragments":[{"spelling":"func allSatisfy(_ predicate: (Self.Element) throws -> Bool) rethrows -> Bool"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","reduce(_:_:)"],
+           "declarationFragments":[{"spelling":"func reduce<Result>(_ initialResult: Result, _ nextPartialResult: (Result, Self.Element) throws -> Result) rethrows -> Result"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","sorted(by:)"],
+           "declarationFragments":[{"spelling":"func sorted(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> [Self.Element]"}]}
+        ]}
+        """
+        let код = try последовательностиSwift(Data(граф.utf8))
+        #expect(код.contains("Swift.Sequence.map([Int8],Int8->Int8)"))
+        #expect(код.contains("FUMA.Function.scale(UInt64)"))
+        #expect(код.contains("@escaping (@Sendable (Int8) throws -> Int8)"))
+        #expect(код.split(separator: "\n").filter { $0.hasPrefix("        добавить(") }.count == 143)
+        for (было, стало) in [("Swift", "Other"), ("Sequence", "Other"), ("rethrows", "throws"),
+                              ("filter(_:)", "map(_:)"), ("Self.Element?", "Self.Element")] {
+            let данные = Data(граф.replacingOccurrences(of: было, with: стало).utf8)
+            #expect(throws: Отказ.self) { try последовательностиSwift(данные) }
+        }
+    }
+
     @Test func выделениеТребуетСигнатурUIKit() throws {
         let граф = """
         {"module":{"name":"UIKit"},"symbols":[

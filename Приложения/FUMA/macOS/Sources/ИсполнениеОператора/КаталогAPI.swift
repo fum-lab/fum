@@ -45,6 +45,9 @@ struct КаталогAPI: Sendable {
         подключитьВыделениеUIKit()
         #endif
         #endif
+        #if FUMA_MACOS || FUMA_SEQUENCE
+        подключитьПоследовательности()
+        #endif
         #if FUMA_MACOS || FUMA_LINUX || FUMA_TUPLES
         модуль10001()
         #endif
