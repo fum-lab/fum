@@ -179,6 +179,24 @@ public struct КонтурыSFNT: Sendable {
         return try МодельРедактированияГлифов(глифы: Array(глифы.values), сопоставления: связи)
     }
 
+    /// Точки x, y, флаг. Геометрия и порядок команд вычисляются графом FUMA.
+    public static func команды(_ точки: [[Int]], программа: ОпределениеОператора) throws -> [[Int]] {
+        guard (1...256).contains(точки.count), точки.allSatisfy({
+            $0.count == 3 && Int32(exactly: $0[0]) != nil && Int32(exactly: $0[1]) != nil && (0...1).contains($0[2])
+        }) else { throw Ошибка.предел }
+        let вход = точки.enumerated().map { $0.element + [$0.offset] }
+        let данные = try каноническиеДанные(вход)
+        let итог = try AutomationExecutor.выполнить(программа, вход: .текст(String(decoding: данные, as: UTF8.self)))
+        guard case .текст(let текст) = итог.результат else { throw Ошибка.повреждение }
+        let команды = try JSONDecoder().decode([[Int]].self, from: Data(текст.utf8))
+        guard команды.count == точки.count + 2, команды[0].first == 0,
+              команды[0].count == 3, команды.last == [3],
+              команды.dropFirst().dropLast().allSatisfy({
+                  ($0.first == 1 && $0.count == 3) || ($0.first == 2 && $0.count == 5)
+              }) else { throw Ошибка.повреждение }
+        return команды
+    }
+
     static func разобрать(_ данные: ArraySlice<UInt8>) throws -> [КонтурГлифа] {
         if данные.isEmpty { return [] }
         var p = данные.startIndex

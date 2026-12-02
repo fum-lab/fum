@@ -92,6 +92,58 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
         print("Метрики FUMA", шрифт.числоГлифов)
     }
 
+    func test_КомандыКонтураFUMA() throws {
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { корень.deleteLastPathComponent() }
+        let файл = корень.appendingPathComponent("fuma/packages/контур-ttf/определение.json")
+        let граф = try ОпределениеОператора.разобрать(Data(contentsOf: файл))
+        func команды(_ точки: [[Int]]) throws -> [[Int]] {
+            try КонтурыSFNT.команды(точки, программа: граф)
+        }
+        XCTAssertEqual(try команды([[0,0,1],[5,0,1],[0,5,1]]),
+                       [[0,0,10],[1,0,0],[1,10,0],[1,0,10],[3]])
+        XCTAssertEqual(try команды([[0,3,0],[3,0,0]]),
+                       [[0,3,3],[2,0,6,3,3],[2,6,0,3,3],[3]])
+        XCTAssertEqual(try команды([[0,0,1],[1,2,0],[3,1,0]]),
+                       [[0,0,0],[1,0,0],[2,2,4,4,3],[2,6,2,0,0],[3]])
+        XCTAssertThrowsError(try команды([]))
+        XCTAssertThrowsError(try команды([[0,0,2]]))
+        #if canImport(CoreGraphics)
+        func маска(_ линии: [[[Int]]]) throws -> [UInt8] {
+            let холст = try XCTUnwrap(CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8,
+                bytesPerRow: 4, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
+            холст.setFillColor(gray: 0, alpha: 1)
+            холст.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+            холст.setFillColor(gray: 1, alpha: 1)
+            for линия in линии {
+                for к in try команды(линия) {
+                    func точка(_ i: Int) -> CGPoint {
+                        CGPoint(x: Double(к[i])/2, y: Double(к[i+1])/2)
+                    }
+                    switch к[0] {
+                    case 0: холст.move(to: точка(1))
+                    case 1: холст.addLine(to: точка(1))
+                    case 2: холст.addQuadCurve(to: точка(3), control: точка(1))
+                    default: холст.closePath()
+                    }
+                }
+            }
+            холст.fillPath()
+            let память = try XCTUnwrap(холст.data)
+            return withExtendedLifetime(холст) { Array(Data(bytes: память, count: 16)) }
+        }
+        let рамка = [[0,0,1],[4,0,1],[4,4,1],[0,4,1]]
+        let центр = [[1,1,1],[1,3,1],[3,3,1],[3,1,1]]
+        XCTAssertEqual(try маска([рамка,центр]), [255,255,255,255,255,0,0,255,255,0,0,255,255,255,255,255])
+        let дуга = [[0,0,1],[0,4,0],[4,4,0],[4,0,1]]
+        let образец = try маска([дуга])
+        XCTAssertTrue(образец.contains { $0 > 0 && $0 < 255 })
+        for i in дуга.indices {
+            XCTAssertEqual(try маска([Array(дуга[i...]) + Array(дуга[..<i])]), образец)
+        }
+        #endif
+    }
+
     func test_Повреждения() throws {
         let байты = try synthax()
         let каталог = try ОператорРазбораSFNT.выполнить(байты)

@@ -1,20 +1,61 @@
 import FUMStructuringOperatorMemory
 import Foundation
-#if canImport(CoreText)
+#if canImport(CoreText) && !FUMA_NO_CORETEXT
 import CoreText
+#endif
+#if canImport(CoreGraphics) && canImport(ImageIO)
+import CoreGraphics
 import ImageIO
 
-private func контрольШрифта(_ вход: String, _ выход: String) throws {
+private func образецШрифта(_ вход: String, _ выход: String, графы: (ОпределениеОператора, ОпределениеОператора)? = nil) throws {
   let данные = try Data(contentsOf: URL(fileURLWithPath: вход))
-  let карта = try КартаSFNT(Array(данные))
-  guard let источник = CGDataProvider(data: данные as CFData), let лицо = CGFont(источник),
-        let холст = CGContext(data: nil, width: 960, height: 220, bitsPerComponent: 8,
+  guard let холст = CGContext(data: nil, width: 960, height: 220, bitsPerComponent: 8,
           bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
   else { throw CocoaError(.fileReadCorruptFile) }
   холст.setFillColor(red: 0.06, green: 0.10, blue: 0.16, alpha: 1)
   холст.fill(CGRect(x: 0, y: 0, width: 960, height: 220))
   холст.setFillColor(red: 0.82, green: 0.97, blue: 0.91, alpha: 1)
   for (строка, размер, высота) in [("FUMA   Живая строка", 60, 115), ("Ёжик   Йй   Дд   Щщ   Юю   Яя", 40, 41)] {
+    if let (метрики, контур) = графы {
+      let шрифт = try КонтурыSFNT(Array(данные))
+      let модель = try шрифт.модель(строка, метрики: метрики)
+      let глифы = try строка.unicodeScalars.map { символ in
+        guard let номер = шрифт.карта.глиф(символ),
+              let глиф = модель.найтиГлиф(идентификатор: .init(UInt32(номер)))
+        else { throw CocoaError(.fileReadCorruptFile) }
+        return глиф
+      }
+      let масштаб = CGFloat(размер) / CGFloat(шрифт.единицНаEm)
+      let ширина = CGFloat(глифы.reduce(0) { $0 + Int($1.метрики.ширинаПродвижения) }) * масштаб
+      guard ширина > 0, ширина < 920 else { throw CocoaError(.fileReadCorruptFile) }
+      var x = (960 - ширина) / 2
+      for глиф in глифы {
+        холст.beginPath()
+        for линия in глиф.контурнаяМодель.контуры {
+          let точки = линия.точки.map { [Int($0.икс), Int($0.игрек), $0.наКривой ? 1 : 0] }
+          for команда in try КонтурыSFNT.команды(точки, программа: контур) {
+            func точка(_ i: Int) -> CGPoint {
+              CGPoint(x: x + CGFloat(команда[i]) * масштаб / 2,
+                      y: CGFloat(высота) + CGFloat(команда[i+1]) * масштаб / 2)
+            }
+            switch команда[0] {
+            case 0: холст.move(to: точка(1))
+            case 1: холст.addLine(to: точка(1))
+            case 2: холст.addQuadCurve(to: точка(3), control: точка(1))
+            case 3: холст.closePath()
+            default: throw CocoaError(.fileReadCorruptFile)
+            }
+          }
+        }
+        холст.fillPath()
+        x += CGFloat(глиф.метрики.ширинаПродвижения) * масштаб
+      }
+      continue
+    }
+    #if canImport(CoreText) && !FUMA_NO_CORETEXT
+    let карта = try КартаSFNT(Array(данные))
+    guard let источник = CGDataProvider(data: данные as CFData), let лицо = CGFont(источник)
+    else { throw CocoaError(.fileReadCorruptFile) }
     let шрифт = CTFontCreateWithGraphicsFont(лицо, CGFloat(размер), nil, nil)
     let номера: [CGGlyph] = try строка.unicodeScalars.map {
       guard let номер = карта.глиф($0), номер != 0 else { throw CocoaError(.fileReadCorruptFile) }
@@ -29,6 +70,9 @@ private func контрольШрифта(_ вход: String, _ выход: Stri
       return CGPoint(x: x, y: CGFloat(высота))
     }
     CTFontDrawGlyphs(шрифт, номера, точки, номера.count, холст)
+    #else
+    throw CocoaError(.featureUnsupported)
+    #endif
   }
   let png = NSMutableData()
   guard let изображение = холст.makeImage(),
@@ -45,10 +89,19 @@ struct FUMStructuringOperatorMemoryProbe {
   static func main() {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
-      #if canImport(CoreText)
+      #if canImport(CoreGraphics) && canImport(ImageIO)
+      if arguments.first == "контуры-шрифта" {
+        guard arguments.count == 5 else { throw CocoaError(.fileReadInvalidFileName) }
+        let метрики = try ОпределениеОператора.разобрать(КонечныйВвод.определение(arguments[2]))
+        let контур = try ОпределениеОператора.разобрать(КонечныйВвод.определение(arguments[3]))
+        try образецШрифта(arguments[1], arguments[4], графы: (метрики, контур))
+        return
+      }
+      #endif
+      #if canImport(CoreText) && !FUMA_NO_CORETEXT
       if arguments.first == "контроль-шрифта" {
         guard arguments.count == 3 else { throw CocoaError(.fileReadInvalidFileName) }
-        try контрольШрифта(arguments[1], arguments[2])
+        try образецШрифта(arguments[1], arguments[2])
         return
       }
       #endif
