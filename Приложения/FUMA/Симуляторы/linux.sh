@@ -16,11 +16,12 @@ esac
 test "$#" -le 3
 expected="$b/linux-эталон"
 case "${3:-}" in
-  --кортежи|--полная-разрядность)
+  --кортежи|--полная-разрядность|--текст)
     api=Приложения/FUMA/Привязки/Swift
     case "$3" in
       --кортежи) dir="$dir/Swift"; count=362 ;;
       --полная-разрядность) dir="$dir/FullWidth"; api="$api/FullWidth"; count=324 ;;
+      --текст) dir="$dir/Text"; api="$api/Text"; count=58 ;;
     esac
     expected="$api/ожидание.jsonl"
     test "$(wc -l <"$expected")" -eq "$count"

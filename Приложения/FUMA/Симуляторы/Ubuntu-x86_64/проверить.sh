@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 swiftc=${1:-"$HOME/.local/bin/swiftc"}
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
+"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_TEXT main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
 input=данные/вход.jsonl
 ./fum --перевести-вызовы-в-swift <"$input" | cmp linux-перевод.swift -
 "$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
@@ -22,8 +22,8 @@ for exe in fum перевод; do
 done
 file fum перевод
 sha256sum linux-перевод.swift
-# Оба исполнителя читают общий поток арифметических вызовов.
-арифметика(){
+# Оба исполнителя читают одинаковый поток вызовов.
+проверитьПоток(){
     local dir=$1 count=$2 exe=$3 expected actual input
     input="$dir/проверка.jsonl"
     test "$(wc -l <"$input")" -eq "$count"
@@ -37,5 +37,6 @@ sha256sum linux-перевод.swift
     "./$exe" <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
     echo "$dir $count/$count $actual"
 }
-арифметика Swift 362 перевод-кортежей
-арифметика Swift/FullWidth 324 перевод-полной-разрядности
+проверитьПоток Swift 362 перевод-кортежей
+проверитьПоток Swift/FullWidth 324 перевод-полной-разрядности
+проверитьПоток Swift/Text 58 перевод-текста

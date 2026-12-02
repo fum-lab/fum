@@ -45,7 +45,41 @@ done
 
 Прошли 63 выбранных теста генератора, 46 тестов вызовов, оба набора арифметики и 33 запроса Vision, AppKit и WebKit. Установленный mpv по-прежнему требует более новую систему, чем минимальная версия в пакете. В живом каталоге 204 555 имён. Девять операций добавлены сверх основного выпуска. Разрешения MCP без изменений.
 
+## Linux ARM64
+
+Используйте [подготовленный сборщик](../../../Симуляторы/README.md). Каталоги нового выпуска и образов должны отсутствовать. Запуск ниже рассчитан на остановленный сборщик. Для повторной проверки уже собранных образов выполните только цикл в конце.
+
+```bash
+set -euo pipefail
+limactl start --tty=false fuma-kernel
+COPYFILE_DISABLE=1 tar -cf - -C "$PWD/Приложения/FUMA/Симуляторы" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
+    -C "$PWD/Приложения/FUMA/macOS/Sources/ИсполнениеОператора" КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
+    -C "$PWD/Приложения/FUMA/Симуляторы/Ubuntu-x86_64" проверить.sh данные/вход.jsonl ожидание.jsonl \
+    -C "$PWD/Приложения/FUMA/Привязки" Swift/проверка.jsonl Swift/ожидание.jsonl Swift/перевод.swift Swift/Linux.diff Swift/{FullWidth,Text}/{проверка.jsonl,ожидание.jsonl,перевод.swift} | limactl shell fuma-kernel bash -c 'set -eu;umask 077;mkdir -p FUMA;mkdir FUMA/text-83c382500;tar -xf - -C FUMA/text-83c382500'
+limactl shell fuma-kernel bash -c 'set -e;cd FUMA/text-83c382500;bash проверить.sh "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc";bash гость.sh --текст'
+mkdir .fum-sdk/linux/Text
+limactl shell fuma-kernel tar cf - -C FUMA/text-83c382500/образы-Text fum.cpio.gz перевод.cpio.gz SHA256SUMS |tar -xkf - -C .fum-sdk/linux/Text
+(cd .fum-sdk/linux/Text; shasum -a 256 fum.cpio.gz перевод.cpio.gz |cmp SHA256SUMS -)
+limactl stop fuma-kernel
+for backend in linux qemu; do
+  for kernel in --7.3.7 ""; do
+    bash Приложения/FUMA/Симуляторы/linux.sh "$backend" "$kernel" --текст
+  done
+done
+```
+
+Старый бинарник Ubuntu ARM64 вернул «неизвестная-операция». После сборки со Swift 6.2.4 рантайм и перевод дали все 58 ожидаемых ответов. Также прошли прежние потоки из 12, 362 и 324 запросов. SHA-256 Linux-перевода текста — `f4e950eeda4fcf8e5f85380fbc0facb3806e8930b443e9fefc525b90c96f51c7`.
+
+После выключения Ubuntu оба исполнителя прошли текстовый поток в минимальном госте на ядрах 6.12.120 и 7.3.7 через Virtualization.framework и QEMU. Физическая Ubuntu x86-64 в этой проверке не участвовала.
+
+SHA-256 образов с потоками этого запуска
+
+```text
+927f5426072ac91c98dad6897264914fa29f88d3baf266623420db245c5a55a6  fum.cpio.gz
+a712d0468db860625c7911a0a86fb73c840de50cded070e70a194e3327f24ef0  перевод.cpio.gz
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 01:08:02 MSK -->
-<!-- content-sha256: sha256:1fb0b2e92be6b07bcfc0509da3d446219648afca6176930cae6df79da5d9097d -->
+<!-- last-content-edit: 2026-12-03 01:09:56 MSK -->
+<!-- content-sha256: sha256:e2c84f3166c9d00aa5327c0b1ff2ed884521f73b719eb145269b753758fda61f -->
 <!-- FUM-MD-RECENCY:END -->
