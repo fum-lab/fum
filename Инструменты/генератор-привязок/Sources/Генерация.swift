@@ -1109,6 +1109,22 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--окно-codex", пути.count == 2 {
+                let код = try String(contentsOfFile: пути[1], encoding: .utf8)
+                print("// Создано генератором фум-привязки.")
+                print("let текстОкнаAPI = " + String(reflecting: код))
+                print("extension КаталогAPI {\n    mutating func подключитьОкно() {")
+                for (имя, тип, выражение) in [
+                    ("window()", "Window", "{ try ОкноCodexAPI.получить() } as @MainActor @Sendable () throws -> ОкноCodexAPI"),
+                    ("frame(Window)", "Рамка", "{ try $0.рамка() } as @MainActor @Sendable (ОкноCodexAPI) throws -> ОкноCodexAPI.Рамка"),
+                    ("resize(Window,Int,Int)", "Результат", "{ try await $0.изменить($1, $2) } as @MainActor @Sendable (ОкноCodexAPI, Int, Int) async throws -> ОкноCodexAPI.Результат")
+                ] {
+                    let метод = выражение.contains(" async ") ? "добавитьОжидание" : "добавить"
+                    print("        \(метод)(\"FUMA.Codex.\(имя)\", \"\(тип)\", \(String(reflecting: выражение)), \(выражение), импорт: \"Foundation\", главныйАктор: true)")
+                }
+                print("    }\n}")
+                return
+            }
             if пути.first == "--сравнить-sdk" {
                 try ПроверкаSDK.сверить(пути)
                 return

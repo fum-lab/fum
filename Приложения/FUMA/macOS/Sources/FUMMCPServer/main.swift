@@ -1,5 +1,6 @@
 import Foundation
 #if SWIFT_PACKAGE
+import ИсполнениеОператора
 import FUMObservationJournal
 import ПутиИсполнения
 #endif
@@ -10,7 +11,10 @@ struct ToolFailure: Error {
     let message: String
 }
 
-final class FUMMCPServer {
+@MainActor final class FUMMCPServer {
+    #if SWIFT_PACKAGE
+    private let сеанс = СеансFUMA()
+    #endif
     private let protocolVersion = "2025-06-18"
     private let output = FileHandle.standardOutput
     private let rootURL: URL
@@ -44,7 +48,7 @@ final class FUMMCPServer {
         codexMemoryURL.appendingPathComponent("mcp/notes.jsonl")
     }
 
-    func run() {
+    func run() async {
         while let line = readLine() {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else {
@@ -59,11 +63,14 @@ final class FUMMCPServer {
             do {
                 let message = try JSONSerialization.jsonObject(with: data)
                 if let batch = message as? [Any] {
-                    let responses = batch.compactMap(handle)
+                    var responses: [JSONObject] = []
+                    for item in batch {
+                        if let ответ = await handle(item) { responses.append(ответ) }
+                    }
                     if !responses.isEmpty {
                         writeJSON(responses)
                     }
-                } else if let response = handle(message) {
+                } else if let response = await handle(message) {
                     writeJSON(response)
                 }
             } catch {
@@ -72,7 +79,7 @@ final class FUMMCPServer {
         }
     }
 
-    private func handle(_ rawMessage: Any) -> JSONObject? {
+    private func handle(_ rawMessage: Any) async -> JSONObject? {
         guard let message = rawMessage as? JSONObject else {
             return errorResponse(id: nil, code: -32600, message: "JSON-RPC message must be an object.")
         }
@@ -100,7 +107,7 @@ final class FUMMCPServer {
             case "tools/list":
                 return response(id: id, result: ["tools": tools()])
             case "tools/call":
-                return response(id: id, result: try callTool(params: params))
+                return response(id: id, result: try await callTool(params: params))
             case "resources/list":
                 return response(id: id, result: ["resources": resources()])
             case "resources/read":
@@ -138,7 +145,19 @@ final class FUMMCPServer {
     }
 
     private func tools() -> [JSONObject] {
-        [
+        #if SWIFT_PACKAGE
+        let дополнительные: [JSONObject] = [[
+            "name": "fuma_call",
+            "description": "Call FUMA in this server process. List with каталог-функций. Save a window with сохранить and reference it as @name. Resize only on explicit request. Sizes are absolute points. Release with имя.",
+            "inputSchema": objectSchema(properties: [
+                "operation": ["type":"string", "enum":СеансFUMA.операции] as JSONObject,
+                "arguments": ["type":"object", "additionalProperties":["type":"string"]] as JSONObject
+            ], required: ["operation", "arguments"])
+        ]]
+        #else
+        let дополнительные: [JSONObject] = []
+        #endif
+        return дополнительные + [
             [
                 "name": "status",
                 "title": "FUM Status",
@@ -272,13 +291,22 @@ final class FUMMCPServer {
         ]
     }
 
-    private func callTool(params: JSONObject) throws -> JSONObject {
+    private func callTool(params: JSONObject) async throws -> JSONObject {
         guard let name = params["name"] as? String else {
             throw ToolFailure(message: "tools/call requires params.name.")
         }
         let arguments = params["arguments"] as? JSONObject ?? [:]
 
         switch name {
+        #if SWIFT_PACKAGE
+        case "fuma_call":
+            guard arguments.count == 2, let операция = arguments["operation"] as? String,
+                  let поля = arguments["arguments"] as? [String: String] else {
+                return toolResult(text: "неверные-аргументы", isError: true)
+            }
+            let ответ = await сеанс.вызвать(операция, аргументы: поля)
+            return toolResult(text: ответ.текст, isError: ответ.ошибка)
+        #endif
         case "status":
             let status = statusPayload()
             return toolResult(text: prettyJSONString(status), structuredContent: status)
@@ -803,4 +831,4 @@ final class FUMMCPServer {
     }
 }
 
-FUMMCPServer().run()
+await FUMMCPServer().run()

@@ -43,11 +43,11 @@ let package = Package(
             .product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory"),
             .product(name: "КонтейнерНаблюдений", package: "КонтейнерНаблюдений"),
             .product(name: "АрхивныйСнимокЗадачи", package: "АрхивныйСнимокЗадачи")
-        ]),
+        ], swiftSettings: [.define("FUMA_MACOS")]),
         .target(name: "FUMObservationJournal"),
         .testTarget(name: "ИсполнениеОператораTests", dependencies: ["ИсполнениеОператора"]),
         .testTarget(name: "FUMObservationJournalTests", dependencies: ["FUMObservationJournal"]),
-        .executableTarget(name: "FUMMCPServer", dependencies: ["ПутиИсполнения", "FUMObservationJournal"]),
+        .executableTarget(name: "FUMMCPServer", dependencies: ["ИсполнениеОператора", "ПутиИсполнения", "FUMObservationJournal"]),
         .executableTarget(name: "FUMAXVisionSense", dependencies: ["ПутиИсполнения", "FUMObservationJournal"]),
         .executableTarget(name: "FUMAttentionLoop", dependencies: ["ПутиИсполнения", "FUMObservationJournal"]),
         .testTarget(name: "ПутиИсполненияTests", dependencies: ["ПутиИсполнения"])

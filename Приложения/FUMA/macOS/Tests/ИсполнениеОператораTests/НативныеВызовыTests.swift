@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import AppKit
 @testable import ИсполнениеОператора
 
 private struct ОтветТеста: Decodable {
@@ -32,6 +33,40 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func размерТестовогоОкнаЧерезКаталог() async throws {
+        _ = NSApplication.shared
+        let окно = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 400, height: 300),
+                            styleMask: [.borderless], backing: .buffered, defer: true)
+        let получить: @MainActor @Sendable () throws -> ОкноCodexAPI = {
+            try ОкноCodexAPI(прочитать: { окно.frame }, установить: { размер in
+                окно.setFrame(CGRect(origin: окно.frame.origin, size: размер), display: false)
+            })
+        }
+        var память = ПамятьAPI()
+        _ = try память.вызвать(["сохранить":"a"], получить)
+        _ = try память.вызвать(["сохранить":"b"], получить)
+        let ключ = "FUMA.Codex.resize(Window,Int,Int)"
+        let ответ = try await КаталогAPI.общий.вызвать(ключ, аргументы:["1":"@a","2":"300","3":"200"], память:&память)
+        #expect(окно.frame.size == CGSize(width: 300, height: 200))
+        #expect(ответ.contains("совпало"))
+        for имя in ["a", "b"] {
+            do {
+                _ = try await КаталогAPI.общий.вызвать(ключ, аргументы:["1":"@" + имя,"2":"222","3":"222"], память:&память)
+                Issue.record("Повторная запись или устаревшая рамка")
+            } catch let сбой as ПамятьAPI.Сбой {
+                #expect(сбой.код == 5)
+            }
+        }
+        #expect(окно.frame.size == CGSize(width: 300, height: 200))
+    }
+
+    @Test func привязкиОкнаДоступныБезЗапуска() throws {
+        let ключи = ["FUMA.Codex.window()", "FUMA.Codex.frame(Window)", "FUMA.Codex.resize(Window,Int,Int)"]
+        let исходник = try КаталогAPI.общий.перевести(ключи)
+        #expect(исходник.contains("AXUIElementSetAttributeValue"))
+        #expect(try !КаталогAPI.общий.перевести(["освободить-значение"]).contains("AXUIElement"))
+    }
+
     @Test func дваИмениОдногоБлокаНеДопускаютПередачуСебе() throws {
         struct Блок: ~Copyable { let размер: Int }
         let общий = ВладелецAPI(Блок(размер: 2), длина: { $0.размер })

@@ -1,0 +1,4 @@
+{"jsonrpc":"2.0","id":"0","method":"tools/call","params":{"name":"fuma_call","arguments":{"operation":"FUMA.Codex.window()","arguments":{"сохранить":"w"}}}}
+{"jsonrpc":"2.0","id":"1","method":"tools/call","params":{"name":"fuma_call","arguments":{"operation":"FUMA.Codex.frame(Window)","arguments":{"1":"@w"}}}}
+{"jsonrpc":"2.0","id":"2","method":"tools/call","params":{"name":"fuma_call","arguments":{"operation":"освободить-значение","arguments":{"имя":"w"}}}}
+{"jsonrpc":"2.0","id":"3","method":"tools/call","params":{"name":"fuma_call","arguments":{"operation":"FUMA.Codex.resize(Window,Int,Int)","arguments":{"1":"@missing","2":"0","3":"0"}}}}

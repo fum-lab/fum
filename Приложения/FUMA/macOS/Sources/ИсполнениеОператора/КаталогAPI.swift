@@ -24,7 +24,12 @@ struct КаталогAPI: Sendable {
     private var ожидания = Set<String>()
     private var функции: [String: @MainActor @Sendable (inout ПамятьAPI, [String: String]) async throws -> String] = [:]
 
-    private init() { заполнить() }
+    private init() {
+        заполнить()
+        #if FUMA_MACOS
+        подключитьОкно()
+        #endif
+    }
 
     mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
@@ -152,6 +157,11 @@ struct КаталогAPI: Sendable {
         if let предыдущая { файлы[предыдущая, default: []].append("}") }
         var результат: [String: String] = [:]
         var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
+        #if FUMA_MACOS
+        if операции.contains(where: { $0.hasPrefix("FUMA.Codex.") }) {
+            строки.append(текстОкнаAPI)
+        }
+        #endif
         if раздельно {
             let группы = файлы.keys.sorted { $0.lexicographicallyPrecedes($1) }
             for (номер, группа) in группы.enumerated() {
