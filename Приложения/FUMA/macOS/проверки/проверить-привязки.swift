@@ -131,7 +131,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2006, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2196, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -140,7 +140,8 @@ func проверить(_ путь: String, перевод: Bool) throws {
     let ключи = записи.map(\.операция)
     let часы = "Darwin.mach_continuous_time()"
     guard ключи == Set(ключи).sorted(), ключи.first == часы,
-          ключи.dropFirst().allSatisfy({ $0.hasPrefix("simd.") })
+          ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
+          ключи.filter({ $0.hasPrefix("Swift.") }).count == 190
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
 
     let до = mach_continuous_time()

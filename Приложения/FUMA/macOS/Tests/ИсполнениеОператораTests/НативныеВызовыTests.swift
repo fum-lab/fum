@@ -44,6 +44,16 @@ private func обмен(_ строки: String, параметры: [String] = [
         }
     }
 
+    @Test func методыИСвойстваЧиселSwift() throws {
+        let ответы = try обмен("""
+        {"id":"1","операция":"Swift.Double.squareRoot(Double)","аргументы":{"1":"9"}}
+        {"id":"2","операция":"Swift.Double.isLess(Double,Double)","аргументы":{"1":"4","2":"5"}}
+        {"id":"3","операция":"Swift.UInt8.nonzeroBitCount(UInt8)","аргументы":{"1":"255"}}
+
+        """)
+        #expect(ответы.map(\.результат) == ["3", "true", "8"])
+    }
+
     @Test func системныеЧасы() throws {
         let до = mach_continuous_time()
         let ответы = try обмен("""

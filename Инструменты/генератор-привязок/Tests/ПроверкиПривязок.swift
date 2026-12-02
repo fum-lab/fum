@@ -27,6 +27,28 @@ import Testing
         #expect(!первый.contains("UnsafePointer"))
     }
 
+    @Test func методСМестнымТипомИМеткой() throws {
+        let рамка = String(repeating: "\u{60}", count: 3)
+        let список = рамка + "json\n" + #"{"модуль":"Swift","функции":["Double.isLess"]}"# + "\n" + рамка
+        let граф = """
+        {"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.method"},
+        "pathComponents":["Double","isLess(than:)"],"functionSignature":{
+        "parameters":[{"declarationFragments":[{"spelling":"other: Self"}]}],
+        "returns":[{"spelling":"Bool"}]}}]}
+        """
+        let отчёт = try охват(Data(граф.utf8))
+        let записано = try JSONDecoder().decode([String: String].self, from: Data(отчёт.utf8))
+        #expect(записано["кандидат"] == "Swift.Double.isLess(Double,Double)")
+        let неизвестный = граф.replacingOccurrences(of: "Double", with: "Object")
+        let пропуск = try охват(Data(неизвестный.utf8))
+        #expect(пропуск.contains("тип-получателя"))
+        let код = try сгенерировать([СписокПривязок(карточка: список, граф: Data(граф.utf8))])
+        #expect(код.contains("Swift.Double.isLess(Double,Double)"))
+        #expect(код.contains("$0.isLess(than: $1)"))
+        let подмена = граф.replacingOccurrences(of: "than:", with: "exit(0):")
+        #expect(throws: (any Error).self) { try СписокПривязок(карточка: список, граф: Data(подмена.utf8)) }
+    }
+
     @Test func отклоняетКоллизииИПодстановкуКода() throws {
         for имена in [["abs", "abs"], ["нетТакой"], ["abs); exit(0)"]] {
             #expect(throws: (any Error).self) { try вход(имена, ["Float"]) }

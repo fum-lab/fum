@@ -29,7 +29,7 @@ private struct Карточка: Decodable {
         let данные = Data(блоки[1][..<конец.lowerBound].utf8)
         let карточка = try JSONDecoder().decode(Self.self, from: данные)
         guard идентификатор(карточка.модуль), !карточка.функции.isEmpty,
-              карточка.функции.allSatisfy(идентификатор),
+              карточка.функции.allSatisfy({ $0.components(separatedBy: ".").allSatisfy(идентификатор) }),
               Set(карточка.функции).count == карточка.функции.count else {
             throw Отказ("Проверьте имя модуля и уникальность имён функций")
         }
@@ -76,6 +76,7 @@ private struct Граф: Decodable {
 
 struct Привязка {
     let имя: String
+    let выражение: String
     let входы: [String]
     let выход: String
 
@@ -83,6 +84,88 @@ struct Привязка {
     var половиннаяТочность: Bool {
         (входы + [выход]).contains { $0.contains("Float16") || $0.contains("simd_half") }
     }
+}
+
+private extension Граф.Символ {
+    var имя: String {
+        pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
+    }
+
+    func разобрать(_ модуль: String) -> Result<Привязка, Отказ> {
+        func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
+        guard availability?.allSatisfy(\.доступна) != false else { return пропуск("доступность") }
+        guard declarationFragments?.contains(where: {
+            ["async", "throws", "rethrows", "inout", "mutating"].contains($0.spelling)
+        }) != true else { return пропуск("эффект") }
+
+        let вид = kind.identifier
+        let свойство = вид == "swift.property"
+        let метод = вид == "swift.method"
+        let член = свойство || метод
+        guard вид == "swift.func" || член else { return пропуск("вид") }
+        guard pathComponents.count == (член ? 2 : 1), let запись = pathComponents.last else {
+            return пропуск("вложенность")
+        }
+        let название = String(запись.prefix { $0 != "(" })
+        guard идентификатор(модуль), идентификатор(название) else { return пропуск("имя") }
+        let носитель = член ? pathComponents[0] : ""
+        if член && (!поддерживается(носитель) || !идентификатор(носитель)) {
+            return пропуск("тип-получателя")
+        }
+        func уточнить(_ тип: String) -> String { тип == "Self" ? носитель : тип }
+        let полноеИмя = модуль + "." + имя
+        var выражение = полноеИмя
+        var входы: [String] = член ? [носитель] : []
+        let выход: String
+        if свойство {
+            let текст = (declarationFragments ?? []).map(\.spelling).joined()
+            guard let начало = текст.range(of: ": ") else { return пропуск("объявление") }
+            выход = уточнить(String(текст[начало.upperBound...].prefix { $0 != " " }))
+            выражение = "{ $0.\(название) }"
+        } else {
+            guard let сигнатура = functionSignature else { return пропуск("объявление") }
+            let параметры = сигнатура.parameters ?? []
+            входы += параметры.map { параметр in
+                let текст = параметр.declarationFragments.map(\.spelling).joined()
+                return уточнить(текст.components(separatedBy: ": ").last ?? "")
+            }
+            выход = уточнить((сигнатура.returns ?? []).map(\.spelling).joined())
+            if метод {
+                guard запись.hasSuffix(")"), запись.hasPrefix(название + "(") else { return пропуск("метки") }
+                let список = запись.dropFirst(название.count + 1).dropLast()
+                let метки = список.split(separator: ":").map(String.init)
+                guard метки.count == параметры.count,
+                      список == метки.map({ $0 + ":" }).joined(),
+                      метки.allSatisfy({ $0 == "_" || идентификатор($0) }) else { return пропуск("метки") }
+                let аргументы = метки.enumerated().map { индекс, метка in
+                    (метка == "_" ? "" : метка + ": ") + "$\(индекс + 1)"
+                }.joined(separator: ", ")
+                выражение = "{ $0.\(название)(\(аргументы)) }"
+            }
+        }
+        guard входы.allSatisfy(поддерживается) else { return пропуск("тип-входа") }
+        guard поддерживается(выход) else { return пропуск("тип-результата") }
+        return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход))
+    }
+}
+
+func охват(_ данные: Data) throws -> String {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    let кодировщик = JSONEncoder()
+    кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    let строки = try граф.symbols.map { символ in
+        var запись = ["модуль": граф.module.name, "вид": символ.kind.identifier,
+                      "имя": символ.имя, "путь": символ.pathComponents.joined(separator: "."),
+                      "объявление": (символ.declarationFragments ?? []).map(\.spelling).joined()]
+        switch символ.разобрать(граф.module.name) {
+        case .success(let привязка):
+            запись["кандидат"] = привязка.ключ
+            запись["возвращает"] = привязка.выход
+        case .failure(let причина): запись["пропуск"] = причина.description
+        }
+        return String(decoding: try кодировщик.encode(запись), as: UTF8.self)
+    }
+    return строки.sorted().map { $0 + "\n" }.joined()
 }
 
 struct СписокПривязок {
@@ -98,21 +181,10 @@ struct СписокПривязок {
         var найдены = Set<String>()
         var результат: [Привязка] = []
         for символ in описание.symbols {
-            guard символ.kind.identifier == "swift.func", символ.pathComponents.count == 1,
-                  let имя = символ.pathComponents[0].components(separatedBy: "(").first,
-                  имена.contains(имя), let сигнатура = символ.functionSignature,
-                  символ.availability?.allSatisfy(\.доступна) != false,
-                  символ.declarationFragments?.contains(where: {
-                      ["async", "throws", "rethrows", "inout"].contains($0.spelling)
-                  }) != true else { continue }
-            let входы = (сигнатура.parameters ?? []).map { параметр in
-                let текст = параметр.declarationFragments.map(\.spelling).joined()
-                return текст.components(separatedBy: ": ").last ?? ""
-            }
-            let выход = (сигнатура.returns ?? []).map(\.spelling).joined()
-            guard входы.allSatisfy(поддерживается), поддерживается(выход) else { continue }
-            результат.append(Привязка(имя: модуль + "." + имя, входы: входы, выход: выход))
-            найдены.insert(имя)
+            guard имена.contains(символ.имя),
+                  case .success(let привязка) = символ.разобрать(модуль) else { continue }
+            результат.append(привязка)
+            найдены.insert(символ.имя)
         }
         let пропуски = имена.subtracting(найдены)
         guard пропуски.isEmpty else {
@@ -142,7 +214,7 @@ func сгенерировать(_ наборы: [СписокПривязок]) 
         for запись in записи[начало..<min(начало + шаг, записи.count)] {
             if запись.половиннаяТочность { строки.append("        #if arch(arm64)") }
             let типы = запись.входы.joined(separator: ", ")
-            let вызов = "\(запись.имя) as @Sendable (\(типы)) -> \(запись.выход)"
+            let вызов = "\(запись.выражение) as @Sendable (\(типы)) -> \(запись.выход)"
             строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов))")
             if запись.половиннаяТочность { строки.append("        #endif") }
         }
@@ -155,6 +227,11 @@ func сгенерировать(_ наборы: [СписокПривязок]) 
     static func main() {
         do {
             let пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--охват", пути.count == 2 {
+                let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
+                try FileHandle.standardOutput.write(contentsOf: Data(охват(граф).utf8))
+                return
+            }
             guard !пути.isEmpty, пути.count.isMultiple(of: 2) else {
                 throw Отказ("фум-привязки карточка.md граф.symbols.json [карточка.md граф.symbols.json …]")
             }
