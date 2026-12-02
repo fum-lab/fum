@@ -1,0 +1,68 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import SafariServices
+
+extension КаталогAPI {
+    mutating func модуль474() {
+        часть0()
+        часть48()
+    }
+
+    private mutating func часть0() {
+        добавитьОжидание("SafariServices.SFContentBlockerManager.reloadContentBlocker(withIdentifier:String) async throws", "Void", "{ try await SFContentBlockerManager.reloadContentBlocker(withIdentifier: $0) } as @Sendable (String) async throws -> Void", { try await SFContentBlockerManager.reloadContentBlocker(withIdentifier: $0) } as @Sendable (String) async throws -> Void)
+        добавитьОжидание("SafariServices.SFContentBlockerManager.stateOfContentBlocker(withIdentifier:String) async throws", "SFContentBlockerState", "{ try await SFContentBlockerManager.stateOfContentBlocker(withIdentifier: $0) } as @MainActor @Sendable (String) async throws -> SFContentBlockerState", { try await SFContentBlockerManager.stateOfContentBlocker(withIdentifier: $0) } as @MainActor @Sendable (String) async throws -> SFContentBlockerState, главныйАктор: true)
+        добавить("SafariServices.SFContentBlockerState.isEnabled(SFContentBlockerState)", "Bool", "{ $0.isEnabled } as @MainActor @Sendable (SFContentBlockerState) -> Bool", { $0.isEnabled } as @MainActor @Sendable (SFContentBlockerState) -> Bool, главныйАктор: true)
+        добавить("SafariServices.SFError.!=(SFError,SFError)", "Bool", "{ $0 != $1 } as @Sendable (SFError, SFError) -> Bool", { $0 != $1 } as @Sendable (SFError, SFError) -> Bool)
+        добавить("SafariServices.SFError.==(SFError,SFError)", "Bool", "{ $0 == $1 } as @Sendable (SFError, SFError) -> Bool", { $0 == $1 } as @Sendable (SFError, SFError) -> Bool)
+        добавить("SafariServices.SFError.Code.!=(SFError.Code,SFError.Code)", "Bool", "{ $0 != $1 } as @Sendable (SFError.Code, SFError.Code) -> Bool", { $0 != $1 } as @Sendable (SFError.Code, SFError.Code) -> Bool)
+        добавить("SafariServices.SFError.Code.hashValue(SFError.Code)", "Int", "{ $0.hashValue } as @Sendable (SFError.Code) -> Int", { $0.hashValue } as @Sendable (SFError.Code) -> Int)
+        добавить("SafariServices.SFError.Code.init(rawValue:Int)", "SFError.Code?", "{ SFError.Code(rawValue: $0) } as @Sendable (Int) -> SFError.Code?", { SFError.Code(rawValue: $0) } as @Sendable (Int) -> SFError.Code?)
+        добавить("SafariServices.SFError.Code.internalError()", "SFError.Code", "{ SFError.Code.internalError } as @Sendable () -> SFError.Code", { SFError.Code.internalError } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.Code.loadingInterrupted()", "SFError.Code", "{ SFError.Code.loadingInterrupted } as @Sendable () -> SFError.Code", { SFError.Code.loadingInterrupted } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.Code.maximumAttemptsExceeded()", "SFError.Code", "{ SFError.Code.maximumAttemptsExceeded } as @Sendable () -> SFError.Code", { SFError.Code.maximumAttemptsExceeded } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.Code.missingEntitlement()", "SFError.Code", "{ SFError.Code.missingEntitlement } as @Sendable () -> SFError.Code", { SFError.Code.missingEntitlement } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.Code.noAttachmentFound()", "SFError.Code", "{ SFError.Code.noAttachmentFound } as @Sendable () -> SFError.Code", { SFError.Code.noAttachmentFound } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.Code.noExtensionFound()", "SFError.Code", "{ SFError.Code.noExtensionFound } as @Sendable () -> SFError.Code", { SFError.Code.noExtensionFound } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.errorCode(SFError)", "Int", "{ $0.errorCode } as @Sendable (SFError) -> Int", { $0.errorCode } as @Sendable (SFError) -> Int)
+        добавить("SafariServices.SFError.errorDomain()", "String", "{ SFError.errorDomain } as @Sendable () -> String", { SFError.errorDomain } as @Sendable () -> String)
+        добавить("SafariServices.SFError.hashValue(SFError)", "Int", "{ $0.hashValue } as @Sendable (SFError) -> Int", { $0.hashValue } as @Sendable (SFError) -> Int)
+        добавить("SafariServices.SFError.internalError()", "SFError.Code", "{ SFError.internalError } as @Sendable () -> SFError.Code", { SFError.internalError } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.loadingInterrupted()", "SFError.Code", "{ SFError.loadingInterrupted } as @Sendable () -> SFError.Code", { SFError.loadingInterrupted } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.localizedDescription(SFError)", "String", "{ $0.localizedDescription } as @Sendable (SFError) -> String", { $0.localizedDescription } as @Sendable (SFError) -> String)
+        добавить("SafariServices.SFError.maximumAttemptsExceeded()", "SFError.Code", "{ SFError.maximumAttemptsExceeded } as @Sendable () -> SFError.Code", { SFError.maximumAttemptsExceeded } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.missingEntitlement()", "SFError.Code", "{ SFError.missingEntitlement } as @Sendable () -> SFError.Code", { SFError.missingEntitlement } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.noAttachmentFound()", "SFError.Code", "{ SFError.noAttachmentFound } as @Sendable () -> SFError.Code", { SFError.noAttachmentFound } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFError.noExtensionFound()", "SFError.Code", "{ SFError.noExtensionFound } as @Sendable () -> SFError.Code", { SFError.noExtensionFound } as @Sendable () -> SFError.Code)
+        добавить("SafariServices.SFErrorDomain() get", "String", "{ SafariServices.SFErrorDomain } as @Sendable () -> String", { SafariServices.SFErrorDomain } as @Sendable () -> String)
+        добавить("SafariServices.SFExtensionMessageKey() get", "String", "{ SafariServices.SFExtensionMessageKey } as @Sendable () -> String", { SafariServices.SFExtensionMessageKey } as @Sendable () -> String)
+        добавить("SafariServices.SFExtensionProfileKey() get", "String", "{ SafariServices.SFExtensionProfileKey } as @Sendable () -> String", { SafariServices.SFExtensionProfileKey } as @Sendable () -> String)
+        добавитьОжидание("SafariServices.SFSafariExtensionManager.stateOfExtension(withIdentifier:String) async throws", "SFSafariExtensionState", "{ try await SFSafariExtensionManager.stateOfExtension(withIdentifier: $0) } as @Sendable (String) async throws -> SFSafariExtensionState", { try await SFSafariExtensionManager.stateOfExtension(withIdentifier: $0) } as @Sendable (String) async throws -> SFSafariExtensionState)
+        добавить("SafariServices.SFSafariExtensionState.isEnabled(SFSafariExtensionState)", "Bool", "{ $0.isEnabled } as @Sendable (SFSafariExtensionState) -> Bool", { $0.isEnabled } as @Sendable (SFSafariExtensionState) -> Bool)
+        добавитьОжидание("SafariServices.SFSafariSettings.openExportBrowsingDataSettings() async throws", "Void", "{ try await SFSafariSettings.openExportBrowsingDataSettings() } as @Sendable () async throws -> Void", { try await SFSafariSettings.openExportBrowsingDataSettings() } as @Sendable () async throws -> Void)
+        добавитьОжидание("SafariServices.SFSafariSettings.openExtensionsSettings(forIdentifiers:[String]) async throws", "Void", "{ try await SFSafariSettings.openExtensionsSettings(forIdentifiers: $0) } as @Sendable ([String]) async throws -> Void", { try await SFSafariSettings.openExtensionsSettings(forIdentifiers: $0) } as @Sendable ([String]) async throws -> Void)
+        добавить("SafariServices.SFSafariViewController.Configuration.entersReaderIfAvailable(SFSafariViewController.Configuration)", "Bool", "{ $0.entersReaderIfAvailable } as @MainActor @Sendable (SFSafariViewController.Configuration) -> Bool", { $0.entersReaderIfAvailable } as @MainActor @Sendable (SFSafariViewController.Configuration) -> Bool, главныйАктор: true)
+        добавитьИзменение("SafariServices.SFSafariViewController.Configuration.entersReaderIfAvailable(SFSafariViewController.Configuration,Bool) set", "Void", "{ $0.entersReaderIfAvailable = $1 } as @MainActor @Sendable (inout SFSafariViewController.Configuration, Bool) -> Void", { $0.entersReaderIfAvailable = $1 } as @MainActor @Sendable (inout SFSafariViewController.Configuration, Bool) -> Void, главныйАктор: true)
+        добавить("SafariServices.SFSafariViewController.configuration(SFSafariViewController)", "SFSafariViewController.Configuration", "{ $0.configuration } as @MainActor @Sendable (SFSafariViewController) -> SFSafariViewController.Configuration", { $0.configuration } as @MainActor @Sendable (SFSafariViewController) -> SFSafariViewController.Configuration, главныйАктор: true)
+        добавить("SafariServices.SFSafariViewController.init(url:Foundation.URL)", "SFSafariViewController", "{ SFSafariViewController(url: $0) } as @MainActor @Sendable (Foundation.URL) -> SFSafariViewController", { SFSafariViewController(url: $0) } as @MainActor @Sendable (Foundation.URL) -> SFSafariViewController, главныйАктор: true)
+        добавить("SafariServices.SFSafariViewController.init(url:Foundation.URL,configuration:SFSafariViewController.Configuration)", "SFSafariViewController", "{ SFSafariViewController(url: $0, configuration: $1) } as @MainActor @Sendable (Foundation.URL, SFSafariViewController.Configuration) -> SFSafariViewController", { SFSafariViewController(url: $0, configuration: $1) } as @MainActor @Sendable (Foundation.URL, SFSafariViewController.Configuration) -> SFSafariViewController, главныйАктор: true)
+        добавить("SafariServices.SSReadingList.addItem(SSReadingList,Foundation.URL,String?,String?) throws", "Void", "{ try $0.addItem(with: $1, title: $2, previewText: $3) } as @MainActor @Sendable (SSReadingList, Foundation.URL, String?, String?) throws -> Void", { try $0.addItem(with: $1, title: $2, previewText: $3) } as @MainActor @Sendable (SSReadingList, Foundation.URL, String?, String?) throws -> Void, главныйАктор: true)
+        добавить("SafariServices.SSReadingList.default()", "SSReadingList?", "{ SSReadingList.default() } as @MainActor @Sendable () -> SSReadingList?", { SSReadingList.default() } as @MainActor @Sendable () -> SSReadingList?, главныйАктор: true)
+        добавить("SafariServices.SSReadingList.supportsURL(Foundation.URL)", "Bool", "{ SSReadingList.supportsURL($0) } as @Sendable (Foundation.URL) -> Bool", { SSReadingList.supportsURL($0) } as @Sendable (Foundation.URL) -> Bool)
+        добавить("SafariServices.SSReadingListError.!=(SSReadingListError,SSReadingListError)", "Bool", "{ $0 != $1 } as @Sendable (SSReadingListError, SSReadingListError) -> Bool", { $0 != $1 } as @Sendable (SSReadingListError, SSReadingListError) -> Bool)
+        добавить("SafariServices.SSReadingListError.==(SSReadingListError,SSReadingListError)", "Bool", "{ $0 == $1 } as @Sendable (SSReadingListError, SSReadingListError) -> Bool", { $0 == $1 } as @Sendable (SSReadingListError, SSReadingListError) -> Bool)
+        добавить("SafariServices.SSReadingListError.Code.!=(SSReadingListError.Code,SSReadingListError.Code)", "Bool", "{ $0 != $1 } as @Sendable (SSReadingListError.Code, SSReadingListError.Code) -> Bool", { $0 != $1 } as @Sendable (SSReadingListError.Code, SSReadingListError.Code) -> Bool)
+        добавить("SafariServices.SSReadingListError.Code.hashValue(SSReadingListError.Code)", "Int", "{ $0.hashValue } as @Sendable (SSReadingListError.Code) -> Int", { $0.hashValue } as @Sendable (SSReadingListError.Code) -> Int)
+        добавить("SafariServices.SSReadingListError.Code.init(rawValue:Int)", "SSReadingListError.Code?", "{ SSReadingListError.Code(rawValue: $0) } as @Sendable (Int) -> SSReadingListError.Code?", { SSReadingListError.Code(rawValue: $0) } as @Sendable (Int) -> SSReadingListError.Code?)
+        добавить("SafariServices.SSReadingListError.Code.urlSchemeNotAllowed()", "SSReadingListError.Code", "{ SSReadingListError.Code.urlSchemeNotAllowed } as @Sendable () -> SSReadingListError.Code", { SSReadingListError.Code.urlSchemeNotAllowed } as @Sendable () -> SSReadingListError.Code)
+        добавить("SafariServices.SSReadingListError.errorCode(SSReadingListError)", "Int", "{ $0.errorCode } as @Sendable (SSReadingListError) -> Int", { $0.errorCode } as @Sendable (SSReadingListError) -> Int)
+        добавить("SafariServices.SSReadingListError.errorDomain()", "String", "{ SSReadingListError.errorDomain } as @Sendable () -> String", { SSReadingListError.errorDomain } as @Sendable () -> String)
+        добавить("SafariServices.SSReadingListError.hashValue(SSReadingListError)", "Int", "{ $0.hashValue } as @Sendable (SSReadingListError) -> Int", { $0.hashValue } as @Sendable (SSReadingListError) -> Int)
+    }
+
+    private mutating func часть48() {
+        добавить("SafariServices.SSReadingListError.localizedDescription(SSReadingListError)", "String", "{ $0.localizedDescription } as @Sendable (SSReadingListError) -> String", { $0.localizedDescription } as @Sendable (SSReadingListError) -> String)
+        добавить("SafariServices.SSReadingListError.urlSchemeNotAllowed()", "SSReadingListError.Code", "{ SSReadingListError.urlSchemeNotAllowed } as @Sendable () -> SSReadingListError.Code", { SSReadingListError.urlSchemeNotAllowed } as @Sendable () -> SSReadingListError.Code)
+        добавить("SafariServices.SSReadingListErrorDomain() get", "String", "{ SafariServices.SSReadingListErrorDomain } as @Sendable () -> String", { SafariServices.SSReadingListErrorDomain } as @Sendable () -> String)
+    }
+}

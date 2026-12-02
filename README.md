@@ -75,6 +75,7 @@ printf '%s\n' "$EVIDENCE" | "$DISPATCHER" "$STATE" "$GENERATION" заверши�
 |---|---|
 | macOS | [Встроенная выборка приложения](Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиAPI.swift) и [полный проверенный выпуск для arm64 macOS 27.3](Приложения/FUMA/Привязки/arm64-apple-macos27.3/README.md). В выпуске 204 421 выражение из 284 модулей. |
 | iOS, visionOS, tvOS | [Первые выпуски UIKit и Swift](Приложения/FUMA/Привязки/UIKit.md). Проверены сборки для устройств и симуляторов. Исполнение подтверждено на симуляторах. |
+| visionOS 27.3 | [Парный выпуск SDK](Приложения/FUMA/Привязки/visionOS/README.md) содержит 156 097 операций для устройства и 153 681 для симулятора. Для 153 591 общей операции код создан один раз. |
 | Linux ARM64 | [Минимальная VM и доступ через MCP](Приложения/FUMA/Симуляторы/README.md). Проверены FUMA и перевод на Apple Virtualization и QEMU. [Полный перенос](Приложения/FUMA/Привязки/sdk-linux-01.json) продолжается. |
 | watchOS | [Общая проверка](Приложения/FUMA/Симуляторы/README.md) рантайма и перевода также доступна на iOS, tvOS и visionOS. |
 | Android | [План](Приложения/FUMA/план-Android-runtime.md) и [карточка ARM64](Приложения/FUMA/Привязки/sdk-android-01.json). Проверка двух способов исполнения в очереди. |
@@ -116,6 +117,6 @@ printf '%s\n' "$EVIDENCE" | "$DISPATCHER" "$STATE" "$GENERATION" заверши�
 - [Разрешить начальную форму FUM без собственного GUI через Codex](Журнал/2026-07-27_20-10-35_MSK_разрешить-начальную-коробочную-FUM-без-GUI-через-Codex/запрос.md).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 18:51:17 MSK -->
-<!-- content-sha256: sha256:9fd7835572478fa605e7850d73854d9585618f03c349f3fda69eaf91c820f1cd -->
+<!-- last-content-edit: 2026-12-02 20:17:48 MSK -->
+<!-- content-sha256: sha256:33868dce172ae1fb66396efd5743955d689d0e54fee57ead933754497106b331 -->
 <!-- FUM-MD-RECENCY:END -->
