@@ -1,5 +1,27 @@
 # Чтение kernel.org без окна
 
+## Сравнение рантайма и перевода
+
+Из корня FUM на Mac с установленными зависимостями приложения и jq выполните следующие команды. Для уже собранного приложения задайте переменную `fum` путём к исполняемому файлу и пропустите первые две команды сборки.
+
+```sh
+set -eu
+swift build --package-path Приложения/FUMA/macOS --product fum
+fum="$(swift build --package-path Приложения/FUMA/macOS --show-bin-path)/fum"
+b=Приложения/FUMA/Привязки/Браузер
+mkdir -p .fum-sdk
+"$fum" --перевести-вызовы-в-swift < "$b/проверка.jsonl" > .fum-sdk/web.swift
+cmp "$b/перевод.swift" .fum-sdk/web.swift
+swiftc -swift-version 6 -warnings-as-errors "$b/перевод.swift" -o .fum-sdk/webout84
+"$fum" --поток-нативных-вызовов < "$b/проверка.jsonl" > .fum-sdk/web1
+.fum-sdk/webout84 < "$b/проверка.jsonl" > .fum-sdk/web2
+jq -ne --slurpfile a .fum-sdk/web1 --slurpfile b .fum-sdk/web2 -f "$b/сравнить.jq"
+```
+
+Ожидается `true`. Сравниваются восемь полных ответов после разбора вложенного JSON и удаления PID. Домен прикладных ошибок — `FUMA.Web`. Код 1 означает недопустимый адрес, код 2 — закрытый сеанс. Каждая программа читает сайт самостоятельно. Различия между версиями страниц могут привести к несовпадению. Данные сайта остаются вне Git.
+
+## Регистрация операций
+
 Файл [проверка.jsonl](проверка.jsonl) содержит последовательность операций FUMA.Web. Сеанс сохраняет объект под именем web. Операции create, open, page, follow, back и close также доступны в локальной сборке fum-mcp.
 
 Для обновления привязок после изменения реализации выполните из корня репозитория.
@@ -25,6 +47,6 @@ swiftc -swift-version 6 -parse-as-library \
 История содержит до 32 адресов. Возврат получает страницу заново. Лимит ожидания навигации 25 секунд. Он не ограничивает время запуска WebKit и извлечения текста.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 16:57:09 MSK -->
-<!-- content-sha256: sha256:152095ec15eefe53eb28f8ab366c1b5625c6eac3eaad224e40338b5f7d388f04 -->
+<!-- last-content-edit: 2026-12-02 17:03:30 MSK -->
+<!-- content-sha256: sha256:0d22beba9e13ae941d606e01d551e8849a49e1cdfc8cc1bce1ea8cc1a432f52a -->
 <!-- FUM-MD-RECENCY:END -->

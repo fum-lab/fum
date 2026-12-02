@@ -2,7 +2,11 @@ import Foundation
 import WebKit
 
 @MainActor final class Браузер: NSObject, WKNavigationDelegate {
-    enum Ошибка: Error { case адрес, закрыт, занят, время, страница, история }
+    enum Ошибка: Int, CustomNSError {
+        case адрес = 1, закрыт = 2, занят = 3, время = 4, страница = 5, история = 6
+        static var errorDomain: String { "FUMA.Web" }
+        var errorCode: Int { rawValue }
+    }
     struct Страница: Codable {
         let адрес: String
         let заголовок: String
