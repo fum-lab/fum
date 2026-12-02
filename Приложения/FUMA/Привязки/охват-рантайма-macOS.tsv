@@ -102,7 +102,7 @@ ExtensionKit	8	8	8	0	0
 ExternalAccessory	79	79	79	0	0
 FFI	65	65	65	0	0
 FSKit	575	575	575	0	0
-FUMA	0	11	0	0	11
+FUMA	0	35	0	0	35
 FamilyControls	19	19	19	0	0
 FileProvider	460	460	460	0	0
 FileProviderUI	14	14	14	0	0
@@ -230,7 +230,7 @@ SpriteKit	1078	1078	1078	0	0
 StateReporting	22	22	22	0	0
 StoreKit	871	871	871	0	0
 SuggestedActions	4	4	4	0	0
-Swift	15093	15096	15093	0	3
+Swift	15093	15156	15093	0	63
 SwiftData	250	250	250	0	0
 SwiftUI	1524	1524	1524	0	0
 SwiftUICore	2968	2968	2968	0	0

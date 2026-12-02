@@ -3,6 +3,27 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func именованныйКортежСохраняетОбаПоля() throws {
+        let метод = #"{"kind":{"identifier":"swift.method"},"pathComponents":["Int8","plus(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"x: Int8"}]}],"returns":[{"spelling":"(value: Int8, flag: Bool)"}]}}"#
+        let граф = #"{"module":{"name":"Swift"},"symbols":[\#(метод),\#(метод.replacingOccurrences(of: "plus", with: "minus"))]}"#
+        let набор = try СписокПривязок(кортежи: Data(граф.utf8), окончание: "s", версия: .исходная)
+        #expect(Set(набор.привязки.map(\.ключ)) == [
+            "Swift.Int8.plus(Int8,Int8)", "Swift.Int8.minus(Int8,Int8)",
+            "FUMA.Tuple.value((value: Int8, flag: Bool))", "FUMA.Tuple.flag((value: Int8, flag: Bool))"
+        ])
+        #expect(набор.привязки.count == 4)
+        let исходник = try сгенерировать([набор], номер: 10001)
+        #expect(исходник.components(separatedBy: #"импорт: "Swift""#).count == 3)
+        #expect(набор.привязки.filter(\.главныйАктор).count == 2)
+        for тип in ["(Int8, Bool)", "(a: Int8)", "(a: Int8, a: Bool)", "(a: Int8, b: T)",
+                    "(a: Int8, b: (x: Int, y: Int))", "(a: Int8, b: Bool,)", "(a: Int8, b: Bool)?"] {
+            let данные = Data(граф.replacingOccurrences(of: "(value: Int8, flag: Bool)", with: тип).utf8)
+            #expect(throws: Отказ.self) {
+                try СписокПривязок(кортежи: данные, окончание: "s", версия: .исходная)
+            }
+        }
+    }
+
     @Test func воспроизводимоеПодключениеSDK() throws {
         var корень = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { корень.deleteLastPathComponent() }

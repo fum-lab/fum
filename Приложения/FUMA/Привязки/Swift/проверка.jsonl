@@ -1,0 +1,362 @@
+{"id":"0","операция":"Swift.Int8.addingReportingOverflow(Int8,Int8)","аргументы":{"1":"7","2":"3","сохранить":"r0"}}
+{"id":"1","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r0"}}
+{"id":"2","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r0"}}
+{"id":"3","операция":"Swift.Int8.addingReportingOverflow(Int8,Int8)","аргументы":{"1":"127","2":"1","сохранить":"r3"}}
+{"id":"4","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r3"}}
+{"id":"5","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r3"}}
+{"id":"6","операция":"Swift.Int8.subtractingReportingOverflow(Int8,Int8)","аргументы":{"1":"7","2":"3","сохранить":"r6"}}
+{"id":"7","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r6"}}
+{"id":"8","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r6"}}
+{"id":"9","операция":"Swift.Int8.subtractingReportingOverflow(Int8,Int8)","аргументы":{"1":"-128","2":"1","сохранить":"r9"}}
+{"id":"10","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r9"}}
+{"id":"11","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r9"}}
+{"id":"12","операция":"Swift.Int8.multipliedReportingOverflow(Int8,Int8)","аргументы":{"1":"7","2":"3","сохранить":"r12"}}
+{"id":"13","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r12"}}
+{"id":"14","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r12"}}
+{"id":"15","операция":"Swift.Int8.multipliedReportingOverflow(Int8,Int8)","аргументы":{"1":"127","2":"2","сохранить":"r15"}}
+{"id":"16","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r15"}}
+{"id":"17","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r15"}}
+{"id":"18","операция":"Swift.Int8.dividedReportingOverflow(Int8,Int8)","аргументы":{"1":"7","2":"3","сохранить":"r18"}}
+{"id":"19","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r18"}}
+{"id":"20","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r18"}}
+{"id":"21","операция":"Swift.Int8.dividedReportingOverflow(Int8,Int8)","аргументы":{"1":"7","2":"0","сохранить":"r21"}}
+{"id":"22","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r21"}}
+{"id":"23","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r21"}}
+{"id":"24","операция":"Swift.Int8.remainderReportingOverflow(Int8,Int8)","аргументы":{"1":"7","2":"3","сохранить":"r24"}}
+{"id":"25","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r24"}}
+{"id":"26","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r24"}}
+{"id":"27","операция":"Swift.Int8.remainderReportingOverflow(Int8,Int8)","аргументы":{"1":"7","2":"0","сохранить":"r27"}}
+{"id":"28","операция":"FUMA.Tuple.partialValue((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r27"}}
+{"id":"29","операция":"FUMA.Tuple.overflow((partialValue: Int8, overflow: Bool))","аргументы":{"1":"@r27"}}
+{"id":"30","операция":"Swift.Int16.addingReportingOverflow(Int16,Int16)","аргументы":{"1":"7","2":"3","сохранить":"r30"}}
+{"id":"31","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r30"}}
+{"id":"32","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r30"}}
+{"id":"33","операция":"Swift.Int16.addingReportingOverflow(Int16,Int16)","аргументы":{"1":"32767","2":"1","сохранить":"r33"}}
+{"id":"34","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r33"}}
+{"id":"35","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r33"}}
+{"id":"36","операция":"Swift.Int16.subtractingReportingOverflow(Int16,Int16)","аргументы":{"1":"7","2":"3","сохранить":"r36"}}
+{"id":"37","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r36"}}
+{"id":"38","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r36"}}
+{"id":"39","операция":"Swift.Int16.subtractingReportingOverflow(Int16,Int16)","аргументы":{"1":"-32768","2":"1","сохранить":"r39"}}
+{"id":"40","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r39"}}
+{"id":"41","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r39"}}
+{"id":"42","операция":"Swift.Int16.multipliedReportingOverflow(Int16,Int16)","аргументы":{"1":"7","2":"3","сохранить":"r42"}}
+{"id":"43","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r42"}}
+{"id":"44","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r42"}}
+{"id":"45","операция":"Swift.Int16.multipliedReportingOverflow(Int16,Int16)","аргументы":{"1":"32767","2":"2","сохранить":"r45"}}
+{"id":"46","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r45"}}
+{"id":"47","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r45"}}
+{"id":"48","операция":"Swift.Int16.dividedReportingOverflow(Int16,Int16)","аргументы":{"1":"7","2":"3","сохранить":"r48"}}
+{"id":"49","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r48"}}
+{"id":"50","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r48"}}
+{"id":"51","операция":"Swift.Int16.dividedReportingOverflow(Int16,Int16)","аргументы":{"1":"7","2":"0","сохранить":"r51"}}
+{"id":"52","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r51"}}
+{"id":"53","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r51"}}
+{"id":"54","операция":"Swift.Int16.remainderReportingOverflow(Int16,Int16)","аргументы":{"1":"7","2":"3","сохранить":"r54"}}
+{"id":"55","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r54"}}
+{"id":"56","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r54"}}
+{"id":"57","операция":"Swift.Int16.remainderReportingOverflow(Int16,Int16)","аргументы":{"1":"7","2":"0","сохранить":"r57"}}
+{"id":"58","операция":"FUMA.Tuple.partialValue((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r57"}}
+{"id":"59","операция":"FUMA.Tuple.overflow((partialValue: Int16, overflow: Bool))","аргументы":{"1":"@r57"}}
+{"id":"60","операция":"Swift.Int32.addingReportingOverflow(Int32,Int32)","аргументы":{"1":"7","2":"3","сохранить":"r60"}}
+{"id":"61","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r60"}}
+{"id":"62","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r60"}}
+{"id":"63","операция":"Swift.Int32.addingReportingOverflow(Int32,Int32)","аргументы":{"1":"2147483647","2":"1","сохранить":"r63"}}
+{"id":"64","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r63"}}
+{"id":"65","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r63"}}
+{"id":"66","операция":"Swift.Int32.subtractingReportingOverflow(Int32,Int32)","аргументы":{"1":"7","2":"3","сохранить":"r66"}}
+{"id":"67","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r66"}}
+{"id":"68","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r66"}}
+{"id":"69","операция":"Swift.Int32.subtractingReportingOverflow(Int32,Int32)","аргументы":{"1":"-2147483648","2":"1","сохранить":"r69"}}
+{"id":"70","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r69"}}
+{"id":"71","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r69"}}
+{"id":"72","операция":"Swift.Int32.multipliedReportingOverflow(Int32,Int32)","аргументы":{"1":"7","2":"3","сохранить":"r72"}}
+{"id":"73","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r72"}}
+{"id":"74","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r72"}}
+{"id":"75","операция":"Swift.Int32.multipliedReportingOverflow(Int32,Int32)","аргументы":{"1":"2147483647","2":"2","сохранить":"r75"}}
+{"id":"76","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r75"}}
+{"id":"77","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r75"}}
+{"id":"78","операция":"Swift.Int32.dividedReportingOverflow(Int32,Int32)","аргументы":{"1":"7","2":"3","сохранить":"r78"}}
+{"id":"79","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r78"}}
+{"id":"80","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r78"}}
+{"id":"81","операция":"Swift.Int32.dividedReportingOverflow(Int32,Int32)","аргументы":{"1":"7","2":"0","сохранить":"r81"}}
+{"id":"82","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r81"}}
+{"id":"83","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r81"}}
+{"id":"84","операция":"Swift.Int32.remainderReportingOverflow(Int32,Int32)","аргументы":{"1":"7","2":"3","сохранить":"r84"}}
+{"id":"85","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r84"}}
+{"id":"86","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r84"}}
+{"id":"87","операция":"Swift.Int32.remainderReportingOverflow(Int32,Int32)","аргументы":{"1":"7","2":"0","сохранить":"r87"}}
+{"id":"88","операция":"FUMA.Tuple.partialValue((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r87"}}
+{"id":"89","операция":"FUMA.Tuple.overflow((partialValue: Int32, overflow: Bool))","аргументы":{"1":"@r87"}}
+{"id":"90","операция":"Swift.Int64.addingReportingOverflow(Int64,Int64)","аргументы":{"1":"7","2":"3","сохранить":"r90"}}
+{"id":"91","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r90"}}
+{"id":"92","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r90"}}
+{"id":"93","операция":"Swift.Int64.addingReportingOverflow(Int64,Int64)","аргументы":{"1":"9223372036854775807","2":"1","сохранить":"r93"}}
+{"id":"94","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r93"}}
+{"id":"95","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r93"}}
+{"id":"96","операция":"Swift.Int64.subtractingReportingOverflow(Int64,Int64)","аргументы":{"1":"7","2":"3","сохранить":"r96"}}
+{"id":"97","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r96"}}
+{"id":"98","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r96"}}
+{"id":"99","операция":"Swift.Int64.subtractingReportingOverflow(Int64,Int64)","аргументы":{"1":"-9223372036854775808","2":"1","сохранить":"r99"}}
+{"id":"100","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r99"}}
+{"id":"101","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r99"}}
+{"id":"102","операция":"Swift.Int64.multipliedReportingOverflow(Int64,Int64)","аргументы":{"1":"7","2":"3","сохранить":"r102"}}
+{"id":"103","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r102"}}
+{"id":"104","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r102"}}
+{"id":"105","операция":"Swift.Int64.multipliedReportingOverflow(Int64,Int64)","аргументы":{"1":"9223372036854775807","2":"2","сохранить":"r105"}}
+{"id":"106","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r105"}}
+{"id":"107","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r105"}}
+{"id":"108","операция":"Swift.Int64.dividedReportingOverflow(Int64,Int64)","аргументы":{"1":"7","2":"3","сохранить":"r108"}}
+{"id":"109","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r108"}}
+{"id":"110","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r108"}}
+{"id":"111","операция":"Swift.Int64.dividedReportingOverflow(Int64,Int64)","аргументы":{"1":"7","2":"0","сохранить":"r111"}}
+{"id":"112","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r111"}}
+{"id":"113","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r111"}}
+{"id":"114","операция":"Swift.Int64.remainderReportingOverflow(Int64,Int64)","аргументы":{"1":"7","2":"3","сохранить":"r114"}}
+{"id":"115","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r114"}}
+{"id":"116","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r114"}}
+{"id":"117","операция":"Swift.Int64.remainderReportingOverflow(Int64,Int64)","аргументы":{"1":"7","2":"0","сохранить":"r117"}}
+{"id":"118","операция":"FUMA.Tuple.partialValue((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r117"}}
+{"id":"119","операция":"FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))","аргументы":{"1":"@r117"}}
+{"id":"120","операция":"Swift.Int128.addingReportingOverflow(Int128,Int128)","аргументы":{"1":"7","2":"3","сохранить":"r120"}}
+{"id":"121","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r120"}}
+{"id":"122","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r120"}}
+{"id":"123","операция":"Swift.Int128.addingReportingOverflow(Int128,Int128)","аргументы":{"1":"170141183460469231731687303715884105727","2":"1","сохранить":"r123"}}
+{"id":"124","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r123"}}
+{"id":"125","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r123"}}
+{"id":"126","операция":"Swift.Int128.subtractingReportingOverflow(Int128,Int128)","аргументы":{"1":"7","2":"3","сохранить":"r126"}}
+{"id":"127","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r126"}}
+{"id":"128","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r126"}}
+{"id":"129","операция":"Swift.Int128.subtractingReportingOverflow(Int128,Int128)","аргументы":{"1":"-170141183460469231731687303715884105728","2":"1","сохранить":"r129"}}
+{"id":"130","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r129"}}
+{"id":"131","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r129"}}
+{"id":"132","операция":"Swift.Int128.multipliedReportingOverflow(Int128,Int128)","аргументы":{"1":"7","2":"3","сохранить":"r132"}}
+{"id":"133","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r132"}}
+{"id":"134","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r132"}}
+{"id":"135","операция":"Swift.Int128.multipliedReportingOverflow(Int128,Int128)","аргументы":{"1":"170141183460469231731687303715884105727","2":"2","сохранить":"r135"}}
+{"id":"136","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r135"}}
+{"id":"137","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r135"}}
+{"id":"138","операция":"Swift.Int128.dividedReportingOverflow(Int128,Int128)","аргументы":{"1":"7","2":"3","сохранить":"r138"}}
+{"id":"139","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r138"}}
+{"id":"140","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r138"}}
+{"id":"141","операция":"Swift.Int128.dividedReportingOverflow(Int128,Int128)","аргументы":{"1":"7","2":"0","сохранить":"r141"}}
+{"id":"142","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r141"}}
+{"id":"143","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r141"}}
+{"id":"144","операция":"Swift.Int128.remainderReportingOverflow(Int128,Int128)","аргументы":{"1":"7","2":"3","сохранить":"r144"}}
+{"id":"145","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r144"}}
+{"id":"146","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r144"}}
+{"id":"147","операция":"Swift.Int128.remainderReportingOverflow(Int128,Int128)","аргументы":{"1":"7","2":"0","сохранить":"r147"}}
+{"id":"148","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r147"}}
+{"id":"149","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{"1":"@r147"}}
+{"id":"150","операция":"Swift.Int.addingReportingOverflow(Int,Int)","аргументы":{"1":"7","2":"3","сохранить":"r150"}}
+{"id":"151","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r150"}}
+{"id":"152","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r150"}}
+{"id":"153","операция":"Swift.Int.addingReportingOverflow(Int,Int)","аргументы":{"1":"9223372036854775807","2":"1","сохранить":"r153"}}
+{"id":"154","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r153"}}
+{"id":"155","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r153"}}
+{"id":"156","операция":"Swift.Int.subtractingReportingOverflow(Int,Int)","аргументы":{"1":"7","2":"3","сохранить":"r156"}}
+{"id":"157","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r156"}}
+{"id":"158","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r156"}}
+{"id":"159","операция":"Swift.Int.subtractingReportingOverflow(Int,Int)","аргументы":{"1":"-9223372036854775808","2":"1","сохранить":"r159"}}
+{"id":"160","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r159"}}
+{"id":"161","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r159"}}
+{"id":"162","операция":"Swift.Int.multipliedReportingOverflow(Int,Int)","аргументы":{"1":"7","2":"3","сохранить":"r162"}}
+{"id":"163","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r162"}}
+{"id":"164","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r162"}}
+{"id":"165","операция":"Swift.Int.multipliedReportingOverflow(Int,Int)","аргументы":{"1":"9223372036854775807","2":"2","сохранить":"r165"}}
+{"id":"166","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r165"}}
+{"id":"167","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r165"}}
+{"id":"168","операция":"Swift.Int.dividedReportingOverflow(Int,Int)","аргументы":{"1":"7","2":"3","сохранить":"r168"}}
+{"id":"169","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r168"}}
+{"id":"170","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r168"}}
+{"id":"171","операция":"Swift.Int.dividedReportingOverflow(Int,Int)","аргументы":{"1":"7","2":"0","сохранить":"r171"}}
+{"id":"172","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r171"}}
+{"id":"173","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r171"}}
+{"id":"174","операция":"Swift.Int.remainderReportingOverflow(Int,Int)","аргументы":{"1":"7","2":"3","сохранить":"r174"}}
+{"id":"175","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r174"}}
+{"id":"176","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r174"}}
+{"id":"177","операция":"Swift.Int.remainderReportingOverflow(Int,Int)","аргументы":{"1":"7","2":"0","сохранить":"r177"}}
+{"id":"178","операция":"FUMA.Tuple.partialValue((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r177"}}
+{"id":"179","операция":"FUMA.Tuple.overflow((partialValue: Int, overflow: Bool))","аргументы":{"1":"@r177"}}
+{"id":"180","операция":"Swift.UInt8.addingReportingOverflow(UInt8,UInt8)","аргументы":{"1":"7","2":"3","сохранить":"r180"}}
+{"id":"181","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r180"}}
+{"id":"182","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r180"}}
+{"id":"183","операция":"Swift.UInt8.addingReportingOverflow(UInt8,UInt8)","аргументы":{"1":"255","2":"1","сохранить":"r183"}}
+{"id":"184","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r183"}}
+{"id":"185","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r183"}}
+{"id":"186","операция":"Swift.UInt8.subtractingReportingOverflow(UInt8,UInt8)","аргументы":{"1":"7","2":"3","сохранить":"r186"}}
+{"id":"187","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r186"}}
+{"id":"188","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r186"}}
+{"id":"189","операция":"Swift.UInt8.subtractingReportingOverflow(UInt8,UInt8)","аргументы":{"1":"0","2":"1","сохранить":"r189"}}
+{"id":"190","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r189"}}
+{"id":"191","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r189"}}
+{"id":"192","операция":"Swift.UInt8.multipliedReportingOverflow(UInt8,UInt8)","аргументы":{"1":"7","2":"3","сохранить":"r192"}}
+{"id":"193","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r192"}}
+{"id":"194","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r192"}}
+{"id":"195","операция":"Swift.UInt8.multipliedReportingOverflow(UInt8,UInt8)","аргументы":{"1":"255","2":"2","сохранить":"r195"}}
+{"id":"196","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r195"}}
+{"id":"197","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r195"}}
+{"id":"198","операция":"Swift.UInt8.dividedReportingOverflow(UInt8,UInt8)","аргументы":{"1":"7","2":"3","сохранить":"r198"}}
+{"id":"199","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r198"}}
+{"id":"200","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r198"}}
+{"id":"201","операция":"Swift.UInt8.dividedReportingOverflow(UInt8,UInt8)","аргументы":{"1":"7","2":"0","сохранить":"r201"}}
+{"id":"202","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r201"}}
+{"id":"203","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r201"}}
+{"id":"204","операция":"Swift.UInt8.remainderReportingOverflow(UInt8,UInt8)","аргументы":{"1":"7","2":"3","сохранить":"r204"}}
+{"id":"205","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r204"}}
+{"id":"206","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r204"}}
+{"id":"207","операция":"Swift.UInt8.remainderReportingOverflow(UInt8,UInt8)","аргументы":{"1":"7","2":"0","сохранить":"r207"}}
+{"id":"208","операция":"FUMA.Tuple.partialValue((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r207"}}
+{"id":"209","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r207"}}
+{"id":"210","операция":"Swift.UInt16.addingReportingOverflow(UInt16,UInt16)","аргументы":{"1":"7","2":"3","сохранить":"r210"}}
+{"id":"211","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r210"}}
+{"id":"212","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r210"}}
+{"id":"213","операция":"Swift.UInt16.addingReportingOverflow(UInt16,UInt16)","аргументы":{"1":"65535","2":"1","сохранить":"r213"}}
+{"id":"214","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r213"}}
+{"id":"215","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r213"}}
+{"id":"216","операция":"Swift.UInt16.subtractingReportingOverflow(UInt16,UInt16)","аргументы":{"1":"7","2":"3","сохранить":"r216"}}
+{"id":"217","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r216"}}
+{"id":"218","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r216"}}
+{"id":"219","операция":"Swift.UInt16.subtractingReportingOverflow(UInt16,UInt16)","аргументы":{"1":"0","2":"1","сохранить":"r219"}}
+{"id":"220","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r219"}}
+{"id":"221","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r219"}}
+{"id":"222","операция":"Swift.UInt16.multipliedReportingOverflow(UInt16,UInt16)","аргументы":{"1":"7","2":"3","сохранить":"r222"}}
+{"id":"223","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r222"}}
+{"id":"224","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r222"}}
+{"id":"225","операция":"Swift.UInt16.multipliedReportingOverflow(UInt16,UInt16)","аргументы":{"1":"65535","2":"2","сохранить":"r225"}}
+{"id":"226","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r225"}}
+{"id":"227","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r225"}}
+{"id":"228","операция":"Swift.UInt16.dividedReportingOverflow(UInt16,UInt16)","аргументы":{"1":"7","2":"3","сохранить":"r228"}}
+{"id":"229","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r228"}}
+{"id":"230","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r228"}}
+{"id":"231","операция":"Swift.UInt16.dividedReportingOverflow(UInt16,UInt16)","аргументы":{"1":"7","2":"0","сохранить":"r231"}}
+{"id":"232","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r231"}}
+{"id":"233","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r231"}}
+{"id":"234","операция":"Swift.UInt16.remainderReportingOverflow(UInt16,UInt16)","аргументы":{"1":"7","2":"3","сохранить":"r234"}}
+{"id":"235","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r234"}}
+{"id":"236","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r234"}}
+{"id":"237","операция":"Swift.UInt16.remainderReportingOverflow(UInt16,UInt16)","аргументы":{"1":"7","2":"0","сохранить":"r237"}}
+{"id":"238","операция":"FUMA.Tuple.partialValue((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r237"}}
+{"id":"239","операция":"FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))","аргументы":{"1":"@r237"}}
+{"id":"240","операция":"Swift.UInt32.addingReportingOverflow(UInt32,UInt32)","аргументы":{"1":"7","2":"3","сохранить":"r240"}}
+{"id":"241","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r240"}}
+{"id":"242","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r240"}}
+{"id":"243","операция":"Swift.UInt32.addingReportingOverflow(UInt32,UInt32)","аргументы":{"1":"4294967295","2":"1","сохранить":"r243"}}
+{"id":"244","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r243"}}
+{"id":"245","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r243"}}
+{"id":"246","операция":"Swift.UInt32.subtractingReportingOverflow(UInt32,UInt32)","аргументы":{"1":"7","2":"3","сохранить":"r246"}}
+{"id":"247","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r246"}}
+{"id":"248","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r246"}}
+{"id":"249","операция":"Swift.UInt32.subtractingReportingOverflow(UInt32,UInt32)","аргументы":{"1":"0","2":"1","сохранить":"r249"}}
+{"id":"250","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r249"}}
+{"id":"251","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r249"}}
+{"id":"252","операция":"Swift.UInt32.multipliedReportingOverflow(UInt32,UInt32)","аргументы":{"1":"7","2":"3","сохранить":"r252"}}
+{"id":"253","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r252"}}
+{"id":"254","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r252"}}
+{"id":"255","операция":"Swift.UInt32.multipliedReportingOverflow(UInt32,UInt32)","аргументы":{"1":"4294967295","2":"2","сохранить":"r255"}}
+{"id":"256","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r255"}}
+{"id":"257","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r255"}}
+{"id":"258","операция":"Swift.UInt32.dividedReportingOverflow(UInt32,UInt32)","аргументы":{"1":"7","2":"3","сохранить":"r258"}}
+{"id":"259","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r258"}}
+{"id":"260","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r258"}}
+{"id":"261","операция":"Swift.UInt32.dividedReportingOverflow(UInt32,UInt32)","аргументы":{"1":"7","2":"0","сохранить":"r261"}}
+{"id":"262","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r261"}}
+{"id":"263","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r261"}}
+{"id":"264","операция":"Swift.UInt32.remainderReportingOverflow(UInt32,UInt32)","аргументы":{"1":"7","2":"3","сохранить":"r264"}}
+{"id":"265","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r264"}}
+{"id":"266","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r264"}}
+{"id":"267","операция":"Swift.UInt32.remainderReportingOverflow(UInt32,UInt32)","аргументы":{"1":"7","2":"0","сохранить":"r267"}}
+{"id":"268","операция":"FUMA.Tuple.partialValue((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r267"}}
+{"id":"269","операция":"FUMA.Tuple.overflow((partialValue: UInt32, overflow: Bool))","аргументы":{"1":"@r267"}}
+{"id":"270","операция":"Swift.UInt64.addingReportingOverflow(UInt64,UInt64)","аргументы":{"1":"7","2":"3","сохранить":"r270"}}
+{"id":"271","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r270"}}
+{"id":"272","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r270"}}
+{"id":"273","операция":"Swift.UInt64.addingReportingOverflow(UInt64,UInt64)","аргументы":{"1":"18446744073709551615","2":"1","сохранить":"r273"}}
+{"id":"274","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r273"}}
+{"id":"275","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r273"}}
+{"id":"276","операция":"Swift.UInt64.subtractingReportingOverflow(UInt64,UInt64)","аргументы":{"1":"7","2":"3","сохранить":"r276"}}
+{"id":"277","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r276"}}
+{"id":"278","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r276"}}
+{"id":"279","операция":"Swift.UInt64.subtractingReportingOverflow(UInt64,UInt64)","аргументы":{"1":"0","2":"1","сохранить":"r279"}}
+{"id":"280","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r279"}}
+{"id":"281","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r279"}}
+{"id":"282","операция":"Swift.UInt64.multipliedReportingOverflow(UInt64,UInt64)","аргументы":{"1":"7","2":"3","сохранить":"r282"}}
+{"id":"283","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r282"}}
+{"id":"284","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r282"}}
+{"id":"285","операция":"Swift.UInt64.multipliedReportingOverflow(UInt64,UInt64)","аргументы":{"1":"18446744073709551615","2":"2","сохранить":"r285"}}
+{"id":"286","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r285"}}
+{"id":"287","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r285"}}
+{"id":"288","операция":"Swift.UInt64.dividedReportingOverflow(UInt64,UInt64)","аргументы":{"1":"7","2":"3","сохранить":"r288"}}
+{"id":"289","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r288"}}
+{"id":"290","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r288"}}
+{"id":"291","операция":"Swift.UInt64.dividedReportingOverflow(UInt64,UInt64)","аргументы":{"1":"7","2":"0","сохранить":"r291"}}
+{"id":"292","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r291"}}
+{"id":"293","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r291"}}
+{"id":"294","операция":"Swift.UInt64.remainderReportingOverflow(UInt64,UInt64)","аргументы":{"1":"7","2":"3","сохранить":"r294"}}
+{"id":"295","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r294"}}
+{"id":"296","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r294"}}
+{"id":"297","операция":"Swift.UInt64.remainderReportingOverflow(UInt64,UInt64)","аргументы":{"1":"7","2":"0","сохранить":"r297"}}
+{"id":"298","операция":"FUMA.Tuple.partialValue((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r297"}}
+{"id":"299","операция":"FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))","аргументы":{"1":"@r297"}}
+{"id":"300","операция":"Swift.UInt128.addingReportingOverflow(UInt128,UInt128)","аргументы":{"1":"7","2":"3","сохранить":"r300"}}
+{"id":"301","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r300"}}
+{"id":"302","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r300"}}
+{"id":"303","операция":"Swift.UInt128.addingReportingOverflow(UInt128,UInt128)","аргументы":{"1":"340282366920938463463374607431768211455","2":"1","сохранить":"r303"}}
+{"id":"304","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r303"}}
+{"id":"305","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r303"}}
+{"id":"306","операция":"Swift.UInt128.subtractingReportingOverflow(UInt128,UInt128)","аргументы":{"1":"7","2":"3","сохранить":"r306"}}
+{"id":"307","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r306"}}
+{"id":"308","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r306"}}
+{"id":"309","операция":"Swift.UInt128.subtractingReportingOverflow(UInt128,UInt128)","аргументы":{"1":"0","2":"1","сохранить":"r309"}}
+{"id":"310","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r309"}}
+{"id":"311","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r309"}}
+{"id":"312","операция":"Swift.UInt128.multipliedReportingOverflow(UInt128,UInt128)","аргументы":{"1":"7","2":"3","сохранить":"r312"}}
+{"id":"313","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r312"}}
+{"id":"314","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r312"}}
+{"id":"315","операция":"Swift.UInt128.multipliedReportingOverflow(UInt128,UInt128)","аргументы":{"1":"340282366920938463463374607431768211455","2":"2","сохранить":"r315"}}
+{"id":"316","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r315"}}
+{"id":"317","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r315"}}
+{"id":"318","операция":"Swift.UInt128.dividedReportingOverflow(UInt128,UInt128)","аргументы":{"1":"7","2":"3","сохранить":"r318"}}
+{"id":"319","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r318"}}
+{"id":"320","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r318"}}
+{"id":"321","операция":"Swift.UInt128.dividedReportingOverflow(UInt128,UInt128)","аргументы":{"1":"7","2":"0","сохранить":"r321"}}
+{"id":"322","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r321"}}
+{"id":"323","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r321"}}
+{"id":"324","операция":"Swift.UInt128.remainderReportingOverflow(UInt128,UInt128)","аргументы":{"1":"7","2":"3","сохранить":"r324"}}
+{"id":"325","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r324"}}
+{"id":"326","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r324"}}
+{"id":"327","операция":"Swift.UInt128.remainderReportingOverflow(UInt128,UInt128)","аргументы":{"1":"7","2":"0","сохранить":"r327"}}
+{"id":"328","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r327"}}
+{"id":"329","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{"1":"@r327"}}
+{"id":"330","операция":"Swift.UInt.addingReportingOverflow(UInt,UInt)","аргументы":{"1":"7","2":"3","сохранить":"r330"}}
+{"id":"331","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r330"}}
+{"id":"332","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r330"}}
+{"id":"333","операция":"Swift.UInt.addingReportingOverflow(UInt,UInt)","аргументы":{"1":"18446744073709551615","2":"1","сохранить":"r333"}}
+{"id":"334","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r333"}}
+{"id":"335","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r333"}}
+{"id":"336","операция":"Swift.UInt.subtractingReportingOverflow(UInt,UInt)","аргументы":{"1":"7","2":"3","сохранить":"r336"}}
+{"id":"337","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r336"}}
+{"id":"338","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r336"}}
+{"id":"339","операция":"Swift.UInt.subtractingReportingOverflow(UInt,UInt)","аргументы":{"1":"0","2":"1","сохранить":"r339"}}
+{"id":"340","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r339"}}
+{"id":"341","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r339"}}
+{"id":"342","операция":"Swift.UInt.multipliedReportingOverflow(UInt,UInt)","аргументы":{"1":"7","2":"3","сохранить":"r342"}}
+{"id":"343","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r342"}}
+{"id":"344","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r342"}}
+{"id":"345","операция":"Swift.UInt.multipliedReportingOverflow(UInt,UInt)","аргументы":{"1":"18446744073709551615","2":"2","сохранить":"r345"}}
+{"id":"346","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r345"}}
+{"id":"347","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r345"}}
+{"id":"348","операция":"Swift.UInt.dividedReportingOverflow(UInt,UInt)","аргументы":{"1":"7","2":"3","сохранить":"r348"}}
+{"id":"349","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r348"}}
+{"id":"350","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r348"}}
+{"id":"351","операция":"Swift.UInt.dividedReportingOverflow(UInt,UInt)","аргументы":{"1":"7","2":"0","сохранить":"r351"}}
+{"id":"352","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r351"}}
+{"id":"353","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r351"}}
+{"id":"354","операция":"Swift.UInt.remainderReportingOverflow(UInt,UInt)","аргументы":{"1":"7","2":"3","сохранить":"r354"}}
+{"id":"355","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r354"}}
+{"id":"356","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r354"}}
+{"id":"357","операция":"Swift.UInt.remainderReportingOverflow(UInt,UInt)","аргументы":{"1":"7","2":"0","сохранить":"r357"}}
+{"id":"358","операция":"FUMA.Tuple.partialValue((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r357"}}
+{"id":"359","операция":"FUMA.Tuple.overflow((partialValue: UInt, overflow: Bool))","аргументы":{"1":"@r357"}}
+{"id":"360","операция":"Swift.Int8.addingReportingOverflow(Int8,Int8)","аргументы":{"1":"7","2":"3"}}
+{"id":"361","операция":"FUMA.Tuple.overflow((partialValue: UInt8, overflow: Bool))","аргументы":{"1":"@r0"}}
