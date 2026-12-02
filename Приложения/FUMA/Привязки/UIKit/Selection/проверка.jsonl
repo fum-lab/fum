@@ -1,0 +1,30 @@
+{"id":"0","операция":"UIKit.UITextView.init(usingTextLayoutManager:Bool)","аргументы":{"1":"true","сохранить":"view"}}
+{"id":"1","операция":"UIKit.UITextView.text(UITextView,String) set","аргументы":{"1":"@view","2":"\"Xё👩‍💻!\""}}
+{"id":"2","операция":"UIKit.UITextView.text(UITextView)","аргументы":{"1":"@view","сохранить":"doc"}}
+{"id":"3","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@doc","2":"\"ё👩‍💻\"","3":"0","4":"true","сохранить":"hit"}}
+{"id":"4","операция":"FUMA.Text.select(UITextView,TextRange)","аргументы":{"1":"@view","2":"@hit"}}
+{"id":"5","операция":"UIKit.UITextView.selectedRanges(UITextView)","аргументы":{"1":"@view"}}
+{"id":"6","операция":"FUMA.Text.selection(UITextView)","аргументы":{"1":"@view","сохранить":"copy"}}
+{"id":"7","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@copy"}}
+{"id":"8","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@copy"}}
+{"id":"9","операция":"UIKit.UITextView.selectedRanges(UITextView,[NSRange]) set","аргументы":{"1":"@view","2":"[[4,1]]"}}
+{"id":"10","операция":"UIKit.UITextView.selectedRanges(UITextView,[NSRange]) set","аргументы":{"1":"@view","2":"[[8,3]]"}}
+{"id":"11","операция":"UIKit.UITextView.selectedRanges(UITextView)","аргументы":{"1":"@view"}}
+{"id":"12","операция":"UIKit.UITextView.selectedRanges(UITextView,[NSRange]) set","аргументы":{"1":"@view","2":"[[8,0]]"}}
+{"id":"13","операция":"UIKit.UITextView.selectedRanges(UITextView)","аргументы":{"1":"@view"}}
+{"id":"14","операция":"Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating","аргументы":{"1":"@doc","2":"@copy","3":"\"🙂\""}}
+{"id":"15","операция":"UIKit.UITextView.text(UITextView,String) set","аргументы":{"1":"@view","2":"@doc"}}
+{"id":"16","операция":"UIKit.UITextView.text(UITextView)","аргументы":{"1":"@view"}}
+{"id":"17","операция":"UIKit.UITextView.selectedRanges(UITextView,[NSRange]) set","аргументы":{"1":"@view","2":"[[1,2]]"}}
+{"id":"18","операция":"FUMA.Text.select(UITextView,TextRange)","аргументы":{"1":"@view","2":"@hit"}}
+{"id":"19","операция":"UIKit.UITextView.selectedRanges(UITextView)","аргументы":{"1":"@view"}}
+{"id":"20","операция":"UIKit.UITextView.selectedRanges(UITextView,[NSRange]) set","аргументы":{"1":"@view","2":"[[0,1],[2,1]]"}}
+{"id":"21","операция":"UIKit.UITextView.selectedRanges(UITextView)","аргументы":{"1":"@view"}}
+{"id":"22","операция":"UIKit.UITextView.selectedRanges(UITextView,[NSRange]) set","аргументы":{"1":"@view","2":"[[0,1],[3,1]]"}}
+{"id":"23","операция":"UIKit.UITextView.selectedRanges(UITextView)","аргументы":{"1":"@view"}}
+{"id":"24","операция":"FUMA.Text.selection(UITextView)","аргументы":{"1":"@view","сохранить":"many"}}
+{"id":"25","операция":"UIKit.UITextView.init(usingTextLayoutManager:Bool)","аргументы":{"1":"false","сохранить":"legacy"}}
+{"id":"26","операция":"UIKit.UITextView.text(UITextView,String) set","аргументы":{"1":"@legacy","2":"@doc"}}
+{"id":"27","операция":"UIKit.UITextView.selectedRanges(UITextView,[NSRange]) set","аргументы":{"1":"@legacy","2":"[[1,2]]"}}
+{"id":"28","операция":"UIKit.UITextView.selectedRanges(UITextView,[NSRange]) set","аргументы":{"1":"@legacy","2":"[[0,1],[3,1]]"}}
+{"id":"29","операция":"UIKit.UITextView.selectedRanges(UITextView)","аргументы":{"1":"@legacy"}}

@@ -41,6 +41,9 @@ struct КаталогAPI: Sendable {
         #endif
         #if FUMA_MACOS || FUMA_SELECTION
         подключитьВыделение()
+        #if FUMA_UIKIT_SELECTION
+        подключитьВыделениеUIKit()
+        #endif
         #endif
         #if FUMA_MACOS || FUMA_LINUX || FUMA_TUPLES
         модуль10001()
@@ -198,7 +201,11 @@ struct КаталогAPI: Sendable {
         var результат: [String: String] = [:]
         var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
         #if FUMA_MACOS || FUMA_SELECTION
+        #if FUMA_UIKIT_SELECTION
+        let выделение = операции.contains { ключиВыделенияAPI.contains($0) || ключиВыделенияUIKit.contains($0) }
+        #else
         let выделение = операции.contains(where: ключиВыделенияAPI.contains)
+        #endif
         if выделение { строки.append(текстВыделенияAPI) }
         #elseif FUMA_TEXT
         let выделение = false

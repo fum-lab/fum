@@ -1082,6 +1082,47 @@ private func регистрацияТекста(_ ключ: String, _ выход
     return "        \(функция)(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: выражение)), \(выражение), импорт: \(String(reflecting: импорт)), главныйАктор: true)"
 }
 
+func выделениеUIKit(_ данные: Data) throws -> String {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.module.name == "UIKit" else { throw Отказ("Нужен граф UIKit") }
+    let платформы = try ["ios", "tvos", "xros"].map { try ПлатформаApple("arm64-apple-\($0)26.0") }
+    for (имя, вид, сигнатура) in [
+        ("init(usingTextLayoutManager:)", "swift.init", "convenience init(usingTextLayoutManager: Bool)"),
+        ("text", "swift.property", "var text: String! { get set }"),
+        ("textLayoutManager", "swift.property", "var textLayoutManager: NSTextLayoutManager? { get }"),
+        ("selectedRanges", "swift.property", "@MainActor @preconcurrency var selectedRanges: [NSRange] { get set }")
+    ] {
+        let выбор = граф.symbols.filter { $0.pathComponents == ["UITextView", имя] }
+        guard выбор.count == 1, let символ = выбор.first, символ.kind.identifier == вид,
+              символ.declarationFragments?.map(\.spelling).joined() == сигнатура,
+              символ.availability?.allSatisfy({ платформы.allSatisfy($0.доступна) }) != false
+        else { throw Отказ("Сигнатура UITextView.\(имя)") }
+    }
+    var строки = [меткаПривязок, "import UIKit", "extension КаталогAPI {",
+                  "    mutating func подключитьВыделениеUIKit() {"]
+    var ключи: [String] = []
+    func добавить(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String]) {
+        ключи.append(ключ)
+        строки.append(регистрацияТекста(ключ, выход, тело, входы, импорт: "UIKit"))
+    }
+    let тип = "ДиапазонТекстаAPI"
+    добавить("UIKit.UITextView.init(usingTextLayoutManager:Bool)", "UITextView",
+             "UITextView(usingTextLayoutManager: $0)", ["Bool"])
+    добавить("UIKit.UITextView.text(UITextView)", "String", "$0.text ?? \"\"", ["UITextView"])
+    добавить("UIKit.UITextView.text(UITextView,String) set", "Void", "$0.text = $1", ["UITextView","String"])
+    добавить("UIKit.UITextView.selectedRanges(UITextView)", "[NSRange]", "$0.selectedRanges", ["UITextView"])
+    добавить("UIKit.UITextView.selectedRanges(UITextView,[NSRange]) set", "Void",
+             "guard $1.count <= 1 || $0.textLayoutManager != nil else { throw POSIXError(.EINVAL) }; let text = $0.text ?? \"\"; for range in $1 { _ = try ДиапазонТекстаAPI(text, utf16: range) }; $0.selectedRanges = $1",
+             ["UITextView","[NSRange]"])
+    добавить("FUMA.Text.select(UITextView,TextRange)", "Void",
+             "$0.selectedRanges = [try $1.nsRange(in: $0.text ?? \"\")]", ["UITextView",тип])
+    добавить("FUMA.Text.selection(UITextView)", тип,
+             "let ranges = $0.selectedRanges; guard ranges.count == 1 else { throw POSIXError(.EINVAL) }; return try ДиапазонТекстаAPI($0.text ?? \"\", utf16: ranges[0])",
+             ["UITextView"])
+    строки += ["    }", "}", "let ключиВыделенияUIKit: Set<String> = \(ключи)", ""]
+    return строки.joined(separator: "\n")
+}
+
 func выделениеAppKit(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.module.name == "AppKit" else { throw Отказ("Нужен граф AppKit") }
@@ -1550,6 +1591,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                     : Специализация(тип: пути[2], аргументы: аргументы)
                 let ответ = try охват(граф, версия: версия, специализация: запрос)
                 try FileHandle.standardOutput.write(contentsOf: Data(ответ.utf8))
+                return
+            }
+            if пути.first == "--выделение-uikit" {
+                guard пути.count == 2 else { throw Отказ("--выделение-uikit UIKit.symbols.json") }
+                let код = try выделениеUIKit(Data(contentsOf: URL(fileURLWithPath: пути[1])))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
             if пути.first == "--выделение-appkit" {

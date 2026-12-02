@@ -24,7 +24,10 @@ id=$(xcrun simctl list devices available -j | jq -er --arg r "com.apple.CoreSimu
 dir="$PWD/.fum-sdk/sim-$os"
 mkdir -p "$dir"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -target "arm64-apple-${os}${v}-simulator" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$dir/cache")
-xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES -D FUMA_SELECTION "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
+ui=Приложения/FUMA/Привязки/UIKit/Selection
+extra=(-D FUMA_SELECTION)
+if [[ "$os" != watchos ]]; then extra+=(-D FUMA_UIKIT_SELECTION "$ui/привязки.swift"); fi
+xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$input"; }
 check(){
   local input=$1 expected=$2 code=$3 binary=$4 count=$5
@@ -45,6 +48,15 @@ check(){
   spawn "$binary" | jq -cS 'del(."процесс")' | cmp "$expected" -
   echo "$runtime $v $count OK"
 }
+if [[ "${2:-}" == --перевод-выделения ]]; then
+  test "$os" != watchos
+  input="$ui/проверка.jsonl"
+  spawn fum --перевести-вызовы-в-swift
+  exit
+fi
+if [[ "$os" != watchos ]]; then
+  check "$ui/проверка.jsonl" "$ui/ожидание.jsonl" "$ui/перевод.swift" перевод-выделения 30
+fi
 check "$b/вход" "$b/эталон" "$b/apple-перевод.swift" перевод 2
 api=Приложения/FUMA/Привязки/Swift
 check "$api/проверка.jsonl" "$api/ожидание.jsonl" "$api/перевод.swift" перевод-кортежей 362 "$api/Simulator.diff"

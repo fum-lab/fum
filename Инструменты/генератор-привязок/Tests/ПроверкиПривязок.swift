@@ -3,6 +3,30 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func выделениеТребуетСигнатурUIKit() throws {
+        let граф = """
+        {"module":{"name":"UIKit"},"symbols":[
+          {"kind":{"identifier":"swift.init"},"pathComponents":["UITextView","init(usingTextLayoutManager:)"],
+           "declarationFragments":[{"spelling":"convenience init(usingTextLayoutManager: Bool)"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["UITextView","textLayoutManager"],
+           "declarationFragments":[{"spelling":"var textLayoutManager: NSTextLayoutManager? { get }"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["UITextView","text"],
+           "declarationFragments":[{"spelling":"var text: String! { get set }"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["UITextView","selectedRanges"],
+           "availability":[{"domain":"tvOS","introduced":{"major":26}}],
+           "declarationFragments":[{"spelling":"@MainActor @preconcurrency var selectedRanges: [NSRange] { get set }"}]}
+        ]}
+        """
+        let код = try выделениеUIKit(Data(граф.utf8))
+        #expect(код.contains("FUMA.Text.select(UITextView,TextRange)"))
+        for (было, стало) in [("UIKit", "Other"), ("get set", "get"), ("[NSRange]", "NSRange"),
+                              ("26", "27"), ("Bool", "Int"), ("swift.property", "swift.type.property"),
+                              ("selectedRanges", "text")] {
+            let данные = Data(граф.replacingOccurrences(of: было, with: стало).utf8)
+            #expect(throws: Отказ.self) { try выделениеUIKit(данные) }
+        }
+    }
+
     @Test func выделениеТребуетСигнатурAppKit() throws {
         let граф = """
         {"module":{"name":"AppKit"},"symbols":[
