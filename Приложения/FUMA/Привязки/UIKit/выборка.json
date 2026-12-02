@@ -1,0 +1,8 @@
+[
+  "Swift.min<Int>(Int,Int)",
+  "UIKit.UIEdgeInsets.bottom(UIEdgeInsets)",
+  "UIKit.UIEdgeInsets.init(top:CGFloat,left:CGFloat,bottom:CGFloat,right:CGFloat)",
+  "UIKit.UIEdgeInsets.left(UIEdgeInsets)",
+  "UIKit.UIEdgeInsets.right(UIEdgeInsets)",
+  "UIKit.UIEdgeInsets.top(UIEdgeInsets)"
+]

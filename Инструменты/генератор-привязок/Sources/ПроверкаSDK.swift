@@ -2,6 +2,73 @@ import CryptoKit
 import Foundation
 
 extension ПроверкаSDK {
+    /// Выборка из доверенного исходного кода. Суммы проверяют целостность, не авторство.
+    static func изВыпуска(_ выпуск: URL, ключи: Set<String>) throws -> String {
+        guard !ключи.isEmpty else { throw Отказ("Пустая выборка") }
+        func читать(_ имя: String) throws -> Data {
+            let файл = выпуск.appendingPathComponent(имя)
+            guard файл.path == файл.resolvingSymlinksInPath().path,
+                  try файл.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+            else { throw Отказ(имя) }
+            return try Data(contentsOf: файл)
+        }
+        let список = try читать("SHA256SUMS")
+        guard let суммы = String(data: список, encoding: .utf8) else { throw Отказ("SHA256SUMS") }
+        var хэши = [String:String]()
+        for строка in суммы.split(separator: "\n") {
+            let поля = строка.components(separatedBy: "  ")
+            guard поля.count == 2, хэши.updateValue(поля[0], forKey: поля[1]) == nil
+            else { throw Отказ("Повреждён список сумм") }
+        }
+        let число = хэши.count - 2
+        guard число > 0 else { throw Отказ("Пустой выпуск") }
+        let имена = (0..<число).map { "модуль-\($0).swift" }
+        let состав = Set(имена + ["ПривязкиAPI.swift", "охват.tsv"])
+        let файлы = Set(try FileManager.default.contentsOfDirectory(atPath: выпуск.path))
+        guard Set(хэши.keys) == состав, файлы.subtracting(["README.md", "SHA256SUMS"]) == состав
+        else { throw Отказ("Неверный состав выпуска") }
+        func проверить(_ имя: String) throws -> String {
+            let данные = try читать(имя)
+            let хэш = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+            guard хэш == хэши[имя], let код = String(data: данные, encoding: .utf8),
+                  имя == "охват.tsv" || код.hasPrefix(меткаПривязок + "\n")
+            else { throw Отказ("Изменён файл " + имя) }
+            return код
+        }
+        _ = try проверить("охват.tsv")
+        let основа = try проверить("ПривязкиAPI.swift")
+        let начало = "extension КаталогAPI {\n    mutating func заполнить() {\n"
+        let хвост = начало + (0..<число).map { "        модуль\($0)()\n" }.joined() + "    }\n}\n"
+        guard основа.hasSuffix(хвост) else { throw Отказ("Неизвестный формат каталога") }
+        var осталось = ключи, импорты = Set<String>(), вызовы = [String]()
+        for имя in имена {
+            let строки = try проверить(имя).split(separator: "\n")
+            let до = вызовы.count
+            for строка in строки where строка.hasPrefix("        добавить") {
+                let поля = строка.split(separator: "\"", maxSplits: 2)
+                guard поля.count == 3 else { throw Отказ("Неизвестная регистрация") }
+                let ключ = String(поля[1])
+                guard ключи.contains(ключ) else { continue }
+                guard осталось.remove(ключ) != nil else { throw Отказ("Повтор " + ключ) }
+                вызовы.append(String(строка))
+            }
+            if до != вызовы.count {
+                импорты.formUnion(строки.filter { $0.hasPrefix("import ") }.map(String.init))
+            }
+        }
+        guard осталось.isEmpty else { throw Отказ("В выпуске нет " + осталось.sorted()[0]) }
+        let части = Array(stride(from: 0, to: вызовы.count, by: 48))
+        var код = [String(основа.dropLast(хвост.count))] + импорты.sorted() + [String(начало.dropLast())]
+        код += части.map { "        выбор\($0)()" }
+        код.append("    }")
+        for i in части {
+            код.append("    private mutating func выбор\(i)() {")
+            код.append(contentsOf: вызовы[i..<min(i+48,вызовы.count)])
+            код.append("    }")
+        }
+        return (код + ["}", ""]).joined(separator: "\n")
+    }
+
     /// Собирает полные пространства имён из доверенного выпуска macOS 27.3.
     static func подключение(_ выпуск: URL, выбор: [String: [Int]]) throws -> String {
         guard !выбор.isEmpty else { throw Отказ("Пустой выбор SDK") }
@@ -141,7 +208,7 @@ enum ПроверкаSDK {
         enum CodingKeys: CodingKey { case вызов, граф, исход, безИзоляции, зависимости, специализация }
     }
 
-    private static func прочитатьКлючи(_ путь: String) throws -> Set<String> {
+    static func прочитатьКлючи(_ путь: String) throws -> Set<String> {
         let данные = try Data(contentsOf: URL(fileURLWithPath: путь))
         let список = try JSONDecoder().decode([String].self, from: данные)
         let ключи = Set(список)

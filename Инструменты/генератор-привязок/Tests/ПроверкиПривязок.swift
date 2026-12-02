@@ -285,8 +285,20 @@ import Testing
         try выпустить(выпуск)
         let суммы = try String(contentsOf: корень.appendingPathComponent(выпуск + "/SHA256SUMS"), encoding: .utf8)
         #expect(суммы.split(separator: "\n").count == 4)
+        let адрес = корень.appendingPathComponent(выпуск)
+        let выбранное = try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.b()"])
+        #expect(выбранное.hasPrefix(меткаПривязок))
+        #expect(выбранное.contains("Swift.b()"))
+        #expect(!выбранное.contains("Swift.a()"))
+        #expect(throws: (any Error).self) { try ПроверкаSDK.изВыпуска(адрес, ключи: []) }
+        #expect(throws: (any Error).self) { try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.c()"]) }
+        let список = адрес.appendingPathComponent("SHA256SUMS")
+        try Data((суммы + суммы).utf8).write(to: список)
+        #expect(throws: (any Error).self) { try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.a()"]) }
+        try Data(суммы.utf8).write(to: список)
         try выпустить(выпуск)
         try записать(выпуск + "/модуль-0.swift", "изменён")
+        #expect(throws: (any Error).self) { try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.b()"]) }
         #expect(throws: (any Error).self) { try выпустить(выпуск) }
         #expect(try String(contentsOf: корень.appendingPathComponent(выпуск + "/модуль-0.swift"), encoding: .utf8) == "изменён")
         try собрать("код")

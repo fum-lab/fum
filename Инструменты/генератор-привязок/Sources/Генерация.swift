@@ -1154,6 +1154,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 print("    }\n}")
                 return
             }
+            if пути.first == "--из-выпуска-sdk" {
+                guard пути.count == 3 else { throw Отказ("фум-привязки --из-выпуска-sdk выпуск ключи.json") }
+                let код = try ПроверкаSDK.изВыпуска(URL(fileURLWithPath: пути[1]), ключи: ПроверкаSDK.прочитатьКлючи(пути[2]))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
             if пути.first == "--подключить-sdk", пути.count == 4 {
                 let данные = try Data(contentsOf: URL(fileURLWithPath: пути[2]))
                 let выбор = try JSONDecoder().decode([String: [Int]].self, from: данные)

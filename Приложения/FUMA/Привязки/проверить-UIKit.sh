@@ -48,7 +48,12 @@ src=Приложения/FUMA/macOS/Sources/ИсполнениеОператор
 sed -n '/^public enum ОшибкаКомандногоИсполнения:/,/^}/p' "$src/КомандноеИсполнение.swift" > "$dir/main.swift"
 echo 'try await ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$dir/main.swift"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -sdk "$sdk" -target "$target" -module-cache-path "$dir/ui/.cache")
-xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "$release"/*.swift "$dir/main.swift" -o "$dir/fum"
+sources=("$release"/*.swift)
+if [[ $# -ge 2 ]]; then
+    "$2" --из-выпуска-sdk "$release" Приложения/FUMA/Привязки/UIKit/выборка.json | cmp - Приложения/FUMA/Привязки/UIKit/выборка.swift
+    sources=(Приложения/FUMA/Привязки/UIKit/выборка.swift)
+fi
+xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "${sources[@]}" "$dir/main.swift" -o "$dir/fum"
 case $name in
  *simulator)
   case $os in ios) runtime=iOS;; xros) runtime=xrOS;; tvos) runtime=tvOS;; esac
