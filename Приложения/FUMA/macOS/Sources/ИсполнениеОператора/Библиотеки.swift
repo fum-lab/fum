@@ -4,5 +4,8 @@ extension КаталогAPI {
         #if FUMA_LIBGIT2
         подключитьGit()
         #endif
+        #if FUMA_TDLIB
+        подключитьTD()
+        #endif
     }
 }

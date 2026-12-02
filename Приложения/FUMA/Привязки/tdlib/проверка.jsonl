@@ -1,0 +1,9 @@
+{"id":"1","операция":"TDLib.getTextEntities(String)","аргументы":{"1":"\"🦉 #FUMA\""}}
+{"id":"2","операция":"TDLib.getTextEntities(String)","аргументы":{"1":"\"Текст без ссылок\""}}
+{"id":"3","операция":"TDLib.parseHTML(String)","аргументы":{"1":"\"Ё <b>🙂</b>\""}}
+{"id":"4","операция":"TDLib.parseHTML(String)","аргументы":{"1":"\"<i>FUMA</b>\""}}
+{"id":"5","операция":"TDLib.parseHTML(String)","аргументы":{"1":"\"&lt;a&gt; \\\"Ё\\\"\""}}
+{"id":"6","операция":"TDLib.parseHTML(String)","аргументы":{"1":"9"}}
+{"id":"7","операция":"TDLib.getTextEntities(String)","аргументы":{"1":"\"🦉 #FUMA\"","сохранить":"копия"}}
+{"id":"8","операция":"TDLib.getTextEntities(String)","аргументы":{"1":"\"\""}}
+{"id":"9","операция":"TDLib.parseHTML(String)","аргументы":{"1":"@копия"}}

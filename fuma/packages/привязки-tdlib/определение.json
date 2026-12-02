@@ -1,0 +1,89 @@
+{
+  "схема": "fum.определение-оператора.2",
+  "идентификатор": "привязки-tdlib",
+  "версия": 1,
+  "правила": [],
+  "определения": [],
+  "шаги": [
+    {
+      "идентификатор": "код",
+      "оператор": "вычислить-JSON",
+      "аргументы": {
+        "граф": {
+          "схема": "fuma.граф-JSON.2",
+          "числа": "целые64-без-дробей",
+          "переменные": [
+            {
+              "имя": "вызов",
+              "значение": [
+                "соединить",
+                "    let данные = try JSONSerialization.data(withJSONObject: запрос, options: [.sortedKeys])",
+                "\n    let строка = String(decoding: данные, as: UTF8.self)",
+                "\n    return try строка.withCString { вход in",
+                "\n        guard let выход = td_execute(вход), let копия = String(validatingCString: выход) else {",
+                "\n            throw NSError(domain: \"FUMA.TDLib\", code: 1)",
+                "\n        }",
+                "\n        return копия",
+                "\n    }",
+                "\n} as @Sendable (String) throws -> String"
+              ]
+            },
+            {
+              "имя": "поиск",
+              "значение": [
+                "соединить",
+                "{ (текст: String) throws -> String in\n",
+                "    let запрос: [String: Any] = [\"@type\": \"getTextEntities\", \"text\": текст]\n",
+                [
+                  "переменная",
+                  "вызов"
+                ]
+              ]
+            },
+            {
+              "имя": "разбор",
+              "значение": [
+                "соединить",
+                "{ (текст: String) throws -> String in\n",
+                "    let запрос: [String: Any] = [\"@type\": \"parseTextEntities\", \"text\": текст, \"parse_mode\": [\"@type\": \"textParseModeHTML\"]]\n",
+                [
+                  "переменная",
+                  "вызов"
+                ]
+              ]
+            }
+          ],
+          "результат": {
+            "swift": [
+              "соединить",
+              "// @generated FUMA | Правьте fuma/packages/привязки-tdlib/определение.json.\n#if FUMA_TDLIB\nimport CTDJson\nimport Foundation\n\nextension КаталогAPI {\n    mutating func подключитьTD() {\n",
+              "        добавить(\"TDLib.getTextEntities(String)\", \"String\", #\"\"\"\n",
+              [
+                "переменная",
+                "поиск"
+              ],
+              "\n\"\"\"#, ",
+              [
+                "переменная",
+                "поиск"
+              ],
+              ", импорт: \"CTDJson\")\n",
+              "        добавить(\"TDLib.parseHTML(String)\", \"String\", #\"\"\"\n",
+              [
+                "переменная",
+                "разбор"
+              ],
+              "\n\"\"\"#, ",
+              [
+                "переменная",
+                "разбор"
+              ],
+              ", импорт: \"CTDJson\")\n",
+              "    }\n}\n#endif\n"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
