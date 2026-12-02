@@ -15,10 +15,12 @@ struct Подключение: BuildToolPlugin {
         let части = try JSONDecoder().decode([String: Int].self, from: Data(contentsOf: профиль))
         let выход = context.pluginWorkDirectoryURL
         var входы = [профиль, прежние, список, корень.appendingPathComponent("SHA256SUMS")]
+        входы.append(прежние.deletingLastPathComponent().appendingPathComponent("ФайлыAPI.swift"))
         var файлы = [выход.appendingPathComponent("ОбщиеМодули.swift")]
         for строка in try String(contentsOf: список, encoding: .utf8).split(separator: "\n").dropFirst(2) {
             let путь = String(строка)
-            guard let число = части[String(путь.prefix { $0 != "/" })] else { continue }
+            guard let основное = части[String(путь.prefix { $0 != "/" })] else { continue }
+            let число = части[путь] ?? основное
             guard (1...64).contains(число),
                   путь.range(of: #"^[A-Za-z_][A-Za-z0-9_]*/б[0-9a-f]{24}\.swift$"#, options: .regularExpression) != nil
             else { throw Отказ.профиль }

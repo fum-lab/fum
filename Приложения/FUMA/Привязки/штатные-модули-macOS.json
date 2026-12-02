@@ -1,4 +1,22 @@
 {
+  "AppKit": 1,
+  "AppKit/б73d23f59aa439730f26449e9.swift": 21,
+  "CoreFoundation": 1,
+  "CoreFoundation/б8848423333f2236e113e5ff6.swift": 4,
+  "CoreGraphics": 1,
+  "CoreImage": 1,
+  "CoreTransferable": 1,
+  "Foundation": 1,
+  "Foundation/бd46c3ac125a9295ea0163d32.swift": 17,
+  "PDFKit": 1,
+  "QuartzCore": 1,
+  "SpriteKit": 1,
   "Swift": 32,
-  "WebKit": 1
+  "SwiftUI": 1,
+  "SwiftUICore": 1,
+  "SwiftUICore/б718f650fd9cdac5c2da7425f.swift": 6,
+  "UniformTypeIdentifiers": 1,
+  "WebKit": 1,
+  "simd": 1,
+  "simd/бf0d8efad9c40faf1219c63f9.swift": 7
 }

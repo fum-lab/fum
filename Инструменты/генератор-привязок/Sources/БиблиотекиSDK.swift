@@ -83,18 +83,23 @@ extension ПроверкаSDK.Библиотеки {
         let общий = try Манифест(корень)
         let список = try общий.текст("цели/arm64-apple-macos27.3.txt")
         var база = [String: String]()
-        for строка in String(decoding: try прочитать(прежние), as: UTF8.self).split(separator: "\n")
-            where строка.hasPrefix("        добавить") {
-            let поля = строка.split(separator: "\"", maxSplits: 2)
-            guard поля.count == 3, база.updateValue(String(строка), forKey: String(поля[1])) == nil
-            else { throw Отказ("Неоднозначная исходная регистрация") }
+        let файловые = прежние.deletingLastPathComponent().appendingPathComponent("ФайлыAPI.swift")
+        for файл in [прежние, файловые] {
+            for строка in String(decoding: try прочитать(файл), as: UTF8.self).split(separator: "\n")
+                where строка.hasPrefix("        добавить") {
+                let поля = строка.split(separator: "\"", maxSplits: 2)
+                guard поля.count == 3, база.updateValue(String(строка), forKey: String(поля[1])) == nil
+                else { throw Отказ("Неоднозначная исходная регистрация") }
+            }
         }
         var модули = Set<String>(), ключи = Set<String>(), вызовы = [String]()
         var файлы = [String: String]()
         let условие = "#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)"
         for путь in список.split(separator: "\n").dropFirst(2).map(String.init) {
             let модуль = String(путь.prefix { $0 != "/" })
-            guard let число = части[модуль] else { continue }
+            guard let основное = части[модуль] else { continue }
+            let число = части[путь] ?? основное
+            if части[путь] != nil { модули.insert(путь) }
             guard (1...64).contains(число),
                   путь.wholeMatch(of: #/[A-Za-z_][A-Za-z0-9_]*/б[0-9a-f]{24}\.swift/#) != nil
             else { throw Отказ("Имя или число частей " + путь) }
@@ -122,8 +127,19 @@ extension ПроверкаSDK.Библиотеки {
         for (имя, код) in файлы {
             let адрес = выход.appendingPathComponent(имя)
             let данные = Data(код.utf8)
-            if FileManager.default.fileExists(atPath: адрес.path), try прочитать(адрес) == данные { continue }
-            try данные.write(to: адрес, options: .atomic)
+            // Foundation нормализует системный префикс каталога SwiftPM.
+            // Сравниваем имя с путём внутри уже разрешённого каталога вывода.
+            if FileManager.default.fileExists(atPath: адрес.path) {
+                let ожидаемый = выход.resolvingSymlinksInPath().appendingPathComponent(имя)
+                guard адрес.resolvingSymlinksInPath().path == ожидаемый.path,
+                      try адрес.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+                else { throw Отказ("Подмена выхода " + имя) }
+                let старые = try Data(contentsOf: адрес)
+                guard старые.starts(with: (меткаПривязок + "\n").utf8) else { throw Отказ("Чужой файл " + имя) }
+                if старые != данные { try данные.write(to: адрес, options: .atomic) }
+            } else {
+                try данные.write(to: адрес, options: .withoutOverwriting)
+            }
         }
     }
 

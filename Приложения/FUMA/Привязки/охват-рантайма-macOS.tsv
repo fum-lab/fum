@@ -14,7 +14,7 @@ AdSupport	2	0	0	2	0
 AddressBook	184	0	0	184	0
 AppIntents	799	0	0	799	0
 AppIntentsTypeSupport	229	0	0	229	0
-AppKit	12060	8	8	12052	0
+AppKit	12060	12060	12060	0	0
 AppTrackingTransparency	9	0	0	9	0
 AppleArchive	283	0	0	283	0
 AppleTextureEncoder	125	0	0	125	0
@@ -53,11 +53,11 @@ CoreAudioKit	44	0	0	44	0
 CoreAudioTypes	600	0	0	600	0
 CoreBluetooth	308	0	0	308	0
 CoreData	907	0	0	907	0
-CoreFoundation	2029	0	0	2029	0
-CoreGraphics	1744	92	92	1652	0
+CoreFoundation	2029	2029	2029	0	0
+CoreGraphics	1744	1744	1744	0	0
 CoreHID	3149	0	0	3149	0
 CoreHaptics	161	0	0	161	0
-CoreImage	668	0	0	668	0
+CoreImage	668	668	668	0	0
 CoreLocation	188	0	0	188	0
 CoreMIDI	736	0	0	736	0
 CoreML	753	0	0	753	0
@@ -68,7 +68,7 @@ CoreServices	3422	0	0	3422	0
 CoreSpotlight	910	0	0	910	0
 CoreTelephony	25	0	0	25	0
 CoreText	2146	2146	2146	0	0
-CoreTransferable	45	2	2	43	0
+CoreTransferable	45	45	45	0	0
 CoreVideo	1307	0	0	1307	0
 CoreWLAN	226	0	0	226	0
 CrashReportExtension	18	0	0	18	0
@@ -108,7 +108,7 @@ FileProvider	460	0	0	460	0
 FileProviderUI	14	0	0	14	0
 FinderSync	17	0	0	17	0
 ForceFeedback	147	0	0	147	0
-Foundation	10320	101	101	10219	0
+Foundation	10320	10320	10320	0	0
 FoundationModels	585	0	0	585	0
 GLKit	120	0	0	120	0
 GLUT	167	0	0	167	0
@@ -182,7 +182,7 @@ OpenAL	143	0	0	143	0
 OpenCL	997	0	0	997	0
 OpenDirectory	540	0	0	540	0
 OpenGL	112	0	0	112	0
-PDFKit	648	2	2	646	0
+PDFKit	648	648	648	0	0
 PHASE	543	0	0	543	0
 PaperKit	457	0	0	457	0
 ParavirtualizedGraphics	45	0	0	45	0
@@ -194,7 +194,7 @@ PhotosUI	418	0	0	418	0
 PreferencePanes	31	0	0	31	0
 PushKit	11	0	0	11	0
 Quartz	252	0	0	252	0
-QuartzCore	783	0	0	783	0
+QuartzCore	783	783	783	0	0
 QuickLook	25	0	0	25	0
 QuickLookThumbnailing	74	0	0	74	0
 QuickLookUI	29	0	0	29	0
@@ -226,14 +226,14 @@ SoundAnalysis	45	0	0	45	0
 Spatial	1205	0	0	1205	0
 SpatialPreview	96	0	0	96	0
 Speech	356	0	0	356	0
-SpriteKit	1078	37	37	1041	0
+SpriteKit	1078	1078	1078	0	0
 StateReporting	22	0	0	22	0
 StoreKit	871	0	0	871	0
 SuggestedActions	4	0	0	4	0
 Swift	15093	15096	15093	0	3
 SwiftData	250	0	0	250	0
-SwiftUI	1524	0	0	1524	0
-SwiftUICore	2968	2	2	2966	0
+SwiftUI	1524	1524	1524	0	0
+SwiftUICore	2968	2968	2968	0	0
 Symbols	145	0	0	145	0
 Synchronization	419	0	0	419	0
 System	466	0	0	466	0
@@ -246,7 +246,7 @@ ThreadNetwork	26	0	0	26	0
 TipKit	96	0	0	96	0
 Translation	52	0	0	52	0
 USDKit	1811	0	0	1811	0
-UniformTypeIdentifiers	204	2	2	202	0
+UniformTypeIdentifiers	204	204	204	0	0
 UserNotifications	291	0	0	291	0
 UserNotificationsUI	20	0	0	20	0
 VideoSubscriberAccount	174	0	0	174	0
@@ -278,7 +278,7 @@ notify	35	0	0	35	0
 os	158	0	0	158	0
 os_object	4	0	0	4	0
 rpc	167	0	0	167	0
-simd	2915	2005	2005	910	0
+simd	2915	2915	2915	0	0
 tidy	477	0	0	477	0
 unwind	5	0	0	5	0
 vmnet	42	0	0	42	0

@@ -1,0 +1,13 @@
+{"id":"0","операция":"AppKit.NSFont.systemFont(ofSize:CGFloat)","аргументы":{"1":"18","сохранить":"font"}}
+{"id":"1","операция":"AppKit.NSFont.pointSize(NSFont)","аргументы":{"1":"@font"}}
+{"id":"2","операция":"AppKit.NSTextField.init(labelWithString:String)","аргументы":{"1":"\"Ё🙂\"","сохранить":"label"}}
+{"id":"3","операция":"AppKit.NSTextField.isEditable(NSTextField)","аргументы":{"1":"@label"}}
+{"id":"4","операция":"AppKit.NSTextField.isEditable(NSTextField,Bool) set","аргументы":{"1":"@label","2":"true"}}
+{"id":"5","операция":"AppKit.NSTextField.isEditable(NSTextField)","аргументы":{"1":"@label"}}
+{"id":"6","операция":"Foundation.NSString.init(string:String)","аргументы":{"1":"\"Ё🙂\"","сохранить":"text"}}
+{"id":"7","операция":"Foundation.NSString.length(NSString)","аргументы":{"1":"@text"}}
+{"id":"8","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"2","2":"4","3":"128","4":"32","сохранить":"box"}}
+{"id":"9","операция":"CoreGraphics.CGRect.width(CGRect)","аргументы":{"1":"@box"}}
+{"id":"10","операция":"SwiftUICore.Text.init(verbatim:String)","аргументы":{"1":"\"Ё🙂\"","сохранить":"title"}}
+{"id":"11","операция":"SwiftUICore.Text.bold(Text)","аргументы":{"1":"@title","сохранить":"bold"}}
+{"id":"12","операция":"AppKit.NSFont.pointSize(NSFont)","аргументы":{"1":"@text"}}
