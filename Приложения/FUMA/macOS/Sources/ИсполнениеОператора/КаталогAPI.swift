@@ -35,6 +35,7 @@ struct КаталогAPI: Sendable {
         #endif
         #if FUMA_LINUX
         подключитьLinux()
+        модуль10001()
         #endif
         #if FUMA_MACOS
         модуль10001()

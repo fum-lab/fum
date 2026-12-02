@@ -35,7 +35,7 @@ if test "${1:-}" = --проверить-ядро; then
   exit 0
 fi
 mkdir -p "$dir" .fum-sdk/bin
-COPYFILE_DISABLE=1 tar cf - -C "$src" КаталогAPI.swift ПотокНативныхВызовов.swift ФайлыAPI.swift | guest tar xf -
+COPYFILE_DISABLE=1 tar cf - -C "$src" КаталогAPI.swift КортежиSwift.swift ПотокНативныхВызовов.swift ФайлыAPI.swift | guest tar xf -
 COPYFILE_DISABLE=1 tar cf - -C "$b" . | guest tar xf -
 if ! guest test -d ядро;then
   kernel archive "$oid" | guest bash ядро.sh

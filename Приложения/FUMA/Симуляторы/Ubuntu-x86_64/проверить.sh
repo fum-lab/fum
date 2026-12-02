@@ -1,9 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-swiftc="$HOME/.local/bin/swiftc"
+swiftc=${1:-"$HOME/.local/bin/swiftc"}
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
+"$swiftc" "${flags[@]}" -D FUMA_LINUX main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
 input=данные/вход.jsonl
 ./fum --перевести-вызовы-в-swift <"$input" | cmp linux-перевод.swift -
 "$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
@@ -22,3 +22,14 @@ for exe in fum перевод; do
 done
 file fum перевод
 sha256sum linux-перевод.swift
+# Оба исполнителя читают общий поток арифметических вызовов.
+input=Swift/проверка.jsonl
+test "$(wc -l <"$input")" -eq 362
+test "$(wc -l <Swift/ожидание.jsonl)" -eq 362
+expected=$(patch --silent --fuzz=0 --output=- Swift/перевод.swift <Swift/Linux.diff | sha256sum)
+actual=$(./fum --перевести-вызовы-в-swift <"$input" | sha256sum)
+test "$expected" = "$actual"
+./fum --перевести-вызовы-в-swift <"$input" | "$swiftc" "${flags[@]}" - -o перевод-кортежей
+./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp Swift/ожидание.jsonl -
+./перевод-кортежей <"$input" | jq -cS 'del(."процесс")' | cmp Swift/ожидание.jsonl -
+echo "Swift 362/362 $actual"

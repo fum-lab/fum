@@ -1,0 +1,26 @@
+--- macOS
++++ Linux
+@@ -1,6 +1,6 @@
+ // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
+-import Darwin
+ import Foundation
++import Glibc
+ import Swift
+ @MainActor private protocol СостояниеВладенияAPI: AnyObject {
+     var размер: Int? { get }
+@@ -114,6 +114,7 @@
+             return значение
+         }
+         if текст.hasPrefix("@") { return try прочитать(тип, String(текст.dropFirst())) }
++        #if !os(Linux)
+         if тип == CFDictionary.self {
+             guard let словарь = (try? JSONSerialization.jsonObject(with: Data(текст.utf8))) as? [String: Any],
+                   let значение = (словарь as CFDictionary) as? T else { throw Отказ.аргументы }
+@@ -129,6 +130,7 @@
+                   let значение = (строка as CFString) as? T else { throw Отказ.аргументы }
+             return значение
+         }
++        #endif
+         guard let декодируемый = тип as? any Decodable.Type,
+               let исходное = try? JSONDecoder().decode(декодируемый, from: Data(текст.utf8)),
+               let значение = исходное as? T else { throw Отказ.аргументы }

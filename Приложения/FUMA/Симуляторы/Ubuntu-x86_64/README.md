@@ -11,8 +11,9 @@ set -e -o pipefail
 b=Приложения/FUMA/Симуляторы
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$b" main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
-    -C "$PWD/$src" КаталогAPI.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
-    -C "$PWD/$b/Ubuntu-x86_64" установить.sh проверить.sh данные/вход.jsonl ожидание.jsonl |
+    -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
+    -C "$PWD/$b/Ubuntu-x86_64" установить.sh проверить.sh данные/вход.jsonl ожидание.jsonl \
+    -C "$PWD/Приложения/FUMA/Привязки" Swift/проверка.jsonl Swift/ожидание.jsonl Swift/перевод.swift Swift/Linux.diff |
     ssh -F "$HOME/.ssh/fum-transfer/config" receiver 'set -eu;umask 077;mkdir -p "$HOME/FUMA";mkdir "$HOME/FUMA/runtime-x86_64-6.4.3";cd "$HOME/FUMA/runtime-x86_64-6.4.3";tar -xf -; bash установить.sh && bash проверить.sh'
 ```
 
@@ -34,13 +35,17 @@ export PATH="$HOME/FUMA/Swift/swift-6.2.4-RELEASE-ubuntu24.04/usr/bin:$PATH"
 swiftc --version
 ```
 
-## Результат
+## Проверка кортежей в новом выпуске
+
+Обновлённый сценарий требует GNU patch и собирает третью программу для 362 запросов. Если компилятор уже установлен, укажите в команде передачи новый каталог и выполните в нём только `bash проверить.sh`. [Результат на ARM64](../../Привязки/Swift/README.md#linux) проверен отдельно. Новая часть на физическом MacBook ещё не проверена.
+
+## Результат первоначальной установки
 
 На MacBook Pro 2013 Swift 6.2.4 для Ubuntu 24.04 собрал обе программы, но SwiftPM не нашёл libxml2.so.2. После установки 6.4.3 для 26.04 в новой оболочке проверены swift, swiftc и swift build --version. Старые сборки сохранены.
 
 [Проверка](проверить.sh) собирает два статических ELF x86-64 со строгой проверкой конкурентности. Перевод потока совпал побайтно с [исходником для Linux](../linux-перевод.swift). Каждая программа прошла все 12 запросов. PID, PPID, UID и GID сверяются до нормализации, остальные поля и порядок сравниваются с [ожиданием](ожидание.jsonl). Компоновщик предупреждает о зависимости некоторых статических вызовов от версии glibc. Проверены эти операции на данной машине. Полный пакет и перенос бинарников на другие дистрибутивы не проверены.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 21:26:24 MSK -->
-<!-- content-sha256: sha256:70fdbfcc8eca3e4d71562d646aa7b3d92cefbf3e55052b0dde4d80e093605f97 -->
+<!-- last-content-edit: 2026-12-03 00:17:35 MSK -->
+<!-- content-sha256: sha256:141d67e6d9544ea0c9032473b0383ac43e471715d6559a56d6300805e67c09a1 -->
 <!-- FUM-MD-RECENCY:END -->
