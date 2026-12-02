@@ -123,6 +123,31 @@ import Testing
         }
     }
 
+    @Test func чтениеПоКлючу() throws {
+        let граф = Data(#"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.struct"},"pathComponents":["Dictionary"],"swiftGenerics":{"parameters":[{"name":"Value","index":1,"depth":0},{"name":"Key","index":0,"depth":0}]}},{"kind":{"identifier":"swift.subscript"},"pathComponents":["Dictionary","subscript(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"key: Key"}]}],"returns":[{"spelling":"Value?"}]}}]}"#.utf8)
+        let выбор = Специализация(тип: "Dictionary", аргументы: ["String","Int"])
+        let список = try охват(граф, специализация: выбор)
+        #expect(список.contains("Swift.Dictionary<String,Int>.subscript(Dictionary<String,Int>,String)"))
+        #expect(список.contains("Int?"))
+    }
+
+    @Test func специализацияИзОбъявления() throws {
+        let граф = Data(#"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","index":0,"depth":0}]},"declarationFragments":[{"spelling":"struct Array<Element>"}]},{"kind":{"identifier":"swift.property"},"pathComponents":["Array","first"],"declarationFragments":[{"spelling":"var first: Self.Element? { get }"}]},{"kind":{"identifier":"swift.property"},"pathComponents":["Array","other"],"declarationFragments":[{"spelling":"var other: Other.Element { get }"}]}]}"#.utf8)
+        let карточка = """
+        ```json
+        {"модуль":"Swift","специализация":{"тип":"Array","аргументы":["Int"]},"сигнатуры":["Swift.Array<Int>.first(Array<Int>)"]}
+        ```
+        """
+        let список = try СписокПривязок(карточка: карточка, граф: граф)
+        #expect(список.привязки.first?.вызов == "{ $0.first } as @Sendable (Array<Int>) -> Int?")
+        for правка in [карточка.replacingOccurrences(of: "first", with: "other"),
+                       карточка.replacingOccurrences(of: "Int", with: "Int>;exit(0)"),
+                       карточка.replacingOccurrences(of: #"["Int"]"#, with: "[]"),
+                       карточка.replacingOccurrences(of: "Array", with: "Unknown")] {
+            #expect(throws: (any Error).self) { try СписокПривязок(карточка: правка, граф: граф) }
+        }
+    }
+
     @Test func явноеОтсутствиеРезультата() throws {
         let граф = #"{"module":{"name":"Lib"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["run()"],"functionSignature":{"returns":[{"spelling":"Void"}]}},{"kind":{"identifier":"c.func"},"pathComponents":["runC"],"functionSignature":{"returns":[{"spelling":"void"}]}},{"kind":{"identifier":"swift.func"},"pathComponents":["unknown()"],"functionSignature":{}}]}"#
         let записи = try кандидатыГрафа(Data(граф.utf8), количество: 3)

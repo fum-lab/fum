@@ -67,7 +67,56 @@ private func составнойТип(_ текст: String, типы: Set<String
     return скобки.isEmpty && число.contains(части.count) && части.allSatisfy(вложен)
 }
 
+struct Специализация: Decodable {
+    let тип: String
+    let аргументы: [String]
+}
+
+private struct Подстановка {
+    let носитель: String
+    let значения: [String: String]
+
+    init(_ запрос: Специализация, граф: Граф, версия: ВерсияMacOS) throws {
+        let объявления = граф.symbols.filter {
+            $0.pathComponents == [запрос.тип] && ["swift.struct", "swift.class", "swift.enum"].contains($0.kind.identifier)
+        }
+        let типы = граф.типыЗначений(версия)
+        guard идентификатор(запрос.тип), объявления.count == 1,
+              объявления[0].availability?.allSatisfy({ $0.доступна(версия) }) != false,
+              let параметры = объявления[0].swiftGenerics?.parameters, !параметры.isEmpty,
+              параметры.count == запрос.аргументы.count,
+              запрос.аргументы.allSatisfy({ составнойТип($0, типы: типы) })
+        else { throw Отказ("Проверьте тип и число аргументов специализации") }
+        носитель = запрос.тип + "<" + запрос.аргументы.joined(separator: ",") + ">"
+        var таблица = ["Self": носитель]
+        for (номер, параметр) in параметры.sorted(by: { $0.index < $1.index }).enumerated() {
+            guard параметр.index == номер, параметр.depth == 0,
+                  идентификатор(параметр.name), таблица[параметр.name] == nil
+            else { throw Отказ("Неоднозначные параметры типа") }
+            таблица[параметр.name] = запрос.аргументы[номер]
+            таблица["Self." + параметр.name] = запрос.аргументы[номер]
+        }
+        значения = таблица
+    }
+
+    func заменить(_ тип: String) -> String {
+        // Квалифицированное имя целиком, чтобы Other.Element не стало Other.Int.
+        var итог = ""
+        var имя = ""
+        for знак in тип {
+            if знак.isLetter || знак.isNumber || знак == "_" || знак == "." { имя.append(знак) }
+            else {
+                итог += значения[имя] ?? имя
+                имя = ""
+                итог.append(знак)
+            }
+        }
+        return итог + (значения[имя] ?? имя)
+    }
+}
+
 struct Карточка: Decodable {
+    let специализация: Специализация?
     let модуль: String
     let функции: [String]?
     let сигнатуры: [String]?
@@ -142,7 +191,12 @@ private struct Граф: Decodable {
     }
     struct Идентичность: Decodable { let precise: String }
 
+    struct Обобщение: Decodable {
+        struct ПараметрТипа: Decodable { let name: String; let depth: Int; let index: Int }
+        let parameters: [ПараметрТипа]?
+    }
     struct Символ: Decodable {
+        let swiftGenerics: Обобщение?
         let identifier: Идентичность?
         let kind: Вид
         let pathComponents: [String]
@@ -244,7 +298,7 @@ private extension Граф.Символ {
         pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
     }
 
-    func разобрать(_ модуль: String, типы: Set<String>, версия: ВерсияMacOS) -> Result<Привязка, Отказ> {
+    func разобрать(_ модуль: String, типы: Set<String>, версия: ВерсияMacOS, подстановка: Подстановка?) -> Result<Привязка, Отказ> {
         func доступенТип(_ тип: String) -> Bool {
             составнойТип(тип, типы: типы)
         }
@@ -284,7 +338,7 @@ private extension Граф.Символ {
         let вариант = вид == "swift.enum.case"
         let статический = вид == "swift.type.method" || вид == "swift.type.property" || вариант
         let свойство = вид == "swift.property" || вид == "swift.type.property"
-        let метод = вид == "swift.method" || вид == "swift.type.method"
+        let метод = вид == "swift.method" || вид == "swift.type.method" || вид == "swift.subscript"
         let член = свойство || метод || конструктор || вариант
         let экземпляр = член && !статический && !конструктор
         guard вид == "swift.func" || член else { return пропуск("вид") }
@@ -293,12 +347,12 @@ private extension Граф.Символ {
         }
         let название = String(запись.prefix { $0 != "(" })
         guard идентификатор(модуль), идентификатор(название) else { return пропуск("имя") }
-        let носитель = член ? pathComponents.dropLast().joined(separator: ".") : ""
+        let носитель = подстановка?.носитель ?? (член ? pathComponents.dropLast().joined(separator: ".") : "")
         if член && (!доступенТип(носитель) || !pathComponents.dropLast().allSatisfy(идентификатор)) {
             return пропуск("тип-получателя")
         }
-        func уточнить(_ тип: String) -> String { тип == "Self" ? носитель : тип }
-        let полноеИмя = модуль + "." + имя
+        func уточнить(_ тип: String) -> String { подстановка?.заменить(тип) ?? (тип == "Self" ? носитель : тип) }
+        let полноеИмя = модуль + "." + (член ? носитель + "." + название : имя)
         var выражение = полноеИмя
         var входы: [String] = экземпляр ? [носитель] : []
         var меткиКлюча: [String] = []
@@ -343,7 +397,11 @@ private extension Граф.Символ {
                     (метка == "_" ? "" : метка + ": ") + "$\(экземпляр ? индекс + 1 : индекс)"
                 }.joined(separator: ", ")
                 let вызов = конструктор ? носитель : получатель + "." + название
-                выражение = "{ \(вызов)(\(аргументы)) }"
+                if вид == "swift.subscript" {
+                    выражение = "{ \(получатель)[\(аргументы)] }"
+                } else {
+                    выражение = "{ \(вызов)(\(аргументы)) }"
+                }
             }
         }
         guard входы.allSatisfy(доступенТип) else { return пропуск("тип-входа") }
@@ -356,10 +414,11 @@ private extension Граф.Символ {
 
 private extension Граф {
     /// Короткий ключ сохраняется, пока он задаёт единственное выражение.
-    func разобрать(_ выбор: [Символ], версия: ВерсияMacOS) -> [Result<Привязка, Отказ>] {
-        let типы = типыЗначений(версия)
+    func разобрать(_ выбор: [Символ], версия: ВерсияMacOS, подстановка: Подстановка? = nil) -> [Result<Привязка, Отказ>] {
+        var типы = типыЗначений(версия)
+        if let подстановка { типы.insert(подстановка.носитель) }
         var записи = выбор.map { символ in
-            символ.разобрать(module.name, типы: типы, версия: версия).map { исходная in
+            символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка).map { исходная in
                 var запись = исходная
                 запись.зависимости = module.зависимости
                 return запись
@@ -426,11 +485,15 @@ func итогГрафа(_ данные: Data, версия: ВерсияMacOS = 
     return итог
 }
 
-func охват(_ данные: Data, версия: ВерсияMacOS = .исходная) throws -> String {
+func охват(_ данные: Data, версия: ВерсияMacOS = .исходная, специализация: Специализация? = nil) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     let кодировщик = JSONEncoder()
     кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    let строки = try zip(граф.symbols, граф.разобрать(граф.symbols, версия: версия)).map { символ, результат in
+    let подстановка = try специализация.map { try Подстановка($0, граф: граф, версия: версия) }
+    let выбор = специализация.map { запрос in
+        граф.symbols.filter { $0.pathComponents.count == 2 && $0.pathComponents.first == запрос.тип }
+    } ?? граф.symbols
+    let строки = try zip(выбор, граф.разобрать(выбор, версия: версия, подстановка: подстановка)).map { символ, результат in
         var запись = ["модуль": граф.module.name, "вид": символ.kind.identifier,
                       "имя": символ.имя, "путь": символ.pathComponents.joined(separator: "."),
                       "объявление": (символ.declarationFragments ?? []).map(\.spelling).joined()]
@@ -463,13 +526,20 @@ struct СписокПривязок {
         var найдены = Set<String>()
         var результат: [Привязка] = []
         var точные = Set<Привязка>()
-        let выбор = описание.symbols.filter {
-            имена.contains($0.имя) || точныеИмена.contains(список.модуль + "." + $0.имя)
+        let подстановка = try список.специализация.map {
+            guard имена.isEmpty else { throw Отказ("Для специализации нужны точные сигнатуры") }
+            return try Подстановка($0, граф: описание, версия: минимум ?? версия)
         }
-        for (символ, исход) in zip(выбор, описание.разобрать(выбор, версия: минимум ?? версия)) {
+        let выбор = описание.symbols.filter {
+            if let запрос = список.специализация {
+                return $0.pathComponents.count == 2 && $0.pathComponents.first == запрос.тип
+            }
+            return имена.contains($0.имя) || точныеИмена.contains(список.модуль + "." + $0.имя)
+        }
+        for (символ, исход) in zip(выбор, описание.разобрать(выбор, версия: минимум ?? версия, подстановка: подстановка)) {
             let поИмени = имена.contains(символ.имя) &&
-                !["swift.init", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
-            guard поИмени || точныеИмена.contains(модуль + "." + символ.имя),
+                !["swift.init", "swift.subscript", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
+            guard подстановка != nil || поИмени || точныеИмена.contains(модуль + "." + символ.имя),
                   case .success(var привязка) = исход,
                   поИмени || ключи.contains(привязка.ключ) else { continue }
             // Новые типы из графа подключаются по точному ключу.
@@ -561,6 +631,13 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 guard пути.count >= 4 else { throw Отказ("После --цель нужны платформа и входы") }
                 версия = try ВерсияMacOS(пути[1])
                 пути.removeFirst(2)
+            }
+            if пути.first == "--специализация", пути.count >= 4 {
+                let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
+                let запрос = Специализация(тип: пути[2], аргументы: Array(пути.dropFirst(3)))
+                let ответ = try охват(граф, версия: версия, специализация: запрос)
+                try FileHandle.standardOutput.write(contentsOf: Data(ответ.utf8))
+                return
             }
             if пути.first == "--охват", пути.count == 2 {
                 let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))

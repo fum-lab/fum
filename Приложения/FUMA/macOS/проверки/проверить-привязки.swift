@@ -192,7 +192,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2691 + новых, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2704 + новых, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -203,7 +203,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     guard ключи == Set(ключи).sorted(), ключи.contains(часы),
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
-          ключи.filter({ $0.hasPrefix("Swift.") }).count == 460 + новых,
+          ключи.filter({ $0.hasPrefix("Swift.") }).count == 473 + новых,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
           ключи.filter({ $0.hasPrefix("Foundation.") }).count == 91,
           ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
@@ -390,6 +390,28 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     for имя in ["начало","конец","слева","справа","пусто"] {
         _ = try вызов("освободить-значение", ["имя":имя])
     }
+    let массив = "Swift.Array<Int>."
+    let словарь = "Swift.Dictionary<String,Int>."
+    func коллекция(_ ключ: String, _ входы: [String:String], _ ответ: String) throws {
+        соСсылкой.insert(ключ)
+        guard try вызов(ключ, входы) == ответ else { throw Отказ(причина: ключ) }
+    }
+    try коллекция(массив + "init()", [:], "[]")
+    try коллекция(словарь + "init()", [:], "{}")
+    let числа = "[7,-1,4]"
+    for (имя, ответ) in [("first","7"), ("last","4"), ("min","-1"), ("max","7"),
+                          ("count","3"), ("isEmpty","false"), ("sorted","[-1,4,7]")] {
+        try коллекция(массив + имя + "(Array<Int>)", ["1":числа], ответ)
+    }
+    try коллекция(массив + "contains(Array<Int>,Int)", ["1":числа, "2":"4"], "true")
+    try коллекция(массив + "first(Array<Int>)", ["1":"[]"], "null")
+    let картаЧисел = #"{"ёлка":3}"#
+    try коллекция(словарь + "count(Dictionary<String,Int>)", ["1":картаЧисел], "1")
+    try коллекция(словарь + "isEmpty(Dictionary<String,Int>)", ["1":"{}"], "true")
+    let поКлючу = словарь + "subscript(Dictionary<String,Int>,String)"
+    try коллекция(поКлючу, ["1":картаЧисел, "2":#""ёлка""#], "3")
+    try коллекция(поКлючу, ["1":картаЧисел, "2":#""дуб""#], "null")
+    _ = try вызов(поКлючу, ["1":картаЧисел, "2":"3"], ошибка:"неверные-аргументы")
     let прогресс = "Foundation.Progress."
     let создатьПрогресс = прогресс + "init(totalUnitCount:Int64)"
     let объект = ["1":"@процесс"]
