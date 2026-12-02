@@ -1,0 +1,5 @@
+module CLT [system] {
+    header "shim.h"
+    link "fum_lt"
+    export *
+}

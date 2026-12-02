@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(FUMTorrent LANGUAGES CXX)
+find_package(LibtorrentRasterbar 2.0.14 EXACT CONFIG REQUIRED)
+add_library(fum_lt SHARED bridge.cpp)
+target_compile_features(fum_lt PRIVATE cxx_std_17)
+target_link_libraries(fum_lt PRIVATE LibtorrentRasterbar::torrent-rasterbar)
+set_target_properties(fum_lt PROPERTIES INSTALL_RPATH "@loader_path")
+install(TARGETS fum_lt LIBRARY DESTINATION lib)

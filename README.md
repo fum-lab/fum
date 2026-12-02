@@ -74,7 +74,7 @@ printf '%s\n' "$EVIDENCE" | "$DISPATCHER" "$STATE" "$GENERATION" заверши�
 | Android | [План](Приложения/FUMA/план-Android-runtime.md) и [карточка ARM64](Приложения/FUMA/Привязки/sdk-android-01.json). Проверка двух способов исполнения в очереди. |
 | Windows ARM64 | [План проверки Apple Virtualization](Планирование/Windows-на-macOS.md). Parallels исключён. |
 | MCP на Mac | [Окно Codex](Приложения/FUMA/Привязки/окно-Codex/README.md) и [вызовы в Linux](Приложения/FUMA/Симуляторы/README.md). Набор разрешённых операций задаётся сервером. |
-| Внешние библиотеки | [Версия и хэш объекта через libgit2](Приложения/FUMA/Привязки/libgit2/README.md) доступны при сборке с FUMA_LIBGIT2. [Поиск сущностей и разбор HTML](Приложения/FUMA/Привязки/tdlib/README.md) доступны с FUMA_TDLIB. Карточки [libtorrent](Приложения/FUMA/Привязки/api-libtorrent-01.json), [TDLib](Приложения/FUMA/Привязки/api-tdlib-01.json) и [libgit2](Приложения/FUMA/Привязки/api-libgit2-01.json) |
+| Внешние библиотеки | [Версия и хэш объекта Git](Приложения/FUMA/Привязки/libgit2/README.md), [поиск сущностей и разбор HTML](Приложения/FUMA/Привязки/tdlib/README.md), [хэши magnet-ссылки](Приложения/FUMA/Привязки/libtorrent/README.md). Флаги включения заданы [реестром](Приложения/FUMA/Привязки/библиотеки.json). |
 
 [Полные выпуски обёрток](Приложения/FUMA/Привязки/) записываются сразу в постоянный каталог платформы и целиком сохраняются в Git с таблицей охвата и SHA256SUMS. [Проверка Swift SIL](Приложения/FUMA/macOS/docs/проверка-SIL.md) описывает отбор и воспроизведение. Весь выпуск macOS прошёл проверку типов. Полная компоновка и исполнение всех операций ещё не подтверждены. Графы SDK, журналы компилятора и сборочные файлы хранятся локально вне Git.
 
@@ -110,6 +110,6 @@ printf '%s\n' "$EVIDENCE" | "$DISPATCHER" "$STATE" "$GENERATION" заверши�
 - [Разрешить начальную форму FUM без собственного GUI через Codex](Журнал/2026-07-27_20-10-35_MSK_разрешить-начальную-коробочную-FUM-без-GUI-через-Codex/запрос.md).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 18:18:46 MSK -->
-<!-- content-sha256: sha256:59ed62a42a0aabccbf8fa3c7aadc0315625ba51637e83137c5d388f9b9db6b73 -->
+<!-- last-content-edit: 2026-12-02 18:27:22 MSK -->
+<!-- content-sha256: sha256:d5b2cab4e75506e20fb597684bc2e3793e29a5f2b0300896b91f6f42436dbeb7 -->
 <!-- FUM-MD-RECENCY:END -->

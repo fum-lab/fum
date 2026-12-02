@@ -1,0 +1,12 @@
+{"id":"1","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btih:0123456789ABCDEF0123456789ABCDEF01234567\""}}
+{"id":"2","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btmh:1220abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789\""}}
+{"id":"3","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&xt=urn:btmh:1220abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789\""}}
+{"id":"4","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btih:short\""}}
+{"id":"5","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567\\u0000test\""}}
+{"id":"6","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&xt=urn:btih:0123456789abcdef0123456789abcdef01234567\""}}
+{"id":"7","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"42"}}
+{"id":"8","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567\"","сохранить":"хэши"}}
+{"id":"9","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btmh:1220abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789\""}}
+{"id":"10","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btih:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\""}}
+{"id":"11","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&so=1\""}}
+{"id":"12","операция":"libtorrent.infoHashes(String)","аргументы":{"1":"\"magnet:?xt=urn:btih:0000000000000000000000000000000000000000\""}}

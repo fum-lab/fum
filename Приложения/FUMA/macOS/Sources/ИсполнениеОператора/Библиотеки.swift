@@ -7,5 +7,8 @@ extension КаталогAPI {
         #if FUMA_TDLIB
         подключитьTD()
         #endif
+        #if FUMA_LIBTORRENT
+        подключитьTorrent()
+        #endif
     }
 }
