@@ -1,0 +1,15 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import CoreGraphics
+import Foundation
+import ImagePlayground
+
+extension КаталогAPI {
+    mutating func модуль398() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("ImagePlayground.ImagePlaygroundConcept.image(CoreGraphics.CGImage)", "ImagePlaygroundConcept", "{ ImagePlaygroundConcept.image($0) } as @MainActor @Sendable (CoreGraphics.CGImage) -> ImagePlaygroundConcept", { ImagePlaygroundConcept.image($0) } as @MainActor @Sendable (CoreGraphics.CGImage) -> ImagePlaygroundConcept, зависимости: ["CoreGraphics"], главныйАктор: true)
+    }
+}

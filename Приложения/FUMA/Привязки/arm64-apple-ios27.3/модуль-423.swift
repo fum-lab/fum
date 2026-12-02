@@ -1,0 +1,18 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import LinkSecurity
+
+extension КаталогAPI {
+    mutating func модуль423() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("LinkSecurity.LSLinkSecurityManager.addFlaggedURL(LSLinkSecurityManager,Foundation.URL)", "Void", "{ $0.addFlaggedURL($1) } as @MainActor @Sendable (LSLinkSecurityManager, Foundation.URL) -> Void", { $0.addFlaggedURL($1) } as @MainActor @Sendable (LSLinkSecurityManager, Foundation.URL) -> Void, главныйАктор: true)
+        добавить("LinkSecurity.LSLinkSecurityManager.addFlaggedURLs(LSLinkSecurityManager,[Foundation.URL])", "Void", "{ $0.addFlaggedURLs($1) } as @MainActor @Sendable (LSLinkSecurityManager, [Foundation.URL]) -> Void", { $0.addFlaggedURLs($1) } as @MainActor @Sendable (LSLinkSecurityManager, [Foundation.URL]) -> Void, главныйАктор: true)
+        добавить("LinkSecurity.LSLinkSecurityManager.hasFlaggedURLs(LSLinkSecurityManager)", "Bool", "{ $0.hasFlaggedURLs } as @MainActor @Sendable (LSLinkSecurityManager) -> Bool", { $0.hasFlaggedURLs } as @MainActor @Sendable (LSLinkSecurityManager) -> Bool, главныйАктор: true)
+        добавитьОжидание("LinkSecurity.LSLinkSecurityManager.isFlaggedURL(LSLinkSecurityManager,Foundation.URL) async", "Bool", "{ await $0.isFlaggedURL($1) } as @MainActor @Sendable (LSLinkSecurityManager, Foundation.URL) async -> Bool", { await $0.isFlaggedURL($1) } as @MainActor @Sendable (LSLinkSecurityManager, Foundation.URL) async -> Bool, главныйАктор: true)
+        добавить("LinkSecurity.LSLinkSecurityManager.shared()", "LSLinkSecurityManager", "{ LSLinkSecurityManager.shared } as @MainActor @Sendable () -> LSLinkSecurityManager", { LSLinkSecurityManager.shared } as @MainActor @Sendable () -> LSLinkSecurityManager, главныйАктор: true)
+    }
+}

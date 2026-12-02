@@ -28,6 +28,112 @@ for platform in iphoneos iphonesimulator; do
 done
 ```
 
+## Выпуск принятых операций
+
+Генератор из коммита `1ef99c6cb` проверил выражения через Swift 6 SIL. Основной проход и специализации вместе дали следующие результаты.
+
+| Цель | Модулей с операциями | Ключей принято | Отклонено | Неизвестно | Файлов Swift |
+|---|---:|---:|---:|---:|---:|
+| [Устройство](../arm64-apple-ios27.3/охват.tsv) | 273 | 166 775 | 5592 | 13 | 792 |
+| [Симулятор](../arm64-apple-ios27.3-simulator/охват.tsv) | 253 | 163 913 | 5561 | 13 | 755 |
+
+Общих ключей 163 178. Только в выпуске устройства есть 3597, только в выпуске симулятора — 735. В обоих есть по 15 093 ключа Swift, 10 605 UIKit и 2134 CoreText. Единица счёта — ключ с модулем, типами и специализацией. Учитываются только кандидаты, представимые генератором. Успешная проверка выражения и присутствие в каталоге сами по себе не устанавливают пригодность операции на устройстве.
+
+Таблица охвата внутри выпуска описывает выбранные ключи. Для пропусков на стадии SIL отдельные TSV содержат ключ, граф и итог пробы. [Устройство](arm64-apple-ios27.3.tsv) · [Симулятор](arm64-apple-ios27.3-simulator.tsv)
+
+У обеих целей в 12 проб GLKit попал импорт OpenGL, а в пробу конструктора NSAttributedString с вложением — AppKit. Модули отсутствуют в iOS, эти исходы неизвестны. В CoreText отклонены два свойства description атрибутов высоты и выравнивания строки с диагностикой недостижимого кода. Вызов с указателем на вторую координату курсора вынесен в [операцию FUMA](../ctline/README.md).
+
+После успешной проверки каждой цели укажите её `dir`, `target` и имя завершённого каталога `sil`. В этом выпуске использован SIL2.
+
+```sh
+export LC_ALL=C
+base=Приложения/FUMA/Привязки
+release="$base/$target"
+"$tool" --выпустить-sdk "$dir/полный" "$dir/$sil" "$release" "$dir/spec"
+(cd "$release" && shasum -a256 -c SHA256SUMS)
+jq -r 'to_entries[]|select(.value."исход"."статус"=="проверено")|.key' \
+  "$dir/$sil"/модуль-*.json "$dir/spec"/модуль-*.json | sort > "$dir/ключи"
+test -z "$(uniq -d "$dir/ключи")"
+awk -F'"' '/^        добавить(Ожидание|Изменение)?\(/{print $2}' "$release"/модуль-*.swift |
+  sort | cmp "$dir/ключи" -
+jq -r 'to_entries[] | select(.value."исход"."статус" != "проверено") |
+  [.key, .value."граф", .value."исход"."статус"] | @tsv' \
+  "$dir/$sil"/модуль-*.json "$dir/spec"/модуль-*.json | sort | cmp "$base/iOS/$target.tsv" -
+```
+
+Хэши SHA-256 манифестов выпуска
+
+- Устройство — `04f3d1bc434bfc71189c9d511a586fd74a6dcade9ef5176c8cfce8e89b39dc28`
+- Симулятор — `84012cce6c31fad736df768bf9354a86ba23b3b817b1e6b6bea6bfbafc2e3b3d`
+
+Для обеих целей выборка из полного выпуска побайтно совпала с опубликованной выборкой UIKit и Swift. На симуляторе проверены восемь ответов этой выборки и десять ответов адаптера строки. Для устройства проверены сборка и назначение Mach-O.
+
+```sh
+bash Приложения/FUMA/Привязки/проверить-UIKit.sh ios "$tool" --полный
+```
+
+## Совместная проверка
+
+Для каждой цели все файлы выпуска прошли одновременную проверку типов Swift 6 со строгой конкурентностью и предупреждениями как ошибками. Исполнение на симуляторе проверено для выборки. Полная линковка и исполнение всех функций остаются открытыми.
+
+После проверки UIKit используйте созданный ею main.swift. Укажите `platform` (iphoneos или iphonesimulator), `target`, `dir` и `sil` для одной цели.
+
+```sh
+src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
+release=Приложения/FUMA/Привязки/$target
+sdk=$(xcrun --sdk "$platform" --show-sdk-path)
+xcrun --sdk "$platform" swiftc -typecheck -D FUMA_CTLINE -whole-module-optimization \
+  -swift-version 6 -strict-concurrency=complete -warnings-as-errors -sdk "$sdk" -target "$target" \
+  -module-name ПроверкаFUMA -module-cache-path "$dir/$sil/.cache" \
+  "$src"/{КаталогAPI,ПотокНативныхВызовов,Библиотеки,ПривязкиCTLine}.swift \
+  "$dir/main.swift" "$release"/*.swift
+```
+
+## Общий код с macOS
+
+Для arm64 и SDK 27.3 в macOS есть 204 421 ключ. Сравнение ниже проверяет имя операции, полную строку регистрации, импорты файла и условие arch(arm64). Результат показывает, где можно хранить и генерировать один исходник с отдельной проверкой каждого целевого SDK. Это сравнение исходников. Поведение системных функций определяется реализацией конкретной платформы.
+
+| Цель iOS | Одинаковый ключ | Совпала регистрация с импортами и условием | Из них Swift | Из них CoreText |
+|---|---:|---:|---:|---:|
+| Устройство | 139 807 | 139 752 | 15 093 | 2130 |
+| Симулятор | 137 115 | 137 060 | 15 093 | 2130 |
+
+Пока полные выпуски разделены по целям. В обоих сравнениях у 55 общих ключей различается регистрация. Для проверки именно этих выпусков выполните из корня
+
+```sh
+d=Приложения/FUMA/Привязки
+LC_ALL=C awk -F'"' 'FNR==1 { imports=""; guard="" }
+/^        #if arch\(arm64\)$/ { guard=$0; next }
+/^        #endif$/ { guard=""; next }
+/^import / { imports=imports "|" $0 }
+/^[[:space:]]*(#if|#else|if #available|@available)/ { invalid=1; exit 1 }
+/^        добавить(Изменение|Ожидание)?\(/ {
+    key=$2
+    if (seen[platform,key]++) { invalid=1; exit 1 }
+    count[platform]++
+    if (platform=="mac") { body[key]=$0; modules[key]=imports guard; next }
+    if (key in body) {
+        common[platform]++
+        if ($0==body[key]) {
+            equal[platform]++
+            if ((imports guard)==modules[key]) {
+                exact[platform]++
+                if (key ~ /^CoreText\./) ct[platform]++
+                if (key ~ /^Swift\./) sw[platform]++
+            }
+        }
+    }
+}
+END {
+    if (invalid || !count["mac"] || !count["dev"] || !count["sim"]) exit 1
+    print "mac",count["mac"]
+    for (p in common) print p,count[p],common[p],equal[p],exact[p],ct[p],sw[p]
+}' \
+  platform=mac "$d"/arm64-apple-macos27.3/модуль-*.swift \
+  platform=dev "$d"/arm64-apple-ios27.3/модуль-*.swift \
+  platform=sim "$d"/arm64-apple-ios27.3-simulator/модуль-*.swift
+```
+
 ## Продолжение прерванной проверки
 
 После остановки процесса выберите ту же цель, пути SDK и входных графов. Для нового отчёта нужен свободный каталог. В конец любой команды проверки можно добавить пару аргументов.
@@ -43,6 +149,6 @@ done
 [Проверка рантайма и перевода на общих данных UIKit](../UIKit.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 19:01:06 MSK -->
-<!-- content-sha256: sha256:4cd0523bdedf8b457c09a59f9e8eb480a5d7e967eff756219b78b54a11d28d8d -->
+<!-- last-content-edit: 2026-12-02 19:31:01 MSK -->
+<!-- content-sha256: sha256:0d85ce4fd87324212b0dee8059a2d4c335f5a2c8bc394ff1edc8ad6270d19671 -->
 <!-- FUM-MD-RECENCY:END -->

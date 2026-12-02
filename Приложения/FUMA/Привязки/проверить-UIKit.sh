@@ -50,7 +50,13 @@ echo 'try await ПотокНативныхВызовов.обслужить(ар
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -sdk "$sdk" -target "$target" -module-cache-path "$dir/ui/.cache")
 sources=("$release"/*.swift)
 if [[ $# -ge 2 ]]; then
-    "$2" --из-выпуска-sdk "$release" Приложения/FUMA/Привязки/UIKit/выборка.json | cmp - Приложения/FUMA/Привязки/UIKit/выборка.swift
+    selection="$release"
+    if [[ ${3:-} == --полный ]]; then
+        selection="Приложения/FUMA/Привязки/$target"
+    elif [[ $# -gt 2 ]]; then
+        exit 2
+    fi
+    "$2" --из-выпуска-sdk "$selection" Приложения/FUMA/Привязки/UIKit/выборка.json | cmp - Приложения/FUMA/Привязки/UIKit/выборка.swift
     sources=(Приложения/FUMA/Привязки/UIKit/выборка.swift)
 fi
 line=Приложения/FUMA/Привязки/ctline
