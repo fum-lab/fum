@@ -11,9 +11,21 @@ import SwiftUI
 import UniformTypeIdentifiers
 import simd
 
-@MainActor final class ВладелецAPI<T: ~Copyable> {
-    var значение: T
-    init(_ значение: consuming T) { self.значение = значение }
+@MainActor private protocol СостояниеВладенияAPI {
+    var передано: Bool { get }
+}
+
+@MainActor final class ВладелецAPI<T: ~Copyable>: СостояниеВладенияAPI {
+    private var ресурс: T?
+    init(_ значение: consuming T) { ресурс = consume значение }
+    var передано: Bool { ресурс == nil }
+
+    // Память проверяет владение до синхронного вызова на том же акторе.
+    var значение: T {
+        _read { yield ресурс! }
+        _modify { yield &ресурс! }
+    }
+    func передать() -> T { ресурс.take()! }
 }
 
 private protocol СоставнаяСсылкаAPI {
@@ -344,7 +356,11 @@ extension Optional: СоставнаяСсылкаAPI {
         func следующий<T>(_ тип: T.Type) throws -> T {
             номер += 1
             guard let текст = аргументы[String(номер)] else { throw Отказ.аргументы }
-            return try взять(тип, текст)
+            let значение = try взять(тип, текст)
+            if let владелец = значение as? any СостояниеВладенияAPI {
+                guard !владелец.передано else { throw Отказ.ссылка }
+            }
+            return значение
         }
         let входы = (repeat try следующий((each Вход).self))
         guard номер + (имя == nil ? 0 : 1) == аргументы.count else { throw Отказ.аргументы }
@@ -359,6 +375,16 @@ extension Optional: СоставнаяСсылкаAPI {
         try проверитьСрез(операция, repeat each входы)
         try проверитьВектор(операция, repeat each входы)
         let исходная = try проверитьИндексы(операция, аргументы)
+        defer {
+            var номер = 0
+            for вход in repeat each входы {
+                номер += 1
+                if let владелец = вход as? any СостояниеВладенияAPI, владелец.передано,
+                   let ссылка = аргументы[String(номер)], ссылка.hasPrefix("@") {
+                    ячейки.removeValue(forKey: String(ссылка.dropFirst(ссылка.hasPrefix("@!") ? 2 : 1)))
+                }
+            }
+        }
         let результат: Выход
         do { результат = try функция(repeat each входы) }
         catch {
@@ -395,9 +421,21 @@ extension Optional: СоставнаяСсылкаAPI {
 }
 
 let текстПамятиAPI = #"""
-@MainActor final class ВладелецAPI<T: ~Copyable> {
-    var значение: T
-    init(_ значение: consuming T) { self.значение = значение }
+@MainActor private protocol СостояниеВладенияAPI {
+    var передано: Bool { get }
+}
+
+@MainActor final class ВладелецAPI<T: ~Copyable>: СостояниеВладенияAPI {
+    private var ресурс: T?
+    init(_ значение: consuming T) { ресурс = consume значение }
+    var передано: Bool { ресурс == nil }
+
+    // Память проверяет владение до синхронного вызова на том же акторе.
+    var значение: T {
+        _read { yield ресурс! }
+        _modify { yield &ресурс! }
+    }
+    func передать() -> T { ресурс.take()! }
 }
 
 private protocol СоставнаяСсылкаAPI {
@@ -728,7 +766,11 @@ extension Optional: СоставнаяСсылкаAPI {
         func следующий<T>(_ тип: T.Type) throws -> T {
             номер += 1
             guard let текст = аргументы[String(номер)] else { throw Отказ.аргументы }
-            return try взять(тип, текст)
+            let значение = try взять(тип, текст)
+            if let владелец = значение as? any СостояниеВладенияAPI {
+                guard !владелец.передано else { throw Отказ.ссылка }
+            }
+            return значение
         }
         let входы = (repeat try следующий((each Вход).self))
         guard номер + (имя == nil ? 0 : 1) == аргументы.count else { throw Отказ.аргументы }
@@ -743,6 +785,16 @@ extension Optional: СоставнаяСсылкаAPI {
         try проверитьСрез(операция, repeat each входы)
         try проверитьВектор(операция, repeat each входы)
         let исходная = try проверитьИндексы(операция, аргументы)
+        defer {
+            var номер = 0
+            for вход in repeat each входы {
+                номер += 1
+                if let владелец = вход as? any СостояниеВладенияAPI, владелец.передано,
+                   let ссылка = аргументы[String(номер)], ссылка.hasPrefix("@") {
+                    ячейки.removeValue(forKey: String(ссылка.dropFirst(ссылка.hasPrefix("@!") ? 2 : 1)))
+                }
+            }
+        }
         let результат: Выход
         do { результат = try функция(repeat each входы) }
         catch {

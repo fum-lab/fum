@@ -480,6 +480,10 @@ import Testing
         #expect(создать.вызов.hasSuffix("-> ВладелецAPI<CVMutablePixelBuffer>"))
         #expect(читать.вызов.contains("{ $0.значение.size }"))
         #expect(читать.ключ == "CoreVideo.CVMutablePixelBuffer.size(CVMutablePixelBuffer)")
+        let отдать = Привязка(имя:"CoreVideo.CVReadOnlyPixelBuffer.init",
+            выражение:"{ CVReadOnlyPixelBuffer($0) }", входы:[тип], выход:"CVReadOnlyPixelBuffer")
+        #expect(отдать.вызов.contains("CVReadOnlyPixelBuffer($0.передать())"))
+        #expect(отдать.вызов.contains("ВладелецAPI<CVMutablePixelBuffer>"))
         for функция in ["Other.CVMutablePixelBuffer.size", "CoreVideo.CVReadOnlyPixelBuffer.init"] {
             let другая = Привязка(имя:функция, выражение:"{ f($0) }", входы:[тип], выход:"Int")
             #expect(!другая.вызов.contains("ВладелецAPI"))

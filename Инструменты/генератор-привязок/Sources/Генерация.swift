@@ -546,6 +546,11 @@ struct Привязка: Hashable {
         var результат = Self.типВSwift(выход)
         // В графе CoreVideo нет отметки ~Copyable из интерфейса Swift.
         // Получаем владение только на выходе, заимствуем только получатель.
+        if имя == "CoreVideo.CVReadOnlyPixelBuffer.init", входы == ["CVMutablePixelBuffer"],
+           выход == "CVReadOnlyPixelBuffer", функция == "{ CVReadOnlyPixelBuffer($0) }" {
+            параметры[0] = "ВладелецAPI<CVMutablePixelBuffer>"
+            функция = "{ CVReadOnlyPixelBuffer($0.передать()) }"
+        }
         if имя.hasPrefix("CoreVideo.CVMutablePixelBuffer.") {
             let тип = "CVMutablePixelBuffer"
             let владелец = "ВладелецAPI<" + тип + ">"
