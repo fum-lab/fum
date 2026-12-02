@@ -1,0 +1,93 @@
+import Darwin
+import Foundation
+
+enum ModeljKhoda {
+    static let predelZagolovka = 64 * 1024
+    static let predelKhvosta = 1024 * 1024
+
+    private struct Zapisj: Decodable {
+        let tip: String
+        enum CodingKeys: String, CodingKey { case tip = "type" }
+    }
+
+    private struct Metadannyye: Decodable {
+        struct Soderzhaniye: Decodable { let id: UUID }
+        let soderzhaniye: Soderzhaniye
+        enum CodingKeys: String, CodingKey { case soderzhaniye = "payload" }
+    }
+
+    private struct Kontekst: Decodable {
+        struct Soderzhaniye: Decodable {
+            let idKhoda: UUID?
+            let modelj: String?
+
+            enum CodingKeys: String, CodingKey {
+                case idKhoda = "turn_id"
+                case modelj = "model"
+            }
+        }
+        let soderzhaniye: Soderzhaniye
+        enum CodingKeys: String, CodingKey { case soderzhaniye = "payload" }
+    }
+
+    static func prochitatj(putj: String, zadacha: UUID, khod: UUID) throws -> String? {
+        guard putj.hasPrefix("/"), !putj.utf8.contains(0) else { return nil }
+        let deskriptor = open(putj, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        guard deskriptor >= 0 else { return nil }
+        let fajl = FileHandle(fileDescriptor: deskriptor, closeOnDealloc: true)
+        defer { try? fajl.close() }
+
+        var nachaljnoye = stat()
+        guard fstat(deskriptor, &nachaljnoye) == 0, nachaljnoye.st_mode & S_IFMT == S_IFREG,
+              nachaljnoye.st_uid == getuid(), nachaljnoye.st_size > 0 else { return nil }
+
+        let dekoder = JSONDecoder()
+        let razmer = UInt64(nachaljnoye.st_size)
+        let razmerZagolovka = min(Int(clamping: razmer), predelZagolovka)
+        guard let zagolovok = try fajl.read(upToCount: razmerZagolovka),
+              let perevodStroki = zagolovok.firstIndex(of: 10) else { return nil }
+        let pervayaStroka = Data(zagolovok[..<perevodStroki])
+        guard try dekoder.decode(Zapisj.self, from: pervayaStroka).tip == "session_meta",
+              try dekoder.decode(Metadannyye.self, from: pervayaStroka).soderzhaniye.id == zadacha else { return nil }
+
+        let dlina = min(Int(clamping: razmer), predelKhvosta)
+        let nachalo = razmer - UInt64(dlina)
+        try fajl.seek(toOffset: nachalo)
+        guard let khvost = try fajl.read(upToCount: dlina), khvost.count == dlina,
+              khvost.last == 10 else { return nil }
+
+        // Pri nenulevom smeschenii nachalo pervoj stroki mozhet byitj za predelom chteniya.
+        let stroki = khvost.split(separator: 10, omittingEmptySubsequences: false)
+        var modelj: String?
+        for stroka in (nachalo == 0 ? stroki[...] : stroki.dropFirst()).dropLast() {
+            if stroka.isEmpty { continue }
+            let bajtyi = Data(stroka)
+            let zapisj = try dekoder.decode(Zapisj.self, from: bajtyi)
+            if zapisj.tip == "session_meta" && (nachalo != 0 || stroka.startIndex != khvost.startIndex) {
+                return nil
+            }
+            guard zapisj.tip == "turn_context" else { continue }
+            let kontekst = try dekoder.decode(Kontekst.self, from: bajtyi).soderzhaniye
+            guard kontekst.idKhoda == khod else { continue }
+            guard let znacheniye = kontekst.modelj, dopustimayaModelj(znacheniye) else { return nil }
+            if let modelj, modelj != znacheniye { return nil }
+            modelj = znacheniye
+        }
+
+        var konechnoye = stat()
+        guard fstat(deskriptor, &konechnoye) == 0, nachaljnoye.st_size == konechnoye.st_size,
+              nachaljnoye.st_mtimespec.tv_sec == konechnoye.st_mtimespec.tv_sec,
+              nachaljnoye.st_mtimespec.tv_nsec == konechnoye.st_mtimespec.tv_nsec,
+              nachaljnoye.st_ctimespec.tv_sec == konechnoye.st_ctimespec.tv_sec,
+              nachaljnoye.st_ctimespec.tv_nsec == konechnoye.st_ctimespec.tv_nsec else { return nil }
+        return modelj
+    }
+
+    private static func dopustimayaModelj(_ znacheniye: String) -> Bool {
+        let bajtyi = znacheniye.utf8
+        return (1...128).contains(bajtyi.count) && bajtyi.allSatisfy {
+            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
+                || $0 == 45 || $0 == 46 || $0 == 95
+        }
+    }
+}

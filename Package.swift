@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v13)],
     products: [
         .executable(name: "fum-kommit", targets: ["kommit"]),
+        .executable(name: "fum-modelj-khoda", targets: ["modeljkhoda"]),
         .library(name: "FUMProcessProtocol", targets: ["FUMProcessProtocol"]),
         .executable(name: "fum-process-supervisor", targets: ["FUMProcessSupervisor"]),
         .executable(name: "fum-process-anchor", targets: ["FUMProcessAnchor"]),
@@ -18,6 +19,17 @@ let package = Package(
         .executableTarget(
             name: "kommit",
             path: "Инструменты/fum-kommit/Sources/kommit",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .executableTarget(
+            name: "modeljkhoda",
+            path: "Инструменты/fum-modelj-khoda/Sources/modeljkhoda",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .testTarget(
+            name: "proverkimodelikhoda",
+            dependencies: ["modeljkhoda"],
+            path: "Инструменты/fum-modelj-khoda/Tests/proverkimodelikhoda",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .systemLibrary(
