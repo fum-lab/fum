@@ -441,6 +441,42 @@ import Testing
         #expect(индекс.код.contains("Пропущен Item — First, Second."))
     }
 
+    @Test func однозначныйИмпортИПрямойПсевдоним() throws {
+        func граф(_ имя: String) -> Data {
+            Data(#"""
+            {"module":{"name":"\#(имя)"},"symbols":[
+              {"kind":{"identifier":"swift.class"},"pathComponents":["Picture"],"identifier":{"precise":"c:objc(cs)Picture"}},
+              {"kind":{"identifier":"swift.class"},"pathComponents":["Alias"],"identifier":{"precise":"c:objc(cs)Other"}},
+              {"kind":{"identifier":"swift.typealias"},"pathComponents":["Extent"],"identifier":{"precise":"c:@T@Extent"},"declarationFragments":[{"spelling":"typealias Extent = CGSize"}]},
+              {"kind":{"identifier":"swift.typealias"},"pathComponents":["Buffer"],"identifier":{"precise":"c:@T@Buffer"},"declarationFragments":[{"spelling":"typealias Buffer = UnsafePointer<Int>"}]}
+            ]}
+            """#.utf8)
+        }
+        var индекс = ИндексСсылокSDK()
+        try индекс.добавить(граф("First"), модуль:"First", количество:4)
+        #expect(индекс.кодИмпортов.contains("c:objc(cs)Picture First"))
+        #expect(индекс.кодИмпортов.contains("c:@T@Extent First"))
+        #expect(!индекс.кодИмпортов.contains("Other") && !индекс.кодИмпортов.contains("Buffer"))
+        try индекс.добавить(граф("Second"), модуль:"Second", количество:4)
+        #expect(!индекс.кодИмпортов.contains("Picture") && !индекс.кодИмпортов.contains("Extent"))
+    }
+
+    @Test func миниатюраИзДругогоМодуля() throws {
+        let граф = Data(#"""
+        {"module":{"name":"Pages"},"symbols":[
+          {"kind":{"identifier":"swift.func"},"pathComponents":["draw(_:)"],"functionSignature":{
+            "parameters":[{"declarationFragments":[{"spelling":"size: "},{"kind":"typeIdentifier","spelling":"NSSize","preciseIdentifier":"c:@T@NSSize"}]}],
+            "returns":[{"kind":"typeIdentifier","spelling":"NSImage","preciseIdentifier":"c:objc(cs)NSImage"}]}},
+          {"kind":{"identifier":"swift.func"},"pathComponents":["wrong()"],"functionSignature":{
+            "returns":[{"kind":"typeIdentifier","spelling":"NSImage","preciseIdentifier":"c:objc(cs)NSView"}]}}
+        ]}
+        """#.utf8)
+        let функции = try кандидатыГрафа(граф, количество: 2)
+        #expect(функции.map(\.ключ) == ["Pages.draw(Foundation.NSSize)"])
+        #expect(функции.first?.выход == "AppKit.NSImage")
+        #expect(функции.first?.зависимости.contains("AppKit") == true)
+    }
+
     @Test func неявныйOptionalУФункцииC() throws {
         let граф = Data(#"""
         {"module":{"name":"Values"},"symbols":[
