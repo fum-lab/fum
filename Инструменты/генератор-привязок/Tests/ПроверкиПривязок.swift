@@ -169,6 +169,24 @@ import Testing
         }
     }
 
+    @Test func временныйКаталогКомпилятораСКириллицей() throws {
+        let файлы = FileManager.default
+        let каталог = файлы.temporaryDirectory.appendingPathComponent("проба-" + UUID().uuidString)
+        try файлы.createDirectory(at: каталог, withIntermediateDirectories: false)
+        defer { try? файлы.removeItem(at: каталог) }
+        let процесс = Process()
+        процесс.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+        процесс.arguments = ["swiftc", "-version"]
+        процесс.standardOutput = FileHandle.nullDevice
+        процесс.standardError = FileHandle.nullDevice
+        настроитьКомпилятор(процесс, каталог)
+        #expect(процесс.environment?["TMPDIR"] == ".")
+        #expect(процесс.currentDirectoryURL?.path == каталог.path)
+        try процесс.run()
+        процесс.waitUntilExit()
+        #expect(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
+    }
+
     @Test func советОбИмпортеНеЗакрываетСоседниеОперации() throws {
         let совет = "add '@preconcurrency' [#AddPreconcurrencyImport]"
         let ответ = try ПроверкаSDK.пакет(["a","b"]) { ключи in

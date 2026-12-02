@@ -245,7 +245,7 @@ enum ПроверкаSDK {
                                  "-warnings-as-errors", "-diagnostic-style", "llvm", "-no-color-diagnostics",
                                  "-sdk", sdk.path, "-target", цель, "-module-name", "ПроверкаFUMA",
                                  "-module-cache-path", выход.appendingPathComponent(".cache").path, файл.path]
-            процесс.environment = ["PATH": "/usr/bin:/bin", "TMPDIR": выход.path, "HOME": выход.path]
+            настроитьКомпилятор(процесс, выход)
             процесс.standardInput = FileHandle.nullDevice
             процесс.standardOutput = журнал
             процесс.standardError = журнал

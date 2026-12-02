@@ -2,6 +2,14 @@ import CryptoKit
 import Darwin
 import Foundation
 
+/// xcrun может завершиться по сигналу при не-ASCII байте в TMPDIR.
+func настроитьКомпилятор(_ процесс: Process, _ выход: URL) {
+    let относительный = выход.path.utf8.contains { $0 >= 128 }
+    if относительный { процесс.currentDirectoryURL = выход }
+    процесс.environment = ["PATH": "/usr/bin:/bin", "HOME": выход.path,
+                           "TMPDIR": относительный ? "." : выход.path]
+}
+
 struct РеестрSDK: Codable {
     struct Модуль: Codable {
         let имя: String
@@ -208,7 +216,7 @@ struct РеестрSDK: Codable {
             defer { try? файл.close() }
             let процесс = Process()
             процесс.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-            процесс.environment = ["PATH": "/usr/bin:/bin", "HOME": выход.path, "TMPDIR": выход.path]
+            настроитьКомпилятор(процесс, выход)
             процесс.arguments = ["swift-symbolgraph-extract", "-sdk", sdk.path, "-target", пути[2],
                                  "-minimum-access-level", "public", "-module-name", имя,
                                  "-module-cache-path", выход.appendingPathComponent(".cache").path,
