@@ -92,6 +92,10 @@ extension Optional: СоставнаяСсылкаAPI {
 
     // Равные по Unicode строки могут иметь разные смещения в UTF-8.
     private func проверитьИндексы(_ операция: String, _ аргументы: [String: String]) throws -> String? {
+        if операция.hasPrefix("AppKit.IndexPath.item(") || операция.hasPrefix("AppKit.IndexPath.section(") {
+            guard let текст = аргументы["1"], try взять(IndexPath.self, текст).count == 2 else { throw Отказ.аргументы }
+            return nil
+        }
         let вперёд = "Swift.String.index(String,after:String.Index)"
         let назад = "Swift.String.index(String,before:String.Index)"
         let расстояние = "Swift.String.distance(String,String.Index,String.Index)"

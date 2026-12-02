@@ -194,6 +194,17 @@ private struct ОтветТеста: Decodable {
         #expect(ответы[3].ошибка == nil && ответы[4].результат == "2")
     }
 
+    @Test func размерИндексаКоллекции() throws {
+        var память = ПамятьAPI()
+        _ = try память.вызвать(["сохранить":"один"], { IndexPath(index: 1) })
+        for имя in ["item", "section"] {
+            let ключ = "AppKit.IndexPath." + имя + "(Foundation.IndexPath)"
+            #expect(throws: ПамятьAPI.Отказ.аргументы) {
+                try память.вызвать(["1":"@один"], { (путь: IndexPath) in путь.count }, операция: ключ)
+            }
+        }
+    }
+
     @Test func изменениеВЯчейке() throws {
         var память = ПамятьAPI()
         _ = try память.вызвать(["сохранить":"число"], { 3 })

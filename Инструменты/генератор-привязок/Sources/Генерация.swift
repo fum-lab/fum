@@ -251,6 +251,31 @@ private struct Граф: Decodable {
         let kind: String
         let source: String
         let target: String
+        let targetFallback: String?
+
+        func владелец(_ путь: [String], модуль: String) -> String? {
+            guard let полное = targetFallback, let точка = полное.firstIndex(of: "."),
+                  !путь.isEmpty, путь.allSatisfy(идентификатор),
+                  полное[полное.index(after: точка)...] == путь.joined(separator: ".") else { return nil }
+            let источник = String(полное[..<точка])
+            guard идентификатор(источник), источник != модуль else { return nil }
+            let импорт = импортSDK(источник)
+            if путь.count == 1, target == "c:objc(cs)" + путь[0] { return импорт }
+            for имя in [источник, импорт] {
+                let начало = "s:\(имя.utf8.count)\(имя)"
+                guard target.hasPrefix(начало) else { continue }
+                var остаток = target.dropFirst(начало.count)
+                for тип in путь {
+                    let часть = "\(тип.utf8.count)\(тип)"
+                    guard остаток.hasPrefix(часть) else { return nil }
+                    остаток = остаток.dropFirst(часть.count)
+                    guard let вид = остаток.first, "VOC".contains(вид) else { return nil }
+                    остаток = остаток.dropFirst()
+                }
+                if остаток.isEmpty { return импорт }
+            }
+            return nil
+        }
     }
     let relationships: [Связь]?
 
@@ -349,7 +374,7 @@ private extension Граф.Символ {
         pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
     }
 
-    func разобрать(_ модуль: String, типы: Set<String>, версия: ВерсияMacOS, подстановка: Подстановка?) -> Result<Привязка, Отказ> {
+    func разобрать(_ модуль: String, типы: Set<String>, версия: ВерсияMacOS, подстановка: Подстановка?, связь: Граф.Связь?) -> Result<Привязка, Отказ> {
         var внешние = Set<String>()
         var зависимости = Set<String>()
         func текстТипа(_ части: [Граф.Фрагмент]) -> String {
@@ -416,12 +441,19 @@ private extension Граф.Символ {
         }
         let название = String(запись.prefix { $0 != "(" })
         guard идентификатор(модуль), идентификатор(название) else { return пропуск("имя") }
-        let носитель = подстановка?.носитель ?? (член ? pathComponents.dropLast().joined(separator: ".") : "")
+        let локальноеИмя = подстановка?.носитель ?? (член ? pathComponents.dropLast().joined(separator: ".") : "")
+        var носитель = локальноеИмя
+        if член, подстановка == nil, !доступенТип(носитель),
+           let источник = связь?.владелец(Array(pathComponents.dropLast()), модуль: модуль) {
+            носитель = источник + "." + локальноеИмя
+            внешние.insert(носитель)
+            if источник != "Foundation" && источник != импортSDK(модуль) { зависимости.insert(источник) }
+        }
         if член && (!доступенТип(носитель) || !pathComponents.dropLast().allSatisfy(идентификатор)) {
             return пропуск("тип-получателя")
         }
         func уточнить(_ тип: String) -> String { подстановка?.заменить(тип) ?? (тип == "Self" ? носитель : тип) }
-        let полноеИмя = модуль + "." + (член ? носитель + "." + название : имя)
+        let полноеИмя = модуль + "." + (член ? локальноеИмя + "." + название : имя)
         var выражение = полноеИмя
         var входы: [String] = экземпляр ? [носитель] : []
         var меткиКлюча: [String] = []
@@ -516,9 +548,8 @@ private extension Граф {
                   case .success(let свойство) = результат,
                   let объявление = символ.declarationFragments?.map(\.spelling).joined(),
                   объявление.hasSuffix(" { get set }"), !объявление.contains("(set)") else { continue }
-            let поле = экземпляр ? "$0." + String(свойство.имя.split(separator: ".").last!)
-                                 : String(свойство.имя.dropFirst(module.name.count + 1))
-            let выражение = "{ \(поле) = $\(свойство.входы.count) }"
+            // Выражение чтения уже содержит полное имя типа для статического свойства.
+            let выражение = "\(свойство.выражение.dropLast(2)) = $\(свойство.входы.count) }"
             let запись = Привязка(имя: свойство.имя, выражение: выражение, входы: свойство.входы + [свойство.выход],
                                   выход: "Void", зависимости: свойство.зависимости, специализация: свойство.специализация,
                                   изменяет: экземпляр, доступ: .запись)
@@ -531,8 +562,18 @@ private extension Граф {
     func разобрать(_ выбор: [Символ], версия: ВерсияMacOS, подстановка: Подстановка? = nil) -> [Result<Привязка, Отказ>] {
         var типы = типыЗначений(версия)
         if let подстановка { типы.insert(подстановка.носитель) }
+        var владельцы: [String: Связь] = [:]
+        var неоднозначные = Set<String>()
+        for связь in relationships ?? [] where связь.kind == "memberOf" && !связь.source.isEmpty {
+            if let первая = владельцы[связь.source],
+               первая.target != связь.target || первая.targetFallback != связь.targetFallback {
+                неоднозначные.insert(связь.source)
+            } else { владельцы[связь.source] = связь }
+        }
         var записи = выбор.map { символ in
-            символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка).map { исходная in
+            let ключ = символ.identifier?.precise ?? ""
+            let связь = неоднозначные.contains(ключ) ? nil : владельцы[ключ]
+            return символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка, связь: связь).map { исходная in
                 var запись = исходная
                 запись.зависимости = Set(module.зависимости + исходная.зависимости).sorted()
                 запись.специализация = подстановка?.запрос

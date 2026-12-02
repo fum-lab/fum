@@ -221,6 +221,30 @@ import Testing
         }
     }
 
+    @Test func получательРасширенияПоСвязи() throws {
+        let связь = #"{"kind":"memberOf","source":"member","target":"s:6Values6RecordV","targetFallback":"Values.Record"}"#
+        func граф(_ связи: String, вид: String = "swift.property") -> Data {
+            Data(#"{"module":{"name":"Extra"},"symbols":[{"kind":{"identifier":"\#(вид)"},"pathComponents":["Record","value"],"identifier":{"precise":"member"},"declarationFragments":[{"spelling":"var value: Int { get set }"}]}],"relationships":[\#(связи)]}"#.utf8)
+        }
+        let операции = try кандидатыГрафа(граф(связь), количество: 1)
+        #expect(операции.map(\.ключ) == ["Extra.Record.value(Values.Record)", "Extra.Record.value(Values.Record,Int) set"])
+        #expect(операции.first?.зависимости == ["Values"])
+        let поле = try кандидатыГрафа(граф(связь, вид: "swift.type.property"), количество: 1)
+        #expect(поле.last?.выражение == "{ Values.Record.value = $0 }")
+        let класс = связь.replacingOccurrences(of: "s:6Values6RecordV", with: "c:objc(cs)Record")
+        #expect(try кандидатыГрафа(граф(класс), количество: 1).count == 2)
+        for неверная in ["", связь + "," + класс, связь.replacingOccurrences(of: "6RecordV", with: "6RecordP"),
+                         связь.replacingOccurrences(of: "Values.Record", with: "Other.Record"),
+                         связь.replacingOccurrences(of: "memberOf", with: "conformsTo"),
+                         связь.replacingOccurrences(of: "Values.Record", with: "Values.Other")] {
+            #expect(try кандидатыГрафа(граф(неверная), количество: 1).isEmpty)
+        }
+        let рамка = String(repeating: "\u{60}", count: 3)
+        let выбор = #"{"модуль":"Extra","сигнатуры":["Extra.Record.value(Values.Record)"]}"#
+        let список = try СписокПривязок(карточка: рамка + "json\n" + выбор + "\n" + рамка, граф: граф(связь))
+        #expect(список.привязки.count == 1)
+    }
+
     @Test func методИСвойствоСОднимИменем() throws {
         let поле = #"{"kind":{"identifier":"swift.type.property"},"pathComponents":["Int","value"],"declarationFragments":[{"spelling":"static var value: Bool { get }"}]}"#
         let метод = #"{"kind":{"identifier":"swift.type.method"},"pathComponents":["Int","value()"],"functionSignature":{"returns":[{"spelling":"Bool"}]}}"#
