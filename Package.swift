@@ -5,6 +5,7 @@ let package = Package(
     name: "FUM",
     platforms: [.macOS(.v13)],
     products: [
+        .executable(name: "фум-привязки", targets: ["ГенераторПривязок"]),
         .executable(name: "fum-kommit", targets: ["kommit"]),
         .executable(name: "fum-modelj-khoda", targets: ["modeljkhoda"]),
         .executable(name: "fum-dispetcher-processov", targets: ["ДиспетчерПроцессов"]),
@@ -17,6 +18,17 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .executableTarget(
+            name: "ГенераторПривязок",
+            path: "Инструменты/генератор-привязок/Sources",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .testTarget(
+            name: "ПроверкиГенератораПривязок",
+            dependencies: ["ГенераторПривязок"],
+            path: "Инструменты/генератор-привязок/Tests",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
         .target(
             name: "ПланировщикПроцессов",
             path: "Инструменты/fum-dispetcher-processov/Sources/ПланировщикПроцессов",

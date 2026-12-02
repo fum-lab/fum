@@ -13,6 +13,8 @@
 		7C6A00000000000000000119 /* КомандноеИсполнение.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6A00000000000000000024; };
 		7C6A0000000000000000011C /* ПриёмБайтов.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6A00000000000000000025; };
 		7C6A00000000000000000122 /* ПотокНативныхВызовов.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6A00000000000000000029; };
+		7C6A00000000000000000123 /* КаталогAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6A0000000000000000002A; };
+		7C6A00000000000000000124 /* ПривязкиAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6A0000000000000000002B; };
 		7C6A0000000000000000011D /* ЖурналНаблюдений.swift in FUM */ = {isa = PBXBuildFile; fileRef = 7C6A00000000000000000026; };
 		7C6A0000000000000000011E /* ЖурналНаблюдений.swift in MCP */ = {isa = PBXBuildFile; fileRef = 7C6A00000000000000000026; };
 		7C6A0000000000000000011A /* FUMStructuringOperatorMemory */ = {isa = PBXBuildFile; productRef = 7C6A00000000000000000910; };
@@ -73,6 +75,8 @@
 		7C6A00000000000000000024 /* КомандноеИсполнение.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/ИсполнениеОператора/КомандноеИсполнение.swift"; sourceTree = SOURCE_ROOT; };
 		7C6A00000000000000000025 /* ПриёмБайтов.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/ИсполнениеОператора/ПриёмБайтов.swift"; sourceTree = SOURCE_ROOT; };
 		7C6A00000000000000000029 /* ПотокНативныхВызовов.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/ИсполнениеОператора/ПотокНативныхВызовов.swift"; sourceTree = SOURCE_ROOT; };
+		7C6A0000000000000000002A /* КаталогAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/ИсполнениеОператора/КаталогAPI.swift"; sourceTree = SOURCE_ROOT; };
+		7C6A0000000000000000002B /* ПривязкиAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/ИсполнениеОператора/ПривязкиAPI.swift"; sourceTree = SOURCE_ROOT; };
 		7C6A00000000000000000026 /* ЖурналНаблюдений.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/FUMObservationJournal/ЖурналНаблюдений.swift"; sourceTree = SOURCE_ROOT; };
 		7C6A00000000000000000018 /* ПутиПриложения.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/ПутиИсполнения/ПутиПриложения.swift"; sourceTree = SOURCE_ROOT; };
 		7C6A00000000000000000001 /* AXVisionSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AXVisionSnapshot.swift; sourceTree = "<group>"; };
@@ -131,6 +135,8 @@
 				7C6A00000000000000000024 /* КомандноеИсполнение.swift */,
 				7C6A00000000000000000025 /* ПриёмБайтов.swift */,
 				7C6A00000000000000000029 /* ПотокНативныхВызовов.swift */,
+				7C6A0000000000000000002A /* КаталогAPI.swift */,
+				7C6A0000000000000000002B /* ПривязкиAPI.swift */,
 				7C6A00000000000000000027 /* ЗаписьJSONL.swift */,
 				7C6A00000000000000000028 /* ИсполнениеJSONL.swift */,
 				7C6A00000000000000000026 /* ЖурналНаблюдений.swift */,
@@ -314,6 +320,8 @@
 				7C6A00000000000000000119 /* КомандноеИсполнение.swift in Sources */,
 				7C6A0000000000000000011C /* ПриёмБайтов.swift in Sources */,
 				7C6A00000000000000000122 /* ПотокНативныхВызовов.swift in Sources */,
+				7C6A00000000000000000123 /* КаталогAPI.swift in Sources */,
+				7C6A00000000000000000124 /* ПривязкиAPI.swift in Sources */,
 				7C6A00000000000000000120 /* ЗаписьJSONL.swift in Sources */,
 				7C6A00000000000000000121 /* ИсполнениеJSONL.swift in Sources */,
 				7C6A0000000000000000011D /* ЖурналНаблюдений.swift in FUM */,

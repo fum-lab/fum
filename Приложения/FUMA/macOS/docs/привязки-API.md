@@ -12,6 +12,53 @@
 
 Например, скалярное произведение векторов `[1,2,3]` и `[4,5,6]` равно `32`. Вектор из двух чисел вместо трёх должен дать `неверные-аргументы`.
 
+## Поиск и вызов в работающем приложении
+
+Страница содержит до 32 записей в порядке имени. Передайте значение `далее` как строку в `начало` с прежним префиксом. Если ответ содержит `результат`, разберите эту строку как JSON. Для больших целых сохраняйте точность UInt64. Нечисловой или бесконечный результат вычисления даёт `недопустимый-результат`.
+
+```sh
+printf '%s\n' \
+  '{"id":"1","операция":"каталог-функций","аргументы":{"префикс":"Darwin."}}' \
+  '{"id":"2","операция":"Darwin.mach_continuous_time()","аргументы":{}}' \
+  '{"id":"3","операция":"simd.dot(SIMD3<Float>,SIMD3<Float>)","аргументы":{"1":"[1,2,3]","2":"[4,5,6]"}}' \
+  | "$FUM_BUILD_ROOT/debug/fum" --поток-нативных-вызовов
+```
+
+## Воспроизведение
+
+Команды выполняются из корня FUM на macOS arm64 после подготовки [зависимостей](../README.md#зависимости-и-сборка). Задайте переменную `FUM_BUILD_ROOT` с абсолютным путём к своему каталогу сборки вне Git. Для сохранённой версии использован SDK macOS 27.2 с целевой версией macOS 14.0.
+
+```sh
+set -eu
+app=Приложения/FUMA/macOS
+out="$FUM_BUILD_ROOT/привязки"
+mkdir -p "$out"
+for module in simd Darwin; do
+  xcrun swift-symbolgraph-extract -module-name "$module" -target arm64-apple-macos14.0 \
+    -sdk "$(xcrun --show-sdk-path)" -output-dir "$out"
+done
+swift test --scratch-path "$out/сборка" --filter ПроверкиГенерации
+swift run --scratch-path "$out/сборка" фум-привязки \
+  "$app/docs/привязки-API.md" "$out/simd.symbols.json" \
+  "$app/docs/часы-Darwin.md" "$out/Darwin.symbols.json" > "$out/ПривязкиAPI.swift"
+cmp "$out/ПривязкиAPI.swift" "$app/Sources/ИсполнениеОператора/ПривязкиAPI.swift"
+swift test --package-path "$app" --scratch-path "$FUM_BUILD_ROOT" --filter ПроверкиНативныхВызовов
+swift build --package-path "$app" --scratch-path "$FUM_BUILD_ROOT" --product fum
+swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+  "$app/проверки/проверить-привязки.swift" "$FUM_BUILD_ROOT/debug/fum"
+```
+
+## Добавление функций
+
+1. Опишите назначение, разрешения и проверяемый результат. Напишите тест вызова из потока и получите отказ для нового имени.
+2. Дополните список имён или создайте карточку модуля по образцу [часов Darwin](часы-Darwin.md). Подключите библиотеку к обеим сборкам. Передайте генератору дополнительную пару путей к карточке и графу.
+3. Просмотрите различия с сохранённым Swift-файлом. Имя включает все подходящие перегрузки. Генератор отбирает синхронные свободные функции с поддержанными скалярными и векторными типами. Для имени без подходящих сигнатур или коллизии ключей он сообщает об ошибке. Новые перегрузки могут появиться и при смене SDK.
+4. Перенесите принятый результат генерации в `Sources/ИсполнениеОператора/ПривязкиAPI.swift`. Обновите состав проверки и добавьте подходящие входы для новых функций. Повторите сравнение, тесты и проверку обеих сборок. Обычная сборка использует сохранённый исходник.
+
+## Проверенный охват
+
+На macOS arm64 каталог содержит 2 005 сигнатур модуля simd и одну функцию Darwin, всего 155 разных имён. Внешняя программа проверяет порядок страниц, уникальность подписей, PID, соответствие запроса ответу и форму числового результата на одном наборе входов для каждой сигнатуры. Отдельные проверки сверяют интервал показания часов, скалярное произведение, обработку ошибки и последующий вызов встроенной операции.
+
 ## Разрешённые имена
 
 Список задаёт область генерации при сборке. Данные запросов выбирают только уже собранные функции.
@@ -31,7 +78,7 @@
     "log1p", "log2", "max", "min", "mix",
     "nextafter", "norm_inf", "norm_one", "normalize", "pow",
     "project", "recip", "reduce_add", "reduce_max", "reduce_min",
-    "reflect", "refract", "remainder", "rint", "round",
+    "reflect", "refract", "remainder", "round",
     "rsqrt", "sign", "simd_abs", "simd_all", "simd_any",
     "simd_bitselect", "simd_clamp", "simd_equal", "simd_fast_recip", "simd_fast_rsqrt",
     "simd_fract", "simd_make_char16", "simd_make_char2", "simd_make_char3", "simd_make_char32",
@@ -49,7 +96,7 @@
     "simd_max", "simd_min", "simd_mix", "simd_muladd", "simd_precise_recip",
     "simd_precise_rsqrt", "simd_recip", "simd_reduce_add", "simd_reduce_max", "simd_reduce_min",
     "simd_rsqrt", "simd_select", "simd_sign", "simd_smoothstep", "simd_step",
-    "sin", "sinh", "sinpi", "smoothstep", "sqrt",
+    "sin", "sinh", "sinpi", "smoothstep",
     "step", "tan", "tanh", "tanpi", "tgamma",
     "trunc"
   ]
@@ -57,6 +104,6 @@
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 06:32:32 MSK -->
-<!-- content-sha256: sha256:84d3fd098c16cbe5f2615f346baba93696accd860af9102c433811c1022eb0a1 -->
+<!-- last-content-edit: 2026-12-02 07:08:51 MSK -->
+<!-- content-sha256: sha256:26cf9cb0b21baa476269d6426e00dc7f71e55d46eba45e1b3aa21789edf0e15f -->
 <!-- FUM-MD-RECENCY:END -->
