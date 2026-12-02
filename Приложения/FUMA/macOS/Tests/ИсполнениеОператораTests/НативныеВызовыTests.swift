@@ -54,6 +54,17 @@ private func обмен(_ строки: String, параметры: [String] = [
         #expect(ответы.map(\.результат) == ["3", "true", "8"])
     }
 
+    @Test func геометрияОкна() throws {
+        let ответы = try обмен("""
+        {"id":"1","операция":"CoreGraphics.CGRect.contains(CGRect,CGPoint)","аргументы":{"1":"[[1,2],[3,4]]","2":"[2,4]"}}
+        {"id":"2","операция":"CoreGraphics.CGRect.offsetBy(CGRect,CGFloat,CGFloat)","аргументы":{"1":"[[1,2],[3,4]]","2":"8","3":"-1"}}
+        {"id":"3","операция":"CoreGraphics.CGRect.width(CGRect)","аргументы":{"1":"[1,2]"}}
+
+        """)
+        #expect(ответы.map(\.результат) == ["true", "[[9,1],[3,4]]", nil])
+        #expect(ответы.last?.ошибка == "неверные-аргументы")
+    }
+
     @Test func сведенияОПроцессе() throws {
         let ответы = try обмен("""
         {"id":"1","операция":"Darwin.getpid()","аргументы":{}}

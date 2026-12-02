@@ -1,3 +1,4 @@
+import CoreGraphics
 import Darwin
 import Foundation
 
@@ -133,7 +134,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2198, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2270, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -144,7 +145,8 @@ func проверить(_ путь: String, перевод: Bool) throws {
     guard ключи == Set(ключи).sorted(), ключи.contains(часы),
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
-          ключи.filter({ $0.hasPrefix("Swift.") }).count == 190
+          ключи.filter({ $0.hasPrefix("Swift.") }).count == 190,
+          ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 72
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
 
     let до = mach_continuous_time()
@@ -160,6 +162,12 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let типы = имя.drop(while: { $0 != "(" }).dropFirst().dropLast().split(separator: ",")
         var аргументы: [String: String] = [:]
         for (индекс, тип) in типы.enumerated() {
+            let фигуры = ["CGRect": "[[1,2],[3,4]]", "CGPoint": "[2,3]", "CGSize": "[3,4]",
+                          "CGAffineTransform": "[1,0,0,1,2,3]"]
+            if let фигура = фигуры[String(тип)] {
+                аргументы[String(индекс + 1)] = фигура
+                continue
+            }
             let длина = ширина(String(тип))
             let дробь = ["float", "double", "half"].contains { тип.lowercased().contains($0) }
             let число = дробь && !имя.contains("acosh") ? String(Double(индекс + 1) / 8) : String(индекс + 2)
@@ -167,7 +175,15 @@ func проверить(_ путь: String, перевод: Bool) throws {
                 ? число : "[" + Array(repeating: число, count: длина).joined(separator: ",") + "]"
         }
         let текст = try вызов(имя, аргументы)
-        let значение = try JSONSerialization.jsonObject(with: Data(текст.utf8), options: .fragmentsAllowed)
+        let данные = Data(текст.utf8)
+        switch запись.возвращает {
+        case "CGRect": _ = try JSONDecoder().decode(CGRect.self, from: данные); continue
+        case "CGPoint": _ = try JSONDecoder().decode(CGPoint.self, from: данные); continue
+        case "CGSize": _ = try JSONDecoder().decode(CGSize.self, from: данные); continue
+        case "CGAffineTransform": _ = try JSONDecoder().decode(CGAffineTransform.self, from: данные); continue
+        default: break
+        }
+        let значение = try JSONSerialization.jsonObject(with: данные, options: .fragmentsAllowed)
         let длина = ширина(запись.возвращает)
         guard длина == 1 ? значение is NSNumber : (значение as? [NSNumber])?.count == длина
         else { throw Отказ(причина: имя) }

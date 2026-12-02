@@ -161,6 +161,37 @@ struct РеестрSDK: Codable {
         return реестр
     }
 
+    static func сводка(_ папка: URL) throws {
+        struct Строка: Encodable {
+            let модуль: Модуль
+            var разбор: [String: ИтогГрафа] = [:]
+            var ошибки: [String: String] = [:]
+        }
+        let данные = try Data(contentsOf: папка.appendingPathComponent("реестр.json"))
+        let реестр = try JSONDecoder().decode(Self.self, from: данные)
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        for модуль in реестр.модули {
+            var строка = Строка(модуль: модуль)
+            for (имя, число) in модуль.графы {
+                do {
+                    let граф = папка.appendingPathComponent(модуль.каталог ?? модуль.имя)
+                        .appendingPathComponent(имя).resolvingSymlinksInPath()
+                    let корень = папка.resolvingSymlinksInPath().pathComponents
+                    guard граф.pathComponents.starts(with: корень),
+                          граф.pathComponents.count == корень.count + 2,
+                          имя.hasSuffix(".symbols.json") else { throw Отказ("Путь графа") }
+                    let итог = try итогГрафа(Data(contentsOf: граф, options: .mappedIfSafe))
+                    guard итог.виды.values.reduce(0, +) == число else { throw Отказ("Изменилось число объявлений") }
+                    строка.разбор[имя] = итог
+                } catch {
+                    строка.ошибки[имя] = String(describing: error)
+                }
+            }
+            try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(строка) + Data([10]))
+        }
+    }
+
     static func выполнить(_ пути: [String]) throws {
         guard пути.count >= 4 else {
             throw Отказ("фум-привязки --модули-sdk SDK цель каталог [имена модулей или --все]")

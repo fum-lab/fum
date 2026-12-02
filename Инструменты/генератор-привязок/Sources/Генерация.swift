@@ -10,6 +10,7 @@ private func идентификатор(_ имя: String) -> Bool {
 }
 
 private func поддерживается(_ тип: String) -> Bool {
+    if ["CGFloat", "CGPoint", "CGSize", "CGRect", "CGVector", "CGAffineTransform"].contains(тип) { return true }
     let скаляр = #"(?:Double|Float16|Float|U?Int(?:8|16|32|64)?|Bool|CChar)"#
     let вектор = #"SIMD(?:2|3|4|8|16|32|64)<"# + скаляр + ">"
     let системный = #"simd_(?:bool|(?:half|float|double|u?char|u?short|u?int|u?long)(?:1|2|3|4|8|16|32|64))"#
@@ -175,6 +176,31 @@ private extension Граф.Символ {
     }
 }
 
+struct ИтогГрафа: Encodable {
+    var виды: [String: Int] = [:]
+    var пропуски: [String: Int] = [:]
+    var получатели: [String: Int] = [:]
+    var кандидаты: [String] = []
+}
+
+func итогГрафа(_ данные: Data) throws -> ИтогГрафа {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    var итог = ИтогГрафа()
+    for символ in граф.symbols {
+        итог.виды[символ.kind.identifier, default: 0] += 1
+        switch символ.разобрать(граф.module.name) {
+        case .success(let привязка): итог.кандидаты.append(привязка.ключ)
+        case .failure(let причина):
+            итог.пропуски[причина.description, default: 0] += 1
+            if причина.description == "тип-получателя", let тип = символ.pathComponents.first {
+                итог.получатели[тип, default: 0] += 1
+            }
+        }
+    }
+    итог.кандидаты.sort()
+    return итог
+}
+
 func охват(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     let кодировщик = JSONEncoder()
@@ -253,6 +279,10 @@ func сгенерировать(_ наборы: [СписокПривязок]) 
     static func main() {
         do {
             let пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--сводка-sdk", пути.count == 2 {
+                try РеестрSDK.сводка(URL(fileURLWithPath: пути[1]))
+                return
+            }
             if пути.first == "--модули-sdk" {
                 try РеестрSDK.выполнить(пути)
                 return
