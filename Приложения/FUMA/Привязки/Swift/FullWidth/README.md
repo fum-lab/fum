@@ -48,10 +48,7 @@ done
 ```bash
 set -euo pipefail
 limactl start --tty=false fuma-kernel
-COPYFILE_DISABLE=1 tar -cf - -C "$PWD/Приложения/FUMA/Симуляторы" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
-    -C "$PWD/Приложения/FUMA/macOS/Sources/ИсполнениеОператора" КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
-    -C "$PWD/Приложения/FUMA/Симуляторы/Ubuntu-x86_64" проверить.sh данные/вход.jsonl ожидание.jsonl \
-    -C "$PWD/Приложения/FUMA/Привязки" Swift/проверка.jsonl Swift/ожидание.jsonl Swift/перевод.swift Swift/Linux.diff Swift/{FullWidth,Text}/{проверка.jsonl,ожидание.jsonl,перевод.swift} | limactl shell fuma-kernel bash -c 'set -eu;umask 077;mkdir -p FUMA;mkdir FUMA/width-daa0930f3;tar -xf - -C FUMA/width-daa0930f3'
+bash Приложения/FUMA/Симуляторы/проверить.sh --исходники-linux | limactl shell fuma-kernel bash -c 'set -eu;umask 077;mkdir -p FUMA;mkdir FUMA/width-daa0930f3;tar -xf - -C FUMA/width-daa0930f3'
 limactl shell fuma-kernel bash -c 'set -e;cd FUMA/width-daa0930f3;bash проверить.sh "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc";bash гость.sh --полная-разрядность'
 mkdir .fum-sdk/linux/FullWidth
 limactl shell fuma-kernel tar cf - -C FUMA/width-daa0930f3/образы-FullWidth fum.cpio.gz перевод.cpio.gz SHA256SUMS |tar -xkf - -C .fum-sdk/linux/FullWidth
@@ -76,6 +73,6 @@ b717998ffc3a90f5acd25975a3dd082c3378e893a94cd336c747fd4b9c7a80f9  перевод
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 01:09:56 MSK -->
-<!-- content-sha256: sha256:0874eb8642b6360f1413049fe390fa87f1b843fdc0cd15d1e14fdaa75747ebee -->
+<!-- last-content-edit: 2026-12-03 01:34:01 MSK -->
+<!-- content-sha256: sha256:2c8200e84802650804716b34c724e4357473d19a1356556cee396cf62297a9df -->
 <!-- FUM-MD-RECENCY:END -->

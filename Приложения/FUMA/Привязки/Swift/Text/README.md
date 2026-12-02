@@ -52,10 +52,7 @@ done
 ```bash
 set -euo pipefail
 limactl start --tty=false fuma-kernel
-COPYFILE_DISABLE=1 tar -cf - -C "$PWD/Приложения/FUMA/Симуляторы" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
-    -C "$PWD/Приложения/FUMA/macOS/Sources/ИсполнениеОператора" КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
-    -C "$PWD/Приложения/FUMA/Симуляторы/Ubuntu-x86_64" проверить.sh данные/вход.jsonl ожидание.jsonl \
-    -C "$PWD/Приложения/FUMA/Привязки" Swift/проверка.jsonl Swift/ожидание.jsonl Swift/перевод.swift Swift/Linux.diff Swift/{FullWidth,Text}/{проверка.jsonl,ожидание.jsonl,перевод.swift} | limactl shell fuma-kernel bash -c 'set -eu;umask 077;mkdir -p FUMA;mkdir FUMA/text-83c382500;tar -xf - -C FUMA/text-83c382500'
+bash Приложения/FUMA/Симуляторы/проверить.sh --исходники-linux | limactl shell fuma-kernel bash -c 'set -eu;umask 077;mkdir -p FUMA;mkdir FUMA/text-83c382500;tar -xf - -C FUMA/text-83c382500'
 limactl shell fuma-kernel bash -c 'set -e;cd FUMA/text-83c382500;bash проверить.sh "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc";bash гость.sh --текст'
 mkdir .fum-sdk/linux/Text
 limactl shell fuma-kernel tar cf - -C FUMA/text-83c382500/образы-Text fum.cpio.gz перевод.cpio.gz SHA256SUMS |tar -xkf - -C .fum-sdk/linux/Text
@@ -80,6 +77,6 @@ a712d0468db860625c7911a0a86fb73c840de50cded070e70a194e3327f24ef0  перевод
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 01:29:13 MSK -->
-<!-- content-sha256: sha256:31c17a7bb61b8e825b7a3104b1ceb92d1053086d59a0d9983c1e52d3ba6dba6b -->
+<!-- last-content-edit: 2026-12-03 01:34:01 MSK -->
+<!-- content-sha256: sha256:f8a43282eb2e584ff12c86431cb25c02dc4d876bada1f758ef5ee731b44a0ac0 -->
 <!-- FUM-MD-RECENCY:END -->

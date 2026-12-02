@@ -4,6 +4,14 @@ cd "$(dirname "$0")/../../.."
 b=Приложения/FUMA/Симуляторы
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 case "${1:-}" in
+  --исходники-linux)
+    test "$#" = 1
+    COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$b" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
+      -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
+      -C "$PWD/$b/Ubuntu-x86_64" установить.sh проверить.sh данные/вход.jsonl ожидание.jsonl \
+      -C "$PWD/Приложения/FUMA/Привязки" Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
+      Swift/{FullWidth,Text,UTF16}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
+    exit ;;
   linux|qemu) exec bash "$b/linux.sh" "$@";;
   ios) sdk=iphonesimulator; runtime=iOS; os=ios;;
   tvos) sdk=appletvsimulator; runtime=tvOS; os=tvos;;

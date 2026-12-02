@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 swiftc=${1:-"$HOME/.local/bin/swiftc"}
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_TEXT main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
+"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
 input=данные/вход.jsonl
 ./fum --перевести-вызовы-в-swift <"$input" | cmp linux-перевод.swift -
 "$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
@@ -40,3 +40,4 @@ sha256sum linux-перевод.swift
 проверитьПоток Swift 362 перевод-кортежей
 проверитьПоток Swift/FullWidth 324 перевод-полной-разрядности
 проверитьПоток Swift/Text 58 перевод-текста
+проверитьПоток Swift/UTF16 42 перевод-utf16

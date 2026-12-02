@@ -91,11 +91,7 @@ done
 ```bash
 set -euo pipefail
 limactl start --tty=false fuma-kernel
-COPYFILE_DISABLE=1 tar -cf - -C "$PWD/Приложения/FUMA/Симуляторы" main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
-    -C "$PWD/Приложения/FUMA/macOS/Sources/ИсполнениеОператора" КаталогAPI.swift КортежиSwift.swift ДиапазоныТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
-    -C "$PWD/Приложения/FUMA/Симуляторы/Ubuntu-x86_64" проверить.sh данные/вход.jsonl ожидание.jsonl \
-    -C "$PWD/Приложения/FUMA/Привязки" Swift/проверка.jsonl Swift/ожидание.jsonl Swift/перевод.swift Swift/Linux.diff \
-    Swift/{FullWidth,Text}/{проверка.jsonl,ожидание.jsonl,перевод.swift} |
+bash Приложения/FUMA/Симуляторы/проверить.sh --исходники-linux |
   limactl shell fuma-kernel bash -c 'set -eu; umask 077; mkdir -p FUMA; mkdir FUMA/tuples-a213e7696; tar xf - -C FUMA/tuples-a213e7696'
 limactl shell fuma-kernel bash -c 'cd FUMA/tuples-a213e7696 && bash проверить.sh "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc"'
 limactl stop fuma-kernel
@@ -112,7 +108,7 @@ limactl stop fuma-kernel
 ```bash
 set -euo pipefail
 limactl start --tty=false fuma-kernel
-COPYFILE_DISABLE=1 tar -cf - -C Приложения/FUMA/Симуляторы init.S гость.sh | limactl shell fuma-kernel bash -c 'set -e;cd FUMA/tuples-a213e7696;tar -xkf -;bash гость.sh --кортежи'
+limactl shell fuma-kernel bash -c 'set -e;cd FUMA/tuples-a213e7696;bash гость.sh --кортежи'
 mkdir .fum-sdk/linux/Swift
 limactl shell fuma-kernel tar cf - -C FUMA/tuples-a213e7696/образы fum.cpio.gz перевод.cpio.gz SHA256SUMS |tar -xkf - -C .fum-sdk/linux/Swift
 (cd .fum-sdk/linux/Swift;shasum -a 256 -c SHA256SUMS;cat SHA256SUMS)
@@ -143,6 +139,6 @@ SHA-256 локальных архивов этого запуска
 В первом запуске старый initramfs вернул 12 ответов и не прошёл проверку на 362. После упаковки новых образов все 362 ответа совпали у обоих исполнителей на ядрах 6.12.120 и 7.3.7 через Virtualization.framework и QEMU. В этих же четырёх конфигурациях прежние образы прошли свои 12 запросов. Сборщик Ubuntu остановлен. Проверен заранее заданный поток в госте. Разрешения MCP не расширялись.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 01:09:56 MSK -->
-<!-- content-sha256: sha256:d86b6edaad2fe7e5371aa97c0bb231024ccfd21dde7b7ac1819bdd0f4c097e62 -->
+<!-- last-content-edit: 2026-12-03 01:34:01 MSK -->
+<!-- content-sha256: sha256:f2a9419c9d3ca72222e4798d0075e0167f1fec9fba4d55a1cad4f222f72b6e10 -->
 <!-- FUM-MD-RECENCY:END -->

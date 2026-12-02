@@ -49,7 +49,38 @@ done
 
 Прошли 64 выбранных теста генератора, 47 тестов нативных вызовов и прежние потоки текста, арифметики, Vision, AppKit и WebKit. В каталоге macOS 204 563 имени. Добавлены четыре операции AppKit и четыре операции FUMA. Состав 59 пропусков основного выпуска и разрешения MCP прежние. Сохраняется предупреждение компоновщика о версии установленной библиотеки mpv.
 
+## Linux ARM64
+
+На Mac нужны [подготовленная машина сборки и оба ядра](../../../Симуляторы/README.md). Начните с остановленной машины. Каталоги выпуска должны быть новыми. При отказе сохраните файлы и остановите машину, если вы её запустили. Для повторной проверки сохранённых образов достаточно последнего цикла.
+
+```bash
+set -euo pipefail
+limactl start --tty=false fuma-kernel
+bash Приложения/FUMA/Симуляторы/проверить.sh --исходники-linux | limactl shell fuma-kernel bash -c 'set -eu;umask 077;mkdir -p FUMA;mkdir FUMA/utf16-798f0cc05;tar -xf - -C FUMA/utf16-798f0cc05'
+limactl shell fuma-kernel bash -c 'set -e;cd FUMA/utf16-798f0cc05;bash проверить.sh "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc";bash гость.sh --utf16'
+mkdir .fum-sdk/linux/UTF16
+limactl shell fuma-kernel tar cf - -C FUMA/utf16-798f0cc05/образы-UTF16 fum.cpio.gz перевод.cpio.gz SHA256SUMS |tar -xkf - -C .fum-sdk/linux/UTF16
+(cd .fum-sdk/linux/UTF16; shasum -a 256 fum.cpio.gz перевод.cpio.gz |cmp SHA256SUMS -)
+limactl stop fuma-kernel
+for backend in linux qemu; do
+    for kernel in --7.3.7 ""; do
+        bash Приложения/FUMA/Симуляторы/linux.sh "$backend" "$kernel" --utf16
+    done
+done
+```
+
+Старый рантайм не распознал первый вызов UTF‑16, а прежний сценарий передачи отклонил новый режим с кодом 2. После обновления в Ubuntu ARM64 со Swift 6.2.4 рантайм и самостоятельные программы совпали с ожиданиями для всех 42 запросов UTF‑16, 58 текстовых и двух арифметических наборов из 324 и 362 запросов. При сравнении исключён идентификатор процесса.
+
+В минимальном Linux на ядрах 7.3.7 и 6.12.120 через Virtualization.framework и QEMU оба способа исполнения дали 42 ожидаемых ответа, включая 12 отказов, в каждой из четырёх конфигураций. На Linux проверено преобразование диапазонов средствами Foundation. AppKit доступен на Mac.
+
+Контрольные суммы SHA‑256 проверенного выпуска
+
+```text
+c107b3af2ab719f9e3cc5de3fcde9d83c73d9395d4c2bc0e625185ebba0ca707  fum.cpio.gz
+aafdf5813223a71be8f042568325d6530beece70a0e4c4bb6fd6e46beba64f57  перевод.cpio.gz
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 01:29:13 MSK -->
-<!-- content-sha256: sha256:13e4bc2e957773ecd5f887737501984926041d33b9a475eec77f52243dba4e39 -->
+<!-- last-content-edit: 2026-12-03 01:34:01 MSK -->
+<!-- content-sha256: sha256:b0161195dea15be115861e38283a324a69266cb84a7a482ac6cd8bc7bc9d4224 -->
 <!-- FUM-MD-RECENCY:END -->
