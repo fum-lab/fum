@@ -263,6 +263,15 @@ import Testing
             try ПроверкаSDK.собратьКаталог(["--собрать-sdk", папка.path, папка.path, папка.appendingPathComponent(имя).path, выбор.path])
         }
         try выпустить([запись], "одна")
+        // Новая версия графа больше не выпускает один из двух ключей карточки.
+        try записать("граф.json", граф.replacingOccurrences(of: "{ get set }", with: "{ get }"))
+        try выпустить([чтение], "прежнее-чтение")
+        #expect(throws: (any Error).self) { try выпустить([запись], "прежняя-запись") }
+        #expect(throws: (any Error).self) {
+            try ПроверкаSDK.собратьКаталог(["--собрать-sdk", папка.path, папка.path,
+                                            папка.appendingPathComponent("вся-прежняя").path])
+        }
+        try записать("граф.json", граф)
         let файлОтчёта = папка.appendingPathComponent("модуль-0.json")
         let исходный = try Data(contentsOf: файлОтчёта)
         for статус in ["проверено", "отклонено", "неизвестно", "коллизия"] {
