@@ -6,3 +6,7 @@
 	path = Зависимости/linux/ядро
 	url = https://github.com/fum-lab/linux.git
 	fumUpstream = https://github.com/gregkh/linux.git
+[submodule "Зависимости/libgit2"]
+	path = Зависимости/libgit2
+	url = https://github.com/fum-lab/libgit2.git
+	fumUpstream = https://github.com/libgit2/libgit2.git

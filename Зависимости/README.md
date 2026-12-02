@@ -1,5 +1,13 @@
 # Зависимости FUM
 
+## libgit2
+
+Публичный [форк fum-lab/libgit2](https://github.com/fum-lab/libgit2) и [исходный проект](https://github.com/libgit2/libgit2) закреплены в .gitmodules. Выбран тег v1.9.7, коммит `49e408b3208bc3093757a1c2db938d3590f3f412`. Зависимость остаётся отдельным подмодулем под GPLv2 с исключением для связывания. Точный текст находится в [COPYING](libgit2/COPYING). Собственные файлы FUM сохраняют свою лицензию.
+
+Из корня чистого клона выполните `GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 git -C . submodule update --init -- Зависимости/libgit2`. Для последующей синхронизации настройте upstream по .gitmodules. Сборочные продукты остаются вне Git.
+
+## Порядок подключения
+
 Внешние Git-зависимости FUM хранятся как Git submodule из постоянного форка рядом с актуальным GitHub-репозиторием FUM. `.gitmodules` фиксирует публикационно допустимый URL форка и воспроизводимый URL оригинального `upstream`, а основной Git-репозиторий фиксирует точный gitlink.
 
 ## LinguisticKit
@@ -42,6 +50,6 @@ python3 Инструменты/fum-proverka-git-zavisimostej/scripts/proveritj-g
 - [архивированная выбранная ревизия](../Источники/URL/https/github.com/Roman-Kerimov/LinguisticKit/commit/837e2ce107b97ee7b9d3344c9fe99142281fe393/source-index.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-08-05 18:28:33 MSK -->
-<!-- content-sha256: sha256:0fc2f591a289d0c91000bd5964823cdf341c795072d3d48eba7ab36fdf7aa60b -->
+<!-- last-content-edit: 2026-12-02 17:47:30 MSK -->
+<!-- content-sha256: sha256:642725830ee16cb0918bc81e544e634c8ae7bf2a667bda65b4d318ec3646a8eb -->
 <!-- FUM-MD-RECENCY:END -->
