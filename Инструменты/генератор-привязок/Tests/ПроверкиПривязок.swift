@@ -221,6 +221,23 @@ import Testing
         }
     }
 
+    @Test func продолжениеСверяетВходИПолныйОтчёт() throws {
+        let папка = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: папка, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: папка) }
+        let точка = ТочкаSIL(контекст: "iOS", вход: Data([1]))
+        let файл = папка.appendingPathComponent("модуль-0.json")
+        let отчёт = Data([2])
+        try отчёт.write(to: файл)
+        #expect(try точка.прочитать(файл) == nil)
+        try точка.закрепить(файл, отчёт)
+        #expect(try точка.прочитать(файл) == отчёт)
+        #expect(throws: Отказ.self) { try ТочкаSIL(контекст: "sim", вход: Data([1])).прочитать(файл) }
+        #expect(throws: Отказ.self) { try ТочкаSIL(контекст: "iOS", вход: Data([3])).прочитать(файл) }
+        try Data([4]).write(to: файл)
+        #expect(throws: Отказ.self) { try точка.прочитать(файл) }
+    }
+
     @Test func проверкаТочныхКлючейДоЗаписиОтчёта() throws {
         let файлы = FileManager.default
         let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)

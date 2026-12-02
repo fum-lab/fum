@@ -1,6 +1,56 @@
 import CryptoKit
 import Foundation
 
+/// Квитанция доверенного локального запуска. Записывается после отчёта модуля.
+struct ТочкаSIL {
+    private let контекст: String
+    private let вход: String
+
+    static func хэш(_ данные: Data) -> String {
+        SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+    }
+
+    init(контекст: String, вход: Data) {
+        self.контекст = контекст
+        self.вход = Self.хэш(вход)
+    }
+
+    private func квитанция(_ данные: Data) throws -> Data {
+        try документJSON(["контекст": контекст, "вход": вход, "отчёт": Self.хэш(данные)])
+    }
+
+    func закрепить(_ файл: URL, _ данные: Data) throws {
+        try квитанция(данные).write(to: файл.appendingPathExtension("sil"), options: .atomic)
+    }
+
+    func прочитать(_ файл: URL) throws -> Data? {
+        let путь = файл.appendingPathExtension("sil")
+        guard FileManager.default.fileExists(atPath: путь.path) else { return nil }
+        let данные = try Data(contentsOf: файл)
+        guard try Data(contentsOf: путь) == квитанция(данные) else {
+            throw Отказ("Не совпала контрольная точка " + файл.lastPathComponent)
+        }
+        return данные
+    }
+
+    static func версияSwift(_ выход: URL) throws -> Data {
+        let процесс = Process()
+        процесс.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+        процесс.arguments = ["swiftc", "--version"]
+        настроитьКомпилятор(процесс, выход)
+        let канал = Pipe()
+        процесс.standardOutput = канал
+        процесс.standardError = канал
+        try процесс.run()
+        let данные = канал.fileHandleForReading.readDataToEndOfFile()
+        процесс.waitUntilExit()
+        guard процесс.terminationReason == .exit, процесс.terminationStatus == 0, !данные.isEmpty else {
+            throw Отказ("Не определена версия Swift")
+        }
+        return данные
+    }
+}
+
 extension ПроверкаSDK {
     /// Выборка из доверенного исходного кода. Суммы проверяют целостность, не авторство.
     static func изВыпуска(_ выпуск: URL, ключи: Set<String>) throws -> String {
@@ -570,7 +620,16 @@ enum ПроверкаSDK {
         }
     }
 
-    static func выполнить(_ пути: [String]) throws {
+    static func выполнить(_ аргументы: [String]) throws {
+        var пути = аргументы
+        var предыдущий: URL?
+        if let позиция = пути.firstIndex(of: "--продолжить-из") {
+            guard позиция >= 4, позиция == пути.count - 2 else {
+                throw Отказ("Укажите --продолжить-из каталог в конце команды")
+            }
+            предыдущий = URL(fileURLWithPath: пути.removeLast()).resolvingSymlinksInPath()
+            пути.removeLast()
+        }
         guard пути.count >= 4 else { throw Отказ("фум-привязки --проверить-sdk SDK реестр новый-каталог [модули]") }
         let sdk = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
         let корень = URL(fileURLWithPath: пути[2]).resolvingSymlinksInPath()
@@ -599,15 +658,36 @@ enum ПроверкаSDK {
         guard версия == реестр.версия, выбор.isSubset(of: Set(реестр.модули.map(\.имя))) else {
             throw Отказ("Проверьте версию SDK и имена модулей")
         }
+        if let предыдущий {
+            guard try данные == Data(contentsOf: предыдущий.appendingPathComponent("реестр.json")) else {
+                throw Отказ("Изменился реестр предыдущей проверки")
+            }
+        }
         var набор = try собрать(корень, реестр, выбор, версия: система, план: план, ключи: ключи)
         try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
         try данные.write(to: выход.appendingPathComponent("реестр.json"))
         let группы = Dictionary(grouping: набор.keys.sorted()) { String($0.prefix { $0 != "." }) }
         let компилятор = Компилятор(sdk: sdk, цель: реестр.цель, выход: выход)
+        guard let программа = Bundle.main.executableURL else { throw Отказ("Не найден генератор") }
+        let контекст = try ТочкаSIL.хэш(документJSON([
+            Компилятор.стадия, sdk.path, ТочкаSIL.хэш(данные),
+            ТочкаSIL.хэш(Data(contentsOf: программа)), ТочкаSIL.хэш(ТочкаSIL.версияSwift(выход))
+        ]))
         var номер = 0
         var карточки: [String: String] = [:]
         for (индекс, модуль) in группы.keys.sorted().enumerated() {
             let все = группы[модуль, default: []]
+            let имяОтчёта = "модуль-\(индекс).json"
+            let вход = Dictionary(uniqueKeysWithValues: все.map { ($0, набор[$0]!) })
+            let точка = try ТочкаSIL(контекст: контекст, вход: документJSON(вход))
+            if let предыдущий, let сохранено = try точка.прочитать(предыдущий.appendingPathComponent(имяОтчёта)) {
+                let готовые = try JSONDecoder().decode([String: Кандидат].self, from: сохранено)
+                guard Set(готовые.keys) == Set(все), готовые.values.allSatisfy({ $0.исход != nil }) else {
+                    throw Отказ("Неполная контрольная точка " + модуль)
+                }
+                for (ключ, запись) in готовые { набор[ключ] = запись }
+                try FileHandle.standardError.write(contentsOf: Data("Восстановлен \(модуль)\n".utf8))
+            }
             let группыИмпортов = Dictionary(grouping: все.filter { набор[$0]?.исход == nil }) {
                 набор[$0]!.зависимости ?? []
             }
@@ -644,7 +724,10 @@ enum ПроверкаSDK {
                 }
             }
             let отчёт = Dictionary(uniqueKeysWithValues: все.map { ($0, набор[$0]!) })
-            try документJSON(отчёт).write(to: выход.appendingPathComponent("модуль-\(индекс).json"), options: .atomic)
+            let результат = try документJSON(отчёт)
+            let файл = выход.appendingPathComponent(имяОтчёта)
+            try результат.write(to: файл, options: .atomic)
+            try точка.закрепить(файл, результат)
             let прошли = все.filter { набор[$0]?.исход?.статус == "проверено" }
             struct Источник: Hashable { let граф: String; let зависимости: [String]; let специализация: Специализация? }
             let графы = Dictionary(grouping: прошли) {
