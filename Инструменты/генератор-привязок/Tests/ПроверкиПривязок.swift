@@ -216,6 +216,11 @@ import Testing
             }
             #expect(try проверить("GLKit", "GLint", "c:@T@Other", цель) == nil)
         }
+        let секция = "NSCollectionLayoutSection", usr = "c:objc(cs)NSCollectionLayoutSection"
+        for цель in ["arm64-apple-tvos27.3", "arm64-apple-tvos27.3-simulator"] {
+            #expect(try проверить("TVUIKit", секция, usr, цель) == "UIKit." + секция)
+        }
+        #expect(try проверить("Library", секция, usr, "arm64-apple-macos27.3") == "AppKit." + секция)
         #expect(try проверить("GLKit", "GLint", "c:@T@GLint", "arm64-apple-macos27.3") == "OpenGL.GLint")
         #expect(try проверить("Library", "NSTextAttachment", "c:objc(cs)NSTextAttachment", "arm64-apple-macos27.3") == "AppKit.NSTextAttachment")
     }
@@ -877,6 +882,15 @@ import Testing
         let записи = try кандидатыГрафа(Data(граф.utf8), количество: 3)
         #expect(записи.map(\.ключ).sorted() == ["Lib.run()", "Lib.runC()"])
         #expect(записи.allSatisfy { $0.выход == "Void" })
+    }
+
+    @Test func явныйВладелецПрофиляЦвета() {
+        let запись = Привязка(имя: "ColorSync.ColorSyncProfile.headroomAdaptiveGainCurveMetadata",
+            выражение: "{ $0.headroomAdaptiveGainCurveMetadata }", входы: ["ColorSyncProfile"], выход: "Data?")
+        #expect(запись.импортыКода == ["class ColorSync.ColorSyncProfile"])
+        #expect(запись.зависимости.isEmpty)
+        let другая = Привязка(имя: "CoreGraphics.test", выражение: "test", входы: [], выход: "ColorSyncProfile")
+        #expect(другая.импортыКода.isEmpty)
     }
 
     @Test func совместныеИмпортыГрафа() throws {

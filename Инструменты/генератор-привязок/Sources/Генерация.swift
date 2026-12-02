@@ -511,6 +511,14 @@ struct Привязка: Hashable {
     var метки: [String] = []
     var меткиЭкземпляра: [String] = []
     var зависимости: [String] = []
+    var импортыКода: [String] {
+        // CoreGraphics также экспортирует ColorSyncProfile.
+        if имя.hasPrefix("ColorSync.ColorSyncProfile."),
+           имя.lowercased().contains("headroomadaptivegaincurve") {
+            return зависимости + ["class ColorSync.ColorSyncProfile"]
+        }
+        return зависимости
+    }
     var специализация: Специализация?
     var возможнаОшибка = false
     var изменяет = false
@@ -636,6 +644,7 @@ private extension Граф.Символ {
                 switch (версия.домен, исходный, часть.preciseIdentifier) {
                 case ("iOS", "AppKit", "c:objc(cs)NSTextAttachment"),
                      ("tvOS", "AppKit", "c:objc(cs)NSTextAttachment"),
+                     ("tvOS", "AppKit", "c:objc(cs)NSCollectionLayoutSection"),
                      ("visionOS", "AppKit", "c:objc(cs)NSTextAttachment"):
                     источник = "UIKit"
                 case ("iOS", "OpenGL", _), ("tvOS", "OpenGL", _):
@@ -1085,7 +1094,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     }
 
     var строки = [меткаПривязок, "// Создано генератором фум-привязки из карточек API."]
-    for модуль in Set(наборы.map { импортSDK($0.модуль) } + записи.flatMap(\.зависимости) + ["Foundation"]).sorted() { строки.append("import " + модуль) }
+    for модуль in Set(наборы.map { импортSDK($0.модуль) } + записи.flatMap(\.импортыКода) + ["Foundation"]).sorted() { строки.append("import " + модуль) }
     if номер == nil {
         строки += ["", исходникПамяти, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#"]
     }
@@ -1105,7 +1114,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             let источник = String(запись.имя.prefix { $0 != "." })
             let модуль = импортSDK(источник)
             let импорт = модуль == источник ? "" : ", импорт: \"\(модуль)\""
-            let зависимости = запись.зависимости.isEmpty ? "" : ", зависимости: \(запись.зависимости)"
+            let зависимости = запись.импортыКода.isEmpty ? "" : ", зависимости: \(запись.импортыКода)"
             let актор = запись.главныйАктор ? ", главныйАктор: true" : ""
             let версия = запись.начинаяСMacOS
             let ограничение = версия.map { ", начинаяСMacOS: \"\($0)\"" } ?? ""
