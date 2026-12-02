@@ -23,13 +23,19 @@ done
 file fum перевод
 sha256sum linux-перевод.swift
 # Оба исполнителя читают общий поток арифметических вызовов.
-input=Swift/проверка.jsonl
-test "$(wc -l <"$input")" -eq 362
-test "$(wc -l <Swift/ожидание.jsonl)" -eq 362
-expected=$(patch --silent --fuzz=0 --output=- Swift/перевод.swift <Swift/Linux.diff | sha256sum)
-actual=$(./fum --перевести-вызовы-в-swift <"$input" | sha256sum)
-test "$expected" = "$actual"
-./fum --перевести-вызовы-в-swift <"$input" | "$swiftc" "${flags[@]}" - -o перевод-кортежей
-./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp Swift/ожидание.jsonl -
-./перевод-кортежей <"$input" | jq -cS 'del(."процесс")' | cmp Swift/ожидание.jsonl -
-echo "Swift 362/362 $actual"
+арифметика(){
+    local dir=$1 count=$2 exe=$3 expected actual input
+    input="$dir/проверка.jsonl"
+    test "$(wc -l <"$input")" -eq "$count"
+    test "$(wc -l <"$dir/ожидание.jsonl")" -eq "$count"
+    expected=$(patch --silent --fuzz=0 --output=- "$dir/перевод.swift" <Swift/Linux.diff | sha256sum)
+    actual=$(./fum --перевести-вызовы-в-swift <"$input" | sha256sum)
+    test "$expected" = "$actual"
+    patch --silent --fuzz=0 --output=- "$dir/перевод.swift" <Swift/Linux.diff |
+        "$swiftc" "${flags[@]}" - -o "$exe"
+    ./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
+    "./$exe" <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
+    echo "$dir $count/$count $actual"
+}
+арифметика Swift 362 перевод-кортежей
+арифметика Swift/FullWidth 324 перевод-полной-разрядности

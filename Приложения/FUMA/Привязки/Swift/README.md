@@ -94,7 +94,8 @@ limactl start --tty=false fuma-kernel
 COPYFILE_DISABLE=1 tar -cf - -C "$PWD/Приложения/FUMA/Симуляторы" main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
     -C "$PWD/Приложения/FUMA/macOS/Sources/ИсполнениеОператора" КаталогAPI.swift КортежиSwift.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
     -C "$PWD/Приложения/FUMA/Симуляторы/Ubuntu-x86_64" проверить.sh данные/вход.jsonl ожидание.jsonl \
-    -C "$PWD/Приложения/FUMA/Привязки" Swift/проверка.jsonl Swift/ожидание.jsonl Swift/перевод.swift Swift/Linux.diff |
+    -C "$PWD/Приложения/FUMA/Привязки" Swift/проверка.jsonl Swift/ожидание.jsonl Swift/перевод.swift Swift/Linux.diff \
+    Swift/FullWidth/{проверка.jsonl,ожидание.jsonl,перевод.swift} |
   limactl shell fuma-kernel bash -c 'set -eu; umask 077; mkdir -p FUMA; mkdir FUMA/tuples-a213e7696; tar xf - -C FUMA/tuples-a213e7696'
 limactl shell fuma-kernel bash -c 'cd FUMA/tuples-a213e7696 && bash проверить.sh "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc"'
 limactl stop fuma-kernel
@@ -142,6 +143,6 @@ SHA-256 локальных архивов этого запуска
 В первом запуске старый initramfs вернул 12 ответов и не прошёл проверку на 362. После упаковки новых образов все 362 ответа совпали у обоих исполнителей на ядрах 6.12.120 и 7.3.7 через Virtualization.framework и QEMU. В этих же четырёх конфигурациях прежние образы прошли свои 12 запросов. Сборщик Ubuntu остановлен. Проверен заранее заданный поток в госте. Разрешения MCP не расширялись.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 00:43:09 MSK -->
-<!-- content-sha256: sha256:9e574a30d6abeea25d84d04443a4c1b9e44f2d3226732ba321190419f1cdbecb -->
+<!-- last-content-edit: 2026-12-03 00:45:48 MSK -->
+<!-- content-sha256: sha256:19fa34b1695a818528a1df91811835f6c5f848ba2a9ea1491f78c47c8e1bb3e3 -->
 <!-- FUM-MD-RECENCY:END -->

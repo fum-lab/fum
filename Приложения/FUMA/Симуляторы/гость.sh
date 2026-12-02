@@ -1,24 +1,29 @@
 #!/bin/bash
 set -euo pipefail
-if [[ ${1:-} == --кортежи && $# == 1 ]]; then
+if [[ $# == 1 ]]; then
+  case "$1" in
+    --кортежи) dir=образы; input=Swift; compiled=перевод-кортежей ;;
+    --полная-разрядность) dir=образы-FullWidth; input=Swift/FullWidth; compiled=перевод-полной-разрядности ;;
+    *) exit 2 ;;
+  esac
   test "$(uname -m)" = aarch64
-  test -x fum && test -x перевод-кортежей
+  test -x fum && test -x "$compiled"
   umask 022
-  mkdir образы
-  gcc -static -nostdlib init.S -o образы/init
-  for exe in fum перевод-кортежей; do
-    tree="образы/$exe"
+  mkdir "$dir"
+  gcc -static -nostdlib init.S -o "$dir/init"
+  for exe in fum "$compiled"; do
+    tree="$dir/$exe"
     mkdir -p "$tree"/{dev,proc,empty}
-    install -m 755 образы/init "$tree/init"
-    install -m 644 Swift/проверка.jsonl "$tree/input"
+    install -m 755 "$dir/init" "$tree/init"
+    install -m 644 "$input/проверка.jsonl" "$tree/input"
     strip -o "$tree/program" "$exe"
     chmod 755 "$tree/program"
     (cd "$tree"
      touch -d @0 dev proc empty init input program
      printf '%s\n' dev proc empty init input program |
-       cpio -o -H newc --owner=0:0 --reproducible | gzip -n -1) >"образы/${exe%-кортежей}.cpio.gz"
+       cpio -o -H newc --owner=0:0 --reproducible | gzip -n -1) >"$dir/${exe%%-*}.cpio.gz"
   done
-  (cd образы && sha256sum fum.cpio.gz перевод.cpio.gz >SHA256SUMS)
+  (cd "$dir" && sha256sum fum.cpio.gz перевод.cpio.gz >SHA256SUMS)
   exit
 fi
 test "$#" = 0

@@ -41,7 +41,41 @@ done
 
 В каталоге macOS 204 546 имён. К прежнему набору добавились 36 методов и 48 операций чтения полей. Среди имён основного выпуска по-прежнему отсутствуют ровно 59. Разрешения MCP сохранены.
 
+## Linux ARM64
+
+Для обоих арифметических потоков используется [одна разница исходников](../Linux.diff). При сборке из доверенных исходников Linux-транслятор и восстановленный перевод должны дать одинаковый SHA-256. Для минимального гостя подготовьте [сборщик и ядра](../../../Симуляторы/README.md). Следующие команды рассчитаны на остановленный сборщик и новые каталоги. Повторный запуск проверки начинается с цикла в конце.
+
+```bash
+set -euo pipefail
+limactl start --tty=false fuma-kernel
+COPYFILE_DISABLE=1 tar -cf - -C "$PWD/Приложения/FUMA/Симуляторы" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
+    -C "$PWD/Приложения/FUMA/macOS/Sources/ИсполнениеОператора" КаталогAPI.swift КортежиSwift.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
+    -C "$PWD/Приложения/FUMA/Симуляторы/Ubuntu-x86_64" проверить.sh данные/вход.jsonl ожидание.jsonl \
+    -C "$PWD/Приложения/FUMA/Привязки" Swift/проверка.jsonl Swift/ожидание.jsonl Swift/перевод.swift Swift/Linux.diff Swift/FullWidth/{проверка.jsonl,ожидание.jsonl,перевод.swift} | limactl shell fuma-kernel bash -c 'set -eu;umask 077;mkdir -p FUMA;mkdir FUMA/width-daa0930f3;tar -xf - -C FUMA/width-daa0930f3'
+limactl shell fuma-kernel bash -c 'set -e;cd FUMA/width-daa0930f3;bash проверить.sh "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc";bash гость.sh --полная-разрядность'
+mkdir .fum-sdk/linux/FullWidth
+limactl shell fuma-kernel tar cf - -C FUMA/width-daa0930f3/образы-FullWidth fum.cpio.gz перевод.cpio.gz SHA256SUMS |tar -xkf - -C .fum-sdk/linux/FullWidth
+(cd .fum-sdk/linux/FullWidth; shasum -a 256 fum.cpio.gz перевод.cpio.gz |cmp SHA256SUMS -)
+limactl stop fuma-kernel
+for backend in linux qemu; do
+  for kernel in --7.3.7 ""; do
+    bash Приложения/FUMA/Симуляторы/linux.sh "$backend" "$kernel" --полная-разрядность
+  done
+done
+```
+
+Старый бинарник Ubuntu ARM64 сообщил «неизвестная-операция» на первом запросе. После сборки со Swift 6.2.4 оба исполнителя прошли потоки из 12, 362 и 324 запросов. SHA-256 нового перевода — `b58db20ec6233d882f4a8167b8307a05a533b04afe5545f60a027c8e13a81c21`.
+
+После выключения сборщика все 324 ответа совпали на ядрах 7.3.7 и 6.12.120 через Virtualization.framework и QEMU. Дополнительно прежние образы прошли 362 и 12 запросов на 7.3.7 через Virtualization.framework. Доступ через MCP и установка на физической Ubuntu x86-64 в этой проверке не менялись.
+
+Хеши локальных initramfs этого запуска
+
+```text
+85be563f949d6fd27d89337c688c520899ca47ef9a9d6c820257ad64cfa0b04c  fum.cpio.gz
+b717998ffc3a90f5acd25975a3dd082c3378e893a94cd336c747fd4b9c7a80f9  перевод.cpio.gz
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 00:43:09 MSK -->
-<!-- content-sha256: sha256:cf9879733afc2e70cc702146f890ce53c50389c10968a8398f6bf66bab1e5fa7 -->
+<!-- last-content-edit: 2026-12-03 00:45:48 MSK -->
+<!-- content-sha256: sha256:02448e3f8b64873789de209ff4d99a9be92e08fab39f5b111bdf9a5c35323ab3 -->
 <!-- FUM-MD-RECENCY:END -->

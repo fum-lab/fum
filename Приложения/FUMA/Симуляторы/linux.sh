@@ -16,10 +16,14 @@ esac
 test "$#" -le 3
 expected="$b/linux-эталон"
 case "${3:-}" in
-  --кортежи)
-    dir="$dir/Swift"
-    expected=Приложения/FUMA/Привязки/Swift/ожидание.jsonl
-    test "$(wc -l <"$expected")" -eq 362
+  --кортежи|--полная-разрядность)
+    api=Приложения/FUMA/Привязки/Swift
+    case "$3" in
+      --кортежи) dir="$dir/Swift"; count=362 ;;
+      --полная-разрядность) dir="$dir/FullWidth"; api="$api/FullWidth"; count=324 ;;
+    esac
+    expected="$api/ожидание.jsonl"
+    test "$(wc -l <"$expected")" -eq "$count"
     if test "${2:-}" != --7.3.7; then
       echo "776921191685ca4d1cfccde69d5905aad3cd0cec238ef93f7edd199f9ece1125  $image" | shasum -a256 -c -
     fi

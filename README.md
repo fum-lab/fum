@@ -81,7 +81,7 @@ printf '%s\n' "$EVIDENCE" | "$DISPATCHER" --история "$PWD/корень/д
 | iOS, visionOS, tvOS | [Первые выпуски UIKit и Swift](Приложения/FUMA/Привязки/UIKit.md). Проверены сборки для устройств и симуляторов. Исполнение подтверждено на симуляторах. |
 | tvOS | [Парный выпуск 27.3](Приложения/FUMA/Привязки/tvOS/README.md). С дополнением доступны 136 565 ключей устройства и 133 864 симулятора. Полные основные каталоги прошли проверку типов. На симуляторе сверены 37 запросов FUMA и Swift. |
 | visionOS 27.3 | [Парный выпуск SDK](Приложения/FUMA/Привязки/visionOS/README.md) содержит 156 097 операций для устройства и 153 681 для симулятора. Для 153 591 общей операции код создан один раз. |
-| Linux ARM64 | [Минимальная VM и доступ через MCP](Приложения/FUMA/Симуляторы/README.md). [362 запроса кортежей Swift](Приложения/FUMA/Привязки/Swift/README.md#минимальный-linux-arm64-на-двух-ядрах) проверены в FUMA и переводе на ядрах 6.12.120 и 7.3.7 через Virtualization.framework и QEMU. [Полный перенос](Приложения/FUMA/Привязки/sdk-linux-01.json) продолжается. |
+| Linux ARM64 | [Минимальная VM и доступ через MCP](Приложения/FUMA/Симуляторы/README.md). [362 запроса кортежей Swift](Приложения/FUMA/Привязки/Swift/README.md#минимальный-linux-arm64-на-двух-ядрах) и [324 запроса двойной разрядности](Приложения/FUMA/Привязки/Swift/FullWidth/README.md#linux-arm64) проверены в FUMA и переводе на ядрах 6.12.120 и 7.3.7 через Virtualization.framework и QEMU. [Полный перенос](Приложения/FUMA/Привязки/sdk-linux-01.json) продолжается. |
 | watchOS | [Общая проверка](Приложения/FUMA/Симуляторы/README.md) рантайма и перевода также доступна на iOS, tvOS и visionOS. |
 | Android | [План](Приложения/FUMA/план-Android-runtime.md) и [карточка ARM64](Приложения/FUMA/Привязки/sdk-android-01.json). Проверка двух способов исполнения в очереди. |
 | Windows ARM64 | [План проверки Apple Virtualization](Планирование/Windows-на-macOS.md). Parallels исключён. |
@@ -122,6 +122,6 @@ printf '%s\n' "$EVIDENCE" | "$DISPATCHER" --история "$PWD/корень/д
 - [Разрешить начальную форму FUM без собственного GUI через Codex](Журнал/2026-07-27_20-10-35_MSK_разрешить-начальную-коробочную-FUM-без-GUI-через-Codex/запрос.md).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 00:43:09 MSK -->
-<!-- content-sha256: sha256:d1609cf24abe26126db953ae905b46d3729d315f55b142695fcab9be809af9ab -->
+<!-- last-content-edit: 2026-12-03 00:45:48 MSK -->
+<!-- content-sha256: sha256:e37da74b212f6e846ef631594afcf278ea8f7e125f30d5cd31fe8b0016a3fbba -->
 <!-- FUM-MD-RECENCY:END -->
