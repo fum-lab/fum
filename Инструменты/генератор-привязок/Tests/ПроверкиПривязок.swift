@@ -884,6 +884,31 @@ import Testing
         #expect(записи.allSatisfy { $0.выход == "Void" })
     }
 
+    @Test func библиотекаСохраняетВарианты() throws {
+        typealias Р = ПроверкаSDK.Регистрация
+        let а = Р(ключ: "M.f()", строка: "f()", импорты: ["import M"])
+        let б = Р(ключ: а.ключ, строка: "@MainActor f()", импорты: а.импорты)
+        let в = Р(ключ: а.ключ, строка: а.строка, импорты: ["import N"])
+        let г = Р(ключ: "X.g()", строка: "#if arch(arm64)\ng()\n#endif", импорты: [])
+        var биб = ПроверкаSDK.Библиотеки()
+        try биб.включить("ios", [а, г])
+        try биб.включить("tvos", [а])
+        try биб.включить("macos", [б])
+        try биб.включить("xros", [в])
+        #expect(биб.цели[а] == ["ios", "tvos"])
+        #expect(биб.цели.count == 4)
+        #expect(биб.цели[г] == ["ios"])
+        #expect(throws: (any Error).self) { try биб.включить("ios", [б]) }
+        #expect(throws: (any Error).self) { try биб.включить("new", [а, б]) }
+        #expect(биб.цели[а] == ["ios", "tvos"])
+        #expect(throws: (any Error).self) {
+            try биб.включить("new", [Р(ключ: "../foo", строка: "f", импорты: [])])
+        }
+        let д = Р(ключ: а.ключ, строка: "é", импорты: [])
+        let е = Р(ключ: а.ключ, строка: "e\u{301}", импорты: [])
+        #expect(д != е)
+    }
+
     @Test func заменитьТолькоОбщуюЧасть() throws {
         let имя = "модуль-0.swift"
         let а = Data("a".utf8), б = Data("b".utf8)

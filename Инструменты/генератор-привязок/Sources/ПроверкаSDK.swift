@@ -57,10 +57,66 @@ extension ПроверкаSDK {
         исходник(try выбрать(выпуск, ключи: ключи))
     }
 
-    private struct Регистрация {
+    struct Регистрация: Hashable {
         let ключ: String
         let строка: String
         let импорты: [String]
+
+        var модуль: String { String(ключ.prefix { $0 != "." }) }
+
+        static func == (а: Self, б: Self) -> Bool {
+            а.ключ.utf8.elementsEqual(б.ключ.utf8) && а.строка.utf8.elementsEqual(б.строка.utf8)
+                && а.импорты.elementsEqual(б.импорты, by: { $0.utf8.elementsEqual($1.utf8) })
+        }
+    }
+
+    struct Библиотеки {
+        private(set) var цели = [Регистрация: [String]]()
+        private var имена = Set<String>()
+
+        mutating func включить(_ цель: String, _ записи: [Регистрация]) throws {
+            guard !имена.contains(цель), цель.wholeMatch(of: /[A-Za-z0-9_][A-Za-z0-9_.-]*/) != nil,
+                  !записи.isEmpty else { throw Отказ("Неверная цель библиотеки " + цель) }
+            var ключи = Set<String>(), модули = Set<String>()
+            for запись in записи {
+                guard ключи.insert(запись.ключ).inserted, запись.ключ.contains(".") else {
+                    throw Отказ("Повтор или неверный ключ " + запись.ключ)
+                }
+                модули.insert(запись.модуль)
+            }
+            for модуль in модули where модуль.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) == nil {
+                throw Отказ("Имя модуля " + модуль)
+            }
+            имена.insert(цель)
+            for запись in записи { цели[запись, default: []].append(цель) }
+        }
+
+        func таблица() -> String {
+            var группы = [String: (число: Int, байты: Int)]()
+            for (запись, список) in цели {
+                let группа = запись.модуль + "\t" + список.sorted().joined(separator: ",")
+                группы[группа, default: (0, 0)].число += 1
+                группы[группа]!.байты += запись.строка.utf8.count + 1
+            }
+            var строки = ["модуль\tцели\tрегистраций\tбайтов"]
+            for группа in группы.keys.sorted() {
+                let сумма = группы[группа]!
+                строки.append("\(группа)\t\(сумма.число)\t\(сумма.байты)")
+            }
+            return строки.joined(separator: "\n")
+        }
+    }
+
+    static func библиотеки(_ выпуски: [URL]) throws -> Библиотеки {
+        guard выпуски.count > 1 else { throw Отказ("Нужны два и более выпуска") }
+        var результат = Библиотеки()
+        for выпуск in выпуски.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            try autoreleasepool {
+                let все = try выбрать(выпуск, ключи: nil)
+                try результат.включить(выпуск.lastPathComponent, все.записи)
+            }
+        }
+        return результат
     }
 
     private struct Выборка {
@@ -95,8 +151,8 @@ extension ПроверкаSDK {
 
     private static let началоКаталога = "extension КаталогAPI {\n    mutating func заполнить() {\n"
 
-    private static func выбрать(_ выпуск: URL, ключи: Set<String>) throws -> Выборка {
-        guard !ключи.isEmpty else { throw Отказ("Пустая выборка") }
+    private static func выбрать(_ выпуск: URL, ключи: Set<String>?) throws -> Выборка {
+        guard ключи?.isEmpty != true else { throw Отказ("Пустая выборка") }
         func читать(_ имя: String) throws -> Data {
             let файл = выпуск.appendingPathComponent(имя)
             guard файл.path == файл.resolvingSymlinksInPath().path,
@@ -132,7 +188,7 @@ extension ПроверкаSDK {
         let начало = началоКаталога
         let хвост = начало + (0..<число).map { "        модуль\($0)()\n" }.joined() + "    }\n}\n"
         guard основа.hasSuffix(хвост) else { throw Отказ("Неизвестный формат каталога") }
-        var осталось = ключи, записи = [Регистрация]()
+        var осталось = ключи ?? [], записи = [Регистрация]()
         for имя in имена {
             let строки = try проверить(имя).split(separator: "\n")
             let импорты = строки.filter { $0.hasPrefix("import ") }.map(String.init)
@@ -155,8 +211,10 @@ extension ПроверкаSDK {
                 let поля = строка.split(separator: "\"", maxSplits: 2)
                 guard поля.count == 3 else { throw Отказ("Неизвестная регистрация") }
                 let ключ = String(поля[1])
-                guard ключи.contains(ключ) else { continue }
-                guard осталось.remove(ключ) != nil else { throw Отказ("Повтор " + ключ) }
+                if let ключи {
+                    guard ключи.contains(ключ) else { continue }
+                    guard осталось.remove(ключ) != nil else { throw Отказ("Повтор " + ключ) }
+                }
                 let вызов = условие.map { "\($0)\n\(строка)\n        #endif" } ?? String(строка)
                 записи.append(Регистрация(ключ: ключ, строка: вызов, импорты: импорты))
             }
