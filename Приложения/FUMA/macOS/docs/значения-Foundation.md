@@ -1,6 +1,14 @@
 # Значения Foundation
 
-Генератор находит в графе модуля структуры и перечисления с подтверждённым соответствием протоколу Sendable. Простые псевдонимы, например TimeInterval для Double, берутся из объявлений SDK. Карточка выбирает конкретные перегрузки для сборки. Для этих операций используются стандартные правила JSONEncoder и JSONDecoder.
+Генератор находит в графе модуля структуры, классы, перечисления и простые псевдонимы, например TimeInterval для Double. Для типов Codable доступны стандартные JSONEncoder и JSONDecoder. Значения без Sendable хранятся в памяти главного актора.
+
+Создайте `InputStream` из данных в памяти. Имя потока заменяет объект в следующем запросе. Операция чтения свойства сообщает, доступны ли байты. Освобождение удаляет ссылку. Поток в этом примере не открывается. Для сравнения с прямым вызовом Foundation используется такой же поток в исходном состоянии.
+
+```jsonl
+{"id":"1","операция":"Foundation.InputStream.init(data:Data)","аргументы":{"1":"\"AQID\"","сохранить":"поток"}}
+{"id":"2","операция":"Foundation.InputStream.hasBytesAvailable(InputStream)","аргументы":{"1":"@поток"}}
+{"id":"3","операция":"освободить-значение","аргументы":{"имя":"поток"}}
+```
 
 | Тип | Значение в JSON |
 |---|---|
@@ -18,7 +26,13 @@
 ```json
 {
   "модуль": "Foundation",
+  "главныйАктор": [
+    "Foundation.InputStream.init(data:Data)",
+    "Foundation.InputStream.hasBytesAvailable(InputStream)"
+  ],
   "сигнатуры": [
+    "Foundation.InputStream.init(data:Data)",
+    "Foundation.InputStream.hasBytesAvailable(InputStream)",
     "Foundation.NSHeight(NSRect)",
     "Foundation.NSInsetRect(NSRect,Double,Double)",
     "Foundation.NSMakePoint(Double,Double)",
@@ -104,6 +118,6 @@
 [Команды генерации и проверки](привязки-API.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 08:04:53 MSK -->
-<!-- content-sha256: sha256:3e8af587799e5ba9f1b2a8c603e829b72dd52bbf36938f8dceaf3912345aa7f2 -->
+<!-- last-content-edit: 2026-12-02 08:26:36 MSK -->
+<!-- content-sha256: sha256:fb89b67d0218f4402347ab2dbfbe44c77287d031ce29c22de5477a278b7e5f2e -->
 <!-- FUM-MD-RECENCY:END -->

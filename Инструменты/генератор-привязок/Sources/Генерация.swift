@@ -78,11 +78,6 @@ private struct Граф: Decodable {
         }
     }
     struct Идентичность: Decodable { let precise: String }
-    struct Связь: Decodable {
-        let kind: String
-        let source: String
-        let target: String
-    }
 
     struct Символ: Decodable {
         let identifier: Идентичность?
@@ -94,13 +89,9 @@ private struct Граф: Decodable {
     }
     let module: Модуль
     let symbols: [Символ]
-    let relationships: [Связь]?
 
-    /// Идентификаторы протоколов Swift. Условные обобщённые типы требуют специализации.
+    /// Компилятор проверяет Sendable или возможность использования внутри MainActor.
     var типыЗначений: Set<String> {
-        let передаваемые = Set((relationships ?? []).lazy.filter {
-            $0.kind == "conformsTo" && $0.target == "s:s8SendableP"
-        }.map(\.source))
         var типы = Set<String>()
         let номинальные = ["swift.struct", "swift.enum", "swift.class"]
         var недоступные = Set<String>()
@@ -122,7 +113,7 @@ private struct Граф: Decodable {
                текст.hasPrefix("typealias " + путь[путь.count - 1] + " = "),
                let основа = текст.components(separatedBy: " = ").last, поддерживается(основа) {
                 типы.insert(имя)
-            } else if let ключ = символ.identifier?.precise, передаваемые.contains(ключ) {
+            } else if номинальные.contains(символ.kind.identifier), символ.identifier?.precise.isEmpty == false {
                 типы.insert(имя)
             }
         }
@@ -394,7 +385,7 @@ struct СписокПривязок {
             guard поИмени || точныеИмена.contains(модуль + "." + символ.имя),
                   case .success(var привязка) = исход,
                   поИмени || ключи.contains(привязка.ключ) else { continue }
-            // Новые типы из связей графа подключаются по точному ключу.
+            // Новые типы из графа подключаются по точному ключу.
             if !ключи.contains(привязка.ключ),
                !(привязка.входы + [привязка.выход]).allSatisfy(поддерживается) { continue }
             if ключи.contains(привязка.ключ) && !точные.insert(привязка).inserted { continue }

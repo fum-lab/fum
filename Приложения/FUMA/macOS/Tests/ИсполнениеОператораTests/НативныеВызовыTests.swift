@@ -44,6 +44,42 @@ private struct ОтветТеста: Decodable {
         }
     }
 
+    @Test func освобождениеПамятиВнеАктораЗапрещеноКомпилятором() throws {
+        let запрос = #"{"id":"1","операция":"освободить-значение","аргументы":{"имя":"объект"}}"# + "\n"
+        let код = try обработать(запрос, параметры: ["--перевести-вызовы-в-swift"])
+        let файлы = FileManager.default
+        let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try файлы.createDirectory(at: папка, withIntermediateDirectories: false)
+        defer { try? файлы.removeItem(at: папка) }
+        let исходник = папка.appendingPathComponent("main.swift")
+        for режим in ["@MainActor", "nonisolated"] {
+            let проба = """
+            \(режим) func очистить(_ память: inout ПамятьAPI) throws {
+                _ = try память.освободить(["имя":"объект"])
+            }
+            """
+            try (код + Data(("\n" + проба).utf8)).write(to: исходник)
+            let компилятор = Process()
+            компилятор.executableURL = URL(fileURLWithPath: "/usr/bin/swiftc")
+            компилятор.arguments = ["-typecheck", "-swift-version", "6", "-strict-concurrency=complete",
+                                    "-warnings-as-errors", исходник.path]
+            компилятор.environment = ["PATH":"/usr/bin:/bin", "HOME":папка.path, "TMPDIR":папка.path]
+            let ошибки = Pipe()
+            компилятор.standardError = ошибки
+            try компилятор.run()
+            let ответ = ошибки.fileHandleForReading.readDataToEndOfFile()
+            компилятор.waitUntilExit()
+            #expect(компилятор.terminationReason == .exit)
+            if режим == "@MainActor" {
+                #expect(компилятор.terminationStatus == 0 && ответ.isEmpty)
+            } else {
+                #expect(компилятор.terminationStatus == 1)
+                let текст = String(decoding: ответ, as: UTF8.self)
+                #expect(текст.contains("actor-isolated") && текст.contains("освободить"))
+            }
+        }
+    }
+
     @Test func изоляцияСохраняетсяПриПереводе() throws {
         let запрос = #"{"id":"1","операция":"AppKit.NSCollectionView.elementKindSectionHeader()","аргументы":{}}"# + "\n"
         let код = try обработать(запрос, параметры: ["--перевести-вызовы-в-swift"])

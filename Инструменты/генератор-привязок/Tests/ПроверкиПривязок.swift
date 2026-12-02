@@ -96,10 +96,11 @@ import Testing
         let вложенный = описание.replacingOccurrences(of: "[\"Record\"", with: "[\"Outer\",\"Record\"")
             .replacingOccurrences(of: "s:Se", with: "без-декодера")
         #expect(try итогГрафа(Data(вложенный.utf8)).кандидаты == ["Library.Outer.Record.value(Outer.Record)"])
-        for протокол in ["s:s8SendableP"] {
-            let неполное = описание.replacingOccurrences(of: "\"\(протокол)\"", with: "\"другой\"")
-            #expect(try итогГрафа(Data(неполное.utf8)).кандидаты.isEmpty)
-        }
+        let локальное = описание.replacingOccurrences(of: "s:s8SendableP", with: "другой")
+        #expect(try итогГрафа(Data(локальное.utf8)).кандидаты == итог.кандидаты)
+        let обобщённое = локальное.replacingOccurrences(of: #""identifier":{"precise":"record"}"#,
+            with: #""declarationFragments":[{"spelling":"struct Record<T>"}],"identifier":{"precise":"record"}"#)
+        #expect(try итогГрафа(Data(обобщённое.utf8)).кандидаты.isEmpty)
     }
 
     @Test func случайПеречисления() throws {
@@ -141,6 +142,19 @@ import Testing
         }
         #expect(throws: (any Error).self) {
             try СписокПривязок(карточка: список.replacingOccurrences(of: "Double", with: "String"), граф: Data(граф.utf8))
+        }
+    }
+
+    @Test func советОбИмпортеНеЗакрываетСоседниеОперации() throws {
+        let совет = "add '@preconcurrency' [#AddPreconcurrencyImport]"
+        let ответ = try ПроверкаSDK.пакет(["a","b"]) { ключи in
+            ключи.count == 2 ? (1, [-1:совет, 0:"нужен Sendable"]) : (0, [:])
+        }
+        #expect(ответ["a"]?.статус == "отклонено")
+        #expect(ответ["b"]?.статус == "проверено")
+        for ошибки in [[-1:совет], [-1:"нет модуля", 0:"ошибка"]] {
+            let сбой = try ПроверкаSDK.пакет(["a","b"]) { _ in (1, ошибки) }
+            #expect(сбой.values.allSatisfy { $0.статус == "неизвестно" })
         }
     }
 

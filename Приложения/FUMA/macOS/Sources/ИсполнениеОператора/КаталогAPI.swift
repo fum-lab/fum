@@ -26,7 +26,14 @@ struct КаталогAPI: Sendable {
 
     mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
-        _ функция: @escaping @MainActor @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, главныйАктор: Bool = false
+        _ функция: @escaping @Sendable (repeat each Вход) -> Выход, импорт: String? = nil
+    ) {
+        добавить(имя, тип, выражение, функция, импорт: импорт, главныйАктор: false)
+    }
+
+    mutating func добавить<each Вход, Выход>(
+        _ имя: String, _ тип: String, _ выражение: String,
+        _ функция: @escaping @MainActor @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, главныйАктор: Bool
     ) {
         var ссылки: [Int] = []
         var номер = 0
@@ -112,7 +119,7 @@ struct КаталогAPI: Sendable {
         try обработать(имя) { try память.вызвать($0, функция, операция: имя) }
     }
 
-    func освободить(_ память: inout ПамятьAPI) throws {
+    @MainActor func освободить(_ память: inout ПамятьAPI) throws {
         try обработать("освободить-значение") { try память.освободить($0) }
     }
     """

@@ -138,7 +138,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2641, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2643, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -151,7 +151,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
           ключи.filter({ $0.hasPrefix("Swift.") }).count == 460,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
-          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 78,
+          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 80,
           ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
 
@@ -212,14 +212,29 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         "AppKit.NSCollectionView.elementKindSectionFooter()": NSCollectionView.elementKindSectionFooter,
         "AppKit.NSCollectionView.elementKindInterItemGapIndicator()": NSCollectionView.elementKindInterItemGapIndicator
     ]
-    guard Set(записи.filter { $0.главныйАктор == true }.map(\.операция)) == Set(константы.keys)
+    let поток = "Foundation.InputStream.init(data:Data)"
+    let доступ = "Foundation.InputStream.hasBytesAvailable(InputStream)"
+    let изолированные = Set(константы.keys).union([поток, доступ])
+    guard Set(записи.filter { $0.главныйАктор == true }.map(\.операция)) == изолированные
     else { throw Отказ(причина: "Изоляция AppKit") }
     for ключ in константы.keys.sorted() {
         let значение = try вызов(ключ)
         guard try JSONDecoder().decode(String.self, from: Data(значение.utf8)) == константы[ключ]
         else { throw Отказ(причина: ключ) }
     }
-    соСсылкой.formUnion(константы.keys)
+    let данныеПотока = Data([1, 2, 3])
+    let аргумент = "\"\(данныеПотока.base64EncodedString())\""
+    let прямой = InputStream(data: данныеПотока)
+    guard записи.first(where: { $0.операция == поток })?.требуетСохранения == true,
+          записи.first(where: { $0.операция == доступ })?.ссылки == [1],
+          try вызов(поток, ["1":аргумент,"сохранить":"поток"]) == "\"@поток\"",
+          try вызов(доступ, ["1":"@поток"]) == String(прямой.hasBytesAvailable)
+    else { throw Отказ(причина: "Объект InputStream") }
+    _ = try вызов(поток, ["1":аргумент], ошибка:"нужно-сохранить")
+    _ = try вызов("Swift.String.count(String)", ["1":"@поток"], ошибка:"тип-ссылки")
+    _ = try вызов("освободить-значение", ["имя":"поток"])
+    _ = try вызов(доступ, ["1":"@поток"], ошибка:"неизвестная-ссылка")
+    соСсылкой.formUnion(изолированные)
     let начало = "Swift.String.startIndex(String)"
     let конец = "Swift.String.endIndex(String)"
     let вперёд = "Swift.String.index(String,after:String.Index)"

@@ -12,7 +12,12 @@ enum ПроверкаSDK {
         var остаток = ключи
         var итоги: [String: Исход] = [:]
         while !остаток.isEmpty {
-            let (код, ошибки) = try проверить(остаток)
+            let (код, диагностика) = try проверить(остаток)
+            var ошибки = диагностика
+            if ошибки[-1]?.hasSuffix("[#AddPreconcurrencyImport]") == true, ошибки.count > 1 {
+                // Импорт остаётся строгим. Успех возможен лишь при чистой перепроверке.
+                ошибки.removeValue(forKey: -1)
+            }
             if код == 0 && ошибки.isEmpty {
                 for ключ in остаток { итоги[ключ] = Исход(статус: "проверено") }
                 break
@@ -147,8 +152,9 @@ enum ПроверкаSDK {
 
         func проверить(_ модуль: String, _ вызовы: [String], _ номер: Int, изоляция: Bool = false) throws -> (Int32, [Int: String]) {
             let файл = выход.appendingPathComponent("пакет-\(номер).swift")
+            let параметры = изоляция ? "each T, U" : "each T: Sendable, U: Sendable"
             var строки = ["import Foundation", "import " + импортSDK(модуль),
-                          "func принять<each T: Sendable, U: Sendable>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) -> U) {}"]
+                          "func принять<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) -> U) {}"]
             if модуль == "Foundation" { строки.append("import AppKit") }
             let первая = строки.count + 1
             строки += вызовы.enumerated().map { "func проба\($0.offset)() { принять(\($0.element)) }" }
@@ -178,7 +184,8 @@ enum ПроверкаSDK {
                 let поля = строка.dropFirst(префикс.count).split(separator: ":", maxSplits: 3)
                 guard поля.count == 4, let ряд = Int(поля[0]), [" error", " warning"].contains(поля[2]) else { continue }
                 let индекс = ряд < первая ? -1 : ряд - первая
-                if ошибки[индекс] == nil {
+                if ошибки[индекс] == nil ||
+                    (индекс == -1 && ошибки[индекс]?.hasSuffix("[#AddPreconcurrencyImport]") == true) {
                     ошибки[индекс] = поля[3].trimmingCharacters(in: .whitespaces)
                 }
             }
