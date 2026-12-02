@@ -1,3 +1,4 @@
+// @generated привязки-VZ.sh | Правьте выпуск SDK или сценарий генерации.
 #if compiler(>=6.4) && canImport(AccessoryAccess)
 // Создано генератором фум-привязки из карточек API.
 import AppKit

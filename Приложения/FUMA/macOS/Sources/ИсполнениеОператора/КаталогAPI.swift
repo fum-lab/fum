@@ -196,7 +196,7 @@ struct КаталогAPI: Sendable {
         строки += ["    guard getchar() == EOF else { throw Отказ.поток }",
                    "} catch {", "    exit(2)", "}", ""]
         результат["main.swift"] = строки.joined(separator: "\n")
-        return результат
+        return результат.mapValues { "// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.\n" + $0 }
     }
 
     private static let обработчик = """

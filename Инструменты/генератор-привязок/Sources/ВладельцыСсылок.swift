@@ -1,3 +1,4 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 // Создано командой фум-привязки --владельцы-ссылок по основным графам SDK.
 // Пропущен ColorSyncProfile — ColorSync, CoreGraphics.
 // Пропущен IOSurfaceRef — CoreGraphics, IOSurface.

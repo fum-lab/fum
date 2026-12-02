@@ -1,3 +1,4 @@
+// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
 import Glibc
 import Swift

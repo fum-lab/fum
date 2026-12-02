@@ -1,3 +1,4 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 // Создано командой фум-привязки --импорты-типов по основным графам SDK.
 let импортыТиповSDK = Dictionary(uniqueKeysWithValues: """
 c:@T@AEArrayType CoreServices

@@ -1,3 +1,4 @@
+// @generated таблица.sh | Правьте таблицу вызовов или сценарий генерации.
 import Glibc
 extension КаталогAPI {
     mutating func подключитьLinux() {

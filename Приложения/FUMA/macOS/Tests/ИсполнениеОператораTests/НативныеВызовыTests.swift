@@ -44,6 +44,9 @@ private struct ОтветТеста: Decodable {
         let ключи = ["create()", "open(Browser,String)", "page(Browser)", "follow(Browser,String)",
                      "back(Browser)", "close(Browser)"].map { "FUMA.Web." + $0 }
         let код = try КаталогAPI.общий.перевести(ключи)
+        #expect(код.hasPrefix("// @generated FUMA"))
+        let части = try КаталогAPI.общий.исходники(ключи, раздельно: true)
+        #expect(части.count > 1 && части.values.allSatisfy { $0.hasPrefix("// @generated FUMA") })
         let путь = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Sources/ИсполнениеОператора/Браузер.swift")
         let оригинал = try String(contentsOf: путь, encoding: .utf8)

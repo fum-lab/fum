@@ -374,7 +374,7 @@ enum ПроверкаSDK {
         func проверить(_ модуль: String, _ вызовы: [Кандидат], _ номер: Int, зависимости: [String] = [], изоляция: Bool = false) throws -> (Int32, [Int: String]) {
             let файл = выход.appendingPathComponent("пакет-\(номер).swift")
             let параметры = изоляция ? "each T, U" : "each T: Sendable, U: Sendable"
-            var строки = ["import Foundation", "import " + импортSDK(модуль),
+            var строки = [меткаПривязок, "import Foundation", "import " + импортSDK(модуль),
                           "func принять<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) throws -> U) {}"]
             let первый = изоляция ? "V" : "V: Sendable"
             строки.append("func принятьИзменение<\(первый), \(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (inout V, repeat each T) throws -> U) {}")

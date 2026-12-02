@@ -1,3 +1,4 @@
+// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Darwin
 import Foundation
 @MainActor private protocol СостояниеВладенияAPI: AnyObject {

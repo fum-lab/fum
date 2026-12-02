@@ -112,6 +112,7 @@ import Testing
             выбор.replacingOccurrences(of: "\"сигнатуры\":", with: "\"начинаяСMacOS\":\"\(версия)\",\"сигнатуры\":")
         }
         let код = try сгенерировать([СписокПривязок(карточка: карточка("15.1.2"), граф: граф)])
+        #expect(код.hasPrefix("// @generated фум-привязки"))
         #expect(код.contains("if #available(macOS 15.1.2, *)"))
         #expect(код.contains("начинаяСMacOS: \"15.1.2\""))
         for значение in ["15.1.1", "15.1.2, *) {}", "x15.1.2", ""] {

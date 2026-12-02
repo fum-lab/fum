@@ -1,3 +1,4 @@
+// @generated привязки-VZ.sh | Правьте выпуск SDK или сценарий генерации.
 import Virtualization
 extension КаталогAPI {
     mutating func основаVZ() {
