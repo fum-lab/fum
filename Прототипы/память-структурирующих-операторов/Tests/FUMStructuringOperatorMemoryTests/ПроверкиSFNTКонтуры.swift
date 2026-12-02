@@ -36,6 +36,62 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
         копия[15] = 3
         XCTAssertThrowsError(try КонтурыSFNT.разобрать(копия[...]))
     }
+    func test_МетрикиFUMA() throws {
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { корень.deleteLastPathComponent() }
+        let файл = корень.appendingPathComponent("fuma/packages/метрики-ttf/определение.json")
+        let программа = try ОпределениеОператора.разобрать(Data(contentsOf: файл))
+        func выполнить(_ n: Int, _ m: Int, _ байты: [Int], _ номера: [Int]) throws -> [[String:Int]] {
+            let вход: [String:Any] = ["число":n, "полных":m, "байты":байты, "номера":номера]
+            let данные = try JSONSerialization.data(withJSONObject: вход, options: .sortedKeys)
+            let итог = try AutomationExecutor.выполнить(программа, вход:.текст(String(decoding: данные, as: UTF8.self)))
+            guard case .текст(let текст) = итог.результат else { throw КонтурыSFNT.Ошибка.повреждение }
+            return try JSONDecoder().decode([[String:Int]].self, from: Data(текст.utf8))
+        }
+        let короткая = [255,255,128,0,127,255,255,255]
+        let эталон = try выполнить(3,1,короткая,[2,0,1])
+        XCTAssertEqual(эталон.map { $0["ширина"] }, [65535,65535,65535])
+        XCTAssertEqual(эталон.map { $0["вынос"] }, [-1,-32768,32767])
+        XCTAssertThrowsError(try выполнить(3,0,короткая,[0]))
+        XCTAssertThrowsError(try выполнить(3,1,короткая,[3]))
+        XCTAssertThrowsError(try выполнить(3,1,Array(короткая.dropLast()),[0]))
+        XCTAssertThrowsError(try выполнить(1,1,[0,256,0,0],[0]))
+
+        let байты = try synthax(), шрифт = try КонтурыSFNT(байты)
+        let каталог = try ОператорРазбораSFNT.выполнить(байты)
+        let h = Int(try XCTUnwrap(каталог.таблицы.first { $0.тег == "hhea" }).смещение.значение)
+        let m = Int(байты[h+34]) * 256 + Int(байты[h+35])
+        let r = try XCTUnwrap(каталог.таблицы.first { $0.тег == "hmtx" }).диапазонДанных
+        let начало = Int(r.lowerBound)
+        let таблица = байты[начало..<Int(r.upperBound)].map(Int.init)
+        for i in stride(from: 0, to: шрифт.числоГлифов, by: 32) {
+            let номера = Array(i..<min(i+32,шрифт.числоГлифов))
+            let ответы = try выполнить(шрифт.числоГлифов,m,таблица,номера)
+            XCTAssertEqual(ответы.count, номера.count)
+            for (номер, ответ) in zip(номера, ответы) {
+                let запись = try шрифт.прочитать(номер: номер)
+                XCTAssertEqual(ответ, ["номер":номер, "ширина":Int(запись.глиф.метрики.ширинаПродвижения),
+                    "вынос":Int(запись.глиф.метрики.левыйБоковойВынос),
+                    "пШ":запись.ширина.lowerBound - начало, "пВ":запись.вынос.lowerBound - начало])
+            }
+        }
+        let строка = "Живая строка Ёжик"
+        let модель = try шрифт.модель(строка, метрики: программа)
+        for s in строка.unicodeScalars {
+            let ожидается = try шрифт.прочитать(s).глиф
+            XCTAssertEqual(модель.найтиГлиф(идентификатор: ожидается.идентификатор), ожидается)
+        }
+        let дерево = try JSONSerialization.jsonObject(with: Data(contentsOf: файл))
+        let источник = String(decoding: try JSONSerialization.data(withJSONObject: дерево), as: UTF8.self)
+        let другой = источник.replacingOccurrences(of: #""ширина":["путь",["переменная","с"],"пара",0]"#, with: #""ширина":123"#)
+        XCTAssertNotEqual(другой, источник)
+        let изменённый = try ОпределениеОператора.разобрать(Data(другой.utf8))
+        let новый = try шрифт.модель("Ж", метрики: изменённый)
+        let id = try шрифт.прочитать("Ж").глиф.идентификатор
+        XCTAssertEqual(новый.найтиГлиф(идентификатор: id)?.метрики.ширинаПродвижения, 123)
+        print("Метрики FUMA", шрифт.числоГлифов)
+    }
+
     func test_Повреждения() throws {
         let байты = try synthax()
         let каталог = try ОператорРазбораSFNT.выполнить(байты)

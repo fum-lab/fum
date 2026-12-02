@@ -1,3 +1,4 @@
+import Foundation
 import МодельГлифа
 
 public struct КонтурыSFNT: Sendable {
@@ -64,6 +65,9 @@ public struct КонтурыSFNT: Sendable {
         return try прочитать(номер: Int(i))
     }
     public func прочитать(номер i: Int) throws -> Запись {
+        try прочитать(i, метрики: метрики(i))
+    }
+    private func прочитать(_ i: Int, метрики: МетрикиГлифа) throws -> Запись {
         let (w, b) = try поля(i)
         let r = адреса[i]..<адреса[i+1]
         var контуры: [КонтурГлифа] = [], компоненты: [Range<Int>] = []
@@ -108,18 +112,64 @@ public struct КонтурыSFNT: Sendable {
             }
         }
         try собрать(i, 0, 0)
-        let глиф = Глиф(идентификатор: .init(UInt32(i)), метрики: try метрики(i),
+        let глиф = Глиф(идентификатор: .init(UInt32(i)), метрики: метрики,
                          контурнаяМодель: .init(контуры: контуры))
         return Запись(глиф: глиф, ширина: w..<(w+2), вынос: b..<(b+2), контур: r, компоненты: компоненты)
     }
+    private struct ВходМетрик: Encodable {
+        let число, полных: Int
+        let байты: [UInt8]
+        let номера: [UInt16]
+    }
+    private struct ВыходМетрик: Decodable {
+        let номер, ширина: UInt16
+        let вынос: Int16
+        let пШ, пВ: Int
+    }
+
+    public func модель(_ строка: String, метрики программа: ОпределениеОператора) throws -> МодельРедактированияГлифов {
+        guard строка.unicodeScalars.count <= 4096 else { throw Ошибка.предел }
+        let номера = try Set(строка.unicodeScalars.map { символ in
+            guard let i = карта.глиф(символ), i != 0 else { throw Ошибка.отсутствует }
+            return i
+        }).sorted()
+        let длина = 2 * (полных + числоГлифов)
+        guard длина <= 8000 else { throw Ошибка.предел }
+        let таблица = Array(байты[hmtx..<(hmtx + длина)])
+        var ответы: [UInt16: МетрикиГлифа] = [:]
+        for i in stride(from: 0, to: номера.count, by: 32) {
+            let группа = Array(номера[i..<min(i + 32, номера.count)])
+            let вход = ВходМетрик(число: числоГлифов, полных: полных, байты: таблица, номера: группа)
+            let данные = try каноническиеДанные(вход)
+            let итог = try AutomationExecutor.выполнить(программа, вход: .текст(String(decoding: данные, as: UTF8.self)))
+            guard case .текст(let текст) = итог.результат else { throw Ошибка.повреждение }
+            let выход = try JSONDecoder().decode([ВыходМетрик].self, from: Data(текст.utf8))
+            guard выход.map(\.номер) == группа else { throw Ошибка.повреждение }
+            for запись in выход {
+                let (w,b) = try поля(Int(запись.номер))
+                guard запись.пШ == w - hmtx, запись.пВ == b - hmtx else { throw Ошибка.повреждение }
+                ответы[запись.номер] = .init(ширинаПродвижения: Int32(запись.ширина),
+                                             левыйБоковойВынос: Int32(запись.вынос))
+            }
+        }
+        return try собратьМодель(строка) { номер in
+            guard let ответ = ответы[номер] else { throw Ошибка.отсутствует }
+            return ответ
+        }
+    }
+
     public func модель(_ строка: String) throws -> МодельРедактированияГлифов {
+        try собратьМодель(строка) { try метрики(Int($0)) }
+    }
+
+    private func собратьМодель(_ строка: String, вычислить: (UInt16) throws -> МетрикиГлифа) throws -> МодельРедактированияГлифов {
         guard строка.unicodeScalars.count <= 4096 else { throw Ошибка.предел }
         var глифы = [UInt16: Глиф](), связи: [СопоставлениеСкалярногоЗначения] = []
         var точек = 0
         for символ in Set(строка.unicodeScalars).sorted() {
             guard let i = карта.глиф(символ), i != 0 else { throw Ошибка.отсутствует }
             if глифы[i] == nil {
-                let глиф = try прочитать(номер: Int(i)).глиф
+                let глиф = try прочитать(Int(i), метрики: вычислить(i)).глиф
                 точек += глиф.контурнаяМодель.контуры.reduce(0) { $0 + $1.точки.count }
                 guard точек <= 262144 else { throw Ошибка.предел }
                 глифы[i] = глиф
