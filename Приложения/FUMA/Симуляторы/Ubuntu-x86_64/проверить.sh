@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+swiftc="$HOME/.local/bin/swiftc"
+flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
+"$swiftc" "${flags[@]}" -D FUMA_LINUX main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
+input=данные/вход.jsonl
+./fum --перевести-вызовы-в-swift <"$input" | cmp linux-перевод.swift -
+"$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
+for exe in fum перевод; do
+    if [[ $exe == fum ]]; then args=(--поток-нативных-вызовов); else args=(); fi
+    "./$exe" "${args[@]}" <"$input" | jq -scS --arg parent "$$" --arg uid "$(id -u)" --arg gid "$(id -g)" '
+      if (map(.["процесс"])|unique|length)!=1 or .[0]["процесс"]<=1 then error("PID") else .[] end |
+      def check($value;$label):
+          if .["результат"]==$value then .["результат"]=$label else error($label) end;
+      if .id=="getpid" then check((.["процесс"]|tostring);"PID")
+      elif .id=="getppid" then check($parent;"PPID")
+      elif .id=="getuid" or .id=="geteuid" then check($uid;"UID")
+      elif .id=="getgid" or .id=="getegid" then check($gid;"GID")
+      else . end | del(.["процесс"])' | cmp ожидание.jsonl -
+    echo "$exe OK"
+done
+file fum перевод
+sha256sum linux-перевод.swift
