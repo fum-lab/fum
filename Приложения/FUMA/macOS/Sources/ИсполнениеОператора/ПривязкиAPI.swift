@@ -176,7 +176,8 @@ extension Optional: СоставнаяСсылкаAPI {
     // У ArraySlice нижняя граница может отличаться от нуля.
     private func проверитьСрез<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
         let срез = операция.hasPrefix("Swift.Slice<")
-        guard срез || операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
+        let итератор = операция.hasPrefix("Swift.IndexingIterator<")
+        guard итератор || срез || операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
                 || операция.hasPrefix("Swift.ContiguousArray<") else { return }
         let имя = операция.prefix { $0 != "(" }
         guard let точка = имя.lastIndex(of: ".") else { return }
@@ -189,6 +190,15 @@ extension Optional: СоставнаяСсылкаAPI {
         }
         var поля: [Any] = []
         for вход in repeat each входы { поля.append(вход) }
+        if метод == "split" {
+            guard поля.count == 4, let предел = поля[2] as? Int, предел >= 0 else { throw Отказ.аргументы }
+            return
+        }
+        if итератор {
+            // Итератор — Sequence. Для длины части не нужны индексы коллекции.
+            guard поля.count == 2, let длина = поля[1] as? Int, длина >= 0 else { throw Отказ.аргументы }
+            return
+        }
         guard let массив = поля.first as? any RandomAccessCollection,
               let начало = массив.startIndex as? Int, let конец = массив.endIndex as? Int
         else { throw Отказ.аргументы }
@@ -222,9 +232,7 @@ extension Optional: СоставнаяСсылкаAPI {
             guard поля.count == 3, let i = поля[2] as? Int, позиции.contains(i) else { throw Отказ.аргументы }
             return
         }
-        if метод == "split" {
-            guard поля.count == 4, let предел = поля[2] as? Int, предел >= 0 else { throw Отказ.аргументы }
-        } else if let срез = поля[1] as? Range<Int> {
+        if let срез = поля[1] as? Range<Int> {
             guard начало <= срез.lowerBound, срез.upperBound <= конец else { throw Отказ.аргументы }
         } else {
             guard let i = поля[1] as? Int else { throw Отказ.аргументы }
@@ -547,7 +555,8 @@ extension Optional: СоставнаяСсылкаAPI {
     // У ArraySlice нижняя граница может отличаться от нуля.
     private func проверитьСрез<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
         let срез = операция.hasPrefix("Swift.Slice<")
-        guard срез || операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
+        let итератор = операция.hasPrefix("Swift.IndexingIterator<")
+        guard итератор || срез || операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
                 || операция.hasPrefix("Swift.ContiguousArray<") else { return }
         let имя = операция.prefix { $0 != "(" }
         guard let точка = имя.lastIndex(of: ".") else { return }
@@ -560,6 +569,15 @@ extension Optional: СоставнаяСсылкаAPI {
         }
         var поля: [Any] = []
         for вход in repeat each входы { поля.append(вход) }
+        if метод == "split" {
+            guard поля.count == 4, let предел = поля[2] as? Int, предел >= 0 else { throw Отказ.аргументы }
+            return
+        }
+        if итератор {
+            // Итератор — Sequence. Для длины части не нужны индексы коллекции.
+            guard поля.count == 2, let длина = поля[1] as? Int, длина >= 0 else { throw Отказ.аргументы }
+            return
+        }
         guard let массив = поля.first as? any RandomAccessCollection,
               let начало = массив.startIndex as? Int, let конец = массив.endIndex as? Int
         else { throw Отказ.аргументы }
@@ -593,9 +611,7 @@ extension Optional: СоставнаяСсылкаAPI {
             guard поля.count == 3, let i = поля[2] as? Int, позиции.contains(i) else { throw Отказ.аргументы }
             return
         }
-        if метод == "split" {
-            guard поля.count == 4, let предел = поля[2] as? Int, предел >= 0 else { throw Отказ.аргументы }
-        } else if let срез = поля[1] as? Range<Int> {
+        if let срез = поля[1] as? Range<Int> {
             guard начало <= срез.lowerBound, срез.upperBound <= конец else { throw Отказ.аргументы }
         } else {
             guard let i = поля[1] as? Int else { throw Отказ.аргументы }

@@ -298,6 +298,26 @@ import Testing
         #expect(вызовы.contains { $0.входы.last == сравнение.выход })
     }
 
+    @Test func следующийЭлементИтератораСреза() throws {
+        let граф = Data(#"""
+        {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","depth":0,"index":0}]}},
+          {"kind":{"identifier":"swift.struct"},"pathComponents":["Slice"],"swiftGenerics":{"parameters":[{"name":"Base","depth":0,"index":0}]}},
+          {"kind":{"identifier":"swift.typealias"},"pathComponents":["Slice","Element"],"declarationFragments":[{"spelling":"typealias Element = Base.Element"}]},
+          {"kind":{"identifier":"swift.struct"},"pathComponents":["IndexingIterator"],"swiftGenerics":{"parameters":[{"name":"Elements","depth":0,"index":0}]}},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["IndexingIterator","next()"],"declarationFragments":[{"spelling":"mutating"}],"functionSignature":{"returns":[{"spelling":"Elements.Element?"}]}},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["IndexingIterator","foreign()"],"functionSignature":{"returns":[{"spelling":"Other.Elements.Element?"}]}}
+        ]}
+        """#.utf8)
+        for тип in ["Array<String>", "Slice<Array<String>>"] {
+            let запрос = Специализация(тип: "IndexingIterator", аргументы: [тип])
+            let вызовы = try кандидатыГрафа(граф, количество: 6, специализации: [запрос])
+            let владелец = "IndexingIterator<" + тип + ">"
+            #expect(вызовы.map(\.ключ) == ["Swift." + владелец + ".next(" + владелец + ") mutating"])
+            #expect(вызовы.map(\.выход) == ["String?"])
+        }
+    }
+
     @Test func связанныйТипБазовойКоллекцииСреза() throws {
         func тип(_ имя: String, _ параметр: String) -> String {
             #"{"kind":{"identifier":"swift.struct"},"pathComponents":["\#(имя)"],"swiftGenerics":{"parameters":[{"name":"\#(параметр)","depth":0,"index":0}]}}"#

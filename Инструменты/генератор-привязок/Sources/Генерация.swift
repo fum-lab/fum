@@ -128,7 +128,7 @@ private struct Подстановка {
               объявления[0].availability?.allSatisfy({ $0.доступна(версия) }) != false,
               let параметры = объявления[0].swiftGenerics?.parameters, !параметры.isEmpty,
               параметры.count == запрос.аргументы.count,
-              запрос.аргументы.allSatisfy({ составнойТип($0, типы: типы, коллекции: запрос.тип == "Slice") })
+              запрос.аргументы.allSatisfy({ составнойТип($0, типы: типы, коллекции: запрос.тип == "Slice" || запрос.тип == "IndexingIterator") })
         else { throw Отказ("Проверьте тип и число аргументов специализации") }
         носитель = имя + "<" + запрос.аргументы.joined(separator: ",") + ">"
         var таблица = ["Self": носитель]
@@ -139,20 +139,23 @@ private struct Подстановка {
             таблица[параметр.name] = запрос.аргументы[номер]
             таблица["Self." + параметр.name] = запрос.аргументы[номер]
         }
-        // Единственный переход Slice → базовый массив. Связанные типы
-        // выводятся из его собственного объявления, включая typealias Index.
-        if граф.module.name == "Swift", запрос.тип == "Slice", let база = таблица["Base"] {
-            let массивы = ["Array", "ArraySlice", "ContiguousArray"]
+        // Только убывающая цепочка IndexingIterator → Slice → массив.
+        // Связанные типы каждого звена читаются из того же графа.
+        let параметрыБазы = ["Slice": "Base", "IndexingIterator": "Elements"]
+        if граф.module.name == "Swift", let владелец = запрос.тип,
+           let параметр = параметрыБазы[владелец], let база = таблица[параметр] {
+            var виды = ["Array", "ArraySlice", "ContiguousArray"]
+            if владелец == "IndexingIterator" { виды.append("Slice") }
             let скобки = база.hasPrefix("[") && база.hasSuffix("]")
-            if let массив = скобки ? "Array" : массивы.first(where: { база.hasPrefix($0 + "<") && база.hasSuffix(">") }) {
-                let элемент = String(база.dropFirst(скобки ? 1 : массив.count + 1).dropLast())
+            if let вид = скобки ? "Array" : виды.first(where: { база.hasPrefix($0 + "<") && база.hasSuffix(">") }) {
+                let часть = String(база.dropFirst(скобки ? 1 : вид.count + 1).dropLast())
                     .trimmingCharacters(in: .whitespaces)
                 // У [Key: Value] содержимое скобок не является единым типом.
-                if составнойТип(элемент, типы: типы) {
-                    let основа = try Подстановка(Специализация(тип: массив, аргументы: [элемент]),
+                if составнойТип(часть, типы: типы, коллекции: вид == "Slice") {
+                    let основа = try Подстановка(Специализация(тип: вид, аргументы: [часть]),
                                                  граф: граф, версия: версия)
                     for поле in ["Index", "Indices", "Element", "SubSequence", "Iterator"] {
-                        таблица["Base." + поле] = основа.значения["Self." + поле]
+                        таблица[параметр + "." + поле] = основа.значения["Self." + поле]
                     }
                 }
             }

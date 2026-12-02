@@ -289,6 +289,25 @@ private struct ОтветТеста: Decodable {
         }
     }
 
+    @Test func размерыЧастейИтератора() throws {
+        var память = ПамятьAPI()
+        typealias Шаги = IndexingIterator<[Int]>
+        _ = try память.вызвать(["сохранить":"ход"], { [5,6].makeIterator() })
+        let тип = "IndexingIterator<Array<Int>>"
+        let начало = "Swift." + тип + "."
+        for метод in ["suffix", "dropLast"] {
+            #expect(throws: ПамятьAPI.Отказ.аргументы) {
+                try память.вызвать(["1":"@ход","2":"-1"], { (_: Шаги, _: Int) in true },
+                                   операция:начало + метод + "(" + тип + ",Int)")
+            }
+        }
+        #expect(throws: ПамятьAPI.Отказ.аргументы) {
+            try память.вызвать(["1":"@ход","2":"5","3":"-1","4":"true"],
+                               { (_: Шаги, _: Int, _: Int, _: Bool) in true },
+                               операция:начало + "split(" + тип + ",Int,Int,Bool)")
+        }
+    }
+
     @Test func перемещениеИУдалениеВСрезе() throws {
         var память = ПамятьAPI()
         _ = try память.вызвать(["сохранить":"часть"], { Slice(base: [7,8,9,10], bounds: 2..<4) })
