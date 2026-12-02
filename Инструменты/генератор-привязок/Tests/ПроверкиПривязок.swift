@@ -177,6 +177,41 @@ import Testing
         }
     }
 
+    @Test func выборкаИзДвухОтчётовМодуля() throws {
+        let файлы = FileManager.default
+        let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try файлы.createDirectory(at: папка, withIntermediateDirectories: false)
+        defer { try? файлы.removeItem(at: папка) }
+        func записать(_ имя: String, _ текст: String) throws {
+            try Data(текст.utf8).write(to: папка.appendingPathComponent(имя))
+        }
+        let реестр = #"{"цель":"arm64-apple-macos14.0","версия":"1","модули":[]}"#
+        try записать("реестр.json", реестр)
+        for имя in ["a","b"] {
+            try файлы.createDirectory(at: папка.appendingPathComponent(имя), withIntermediateDirectories: false)
+            try записать(имя+"/реестр.json", реестр)
+            try записать(имя+"/карточки.json", #"{"модуль-0-0.md":"\#(имя).json"}"#)
+            let рамка = String(repeating: "\u{60}", count: 3)
+            try записать(имя+"/модуль-0-0.md", рамка+"json\n"+#"{"модуль":"Swift","сигнатуры":["Swift.\#(имя)()"]}"#+"\n"+рамка)
+            try записать(имя+".json", #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["\#(имя)()"],"functionSignature":{"returns":[{"spelling":"Int"}]}}]}"#)
+            try записать(имя+"/модуль-0.json", #"{"Swift.\#(имя)()":{"граф":"\#(имя).json","вызов":"Swift.\#(имя) as @Sendable () -> Int","исход":{"статус":"проверено"}}}"#)
+        }
+        try записать("ключи.json", #"["Swift.a()","Swift.b()"]"#)
+        func собрать(_ выход: String, _ ещё: [String] = []) throws {
+            let пути = (["a",выход,"ключи.json","b"] + ещё).map { папка.appendingPathComponent($0).path }
+            try ПроверкаSDK.собратьКаталог(["--собрать-sdk", папка.path] + пути)
+        }
+        try собрать("код")
+        let таблица = try String(contentsOf: папка.appendingPathComponent("код/охват.tsv"), encoding: .utf8)
+        #expect(таблица.hasSuffix("\nSwift\t2\t0\t0\t0\n"))
+        try файлы.copyItem(at: папка.appendingPathComponent("a"), to: папка.appendingPathComponent("c"))
+        #expect(throws: (any Error).self) { try собрать("повтор", ["c"]) }
+        #expect(!файлы.fileExists(atPath: папка.appendingPathComponent("повтор/ПривязкиAPI.swift").path))
+        try записать("b/реестр.json", реестр + "\n")
+        #expect(throws: (any Error).self) { try собрать("другой") }
+        #expect(!файлы.fileExists(atPath: папка.appendingPathComponent("другой").path))
+    }
+
     @Test func точнаяВыборкаSDK() throws {
         let файлы = FileManager.default
         let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)

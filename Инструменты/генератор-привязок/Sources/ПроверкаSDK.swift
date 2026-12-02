@@ -103,16 +103,17 @@ enum ПроверкаSDK {
 
     /// Единственная общая точка входа записывается после сверки всех частей.
     static func собратьКаталог(_ пути: [String]) throws {
-        guard (4...5).contains(пути.count) else { throw Отказ("фум-привязки --собрать-sdk графы проверка новый-каталог [ключи.json]") }
+        guard пути.count >= 4 else { throw Отказ("фум-привязки --собрать-sdk графы проверка новый-каталог [ключи.json [другие-каталоги-проверки…]]") }
         var остаток: Set<String>?
-        if пути.count == 5 {
+        if пути.count >= 5 {
             let данные = try Data(contentsOf: URL(fileURLWithPath: пути[4]))
             let ключи = try JSONDecoder().decode([String].self, from: данные)
             guard !ключи.isEmpty, ключи.count == Set(ключи).count else { throw Отказ("Пустая выборка или повтор ключа") }
             остаток = Set(ключи)
         }
         let графы = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
-        let проверка = URL(fileURLWithPath: пути[2]).resolvingSymlinksInPath()
+        let проверки = ([пути[2]] + пути.dropFirst(5)).map { URL(fileURLWithPath: $0).resolvingSymlinksInPath() }
+        guard Set(проверки).count == проверки.count else { throw Отказ("Повтор каталога проверки") }
         let выход = URL(fileURLWithPath: пути[3])
         func прочитать(_ база: URL, _ имя: String) throws -> Data {
             let файл = база.appendingPathComponent(имя).resolvingSymlinksInPath()
@@ -121,79 +122,101 @@ enum ПроверкаSDK {
         }
         let реестр = try прочитать(графы, "реестр.json")
         let версия = try ВерсияMacOS(JSONDecoder().decode(РеестрSDK.self, from: реестр).цель)
-        guard try реестр == прочитать(проверка, "реестр.json") else {
-            throw Отказ("Изменился реестр SDK")
+        for проверка in проверки {
+            guard try реестр == прочитать(проверка, "реестр.json") else { throw Отказ("Изменился реестр SDK") }
         }
         let декодер = JSONDecoder()
-        var карты = try декодер.decode([String: String].self, from: прочитать(проверка, "карточки.json"))
         let файлы = FileManager.default
-        let отчёты = try файлы.contentsOfDirectory(atPath: проверка.path)
-            .filter { $0.hasPrefix("модуль-") && $0.hasSuffix(".json") }
         try файлы.createDirectory(at: выход, withIntermediateDirectories: false)
         func записать(_ имя: String, _ текст: String) throws {
             try Data(текст.utf8).write(to: выход.appendingPathComponent(имя), options: .withoutOverwriting)
         }
         var части: [Int] = []
-        var модули = Set<String>()
+        let выбор = остаток
+        var найденные = Set<String>()
+        var количество: [String: Int] = [:]
         let исходы = ["проверено", "отклонено", "коллизия", "неизвестно"]
         var таблица = [(["модуль"] + исходы).joined(separator: "\t")]
-        for индекс in отчёты.indices {
-            let основа = "модуль-\(индекс)"
-            let отчёт = try декодер.decode([String: Кандидат].self, from: прочитать(проверка, основа + ".json"))
-            guard let ключ = отчёт.keys.first else { throw Отказ("Пустой отчёт") }
-            let модуль = String(ключ.prefix { $0 != "." })
-            guard модули.insert(модуль).inserted,
-                  отчёт.keys.allSatisfy({ $0.hasPrefix(модуль + ".") }) else { throw Отказ("Смешаны модули") }
-            let числа = исходы.map { статус in отчёт.values.filter { $0.исход?.статус == статус }.count }
-            guard числа.reduce(0, +) == отчёт.count else { throw Отказ("Неполные исходы") }
-            let принятые = отчёт.filter {
-                $0.value.исход?.статус == "проверено" && (остаток?.contains($0.key) ?? true)
-            }
-            if остаток == nil || !принятые.isEmpty {
-                let счёт = остаток == nil ? числа : [принятые.count, 0, 0, 0]
-                таблица.append(([модуль] + счёт.map(String.init)).joined(separator: "\t"))
-            }
-            let источники = Set(принятые.values.map(\.граф))
-            if принятые.isEmpty && остаток == nil { continue }
-            var списки: [СписокПривязок] = []
-            for имя in карты.keys.filter({ $0.hasPrefix(основа + "-") }).sorted() {
-                let граф = карты.removeValue(forKey: имя)!
-                if остаток != nil && !источники.contains(граф) { continue }
-                var список = try autoreleasepool {
-                    try СписокПривязок(карточка: String(decoding: прочитать(проверка, имя), as: UTF8.self),
-                                       граф: прочитать(графы, граф), версия: версия)
+        for проверка in проверки {
+            var карты = try декодер.decode([String: String].self, from: прочитать(проверка, "карточки.json"))
+            let отчёты = try файлы.contentsOfDirectory(atPath: проверка.path)
+                .filter { $0.hasPrefix("модуль-") && $0.hasSuffix(".json") }
+            guard !отчёты.isEmpty else { throw Отказ("Нет отчётов компилятора") }
+            var модули = Set<String>()
+            for индекс in отчёты.indices {
+                let основа = "модуль-\(индекс)"
+                let отчёт = try декодер.decode([String: Кандидат].self, from: прочитать(проверка, основа + ".json"))
+                guard let ключ = отчёт.keys.first else { throw Отказ("Пустой отчёт") }
+                let модуль = String(ключ.prefix { $0 != "." })
+                guard модули.insert(модуль).inserted,
+                      отчёт.keys.allSatisfy({ $0.hasPrefix(модуль + ".") }) else { throw Отказ("Смешаны модули") }
+                let числа = исходы.map { статус in отчёт.values.filter { $0.исход?.статус == статус }.count }
+                guard числа.reduce(0, +) == отчёт.count else { throw Отказ("Неполные исходы") }
+                if проверки.count > 1, let выбор {
+                    for ключ in отчёт.keys where выбор.contains(ключ) {
+                        guard найденные.insert(ключ).inserted else { throw Отказ("Повтор ключа в отчётах: \(ключ)") }
+                    }
                 }
-                if let остаток {
-                    список = СписокПривязок(список, ключи: остаток)
-                    if список.привязки.isEmpty { continue }
+                let принятые = отчёт.filter {
+                    $0.value.исход?.статус == "проверено" && (остаток?.contains($0.key) ?? true)
                 }
-                guard список.модуль == модуль,
-                      список.привязки.allSatisfy({ запись in
-                          guard let исход = принятые[запись.ключ] else { return false }
-                          return исход.граф == граф && (исход.зависимости ?? []) == запись.зависимости
-                              && исход.специализация == запись.специализация
-                      }) else {
-                    throw Отказ("Изменился источник карточки \(имя)")
+                if остаток == nil {
+                    таблица.append(([модуль] + числа.map(String.init)).joined(separator: "\t"))
+                } else if !принятые.isEmpty {
+                    количество[модуль, default: 0] += принятые.count
                 }
-                списки.append(список)
+                let источники = Set(принятые.values.map(\.граф))
+                if принятые.isEmpty && остаток == nil { continue }
+                var списки: [СписокПривязок] = []
+                for имя in карты.keys.filter({ $0.hasPrefix(основа + "-") }).sorted() {
+                    let граф = карты.removeValue(forKey: имя)!
+                    if остаток != nil && !источники.contains(граф) { continue }
+                    let текст = String(decoding: try прочитать(проверка, имя), as: UTF8.self)
+                    if let остаток {
+                        let карточка = try Карточка.прочитать(текст)
+                        if карточка.функции?.isEmpty != false, let ключи = карточка.сигнатуры,
+                           остаток.isDisjoint(with: ключи) { continue }
+                    }
+                    var список = try autoreleasepool {
+                        try СписокПривязок(карточка: текст,
+                                           граф: прочитать(графы, граф), версия: версия)
+                    }
+                    if let остаток {
+                        список = СписокПривязок(список, ключи: остаток)
+                        if список.привязки.isEmpty { continue }
+                    }
+                    guard список.модуль == модуль,
+                          список.привязки.allSatisfy({ запись in
+                              guard let исход = принятые[запись.ключ] else { return false }
+                              return исход.граф == граф && (исход.зависимости ?? []) == запись.зависимости
+                                  && исход.специализация == запись.специализация
+                          }) else {
+                        throw Отказ("Изменился источник карточки \(имя)")
+                    }
+                    списки.append(список)
+                }
+                // Импорт действует на весь Swift-файл. Сохраняем границы проверки,
+                // чтобы, например, SwiftUI.Transaction не перекрыл StoreKit.Transaction.
+                let группы = Dictionary(grouping: списки) { $0.привязки.first?.зависимости ?? [] }
+                let ожидания = Dictionary(grouping: принятые.keys) { принятые[$0]!.зависимости ?? [] }
+                guard Set(группы.keys) == Set(ожидания.keys) else { throw Отказ("Неполные группы импортов") }
+                for зависимости in группы.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
+                    let номер = части.count
+                    let вызовы = Dictionary(uniqueKeysWithValues: ожидания[зависимости]!.map { ($0, принятые[$0]!.вызов) })
+                    try записать("модуль-\(номер).swift", часть(группы[зависимости]!, ожидания: вызовы, номер: номер))
+                    части.append(номер)
+                }
+                остаток?.subtract(принятые.keys)
             }
-            // Импорт действует на весь Swift-файл. Сохраняем границы проверки,
-            // чтобы, например, SwiftUI.Transaction не перекрыл StoreKit.Transaction.
-            let группы = Dictionary(grouping: списки) { $0.привязки.first?.зависимости ?? [] }
-            let ожидания = Dictionary(grouping: принятые.keys) { принятые[$0]!.зависимости ?? [] }
-            guard Set(группы.keys) == Set(ожидания.keys) else { throw Отказ("Неполные группы импортов") }
-            for зависимости in группы.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
-                let номер = части.count
-                let вызовы = Dictionary(uniqueKeysWithValues: ожидания[зависимости]!.map { ($0, принятые[$0]!.вызов) })
-                try записать("модуль-\(номер).swift", часть(группы[зависимости]!, ожидания: вызовы, номер: номер))
-                части.append(номер)
-            }
-            остаток?.subtract(принятые.keys)
+            guard карты.isEmpty else { throw Отказ("Есть карточка без отчёта") }
+        }
+        for модуль in количество.keys.sorted() {
+            таблица.append("\(модуль)\t\(количество[модуль]!)\t0\t0\t0")
         }
         if let остаток, !остаток.isEmpty {
             throw Отказ("Нет проверенных сигнатур для \(остаток.sorted().joined(separator: ", "))")
         }
-        guard карты.isEmpty, !части.isEmpty else { throw Отказ("Нет полного комплекта карточек") }
+        guard !части.isEmpty else { throw Отказ("Нет полного комплекта карточек") }
         try записать("охват.tsv", таблица.joined(separator: "\n") + "\n")
         try записать("ПривязкиAPI.swift", сгенерировать([], части: части))
     }
