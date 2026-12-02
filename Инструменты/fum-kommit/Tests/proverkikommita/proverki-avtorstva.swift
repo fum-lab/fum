@@ -35,7 +35,7 @@ private func zapustitj(_ putj: String, _ argumentyi: [String]) throws -> String 
     let drugojKhod = UUID()
     let zadannyjZhurnal = """
     {"type":"session_meta","payload":{"id":"\(zadacha)"}}
-    {"type":"turn_context","payload":{"turn_id":"\(khod)","model":"test-model"}}
+    {"type":"turn_context","payload":{"turn_id":"\(khod)","model":"test-model","effort":"high"}}
     {"type":"turn_context","payload":{"turn_id":"\(drugojKhod)","model":"other-model"}}
 
     """
@@ -61,7 +61,8 @@ private func zapustitj(_ putj: String, _ argumentyi: [String]) throws -> String 
 
     let dannyyeGit = "|author@example.invalid|Committer Fixture|committer@example.invalid"
     let proverki: [(imya: String, parametry: [String])] = [
-        ("FUM Codex [test-model]", [jsonl.path, zadacha.uuidString, khod.uuidString]),
+        ("FUM Codex [test-model; effort=high]", [jsonl.path, zadacha.uuidString, khod.uuidString]),
+        ("FUM Codex [other-model]", [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]),
         ("FUM Codex", [jsonl.path, zadacha.uuidString, UUID().uuidString]),
         ("FUM Codex", [jsonl.path, UUID().uuidString, khod.uuidString]),
         ("FUM Codex", [katalog.appendingPathComponent("absent.jsonl").path, zadacha.uuidString, khod.uuidString]),

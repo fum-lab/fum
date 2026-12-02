@@ -5,6 +5,16 @@ package enum ModeljKhoda {
     static let predelZagolovka = 64 * 1024
     static let predelKhvosta = 1024 * 1024
 
+    package struct Atributy {
+        package let modelj: String
+        package let usiliye: String?
+
+        package var imyaAvtora: String {
+            let usiliye = usiliye.map { "; effort=\($0)" } ?? ""
+            return "FUM Codex [\(modelj)\(usiliye)]"
+        }
+    }
+
     private struct Zapisj: Decodable {
         let tip: String
         enum CodingKeys: String, CodingKey { case tip = "type" }
@@ -20,17 +30,26 @@ package enum ModeljKhoda {
         struct Soderzhaniye: Decodable {
             let idKhoda: UUID?
             let modelj: String?
+            let usiliye: String?
 
             enum CodingKeys: String, CodingKey {
                 case idKhoda = "turn_id"
                 case modelj = "model"
+                case usiliye = "effort"
+            }
+
+            init(from dekoder: any Decoder) throws {
+                let polya = try dekoder.container(keyedBy: CodingKeys.self)
+                idKhoda = try polya.decodeIfPresent(UUID.self, forKey: .idKhoda)
+                modelj = try? polya.decodeIfPresent(String.self, forKey: .modelj)
+                usiliye = try? polya.decodeIfPresent(String.self, forKey: .usiliye)
             }
         }
         let soderzhaniye: Soderzhaniye
         enum CodingKeys: String, CodingKey { case soderzhaniye = "payload" }
     }
 
-    package static func prochitatj(putj: String, zadacha: UUID, khod: UUID) throws -> String? {
+    package static func prochitatj(putj: String, zadacha: UUID, khod: UUID) throws -> Atributy? {
         guard putj.hasPrefix("/"), !putj.utf8.contains(0) else { return nil }
         let deskriptor = open(putj, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
         guard deskriptor >= 0 else { return nil }
@@ -58,7 +77,7 @@ package enum ModeljKhoda {
 
         // Pri nenulevom smeschenii nachalo pervoj stroki mozhet byitj za predelom chteniya.
         let stroki = khvost.split(separator: 10, omittingEmptySubsequences: false)
-        var modelj: String?
+        var atributy: Atributy?
         for stroka in (nachalo == 0 ? stroki[...] : stroki.dropFirst()).dropLast() {
             if stroka.isEmpty { continue }
             let bajtyi = Data(stroka)
@@ -69,9 +88,14 @@ package enum ModeljKhoda {
             guard zapisj.tip == "turn_context" else { continue }
             let kontekst = try dekoder.decode(Kontekst.self, from: bajtyi).soderzhaniye
             guard kontekst.idKhoda == khod else { continue }
-            guard let znacheniye = kontekst.modelj, dopustimayaModelj(znacheniye) else { return nil }
-            if let modelj, modelj != znacheniye { return nil }
-            modelj = znacheniye
+            guard let modelj = kontekst.modelj, dopustimyjIdentifikator(modelj) else { return nil }
+            let usiliye = kontekst.usiliye.flatMap { dopustimyjIdentifikator($0) ? $0 : nil }
+            if let predyduschie = atributy {
+                guard predyduschie.modelj == modelj else { return nil }
+                atributy = Atributy(modelj: modelj, usiliye: predyduschie.usiliye == usiliye ? usiliye : nil)
+            } else {
+                atributy = Atributy(modelj: modelj, usiliye: usiliye)
+            }
         }
 
         var konechnoye = stat()
@@ -80,12 +104,12 @@ package enum ModeljKhoda {
               nachaljnoye.st_mtimespec.tv_nsec == konechnoye.st_mtimespec.tv_nsec,
               nachaljnoye.st_ctimespec.tv_sec == konechnoye.st_ctimespec.tv_sec,
               nachaljnoye.st_ctimespec.tv_nsec == konechnoye.st_ctimespec.tv_nsec else { return nil }
-        return modelj
+        return atributy
     }
 
-    private static func dopustimayaModelj(_ znacheniye: String) -> Bool {
+    private static func dopustimyjIdentifikator(_ znacheniye: String) -> Bool {
         let bajtyi = znacheniye.utf8
-        return znacheniye != "UNKNOWN" && (1...128).contains(bajtyi.count) && bajtyi.allSatisfy {
+        return znacheniye.lowercased() != "unknown" && (1...128).contains(bajtyi.count) && bajtyi.allSatisfy {
             (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
                 || $0 == 45 || $0 == 46 || $0 == 95
         }

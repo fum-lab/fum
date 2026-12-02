@@ -123,8 +123,8 @@ func vypolnitj() throws {
 
     var avtorstvo = try repo.ustanovitjAvtorstvo(tekuschij)
     if let kontekst,
-       let modelj = try? ModeljKhoda.prochitatj(putj: kontekst.putj, zadacha: kontekst.zadacha, khod: kontekst.khod) {
-        avtorstvo["GIT_AUTHOR_NAME"] = "FUM Codex [\(modelj)]"
+       let atributy = try? ModeljKhoda.prochitatj(putj: kontekst.putj, zadacha: kontekst.zadacha, khod: kontekst.khod) {
+        avtorstvo["GIT_AUTHOR_NAME"] = atributy.imyaAvtora
     }
     let kommit = try repo.stroka(repo.git(
         "-c", "commit.gpgsign=false", "commit-tree", tekuschij.derevo,

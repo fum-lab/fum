@@ -25,7 +25,8 @@ swift run fum-kommit kommit-s-modelju "$REPO" "$REF" "$PARENT" "$TREE" "$MESSAGE
 ```
 
 Instrument sam vyizyivayet obschee chteniye [`fum-modelj-khoda`](../fum-modelj-khoda/README.md)
-i zapisyiwayet `FUM Codex [<modelj>]`, yesli v tochnom khode najdena modelj.
+i zapisyiwayet `FUM Codex [<modelj>; effort=<usiliye>]`, yesli oba znacheniya
+najdenyi v tochnom khode. Bez podtverzhdyonnogo usiliya ostayotsya `FUM Codex [<modelj>]`.
 Pri nedostupnyikh ili protivorechivyikh dannyikh on zapisyiwayet `FUM Codex`.
 Pochta avtora i dannyye kommittera sokhranyayutsya. Komanda `kommit` bez
 konteksta khoda na glavnoj vetke ispoljzuyet `FUM Codex`.
@@ -35,6 +36,6 @@ proverki FUM vypolnyayutsya do vyzova `kommit`. Pokazannyij plan sam po sebe
 ne podtverzhdayet priyomku.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 03:40:07 MSK -->
-<!-- content-sha256: sha256:5f93b9f21e645a37a335cf7dba993b07c0321c1f0a2c61014225ab73899febda -->
+<!-- last-content-edit: 2026-12-02 03:58:39 MSK -->
+<!-- content-sha256: sha256:edea1de1488a31b3ffd145e951bac8f7870273912adc94a62e6718c9a7e4b65f -->
 <!-- FUM-MD-RECENCY:END -->
