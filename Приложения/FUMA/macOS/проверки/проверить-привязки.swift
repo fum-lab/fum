@@ -141,7 +141,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2643 + новых, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2646 + новых, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -154,7 +154,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
           ключи.filter({ $0.hasPrefix("Swift.") }).count == 460 + новых,
           ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
-          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 80,
+          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 83,
           ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
 
@@ -268,7 +268,9 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     ]
     let поток = "Foundation.InputStream.init(data:Data)"
     let доступ = "Foundation.InputStream.hasBytesAvailable(InputStream)"
-    let изолированные = Set(константы.keys).union([поток, доступ])
+    let орфография = "Foundation.NSOrthography.init(dominantScript:String,languageMap:[String : [String]])"
+    let языки = "Foundation.NSOrthography.languages(NSOrthography,String)"
+    let изолированные = Set(константы.keys).union([поток, доступ, орфография, языки])
     guard Set(записи.filter { $0.главныйАктор == true }.map(\.операция)) == изолированные
     else { throw Отказ(причина: "Изоляция AppKit") }
     for ключ in константы.keys.sorted() {
@@ -289,6 +291,16 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     _ = try вызов("освободить-значение", ["имя":"поток"])
     _ = try вызов(доступ, ["1":"@поток"], ошибка:"неизвестная-ссылка")
     соСсылкой.formUnion(изолированные)
+    let соединитьПуть = "Foundation.NSString.path(withComponents:[String])"
+    соСсылкой.formUnion([орфография, языки, соединитьПуть])
+    guard try вызов(соединитьПуть, ["1":#"["/","лес","ёлка"]"#]) == #""/лес/ёлка""#,
+          try вызов(орфография, ["1":#""Cyrl""#, "2":#"{"Cyrl":["ru","uk"]}"#, "сохранить":"карта"]) == #""@карта""#,
+          try вызов(языки, ["1":"@карта","2":#""Cyrl""#]) == #"["ru","uk"]"#,
+          try вызов(языки, ["1":"@карта","2":#""Latn""#]) == "null",
+          try вызов("освободить-значение", ["имя":"карта"]) == "true"
+    else { throw Отказ(причина: "Коллекции Foundation") }
+    _ = try вызов(соединитьПуть, ["1":"[1]"], ошибка:"неверные-аргументы")
+    _ = try вызов(орфография, ["1":#""Cyrl""#, "2":#"{"Cyrl":"ru"}"#, "сохранить":"карта"], ошибка:"неверные-аргументы")
     let начало = "Swift.String.startIndex(String)"
     let конец = "Swift.String.endIndex(String)"
     let вперёд = "Swift.String.index(String,after:String.Index)"

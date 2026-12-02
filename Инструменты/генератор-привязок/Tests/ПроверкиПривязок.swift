@@ -123,6 +123,28 @@ import Testing
         }
     }
 
+    @Test func коллекцииВСигнатурах() throws {
+        func ключи(_ тип: String) throws -> [String] {
+            let граф: [String: Any] = [
+                "module": ["name": "Swift"],
+                "symbols": [["kind": ["identifier": "swift.func"], "pathComponents": ["example(_:)"],
+                             "functionSignature": [
+                                 "parameters": [["declarationFragments": [["spelling": "_ input: " + тип]]]],
+                                 "returns": [["spelling": тип]]
+                             ]]]
+            ]
+            return try итогГрафа(JSONSerialization.data(withJSONObject: граф)).кандидаты.sorted()
+        }
+        for тип in ["[UInt8]", "[[Int?]]?", "[String: [String: Double]?]",
+                    "Dictionary<String, Array<Optional<Int>>>?", "Set<String>", "Int??"] {
+            #expect(try ключи(тип) == ["Swift.example(" + тип + ")"])
+        }
+        for тип in ["[String: Unknown]", "[Int: Int: Int]", "[Int];print(0)", "[]",
+                    "Array<Int, Int>", "[Int>", "[UnsafePointer<Int>]", "Int" + String(repeating: "?", count: 50)] {
+            #expect(try ключи(тип).isEmpty)
+        }
+    }
+
     @Test func типИзСвязейГрафа() throws {
         let описание = """
         {"module":{"name":"Library"},"symbols":[

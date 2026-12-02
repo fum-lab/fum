@@ -19,6 +19,54 @@ private func поддерживается(_ значение: String) -> Bool {
     return тип.range(of: образец, options: .regularExpression) != nil
 }
 
+// Новые составные типы включаются в карточку только по точному ключу.
+private func составнойТип(_ текст: String, типы: Set<String>, глубина: Int = 0) -> Bool {
+    guard глубина <= 16, !текст.isEmpty else { return false }
+    func вложен(_ часть: Substring) -> Bool {
+        составнойТип(String(часть.trimmingCharacters(in: CharacterSet(charactersIn: " "))),
+                     типы: типы, глубина: глубина + 1)
+    }
+    if текст.hasSuffix("?") { return вложен(текст.dropLast()) }
+    if типы.contains(текст) || поддерживается(текст) { return true }
+    let тело: Substring
+    let разделитель: Character
+    let число: ClosedRange<Int>
+    if текст.first == "[", текст.last == "]" {
+        тело = текст.dropFirst().dropLast()
+        разделитель = ":"
+        число = 1...2
+    } else if let начало = текст.firstIndex(of: "<"), текст.last == ">" {
+        switch текст[..<начало] {
+        case "Array", "Set", "Optional": число = 1...1
+        case "Dictionary": число = 2...2
+        default: return false
+        }
+        тело = текст[начало...].dropFirst().dropLast()
+        разделитель = ","
+    } else { return false }
+
+    var скобки: [Character] = []
+    var части: [Substring] = []
+    var начало = тело.startIndex
+    for индекс in тело.indices {
+        let знак = тело[индекс]
+        switch знак {
+        case "[", "<":
+            guard скобки.count < 16 else { return false }
+            скобки.append(знак == "[" ? "]" : ">")
+        case "]", ">":
+            guard скобки.popLast() == знак else { return false }
+        case разделитель where скобки.isEmpty:
+            guard части.isEmpty else { return false }
+            части.append(тело[начало..<индекс])
+            начало = тело.index(after: индекс)
+        default: break
+        }
+    }
+    части.append(тело[начало...])
+    return скобки.isEmpty && число.contains(части.count) && части.allSatisfy(вложен)
+}
+
 struct Карточка: Decodable {
     let модуль: String
     let функции: [String]?
@@ -184,8 +232,7 @@ private extension Граф.Символ {
 
     func разобрать(_ модуль: String, типы: Set<String>, версия: ВерсияMacOS) -> Result<Привязка, Отказ> {
         func доступенТип(_ тип: String) -> Bool {
-            let основа = тип.hasSuffix("?") ? String(тип.dropLast()) : тип
-            return типы.contains(основа) || поддерживается(тип)
+            составнойТип(тип, типы: типы)
         }
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
         guard availability?.allSatisfy({ $0.доступна(версия) }) != false else { return пропуск("доступность") }
@@ -256,7 +303,8 @@ private extension Граф.Символ {
             let параметры = сигнатура.parameters ?? []
             входы += параметры.map { параметр in
                 let текст = параметр.declarationFragments.map(\.spelling).joined()
-                return уточнить(текст.components(separatedBy: ": ").last ?? "")
+                guard let начало = текст.range(of: ": ") else { return уточнить(текст) }
+                return уточнить(String(текст[начало.upperBound...]))
             }
             if конструктор {
                 let объявление = (declarationFragments ?? []).map(\.spelling).joined()
