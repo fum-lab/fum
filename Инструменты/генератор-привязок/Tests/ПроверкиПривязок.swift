@@ -221,6 +221,35 @@ import Testing
         }
     }
 
+    @Test func специализацияСвободнойФункции() throws {
+        let шаблон = #"{"kind":{"identifier":"swift.func"},"pathComponents":["min(_:_:)"],"swiftGenerics":{"parameters":[{"name":"T","depth":0,"index":0}]},"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"a: T"}]},{"declarationFragments":[{"spelling":"b: T"}]}],"returns":[{"spelling":"T"}]}}"#
+        func граф(_ символы: String) -> Data {
+            Data(#"{"module":{"name":"Swift"},"symbols":[\#(символы)]}"#.utf8)
+        }
+        let выбор = #"{"функция":"min(_:_:)","аргументы":["Int"]}"#
+        let запрос = try JSONDecoder().decode(Специализация.self, from: Data(выбор.utf8))
+        for неверный in [
+            Специализация(тип:"Int", функция:"min(_:_:)", аргументы:["Int"]),
+            Специализация(аргументы:["Int"]),
+            Специализация(функция:"min(_:_:)", аргументы:["Int;exit(0)"]),
+            Специализация(функция:"min(_:)", аргументы:["Int"])
+        ] {
+            #expect(throws: (any Error).self) {
+                try кандидатыГрафа(граф(шаблон), количество: 1, специализации:[неверный])
+            }
+        }
+        let запись = try #require(кандидатыГрафа(граф(шаблон), количество: 1, специализации:[запрос]).first)
+        #expect(запись.ключ == "Swift.min<Int>(Int,Int)")
+        #expect(запись.вызов == "{ Swift.min($0, $1) } as @Sendable (Int, Int) -> Int")
+        #expect(throws: (any Error).self) {
+            try кандидатыГрафа(граф(шаблон + "," + шаблон), количество: 2, специализации:[запрос])
+        }
+        let рамка = String(repeating: "\u{60}", count: 3)
+        let описание = #"{"модуль":"Swift","специализация":\#(выбор),"сигнатуры":["Swift.min<Int>(Int,Int)"]}"#
+        let список = try СписокПривязок(карточка: рамка + "json\n" + описание + "\n" + рамка, граф: граф(шаблон))
+        #expect(список.привязки == [запись])
+    }
+
     @Test func операторыИнфиксныеИПрисваивание() throws {
         func разобрать(_ знак: String, _ изменение: Bool = false) throws -> [Привязка] {
             let текст = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.func.op"},"pathComponents":["Int","\#(знак)(_:_:)"],"declarationFragments":[{"spelling":"\#(изменение ? "inout" : "static")"}],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"lhs: Self"}]},{"declarationFragments":[{"spelling":"rhs: Int"}]}],"returns":[{"spelling":"\#(изменение ? "()" : "Self")"}]}}]}"#

@@ -90,8 +90,20 @@ private func поляВарианта(_ тело: Substring) -> [String]? {
 }
 
 struct Специализация: Codable, Hashable {
-    let тип: String
+    let тип: String?
+    let функция: String?
     let аргументы: [String]
+
+    init(тип: String? = nil, функция: String? = nil, аргументы: [String]) {
+        self.тип = тип
+        self.функция = функция
+        self.аргументы = аргументы
+    }
+
+    fileprivate func включает(_ символ: Граф.Символ) -> Bool {
+        if let функция { return символ.kind.identifier == "swift.func" && символ.pathComponents == [функция] }
+        return символ.pathComponents.count == 2 && символ.pathComponents.first == тип
+    }
 }
 
 private struct Подстановка {
@@ -101,17 +113,20 @@ private struct Подстановка {
 
     init(_ запрос: Специализация, граф: Граф, версия: ВерсияMacOS) throws {
         self.запрос = запрос
+        guard (запрос.тип == nil) != (запрос.функция == nil) else { throw Отказ("Задайте либо тип, либо функцию") }
+        let имя = запрос.тип ?? String(запрос.функция!.prefix { $0 != "(" })
         let объявления = граф.symbols.filter {
-            $0.pathComponents == [запрос.тип] && ["swift.struct", "swift.class", "swift.enum"].contains($0.kind.identifier)
+            if запрос.функция != nil { return запрос.включает($0) }
+            return $0.pathComponents == [имя] && ["swift.struct", "swift.class", "swift.enum"].contains($0.kind.identifier)
         }
         let типы = граф.типыЗначений(версия)
-        guard идентификатор(запрос.тип), объявления.count == 1,
+        guard идентификатор(имя), объявления.count == 1,
               объявления[0].availability?.allSatisfy({ $0.доступна(версия) }) != false,
               let параметры = объявления[0].swiftGenerics?.parameters, !параметры.isEmpty,
               параметры.count == запрос.аргументы.count,
               запрос.аргументы.allSatisfy({ составнойТип($0, типы: типы) })
         else { throw Отказ("Проверьте тип и число аргументов специализации") }
-        носитель = запрос.тип + "<" + запрос.аргументы.joined(separator: ",") + ">"
+        носитель = имя + "<" + запрос.аргументы.joined(separator: ",") + ">"
         var таблица = ["Self": носитель]
         for (номер, параметр) in параметры.sorted(by: { $0.index < $1.index }).enumerated() {
             guard параметр.index == номер, параметр.depth == 0,
@@ -471,7 +486,8 @@ private extension Граф.Символ {
             return пропуск("тип-получателя")
         }
         func уточнить(_ тип: String) -> String { подстановка?.заменить(тип) ?? (тип == "Self" ? носитель : тип) }
-        let полноеИмя = модуль + "." + (член ? локальноеИмя + "." + название : имя)
+        let свободная = подстановка?.запрос.функция != nil
+        let полноеИмя = модуль + "." + (член ? локальноеИмя + "." + название : свободная ? носитель : имя)
         var выражение = полноеИмя
         var входы: [String] = экземпляр ? [носитель] : []
         var меткиКлюча: [String] = []
@@ -539,7 +555,7 @@ private extension Граф.Символ {
                           изменяет ? (выход == "Void" && Операторы.присваивания.contains(название)) : Операторы.бинарные.contains(название) {
                     выражение = "{ $0 \(название) $1 }"
                 } else { return пропуск("оператор") }
-            } else if метод || конструктор {
+            } else if метод || конструктор || свободная {
                 guard запись.hasSuffix(")"), запись.hasPrefix(название + "(") else { return пропуск("метки") }
                 let список = запись.dropFirst(название.count + 1).dropLast()
                 let метки = список.split(separator: ":").map(String.init)
@@ -550,7 +566,7 @@ private extension Граф.Символ {
                 let аргументы = метки.enumerated().map { индекс, метка in
                     (метка == "_" ? "" : метка + ": ") + "$\(экземпляр ? индекс + 1 : индекс)"
                 }.joined(separator: ", ")
-                let вызов = конструктор ? носитель : получатель + "." + название
+                let вызов = конструктор ? носитель : (свободная ? импортSDK(модуль) : получатель) + "." + название
                 if вид == "swift.subscript" {
                     выражение = "{ \(получатель)[\(аргументы)] }"
                 } else {
@@ -658,7 +674,7 @@ func кандидатыГрафа(_ данные: Data, количество: In
         else { throw Отказ("Пустой список или повтор специализации") }
         return try специализации.flatMap { запрос -> [Привязка] in
             let подстановка = try Подстановка(запрос, граф: граф, версия: версия)
-            let выбор = граф.symbols.filter { $0.pathComponents.count == 2 && $0.pathComponents.first == запрос.тип }
+            let выбор = граф.symbols.filter { запрос.включает($0) }
             let записи = граф.операции(выбор, версия: версия, подстановка: подстановка).compactMap { try? $0.1.get() }
             guard !записи.isEmpty else { throw Отказ("Нет кандидатов для " + подстановка.носитель) }
             return записи
@@ -699,7 +715,7 @@ func охват(_ данные: Data, версия: ВерсияMacOS = .исх�
     кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     let подстановка = try специализация.map { try Подстановка($0, граф: граф, версия: версия) }
     let выбор = специализация.map { запрос in
-        граф.symbols.filter { $0.pathComponents.count == 2 && $0.pathComponents.first == запрос.тип }
+        граф.symbols.filter { запрос.включает($0) }
     } ?? граф.symbols
     let строки = try граф.операции(выбор, версия: версия, подстановка: подстановка).map { символ, результат in
         var запись = ["модуль": граф.module.name, "вид": символ.kind.identifier,
@@ -740,7 +756,7 @@ struct СписокПривязок {
         }
         let выбор = описание.symbols.filter {
             if let запрос = список.специализация {
-                return $0.pathComponents.count == 2 && $0.pathComponents.first == запрос.тип
+                return запрос.включает($0)
             }
             return имена.contains($0.имя) || точныеИмена.contains(список.модуль + "." + $0.имя)
         }
@@ -842,9 +858,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 версия = try ВерсияMacOS(пути[1])
                 пути.removeFirst(2)
             }
-            if пути.first == "--специализация", пути.count >= 4 {
+            if ["--специализация", "--специализация-функции"].contains(пути.first ?? ""), пути.count >= 4 {
                 let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
-                let запрос = Специализация(тип: пути[2], аргументы: Array(пути.dropFirst(3)))
+                let аргументы = Array(пути.dropFirst(3))
+                let запрос = пути[0] == "--специализация-функции"
+                    ? Специализация(функция: пути[2], аргументы: аргументы)
+                    : Специализация(тип: пути[2], аргументы: аргументы)
                 let ответ = try охват(граф, версия: версия, специализация: запрос)
                 try FileHandle.standardOutput.write(contentsOf: Data(ответ.utf8))
                 return
