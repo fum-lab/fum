@@ -72,7 +72,15 @@ private struct Граф: Decodable {
             return (introduced.major, introduced.minor ?? 0) <= (domain == "Swift" ? 6 : 14, 0)
         }
     }
+    struct Идентичность: Decodable { let precise: String }
+    struct Связь: Decodable {
+        let kind: String
+        let source: String
+        let target: String
+    }
+
     struct Символ: Decodable {
+        let identifier: Идентичность?
         let kind: Вид
         let pathComponents: [String]
         let functionSignature: Сигнатура?
@@ -81,6 +89,32 @@ private struct Граф: Decodable {
     }
     let module: Модуль
     let symbols: [Символ]
+    let relationships: [Связь]?
+
+    /// Идентификаторы протоколов Swift. Условные обобщённые типы требуют специализации.
+    var типыЗначений: Set<String> {
+        let обязательные: Set<String> = ["s:SE", "s:Se", "s:s8SendableP"]
+        var соответствия: [String: Set<String>] = [:]
+        for связь in relationships ?? [] where связь.kind == "conformsTo" && обязательные.contains(связь.target) {
+            соответствия[связь.source, default: []].insert(связь.target)
+        }
+        var типы = Set<String>()
+        for символ in symbols where символ.pathComponents.count == 1 {
+            let имя = символ.pathComponents[0]
+            guard идентификатор(имя), символ.availability?.allSatisfy(\.доступна) != false else { continue }
+            let текст = (символ.declarationFragments ?? []).map(\.spelling).joined()
+            if символ.kind.identifier == "swift.typealias",
+               текст.hasPrefix("typealias " + имя + " = "),
+               let основа = текст.components(separatedBy: " = ").last, поддерживается(основа) {
+                типы.insert(имя)
+            } else if ["swift.struct", "swift.enum"].contains(символ.kind.identifier),
+                      !текст.contains("<"), let ключ = символ.identifier?.precise,
+                      соответствия[ключ] == обязательные {
+                типы.insert(имя)
+            }
+        }
+        return типы
+    }
 }
 
 struct Привязка: Hashable {
@@ -106,7 +140,11 @@ private extension Граф.Символ {
         pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
     }
 
-    func разобрать(_ модуль: String) -> Result<Привязка, Отказ> {
+    func разобрать(_ модуль: String, типы: Set<String>) -> Result<Привязка, Отказ> {
+        func доступенТип(_ тип: String) -> Bool {
+            let основа = тип.hasSuffix("?") ? String(тип.dropLast()) : тип
+            return типы.contains(основа) || поддерживается(тип)
+        }
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
         guard availability?.allSatisfy(\.доступна) != false else { return пропуск("доступность") }
         guard declarationFragments?.contains(where: {
@@ -150,7 +188,7 @@ private extension Граф.Символ {
         let название = String(запись.prefix { $0 != "(" })
         guard идентификатор(модуль), идентификатор(название) else { return пропуск("имя") }
         let носитель = член ? pathComponents[0] : ""
-        if член && (!поддерживается(носитель) || !идентификатор(носитель)) {
+        if член && (!доступенТип(носитель) || !идентификатор(носитель)) {
             return пропуск("тип-получателя")
         }
         func уточнить(_ тип: String) -> String { тип == "Self" ? носитель : тип }
@@ -195,8 +233,8 @@ private extension Граф.Символ {
                 выражение = "{ \(вызов)(\(аргументы)) }"
             }
         }
-        guard входы.allSatisfy(поддерживается) else { return пропуск("тип-входа") }
-        guard поддерживается(выход) else { return пропуск("тип-результата") }
+        guard входы.allSatisfy(доступенТип) else { return пропуск("тип-входа") }
+        guard доступенТип(выход) else { return пропуск("тип-результата") }
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход, метки: меткиКлюча))
     }
 }
@@ -210,10 +248,11 @@ struct ИтогГрафа: Encodable {
 
 func итогГрафа(_ данные: Data) throws -> ИтогГрафа {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    let типы = граф.типыЗначений
     var итог = ИтогГрафа()
     for символ in граф.symbols {
         итог.виды[символ.kind.identifier, default: 0] += 1
-        switch символ.разобрать(граф.module.name) {
+        switch символ.разобрать(граф.module.name, типы: типы) {
         case .success(let привязка): итог.кандидаты.append(привязка.ключ)
         case .failure(let причина):
             итог.пропуски[причина.description, default: 0] += 1
@@ -228,13 +267,14 @@ func итогГрафа(_ данные: Data) throws -> ИтогГрафа {
 
 func охват(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    let типы = граф.типыЗначений
     let кодировщик = JSONEncoder()
     кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     let строки = try граф.symbols.map { символ in
         var запись = ["модуль": граф.module.name, "вид": символ.kind.identifier,
                       "имя": символ.имя, "путь": символ.pathComponents.joined(separator: "."),
                       "объявление": (символ.declarationFragments ?? []).map(\.spelling).joined()]
-        switch символ.разобрать(граф.module.name) {
+        switch символ.разобрать(граф.module.name, типы: типы) {
         case .success(let привязка):
             запись["кандидат"] = привязка.ключ
             запись["возвращает"] = привязка.выход
@@ -256,6 +296,7 @@ struct СписокПривязок {
         модуль = список.модуль
         let имена = Set(список.функции ?? [])
         let ключи = Set(список.сигнатуры ?? [])
+        let типы = описание.типыЗначений
         let точныеИмена = Set(ключи.map { String($0.prefix { $0 != "(" }) })
         var найдены = Set<String>()
         var результат: [Привязка] = []
@@ -264,7 +305,7 @@ struct СписокПривязок {
             let поИмени = имена.contains(символ.имя) &&
                 !["swift.init", "swift.type.method", "swift.type.property"].contains(символ.kind.identifier)
             guard поИмени || точныеИмена.contains(модуль + "." + символ.имя),
-                  case .success(let привязка) = символ.разобрать(модуль),
+                  case .success(let привязка) = символ.разобрать(модуль, типы: типы),
                   поИмени || ключи.contains(привязка.ключ) else { continue }
             if ключи.contains(привязка.ключ) && !точные.insert(привязка).inserted { continue }
             результат.append(привязка)

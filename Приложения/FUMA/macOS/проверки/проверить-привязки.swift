@@ -134,7 +134,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2535, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2600, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -146,7 +146,8 @@ func проверить(_ путь: String, перевод: Bool) throws {
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
           ключи.filter({ $0.hasPrefix("Swift.") }).count == 437,
-          ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90
+          ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
+          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 65
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
 
     let до = mach_continuous_time()
@@ -163,6 +164,20 @@ func проверить(_ путь: String, перевод: Bool) throws {
         var аргументы: [String: String] = [:]
         for (индекс, параметр) in типы.enumerated() {
             let тип = параметр.split(separator: ":").last ?? параметр
+            let uuid = "\"00112233-4455-6677-8899-AABBCCDDEEFF\""
+            let адрес = "\"https://example.org/a.txt?q=b#c\""
+            if тип == "UUID" || (тип == "String" && имя.hasPrefix("Foundation.UUID.")) {
+                аргументы[String(индекс + 1)] = uuid
+                continue
+            }
+            if тип == "URL" || (тип == "String" && имя.hasPrefix("Foundation.URL.init(")) {
+                аргументы[String(индекс + 1)] = адрес
+                continue
+            }
+            if тип == "URL?" || тип == "Data" {
+                аргументы[String(индекс + 1)] = тип == "URL?" ? "null" : "\"aHR0cHM6Ly9leGFtcGxlLm9yZw==\""
+                continue
+            }
             if тип == "String" {
                 let строка = имя.hasPrefix("Swift.String.") ? "ёж \"да\"\n👩🏽‍💻" :
                     (имя == "Swift.Bool.init(String)" ? "true" : "42")
@@ -188,7 +203,13 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let текст = try вызов(имя, аргументы)
         let данные = Data(текст.utf8)
         if запись.возвращает.hasSuffix("?") && текст == "null" { continue }
-        switch запись.возвращает {
+        let типВыхода = запись.возвращает.trimmingCharacters(in: CharacterSet(charactersIn: "?"))
+        switch типВыхода {
+        case "UUID": _ = try JSONDecoder().decode(UUID.self, from: данные); continue
+        case "URL": _ = try JSONDecoder().decode(URL.self, from: данные); continue
+        case "Data": _ = try JSONDecoder().decode(Data.self, from: данные); continue
+        case "Date": _ = try JSONDecoder().decode(Date.self, from: данные); continue
+        case "Decimal": _ = try JSONDecoder().decode(Decimal.self, from: данные); continue
         case "String": _ = try JSONDecoder().decode(String.self, from: данные); continue
         case "CGVector": _ = try JSONDecoder().decode(CGVector.self, from: данные); continue
         case "CGRect": _ = try JSONDecoder().decode(CGRect.self, from: данные); continue

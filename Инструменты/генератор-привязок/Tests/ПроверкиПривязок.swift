@@ -80,6 +80,25 @@ import Testing
         #expect(try охват(Data(указатель.utf8)).contains("тип-входа"))
     }
 
+    @Test func типИзСвязейГрафа() throws {
+        let описание = """
+        {"module":{"name":"Library"},"symbols":[
+          {"kind":{"identifier":"swift.struct"},"identifier":{"precise":"record"},"pathComponents":["Record"]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["Record","value"],
+           "declarationFragments":[{"spelling":"var value: String { get }"}]}],
+         "relationships":[
+          {"source":"record","kind":"conformsTo","target":"s:SE"},
+          {"source":"record","kind":"conformsTo","target":"s:Se"},
+          {"source":"record","kind":"conformsTo","target":"s:s8SendableP"}]}
+        """
+        let итог = try итогГрафа(Data(описание.utf8))
+        #expect(итог.кандидаты == ["Library.Record.value(Record)"])
+        for протокол in ["s:SE", "s:Se", "s:s8SendableP"] {
+            let неполное = описание.replacingOccurrences(of: "\"\(протокол)\"", with: "\"другой\"")
+            #expect(try итогГрафа(Data(неполное.utf8)).кандидаты.isEmpty)
+        }
+    }
+
     @Test func точныйВыборКонструктора() throws {
         let рамка = String(repeating: "\u{60}", count: 3)
         let список = рамка + "json\n" + #"{"модуль":"Swift","сигнатуры":["Swift.Int.init(exactly:Double)"]}"# + "\n" + рамка

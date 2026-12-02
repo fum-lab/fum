@@ -54,6 +54,17 @@ private func обмен(_ строки: String, параметры: [String] = [
         #expect(ответы.map(\.результат) == ["3", "true", "8"])
     }
 
+    @Test func значенияFoundation() throws {
+        let ответы = try обмен(#"""
+        {"id":"1","операция":"Foundation.Date.init(timeIntervalSince1970:TimeInterval)","аргументы":{"1":"978307200"}}
+        {"id":"2","операция":"Foundation.Data.count(Data)","аргументы":{"1":"\"AQID\""}}
+        {"id":"3","операция":"Foundation.UUID.init(uuidString:String)","аргументы":{"1":"\"xyz\""}}
+        {"id":"4","операция":"Foundation.URL.init(string:String,relativeTo:URL?)","аргументы":{"1":"\"https://example.org/a\"","2":"null"}}
+
+        """#)
+        #expect(ответы.map(\.результат) == ["0", "3", "null", "\"https://example.org/a\""])
+    }
+
     @Test func конструкторыИСтроки() throws {
         let ответы = try обмен(#"""
         {"id":"1","операция":"Swift.Int.init(String)","аргументы":{"1":"\"42\""}}
