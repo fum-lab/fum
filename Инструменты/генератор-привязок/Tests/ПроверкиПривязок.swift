@@ -265,6 +265,21 @@ import Testing
         #expect(try разобрать("+=").isEmpty)
     }
 
+    @Test func импортПерекрытогоМодуля() throws {
+        let функция = Data(#"{"module":{"name":"IOSurface"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["readWidth()"],"functionSignature":{"returns":[{"spelling":"Int"}]}}]}"#.utf8)
+        let чтение = try #require(кандидатыГрафа(функция, количество: 1).first)
+        #expect(чтение.ключ == "IOSurface.readWidth()")
+        #expect(чтение.выражение == "readWidth")
+        #expect(чтение.зависимости == ["func IOSurface.readWidth"])
+        for (модуль, вид) in [("AudioUnit", "var"), ("IOSurface", "let")] {
+            let граф = Data(#"{"module":{"name":"\#(модуль)"},"symbols":[{"kind":{"identifier":"swift.var"},"pathComponents":["sampleValue"],"declarationFragments":[{"spelling":"\#(вид) sampleValue: Int"}]}]}"#.utf8)
+            let операция = try #require(кандидатыГрафа(граф, количество: 1).first)
+            #expect(операция.ключ == модуль + ".sampleValue() get")
+            #expect(операция.выражение == "{ sampleValue }")
+            #expect(операция.зависимости == [вид + " " + модуль + ".sampleValue"])
+        }
+    }
+
     @Test func глобальныеЗначенияТолькоПоКлючу() throws {
         let граф = Data(#"{"module":{"name":"Values"},"symbols":[{"kind":{"identifier":"swift.var"},"pathComponents":["one"],"declarationFragments":[{"spelling":"let one: Int"}]},{"kind":{"identifier":"swift.var"},"pathComponents":["two"],"declarationFragments":[{"spelling":"var two: Double { get }"}]},{"kind":{"identifier":"swift.var"},"pathComponents":["address"],"declarationFragments":[{"spelling":"var address: UnsafePointer<Int> { get }"}]}]}"#.utf8)
         let операции = try кандидатыГрафа(граф, количество: 3)
