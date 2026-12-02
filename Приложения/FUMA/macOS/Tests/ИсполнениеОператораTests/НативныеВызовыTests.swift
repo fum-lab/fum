@@ -32,6 +32,58 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func типыTransactionРазныхМодулей() throws {
+        var каталог = КаталогAPI.общий
+        let модули = ["StoreKit","SwiftUI"]
+        // Изолированная проба компилятора. Операции магазина не вызываются.
+        let выражение = "{ String(reflecting: Transaction.self) } as @Sendable () -> String"
+        for модуль in модули {
+            каталог.добавить(модуль + ".имя()", "String", выражение, { модуль })
+        }
+        let операции = модули.map { $0 + ".имя()" }
+        let файлы = FileManager.default
+        let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try файлы.createDirectory(at: папка, withIntermediateDirectories: false)
+        defer { try? файлы.removeItem(at: папка) }
+        for режим in [false, true] {
+            let набор = try каталог.исходники(операции, раздельно: режим)
+            let пути = try набор.keys.sorted().map { имя in
+                let файл = папка.appendingPathComponent(имя)
+                try Data(набор[имя]!.utf8).write(to: файл)
+                return файл.path
+            }
+            let компилятор = Process()
+            компилятор.executableURL = URL(fileURLWithPath: "/usr/bin/swiftc")
+            компилятор.arguments = ["-typecheck","-swift-version","6","-strict-concurrency=complete",
+                                   "-warnings-as-errors"] + пути
+            компилятор.environment = ["PATH":"/usr/bin:/bin","TMPDIR":папка.path,"HOME":папка.path]
+            let поток = Pipe()
+            компилятор.standardError = поток
+            try компилятор.run()
+            let ответ = String(decoding: поток.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            компилятор.waitUntilExit()
+            #expect(компилятор.terminationReason == .exit)
+            #expect(компилятор.terminationStatus == (режим ? 0 : 1))
+            #expect(режим ? ответ.isEmpty : ответ.contains("ambiguous"))
+        }
+    }
+
+    @Test func переводПоГруппамИмпортов() throws {
+        let флаг = #"{"id":"private","операция":"SpriteKit.SpriteView.DebugOptions.showsFPS()","аргументы":{"сохранить":"маска"}}"#
+        let число = #"{"id":"2","операция":"Swift.Int.max()","аргументы":{}}"#
+        let вход = [флаг, число, флаг, ""].joined(separator: "\n")
+        let данные = try обработать(вход, параметры: ["--перевести-вызовы-в-swift", "--файлы"])
+        let файлы = try JSONDecoder().decode([String:String].self, from: данные)
+        #expect(файлы.count == 3)
+        let начало = try #require(файлы["main.swift"])
+        #expect(!начало.contains("import SwiftUI"))
+        #expect(начало.contains("try часть0(&память)\n    try часть1(&память)\n    try часть2(&память)"))
+        let группа = try #require(файлы.values.first { $0.contains("import SpriteKit") })
+        #expect(группа.contains("import SwiftUI"))
+        #expect(группа.contains("func часть0") && группа.contains("func часть2"))
+        #expect(!группа.contains("маска"))
+    }
+
     @Test func совместныеИмпортыПеревода() throws {
         let запрос = #"{"id":"1","операция":"SpriteKit.SpriteView.DebugOptions.showsFPS()","аргументы":{"сохранить":"флаг"}}"#
         let код = String(decoding: try обработать(запрос + "\n", параметры: ["--перевести-вызовы-в-swift"]), as: UTF8.self)

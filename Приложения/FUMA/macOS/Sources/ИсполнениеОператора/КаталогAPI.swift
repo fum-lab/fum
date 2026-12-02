@@ -64,10 +64,15 @@ struct КаталогAPI: Sendable {
 
     /// В исходник попадают только выражения из собранных привязок.
     func перевести(_ операции: [String]) throws -> String {
+        try исходники(операции, раздельно: false)["main.swift"]!
+    }
+
+    func исходники(_ операции: [String], раздельно: Bool) throws -> [String: String] {
         guard !операции.isEmpty else { throw Отказ.аргументы }
         var модули: Set<String> = ["Foundation", "Darwin"]
-        var строки: [String] = []
+        var файлы: [[String]: [String]] = [:]
         var части: [String] = []
+        var предыдущая: [String]?
         for (индекс, имя) in операции.enumerated() {
             let инструкция: (модули: [String], код: String)
             if имя == "освободить-значение" {
@@ -75,19 +80,33 @@ struct КаталогAPI: Sendable {
             } else if let запись = инструкции[имя] {
                 инструкция = запись
             } else { throw Отказ.имя }
-            модули.formUnion(инструкция.модули)
-            if индекс.isMultiple(of: 48) {
-                if индекс > 0 { строки.append("}") }
-                строки.append("@MainActor func часть\(индекс)(_ память: inout ПамятьAPI) throws {")
+            if !раздельно { модули.formUnion(инструкция.модули) }
+            let группа = раздельно ? Set(инструкция.модули + ["Foundation"]).sorted() : []
+            if группа != предыдущая || индекс.isMultiple(of: 48) {
+                if let предыдущая { файлы[предыдущая, default: []].append("}") }
+                файлы[группа, default: []].append("@MainActor func часть\(индекс)(_ память: inout ПамятьAPI) throws {")
                 части.append("    try часть\(индекс)(&память)")
+                предыдущая = группа
             }
-            строки.append(инструкция.код)
+            файлы[группа, default: []].append(инструкция.код)
         }
-        let заголовок = модули.sorted().map { "import " + $0 }
-        строки += ["}", "do {", "    var память = ПамятьAPI()"] + части
+        if let предыдущая { файлы[предыдущая, default: []].append("}") }
+        var результат: [String: String] = [:]
+        var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
+        if раздельно {
+            let группы = файлы.keys.sorted { $0.lexicographicallyPrecedes($1) }
+            for (номер, группа) in группы.enumerated() {
+                let импорты = группа.map { "import " + $0 }
+                результат["часть-\(номер).swift"] = (импорты + файлы[группа]!).joined(separator: "\n") + "\n"
+            }
+        } else {
+            строки += файлы[[]]!
+        }
+        строки += ["do {", "    var память = ПамятьAPI()"] + части
         строки += ["    guard getchar() == EOF else { throw Отказ.поток }",
                    "} catch {", "    exit(2)", "}", ""]
-        return (заголовок + [текстПамятиAPI, Self.обработчик] + строки).joined(separator: "\n")
+        результат["main.swift"] = строки.joined(separator: "\n")
+        return результат
     }
 
     private static let обработчик = """

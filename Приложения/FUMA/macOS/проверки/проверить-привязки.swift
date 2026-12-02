@@ -81,7 +81,7 @@ func ширина(_ тип: String) -> Int {
     return 1
 }
 
-func сравнить(_ путь: String, запросы: Data, ответы: [Ответ]) throws {
+func сравнить(_ путь: String, запросы: Data, ответы: [Ответ], раздельно: Bool) throws {
     let файлы = FileManager.default
     let каталог = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try файлы.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
@@ -115,10 +115,24 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         return процесс.processIdentifier
     }
 
-    try запустить(URL(fileURLWithPath: путь), ["--перевести-вызовы-в-swift"], запись: исходник)
+    var исходники = [исходник.path]
+    if раздельно {
+        let ответ = каталог.appendingPathComponent("файлы.json")
+        try запустить(URL(fileURLWithPath: путь), ["--перевести-вызовы-в-swift", "--файлы"], запись: ответ)
+        let набор = try JSONDecoder().decode([String:String].self, from: Data(contentsOf: ответ))
+        let имена = ["main.swift"] + (0..<max(0, набор.count - 1)).map { "часть-\($0).swift" }
+        guard набор.count > 1, Set(имена) == Set(набор.keys) else { throw Отказ(причина: "Состав исходников") }
+        исходники = try имена.map { имя in
+            let файл = каталог.appendingPathComponent(имя)
+            try Data(набор[имя]!.utf8).write(to: файл, options: .withoutOverwriting)
+            return файл.path
+        }
+    } else {
+        try запустить(URL(fileURLWithPath: путь), ["--перевести-вызовы-в-swift"], запись: исходник)
+    }
     try запустить(URL(fileURLWithPath: "/usr/bin/swiftc"),
                   ["-swift-version", "6", "-strict-concurrency=complete", "-warnings-as-errors",
-                   "-target", "arm64-apple-macos14.0", исходник.path, "-o", программа.path])
+                   "-target", "arm64-apple-macos14.0"] + исходники + ["-o", программа.path])
     let до = mach_continuous_time()
     let pid = try запустить(программа, [], запись: выход)
     let после = mach_continuous_time()
@@ -142,7 +156,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
             if ответ.ошибка == nil { значения += 1 } else { ошибки += 1 }
         }
     }
-    print("Swift PID \(pid). Совпали значения \(значения), ошибки \(ошибки). PID подтверждён, часы в интервале.")
+    print("Файлов Swift \(исходники.count), PID \(pid). Совпали значения \(значения), ошибки \(ошибки). PID подтверждён, часы в интервале.")
 }
 
 @MainActor func проверить(_ путь: String, перевод: Bool) throws {
@@ -523,7 +537,11 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     guard процесс.terminationStatus == 0 else { throw Отказ(причина: "Завершение процесса") }
     let имена = Set(ключи.map { $0.prefix(while: { $0 != "(" }) })
     print("Сигнатур \(ключи.count), имён \(имена.count), ответов \(номер), PID \(процесс.processIdentifier)")
-    if перевод { try сравнить(путь, запросы: запросы, ответы: ответы) }
+    if перевод {
+        for раздельно in [false, true] {
+            try сравнить(путь, запросы: запросы, ответы: ответы, раздельно: раздельно)
+        }
+    }
 }
 
 do {

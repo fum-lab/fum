@@ -48,7 +48,8 @@ public enum ПотокНативныхВызовов {
     @MainActor public static func обслужить(
         аргументы: [String], вход: FileHandle = .standardInput, выход: FileHandle = .standardOutput
     ) throws {
-        let трансляция = аргументы == [перевод]
+        let раздельно = аргументы == [перевод, "--файлы"]
+        let трансляция = раздельно || аргументы == [перевод]
         guard трансляция || аргументы == [флаг] else { throw ОшибкаКомандногоИсполнения.аргументы }
         var память = ПамятьAPI()
         var операции: [String] = []
@@ -72,8 +73,15 @@ public enum ПотокНативныхВызовов {
             if принято == 0 {
                 if трансляция {
                     guard !переполнение, строка.isEmpty else { throw КаталогAPI.Отказ.аргументы }
-                    let код = try КаталогAPI.общий.перевести(операции)
-                    try выход.write(contentsOf: Data(код.utf8))
+                    if раздельно {
+                        let файлы = try КаталогAPI.общий.исходники(операции, раздельно: true)
+                        let кодировщик = JSONEncoder()
+                        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+                        try выход.write(contentsOf: кодировщик.encode(файлы))
+                    } else {
+                        let код = try КаталогAPI.общий.перевести(операции)
+                        try выход.write(contentsOf: Data(код.utf8))
+                    }
                     return
                 }
                 if переполнение || !строка.isEmpty {
