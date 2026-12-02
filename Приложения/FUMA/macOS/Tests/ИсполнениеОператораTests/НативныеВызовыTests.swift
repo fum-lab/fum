@@ -9,7 +9,7 @@ private struct ОтветТеста: Decodable {
     let ошибка: String?
 }
 
-private func обработать(_ строки: String, параметры: [String]) throws -> Data {
+@MainActor private func обработать(_ строки: String, параметры: [String]) throws -> Data {
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: каталог) }
@@ -25,13 +25,13 @@ private func обработать(_ строки: String, параметры: [S
     return try Data(contentsOf: приёмник)
 }
 
-private func обмен(_ строки: String, параметры: [String] = ["--поток-нативных-вызовов"]) throws -> [ОтветТеста] {
+@MainActor private func обмен(_ строки: String, параметры: [String] = ["--поток-нативных-вызовов"]) throws -> [ОтветТеста] {
     try обработать(строки, параметры: параметры).split(separator: 10).map {
         try JSONDecoder().decode(ОтветТеста.self, from: Data($0))
     }
 }
 
-@Suite struct ПроверкиНативныхВызовов {
+@MainActor @Suite struct ПроверкиНативныхВызовов {
     @Test func переводИзСигнатур() throws {
         let запрос = #"{"id":"private-id","операция":"simd.dot(SIMD3<Float>,SIMD3<Float>)","аргументы":{"1":"[1,2,3]","2":"[4,5,6]"}}"#
         let режим = ["--перевести-вызовы-в-swift"]
@@ -42,6 +42,22 @@ private func обмен(_ строки: String, параметры: [String] = [
         for вход in ["", запрос, запрос + "\n{\n", запрос.replacingOccurrences(of: "simd.dot", with: "exit") + "\n"] {
             #expect(throws: (any Error).self) { try обработать(вход, параметры: режим) }
         }
+    }
+
+    @Test func изоляцияСохраняетсяПриПереводе() throws {
+        let запрос = #"{"id":"1","операция":"AppKit.NSCollectionView.elementKindSectionHeader()","аргументы":{}}"# + "\n"
+        let код = try обработать(запрос, параметры: ["--перевести-вызовы-в-swift"])
+        let текст = String(decoding: код, as: UTF8.self)
+        #expect(текст.contains("import AppKit"))
+        #expect(текст.contains("@MainActor func часть0("))
+        #expect(текст.contains("{ NSCollectionView.elementKindSectionHeader } as @MainActor @Sendable"))
+        #expect(try обмен(запрос).first?.результат != nil)
+        var память = ПамятьAPI()
+        let проверить: @MainActor @Sendable () -> Bool = {
+            MainActor.preconditionIsolated()
+            return true
+        }
+        #expect(try память.вызвать([:], проверить) == "true")
     }
 
     @Test func методыИСвойстваЧиселSwift() throws {

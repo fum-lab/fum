@@ -73,8 +73,8 @@ struct ПамятьAPI {
         return строка
     }
 
-    mutating func вызвать<each Вход, Выход>(
-        _ аргументы: [String: String], _ функция: @Sendable (repeat each Вход) -> Выход, операция: String = ""
+    @MainActor mutating func вызвать<each Вход, Выход>(
+        _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) -> Выход, операция: String = ""
     ) throws -> String {
         let имя = аргументы["сохранить"]
         if let имя {

@@ -8,6 +8,7 @@ struct КаталогAPI: Sendable {
         let возвращает: String
         let требуетСохранения: Bool?
         let ссылки: [Int]?
+        let главныйАктор: Bool?
     }
 
     private struct Страница: Encodable {
@@ -19,13 +20,13 @@ struct КаталогAPI: Sendable {
     static let общий = КаталогAPI()
     private var записи: [Запись] = []
     private var инструкции: [String: (модуль: String, код: String)] = [:]
-    private var функции: [String: @Sendable (inout ПамятьAPI, [String: String]) throws -> String] = [:]
+    private var функции: [String: @MainActor @Sendable (inout ПамятьAPI, [String: String]) throws -> String] = [:]
 
     private init() { заполнить() }
 
     mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
-        _ функция: @escaping @Sendable (repeat each Вход) -> Выход, импорт: String? = nil
+        _ функция: @escaping @MainActor @Sendable (repeat each Вход) -> Выход, импорт: String? = nil, главныйАктор: Bool = false
     ) {
         var ссылки: [Int] = []
         var номер = 0
@@ -35,7 +36,7 @@ struct КаталогAPI: Sendable {
         }
         записи.append(Запись(операция: имя, возвращает: тип,
                              требуетСохранения: Выход.self is any Encodable.Type ? nil : true,
-                             ссылки: ссылки.isEmpty ? nil : ссылки))
+                             ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil))
         инструкции[имя] = (импорт ?? String(имя.prefix { $0 != "." }), "    try выполнить(&память, \"\(имя)\", \(выражение))")
         функции[имя] = { память, аргументы in try память.вызвать(аргументы, функция, операция: имя) }
     }
@@ -56,7 +57,7 @@ struct КаталогAPI: Sendable {
             модули.insert(инструкция.модуль)
             if индекс.isMultiple(of: 48) {
                 if индекс > 0 { строки.append("}") }
-                строки.append("func часть\(индекс)(_ память: inout ПамятьAPI) throws {")
+                строки.append("@MainActor func часть\(индекс)(_ память: inout ПамятьAPI) throws {")
                 части.append("    try часть\(индекс)(&память)")
             }
             строки.append(инструкция.код)
@@ -105,8 +106,8 @@ struct КаталогAPI: Sendable {
         try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(ответ) + Data([10]))
     }
 
-    func выполнить<each Вход, Выход>(
-        _ память: inout ПамятьAPI, _ имя: String, _ функция: @Sendable (repeat each Вход) -> Выход
+    @MainActor func выполнить<each Вход, Выход>(
+        _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) -> Выход
     ) throws {
         try обработать(имя) { try память.вызвать($0, функция, операция: имя) }
     }
@@ -116,7 +117,7 @@ struct КаталогAPI: Sendable {
     }
     """
 
-    func вызвать(_ имя: String, аргументы: [String: String], память: inout ПамятьAPI) throws -> String {
+    @MainActor func вызвать(_ имя: String, аргументы: [String: String], память: inout ПамятьAPI) throws -> String {
         if имя == "освободить-значение" { return try память.освободить(аргументы) }
         if имя == "каталог-функций" {
             guard Set(аргументы.keys).isSubset(of: ["начало", "префикс"]),

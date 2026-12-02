@@ -169,6 +169,28 @@ import Testing
         #expect(!первый.contains("UnsafePointer"))
     }
 
+    @Test func толькоУказанныеСигнатурыПолучаютИзоляцию() throws {
+        let граф = Data("""
+        {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.property"},"pathComponents":["Int","value"],
+           "declarationFragments":[{"spelling":"var value: Int { get }"}]}]}
+        """.utf8)
+        let ключ = "Swift.Int.value(Int)"
+        func выбрать(_ метки: [String]) throws -> СписокПривязок {
+            let выбор: [String: Any] = ["модуль":"Swift","сигнатуры":[ключ],"главныйАктор":метки]
+            let json = try JSONSerialization.data(withJSONObject: выбор)
+            let рамка = String(repeating: "\u{60}", count: 3)
+            return try СписокПривязок(карточка: рамка + "json\n" + String(decoding: json, as: UTF8.self)
+                                      + "\n" + рамка, граф: граф)
+        }
+        #expect(try выбрать([]).привязки.first?.вызов.contains("@MainActor") == false)
+        let набор = try выбрать([ключ])
+        #expect(набор.привязки.first?.ключ == ключ)
+        #expect(набор.привязки.first?.вызов.contains("as @MainActor @Sendable") == true)
+        #expect(throws: (any Error).self) { try выбрать(["другой"]) }
+        #expect(throws: (any Error).self) { try выбрать([ключ, ключ]) }
+    }
+
     @Test func меткиРазличаютПерегрузкиВоВсехРежимах() throws {
         func символ(_ метка: String) -> String {
             """

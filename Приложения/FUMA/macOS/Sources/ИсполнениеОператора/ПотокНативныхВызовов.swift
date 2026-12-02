@@ -21,7 +21,7 @@ public enum ПотокНативныхВызовов {
         var ошибка: String?
     }
 
-    private static func вызвать(_ строка: Data, память: inout ПамятьAPI) -> Ответ {
+    @MainActor private static func вызвать(_ строка: Data, память: inout ПамятьAPI) -> Ответ {
         guard let запрос = try? JSONDecoder().decode(Запрос.self, from: строка),
               !запрос.id.isEmpty else { return Ответ(id: nil, ошибка: "неверный-запрос") }
         if запрос.операция != "тип-содержимого" {
@@ -45,7 +45,7 @@ public enum ПотокНативныхВызовов {
         return Ответ(id: запрос.id, результат: тип)
     }
 
-    public static func обслужить(
+    @MainActor public static func обслужить(
         аргументы: [String], вход: FileHandle = .standardInput, выход: FileHandle = .standardOutput
     ) throws {
         let трансляция = аргументы == [перевод]

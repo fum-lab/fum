@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Darwin
 import Foundation
@@ -13,6 +14,7 @@ struct Запись: Decodable {
     let возвращает: String
     let ссылки: [Int]?
     let требуетСохранения: Bool?
+    let главныйАктор: Bool?
 }
 struct Страница: Decodable {
     let всего: Int
@@ -91,7 +93,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     print("Swift PID \(pid). Совпали значения \(значения), ошибки \(ошибки). PID подтверждён, часы в интервале.")
 }
 
-func проверить(_ путь: String, перевод: Bool) throws {
+@MainActor func проверить(_ путь: String, перевод: Bool) throws {
     var запросы = Data()
     var ответы: [Ответ] = []
     let процесс = Process()
@@ -136,7 +138,7 @@ func проверить(_ путь: String, перевод: Bool) throws {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2638, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2641, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -205,6 +207,19 @@ func проверить(_ путь: String, перевод: Bool) throws {
         }
         _ = try вызов("освободить-значение", ["имя":"правило"])
     }
+    let константы = [
+        "AppKit.NSCollectionView.elementKindSectionHeader()": NSCollectionView.elementKindSectionHeader,
+        "AppKit.NSCollectionView.elementKindSectionFooter()": NSCollectionView.elementKindSectionFooter,
+        "AppKit.NSCollectionView.elementKindInterItemGapIndicator()": NSCollectionView.elementKindInterItemGapIndicator
+    ]
+    guard Set(записи.filter { $0.главныйАктор == true }.map(\.операция)) == Set(константы.keys)
+    else { throw Отказ(причина: "Изоляция AppKit") }
+    for ключ in константы.keys.sorted() {
+        let значение = try вызов(ключ)
+        guard try JSONDecoder().decode(String.self, from: Data(значение.utf8)) == константы[ключ]
+        else { throw Отказ(причина: ключ) }
+    }
+    соСсылкой.formUnion(константы.keys)
     let начало = "Swift.String.startIndex(String)"
     let конец = "Swift.String.endIndex(String)"
     let вперёд = "Swift.String.index(String,after:String.Index)"

@@ -35,9 +35,13 @@ enum ПроверкаSDK {
     }
 
     private struct Кандидат: Codable {
-        let вызов: String
+        var вызов: String
         let граф: String
         var исход: Исход?
+        var безИзоляции: Исход?
+        var запись: Привязка?
+
+        enum CodingKeys: CodingKey { case вызов, граф, исход, безИзоляции }
     }
 
     private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>) throws -> [String: Кандидат] {
@@ -59,7 +63,7 @@ enum ПроверкаSDK {
                             набор[ключ]?.исход = Исход(статус: "коллизия", причина: путь)
                         }
                     } else {
-                        набор[ключ] = Кандидат(вызов: запись.вызов, граф: путь)
+                        набор[ключ] = Кандидат(вызов: запись.вызов, граф: путь, запись: запись)
                     }
                 }
             }
@@ -141,10 +145,10 @@ enum ПроверкаSDK {
         let цель: String
         let выход: URL
 
-        func проверить(_ модуль: String, _ вызовы: [String], _ номер: Int) throws -> (Int32, [Int: String]) {
+        func проверить(_ модуль: String, _ вызовы: [String], _ номер: Int, изоляция: Bool = false) throws -> (Int32, [Int: String]) {
             let файл = выход.appendingPathComponent("пакет-\(номер).swift")
             var строки = ["import Foundation", "import " + импортSDK(модуль),
-                          "func принять<each T: Sendable, U: Sendable>(_ f: @Sendable (repeat each T) -> U) {}"]
+                          "func принять<each T: Sendable, U: Sendable>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) -> U) {}"]
             if модуль == "Foundation" { строки.append("import AppKit") }
             let первая = строки.count + 1
             строки += вызовы.enumerated().map { "func проба\($0.offset)() { принять(\($0.element)) }" }
@@ -216,13 +220,35 @@ enum ПроверкаSDK {
                 }
                 for (ключ, исход) in итоги { набор[ключ]?.исход = исход }
             }
+            // Повторяем только адресно отклонённые выражения. Текст диагностики
+            // зависит от версии компилятора и языка, поэтому не служит фильтром.
+            let повтор = ключи.filter { набор[$0]?.исход?.статус == "отклонено" }
+            for ключ in повтор {
+                var кандидат = набор[ключ]!
+                var запись = кандидат.запись!
+                запись.главныйАктор = true
+                кандидат.безИзоляции = кандидат.исход
+                кандидат.вызов = запись.вызов
+                набор[ключ] = кандидат
+            }
+            for начало in stride(from: 0, to: повтор.count, by: размер) {
+                let часть = Array(повтор[начало..<min(начало + размер, повтор.count)])
+                let итоги = try пакет(часть) { проверяемые in
+                    номер += 1
+                    return try компилятор.проверить(модуль, проверяемые.map { набор[$0]!.вызов },
+                                                     номер, изоляция: true)
+                }
+                for (ключ, исход) in итоги { набор[ключ]?.исход = исход }
+            }
             let отчёт = Dictionary(uniqueKeysWithValues: все.map { ($0, набор[$0]!) })
             try кодировщик.encode(отчёт).write(to: выход.appendingPathComponent("модуль-\(индекс).json"), options: .atomic)
             let прошли = все.filter { набор[$0]?.исход?.статус == "проверено" }
             let графы = Dictionary(grouping: прошли) { набор[$0]!.граф }
             for граф in графы.keys.sorted() {
-                struct Выбор: Encodable { let модуль: String; let сигнатуры: [String] }
-                let выбор = Выбор(модуль: модуль, сигнатуры: графы[граф, default: []])
+                struct Выбор: Encodable { let модуль: String; let сигнатуры: [String]; let главныйАктор: [String] }
+                let сигнатуры = графы[граф, default: []]
+                let выбор = Выбор(модуль: модуль, сигнатуры: сигнатуры,
+                                  главныйАктор: сигнатуры.filter { набор[$0]?.безИзоляции != nil })
                 let json = String(decoding: try кодировщик.encode(выбор), as: UTF8.self)
                 let имя = "модуль-\(индекс)-\(карточки.count).md"
                 let карточка = "# \(модуль)\n\n```json\n\(json)\n```\n"

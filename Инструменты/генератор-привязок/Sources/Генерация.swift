@@ -23,6 +23,7 @@ private struct Карточка: Decodable {
     let модуль: String
     let функции: [String]?
     let сигнатуры: [String]?
+    let главныйАктор: [String]?
 
     static func прочитать(_ текст: String) throws -> Self {
         let блоки = текст.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "```json\n")
@@ -33,6 +34,10 @@ private struct Карточка: Decodable {
         let карточка = try JSONDecoder().decode(Self.self, from: данные)
         let функции = карточка.функции ?? []
         let сигнатуры = карточка.сигнатуры ?? []
+        let изоляция = карточка.главныйАктор ?? []
+        guard Set(изоляция).count == изоляция.count, Set(изоляция).isSubset(of: Set(сигнатуры)) else {
+            throw Отказ("Главный актор задаётся один раз для каждой точной сигнатуры")
+        }
         guard идентификатор(карточка.модуль), !функции.isEmpty || !сигнатуры.isEmpty,
               Set(сигнатуры).count == сигнатуры.count,
               функции.allSatisfy({ $0.components(separatedBy: ".").allSatisfy(идентификатор) }),
@@ -143,6 +148,7 @@ struct Привязка: Hashable {
     var метки: [String] = []
     var меткиЭкземпляра: [String] = []
     var указыватьВыход = false
+    var главныйАктор = false
     var ключ: String {
         let параметры = входы.enumerated().map { индекс, тип in
             метки.isEmpty || метки[индекс] == "_" ? тип : метки[индекс] + ":" + тип
@@ -157,7 +163,8 @@ struct Привязка: Hashable {
             let аргументы = входы.indices.map { "$\($0)" }.joined(separator: ", ")
             функция = "{ \(выражение)(\(аргументы)) }"
         }
-        return "\(функция) as @Sendable (\(входы.joined(separator: ", "))) -> \(выход)"
+        let изоляция = главныйАктор ? "@MainActor " : ""
+        return "\(функция) as \(изоляция)@Sendable (\(входы.joined(separator: ", "))) -> \(выход)"
     }
 
     var половиннаяТочность: Bool {
@@ -373,6 +380,7 @@ struct СписокПривязок {
         модуль = список.модуль
         let имена = Set(список.функции ?? [])
         let ключи = Set(список.сигнатуры ?? [])
+        let изоляция = Set(список.главныйАктор ?? [])
         let точныеИмена = Set(ключи.map { String($0.prefix { $0 != "(" }) })
         var найдены = Set<String>()
         var результат: [Привязка] = []
@@ -384,12 +392,13 @@ struct СписокПривязок {
             let поИмени = имена.contains(символ.имя) &&
                 !["swift.init", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
             guard поИмени || точныеИмена.contains(модуль + "." + символ.имя),
-                  case .success(let привязка) = исход,
+                  case .success(var привязка) = исход,
                   поИмени || ключи.contains(привязка.ключ) else { continue }
             // Новые типы из связей графа подключаются по точному ключу.
             if !ключи.contains(привязка.ключ),
                !(привязка.входы + [привязка.выход]).allSatisfy(поддерживается) { continue }
             if ключи.contains(привязка.ключ) && !точные.insert(привязка).inserted { continue }
+            привязка.главныйАктор = изоляция.contains(привязка.ключ)
             результат.append(привязка)
             if поИмени { найдены.insert(символ.имя) }
             найдены.insert(привязка.ключ)
@@ -430,7 +439,8 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             let источник = String(запись.имя.prefix { $0 != "." })
             let модуль = импортSDK(источник)
             let импорт = модуль == источник ? "" : ", импорт: \"\(модуль)\""
-            строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт))")
+            let актор = запись.главныйАктор ? ", главныйАктор: true" : ""
+            строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(актор))")
             if запись.половиннаяТочность { строки.append("        #endif") }
         }
         строки.append("    }")
