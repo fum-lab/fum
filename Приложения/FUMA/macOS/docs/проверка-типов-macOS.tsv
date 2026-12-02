@@ -1,5 +1,5 @@
 модуль	проверено	отклонено	коллизия	неизвестно
-AVFAudio	478	39	1	0
+AVFAudio	480	39	0	0
 AVFoundation	1634	58	0	0
 AVKit	40	2	0	0
 AVRouting	5	0	0	0
@@ -10,7 +10,7 @@ AdServices	12	0	0	0
 AddressBook	4	2	0	0
 AppIntents	147	28	0	0
 AppIntentsTypeSupport	83	0	0	0
-AppKit	4063	1424	1	0
+AppKit	4063	1426	0	0
 AppTrackingTransparency	6	0	0	0
 AppleArchive	4	0	0	0
 AppleTextureEncoder	38	0	0	0
@@ -70,7 +70,7 @@ DeviceDiscoveryExtension	78	5	0	0
 DirectoryService	32	0	0	0
 DiscRecording	13	0	0	0
 DiscRecordingUI	12	3	0	0
-Dispatch	185	0	2	0
+Dispatch	188	1	0	0
 Distributed	10	0	0	0
 DockKit	70	0	0	0
 EndpointSecurity	219	0	0	0
@@ -86,7 +86,7 @@ FileProvider	253	0	0	0
 FileProviderUI	7	0	0	0
 FinderSync	7	1	0	0
 ForceFeedback	35	0	0	0
-Foundation	5466	202	12	0
+Foundation	5513	202	0	0
 FoundationModels	15	0	0	0
 GLKit	76	0	0	0
 GSS	3	0	0	0
@@ -151,7 +151,7 @@ QuartzCore	237	64	0	0
 QuickLook	4	0	0	0
 QuickLookThumbnailing	40	0	0	0
 QuickLookUI	4	2	0	0
-RealityFoundation	203	88	2	0
+RealityFoundation	203	96	0	0
 Runtime	28	0	0	0
 SQLite3	36	0	0	0
 SafariServices	20	0	0	0
@@ -170,15 +170,15 @@ Social	6	0	0	0
 SoundAnalysis	19	0	0	0
 Spatial	319	13	0	0
 Speech	45	0	0	0
-SpriteKit	139	162	2	0
+SpriteKit	139	166	0	0
 StoreKit	244	19	0	0
-Swift	1133	20	12	0
+Swift	1155	24	0	0
 SwiftData	95	0	0	0
 SwiftUI	397	0	0	0
 SwiftUICore	1366	0	0	0
 Symbols	60	0	0	0
 Synchronization	163	0	0	0
-System	249	0	1	0
+System	251	0	0	0
 SystemConfiguration	61	0	0	0
 SystemExtensions	40	0	0	0
 TWAIN	149	0	0	0
