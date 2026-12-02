@@ -8,13 +8,15 @@ case "$backend" in linux|qemu) ;; *) exit 2;;esac
 image="$dir/Image"
 case "${2:-}" in
   --самосборка) image=.fum-sdk/linux-build/Image; cmp "$dir/Image" "$image";;
+  --7.3.7) image=.fum-sdk/linux-7.3.7/Image
+           echo "b43d5ee4d367ba13c1b9344eb07da8a0c9a3d3c7e9fe59c76bb4ebca6bedf85d  $image" | shasum -a256 -c -;;
   "") ;;
   *) exit 2;;
 esac
 for exe in fum перевод;do
   flag=''
   if test "$exe" = fum;then flag=--поток-нативных-вызовов;fi
-  log="$dir/$backend-$exe.log"
+  log="$(dirname "$image")/$backend-$exe.log"
   if test "$backend" = linux;then
     .fum-sdk/bin/fum-linux "$image" "$dir/$exe.cpio.gz" "$flag"
   else

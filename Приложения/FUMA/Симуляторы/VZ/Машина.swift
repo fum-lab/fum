@@ -14,10 +14,14 @@ struct Машина {
         }
     }
 
-    private static func принятьОбраз() throws {
+    private static func принятьОбраз(_ исходноеЯдро: String? = nil) throws {
+        let предел = (исходноеЯдро == nil ? 5 : 6) * 1024 * 1024
+        func хеш(_ данные: Data) -> String {
+            SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+        }
         var данные = Data()
         while let блок = try FileHandle.standardInput.read(upToCount: 65536), !блок.isEmpty {
-            guard данные.count + блок.count <= 5 * 1024 * 1024 else { throw Отказ.машина }
+            guard данные.count + блок.count <= предел else { throw Отказ.машина }
             данные.append(блок)
         }
         guard let текст = String(data: данные, encoding: .ascii) else { throw Отказ.машина }
@@ -29,17 +33,32 @@ struct Машина {
             строки.remove(at: 1)
             шаг += 100
         }
-        guard строки.count >= 5, строки[0] == "BUILD 6.12.120-fuma 13.3.0",
+        var эталон = "776921191685ca4d1cfccde69d5905aad3cd0cec238ef93f7edd199f9ece1125"
+        if исходноеЯдро != nil {
+            эталон = "b43d5ee4d367ba13c1b9344eb07da8a0c9a3d3c7e9fe59c76bb4ebca6bedf85d"
+            guard строки.count > 8, строки[1] == "FUMA:CONFIG",
+                  let abi = строки.firstIndex(of: "FUMA:ABI"), abi > 2,
+                  let начало = строки.firstIndex(of: "FUMA:IMAGE"), начало > abi + 2,
+                  строки[начало - 1] == эталон,
+                  let конфигурация = Data(base64Encoded: строки[2..<abi].joined()),
+                  хеш(конфигурация) == "2414a0d767b86a919886df273d3854539dc949d862d457f3c31db229ba14b643",
+                  let таблица = Data(base64Encoded: строки[(abi+1)..<(начало-1)].joined()),
+                  хеш(таблица) == "509797b8e967e478eabde58e5eb76852e5440a81ed58cb2ffd855ea0da711fed"
+            else { throw Отказ.машина }
+            строки.removeSubrange(1..<начало)
+        }
+        let версия = исходноеЯдро ?? "6.12.120"
+        guard строки.count >= 5, строки[0] == "BUILD \(версия)-fuma 13.3.0",
               строки[1] == "FUMA:IMAGE", строки.suffix(2).elementsEqual(["FUMA:END","FUMA:OK"]),
               let образ = Data(base64Encoded: строки.dropFirst(2).dropLast(2).joined()),
-              SHA256.hash(data: образ).map({ String(format: "%02x", $0) }).joined()
-                == "776921191685ca4d1cfccde69d5905aad3cd0cec238ef93f7edd199f9ece1125"
-        else { throw Отказ.машина }
+              хеш(образ) == эталон else { throw Отказ.машина }
         try FileHandle.standardOutput.write(contentsOf: образ)
     }
 
     @MainActor static func выполнить(_ пути: [String]) async throws {
         if пути == ["--принять-образ"] { return try принятьОбраз() }
+        if пути.count == 2, пути[0] == "--принять-7.3.7",
+           ["6.12.120","7.3.7"].contains(пути[1]) { return try принятьОбраз(пути[1]) }
         guard пути.count == 3, ["", "--поток-нативных-вызовов", "--собрать-ядро"].contains(пути[2]),
               пути.prefix(2).allSatisfy({ FileManager.default.isReadableFile(atPath: $0) })
         else { throw Отказ.аргументы }

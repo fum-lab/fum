@@ -2,7 +2,12 @@
 set -euo pipefail
 export PATH=/usr/bin:/bin LC_ALL=C HOME=/tmp
 test "$1" = --собрать-ядро
-test "$(uname -r)" = 6.12.120-fuma
+target=6.12.120
+if test -f /target; then
+    target=$(cat /target)
+    test "$target" = 7.3.7
+fi
+[[ $(uname -r) = 6.12.120-fuma || $(uname -r) = "$target-fuma" ]]
 test -c /dev/null || mknod /dev/null c 1 3
 test -c /dev/zero || mknod /dev/zero c 1 5
 test -c /dev/urandom || mknod /dev/urandom c 1 9
@@ -35,12 +40,23 @@ test "$(date +%s)" -ge 1796039222
 ) &
 watch=$!
 trap 'kill "$watch" 2>/dev/null || :' EXIT
-if ! gzip -dc /input | bash /kernel.sh 2>&1 | tee /tmp/build.log |
+if ! gzip -dc /input | bash /kernel.sh "$target" 2>&1 | tee /tmp/build.log |
     awk 'NR%100==0 {print "FUMA:STEP " NR; fflush()}'; then
     tail -24 /tmp/build.log
     exit 1
 fi
-diff -u /config /ядро/.config
+if test "$target" = 6.12.120;then
+    diff -u /config /ядро/.config
+else
+    test "$(cat /ядро/include/config/kernel.release)" = "$target-fuma"
+    echo FUMA:CONFIG
+    base64 /ядро/.config
+    echo FUMA:ABI
+    inc=/ядро/arch/arm64/include/generated
+    awk -f /abi.awk /ядро/System.map "$inc/uapi/asm/unistd_64.h" "$inc/asm/syscall_table_64.h" > /tmp/abi
+    base64 /tmp/abi
+    sha256sum /ядро/arch/arm64/boot/Image | cut -d ' ' -f1
+fi
 echo FUMA:IMAGE
 base64 /ядро/arch/arm64/boot/Image
 echo FUMA:END

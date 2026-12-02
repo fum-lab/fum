@@ -5,7 +5,7 @@ test "$(uname -sm)" = 'Linux aarch64'
 mkdir ядро
 cd ядро
 tar --exclude='*.py' -xf -
-test "$(make -s kernelversion)" = 6.12.120
+test "$(make -s kernelversion)" = "${1:-6.12.120}"
 export KBUILD_BUILD_USER=fuma KBUILD_BUILD_HOST=linux KBUILD_BUILD_TIMESTAMP='2026-12-01 00:00:00 UTC'
 export KBUILD_BUILD_VERSION=1
 make tinyconfig
