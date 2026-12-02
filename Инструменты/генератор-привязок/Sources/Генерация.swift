@@ -1116,6 +1116,17 @@ func последовательностиSwift(_ данные: Data) throws -> S
             self.вызов = вызов
         }
 
+        func объединить<C>(_ правая: ФункцияAPI<A, B>,
+                           через сведение: @escaping @Sendable (B, B) throws -> C) throws -> ФункцияAPI<A, C> {
+            let размер = длина + правая.длина + 1
+            guard размер <= 64 else { throw POSIXError(.E2BIG) }
+            return ФункцияAPI<A, C>(длина: размер) { вход in
+                let лево = try вызов(вход)
+                let право = try правая.вызов(вход)
+                return try сведение(лево, право)
+            }
+        }
+
         func затем<C>(_ другая: ФункцияAPI<B, C>) throws -> ФункцияAPI<A, C> {
             guard длина <= 64 - другая.длина else { throw POSIXError(.E2BIG) }
             return ФункцияAPI<A, C>(длина: длина + другая.длина) {
@@ -1156,7 +1167,8 @@ func последовательностиSwift(_ данные: Data) throws -> S
         if t == "String" {
             создать("length()", t, "Int", "ФункцияAPI { value in value.count }")
             создать("uppercase()", t, t, "ФункцияAPI { value in value.uppercased() }")
-            добавить("FUMA.Function.concat()", сумма, "return { a, b in a + b }", [])
+            добавить("FUMA.Function.concat()", сумма,
+                     "return { a, b in let n = a.utf8.count; guard n <= 65536, b.utf8.count <= 65536 - n else { throw POSIXError(.E2BIG) }; return a + b }", [])
         } else {
             let проверка = "guard !r.overflow else { throw POSIXError(.ERANGE) }; return r.partialValue"
             создать("decimal<\(t)>()", t, "String", "ФункцияAPI { value in String(value) }")
@@ -1166,6 +1178,22 @@ func последовательностиSwift(_ данные: Data) throws -> S
                      "return { a, b in let r = a.addingReportingOverflow(b); \(проверка) }", [])
         }
     }
+
+    func бинарная(_ a: String, _ b: String) -> String { "(@Sendable (\(a), \(a)) throws -> \(b))" }
+    var сведения: [String: [String]] = [:]
+    for t in выходы.keys.sorted() {
+        создать("identity<\(t)>()", t, t, "ФункцияAPI { $0 }")
+        let равны = t == "String" ? "a.utf8.elementsEqual(b.utf8)" : "a == b"
+        добавить("FUMA.Function.agree<\(t)>()", бинарная(t,t),
+                 "return { a, b in guard \(равны) else { throw NSError(domain: \"FUMA.Agreement\", code: 1) }; return a }", [])
+        сведения[t] = t == "Bool" ? [t] : [t, "Bool"]
+        for u in сведения[t, default: []] {
+            добавить("FUMA.Function.apply((\(t),\(t))->\(u),\(t),\(t))", u, "try $0($1, $2)",
+                     [бинарная(t,u),t,t])
+        }
+    }
+    добавить("FUMA.Function.and()", бинарная("Bool","Bool"), "return { a, b in a && b }", [])
+    добавить("FUMA.Function.or()", бинарная("Bool","Bool"), "return { a, b in a || b }", [])
 
     // Транзитивное замыкание графа типов. Учитываем и уже составленные функции.
     let типы = выходы.keys.sorted()
@@ -1180,6 +1208,10 @@ func последовательностиSwift(_ данные: Data) throws -> S
             let f = функция(a, b)
             добавить("Swift.Sequence.map([\(a)],\(a)->\(b))", "[\(b)]", "try $0.map($1.вызов)", ["[\(a)]", f])
             добавить("FUMA.Function.apply(\(a)->\(b),\(a))", b, "try $0.вызов($1)", [f, a])
+            for c in сведения[b, default: []] {
+                добавить("FUMA.Function.join(\(a)->\(b),\(a)->\(b),(\(b),\(b))->\(c))", функция(a,c),
+                         "try $0.объединить($1, через: $2)", [f, f, бинарная(b,c)])
+            }
             for c in выходы[b, default: []].sorted() {
                 добавить("FUMA.Function.then(\(a)->\(b),\(b)->\(c))", функция(a, c),
                          "try $0.затем($1)", [f, функция(b, c)])

@@ -31,7 +31,11 @@ import Testing
         #expect(!код.contains("FUMA.Function.then(String->Int,Int8->Bool)"))
         #expect(код.contains("Swift.Sequence.map([UInt8],UInt8->Int)"))
         let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить(") }.map { $0.split(separator: "\"")[1] }
-        #expect(ключи.count == 322)
+        #expect(ключи.count == 445)
+        #expect(код.contains("FUMA.Function.join(String->Int,String->Int,(Int,Int)->Bool)"))
+        #expect(код.contains("FUMA.Function.apply((Int,Int)->Int,Int,Int)"))
+        #expect(код.contains("FUMA.Function.agree<String>()"))
+        #expect(!код.contains("FUMA.Function.join(Int->Bool,String->Bool,"))
         #expect(Set(ключи).count == ключи.count)
         for (было, стало) in [("Swift", "Other"), ("Sequence", "Other"), ("rethrows", "throws"),
                               ("filter(_:)", "map(_:)"), ("Self.Element?", "Self.Element")] {

@@ -23,7 +23,7 @@ case "${3:-}" in
       --полная-разрядность) dir="$dir/FullWidth"; api="$api/FullWidth"; count=324 ;;
       --текст) dir="$dir/Text"; api="$api/Text"; count=58 ;;
       --utf16) dir="$dir/UTF16"; api="$api/UTF16"; count=42 ;;
-      --sequence) dir="$dir/Sequence-v2"; api="$api/Sequence"; count=537 ;;
+      --sequence) dir="$dir/Sequence-v3"; api="$api/Sequence"; count=864 ;;
     esac
     expected="$api/ожидание.jsonl"
     test "$(wc -l <"$expected")" -eq "$count"

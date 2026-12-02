@@ -52,6 +52,44 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func бинарныйУзелПрерываетВычислениеНаПервойОшибке() throws {
+        let отказ = ФункцияAPI<Int, Int> { _ in throw POSIXError(.ERANGE) }
+        let пропустить = ФункцияAPI<Int, Int> { _ in
+            Issue.record("Правая ветвь исполнена после ошибки слева")
+            return 0
+        }
+        let вход = ФункцияAPI<Int, Int> { $0 }
+        for (левая, правая) in [(отказ, пропустить), (вход, отказ)] {
+            let узел = try левая.объединить(правая) { _, _ in
+                Issue.record("Сведение исполнено после ошибки в ветви")
+                return 0
+            }
+            do {
+                _ = try узел.вызов(1)
+                Issue.record("Узел пропустил ошибку")
+            } catch let ошибка as POSIXError {
+                #expect(ошибка.code == .ERANGE)
+            }
+        }
+    }
+
+    @Test func бинарныйУзелУчитываетСведениеИПорядокВетвей() throws {
+        let шаг = ФункцияAPI<Int, Int> { $0 + 1 }
+        var цепочки = [шаг]
+        for _ in 1..<63 { цепочки.append(try цепочки[цепочки.count - 1].затем(шаг)) }
+        for n in 1...62 {
+            let левая = цепочки[n - 1]
+            let узел = try левая.объединить(цепочки[62 - n]) { $0 - $1 }
+            #expect(try узел.вызов(0) == 2 * n - 63)
+            do {
+                _ = try левая.объединить(цепочки[63 - n]) { $0 - $1 }
+                Issue.record("Допущен узел из 65 шагов")
+            } catch let ошибка as POSIXError {
+                #expect(ошибка.code == .E2BIG)
+            }
+        }
+    }
+
     @Test func группировкаФункцийСохраняетПорядокИПервуюОшибку() throws {
         let длина = ФункцияAPI<String, Int> { $0.count }
         let сравнение = ФункцияAPI<Int, Bool> { $0 > 1 }
