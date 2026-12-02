@@ -1,0 +1,8 @@
+// @generated метки.swift --библиотеки | Правьте Приложения/FUMA/Привязки/библиотеки.json.
+extension КаталогAPI {
+    mutating func подключитьБиблиотеки() {
+        #if FUMA_LIBGIT2
+        подключитьGit()
+        #endif
+    }
+}

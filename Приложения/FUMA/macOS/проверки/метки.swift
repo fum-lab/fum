@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 // Запуск из корня. Обычный режим только читает файлы.
-let заголовки = ["// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.","// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.","// @generated привязки-VZ.sh | Правьте выпуск SDK или сценарий генерации.","// @generated таблица.sh | Правьте таблицу вызовов или сценарий генерации.", "// @generated файлы.sh | Правьте выпуск SDK или сценарий генерации.", "// @generated FUMA | Правьте fuma/packages/привязки-libgit2/определение.json."]
+let заголовки = ["// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.","// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.","// @generated привязки-VZ.sh | Правьте выпуск SDK или сценарий генерации.","// @generated таблица.sh | Правьте таблицу вызовов или сценарий генерации.", "// @generated файлы.sh | Правьте выпуск SDK или сценарий генерации."]
 let группы = [
     [
         "Инструменты/генератор-привязок/Sources/ВладельцыСсылок.swift",
@@ -23,7 +23,6 @@ let группы = [
         "Приложения/FUMA/Привязки/окно-Codex/перевод.swift",
         "Приложения/FUMA/Привязки/Браузер/перевод.swift",
         "Приложения/FUMA/Привязки/CoreText/перевод.swift",
-        "Приложения/FUMA/Привязки/libgit2/перевод.swift",
         "Приложения/FUMA/Привязки/Metal/перевод.swift"
     ],
     [
@@ -37,8 +36,7 @@ let группы = [
     [
         "Приложения/FUMA/Симуляторы/ЯдроAPI.swift"
     ],
-    ["Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ФайлыAPI.swift"],
-    ["Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиGit.swift"]
+    ["Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ФайлыAPI.swift"]
 ]
 let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
 let выпуск = корень.appendingPathComponent("Приложения/FUMA/Привязки")
@@ -120,6 +118,37 @@ if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--доля" {
     exit(0)
 }
 
+struct Библиотека: Decodable {
+    let имя: String
+    let суффикс: String
+    var флаг: String { "FUMA_" + имя.uppercased() }
+    var исходник: String { "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Привязки\(суффикс).swift" }
+    var перевод: String { "Приложения/FUMA/Привязки/\(имя)/перевод.swift" }
+    var определение: String { "fuma/packages/привязки-\(имя)/определение.json" }
+}
+
+let генерация = CommandLine.arguments.dropFirst().elementsEqual(["--библиотеки"])
+let реестр = генерация ? FileHandle.standardInput.readDataToEndOfFile()
+                       : try прочитать(выпуск.appendingPathComponent("библиотеки.json"))
+guard let библиотеки = try? JSONDecoder().decode([Библиотека].self, from: реестр),
+      !библиотеки.isEmpty else { exit(2) }
+var пути = Set(группы.flatMap { $0 }.map { $0.lowercased() })
+var подключение = "// @generated метки.swift --библиотеки | Правьте Приложения/FUMA/Привязки/библиотеки.json.\n"
+подключение += "extension КаталогAPI {\n    mutating func подключитьБиблиотеки() {\n"
+for б in библиотеки {
+    guard б.имя.range(of: #"\A[a-z][a-z0-9]{0,63}\z"#, options: .regularExpression) != nil,
+          б.суффикс.range(of: #"\A[A-Z][a-zA-Z0-9]{0,63}\z"#, options: .regularExpression) != nil,
+          !["macos", "linux"].contains(б.имя),
+          пути.insert(б.исходник.lowercased()).inserted,
+          пути.insert(б.перевод.lowercased()).inserted else { exit(2) }
+    подключение += "        #if \(б.флаг)\n        подключить\(б.суффикс)()\n        #endif\n"
+}
+подключение += "    }\n}\n"
+if генерация {
+    print(подключение, terminator: "")
+    exit(0)
+}
+
 let миграция = CommandLine.arguments.dropFirst().elementsEqual(["--добавить"])
 guard миграция || CommandLine.arguments.count == 1 else { exit(2) }
 var число = 0
@@ -145,6 +174,23 @@ func прочитать(_ файл: URL) throws -> Data {
 
 func сумма(_ данные: Data) -> String {
     SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+}
+
+let файлПодключения = корень.appendingPathComponent("Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Библиотеки.swift")
+guard try прочитать(файлПодключения) == Data(подключение.utf8) else {
+    print("Устарело подключение библиотек")
+    exit(1)
+}
+число += 1
+for б in библиотеки {
+    let метка = "// @generated FUMA | Правьте \(б.определение).\n"
+    guard try !прочитать(корень.appendingPathComponent(б.определение)).isEmpty,
+          try прочитать(корень.appendingPathComponent(б.исходник)).starts(with: метка.utf8),
+          try прочитать(корень.appendingPathComponent(б.перевод)).starts(with: (заголовки[1] + "\n").utf8) else {
+        print("Проверьте определение и метки библиотеки", б.имя)
+        exit(1)
+    }
+    число += 2
 }
 
 for (номер, группа) in группы.enumerated() {
