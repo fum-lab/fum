@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 // Запуск из корня. Обычный режим только читает файлы.
-let заголовки = ["// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.","// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.","// @generated привязки-VZ.sh | Правьте выпуск SDK или сценарий генерации.","// @generated таблица.sh | Правьте таблицу вызовов или сценарий генерации.", "// @generated файлы.sh | Правьте выпуск SDK или сценарий генерации."]
+let заголовки = ["// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.","// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.","// @generated привязки-VZ.sh | Правьте выпуск SDK или сценарий генерации.","// @generated таблица.sh | Правьте таблицу вызовов или сценарий генерации.", "// @generated файлы.sh | Правьте выпуск SDK или сценарий генерации.", "// @generated FUMA | Правьте fuma/packages/шаг-планировщика/определение.json."]
 let группы = [
     [
         "Инструменты/генератор-привязок/Sources/ВладельцыСсылок.swift",
@@ -36,7 +36,8 @@ let группы = [
     [
         "Приложения/FUMA/Симуляторы/ЯдроAPI.swift"
     ],
-    ["Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ФайлыAPI.swift"]
+    ["Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ФайлыAPI.swift"],
+    ["Инструменты/fum-dispetcher-processov/Sources/ПланировщикПроцессов/шаг-FUMA.swift"]
 ]
 let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
 let выпуск = корень.appendingPathComponent("Приложения/FUMA/Привязки")
