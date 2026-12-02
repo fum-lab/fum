@@ -182,7 +182,16 @@ import Testing
         let записи = try кандидатыГрафа(Data(граф.utf8), количество: 1)
         #expect(записи.first?.ключ == "Swift.Int.test(Int) throws")
         #expect(записи.first?.вызов == "{ try $0.test() } as @Sendable (Int) throws -> Bool")
-        for запрещённое in ["async", "mutating", "inout", "rethrows"] {
+        let изменяющий = Data(граф.replacingOccurrences(of: "throws", with: "mutating").utf8)
+        let операция = try кандидатыГрафа(изменяющий, количество: 1).first
+        #expect(операция?.ключ == "Swift.Int.test(Int) mutating")
+        #expect(операция?.вызов == "{ $0.test() } as @Sendable (inout Int) -> Bool")
+        let рамка = String(repeating: "\u{60}", count: 3)
+        let выбор = #"{"модуль":"Swift","сигнатуры":["Swift.Int.test(Int) mutating"]}"#
+        let список = try СписокПривязок(карточка: рамка + "json\n" + выбор + "\n" + рамка, граф: изменяющий)
+        let код = try сгенерировать([список])
+        #expect(код.contains("добавитьИзменение(\"Swift.Int.test(Int) mutating\""))
+        for запрещённое in ["async", "inout", "rethrows"] {
             let правка = граф.replacingOccurrences(of: "throws", with: запрещённое)
             #expect(try кандидатыГрафа(Data(правка.utf8), количество: 1).isEmpty)
         }

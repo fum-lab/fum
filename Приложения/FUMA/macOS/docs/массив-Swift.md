@@ -14,6 +14,10 @@
     ]
   },
   "сигнатуры": [
+    "Swift.Array<Int>.append(Array<Int>,Int) mutating",
+    "Swift.Array<Int>.sort(Array<Int>) mutating",
+    "Swift.Array<Int>.reverse(Array<Int>) mutating",
+    "Swift.Array<Int>.popLast(Array<Int>) mutating",
     "Swift.Array<Int>.contains(Array<Int>,Int)",
     "Swift.Array<Int>.count(Array<Int>)",
     "Swift.Array<Int>.first(Array<Int>)",
@@ -27,7 +31,9 @@
 }
 ```
 
+Методы с суффиксом `mutating` изменяют массив в ячейке. Для начала вызовите `init()` с параметром `сохранить`, затем укажите `@имя` в первом аргументе. `popLast` удаляет и возвращает последний элемент, для пустого массива возвращает `null`. Ошибка входных данных не меняет ячейку. Если метод изменил значение и затем бросил ошибку, изменение сохраняется.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 09:18:44 MSK -->
-<!-- content-sha256: sha256:189ee6763a0c8ebb35180bae7fb49beda722a5fd0cdcdf8f873cef53eadfd2a2 -->
+<!-- last-content-edit: 2026-12-02 09:57:12 MSK -->
+<!-- content-sha256: sha256:d436afe5e7c93435e2c3eee0d0316021f5c156256548f4a0cca673293d079a16 -->
 <!-- FUM-MD-RECENCY:END -->

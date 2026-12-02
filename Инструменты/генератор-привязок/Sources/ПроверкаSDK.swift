@@ -249,15 +249,20 @@ enum ПроверкаSDK {
         let цель: String
         let выход: URL
 
-        func проверить(_ модуль: String, _ вызовы: [String], _ номер: Int, зависимости: [String] = [], изоляция: Bool = false) throws -> (Int32, [Int: String]) {
+        func проверить(_ модуль: String, _ вызовы: [Кандидат], _ номер: Int, зависимости: [String] = [], изоляция: Bool = false) throws -> (Int32, [Int: String]) {
             let файл = выход.appendingPathComponent("пакет-\(номер).swift")
             let параметры = изоляция ? "each T, U" : "each T: Sendable, U: Sendable"
             var строки = ["import Foundation", "import " + импортSDK(модуль),
                           "func принять<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) throws -> U) {}"]
+            let первый = изоляция ? "V" : "V: Sendable"
+            строки.append("func принятьИзменение<\(первый), \(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (inout V, repeat each T) throws -> U) {}")
             if модуль == "Foundation" { строки.append("import AppKit") }
             строки += зависимости.map { "import " + $0 }
             let первая = строки.count + 1
-            строки += вызовы.enumerated().map { "func проба\($0.offset)() { принять(\($0.element)) }" }
+            строки += вызовы.enumerated().map { индекс, кандидат in
+                let функция = кандидат.запись!.изменяет ? "принятьИзменение" : "принять"
+                return "func проба\(индекс)() { \(функция)(\(кандидат.вызов)) }"
+            }
             try Data(строки.joined(separator: "\n").utf8).write(to: файл, options: .withoutOverwriting)
             let диагностика = файл.appendingPathExtension("log")
             try Data().write(to: диагностика, options: .withoutOverwriting)
@@ -337,7 +342,7 @@ enum ПроверкаSDK {
                     let часть = Array(ключи[начало..<min(начало + размер, ключи.count)])
                     let итоги = try пакет(часть) { проверяемые in
                         номер += 1
-                        return try компилятор.проверить(модуль, проверяемые.map { набор[$0]!.вызов }, номер, зависимости: зависимости)
+                        return try компилятор.проверить(модуль, проверяемые.map { набор[$0]! }, номер, зависимости: зависимости)
                     }
                     for (ключ, исход) in итоги { набор[ключ]?.исход = исход }
                 }
@@ -356,7 +361,7 @@ enum ПроверкаSDK {
                     let часть = Array(повтор[начало..<min(начало + размер, повтор.count)])
                     let итоги = try пакет(часть) { проверяемые in
                         номер += 1
-                        return try компилятор.проверить(модуль, проверяемые.map { набор[$0]!.вызов },
+                        return try компилятор.проверить(модуль, проверяемые.map { набор[$0]! },
                                                          номер, зависимости: зависимости, изоляция: true)
                     }
                     for (ключ, исход) in итоги { набор[ключ]?.исход = исход }

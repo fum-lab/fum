@@ -119,6 +119,25 @@ extension Optional: СоставнаяСсылкаAPI {
         return строка
     }
 
+    mutating func изменить<Первый, each Вход, Выход>(
+        _ аргументы: [String: String],
+        _ функция: @MainActor @Sendable (inout Первый, repeat each Вход) throws -> Выход,
+        операция: String = ""
+    ) throws -> String {
+        guard let ссылка = аргументы["1"], ссылка.hasPrefix("@"),
+              !ссылка.hasPrefix("@?"), !ссылка.hasPrefix("@["), !ссылка.hasPrefix("@{")
+        else { throw Отказ.аргументы }
+        let имя = String(ссылка.dropFirst())
+        var новое: Ячейка<Первый>?
+        defer { if let новое { ячейки[имя] = новое } }
+        // Проверка ссылок и места под результат предшествует вызову.
+        return try вызвать(аргументы, { (первый: Первый, остальные: repeat each Вход) throws -> Выход in
+            var значение = первый
+            defer { новое = Ячейка(значение: значение, строкаИндекса: nil) }
+            return try функция(&значение, repeat each остальные)
+        }, операция: операция)
+    }
+
     @MainActor mutating func вызвать<each Вход, Выход>(
         _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход, операция: String = ""
     ) throws -> String {

@@ -310,6 +310,7 @@ struct Привязка: Hashable {
     var зависимости: [String] = []
     var специализация: Специализация?
     var возможнаОшибка = false
+    var изменяет = false
     private var эффект: String { возможнаОшибка ? " throws" : "" }
     var указыватьВыход = false
     var главныйАктор = false
@@ -318,7 +319,7 @@ struct Привязка: Hashable {
         let параметры = входы.enumerated().map { индекс, тип in
             метки.isEmpty || метки[индекс] == "_" ? тип : метки[индекс] + ":" + тип
         }
-        return имя + "(" + параметры.joined(separator: ",") + ")" + эффект + (указыватьВыход ? "->" + выход : "")
+        return имя + "(" + параметры.joined(separator: ",") + ")" + (изменяет ? " mutating" : "") + эффект + (указыватьВыход ? "->" + выход : "")
     }
     var вызов: String {
         var функция = выражение
@@ -332,7 +333,8 @@ struct Привязка: Hashable {
         if возможнаОшибка && функция.hasPrefix("{ ") {
             функция = "{ try " + функция.dropFirst(2)
         }
-        return "\(функция) as \(изоляция)@Sendable (\(входы.joined(separator: ", ")))\(эффект) -> \(выход)"
+        let префикс = изменяет ? "inout " : ""
+        return "\(функция) as \(изоляция)@Sendable (\(префикс)\(входы.joined(separator: ", ")))\(эффект) -> \(выход)"
     }
 
     var половиннаяТочность: Bool {
@@ -368,10 +370,12 @@ private extension Граф.Символ {
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
         guard availability?.allSatisfy({ $0.доступна(версия) }) != false else { return пропуск("доступность") }
         guard declarationFragments?.contains(where: {
-            ["async", "rethrows", "inout", "mutating"].contains($0.spelling)
+            ["async", "rethrows", "inout"].contains($0.spelling)
         }) != true else { return пропуск("эффект") }
 
         let вид = kind.identifier
+        let изменяет = declarationFragments?.contains { $0.spelling == "mutating" } == true
+        if изменяет && вид != "swift.method" { return пропуск("эффект") }
         if вид == "c.func" {
             guard pathComponents.count == 1, идентификатор(модуль), идентификатор(pathComponents[0]),
                   let сигнатура = functionSignature,
@@ -494,7 +498,8 @@ private extension Граф.Символ {
                                  метки: экземпляр ? [] : меткиКлюча,
                                  меткиЭкземпляра: экземпляр ? меткиКлюча : [],
                                  зависимости: зависимости.sorted(),
-                                 возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true))
+                                 возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true,
+                                 изменяет: изменяет))
     }
 }
 
@@ -642,7 +647,7 @@ struct СписокПривязок {
             guard подстановка != nil || поИмени || точныеИмена.contains(модуль + "." + символ.имя),
                   case .success(var привязка) = исход,
                   поИмени || ключи.contains(привязка.ключ) else { continue }
-            if привязка.возможнаОшибка && !ключи.contains(привязка.ключ) { continue }
+            if (привязка.возможнаОшибка || привязка.изменяет) && !ключи.contains(привязка.ключ) { continue }
             // Новые типы из графа подключаются по точному ключу.
             if !ключи.contains(привязка.ключ),
                !(привязка.входы + [привязка.выход]).allSatisfy(поддерживается) { continue }
@@ -694,7 +699,8 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             let версия = запись.начинаяСMacOS
             let ограничение = версия.map { ", начинаяСMacOS: \"\($0)\"" } ?? ""
             if let версия { строки.append("        if #available(macOS \(версия), *) {") }
-            строки.append("        добавить(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(зависимости)\(актор)\(ограничение))")
+            let регистрация = запись.изменяет ? "добавитьИзменение" : "добавить"
+            строки.append("        \(регистрация)(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(зависимости)\(актор)\(ограничение))")
             if версия != nil { строки.append("        }") }
             if запись.половиннаяТочность { строки.append("        #endif") }
         }
