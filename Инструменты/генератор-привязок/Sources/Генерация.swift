@@ -20,14 +20,14 @@ private func поддерживается(_ значение: String) -> Bool {
 }
 
 // Новые составные типы включаются в карточку только по точному ключу.
-private func составнойТип(_ текст: String, типы: Set<String>, глубина: Int = 0) -> Bool {
+private func составнойТип(_ текст: String, типы: Set<String>, внешние: Set<String> = [], глубина: Int = 0) -> Bool {
     guard глубина <= 16, !текст.isEmpty else { return false }
     func вложен(_ часть: Substring) -> Bool {
         составнойТип(String(часть.trimmingCharacters(in: CharacterSet(charactersIn: " "))),
-                     типы: типы, глубина: глубина + 1)
+                     типы: типы, внешние: внешние, глубина: глубина + 1)
     }
     if текст.hasSuffix("?") { return вложен(текст.dropLast()) }
-    if типы.contains(текст) || поддерживается(текст) { return true }
+    if типы.contains(текст) || внешние.contains(текст) || поддерживается(текст) { return true }
     let тело: Substring
     let разделитель: Character
     let число: ClosedRange<Int>
@@ -165,6 +165,23 @@ private struct Граф: Decodable {
     }
     struct Вид: Decodable { let identifier: String }
     struct Фрагмент: Decodable {
+        let preciseIdentifier: String?
+
+        // Только полное имя номинального типа верхнего уровня без сокращений.
+        var модульТипа: String? {
+            guard kind == "typeIdentifier", let ключ = preciseIdentifier,
+                  ключ.hasPrefix("s:"), let вид = ключ.last, "VOC".contains(вид)
+            else { return nil }
+            let тело = ключ.dropFirst(2)
+            let цифры = тело.prefix(while: \.isNumber)
+            guard let размер = Int(цифры), размер > 0, размер <= тело.utf8.count else { return nil }
+            let имя = String(тело.dropFirst(цифры.count).prefix(размер))
+            guard идентификатор(имя), идентификатор(spelling),
+                  ключ == "s:\(имя.utf8.count)\(имя)\(spelling.utf8.count)\(spelling)\(вид)"
+            else { return nil }
+            return импортSDK(имя)
+        }
+
         let spelling: String
         let kind: String?
     }
@@ -307,8 +324,24 @@ private extension Граф.Символ {
     }
 
     func разобрать(_ модуль: String, типы: Set<String>, версия: ВерсияMacOS, подстановка: Подстановка?) -> Result<Привязка, Отказ> {
+        var внешние = Set<String>()
+        var зависимости = Set<String>()
+        func текстТипа(_ части: [Граф.Фрагмент]) -> String {
+            части.enumerated().map { индекс, часть in
+                // Граф расширения может объявлять вложенный тип у внешнего владельца.
+                if индекс + 1 < части.count, части[индекс + 1].spelling.hasPrefix(".") { return часть.spelling }
+                if индекс > 0, части[индекс - 1].spelling.hasSuffix(".") { return часть.spelling }
+                let имя = часть.spelling
+                guard !типы.contains(имя), let источник = часть.модульТипа,
+                      источник != импортSDK(модуль), !поддерживается(имя) else { return имя }
+                let полное = источник + "." + имя
+                внешние.insert(полное)
+                if источник != "Foundation" { зависимости.insert(источник) }
+                return полное
+            }.joined()
+        }
         func доступенТип(_ тип: String) -> Bool {
-            составнойТип(тип, типы: типы)
+            составнойТип(тип, типы: типы, внешние: внешние)
         }
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
         guard availability?.allSatisfy({ $0.доступна(версия) }) != false else { return пропуск("доступность") }
@@ -372,15 +405,15 @@ private extension Граф.Символ {
             выход = носитель
             выражение = "{ \(носитель).\(название) }"
         } else if свойство {
-            let текст = (declarationFragments ?? []).map(\.spelling).joined()
+            let текст = текстТипа(declarationFragments ?? [])
             guard let начало = текст.range(of: ": ") else { return пропуск("объявление") }
-            выход = уточнить(String(текст[начало.upperBound...].prefix { $0 != " " }))
+            выход = уточнить(String(текст[начало.upperBound...]).components(separatedBy: " {").first ?? "")
             выражение = "{ \(получатель).\(название) }"
         } else {
             guard let сигнатура = functionSignature else { return пропуск("объявление") }
             let параметры = сигнатура.parameters ?? []
             входы += параметры.map { параметр in
-                let текст = параметр.declarationFragments.map(\.spelling).joined()
+                let текст = текстТипа(параметр.declarationFragments)
                 guard let начало = текст.range(of: ": ") else { return уточнить(текст) }
                 return уточнить(String(текст[начало.upperBound...]))
             }
@@ -390,7 +423,7 @@ private extension Граф.Символ {
                 else { return пропуск("объявление") }
                 выход = носитель + (объявление.contains("init?") ? "?" : "")
             } else {
-                let результат = уточнить((сигнатура.returns ?? []).map(\.spelling).joined())
+                let результат = уточнить(текстТипа(сигнатура.returns ?? []))
                 выход = ["()", "Swift.Void"].contains(результат) ? "Void" : результат
             }
             if метод || конструктор {
@@ -417,6 +450,7 @@ private extension Граф.Символ {
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,
                                  метки: экземпляр ? [] : меткиКлюча,
                                  меткиЭкземпляра: экземпляр ? меткиКлюча : [],
+                                 зависимости: зависимости.sorted(),
                                  возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true))
     }
 }
@@ -429,7 +463,7 @@ private extension Граф {
         var записи = выбор.map { символ in
             символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка).map { исходная in
                 var запись = исходная
-                запись.зависимости = module.зависимости
+                запись.зависимости = Set(module.зависимости + исходная.зависимости).sorted()
                 запись.специализация = подстановка?.запрос
                 return запись
             }

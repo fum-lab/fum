@@ -155,6 +155,28 @@ import Testing
         }
     }
 
+    @Test func внешниеТипыПоТочнымИдентификаторам() throws {
+        let граф = """
+        {"module":{"name":"Library"},"symbols":[
+          {"kind":{"identifier":"swift.func"},"pathComponents":["sample(_:)"],
+           "functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"x: ["},
+             {"kind":"typeIdentifier","spelling":"URL","preciseIdentifier":"s:10Foundation3URLV"},{"spelling":"]"}]}],
+             "returns":[{"kind":"typeIdentifier","spelling":"Record","preciseIdentifier":"s:6Values6RecordO"},{"spelling":"?"}]}}
+        ]}
+        """
+        let запись = try #require(кандидатыГрафа(Data(граф.utf8), количество: 1).first)
+        #expect(запись.ключ == "Library.sample([Foundation.URL])")
+        #expect(запись.выход == "Values.Record?")
+        #expect(запись.зависимости == ["Values"])
+        let вложенный = Data(#"{"module":{"name":"Library"},"symbols":[{"kind":{"identifier":"swift.struct"},"identifier":{"precise":"local"},"pathComponents":["Outer","Nested"]},{"kind":{"identifier":"swift.func"},"pathComponents":["nested()"],"functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"Outer","preciseIdentifier":"s:6Values5OuterV"},{"spelling":"."},{"spelling":"Nested"}]}}]}"#.utf8)
+        #expect(try кандидатыГрафа(вложенный, количество: 2).first?.выход == "Outer.Nested")
+        for подмена in ["s:9Foundation3URLV", "s:10Foundation3BADV", "s:10Foundation3URLP",
+                        "s:10Foundation3URLV4NameV","s:7Library3URLV","s:3a;b3URLV"] {
+            let данные = Data(граф.replacingOccurrences(of: "s:10Foundation3URLV", with: подмена).utf8)
+            #expect(try кандидатыГрафа(данные, количество: 1).isEmpty)
+        }
+    }
+
     @Test func синхронныйОтказ() throws {
         let граф = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.method"},"pathComponents":["Int","test()"],"declarationFragments":[{"spelling":"throws"}],"functionSignature":{"returns":[{"spelling":"Bool"}]}}]}"#
         let записи = try кандидатыГрафа(Data(граф.utf8), количество: 1)

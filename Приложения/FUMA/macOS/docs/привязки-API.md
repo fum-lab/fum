@@ -53,7 +53,7 @@ set -eu
 app=Приложения/FUMA/macOS
 out="$FUM_BUILD_ROOT/привязки"
 mkdir -p "$out"
-for module in simd Darwin Swift CoreGraphics Foundation SwiftUICore AppKit SpriteKit; do
+for module in simd Darwin Swift CoreGraphics Foundation SwiftUICore AppKit SpriteKit PDFKit; do
   xcrun swift-symbolgraph-extract -module-name "$module" -target arm64-apple-macos14.0 \
     -minimum-access-level public -sdk "$(xcrun --show-sdk-path)" -output-dir "$out"
 done
@@ -74,6 +74,7 @@ swift run --scratch-path "$out/сборка" фум-привязки \
   "$app/docs/коллекции-Foundation.md" "$out/Foundation.symbols.json" \
   "$app/docs/состояние-Progress.md" "$out/Foundation.symbols.json" \
   "$app/docs/ошибки-Swift.md" "$out/Foundation.symbols.json" \
+  "$app/docs/ссылка-PDFKit.md" "$out/PDFKit.symbols.json" \
   "$app/docs/память-вызовов.md" "$out/Swift.symbols.json" \
   "$app/docs/угол-SwiftUI.md" "$out/SwiftUICore.symbols.json" \
   "$app/docs/главный-актор-AppKit.md" "$out/AppKit.symbols.json" \
@@ -98,7 +99,7 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 
 ## Проверенный охват
 
-На macOS arm64 каталог содержит 2 005 сигнатур simd, [190 числовых методов и свойств Swift](числа-Swift.md), [247 операций над значениями Swift](значения-Swift.md), три функции Darwin, [40 функций для CGFloat](числа-CoreGraphics.md), [50 геометрических операций](геометрия-CoreGraphics.md). В модуле Foundation доступны [80 операций](значения-Foundation.md), [пять операций с коллекциями](коллекции-Foundation.md), [шесть операций Progress](состояние-Progress.md) и [четыре операции NSRegularExpression](ошибки-Swift.md). Ещё [23 операции Swift](память-вызовов.md) работают с индексами и представлениями строки и правилами округления. Две операции [SwiftUI](угол-SwiftUI.md) создают угол и читают его значение в радианах. Три операции [AppKit](главный-актор-AppKit.md) возвращают имена элементов коллекции. В [SpriteKit](флаги-SpriteKit.md) доступны 37 операций над флагами SpriteView. Стандартная библиотека дополнена девятью операциями [`Array<Int>`](массив-Swift.md) и четырьмя [`Dictionary<String,Int>`](словарь-Swift.md). Для macOS 14 предусмотрены 2 708 сигнатуры у 699 имён. Начиная с macOS 15 подключаются 42 операции [Int128 и UInt128](целые-128-Swift.md). Тогда в каталоге 2 750 сигнатур у 729 имён с учётом модуля и типа получателя. Внешняя программа проверяет порядок страниц, уникальность сигнатур, PID, соответствие запроса ответу и форму результата на одном наборе входов для каждой сигнатуры. Отдельные проверки сверяют [PID и размер страницы памяти](процесс-Darwin.md), интервал показания часов, скалярное произведение, обработку ошибки и последующий вызов встроенной операции.
+На macOS arm64 каталог содержит 2 005 сигнатур simd, [190 числовых методов и свойств Swift](числа-Swift.md), [247 операций над значениями Swift](значения-Swift.md), три функции Darwin, [40 функций для CGFloat](числа-CoreGraphics.md), [50 геометрических операций](геометрия-CoreGraphics.md). В модуле Foundation доступны [80 операций](значения-Foundation.md), [пять операций с коллекциями](коллекции-Foundation.md), [шесть операций Progress](состояние-Progress.md) и [четыре операции NSRegularExpression](ошибки-Swift.md). Ещё [23 операции Swift](память-вызовов.md) работают с индексами и представлениями строки и правилами округления. Две операции [SwiftUI](угол-SwiftUI.md) создают угол и читают его значение в радианах. Три операции [AppKit](главный-актор-AppKit.md) возвращают имена элементов коллекции. В [SpriteKit](флаги-SpriteKit.md) доступны 37 операций над флагами SpriteView. Стандартная библиотека дополнена девятью операциями [`Array<Int>`](массив-Swift.md) и четырьмя [`Dictionary<String,Int>`](словарь-Swift.md). Две [операции PDFKit](ссылка-PDFKit.md) принимают и возвращают ссылку Foundation. Для macOS 14 предусмотрены 2 710 сигнатуры у 701 имён. Начиная с macOS 15 подключаются 42 операции [Int128 и UInt128](целые-128-Swift.md). Тогда в каталоге 2 752 сигнатур у 731 имён с учётом модуля и типа получателя. Внешняя программа проверяет порядок страниц, уникальность сигнатур, PID, соответствие запроса ответу и форму результата на одном наборе входов для каждой сигнатуры. Отдельные проверки сверяют [PID и размер страницы памяти](процесс-Darwin.md), интервал показания часов, скалярное произведение, обработку ошибки и последующий вызов встроенной операции.
 
 ## Разрешённые имена
 
@@ -162,7 +163,11 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 
 [Пакетная проверка специализаций](специализации-Swift.md) выпускает карточки автоматически, проверяет выражения компилятором и сравнивает два способа исполнения.
 
+## Типы из других модулей
+
+Внешний класс, структура или перечисление верхнего уровня доступны через полное имя из `preciseIdentifier` фрагмента типа. Генератор проверяет совпадение имени и длины каждой части, сохраняет квалификацию в вызове и включает публичный модуль в зависимости карточки. Сокращённые идентификаторы и произвольные текстовые имена для такой подстановки не подходят. Вложенные типы расширения разрешаются по объявлению в графе. Наличие и доступность самой операции проверяет компилятор.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 09:36:16 MSK -->
-<!-- content-sha256: sha256:308bee7f06b6f9abb6f6d862bae026d0bcf071da33c6d0702707a029fd566595 -->
+<!-- last-content-edit: 2026-12-02 09:41:40 MSK -->
+<!-- content-sha256: sha256:326b297c2bd7a58c78109f71beb2babb9551734edfebe358163f18a03209bae9 -->
 <!-- FUM-MD-RECENCY:END -->

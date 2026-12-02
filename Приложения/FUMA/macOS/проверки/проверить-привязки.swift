@@ -212,7 +212,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2708 + новых, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2710 + новых, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -341,7 +341,15 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     let доступ = "Foundation.InputStream.hasBytesAvailable(InputStream)"
     let орфография = "Foundation.NSOrthography.init(dominantScript:String,languageMap:[String : [String]])"
     let языки = "Foundation.NSOrthography.languages(NSOrthography,String)"
-    let изолированные = Set(константы.keys).union([поток, доступ, орфография, языки])
+    let создатьДействие = "PDFKit.PDFActionURL.init(url:Foundation.URL)"
+    let адресДействия = "PDFKit.PDFActionURL.url(PDFActionURL)"
+    let ссылкаPDF = #""https://example.invalid/abc?q=test#anchor""#
+    guard try вызов(создатьДействие, ["1":ссылкаPDF,"сохранить":"действие"]) == #""@действие""#,
+          try вызов(адресДействия, ["1":"@действие"]) == ссылкаPDF
+    else { throw Отказ(причина: "Адрес PDFActionURL") }
+    _ = try вызов("освободить-значение", ["имя":"действие"])
+    _ = try вызов(адресДействия, ["1":"@действие"], ошибка:"неизвестная-ссылка")
+    let изолированные = Set(константы.keys).union([поток, доступ, орфография, языки, создатьДействие, адресДействия])
     guard Set(записи.filter { $0.главныйАктор == true }.map(\.операция)) == изолированные
     else { throw Отказ(причина: "Изоляция AppKit") }
     for ключ in константы.keys.sorted() {
