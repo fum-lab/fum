@@ -3,6 +3,15 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func развёрнутыйДокументБезПотериЦелых() throws {
+        let вход = ["числа": [Int64.min, Int64.max]]
+        let данные = try документJSON(вход)
+        let текст = String(decoding: данные, as: UTF8.self)
+        #expect(текст.hasPrefix("{\n  \"") && текст.hasSuffix("\n"))
+        #expect(текст.contains("\n    9223372036854775807\n"))
+        #expect(try JSONDecoder().decode([String: [Int64]].self, from: данные) == вход)
+    }
+
     func вход(_ имена: [String], _ типы: [String]) throws -> СписокПривязок {
         let описание = try JSONSerialization.data(withJSONObject: ["модуль": "simd", "функции": имена])
         let символы: [[String: Any]] = типы.map { тип in

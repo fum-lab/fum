@@ -73,8 +73,8 @@ package struct ХранилищеСнимка {
 
     private func записать(_ снимок: Планировщик) throws {
         let кодировщик = JSONEncoder()
-        кодировщик.outputFormatting = [.sortedKeys]
-        let байты = try кодировщик.encode(снимок)
+        кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let байты = try кодировщик.encode(снимок) + Data([10])
         guard байты.count <= Self.пределБайтов else { throw Отказ.превышенПредел }
         var путьКопии = Array((путь + ".XXXXXX").utf8CString)
         let файл = mkstemp(&путьКопии)

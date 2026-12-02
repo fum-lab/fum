@@ -2,6 +2,13 @@ import CryptoKit
 import Darwin
 import Foundation
 
+/// Только для документов. Поток JSONL и байты для сверки имеют собственный формат.
+func документJSON<T: Encodable>(_ значение: T) throws -> Data {
+    let кодировщик = JSONEncoder()
+    кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    return try кодировщик.encode(значение) + Data([10])
+}
+
 /// xcrun может завершиться по сигналу при не-ASCII байте в TMPDIR.
 func настроитьКомпилятор(_ процесс: Process, _ выход: URL) {
     let относительный = выход.path.utf8.contains { $0 >= 128 }
@@ -175,11 +182,9 @@ struct РеестрSDK: Codable {
 
         let путь = выход.appendingPathComponent("реестр.json")
         let декодер = JSONDecoder()
-        let кодировщик = JSONEncoder()
-        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         var реестр = Self(цель: цель, версия: версия, выпускSDK: выпускSDK, модули: список)
         func сохранить() throws {
-            try кодировщик.encode(реестр).write(to: путь, options: .atomic)
+            try документJSON(реестр).write(to: путь, options: .atomic)
         }
         if файлы.fileExists(atPath: путь.path) {
             реестр = try декодер.decode(Self.self, from: Data(contentsOf: путь))

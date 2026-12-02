@@ -463,8 +463,6 @@ enum ПроверкаSDK {
         try данные.write(to: выход.appendingPathComponent("реестр.json"))
         let группы = Dictionary(grouping: набор.keys.sorted()) { String($0.prefix { $0 != "." }) }
         let компилятор = Компилятор(sdk: sdk, цель: реестр.цель, выход: выход)
-        let кодировщик = JSONEncoder()
-        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         var номер = 0
         var карточки: [String: String] = [:]
         for (индекс, модуль) in группы.keys.sorted().enumerated() {
@@ -505,7 +503,7 @@ enum ПроверкаSDK {
                 }
             }
             let отчёт = Dictionary(uniqueKeysWithValues: все.map { ($0, набор[$0]!) })
-            try кодировщик.encode(отчёт).write(to: выход.appendingPathComponent("модуль-\(индекс).json"), options: .atomic)
+            try документJSON(отчёт).write(to: выход.appendingPathComponent("модуль-\(индекс).json"), options: .atomic)
             let прошли = все.filter { набор[$0]?.исход?.статус == "проверено" }
             struct Источник: Hashable { let граф: String; let зависимости: [String]; let специализация: Специализация? }
             let графы = Dictionary(grouping: прошли) {
@@ -526,7 +524,7 @@ enum ПроверкаSDK {
                 let сигнатуры = графы[источник]!
                 let выбор = Выбор(модуль: модуль, сигнатуры: сигнатуры, специализация: источник.специализация,
                                   главныйАктор: сигнатуры.filter { набор[$0]?.безИзоляции != nil })
-                let json = String(decoding: try кодировщик.encode(выбор), as: UTF8.self)
+                let json = String(decoding: try документJSON(выбор).dropLast(), as: UTF8.self)
                 let имя = "модуль-\(индекс)-\(карточки.count).md"
                 let карточка = "# \(модуль)\n\n```json\n\(json)\n```\n"
                 try Data(карточка.utf8).write(to: выход.appendingPathComponent(имя))
@@ -535,7 +533,7 @@ enum ПроверкаSDK {
             try FileHandle.standardOutput.write(contentsOf: Data("\(модуль)\t\(все.count)\t\(прошли.count)\n".utf8))
         }
         guard набор.values.allSatisfy({ $0.исход != nil }) else { throw Отказ("Неполная проверка") }
-        try кодировщик.encode(карточки).write(to: выход.appendingPathComponent("карточки.json"), options: .atomic)
+        try документJSON(карточки).write(to: выход.appendingPathComponent("карточки.json"), options: .atomic)
         try Data((Компилятор.стадия + "\n").utf8)
             .write(to: выход.appendingPathComponent("стадия.txt"), options: .withoutOverwriting)
     }
