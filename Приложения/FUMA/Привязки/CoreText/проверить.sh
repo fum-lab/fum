@@ -16,12 +16,10 @@ for sdk in macosx iphoneos iphonesimulator; do
     esac
     work=".fum-sdk/$target/coretext"
     mkdir -p "$work"
-    sed -n '/^public enum ОшибкаКомандногоИсполнения:/,/^}/p' "$src/КомандноеИсполнение.swift" > "$work/main.swift"
-    echo 'try await ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$work/main.swift"
     flags=(-target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -swift-version 6
            -strict-concurrency=complete -warnings-as-errors -module-cache-path "$work/.cache")
     xcrun --sdk "$sdk" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" \
-        "$dir/выборка.swift" "$work/main.swift" -o "$work/fum"
+        "$dir/выборка.swift" Приложения/FUMA/Симуляторы/main.swift -o "$work/fum"
     xcrun --sdk "$sdk" swiftc "${flags[@]}" "$dir/перевод.swift" -o "$work/перевод"
     for exe in fum перевод; do
         test "$(xcrun vtool -show-build "$work/$exe" | awk '$1=="platform"{print $2}')" = "$platform"
@@ -45,12 +43,12 @@ for sdk in macosx iphoneos iphonesimulator; do
         run() { "$work/$1" "${@:2}" < "$input"; }
     fi
     run fum --перевести-вызовы-в-swift | cmp - "$dir/перевод.swift"
-    run fum --поток-нативных-вызовов | jq -cS 'del(.["процесс"])' > "$work/ответ"
-    run перевод | jq -cS 'del(.["процесс"])' | cmp - "$work/ответ"
+    response=$(run fum --поток-нативных-вызовов | jq -cS 'del(.["процесс"])')
+    run перевод | jq -cS 'del(.["процесс"])' | cmp - <(printf '%s\n' "$response")
     jq -se '
         length==8 and map(.id)==[range(1;9)|tostring] and
         (.[0:3]|map(.["результат"]|fromjson))==["@kind","@font",18] and
         all(.[3:7][]; (.["результат"]|tonumber) > 0) and .[7]["ошибка"]=="тип-ссылки"
-    ' "$work/ответ" >/dev/null
+    ' <(printf '%s\n' "$response") >/dev/null
     echo "$target 8/8"
 done
