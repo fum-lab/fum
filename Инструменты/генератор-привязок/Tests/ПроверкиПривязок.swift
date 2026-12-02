@@ -490,6 +490,23 @@ import Testing
         }
     }
 
+    @Test func владениеМеждуМодулями() {
+        let тип = "CoreVideo.CVMutablePixelBuffer"
+        let описание = Привязка(имя:"CoreMedia.CMFormatDescription.init",
+            выражение:"{ CMFormatDescription(pixelBuffer: $0) }", входы:[тип], выход:"CMFormatDescription")
+        let контекст = Привязка(имя:"AVFoundation.AVVideoCompositionRenderContext.makeMutablePixelBuffer",
+            выражение:"{ $0.makeMutablePixelBuffer() }", входы:["AVVideoCompositionRenderContext"],
+            выход:тип, возможнаОшибка:true)
+        #expect(описание.вызов.contains("pixelBuffer: $0.значение"))
+        #expect(контекст.вызов.contains("try ВладелецAPI($0.makeMutablePixelBuffer())"))
+        #expect(контекст.вызов.hasSuffix("-> ВладелецAPI<CoreVideo.CVMutablePixelBuffer>"))
+        let блок = "CMMutableDataBlockBuffer"
+        let добавить = Привязка(имя:"CoreMedia." + блок + ".+=", выражение:"{ $0 += $1 }",
+            входы:[блок, блок], выход:"Void", изменяет:true)
+        #expect(добавить.вызов.contains("$0.значение += $1.передать()"))
+        #expect(добавить.ключ == "CoreMedia.CMMutableDataBlockBuffer.+=(CMMutableDataBlockBuffer,CMMutableDataBlockBuffer) mutating")
+    }
+
     @Test func типКодаФорматаCoreVideo() throws {
         let граф = Data(#"""
         {"module":{"name":"CoreVideo"},"symbols":[

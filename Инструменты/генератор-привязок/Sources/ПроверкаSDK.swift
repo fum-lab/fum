@@ -303,6 +303,7 @@ enum ПроверкаSDK {
     }
 
     private struct Компилятор {
+        static let стадия = "-emit-sil"
         let sdk: URL
         let цель: String
         let выход: URL
@@ -333,7 +334,8 @@ enum ПроверкаSDK {
 
             let процесс = Process()
             процесс.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-            процесс.arguments = ["swiftc", "-typecheck", "-swift-version", "6", "-strict-concurrency=complete",
+            // Диагностика передачи sending и владения появляется после проверки типов.
+            процесс.arguments = ["swiftc", Self.стадия, "-o", "/dev/null", "-swift-version", "6", "-strict-concurrency=complete",
                                  "-warnings-as-errors", "-diagnostic-style", "llvm", "-no-color-diagnostics",
                                  "-sdk", sdk.path, "-target", цель, "-module-name", "ПроверкаFUMA",
                                  "-module-cache-path", выход.appendingPathComponent(".cache").path, файл.path]
@@ -466,5 +468,7 @@ enum ПроверкаSDK {
         }
         guard набор.values.allSatisfy({ $0.исход != nil }) else { throw Отказ("Неполная проверка") }
         try кодировщик.encode(карточки).write(to: выход.appendingPathComponent("карточки.json"), options: .atomic)
+        try Data((Компилятор.стадия + "\n").utf8)
+            .write(to: выход.appendingPathComponent("стадия.txt"), options: .withoutOverwriting)
     }
 }

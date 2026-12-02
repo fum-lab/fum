@@ -544,24 +544,40 @@ struct Привязка: Hashable {
         }
         var параметры = входы.map(Self.типВSwift)
         var результат = Self.типВSwift(выход)
-        // В графе CoreVideo нет отметки ~Copyable из интерфейса Swift.
-        // Получаем владение только на выходе, заимствуем только получатель.
-        if имя == "CoreVideo.CVReadOnlyPixelBuffer.init", входы == ["CVMutablePixelBuffer"],
-           выход == "CVReadOnlyPixelBuffer", функция == "{ CVReadOnlyPixelBuffer($0) }" {
-            параметры[0] = "ВладелецAPI<CVMutablePixelBuffer>"
-            функция = "{ CVReadOnlyPixelBuffer($0.передать()) }"
+        // В графах медиафреймворков нет всех отметок владения из интерфейса Swift.
+        let видео = "CVMutablePixelBuffer", блок = "CMMutableDataBlockBuffer"
+        func владелец(_ тип: String) -> String { "ВладелецAPI<" + тип + ">" }
+        for (модуль, тип, чтение) in [("CoreVideo", видео, "CVReadOnlyPixelBuffer"),
+                                       ("CoreMedia", блок, "CMReadOnlyDataBlockBuffer")] {
+            if имя == модуль + "." + чтение + ".init", входы == [тип],
+               выход == чтение, функция == "{ " + чтение + "($0) }" {
+                параметры[0] = владелец(тип)
+                функция = "{ " + чтение + "($0.передать()) }"
+            }
+            if имя.hasPrefix(модуль + "." + тип + "."), входы.first == тип,
+               функция.hasPrefix("{ $0.") || функция == "{ $0[$1] }" || функция == "{ $0 += $1 }" {
+                параметры[0] = владелец(тип)
+                функция = "{ $0.значение" + функция.dropFirst("{ $0".count)
+            }
         }
-        if имя.hasPrefix("CoreVideo.CVMutablePixelBuffer.") {
-            let тип = "CVMutablePixelBuffer"
-            let владелец = "ВладелецAPI<" + тип + ">"
-            if входы.first == тип, функция.hasPrefix("{ $0.") {
-                параметры[0] = владелец
-                функция = "{ $0.значение." + функция.dropFirst("{ $0.".count)
-            }
-            if выход == тип, функция.hasPrefix("{ "), функция.hasSuffix(" }") {
-                результат = владелец
-                функция = "{ ВладелецAPI(" + функция.dropFirst(2).dropLast(2) + ") }"
-            }
+        if имя == "CoreMedia.CMFormatDescription.init", входы == ["CoreVideo." + видео],
+           функция == "{ CMFormatDescription(pixelBuffer: $0) }" {
+            параметры[0] = владелец(входы[0])
+            функция = "{ CMFormatDescription(pixelBuffer: $0.значение) }"
+        }
+        if ["CoreMedia.CMMutableDataBlockBuffer.+=", "CoreMedia.CMReadOnlyDataBlockBuffer.+",
+            "CoreMedia.CMReadOnlyDataBlockBuffer.+=", "CoreMedia.CMReadOnlyDataBlockBuffer.append"].contains(имя),
+           входы.count >= 2, входы[1] == блок {
+            параметры[1] = владелец(блок)
+            функция = функция.replacingOccurrences(of: "$1", with: "$1.передать()")
+        }
+        let фабрика = (выход == видео && имя.hasPrefix("CoreVideo." + видео + "."))
+            || (выход == блок && имя.hasPrefix("CoreMedia." + блок + "."))
+            || (выход == "CoreVideo." + видео && имя == "AVFoundation.AVVideoCompositionRenderContext.makeMutablePixelBuffer")
+        if фабрика, функция.hasPrefix("{ "), функция.hasSuffix(" }") {
+            результат = владелец(выход)
+            let размер = выход == блок ? ", длина: { $0.count }" : ""
+            функция = "{ ВладелецAPI(" + функция.dropFirst(2).dropLast(2) + размер + ") }"
         }
         let изоляция = главныйАктор ? "@MainActor " : ""
         if функция.hasPrefix("{ ") {

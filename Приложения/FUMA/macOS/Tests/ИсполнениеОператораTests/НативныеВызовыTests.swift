@@ -32,6 +32,25 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func дваИмениОдногоБлокаНеДопускаютПередачуСебе() throws {
+        struct Блок: ~Copyable { let размер: Int }
+        let общий = ВладелецAPI(Блок(размер: 2), длина: { $0.размер })
+        let получить: @MainActor @Sendable () -> ВладелецAPI<Блок> = { общий }
+        var память = ПамятьAPI()
+        for имя in ["a", "b"] {
+            _ = try память.вызвать(["сохранить": имя], получить)
+        }
+        let присоединить: @MainActor @Sendable (inout ВладелецAPI<Блок>, ВладелецAPI<Блок>) -> Void = { _, второй in
+            _ = второй.передать()
+        }
+        let ключ = "CoreMedia.CMMutableDataBlockBuffer.+=(CMMutableDataBlockBuffer,CMMutableDataBlockBuffer) mutating"
+        #expect(throws: ПамятьAPI.Отказ.аргументы) {
+            try память.изменить(["1": "@a", "2": "@b"], присоединить, операция: ключ)
+        }
+        #expect(!общий.передано)
+        #expect(общий.размер == 2)
+    }
+
     @Test func передачаОтзываетСсылкуВКопииПамяти() throws {
         struct Ресурс: ~Copyable { let число: Int }
         var память = ПамятьAPI()

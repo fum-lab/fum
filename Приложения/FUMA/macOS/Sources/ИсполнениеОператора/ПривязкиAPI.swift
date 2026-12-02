@@ -11,13 +11,19 @@ import SwiftUI
 import UniformTypeIdentifiers
 import simd
 
-@MainActor private protocol СостояниеВладенияAPI {
+@MainActor private protocol СостояниеВладенияAPI: AnyObject {
+    var размер: Int? { get }
     var передано: Bool { get }
 }
 
 @MainActor final class ВладелецAPI<T: ~Copyable>: СостояниеВладенияAPI {
     private var ресурс: T?
-    init(_ значение: consuming T) { ресурс = consume значение }
+    private let длина: ((borrowing T) -> Int)?
+    init(_ значение: consuming T, длина: ((borrowing T) -> Int)? = nil) {
+        ресурс = consume значение
+        self.длина = длина
+    }
+    var размер: Int? { передано ? nil : длина?(значение) }
     var передано: Bool { ресурс == nil }
 
     // Память проверяет владение до синхронного вызова на том же акторе.
@@ -190,8 +196,40 @@ extension Optional: СоставнаяСсылкаAPI {
         }, операция: операция)
     }
 
+    private func проверитьБлок(_ операция: String, _ поля: [Any]) throws {
+        let имя = операция.prefix { $0 != "(" }
+        func размер(_ поле: Any) -> Int? {
+            if let блок = поле as? any СостояниеВладенияAPI { return блок.размер }
+            return (поле as? any Collection)?.count
+        }
+        if имя.hasSuffix(".subscript"), поля.count == 2, let индекс = поля[1] as? Int {
+            guard let длина = размер(поля[0]), индекс >= 0, индекс < длина else { throw Отказ.аргументы }
+        } else if имя.hasSuffix(".extend") || имя.hasSuffix(".+=")
+                    || имя.hasSuffix(".+") || имя.hasSuffix(".append") {
+            guard поля.count >= 2 else { throw Отказ.аргументы }
+            if let первый = поля[0] as? any СостояниеВладенияAPI,
+               let второй = поля[1] as? any СостояниеВладенияAPI, первый === второй {
+                throw Отказ.аргументы
+            }
+            if let длина = размер(поля[0]), let прирост = (поля[1] as? Int) ?? размер(поля[1]) {
+                guard прирост >= 0, !длина.addingReportingOverflow(прирост).overflow else { throw Отказ.аргументы }
+            }
+        } else if имя.hasSuffix(".init") || имя.hasSuffix(".makeBlockBuffer") {
+            for поле in поля {
+                if let длина = поле as? Int, длина < 0 { throw Отказ.аргументы }
+            }
+        }
+    }
+
     // У ArraySlice нижняя граница может отличаться от нуля.
     private func проверитьСрез<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
+        if операция.hasPrefix("CoreMedia.CMMutableDataBlockBuffer.")
+            || операция.hasPrefix("CoreMedia.CMReadOnlyDataBlockBuffer.") {
+            var поля: [Any] = []
+            for вход in repeat each входы { поля.append(вход) }
+            try проверитьБлок(операция, поля)
+            return
+        }
         let срез = операция.hasPrefix("Swift.Slice<")
         let итератор = операция.hasPrefix("Swift.IndexingIterator<")
         guard итератор || срез || операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
@@ -421,13 +459,19 @@ extension Optional: СоставнаяСсылкаAPI {
 }
 
 let текстПамятиAPI = #"""
-@MainActor private protocol СостояниеВладенияAPI {
+@MainActor private protocol СостояниеВладенияAPI: AnyObject {
+    var размер: Int? { get }
     var передано: Bool { get }
 }
 
 @MainActor final class ВладелецAPI<T: ~Copyable>: СостояниеВладенияAPI {
     private var ресурс: T?
-    init(_ значение: consuming T) { ресурс = consume значение }
+    private let длина: ((borrowing T) -> Int)?
+    init(_ значение: consuming T, длина: ((borrowing T) -> Int)? = nil) {
+        ресурс = consume значение
+        self.длина = длина
+    }
+    var размер: Int? { передано ? nil : длина?(значение) }
     var передано: Bool { ресурс == nil }
 
     // Память проверяет владение до синхронного вызова на том же акторе.
@@ -600,8 +644,40 @@ extension Optional: СоставнаяСсылкаAPI {
         }, операция: операция)
     }
 
+    private func проверитьБлок(_ операция: String, _ поля: [Any]) throws {
+        let имя = операция.prefix { $0 != "(" }
+        func размер(_ поле: Any) -> Int? {
+            if let блок = поле as? any СостояниеВладенияAPI { return блок.размер }
+            return (поле as? any Collection)?.count
+        }
+        if имя.hasSuffix(".subscript"), поля.count == 2, let индекс = поля[1] as? Int {
+            guard let длина = размер(поля[0]), индекс >= 0, индекс < длина else { throw Отказ.аргументы }
+        } else if имя.hasSuffix(".extend") || имя.hasSuffix(".+=")
+                    || имя.hasSuffix(".+") || имя.hasSuffix(".append") {
+            guard поля.count >= 2 else { throw Отказ.аргументы }
+            if let первый = поля[0] as? any СостояниеВладенияAPI,
+               let второй = поля[1] as? any СостояниеВладенияAPI, первый === второй {
+                throw Отказ.аргументы
+            }
+            if let длина = размер(поля[0]), let прирост = (поля[1] as? Int) ?? размер(поля[1]) {
+                guard прирост >= 0, !длина.addingReportingOverflow(прирост).overflow else { throw Отказ.аргументы }
+            }
+        } else if имя.hasSuffix(".init") || имя.hasSuffix(".makeBlockBuffer") {
+            for поле in поля {
+                if let длина = поле as? Int, длина < 0 { throw Отказ.аргументы }
+            }
+        }
+    }
+
     // У ArraySlice нижняя граница может отличаться от нуля.
     private func проверитьСрез<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
+        if операция.hasPrefix("CoreMedia.CMMutableDataBlockBuffer.")
+            || операция.hasPrefix("CoreMedia.CMReadOnlyDataBlockBuffer.") {
+            var поля: [Any] = []
+            for вход in repeat each входы { поля.append(вход) }
+            try проверитьБлок(операция, поля)
+            return
+        }
         let срез = операция.hasPrefix("Swift.Slice<")
         let итератор = операция.hasPrefix("Swift.IndexingIterator<")
         guard итератор || срез || операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
