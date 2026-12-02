@@ -439,7 +439,8 @@ private extension Граф.Символ {
         let метод = вид == "swift.method" || вид == "swift.type.method" || вид == "swift.subscript"
         let член = свойство || метод || конструктор || вариант
         let экземпляр = член && !статический && !конструктор
-        guard вид == "swift.func" || член else { return пропуск("вид") }
+        let глобальное = вид == "swift.var"
+        guard вид == "swift.func" || глобальное || член else { return пропуск("вид") }
         guard (член ? pathComponents.count >= 2 : pathComponents.count == 1), let запись = pathComponents.last else {
             return пропуск("вложенность")
         }
@@ -489,11 +490,14 @@ private extension Граф.Символ {
                 }
                 выражение = "{ \(носитель).\(имяВарианта)(\(аргументы.joined(separator: ", "))) }"
             }
-        } else if свойство {
+        } else if свойство || глобальное {
             let текст = текстТипа(declarationFragments ?? [])
             guard let начало = текст.range(of: ": ") else { return пропуск("объявление") }
             выход = уточнить(String(текст[начало.upperBound...]).components(separatedBy: " {").first ?? "")
-            выражение = "{ \(получатель).\(название) }"
+            if глобальное && !(текст.hasPrefix("let " + название + ": ") || текст.hasPrefix("var " + название + ": ")) {
+                return пропуск("объявление")
+            }
+            выражение = "{ \(глобальное ? импортSDK(модуль) : получатель).\(название) }"
         } else {
             guard let сигнатура = functionSignature else { return пропуск("объявление") }
             let параметры = сигнатура.parameters ?? []
@@ -537,7 +541,7 @@ private extension Граф.Символ {
                                  меткиЭкземпляра: экземпляр ? меткиКлюча : [],
                                  зависимости: зависимости.sorted(),
                                  возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true,
-                                 изменяет: изменяет, ожидает: ожидает))
+                                 изменяет: изменяет, доступ: глобальное ? .чтение : nil, ожидает: ожидает))
     }
 }
 
@@ -718,7 +722,7 @@ struct СписокПривязок {
         }
         for (символ, исход) in описание.операции(выбор, версия: минимум ?? версия, подстановка: подстановка) {
             let поИмени = имена.contains(символ.имя) &&
-                !["swift.init", "swift.subscript", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
+                !["swift.var", "swift.init", "swift.subscript", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
             guard подстановка != nil || поИмени || точныеИмена.contains(модуль + "." + символ.имя),
                   case .success(var привязка) = исход,
                   поИмени || ключи.contains(привязка.ключ) else { continue }

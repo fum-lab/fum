@@ -221,6 +221,19 @@ import Testing
         }
     }
 
+    @Test func глобальныеЗначенияТолькоПоКлючу() throws {
+        let граф = Data(#"{"module":{"name":"Values"},"symbols":[{"kind":{"identifier":"swift.var"},"pathComponents":["one"],"declarationFragments":[{"spelling":"let one: Int"}]},{"kind":{"identifier":"swift.var"},"pathComponents":["two"],"declarationFragments":[{"spelling":"var two: Double { get }"}]},{"kind":{"identifier":"swift.var"},"pathComponents":["address"],"declarationFragments":[{"spelling":"var address: UnsafePointer<Int> { get }"}]}]}"#.utf8)
+        let операции = try кандидатыГрафа(граф, количество: 3)
+        #expect(операции.map(\.ключ) == ["Values.one() get","Values.two() get"])
+        #expect(операции.first?.вызов == "{ Values.one } as @Sendable () -> Int")
+        let рамка = String(repeating: "\u{60}", count: 3)
+        func карточка(_ выбор: String) throws -> СписокПривязок {
+            try СписокПривязок(карточка: рамка + "json\n" + выбор + "\n" + рамка, граф: граф)
+        }
+        #expect(try карточка(#"{"модуль":"Values","сигнатуры":["Values.two() get"]}"#).привязки.count == 1)
+        #expect(throws: (any Error).self) { try карточка(#"{"модуль":"Values","функции":["one"]}"#) }
+    }
+
     @Test func получательРасширенияПоСвязи() throws {
         let связь = #"{"kind":"memberOf","source":"member","target":"s:6Values6RecordV","targetFallback":"Values.Record"}"#
         func граф(_ связи: String, вид: String = "swift.property") -> Data {

@@ -1,6 +1,6 @@
 # Значения Foundation
 
-Генератор находит в графе модуля структуры, классы, перечисления и простые псевдонимы, например TimeInterval для Double. Для типов Codable доступны стандартные JSONEncoder и JSONDecoder. Значения без Sendable хранятся в памяти главного актора.
+Генератор находит в графе модуля структуры, классы, перечисления и простые псевдонимы, например TimeInterval для Double. Для типов Codable доступны стандартные JSONEncoder и JSONDecoder. Значения без Sendable хранятся в памяти главного актора. Глобальная константа `Foundation.NSNotFound() get` возвращает признак отсутствия результата поиска.
 
 Создайте `InputStream` из данных в памяти. Имя потока заменяет объект в следующем запросе. Операция чтения свойства сообщает, доступны ли байты. Освобождение удаляет ссылку. Поток в этом примере не открывается. Для сравнения с прямым вызовом Foundation используется такой же поток в исходном состоянии.
 
@@ -31,6 +31,7 @@
     "Foundation.InputStream.hasBytesAvailable(InputStream)"
   ],
   "сигнатуры": [
+    "Foundation.NSNotFound() get",
     "Foundation.InputStream.init(data:Data)",
     "Foundation.InputStream.hasBytesAvailable(InputStream)",
     "Foundation.NSHeight(NSRect)",
@@ -118,6 +119,6 @@
 [Команды генерации и проверки](привязки-API.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 08:26:36 MSK -->
-<!-- content-sha256: sha256:fb89b67d0218f4402347ab2dbfbe44c77287d031ce29c22de5477a278b7e5f2e -->
+<!-- last-content-edit: 2026-12-02 10:31:58 MSK -->
+<!-- content-sha256: sha256:90bc3bcb18cdb445c4362b7ff2684dd41188e1702c243262cc66e70cfa637452 -->
 <!-- FUM-MD-RECENCY:END -->

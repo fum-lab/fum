@@ -214,7 +214,7 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2724 + новых + передача, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2727 + новых + передача, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -226,8 +226,8 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
           ключи.contains("Darwin.getpid()"), ключи.contains("Darwin.getpagesize()"),
           ключи.filter({ $0.hasPrefix("simd.") }).count == 2005,
           ключи.filter({ $0.hasPrefix("Swift.") }).count == 480 + новых,
-          ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 90,
-          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 97,
+          ключи.filter({ $0.hasPrefix("CoreGraphics.") }).count == 92,
+          ключи.filter({ $0.hasPrefix("Foundation.") }).count == 98,
           ключи.filter({ $0.hasPrefix("SwiftUICore.") }).count == 2
     else { throw Отказ(причина: "Неожиданная функция или порядок") }
 
@@ -456,6 +456,14 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         guard try вызов(импорт, ["1":"@передача","2":"@?формат"]) == слово else { throw Отказ(причина: импорт) }
         for имя in ["передача","формат","изображение"] { _ = try вызов("освободить-значение", ["имя":имя]) }
     }
+    for (ключ, число) in [("CoreGraphics.kCGDisplayBlendNormal() get", kCGDisplayBlendNormal),
+                            ("CoreGraphics.kCGDisplayBlendSolidColor() get", kCGDisplayBlendSolidColor)] {
+        соСсылкой.insert(ключ)
+        guard Double(try вызов(ключ)) == число else { throw Отказ(причина: ключ) }
+    }
+    let безРезультата = "Foundation.NSNotFound() get"
+    соСсылкой.insert(безРезультата)
+    guard Int(try вызов(безРезультата)) == NSNotFound else { throw Отказ(причина: безРезультата) }
     let индексКоллекции = "AppKit.IndexPath."
     let создатьИндекс = индексКоллекции + "init(item:Int,section:Int)"
     соСсылкой.insert(создатьИндекс)
