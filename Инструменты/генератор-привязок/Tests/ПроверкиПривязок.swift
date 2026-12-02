@@ -177,6 +177,50 @@ import Testing
         }
     }
 
+    @Test func точнаяВыборкаSDK() throws {
+        let файлы = FileManager.default
+        let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try файлы.createDirectory(at: папка, withIntermediateDirectories: false)
+        defer { try? файлы.removeItem(at: папка) }
+        func записать(_ имя: String, _ текст: String) throws {
+            try Data(текст.utf8).write(to: папка.appendingPathComponent(имя))
+        }
+        let чтение = "Swift.Int.value(Int)"
+        let запись = "Swift.Int.value(Int,Int) set"
+        let граф = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.property"},"pathComponents":["Int","value"],"declarationFragments":[{"spelling":"var value: Int { get set }"}]}]}"#
+        try записать("реестр.json", #"{"цель":"arm64-apple-macos14.0","версия":"1","модули":[]}"#)
+        try записать("карточки.json", #"{"модуль-0-0.md":"граф.json"}"#)
+        try записать("граф.json", граф)
+        let рамка = String(repeating: "\u{60}", count: 3)
+        try записать("модуль-0-0.md", рамка + "json\n" + #"{"модуль":"Swift","сигнатуры":["\#(чтение)","\#(запись)"]}"# + "\n" + рамка)
+        var отчёт: [String: Any] = [:]
+        for операция in try кандидатыГрафа(Data(граф.utf8), количество: 1) {
+            отчёт[операция.ключ] = ["граф":"граф.json","вызов":операция.вызов,"исход":["статус":"проверено"]]
+        }
+        try JSONSerialization.data(withJSONObject: отчёт).write(to: папка.appendingPathComponent("модуль-0.json"))
+        func выпустить(_ ключи: [String], _ имя: String) throws {
+            let выбор = папка.appendingPathComponent("выбор.json")
+            try JSONEncoder().encode(ключи).write(to: выбор)
+            try ПроверкаSDK.собратьКаталог(["--собрать-sdk", папка.path, папка.path, папка.appendingPathComponent(имя).path, выбор.path])
+        }
+        try выпустить([запись], "одна")
+        let файлОтчёта = папка.appendingPathComponent("модуль-0.json")
+        let исходный = try Data(contentsOf: файлОтчёта)
+        for статус in ["проверено", "отклонено", "неизвестно", "коллизия"] {
+            отчёт[запись] = ["граф":"граф.json","вызов":"подмена","исход":["статус":статус]]
+            try JSONSerialization.data(withJSONObject: отчёт).write(to: файлОтчёта)
+            #expect(throws: (any Error).self) { try выпустить([запись], статус) }
+            #expect(!файлы.fileExists(atPath: папка.appendingPathComponent(статус + "/ПривязкиAPI.swift").path))
+        }
+        try исходный.write(to: файлОтчёта)
+        let код = try String(contentsOf: папка.appendingPathComponent("одна/модуль-0.swift"), encoding: .utf8)
+        #expect(код.contains(запись) && !код.contains(чтение))
+        for (i, ключи) in [[], [чтение, чтение], [запись, "нет"]].enumerated() {
+            #expect(throws: (any Error).self) { try выпустить(ключи, "ошибка\(i)") }
+            #expect(!файлы.fileExists(atPath: папка.appendingPathComponent("ошибка\(i)/ПривязкиAPI.swift").path))
+        }
+    }
+
     @Test func чтениеИЗаписьСвойства() throws {
         let шаблон = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.property"},"pathComponents":["Int","value"],"declarationFragments":[{"spelling":"var value: Int { get set }"}]}]}"#
         let граф = Data(шаблон.utf8)

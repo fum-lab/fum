@@ -1,6 +1,13 @@
 import CryptoKit
 import Foundation
 
+private extension СписокПривязок {
+    init(_ список: Self, ключи: Set<String>) {
+        модуль = список.модуль
+        привязки = список.привязки.filter { ключи.contains($0.ключ) }
+    }
+}
+
 enum ПроверкаSDK {
     struct Исход: Codable {
         let статус: String
@@ -96,7 +103,14 @@ enum ПроверкаSDK {
 
     /// Единственная общая точка входа записывается после сверки всех частей.
     static func собратьКаталог(_ пути: [String]) throws {
-        guard пути.count == 4 else { throw Отказ("фум-привязки --собрать-sdk графы проверка новый-каталог") }
+        guard (4...5).contains(пути.count) else { throw Отказ("фум-привязки --собрать-sdk графы проверка новый-каталог [ключи.json]") }
+        var остаток: Set<String>?
+        if пути.count == 5 {
+            let данные = try Data(contentsOf: URL(fileURLWithPath: пути[4]))
+            let ключи = try JSONDecoder().decode([String].self, from: данные)
+            guard !ключи.isEmpty, ключи.count == Set(ключи).count else { throw Отказ("Пустая выборка или повтор ключа") }
+            остаток = Set(ключи)
+        }
         let графы = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
         let проверка = URL(fileURLWithPath: пути[2]).resolvingSymlinksInPath()
         let выход = URL(fileURLWithPath: пути[3])
@@ -132,15 +146,26 @@ enum ПроверкаSDK {
                   отчёт.keys.allSatisfy({ $0.hasPrefix(модуль + ".") }) else { throw Отказ("Смешаны модули") }
             let числа = исходы.map { статус in отчёт.values.filter { $0.исход?.статус == статус }.count }
             guard числа.reduce(0, +) == отчёт.count else { throw Отказ("Неполные исходы") }
-            таблица.append(([модуль] + числа.map(String.init)).joined(separator: "\t"))
-            let принятые = отчёт.filter { $0.value.исход?.статус == "проверено" }
-            if принятые.isEmpty { continue }
+            let принятые = отчёт.filter {
+                $0.value.исход?.статус == "проверено" && (остаток?.contains($0.key) ?? true)
+            }
+            if остаток == nil || !принятые.isEmpty {
+                let счёт = остаток == nil ? числа : [принятые.count, 0, 0, 0]
+                таблица.append(([модуль] + счёт.map(String.init)).joined(separator: "\t"))
+            }
+            let источники = Set(принятые.values.map(\.граф))
+            if принятые.isEmpty && остаток == nil { continue }
             var списки: [СписокПривязок] = []
             for имя in карты.keys.filter({ $0.hasPrefix(основа + "-") }).sorted() {
                 let граф = карты.removeValue(forKey: имя)!
-                let список = try autoreleasepool {
+                if остаток != nil && !источники.contains(граф) { continue }
+                var список = try autoreleasepool {
                     try СписокПривязок(карточка: String(decoding: прочитать(проверка, имя), as: UTF8.self),
                                        граф: прочитать(графы, граф), версия: версия)
+                }
+                if let остаток {
+                    список = СписокПривязок(список, ключи: остаток)
+                    if список.привязки.isEmpty { continue }
                 }
                 guard список.модуль == модуль,
                       список.привязки.allSatisfy({ запись in
@@ -163,6 +188,10 @@ enum ПроверкаSDK {
                 try записать("модуль-\(номер).swift", часть(группы[зависимости]!, ожидания: вызовы, номер: номер))
                 части.append(номер)
             }
+            остаток?.subtract(принятые.keys)
+        }
+        if let остаток, !остаток.isEmpty {
+            throw Отказ("Нет проверенных сигнатур для \(остаток.sorted().joined(separator: ", "))")
         }
         guard карты.isEmpty, !части.isEmpty else { throw Отказ("Нет полного комплекта карточек") }
         try записать("охват.tsv", таблица.joined(separator: "\n") + "\n")
