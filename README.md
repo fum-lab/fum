@@ -71,6 +71,7 @@ printf '%s\n' "$EVIDENCE" | "$DISPATCHER" "$STATE" "$GENERATION" заверши�
 | iOS, visionOS, tvOS | [Первые выпуски UIKit и Swift](Приложения/FUMA/Привязки/UIKit.md). Проверены сборки для устройств и симуляторов. Исполнение подтверждено на симуляторах. |
 | Linux ARM64 | [Минимальная VM и доступ через MCP](Приложения/FUMA/Симуляторы/README.md). Проверены FUMA и перевод на Apple Virtualization и QEMU. [Полный перенос](Приложения/FUMA/Привязки/sdk-linux-01.json) продолжается. |
 | watchOS | [Общая проверка](Приложения/FUMA/Симуляторы/README.md) рантайма и перевода также доступна на iOS, tvOS и visionOS. |
+| Android | [План](Приложения/FUMA/план-Android-runtime.md) и [карточка ARM64](Приложения/FUMA/Привязки/sdk-android-01.json). Проверка двух способов исполнения в очереди. |
 | Windows ARM64 | [План проверки Apple Virtualization](Планирование/Windows-на-macOS.md). Parallels исключён. |
 | MCP на Mac | [Окно Codex](Приложения/FUMA/Привязки/окно-Codex/README.md) и [вызовы в Linux](Приложения/FUMA/Симуляторы/README.md). Набор разрешённых операций задаётся сервером. |
 | Внешние библиотеки | [Версия и хэш объекта через libgit2](Приложения/FUMA/Привязки/libgit2/README.md) доступны при сборке с FUMA_LIBGIT2. Карточки [libtorrent](Приложения/FUMA/Привязки/api-libtorrent-01.json), [TDLib](Приложения/FUMA/Привязки/api-tdlib-01.json) и [libgit2](Приложения/FUMA/Привязки/api-libgit2-01.json) |
@@ -109,6 +110,6 @@ printf '%s\n' "$EVIDENCE" | "$DISPATCHER" "$STATE" "$GENERATION" заверши�
 - [Разрешить начальную форму FUM без собственного GUI через Codex](Журнал/2026-07-27_20-10-35_MSK_разрешить-начальную-коробочную-FUM-без-GUI-через-Codex/запрос.md).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 17:52:57 MSK -->
-<!-- content-sha256: sha256:633ff494681c10688f6b511871929a64d3e95e0bd23408419012433bff4fb79a -->
+<!-- last-content-edit: 2026-12-02 18:02:15 MSK -->
+<!-- content-sha256: sha256:3168c4a99d2842c41b2ad1ea12179ebc8368250fcf6628d91982c2b83decf4c3 -->
 <!-- FUM-MD-RECENCY:END -->
