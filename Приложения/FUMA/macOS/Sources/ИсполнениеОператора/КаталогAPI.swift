@@ -26,6 +26,9 @@ struct КаталогAPI: Sendable {
 
     private init() {
         заполнить()
+        #if FUMA_LIBGIT2
+        подключитьGit()
+        #endif
         #if FUMA_MACOS || FUMA_LINUX
         подключитьФайлы()
         #endif

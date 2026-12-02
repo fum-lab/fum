@@ -1,0 +1,79 @@
+{
+  "схема": "fum.определение-оператора.2",
+  "идентификатор": "привязки-libgit2",
+  "версия": 1,
+  "правила": [],
+  "определения": [],
+  "шаги": [
+    {
+      "идентификатор": "код",
+      "оператор": "вычислить-JSON",
+      "аргументы": {
+        "граф": {
+          "схема": "fuma.граф-JSON.2",
+          "числа": "целые64-без-дробей",
+          "переменные": [
+            {
+              "имя": "версия",
+              "значение": [
+                "соединить",
+                "{ () throws -> String in",
+                "\n    var a: Int32 = 0, b: Int32 = 0, c: Int32 = 0",
+                "\n    guard git_libgit2_version(&a, &b, &c) == 0 else { throw ПамятьAPI.Отказ.имя }",
+                "\n    return \"\\(a).\\(b).\\(c)\"",
+                "\n} as @Sendable () throws -> String"
+              ]
+            },
+            {
+              "имя": "объект",
+              "значение": [
+                "соединить",
+                "{ (байты: [UInt8]) throws -> String in",
+                "\n    guard байты.count <= 4096 else { throw NSError(domain: \"FUMA.libgit2\", code: 1) }",
+                "\n    guard git_libgit2_init() > 0 else { throw NSError(domain: \"FUMA.libgit2\", code: 2) }",
+                "\n    defer { _ = git_libgit2_shutdown() }",
+                "\n    var oid = git_oid()",
+                "\n    let буфер: [UInt8] = байты.isEmpty ? [0] : байты",
+                "\n    let код = буфер.withUnsafeBytes { git_odb_hash(&oid, $0.baseAddress, байты.count, GIT_OBJECT_BLOB) }",
+                "\n    guard код == 0 else { throw NSError(domain: \"FUMA.libgit2\", code: 3) }",
+                "\n    var hex = [CChar](repeating: 0, count: 41)",
+                "\n    _ = git_oid_tostr(&hex, 41, &oid)",
+                "\n    return String(decoding: hex.dropLast().map { UInt8(bitPattern: $0) }, as: UTF8.self)",
+                "\n} as @Sendable ([UInt8]) throws -> String"
+              ]
+            }
+          ],
+          "результат": {
+            "swift": [
+              "соединить",
+              "// @generated FUMA | Правьте fuma/packages/привязки-libgit2/определение.json.\n#if FUMA_LIBGIT2\nimport CGit2\nimport Foundation\n\nextension КаталогAPI {\n    mutating func подключитьGit() {\n",
+              "        добавить(\"libgit2.version()\", \"String\", #\"\"\"\n",
+              [
+                "переменная",
+                "версия"
+              ],
+              "\n\"\"\"#, ",
+              [
+                "переменная",
+                "версия"
+              ],
+              ", импорт: \"CGit2\")\n",
+              "        добавить(\"libgit2.blob([UInt8])\", \"String\", #\"\"\"\n",
+              [
+                "переменная",
+                "объект"
+              ],
+              "\n\"\"\"#, ",
+              [
+                "переменная",
+                "объект"
+              ],
+              ", импорт: \"CGit2\")\n",
+              "    }\n}\n#endif\n"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
