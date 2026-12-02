@@ -367,16 +367,80 @@ enum ПроверкаSDK {
     }
 
     static func часть(_ списки: [СписокПривязок], ожидания: [String: String], номер: Int) throws -> String {
-        let записи = списки.flatMap(\.привязки)
-        guard номер >= 0, !записи.isEmpty, записи.count == ожидания.count,
-              записи.allSatisfy({ ожидания[$0.ключ] == $0.вызов }) else {
-            throw Отказ("Часть \(номер) не совпала с проверенными выражениями")
-        }
+        try проверитьЧасть(списки, ожидания: ожидания, номер: номер)
         return try сгенерировать(списки, номер: номер)
     }
 
-    /// Единственная общая точка входа записывается после сверки всех частей.
+    private static func проверитьЧасть(_ списки: [СписокПривязок], ожидания: [String: String], номер: Int) throws {
+        let записи = списки.flatMap(\.привязки)
+        guard номер >= 0, !записи.isEmpty, записи.count == ожидания.count,
+              Set(записи.map(\.ключ)).count == записи.count,
+              записи.allSatisfy({ ожидания[$0.ключ] == $0.вызов }) else {
+            throw Отказ("Часть \(номер) не совпала с проверенными выражениями")
+        }
+    }
+
+    private struct План {
+        let выход: URL
+        let таблица: Data
+        let группы: [[СписокПривязок]]
+
+        var записи: Set<Привязка> {
+            Set(группы.joined().lazy.flatMap(\.привязки))
+        }
+
+        func выбрать(_ ключи: Set<String>) -> [[СписокПривязок]] {
+            группы.map { группа in
+                группа.map { СписокПривязок($0, ключи: ключи) }.filter { !$0.привязки.isEmpty }
+            }.filter { !$0.isEmpty }
+        }
+
+        func завершить(_ группы: [[СписокПривязок]], общие: [Data] = []) throws -> [String: Data] {
+            let номера = Array(0..<(общие.count + группы.count))
+            var файлы = ["охват.tsv": таблица, "ПривязкиAPI.swift": Data(try сгенерировать([], части: номера).utf8)]
+            for номер in номера {
+                файлы["модуль-\(номер).swift"] = номер < общие.count ? общие[номер]
+                    : Data(try сгенерировать(группы[номер - общие.count], номер: номер).utf8)
+            }
+            return файлы
+        }
+    }
+
+    static func выпуститьПару(_ пути: [String]) throws {
+        guard пути.count == 9,
+              URL(fileURLWithPath: пути[3]).standardizedFileURL.path.lowercased()
+                != URL(fileURLWithPath: пути[7]).standardizedFileURL.path.lowercased() else {
+            throw Отказ("Нужны два разных выпуска, для каждого укажите графы, SIL, каталог выпуска и специализации")
+        }
+        let а = try подготовить(["--выпустить-sdk"] + пути[1...4])
+        let б = try подготовить(["--выпустить-sdk"] + пути[5...8])
+        // Сравниваем полные записи, включая импорт, изоляцию и специализацию.
+        let записиА = а.записи, записиБ = б.записи
+        let ключи = Set(записиА.intersection(записиБ).map(\.ключ))
+        let общие = try а.выбрать(ключи).enumerated().map { номер, группа in
+            Data(try сгенерировать(группа, номер: номер).utf8)
+        }
+        let первый = try а.завершить(а.выбрать(Set(записиА.map(\.ключ)).subtracting(ключи)), общие: общие)
+        let второй = try б.завершить(б.выбрать(Set(записиБ.map(\.ключ)).subtracting(ключи)), общие: общие)
+        try записатьВыпуск(а.выход, первый)
+        try записатьВыпуск(б.выход, второй)
+        print("Общих операций \(ключи.count), частей \(общие.count). Всего \(записиА.count) и \(записиБ.count).")
+    }
+
     static func собратьКаталог(_ пути: [String]) throws {
+        let план = try подготовить(пути)
+        let файлы = try план.завершить(план.группы)
+        if пути.first == "--выпустить-sdk" {
+            try записатьВыпуск(план.выход, файлы)
+        } else {
+            try FileManager.default.createDirectory(at: план.выход, withIntermediateDirectories: false)
+            for (имя, данные) in файлы {
+                try данные.write(to: план.выход.appendingPathComponent(имя), options: .withoutOverwriting)
+            }
+        }
+    }
+
+    private static func подготовить(_ пути: [String]) throws -> План {
         guard пути.count >= 4 else { throw Отказ("фум-привязки --собрать-sdk графы проверка новый-каталог [ключи.json [другие-каталоги-проверки…]]") }
         let выпуск = пути.first == "--выпустить-sdk"
         guard !выпуск || пути.count == 5 else {
@@ -400,7 +464,6 @@ enum ПроверкаSDK {
         }
         let декодер = JSONDecoder()
         let файлы = FileManager.default
-        var содержимое: [String: Data] = [:]
         if выпуск {
             let родитель = выход.deletingLastPathComponent()
             let корень = родитель.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -422,15 +485,8 @@ enum ПроверкаSDK {
                 guard все.count > до else { throw Отказ("Отчёт не добавил операций") }
             }
             остаток = все
-        } else {
-            try файлы.createDirectory(at: выход, withIntermediateDirectories: false)
         }
-        func записать(_ имя: String, _ текст: String) throws {
-            let данные = Data(текст.utf8)
-            if выпуск { содержимое[имя] = данные }
-            else { try данные.write(to: выход.appendingPathComponent(имя), options: .withoutOverwriting) }
-        }
-        var части: [Int] = []
+        var части: [[СписокПривязок]] = []
         let выбор = остаток
         var найденные = Set<String>()
         var количество: [String: Int] = [:]
@@ -502,8 +558,9 @@ enum ПроверкаSDK {
                 for зависимости in группы.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
                     let номер = части.count
                     let вызовы = Dictionary(uniqueKeysWithValues: ожидания[зависимости]!.map { ($0, принятые[$0]!.вызов) })
-                    try записать("модуль-\(номер).swift", часть(группы[зависимости]!, ожидания: вызовы, номер: номер))
-                    части.append(номер)
+                    let группа = группы[зависимости]!
+                    try проверитьЧасть(группа, ожидания: вызовы, номер: номер)
+                    части.append(группа)
                 }
                 остаток?.subtract(принятые.keys)
             }
@@ -516,29 +573,32 @@ enum ПроверкаSDK {
             throw Отказ("Нет проверенных сигнатур для \(остаток.sorted().joined(separator: ", "))")
         }
         guard !части.isEmpty else { throw Отказ("Нет полного комплекта карточек") }
-        try записать("охват.tsv", таблица.joined(separator: "\n") + "\n")
-        try записать("ПривязкиAPI.swift", сгенерировать([], части: части))
-        if выпуск {
-            let имена = содержимое.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
-            let суммы = имена.map { имя in
-                let хеш = SHA256.hash(data: содержимое[имя]!).map { String(format: "%02x", $0) }.joined()
-                return хеш + "  " + имя + "\n"
-            }.joined()
-            содержимое["SHA256SUMS"] = Data(суммы.utf8)
-            if файлы.fileExists(atPath: выход.path) {
-                let есть = Set(try файлы.contentsOfDirectory(atPath: выход.path)).subtracting(["README.md"])
-                guard есть == Set(содержимое.keys) else { throw Отказ("Изменился состав выпуска") }
-                for (имя, данные) in содержимое {
-                    let файл = выход.appendingPathComponent(имя)
-                    guard файл.path == файл.resolvingSymlinksInPath().path,
-                          try прочитать(выход, имя) == данные else { throw Отказ("Изменился \(имя)") }
-                }
-            } else {
-                // Файл сумм появляется последним. Неполный выпуск не перезаписываем.
-                try файлы.createDirectory(at: выход, withIntermediateDirectories: false)
-                for имя in имена + ["SHA256SUMS"] {
-                    try содержимое[имя]!.write(to: выход.appendingPathComponent(имя), options: .withoutOverwriting)
-                }
+        return План(выход: выход, таблица: Data((таблица.joined(separator: "\n") + "\n").utf8), группы: части)
+    }
+
+    private static func записатьВыпуск(_ выход: URL, _ данные: [String: Data]) throws {
+        let файлы = FileManager.default
+        guard выход.path == выход.resolvingSymlinksInPath().path else { throw Отказ("Подменён каталог выпуска") }
+        var содержимое = данные
+        let имена = содержимое.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+        let суммы = имена.map { имя in
+            let хеш = SHA256.hash(data: содержимое[имя]!).map { String(format: "%02x", $0) }.joined()
+            return хеш + "  " + имя + "\n"
+        }.joined()
+        содержимое["SHA256SUMS"] = Data(суммы.utf8)
+        if файлы.fileExists(atPath: выход.path) {
+            let есть = Set(try файлы.contentsOfDirectory(atPath: выход.path)).subtracting(["README.md"])
+            guard есть == Set(содержимое.keys) else { throw Отказ("Изменился состав выпуска") }
+            for (имя, данные) in содержимое {
+                let файл = выход.appendingPathComponent(имя)
+                guard файл.path == файл.resolvingSymlinksInPath().path,
+                      try Data(contentsOf: файл) == данные else { throw Отказ("Изменился \(имя)") }
+            }
+        } else {
+            // Файл сумм появляется последним. Неполный выпуск не перезаписываем.
+            try файлы.createDirectory(at: выход, withIntermediateDirectories: false)
+            for имя in имена + ["SHA256SUMS"] {
+                try содержимое[имя]!.write(to: выход.appendingPathComponent(имя), options: .withoutOverwriting)
             }
         }
     }

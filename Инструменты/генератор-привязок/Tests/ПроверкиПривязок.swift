@@ -324,6 +324,27 @@ import Testing
         let суммы = try String(contentsOf: корень.appendingPathComponent(выпуск + "/SHA256SUMS"), encoding: .utf8)
         #expect(суммы.split(separator: "\n").count == 4)
         let адрес = корень.appendingPathComponent(выпуск)
+        let другой = корень.appendingPathComponent("графы-пары")
+        try файлы.createDirectory(at: другой, withIntermediateDirectories: false)
+        for имя in ["реестр.json", "a", "b", "a.json", "b.json"] {
+            try файлы.copyItem(at: корень.appendingPathComponent(имя), to: другой.appendingPathComponent(имя))
+        }
+        for имя in ["b.json", "b/модуль-0.json"] {
+            let текст = try String(contentsOf: другой.appendingPathComponent(имя), encoding: .utf8)
+            try записать("графы-пары/" + имя, текст.replacingOccurrences(of: "Int", with: "Double"))
+        }
+        let второй = корень.appendingPathComponent(выпуск + "-второй")
+        func пара(_ выход: URL) throws {
+            try ПроверкаSDK.выпуститьПару(["--выпустить-пару-sdk",
+                корень.path, корень.appendingPathComponent("a").path, адрес.path, корень.appendingPathComponent("b").path,
+                другой.path, другой.appendingPathComponent("b").path, выход.path, другой.appendingPathComponent("a").path])
+        }
+        #expect(throws: (any Error).self) { try пара(адрес) }
+        try пара(второй)
+        try пара(второй)
+        let общая = try Data(contentsOf: адрес.appendingPathComponent("модуль-0.swift"))
+        #expect(try Data(contentsOf: второй.appendingPathComponent("модуль-0.swift")) == общая)
+        #expect(try ПроверкаSDK.изВыпуска(второй, ключи: ["Swift.b()"]).contains("Double"))
         let выбранное = try ПроверкаSDK.изВыпуска(адрес, ключи: ["Swift.b()"])
         #expect(выбранное.hasPrefix(меткаПривязок))
         #expect(выбранное.contains("Swift.b()"))
