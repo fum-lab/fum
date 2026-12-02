@@ -1,11 +1,57 @@
 import FUMStructuringOperatorMemory
 import Foundation
+#if canImport(CoreText)
+import CoreText
+import ImageIO
+
+private func контрольШрифта(_ вход: String, _ выход: String) throws {
+  let данные = try Data(contentsOf: URL(fileURLWithPath: вход))
+  let карта = try КартаSFNT(Array(данные))
+  guard let источник = CGDataProvider(data: данные as CFData), let лицо = CGFont(источник),
+        let холст = CGContext(data: nil, width: 960, height: 220, bitsPerComponent: 8,
+          bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+  else { throw CocoaError(.fileReadCorruptFile) }
+  холст.setFillColor(red: 0.06, green: 0.10, blue: 0.16, alpha: 1)
+  холст.fill(CGRect(x: 0, y: 0, width: 960, height: 220))
+  холст.setFillColor(red: 0.82, green: 0.97, blue: 0.91, alpha: 1)
+  for (строка, размер, высота) in [("FUMA   Живая строка", 60, 115), ("Ёжик   Йй   Дд   Щщ   Юю   Яя", 40, 41)] {
+    let шрифт = CTFontCreateWithGraphicsFont(лицо, CGFloat(размер), nil, nil)
+    let номера: [CGGlyph] = try строка.unicodeScalars.map {
+      guard let номер = карта.глиф($0), номер != 0 else { throw CocoaError(.fileReadCorruptFile) }
+      return номер
+    }
+    var шаги = Array(repeating: CGSize.zero, count: номера.count)
+    let ширина = CTFontGetAdvancesForGlyphs(шрифт, .horizontal, номера, &шаги, номера.count)
+    guard ширина > 0, ширина < 920 else { throw CocoaError(.fileReadCorruptFile) }
+    var x = (960 - CGFloat(ширина)) / 2
+    let точки = шаги.map { шаг in
+      defer { x += шаг.width }
+      return CGPoint(x: x, y: CGFloat(высота))
+    }
+    CTFontDrawGlyphs(шрифт, номера, точки, номера.count, холст)
+  }
+  let png = NSMutableData()
+  guard let изображение = холст.makeImage(),
+        let приёмник = CGImageDestinationCreateWithData(png, "public.png" as CFString, 1, nil)
+  else { throw CocoaError(.fileWriteUnknown) }
+  CGImageDestinationAddImage(приёмник, изображение, nil)
+  guard CGImageDestinationFinalize(приёмник) else { throw CocoaError(.fileWriteUnknown) }
+  try (png as Data).write(to: URL(fileURLWithPath: выход), options: .withoutOverwriting)
+}
+#endif
 
 @main
 struct FUMStructuringOperatorMemoryProbe {
   static func main() {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
+      #if canImport(CoreText)
+      if arguments.first == "контроль-шрифта" {
+        guard arguments.count == 3 else { throw CocoaError(.fileReadInvalidFileName) }
+        try контрольШрифта(arguments[1], arguments[2])
+        return
+      }
+      #endif
       if arguments.first == "исполнить" {
         try исполнить(Array(arguments.dropFirst()))
         return
