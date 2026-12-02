@@ -578,7 +578,16 @@ private extension Граф.Символ {
         if член && (!доступенТип(носитель) || !pathComponents.dropLast().allSatisfy(идентификатор)) {
             return пропуск("тип-получателя")
         }
-        func уточнить(_ тип: String) -> String { подстановка?.заменить(тип) ?? (тип == "Self" ? носитель : тип) }
+        func уточнить(_ тип: String, вход: Bool = false) -> String {
+            if тип.hasSuffix("!"),
+               (вид == "swift.func" && identifier?.precise == "c:@F@" + название)
+                || (глобальное && identifier?.precise == "c:@" + название) {
+                // У C-параметра без сведений о допустимости nil требуем значение.
+                // Возможный nil в результате сохраняется без принудительного разворачивания.
+                return String(тип.dropLast()) + (вход ? "" : "?")
+            }
+            return подстановка?.заменить(тип) ?? (тип == "Self" ? носитель : тип)
+        }
         let свободная = подстановка?.запрос.функция != nil
         let полноеИмя = модуль + "." + (член ? локальноеИмя + "." + название : свободная ? носитель : имя)
         // В этих модулях одноимённый тип перекрывает имя модуля в выражении.
@@ -637,8 +646,8 @@ private extension Граф.Символ {
             let параметры = сигнатура.parameters ?? []
             входы += параметры.map { параметр in
                 let текст = текстТипа(параметр.declarationFragments)
-                guard let начало = текст.range(of: ": ") else { return уточнить(текст) }
-                return уточнить(String(текст[начало.upperBound...]))
+                let тип = текст.range(of: ": ").map { String(текст[$0.upperBound...]) } ?? текст
+                return уточнить(тип, вход: true)
             }
             if конструктор {
                 let объявление = (declarationFragments ?? []).map(\.spelling).joined()
@@ -720,6 +729,30 @@ private extension Граф {
         return операции
     }
 
+    // Связь наследования разрешает обычное приведение Swift к базовому классу.
+    private func приведения(_ версия: ВерсияMacOS) -> [String: Привязка] {
+        var классы: [String: String] = [:]
+        for символ in symbols where символ.kind.identifier == "swift.class" && символ.pathComponents.count == 1 {
+            let имя = символ.pathComponents[0]
+            guard идентификатор(имя), символ.availability?.allSatisfy({ $0.доступна(версия) }) != false,
+                  let ключ = символ.identifier?.precise, ключ == ИндексСсылокSDK.ключ(имя) else { continue }
+            if классы[ключ] == nil { классы[ключ] = имя }
+            else { классы[ключ] = "" }
+        }
+        var базы: [String: Set<String>] = [:]
+        for связь in relationships ?? [] where связь.kind == "inheritsFrom" && классы[связь.source] != nil {
+            базы[связь.source, default: []].insert(связь.target)
+        }
+        var итог: [String: Привязка] = [:]
+        for (ключ, цели) in базы {
+            guard цели.count == 1, let цель = цели.first, let тип = классы[ключ], !тип.isEmpty,
+                  let база = классы[цель], !база.isEmpty, база != тип, идентификатор(module.name) else { continue }
+            итог[ключ] = Привязка(имя: module.name + "." + тип, выражение: "{ $0 as " + база + " }",
+                                 входы: [тип], выход: база, зависимости: module.зависимости, указыватьВыход: true)
+        }
+        return итог
+    }
+
     /// Короткий ключ сохраняется, пока он задаёт единственное выражение.
     func разобрать(_ выбор: [Символ], версия: ВерсияMacOS, подстановка: Подстановка? = nil) -> [Result<Привязка, Отказ>] {
         var типы = типыЗначений(версия)
@@ -733,8 +766,11 @@ private extension Граф {
                 неоднозначные.insert(связь.source)
             } else { владельцы[связь.source] = связь }
         }
-        var записи = выбор.map { символ in
+        let базовые = выбор.contains { $0.kind.identifier == "swift.class" } ? приведения(версия) : [:]
+        var записи = выбор.map { символ -> Result<Привязка, Отказ> in
             let ключ = символ.identifier?.precise ?? ""
+            if символ.kind.identifier == "swift.class", let приведение = базовые[ключ],
+               символ.pathComponents == приведение.входы { return .success(приведение) }
             let связь = неоднозначные.contains(ключ) ? nil : владельцы[ключ]
             return символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка, связь: связь).map { исходная in
                 var запись = исходная

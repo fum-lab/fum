@@ -372,6 +372,38 @@ import Testing
         #expect(индекс.код.contains("Пропущен Item — First, Second."))
     }
 
+    @Test func неявныйOptionalУФункцииC() throws {
+        let граф = Data(#"""
+        {"module":{"name":"Values"},"symbols":[
+          {"kind":{"identifier":"swift.func"},"pathComponents":["make(_:)"],"identifier":{"precise":"c:@F@make"},"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"Int!"}]}],"returns":[{"spelling":"String!"}]}},
+          {"kind":{"identifier":"swift.var"},"pathComponents":["value"],"identifier":{"precise":"c:@value"},"declarationFragments":[{"spelling":"let value: Int!"}]},
+          {"kind":{"identifier":"swift.func"},"pathComponents":["bad()"],"identifier":{"precise":"c:@F@other"},"functionSignature":{"returns":[{"spelling":"Int!"}]}}
+        ]}
+        """#.utf8)
+        let вызовы = try кандидатыГрафа(граф, количество: 3)
+        #expect(вызовы.map(\.ключ) == ["Values.make(Int)", "Values.value() get"])
+        #expect(вызовы.map(\.выход) == ["String?", "Int?"])
+    }
+
+    @Test func приведениеПоСвязиНаследования() throws {
+        func операции(_ связи: String) throws -> [Привязка] {
+            let граф = Data(#"""
+            {"module":{"name":"Values"},"symbols":[
+              {"kind":{"identifier":"swift.class"},"identifier":{"precise":"c:@T@MutableRef"},"pathComponents":["Mutable"]},
+              {"kind":{"identifier":"swift.class"},"identifier":{"precise":"c:@T@ValueRef"},"pathComponents":["Value"]}
+            ],"relationships":[\#(связи)]}
+            """#.utf8)
+            return try кандидатыГрафа(граф, количество: 2)
+        }
+        let связь = #"{"kind":"inheritsFrom","source":"c:@T@MutableRef","target":"c:@T@ValueRef"}"#
+        let чужая = связь.replacingOccurrences(of: "ValueRef", with: "UnknownRef")
+        #expect(try операции(чужая).isEmpty)
+        #expect(try операции(связь + "," + чужая).isEmpty)
+        let вызов = try #require(операции(связь).first)
+        #expect(вызов.ключ == "Values.Mutable(Mutable)->Value")
+        #expect(вызов.выражение == "{ $0 as Value }")
+    }
+
     @Test func кадрImageIOИзВнешнегоТипа() throws {
         func кадры(_ идентичность: String) throws -> [Привязка] {
             let граф = Data(#"{"module":{"name":"ImageIO"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["frame()"],"functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"CGImage","preciseIdentifier":"\#(идентичность)"},{"spelling":"?"}]}}]}"#.utf8)
