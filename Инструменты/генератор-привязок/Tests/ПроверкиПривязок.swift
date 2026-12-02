@@ -126,6 +126,13 @@ import Testing
     @Test func чтениеПоКлючу() throws {
         let граф = Data(#"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.struct"},"pathComponents":["Dictionary"],"swiftGenerics":{"parameters":[{"name":"Value","index":1,"depth":0},{"name":"Key","index":0,"depth":0}]}},{"kind":{"identifier":"swift.subscript"},"pathComponents":["Dictionary","subscript(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"key: Key"}]}],"returns":[{"spelling":"Value?"}]}}]}"#.utf8)
         let выбор = Специализация(тип: "Dictionary", аргументы: ["String","Int"])
+        let другой = Специализация(тип: "Dictionary", аргументы: ["Int","Double"])
+        let пакет = try кандидатыГрафа(граф, количество: 2, специализации: [выбор, другой])
+        #expect(пакет.map(\.выход) == ["Int?", "Double?"])
+        #expect(пакет.map(\.специализация) == [выбор, другой])
+        #expect(throws: (any Error).self) {
+            try кандидатыГрафа(граф, количество: 2, специализации: [выбор, выбор])
+        }
         let список = try охват(граф, специализация: выбор)
         #expect(список.contains("Swift.Dictionary<String,Int>.subscript(Dictionary<String,Int>,String)"))
         #expect(список.contains("Int?"))

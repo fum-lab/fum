@@ -67,7 +67,7 @@ private func составнойТип(_ текст: String, типы: Set<String
     return скобки.isEmpty && число.contains(части.count) && части.allSatisfy(вложен)
 }
 
-struct Специализация: Decodable {
+struct Специализация: Codable, Hashable {
     let тип: String
     let аргументы: [String]
 }
@@ -75,8 +75,10 @@ struct Специализация: Decodable {
 private struct Подстановка {
     let носитель: String
     let значения: [String: String]
+    let запрос: Специализация
 
     init(_ запрос: Специализация, граф: Граф, версия: ВерсияMacOS) throws {
+        self.запрос = запрос
         let объявления = граф.symbols.filter {
             $0.pathComponents == [запрос.тип] && ["swift.struct", "swift.class", "swift.enum"].contains($0.kind.identifier)
         }
@@ -267,6 +269,7 @@ struct Привязка: Hashable {
     var метки: [String] = []
     var меткиЭкземпляра: [String] = []
     var зависимости: [String] = []
+    var специализация: Специализация?
     var указыватьВыход = false
     var главныйАктор = false
     var начинаяСMacOS: String?
@@ -421,6 +424,7 @@ private extension Граф {
             символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка).map { исходная in
                 var запись = исходная
                 запись.зависимости = module.зависимости
+                запись.специализация = подстановка?.запрос
                 return запись
             }
         }
@@ -454,9 +458,21 @@ private extension Граф {
     }
 }
 
-func кандидатыГрафа(_ данные: Data, количество: Int, версия: ВерсияMacOS = .исходная) throws -> [Привязка] {
+func кандидатыГрафа(_ данные: Data, количество: Int, версия: ВерсияMacOS = .исходная,
+                     специализации: [Специализация]? = nil) throws -> [Привязка] {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.symbols.count == количество else { throw Отказ("Изменилось число объявлений") }
+    if let специализации {
+        guard !специализации.isEmpty, Set(специализации).count == специализации.count
+        else { throw Отказ("Пустой список или повтор специализации") }
+        return try специализации.flatMap { запрос -> [Привязка] in
+            let подстановка = try Подстановка(запрос, граф: граф, версия: версия)
+            let выбор = граф.symbols.filter { $0.pathComponents.count == 2 && $0.pathComponents.first == запрос.тип }
+            let записи = граф.разобрать(выбор, версия: версия, подстановка: подстановка).compactMap { try? $0.get() }
+            guard !записи.isEmpty else { throw Отказ("Нет кандидатов для " + подстановка.носитель) }
+            return записи
+        }
+    }
     return граф.разобрать(граф.symbols, версия: версия).compactMap { try? $0.get() }
 }
 
@@ -615,7 +631,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                 try ПроверкаSDK.собратьКаталог(пути)
                 return
             }
-            if пути.first == "--проверить-sdk" {
+            if пути.first == "--проверить-sdk" || пути.first == "--проверить-специализации" {
                 try ПроверкаSDK.выполнить(пути)
                 return
             }

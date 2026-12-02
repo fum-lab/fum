@@ -45,22 +45,27 @@ enum ПроверкаSDK {
         var исход: Исход?
         var безИзоляции: Исход?
         var зависимости: [String]?
+        var специализация: Специализация?
         var запись: Привязка?
 
-        enum CodingKeys: CodingKey { case вызов, граф, исход, безИзоляции, зависимости }
+        enum CodingKeys: CodingKey { case вызов, граф, исход, безИзоляции, зависимости, специализация }
     }
 
-    private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>, версия: ВерсияMacOS) throws -> [String: Кандидат] {
+    private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>, версия: ВерсияMacOS,
+                                план: [String: [Специализация]]?) throws -> [String: Кандидат] {
+        var остаток = план ?? [:]
         var набор: [String: Кандидат] = [:]
         for модуль in реестр.модули where выбор.isEmpty || выбор.contains(модуль.имя) {
             for (файл, число) in модуль.графы.sorted(by: { $0.key < $1.key }) {
                 let путь = (модуль.каталог ?? модуль.имя) + "/" + файл
+                let запросы = остаток.removeValue(forKey: путь)
+                if план != nil && запросы == nil { continue }
                 let адрес = корень.appendingPathComponent(путь).resolvingSymlinksInPath()
                 guard адрес.pathComponents.starts(with: корень.pathComponents),
                       адрес.pathComponents.count == корень.pathComponents.count + 2,
                       файл.hasSuffix(".symbols.json") else { throw Отказ("Путь графа") }
                 let записи = try autoreleasepool {
-                    try кандидатыГрафа(Data(contentsOf: адрес, options: .mappedIfSafe), количество: число, версия: версия)
+                    try кандидатыГрафа(Data(contentsOf: адрес, options: .mappedIfSafe), количество: число, версия: версия, специализации: запросы)
                 }
                 for запись in записи {
                     let ключ = запись.ключ
@@ -69,11 +74,14 @@ enum ПроверкаSDK {
                             набор[ключ]?.исход = Исход(статус: "коллизия", причина: путь)
                         }
                     } else {
-                        набор[ключ] = Кандидат(вызов: запись.вызов, граф: путь, зависимости: запись.зависимости.isEmpty ? nil : запись.зависимости, запись: запись)
+                        набор[ключ] = Кандидат(вызов: запись.вызов, граф: путь,
+                                              зависимости: запись.зависимости.isEmpty ? nil : запись.зависимости,
+                                              специализация: запись.специализация, запись: запись)
                     }
                 }
             }
         }
+        guard остаток.isEmpty else { throw Отказ("Граф специализации отсутствует в реестре") }
         return набор
     }
 
@@ -135,7 +143,11 @@ enum ПроверкаSDK {
                                        граф: прочитать(графы, граф), версия: версия)
                 }
                 guard список.модуль == модуль,
-                      список.привязки.allSatisfy({ принятые[$0.ключ]?.граф == граф && (принятые[$0.ключ]?.зависимости ?? []) == $0.зависимости }) else {
+                      список.привязки.allSatisfy({ запись in
+                          guard let исход = принятые[запись.ключ] else { return false }
+                          return исход.граф == граф && (исход.зависимости ?? []) == запись.зависимости
+                              && исход.специализация == запись.специализация
+                      }) else {
                     throw Отказ("Изменился источник карточки \(имя)")
                 }
                 списки.append(список)
@@ -286,7 +298,13 @@ enum ПроверкаSDK {
         let sdk = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
         let корень = URL(fileURLWithPath: пути[2]).resolvingSymlinksInPath()
         let выход = URL(fileURLWithPath: пути[3]).resolvingSymlinksInPath()
-        let выбор = Set(пути.dropFirst(4))
+        var план: [String: [Специализация]]?
+        if пути[0] == "--проверить-специализации" {
+            guard пути.count == 5 else { throw Отказ("После каталога проверки нужен путь к плану JSON") }
+            план = try JSONDecoder().decode([String: [Специализация]].self, from: Data(contentsOf: URL(fileURLWithPath: пути[4])))
+            guard план?.isEmpty == false else { throw Отказ("Пустой план специализаций") }
+        }
+        let выбор = план == nil ? Set(пути.dropFirst(4)) : []
         let данные = try Data(contentsOf: корень.appendingPathComponent("реестр.json"))
         let реестр = try JSONDecoder().decode(РеестрSDK.self, from: данные)
         let система = try ВерсияMacOS(реестр.цель)
@@ -300,7 +318,7 @@ enum ПроверкаSDK {
         }
         try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
         try данные.write(to: выход.appendingPathComponent("реестр.json"))
-        var набор = try собрать(корень, реестр, выбор, версия: система)
+        var набор = try собрать(корень, реестр, выбор, версия: система, план: план)
         let группы = Dictionary(grouping: набор.keys.sorted()) { String($0.prefix { $0 != "." }) }
         let компилятор = Компилятор(sdk: sdk, цель: реестр.цель, выход: выход)
         let кодировщик = JSONEncoder()
@@ -347,11 +365,24 @@ enum ПроверкаSDK {
             let отчёт = Dictionary(uniqueKeysWithValues: все.map { ($0, набор[$0]!) })
             try кодировщик.encode(отчёт).write(to: выход.appendingPathComponent("модуль-\(индекс).json"), options: .atomic)
             let прошли = все.filter { набор[$0]?.исход?.статус == "проверено" }
-            let графы = Dictionary(grouping: прошли) { набор[$0]!.граф }
-            for граф in графы.keys.sorted() {
-                struct Выбор: Encodable { let модуль: String; let сигнатуры: [String]; let главныйАктор: [String] }
-                let сигнатуры = графы[граф, default: []]
-                let выбор = Выбор(модуль: модуль, сигнатуры: сигнатуры,
+            struct Источник: Hashable { let граф: String; let специализация: Специализация? }
+            let графы = Dictionary(grouping: прошли) {
+                Источник(граф: набор[$0]!.граф, специализация: набор[$0]!.специализация)
+            }
+            let порядок = графы.keys.sorted {
+                if $0.граф != $1.граф { return $0.граф < $1.граф }
+                return графы[$0]![0] < графы[$1]![0]
+            }
+            for источник in порядок {
+                struct Выбор: Encodable {
+                    let модуль: String
+                    let сигнатуры: [String]
+                    let специализация: Специализация?
+                    let главныйАктор: [String]
+                }
+                let граф = источник.граф
+                let сигнатуры = графы[источник]!
+                let выбор = Выбор(модуль: модуль, сигнатуры: сигнатуры, специализация: источник.специализация,
                                   главныйАктор: сигнатуры.filter { набор[$0]?.безИзоляции != nil })
                 let json = String(decoding: try кодировщик.encode(выбор), as: UTF8.self)
                 let имя = "модуль-\(индекс)-\(карточки.count).md"

@@ -159,7 +159,9 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 
 Без `--файлы` результатом остаётся один исходник Swift. Ключ `--сравнить` у внешней программы проверяет оба варианта на одинаковой последовательности запросов.
 
+[Пакетная проверка специализаций](специализации-Swift.md) выпускает карточки автоматически, проверяет выражения компилятором и сравнивает два способа исполнения.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 09:25:01 MSK -->
-<!-- content-sha256: sha256:b5e23864d946af9f8d9dc6e69b8d88f97bab6e7700eef6874c81175dce8551d2 -->
+<!-- last-content-edit: 2026-12-02 09:29:44 MSK -->
+<!-- content-sha256: sha256:c9d39c82af60d2738723d732ee9a29545b3d9fbb53168bdbcb7a4ecdcddce7ee -->
 <!-- FUM-MD-RECENCY:END -->
