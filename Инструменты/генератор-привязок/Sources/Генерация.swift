@@ -20,11 +20,11 @@ private func поддерживается(_ значение: String) -> Bool {
 }
 
 // Новые составные типы включаются в карточку только по точному ключу.
-private func составнойТип(_ текст: String, типы: Set<String>, внешние: Set<String> = [], глубина: Int = 0) -> Bool {
+private func составнойТип(_ текст: String, типы: Set<String>, внешние: Set<String> = [], коллекции: Bool = false, глубина: Int = 0) -> Bool {
     guard глубина <= 16, !текст.isEmpty else { return false }
     func вложен(_ часть: Substring) -> Bool {
         составнойТип(String(часть.trimmingCharacters(in: CharacterSet(charactersIn: " "))),
-                     типы: типы, внешние: внешние, глубина: глубина + 1)
+                     типы: типы, внешние: внешние, коллекции: коллекции, глубина: глубина + 1)
     }
     if текст.hasSuffix("?") { return вложен(текст.dropLast()) }
     if типы.contains(текст) || внешние.contains(текст) || поддерживается(текст) { return true }
@@ -39,6 +39,9 @@ private func составнойТип(_ текст: String, типы: Set<String
         switch текст[..<начало] {
         case "Array", "Set", "Optional": число = 1...1
         case "Dictionary": число = 2...2
+        case "ArraySlice", "ContiguousArray", "Slice", "Range", "ClosedRange", "DefaultIndices", "IndexingIterator":
+            guard коллекции else { return false }
+            число = 1...1
         default: return false
         }
         тело = текст[начало...].dropFirst().dropLast()
@@ -135,10 +138,31 @@ private struct Подстановка {
             таблица[параметр.name] = запрос.аргументы[номер]
             таблица["Self." + параметр.name] = запрос.аргументы[номер]
         }
+        if запрос.тип != nil {
+            let объявления = граф.symbols.filter {
+                $0.kind.identifier == "swift.typealias" && запрос.включает($0)
+                    && $0.availability?.allSatisfy({ $0.доступна(версия) }) != false
+            }
+            // Только прямые псевдонимы. Порядок символов не должен менять результат.
+            let параметры = таблица
+            for (имя, группа) in Dictionary(grouping: объявления, by: { $0.pathComponents[1] }) {
+                let ключ = "Self." + имя
+                let начало = "typealias " + имя + " = "
+                guard группа.count == 1, идентификатор(имя), таблица[ключ] == nil,
+                      let текст = группа[0].declarationFragments?.map(\.spelling).joined(),
+                      текст.hasPrefix(начало) else { continue }
+                let тип = Self.заменить(String(текст.dropFirst(начало.count)), значения: параметры)
+                if составнойТип(тип, типы: типы, коллекции: true) { таблица[ключ] = тип }
+            }
+        }
         значения = таблица
     }
 
     func заменить(_ тип: String) -> String {
+        Self.заменить(тип, значения: значения)
+    }
+
+    private static func заменить(_ тип: String, значения: [String: String]) -> String {
         // Квалифицированное имя целиком, чтобы Other.Element не стало Other.Int.
         var итог = ""
         var имя = ""
@@ -440,7 +464,7 @@ private extension Граф.Символ {
             }.joined()
         }
         func доступенТип(_ тип: String) -> Bool {
-            составнойТип(тип, типы: типы, внешние: внешние)
+            составнойТип(тип, типы: типы, внешние: внешние, коллекции: подстановка?.запрос.тип != nil)
         }
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
         guard availability?.allSatisfy({ $0.доступна(версия) }) != false else { return пропуск("доступность") }

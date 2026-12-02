@@ -221,6 +221,32 @@ import Testing
         }
     }
 
+    @Test func псевдонимыКоллекцииИзЕёГрафа() throws {
+        let массив = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","depth":0,"index":0}]}}"#
+        let метод = #"{"kind":{"identifier":"swift.method"},"pathComponents":["Array","prefix(upTo:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"end: Self.Index"}]}],"returns":[{"spelling":"Self.SubSequence"}]}}"#
+        func псевдоним(_ имя: String, _ тип: String, _ владелец: String = "Array") -> String {
+            #"{"kind":{"identifier":"swift.typealias"},"pathComponents":["\#(владелец)","\#(имя)"],"declarationFragments":[{"spelling":"typealias \#(имя) = \#(тип)"}]}"#
+        }
+        func операции(_ ещё: [String]) throws -> [Привязка] {
+            let размер = #"{"kind":{"identifier":"swift.property"},"pathComponents":["Array","count"],"declarationFragments":[{"spelling":"var count: Int { get }"}]}"#
+            let символы = [массив, размер, метод, псевдоним("Index", "Int")] + ещё
+            let граф = Data(#"{"module":{"name":"Swift"},"symbols":[\#(символы.joined(separator: ","))]}"#.utf8)
+            return try кандидатыГрафа(граф, количество: символы.count,
+                                      специализации: [Специализация(тип:"Array", аргументы:["String"])])
+                .filter { $0.ключ.contains(".prefix(") }
+        }
+        let срез = псевдоним("SubSequence", "ArraySlice<Element>")
+        #expect(try операции([псевдоним("SubSequence", "Int", "Other")]).isEmpty)
+        #expect(try операции([срез, псевдоним("SubSequence", "Int")]).isEmpty)
+        for тип in ["Self.SubSequence", "Other.Element", "ArraySlice<Element, Int>", "UnsafePointer<Element>", "Int;exit(0)"] {
+            #expect(try операции([псевдоним("SubSequence", тип)]).isEmpty)
+        }
+        let вызов = try #require(операции([срез]).first)
+        #expect(вызов.ключ == "Swift.Array<String>.prefix(Array<String>,Int)")
+        #expect(вызов.выражение == "{ $0.prefix(upTo: $1) }")
+        #expect(вызов.выход == "ArraySlice<String>")
+    }
+
     @Test func специализацияСвободнойФункции() throws {
         let шаблон = #"{"kind":{"identifier":"swift.func"},"pathComponents":["min(_:_:)"],"swiftGenerics":{"parameters":[{"name":"T","depth":0,"index":0}]},"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"a: T"}]},{"declarationFragments":[{"spelling":"b: T"}]}],"returns":[{"spelling":"T"}]}}"#
         func граф(_ символы: String) -> Data {

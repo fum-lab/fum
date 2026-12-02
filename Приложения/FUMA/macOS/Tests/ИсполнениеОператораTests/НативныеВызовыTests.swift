@@ -263,6 +263,30 @@ private struct ОтветТеста: Decodable {
         #expect(try память.вызвать(["1":#""ёж""#], { (x: CFString) in x as String }) == #""ёж""#)
     }
 
+    @Test func границыСрезаПоИсходнымИндексам() throws {
+        var память = ПамятьAPI()
+        _ = try память.вызвать(["сохранить":"срез"], { [10, 20, 30, 40][2...] })
+        // Заглушка позволяет проверить отказ до входа в функцию без аварии процесса.
+        let вызов: @MainActor @Sendable (ArraySlice<Int>, Int) -> Int = { _, i in i }
+        for (метод, аргумент, значение) in [
+            ("subscript","Int",1), ("subscript","Int",4), ("prefix","through:Int",4),
+            ("prefix","upTo:Int",1), ("suffix","from:Int",5),
+            ("prefix","Int",-1), ("suffix","Int",-1), ("dropFirst","Int",-1), ("dropLast","Int",-1)
+        ] {
+            let ключ = "Swift.ArraySlice<Int>.\(метод)(ArraySlice<Int>,\(аргумент))"
+            #expect(throws: ПамятьAPI.Отказ.аргументы) {
+                try память.вызвать(["1":"@срез","2":String(значение)], вызов, операция: ключ)
+            }
+        }
+        for метод in ["prefix(ArraySlice<Int>,upTo:Int)", "suffix(ArraySlice<Int>,from:Int)"] {
+            #expect(try память.вызвать(["1":"@срез","2":"4"], вызов, операция:"Swift.ArraySlice<Int>." + метод) == "4")
+        }
+        #expect(throws: ПамятьAPI.Отказ.аргументы) {
+            try память.вызвать(["1":"@срез","2":"[0,2]"], { (_: ArraySlice<Int>, _: Range<Int>) in false },
+                               операция:"Swift.ArraySlice<Int>.subscript(ArraySlice<Int>,Range<Int>)")
+        }
+    }
+
     @Test func размерИндексаКоллекции() throws {
         var память = ПамятьAPI()
         _ = try память.вызвать(["сохранить":"один"], { IndexPath(index: 1) })

@@ -173,6 +173,39 @@ extension Optional: СоставнаяСсылкаAPI {
         }, операция: операция)
     }
 
+    // У ArraySlice нижняя граница может отличаться от нуля.
+    private func проверитьСрез<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
+        guard операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
+                || операция.hasPrefix("Swift.ContiguousArray<") else { return }
+        let имя = операция.prefix { $0 != "(" }
+        guard let точка = имя.lastIndex(of: ".") else { return }
+        let метод = имя[имя.index(after: точка)...]
+        switch метод {
+        case "prefix", "suffix", "dropFirst", "dropLast", "subscript", "removeSubrange", "swapAt", "split": break
+        default: return
+        }
+        var поля: [Any] = []
+        for вход in repeat each входы { поля.append(вход) }
+        guard поля.count >= 2, let массив = поля[0] as? any RandomAccessCollection,
+              let начало = массив.startIndex as? Int, let конец = массив.endIndex as? Int
+        else { throw Отказ.аргументы }
+        if метод == "split" {
+            guard поля.count == 4, let предел = поля[2] as? Int, предел >= 0 else { throw Отказ.аргументы }
+        } else if let срез = поля[1] as? Range<Int> {
+            guard начало <= срез.lowerBound, срез.upperBound <= конец else { throw Отказ.аргументы }
+        } else {
+            guard let i = поля[1] as? Int else { throw Отказ.аргументы }
+            if метод == "swapAt" {
+                guard поля.count == 3, let j = поля[2] as? Int,
+                      (начало..<конец).contains(i), (начало..<конец).contains(j) else { throw Отказ.аргументы }
+            } else if метод == "subscript" || операция.contains(",through:Int)") {
+                guard (начало..<конец).contains(i) else { throw Отказ.аргументы }
+            } else if операция.contains(",upTo:Int)") || операция.contains(",from:Int)") {
+                guard (начало...конец).contains(i) else { throw Отказ.аргументы }
+            } else if i < 0 { throw Отказ.аргументы }
+        }
+    }
+
     // Swift прерывает процесс на переполнении. Проверяем уже декодированные операнды.
     private func проверитьАрифметику<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
         let имя = операция.prefix { $0 != "(" }
@@ -243,6 +276,7 @@ extension Optional: СоставнаяСсылкаAPI {
     ) throws -> String {
         let входы = try подготовить(аргументы, выход: Выход.self, типы: repeat (each Вход).self)
         try проверитьАрифметику(операция, repeat each входы)
+        try проверитьСрез(операция, repeat each входы)
         let исходная = try проверитьИндексы(операция, аргументы)
         let результат: Выход
         do { результат = try функция(repeat each входы) }
@@ -442,6 +476,39 @@ extension Optional: СоставнаяСсылкаAPI {
         }, операция: операция)
     }
 
+    // У ArraySlice нижняя граница может отличаться от нуля.
+    private func проверитьСрез<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
+        guard операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
+                || операция.hasPrefix("Swift.ContiguousArray<") else { return }
+        let имя = операция.prefix { $0 != "(" }
+        guard let точка = имя.lastIndex(of: ".") else { return }
+        let метод = имя[имя.index(after: точка)...]
+        switch метод {
+        case "prefix", "suffix", "dropFirst", "dropLast", "subscript", "removeSubrange", "swapAt", "split": break
+        default: return
+        }
+        var поля: [Any] = []
+        for вход in repeat each входы { поля.append(вход) }
+        guard поля.count >= 2, let массив = поля[0] as? any RandomAccessCollection,
+              let начало = массив.startIndex as? Int, let конец = массив.endIndex as? Int
+        else { throw Отказ.аргументы }
+        if метод == "split" {
+            guard поля.count == 4, let предел = поля[2] as? Int, предел >= 0 else { throw Отказ.аргументы }
+        } else if let срез = поля[1] as? Range<Int> {
+            guard начало <= срез.lowerBound, срез.upperBound <= конец else { throw Отказ.аргументы }
+        } else {
+            guard let i = поля[1] as? Int else { throw Отказ.аргументы }
+            if метод == "swapAt" {
+                guard поля.count == 3, let j = поля[2] as? Int,
+                      (начало..<конец).contains(i), (начало..<конец).contains(j) else { throw Отказ.аргументы }
+            } else if метод == "subscript" || операция.contains(",through:Int)") {
+                guard (начало..<конец).contains(i) else { throw Отказ.аргументы }
+            } else if операция.contains(",upTo:Int)") || операция.contains(",from:Int)") {
+                guard (начало...конец).contains(i) else { throw Отказ.аргументы }
+            } else if i < 0 { throw Отказ.аргументы }
+        }
+    }
+
     // Swift прерывает процесс на переполнении. Проверяем уже декодированные операнды.
     private func проверитьАрифметику<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
         let имя = операция.prefix { $0 != "(" }
@@ -512,6 +579,7 @@ extension Optional: СоставнаяСсылкаAPI {
     ) throws -> String {
         let входы = try подготовить(аргументы, выход: Выход.self, типы: repeat (each Вход).self)
         try проверитьАрифметику(операция, repeat each входы)
+        try проверитьСрез(операция, repeat each входы)
         let исходная = try проверитьИндексы(операция, аргументы)
         let результат: Выход
         do { результат = try функция(repeat each входы) }
