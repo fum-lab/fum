@@ -206,13 +206,15 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     }
 
     var записи: [Запись] = []
+    let передача: Int
+    if #available(macOS 15.2, *) { передача = 4 } else { передача = 0 }
     let новых: Int
     if #available(macOS 15.0, *) { новых = 42 } else { новых = 0 }
     repeat {
         let текст = try вызов("каталог-функций", ["начало": String(записи.count)])
         let страница = try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
         записи += страница.функции
-        guard страница.всего == 2724 + новых, (1...32).contains(страница.функции.count),
+        guard страница.всего == 2724 + новых + передача, (1...32).contains(страница.функции.count),
               записи.count <= страница.всего,
               страница.далее == (записи.count < страница.всего ? записи.count : nil)
         else { throw Отказ(причина: "Состав каталога изменился") }
@@ -437,6 +439,23 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
         _ = try вызов("освободить-значение", ["имя":"опция"])
     }
     guard описания.count == 3 else { throw Отказ(причина: "Потеря уровня Optional") }
+    if #available(macOS 15.2, *) {
+        let текст = "UniformTypeIdentifiers.UTType.utf8PlainText()"
+        let картинка = "UniformTypeIdentifiers.UTType.png()"
+        let экспорт = "CoreTransferable.String.exported(String,UniformTypeIdentifiers.UTType?) async throws"
+        let импорт = "CoreTransferable.String.init(importing:Foundation.Data,contentType:UniformTypeIdentifiers.UTType?) async throws"
+        соСсылкой.formUnion([текст, картинка, экспорт, импорт])
+        _ = try вызов(текст, ["сохранить":"формат"])
+        _ = try вызов(картинка, ["сохранить":"изображение"])
+        let слово = #""ёж""#
+        _ = try вызов(экспорт, ["1":слово,"2":"@?изображение","сохранить":"передача"],
+                      ошибка:"ошибка-api", сбой:СбойAPI(домен:"CoreTransferable.TransferableError", код:0))
+        let байты = try вызов(экспорт, ["1":слово,"2":"@?формат"])
+        guard try JSONDecoder().decode(Data.self, from: Data(байты.utf8)) == Data("ёж".utf8) else { throw Отказ(причина: экспорт) }
+        _ = try вызов(экспорт, ["1":слово,"2":"@?формат","сохранить":"передача"])
+        guard try вызов(импорт, ["1":"@передача","2":"@?формат"]) == слово else { throw Отказ(причина: импорт) }
+        for имя in ["передача","формат","изображение"] { _ = try вызов("освободить-значение", ["имя":имя]) }
+    }
     let индексКоллекции = "AppKit.IndexPath."
     let создатьИндекс = индексКоллекции + "init(item:Int,section:Int)"
     соСсылкой.insert(создатьИндекс)

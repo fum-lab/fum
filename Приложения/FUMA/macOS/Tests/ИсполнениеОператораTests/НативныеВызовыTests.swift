@@ -9,7 +9,7 @@ private struct ОтветТеста: Decodable {
     let ошибка: String?
 }
 
-@MainActor private func обработать(_ строки: String, параметры: [String]) throws -> Data {
+@MainActor private func обработать(_ строки: String, параметры: [String]) async throws -> Data {
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: каталог) }
@@ -21,12 +21,12 @@ private struct ОтветТеста: Decodable {
     defer { try? вход.close() }
     let выход = try FileHandle(forWritingTo: приёмник)
     defer { try? выход.close() }
-    try ПотокНативныхВызовов.обслужить(аргументы: параметры, вход: вход, выход: выход)
+    try await ПотокНативныхВызовов.обслужить(аргументы: параметры, вход: вход, выход: выход)
     return try Data(contentsOf: приёмник)
 }
 
-@MainActor private func обмен(_ строки: String, параметры: [String] = ["--поток-нативных-вызовов"]) throws -> [ОтветТеста] {
-    try обработать(строки, параметры: параметры).split(separator: 10).map {
+@MainActor private func обмен(_ строки: String, параметры: [String] = ["--поток-нативных-вызовов"]) async throws -> [ОтветТеста] {
+    try await обработать(строки, параметры: параметры).split(separator: 10).map {
         try JSONDecoder().decode(ОтветТеста.self, from: Data($0))
     }
 }
@@ -68,11 +68,11 @@ private struct ОтветТеста: Decodable {
         }
     }
 
-    @Test func переводПоГруппамИмпортов() throws {
+    @Test func переводПоГруппамИмпортов() async throws {
         let флаг = #"{"id":"private","операция":"SpriteKit.SpriteView.DebugOptions.showsFPS()","аргументы":{"сохранить":"маска"}}"#
         let число = #"{"id":"2","операция":"Swift.Int.max()","аргументы":{}}"#
         let вход = [флаг, число, флаг, ""].joined(separator: "\n")
-        let данные = try обработать(вход, параметры: ["--перевести-вызовы-в-swift", "--файлы"])
+        let данные = try await обработать(вход, параметры: ["--перевести-вызовы-в-swift", "--файлы"])
         let файлы = try JSONDecoder().decode([String:String].self, from: данные)
         #expect(файлы.count == 3)
         let начало = try #require(файлы["main.swift"])
@@ -84,30 +84,30 @@ private struct ОтветТеста: Decodable {
         #expect(!группа.contains("маска"))
     }
 
-    @Test func совместныеИмпортыПеревода() throws {
+    @Test func совместныеИмпортыПеревода() async throws {
         let запрос = #"{"id":"1","операция":"SpriteKit.SpriteView.DebugOptions.showsFPS()","аргументы":{"сохранить":"флаг"}}"#
-        let код = String(decoding: try обработать(запрос + "\n", параметры: ["--перевести-вызовы-в-swift"]), as: UTF8.self)
+        let код = String(decoding: try await обработать(запрос + "\n", параметры: ["--перевести-вызовы-в-swift"]), as: UTF8.self)
         for модуль in ["SpriteKit", "SwiftUI"] {
             #expect(код.components(separatedBy: "import " + модуль + "\n").count == 2)
         }
         #expect(!код.contains("import AppKit\n"))
     }
 
-    @Test func переводИзСигнатур() throws {
+    @Test func переводИзСигнатур() async throws {
         let запрос = #"{"id":"private-id","операция":"simd.dot(SIMD3<Float>,SIMD3<Float>)","аргументы":{"1":"[1,2,3]","2":"[4,5,6]"}}"#
         let режим = ["--перевести-вызовы-в-swift"]
-        let текст = String(decoding: try обработать(запрос + "\n", параметры: режим), as: UTF8.self)
+        let текст = String(decoding: try await обработать(запрос + "\n", параметры: режим), as: UTF8.self)
         #expect(текст.contains("simd.dot as @Sendable (SIMD3<Float>, SIMD3<Float>) -> Float"))
         #expect(!текст.contains("private-id"))
         #expect(!текст.contains("[1,2,3]"))
         for вход in ["", запрос, запрос + "\n{\n", запрос.replacingOccurrences(of: "simd.dot", with: "exit") + "\n"] {
-            #expect(throws: (any Error).self) { try обработать(вход, параметры: режим) }
+            await #expect(throws: (any Error).self) { try await обработать(вход, параметры: режим) }
         }
     }
 
-    @Test func освобождениеПамятиВнеАктораЗапрещеноКомпилятором() throws {
+    @Test func освобождениеПамятиВнеАктораЗапрещеноКомпилятором() async throws {
         let запрос = #"{"id":"1","операция":"освободить-значение","аргументы":{"имя":"объект"}}"# + "\n"
-        let код = try обработать(запрос, параметры: ["--перевести-вызовы-в-swift"])
+        let код = try await обработать(запрос, параметры: ["--перевести-вызовы-в-swift"])
         let файлы = FileManager.default
         let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try файлы.createDirectory(at: папка, withIntermediateDirectories: false)
@@ -141,7 +141,7 @@ private struct ОтветТеста: Decodable {
         }
     }
 
-    @Test func переводСохраняетПроверкуДоступности() throws {
+    @Test func переводСохраняетПроверкуДоступности() async throws {
         let ключ = "Swift.Int128.max()"
         if #available(macOS 15.0, *) {
             let текст = try КаталогAPI.общий.перевести([ключ])
@@ -152,14 +152,14 @@ private struct ОтветТеста: Decodable {
         }
     }
 
-    @Test func изоляцияСохраняетсяПриПереводе() throws {
+    @Test func изоляцияСохраняетсяПриПереводе() async throws {
         let запрос = #"{"id":"1","операция":"AppKit.NSCollectionView.elementKindSectionHeader()","аргументы":{}}"# + "\n"
-        let код = try обработать(запрос, параметры: ["--перевести-вызовы-в-swift"])
+        let код = try await обработать(запрос, параметры: ["--перевести-вызовы-в-swift"])
         let текст = String(decoding: код, as: UTF8.self)
         #expect(текст.contains("import AppKit"))
         #expect(текст.contains("@MainActor func часть0("))
         #expect(текст.contains("{ NSCollectionView.elementKindSectionHeader } as @MainActor @Sendable"))
-        #expect(try обмен(запрос).first?.результат != nil)
+        #expect(try await обмен(запрос).first?.результат != nil)
         var память = ПамятьAPI()
         let проверить: @MainActor @Sendable () -> Bool = {
             MainActor.preconditionIsolated()
@@ -168,8 +168,8 @@ private struct ОтветТеста: Decodable {
         #expect(try память.вызвать([:], проверить) == "true")
     }
 
-    @Test func методыИСвойстваЧиселSwift() throws {
-        let ответы = try обмен("""
+    @Test func методыИСвойстваЧиселSwift() async throws {
+        let ответы = try await обмен("""
         {"id":"1","операция":"Swift.Double.squareRoot(Double)","аргументы":{"1":"9"}}
         {"id":"2","операция":"Swift.Double.isLess(Double,Double)","аргументы":{"1":"4","2":"5"}}
         {"id":"3","операция":"Swift.UInt8.nonzeroBitCount(UInt8)","аргументы":{"1":"255"}}
@@ -178,7 +178,7 @@ private struct ОтветТеста: Decodable {
         #expect(ответы.map(\.результат) == ["3", "true", "8"])
     }
 
-    @Test func потокПослеОшибкиAPI() throws {
+    @Test func потокПослеОшибкиAPI() async throws {
         let запросы = #"""
         {"id":"1","операция":"Foundation.NSRegularExpression.Options.init()","аргументы":{"сохранить":"режим"}}
         {"id":"2","операция":"Foundation.NSRegularExpression.init(pattern:String,options:NSRegularExpression.Options) throws","аргументы":{"1":"\"[\"","2":"@режим","сохранить":"выражение"}}
@@ -186,12 +186,33 @@ private struct ОтветТеста: Decodable {
         {"id":"4","операция":"Foundation.NSRegularExpression.init(pattern:String,options:NSRegularExpression.Options) throws","аргументы":{"1":"\"(а)(б)\"","2":"@режим","сохранить":"выражение"}}
         {"id":"5","операция":"Foundation.NSRegularExpression.numberOfCaptureGroups(NSRegularExpression)","аргументы":{"1":"@выражение"}}
         """# + "\n"
-        let поток = try обработать(запросы, параметры: ["--поток-нативных-вызовов"])
+        let поток = try await обработать(запросы, параметры: ["--поток-нативных-вызовов"])
         let ответы = try поток.split(separator: 10).map { try JSONDecoder().decode(ОтветТеста.self, from: Data($0)) }
         try #require(ответы.count == 5)
         #expect(ответы[1].ошибка == "ошибка-api" && ответы[1].результат == nil)
         #expect(ответы[2].ошибка == "неизвестная-ссылка")
         #expect(ответы[3].ошибка == nil && ответы[4].результат == "2")
+    }
+
+    @Test func ожиданиеПроверяетАргументыИСохраняетРезультат() async throws {
+        var память = ПамятьAPI()
+        let удвоить: @MainActor @Sendable (Int) async throws -> Int = { число in
+            await Task.yield()
+            guard число >= 0 else { throw NSError(domain: "Тест", code: 7) }
+            return число * 2
+        }
+        do {
+            _ = try await память.ожидать(["1":"-1","сохранить":"число"], удвоить)
+            Issue.record("Ожидался отказ асинхронной функции")
+        } catch let сбой as ПамятьAPI.Сбой {
+            #expect(сбой.домен == "Тест" && сбой.код == 7)
+        }
+        _ = try await память.ожидать(["1":"3","сохранить":"число"], удвоить)
+        do {
+            _ = try await память.ожидать(["1":"-1","сохранить":"число"], удвоить)
+            Issue.record("Занятое имя должно остановить вызов до исполнения")
+        } catch ПамятьAPI.Отказ.занято {}
+        #expect(try await память.ожидать(["1":"@число"], удвоить) == "12")
     }
 
     @Test func размерИндексаКоллекции() throws {
@@ -278,22 +299,22 @@ private struct ОтветТеста: Decodable {
         }
     }
 
-    @Test func памятьМеждуВызовами() throws {
+    @Test func памятьМеждуВызовами() async throws {
         let сохранить = #"{"id":"1","операция":"Swift.String.utf8(String)","аргументы":{"1":"\"ё😀\"","сохранить":"байты"}}"#
         let длина = #"{"id":"2","операция":"Swift.String.UTF8View.count(String.UTF8View)","аргументы":{"1":"@байты"}}"#
         let другой = длина.replacingOccurrences(of: "UTF8View", with: "UTF16View")
         let освободить = #"{"id":"3","операция":"освободить-значение","аргументы":{"имя":"байты"}}"#
         let строки = [сохранить, сохранить, другой, длина, освободить, длина, сохранить]
-        let ответы = try обмен(строки.joined(separator: "\n") + "\n")
+        let ответы = try await обмен(строки.joined(separator: "\n") + "\n")
         #expect(ответы.map(\.результат) == ["\"@байты\"", nil, nil, "6", "true", nil, "\"@байты\""])
         #expect(ответы.compactMap(\.ошибка) == ["имя-занято", "тип-ссылки", "неизвестная-ссылка"])
-        #expect(try обмен(длина + "\n").first?.ошибка == "неизвестная-ссылка")
+        #expect(try await обмен(длина + "\n").first?.ошибка == "неизвестная-ссылка")
         let безИмени = сохранить.replacingOccurrences(of: #","сохранить":"байты""#, with: "")
-        #expect(try обмен(безИмени + "\n").first?.ошибка == "нужно-сохранить")
+        #expect(try await обмен(безИмени + "\n").first?.ошибка == "нужно-сохранить")
     }
 
-    @Test func значенияFoundation() throws {
-        let ответы = try обмен(#"""
+    @Test func значенияFoundation() async throws {
+        let ответы = try await обмен(#"""
         {"id":"1","операция":"Foundation.Date.init(timeIntervalSince1970:TimeInterval)","аргументы":{"1":"978307200"}}
         {"id":"2","операция":"Foundation.Data.count(Data)","аргументы":{"1":"\"AQID\""}}
         {"id":"3","операция":"Foundation.UUID.init(uuidString:String)","аргументы":{"1":"\"xyz\""}}
@@ -303,8 +324,8 @@ private struct ОтветТеста: Decodable {
         #expect(ответы.map(\.результат) == ["0", "3", "null", "\"https://example.org/a\""])
     }
 
-    @Test func конструкторыИСтроки() throws {
-        let ответы = try обмен(#"""
+    @Test func конструкторыИСтроки() async throws {
+        let ответы = try await обмен(#"""
         {"id":"1","операция":"Swift.Int.init(String)","аргументы":{"1":"\"42\""}}
         {"id":"2","операция":"Swift.Int.init(String)","аргументы":{"1":"\"сорок два\""}}
         {"id":"3","операция":"Swift.Int.init(String)","аргументы":{"1":"42"}}
@@ -317,8 +338,8 @@ private struct ОтветТеста: Decodable {
         #expect(ответы[2].ошибка == "неверные-аргументы")
     }
 
-    @Test func геометрияОкна() throws {
-        let ответы = try обмен("""
+    @Test func геометрияОкна() async throws {
+        let ответы = try await обмен("""
         {"id":"1","операция":"CoreGraphics.CGRect.contains(CGRect,CGPoint)","аргументы":{"1":"[[1,2],[3,4]]","2":"[2,4]"}}
         {"id":"2","операция":"CoreGraphics.CGRect.offsetBy(CGRect,CGFloat,CGFloat)","аргументы":{"1":"[[1,2],[3,4]]","2":"8","3":"-1"}}
         {"id":"3","операция":"CoreGraphics.CGRect.width(CGRect)","аргументы":{"1":"[1,2]"}}
@@ -328,8 +349,8 @@ private struct ОтветТеста: Decodable {
         #expect(ответы.last?.ошибка == "неверные-аргументы")
     }
 
-    @Test func сведенияОПроцессе() throws {
-        let ответы = try обмен("""
+    @Test func сведенияОПроцессе() async throws {
+        let ответы = try await обмен("""
         {"id":"1","операция":"Darwin.getpid()","аргументы":{}}
         {"id":"2","операция":"Darwin.getpagesize()","аргументы":{}}
 
@@ -337,9 +358,9 @@ private struct ОтветТеста: Decodable {
         #expect(ответы.map(\.результат) == [String(getpid()), String(getpagesize())])
     }
 
-    @Test func системныеЧасы() throws {
+    @Test func системныеЧасы() async throws {
         let до = mach_continuous_time()
-        let ответы = try обмен("""
+        let ответы = try await обмен("""
         {"id":"1","операция":"Darwin.mach_continuous_time()","аргументы":{"1":"0"}}
         {"id":"2","операция":"Darwin.mach_continuous_time()","аргументы":{}}
 
@@ -350,8 +371,8 @@ private struct ОтветТеста: Decodable {
         #expect((до...после).contains(такты))
     }
 
-    @Test func каталогИВызовПривязки() throws {
-        let ответы = try обмен("""
+    @Test func каталогИВызовПривязки() async throws {
+        let ответы = try await обмен("""
         {"id":"0","операция":"каталог-функций","аргументы":{"префикс":"simd.dot("}}
         {"id":"1","операция":"simd.dot(SIMD3<Float>,SIMD3<Float>)","аргументы":{"1":"[1,2]","2":"[4,5,6]"}}
         {"id":"2","операция":"simd.dot(SIMD3<Float>,SIMD3<Float>)","аргументы":{"1":"[1,2,3]","2":"[4,5,6]"}}
@@ -368,27 +389,27 @@ private struct ОтветТеста: Decodable {
     let первый = #"{"id":"a","операция":"тип-содержимого","аргументы":{"расширение":"png"}}"#
     let второй = #"{"id":"b","операция":"тип-содержимого","аргументы":{"расширение":"jpg"}}"#
 
-    @Test func дваВызоваВОдномПроцессе() throws {
-        let ответы = try обмен(первый + "\n" + второй + "\n")
+    @Test func дваВызоваВОдномПроцессе() async throws {
+        let ответы = try await обмен(первый + "\n" + второй + "\n")
         #expect(ответы.map(\.id) == ["a", "b"])
         #expect(ответы.map(\.результат) == ["image/png", "image/jpeg"])
         #expect(ответы.map(\.процесс) == [getpid(), getpid()])
         #expect(ответы.allSatisfy { $0.ошибка == nil })
     }
 
-    @Test func отказНеПрерываетПоток() throws {
+    @Test func отказНеПрерываетПоток() async throws {
         let неизвестная = #"{"id":"x","операция":"другая","аргументы":{}}"#
         let неверные = #"{"id":"y","операция":"тип-содержимого","аргументы":{"путь":"a.png"}}"#
-        let ответы = try обмен([неизвестная, неверные, "{", String(repeating: "a", count: 8000), первый, второй].joined(separator: "\n"))
+        let ответы = try await обмен([неизвестная, неверные, "{", String(repeating: "a", count: 8000), первый, второй].joined(separator: "\n"))
         #expect(ответы.map(\.id) == ["x", "y", nil, nil, "a", nil])
         #expect(ответы.map(\.ошибка) == ["неизвестная-операция", "неверные-аргументы", "неверный-запрос", "превышен-размер", nil, "незавершённый-запрос"])
         #expect(ответы.compactMap(\.результат) == ["image/png"])
     }
 
-    @Test func пустойПотокИСмешанныеРежимы() throws {
-        #expect(try обмен("").isEmpty)
-        #expect(throws: ОшибкаКомандногоИсполнения.аргументы) {
-            try обмен("", параметры: ["--поток-нативных-вызовов", "--выполнить-оператор"])
+    @Test func пустойПотокИСмешанныеРежимы() async throws {
+        #expect(try await обмен("").isEmpty)
+        await #expect(throws: ОшибкаКомандногоИсполнения.аргументы) {
+            try await обмен("", параметры: ["--поток-нативных-вызовов", "--выполнить-оператор"])
         }
     }
 }

@@ -142,11 +142,11 @@ extension Optional: СоставнаяСсылкаAPI {
         }, операция: операция)
     }
 
-    @MainActor mutating func вызвать<each Вход, Выход>(
-        _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход, операция: String = ""
-    ) throws -> String {
+    private func подготовить<each Вход>(
+        _ аргументы: [String: String], выход: Any.Type, типы: repeat (each Вход).Type
+    ) throws -> (repeat each Вход) {
         let имя = аргументы["сохранить"]
-        let действие = Выход.self == Void.self
+        let действие = выход == Void.self
         guard !действие || имя == nil else { throw Отказ.аргументы }
         if let имя {
             guard !имя.isEmpty, имя.utf8.count <= 128,
@@ -154,7 +154,7 @@ extension Optional: СоставнаяСсылкаAPI {
             else { throw Отказ.аргументы }
             guard ячейки[имя] == nil else { throw Отказ.занято }
             guard ячейки.count < 256 else { throw Отказ.предел }
-        } else if !действие && !(Выход.self is any Encodable.Type) {
+        } else if !действие && !(выход is any Encodable.Type) {
             throw Отказ.сохранить
         }
 
@@ -166,6 +166,13 @@ extension Optional: СоставнаяСсылкаAPI {
         }
         let входы = (repeat try следующий((each Вход).self))
         guard номер + (имя == nil ? 0 : 1) == аргументы.count else { throw Отказ.аргументы }
+        return входы
+    }
+
+    @MainActor mutating func вызвать<each Вход, Выход>(
+        _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход, операция: String = ""
+    ) throws -> String {
+        let входы = try подготовить(аргументы, выход: Выход.self, типы: repeat (each Вход).self)
         let исходная = try проверитьИндексы(операция, аргументы)
         let результат: Выход
         do { результат = try функция(repeat each входы) }
@@ -173,7 +180,25 @@ extension Optional: СоставнаяСсылкаAPI {
             let причина = error as NSError
             throw Сбой(домен: причина.domain, код: причина.code)
         }
-        if действие { return "null" }
+        return try завершить(результат, имя: аргументы["сохранить"], исходная: исходная)
+    }
+
+    @MainActor mutating func ожидать<each Вход, Выход>(
+        _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) async throws -> Выход, операция: String = ""
+    ) async throws -> String {
+        let входы = try подготовить(аргументы, выход: Выход.self, типы: repeat (each Вход).self)
+        let исходная = try проверитьИндексы(операция, аргументы)
+        let результат: Выход
+        do { результат = try await функция(repeat each входы) }
+        catch {
+            let причина = error as NSError
+            throw Сбой(домен: причина.domain, код: причина.code)
+        }
+        return try завершить(результат, имя: аргументы["сохранить"], исходная: исходная)
+    }
+
+    private mutating func завершить<Выход>(_ результат: Выход, имя: String?, исходная: String?) throws -> String {
+        if Выход.self == Void.self { return "null" }
         if let имя {
             let ссылка = try Self.строка("@" + имя)
             ячейки[имя] = Ячейка(значение: результат, строкаИндекса: исходная)

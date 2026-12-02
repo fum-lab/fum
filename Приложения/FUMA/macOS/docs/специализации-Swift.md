@@ -34,7 +34,7 @@ export LC_ALL=C
 target="$(jq -er '."цель"' "$out/реестр.json")"
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 sed -n '/^public enum ОшибкаКомандногоИсполнения:/,/^}/p' "$src/КомандноеИсполнение.swift" > "$probe/main.swift"
-echo 'try ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$probe/main.swift"
+echo 'try await ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$probe/main.swift"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -sdk "$sdk" -target "$target")
 xcrun swiftc "${flags[@]}" -module-cache-path "$probe/.cache" "$src/КаталогAPI.swift" \
   "$src/ПотокНативныхВызовов.swift" "$code"/*.swift "$probe/main.swift" -o "$probe/fum"
@@ -61,6 +61,6 @@ jq -es 'length == 5 and (.[0]."результат"|fromjson) == ["a","z"] and .[
 Приложение включает собственную выборку из [тринадцати операций массива](массив-Swift.md) и [четырёх операций словаря](словарь-Swift.md). Каталог специализаций пересекается с этой выборкой. Числа нельзя складывать без сверки ключей.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 09:57:12 MSK -->
-<!-- content-sha256: sha256:770ae5f314b55298ef357fc5bbdd7ba6238cccbf54f05039390b99a529206847 -->
+<!-- last-content-edit: 2026-12-02 10:27:37 MSK -->
+<!-- content-sha256: sha256:f4924040bca91a0bab8af7401bd9d80733e258d7e1c310b0a1f32ae65b96a87c -->
 <!-- FUM-MD-RECENCY:END -->

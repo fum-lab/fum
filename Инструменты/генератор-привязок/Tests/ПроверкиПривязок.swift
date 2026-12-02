@@ -291,7 +291,11 @@ import Testing
         let список = try СписокПривязок(карточка: рамка + "json\n" + выбор + "\n" + рамка, граф: изменяющий)
         let код = try сгенерировать([список])
         #expect(код.contains("добавитьИзменение(\"Swift.Int.test(Int) mutating\""))
-        for запрещённое in ["async", "inout", "rethrows"] {
+        let ожидаемый = граф.replacingOccurrences(of: #"{"spelling":"throws"}"#, with: #"{"spelling":"async"},{"spelling":"throws"}"#)
+        let ожидание = try кандидатыГрафа(Data(ожидаемый.utf8), количество: 1).first
+        #expect(ожидание?.ключ == "Swift.Int.test(Int) async throws")
+        #expect(ожидание?.вызов == "{ try await $0.test() } as @Sendable (Int) async throws -> Bool")
+        for запрещённое in ["inout", "rethrows"] {
             let правка = граф.replacingOccurrences(of: "throws", with: запрещённое)
             #expect(try кандидатыГрафа(Data(правка.utf8), количество: 1).isEmpty)
         }

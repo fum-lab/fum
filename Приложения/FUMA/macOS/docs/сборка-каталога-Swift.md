@@ -18,7 +18,7 @@ catdir="$FUM_BUILD_ROOT/каталог-Swift"
 "$tool" --проверить-sdk "$sdk" "$out" "$sw" Swift
 "$tool" --собрать-sdk "$out" "$sw" "$catdir"
 sed -n '/^public enum ОшибкаКомандногоИсполнения:/,/^}/p' "$src/КомандноеИсполнение.swift" > "$sw/main.swift"
-echo 'try ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$sw/main.swift"
+echo 'try await ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$sw/main.swift"
 awk -F'"' '$2 != "Swift.Never.hashValue(Never)" && $2 != "Swift.Never.id(Never)"' \
   "$catdir/модуль-0.swift" > "$sw/часть.swift"
 xcrun swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
@@ -37,7 +37,7 @@ export LC_ALL=C
 jq -cn --argjson n "$expected" 'range(0;$n;32) | {id:tostring, "операция":"каталог-функций","аргументы":{"начало":tostring}}' |
   "$sw/fum" --поток-нативных-вызовов |
   jq -er '."результат"|fromjson|."функции"[]."операция"' | sort > "$sw/список"
-awk -F'"' '/^        добавить(Изменение)?\(/{print $2}' "$sw/часть.swift" | sort | cmp "$sw/список" -
+awk -F'"' '/^        добавить(Изменение|Ожидание)?\(/{print $2}' "$sw/часть.swift" | sort | cmp "$sw/список" -
 test "$(wc -l < "$sw/список")" -eq "$expected"
 cat > "$sw/вход" <<'DATA'
 {"id":"1","операция":"Swift.Bool.customMirror(Bool)","аргументы":{"1":"true","сохранить":"описание"}}
@@ -64,6 +64,6 @@ jq -es 'length == 8 and (.[0]."результат" | fromjson) == "@описан
 Выпуск, компоновка, запуск и сверка регистраций прошли для обеих целей. В исполняемом каталоге 1 465 операций для macOS 14.0 и 1 565 для macOS 27.3. Оба каталога запускались на macOS 27.3. Сравнение семи значений и одной ошибки прошло. Это отдельный исполняемый файл вне поставки приложения. Остальные функции при перечислении каталога не вызываются.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 10:01:26 MSK -->
-<!-- content-sha256: sha256:a5e32ca863dbb5f6a6585d996bf9577152cadb190c3b6b91167ae0a129548659 -->
+<!-- last-content-edit: 2026-12-02 10:27:37 MSK -->
+<!-- content-sha256: sha256:4743db6d1de65578bfadebba456a4dca720ec6829552aacbd20c463dea28eab3 -->
 <!-- FUM-MD-RECENCY:END -->

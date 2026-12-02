@@ -285,11 +285,12 @@ enum ПроверкаSDK {
                           "func принять<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) throws -> U) {}"]
             let первый = изоляция ? "V" : "V: Sendable"
             строки.append("func принятьИзменение<\(первый), \(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (inout V, repeat each T) throws -> U) {}")
+            строки.append("func принятьОжидание<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) async throws -> U) {}")
             if модуль == "Foundation" { строки.append("import AppKit") }
             строки += зависимости.map { "import " + $0 }
             let первая = строки.count + 1
             строки += вызовы.enumerated().map { индекс, кандидат in
-                let функция = кандидат.запись!.изменяет ? "принятьИзменение" : "принять"
+                let функция = кандидат.запись!.ожидает ? "принятьОжидание" : кандидат.запись!.изменяет ? "принятьИзменение" : "принять"
                 return "func проба\(индекс)() { \(функция)(\(кандидат.вызов)) }"
             }
             try Data(строки.joined(separator: "\n").utf8).write(to: файл, options: .withoutOverwriting)

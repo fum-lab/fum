@@ -21,7 +21,8 @@ struct КаталогAPI: Sendable {
     static let общий = КаталогAPI()
     private var записи: [Запись] = []
     private var инструкции: [String: (модули: [String], код: String)] = [:]
-    private var функции: [String: @MainActor @Sendable (inout ПамятьAPI, [String: String]) throws -> String] = [:]
+    private var ожидания = Set<String>()
+    private var функции: [String: @MainActor @Sendable (inout ПамятьAPI, [String: String]) async throws -> String] = [:]
 
     private init() { заполнить() }
 
@@ -49,6 +50,30 @@ struct КаталогAPI: Sendable {
         функции[имя] = { память, аргументы in try память.вызвать(аргументы, функция, операция: имя) }
     }
 
+    mutating func добавитьОжидание<each Вход: Sendable, Выход: Sendable>(
+        _ имя: String, _ тип: String, _ выражение: String,
+        _ функция: @escaping @Sendable (repeat each Вход) async throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
+        начинаяСMacOS: String? = nil
+    ) {
+        добавитьОжидание(имя, тип, выражение, функция, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS)
+    }
+
+    mutating func добавитьОжидание<each Вход, Выход>(
+        _ имя: String, _ тип: String, _ выражение: String,
+        _ функция: @escaping @MainActor @Sendable (repeat each Вход) async throws -> Выход, импорт: String? = nil, зависимости: [String] = [], главныйАктор: Bool,
+        начинаяСMacOS: String? = nil
+    ) {
+        var ссылки: [Int] = []
+        var номер = 0
+        for типВхода in repeat (each Вход).self {
+            номер += 1
+            if !(типВхода is any Decodable.Type) { ссылки.append(номер) }
+        }
+        зарегистрировать(имя, тип, выражение, ожидает: true, выход: Выход.self, ссылки: ссылки,
+                          импорт: импорт, зависимости: зависимости, главныйАктор: главныйАктор, начинаяСMacOS: начинаяСMacOS)
+        функции[имя] = { память, аргументы in try await память.ожидать(аргументы, функция, операция: имя) }
+    }
+
     mutating func добавитьИзменение<Первый: Sendable, each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
         _ функция: @escaping @Sendable (inout Первый, repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
@@ -74,13 +99,14 @@ struct КаталогAPI: Sendable {
     }
 
     private mutating func зарегистрировать(_ имя: String, _ тип: String, _ выражение: String,
-                                            изменяет: Bool = false, выход: Any.Type, ссылки: [Int], импорт: String?, зависимости: [String],
+                                            изменяет: Bool = false, ожидает: Bool = false, выход: Any.Type, ссылки: [Int], импорт: String?, зависимости: [String],
                                             главныйАктор: Bool, начинаяСMacOS: String?) {
         записи.append(Запись(операция: имя, возвращает: тип,
                              требуетСохранения: выход == Void.self || выход is any Encodable.Type ? nil : true,
                              ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,
                              начинаяСMacOS: начинаяСMacOS))
-        let функция = изменяет ? "выполнитьИзменение" : "выполнить"
+        if ожидает { ожидания.insert(имя) }
+        let функция = ожидает ? "await выполнитьОжидание" : изменяет ? "выполнитьИзменение" : "выполнить"
         var вызов = "    try \(функция)(&память, \"\(имя)\", \(выражение))"
         if let версия = начинаяСMacOS {
             вызов = """
@@ -104,6 +130,7 @@ struct КаталогAPI: Sendable {
         var модули: Set<String> = ["Foundation", "Darwin"]
         var файлы: [[String]: [String]] = [:]
         var части: [String] = []
+        let ожидает = операции.contains { ожидания.contains($0) }
         var предыдущая: [String]?
         for (индекс, имя) in операции.enumerated() {
             let инструкция: (модули: [String], код: String)
@@ -116,8 +143,8 @@ struct КаталогAPI: Sendable {
             let группа = раздельно ? Set(инструкция.модули + ["Foundation"]).sorted() : []
             if группа != предыдущая || индекс.isMultiple(of: 48) {
                 if let предыдущая { файлы[предыдущая, default: []].append("}") }
-                файлы[группа, default: []].append("@MainActor func часть\(индекс)(_ память: inout ПамятьAPI) throws {")
-                части.append("    try часть\(индекс)(&память)")
+                файлы[группа, default: []].append("@MainActor func часть\(индекс)(_ память: inout ПамятьAPI)\(ожидает ? " async" : "") throws {")
+                части.append("    try \(ожидает ? "await " : "")часть\(индекс)(&память)")
                 предыдущая = группа
             }
             файлы[группа, default: []].append(инструкция.код)
@@ -156,7 +183,7 @@ struct КаталогAPI: Sendable {
     }
     enum Отказ: Error { case поток }
 
-    func обработать(_ имя: String, _ действие: ([String: String]) throws -> String) throws {
+    func прочитать(_ имя: String) throws -> Запрос {
         var строка = Data()
         while true {
             let байт = getchar()
@@ -168,11 +195,20 @@ struct КаталогAPI: Sendable {
         let запрос = try декодер.decode(Запрос.self, from: строка)
         guard запрос.операция == имя, !запрос.id.isEmpty else { throw Отказ.поток }
 
+        return запрос
+    }
+
+    func обработать(_ имя: String, _ действие: ([String: String]) throws -> String) throws {
+        let запрос = try прочитать(имя)
+        try отправить(запрос, Result { try действие(запрос.аргументы) })
+    }
+
+    func отправить(_ запрос: Запрос, _ результат: Result<String, any Error>) throws {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         var ответ = Ответ(id: запрос.id)
         do {
-            ответ.результат = try действие(запрос.аргументы)
+            ответ.результат = try результат.get()
         } catch let причина as ПамятьAPI.Сбой {
             ответ.ошибка = "ошибка-api"
             ответ.сбой = причина
@@ -188,6 +224,16 @@ struct КаталогAPI: Sendable {
         try обработать(имя) { try память.вызвать($0, функция, операция: имя) }
     }
 
+    @MainActor func выполнитьОжидание<each Вход, Выход>(
+        _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) async throws -> Выход
+    ) async throws {
+        let запрос = try прочитать(имя)
+        let результат: Result<String, any Error>
+        do { результат = .success(try await память.ожидать(запрос.аргументы, функция, операция: имя)) }
+        catch { результат = .failure(error) }
+        try отправить(запрос, результат)
+    }
+
     @MainActor func выполнитьИзменение<Первый, each Вход, Выход>(
         _ память: inout ПамятьAPI, _ имя: String,
         _ функция: @MainActor @Sendable (inout Первый, repeat each Вход) throws -> Выход
@@ -200,7 +246,7 @@ struct КаталогAPI: Sendable {
     }
     """
 
-    @MainActor func вызвать(_ имя: String, аргументы: [String: String], память: inout ПамятьAPI) throws -> String {
+    @MainActor func вызвать(_ имя: String, аргументы: [String: String], память: inout ПамятьAPI) async throws -> String {
         if имя == "освободить-значение" { return try память.освободить(аргументы) }
         if имя == "каталог-функций" {
             guard Set(аргументы.keys).isSubset(of: ["начало", "префикс"]),
@@ -214,6 +260,6 @@ struct КаталогAPI: Sendable {
                 всего: список.count, функции: Array(список[начало..<конец]), далее: конец < список.count ? конец : nil))
         }
         guard let функция = функции[имя] else { throw Отказ.имя }
-        return try функция(&память, аргументы)
+        return try await функция(&память, аргументы)
     }
 }

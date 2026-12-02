@@ -9,14 +9,12 @@ enum FUMFeatureFlags {
 }
 
 @main
-struct FUMApp: App {
-    @NSApplicationDelegateAdaptor(FUMAppDelegate.self) private var appDelegate
-
-    init() {
+enum ЗапускFUM {
+    @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
         if аргументы.contains(ПотокНативныхВызовов.флаг) || аргументы.contains(ПотокНативныхВызовов.перевод) {
             do {
-                try ПотокНативныхВызовов.обслужить(аргументы: аргументы)
+                try await ПотокНативныхВызовов.обслужить(аргументы: аргументы)
                 exit(0)
             } catch {
                 let сообщение = "FUMA: отказ потока нативных вызовов: \(error)\n"
@@ -24,6 +22,15 @@ struct FUMApp: App {
                 exit(2)
             }
         }
+        FUMApp.main()
+    }
+}
+
+struct FUMApp: App {
+    @NSApplicationDelegateAdaptor(FUMAppDelegate.self) private var appDelegate
+
+    init() {
+        let аргументы = Array(CommandLine.arguments.dropFirst())
         if КомандноеИсполнениеОператора.выбран(аргументы: аргументы) {
             do {
                 let приёмПрофиля: ((МеткаИсполнения) -> Void)? = аргументы.contains("--профиль") ? { метка in

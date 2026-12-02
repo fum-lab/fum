@@ -338,7 +338,8 @@ struct Привязка: Hashable {
     var изменяет = false
     enum Доступ: String { case чтение = " get", запись = " set" }
     var доступ: Доступ?
-    private var эффект: String { возможнаОшибка ? " throws" : "" }
+    var ожидает = false
+    private var эффект: String { (ожидает ? " async" : "") + (возможнаОшибка ? " throws" : "") }
     var указыватьВыход = false
     var главныйАктор = false
     var начинаяСMacOS: String?
@@ -357,8 +358,9 @@ struct Привязка: Hashable {
             функция = "{ \(выражение)(\(аргументы)) }"
         }
         let изоляция = главныйАктор ? "@MainActor " : ""
-        if возможнаОшибка && функция.hasPrefix("{ ") {
-            функция = "{ try " + функция.dropFirst(2)
+        if функция.hasPrefix("{ ") {
+            let префикс = (возможнаОшибка ? "try " : "") + (ожидает ? "await " : "")
+            функция = "{ " + префикс + функция.dropFirst(2)
         }
         let префикс = изменяет ? "inout " : ""
         return "\(функция) as \(изоляция)@Sendable (\(префикс)\(входы.joined(separator: ", ")))\(эффект) -> \(выход)"
@@ -397,11 +399,13 @@ private extension Граф.Символ {
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
         guard availability?.allSatisfy({ $0.доступна(версия) }) != false else { return пропуск("доступность") }
         guard declarationFragments?.contains(where: {
-            ["async", "rethrows", "inout"].contains($0.spelling)
+            ["rethrows", "inout"].contains($0.spelling)
         }) != true else { return пропуск("эффект") }
 
         let вид = kind.identifier
         let изменяет = declarationFragments?.contains { $0.spelling == "mutating" } == true
+        let ожидает = declarationFragments?.contains { $0.spelling == "async" } == true
+        if ожидает && изменяет { return пропуск("эффект") }
         if изменяет && вид != "swift.method" { return пропуск("эффект") }
         if вид == "c.func" {
             guard pathComponents.count == 1, идентификатор(модуль), идентификатор(pathComponents[0]),
@@ -533,7 +537,7 @@ private extension Граф.Символ {
                                  меткиЭкземпляра: экземпляр ? меткиКлюча : [],
                                  зависимости: зависимости.sorted(),
                                  возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true,
-                                 изменяет: изменяет))
+                                 изменяет: изменяет, ожидает: ожидает))
     }
 }
 
@@ -718,7 +722,7 @@ struct СписокПривязок {
             guard подстановка != nil || поИмени || точныеИмена.contains(модуль + "." + символ.имя),
                   case .success(var привязка) = исход,
                   поИмени || ключи.contains(привязка.ключ) else { continue }
-            if (привязка.возможнаОшибка || привязка.изменяет || привязка.доступ == .запись) && !ключи.contains(привязка.ключ) { continue }
+            if (привязка.ожидает || привязка.возможнаОшибка || привязка.изменяет || привязка.доступ == .запись) && !ключи.contains(привязка.ключ) { continue }
             // Новые типы из графа подключаются по точному ключу.
             if !ключи.contains(привязка.ключ),
                !(привязка.входы + [привязка.выход]).allSatisfy(поддерживается) { continue }
@@ -770,7 +774,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             let версия = запись.начинаяСMacOS
             let ограничение = версия.map { ", начинаяСMacOS: \"\($0)\"" } ?? ""
             if let версия { строки.append("        if #available(macOS \(версия), *) {") }
-            let регистрация = запись.изменяет ? "добавитьИзменение" : "добавить"
+            let регистрация = запись.ожидает ? "добавитьОжидание" : запись.изменяет ? "добавитьИзменение" : "добавить"
             строки.append("        \(регистрация)(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(зависимости)\(актор)\(ограничение))")
             if версия != nil { строки.append("        }") }
             if запись.половиннаяТочность { строки.append("        #endif") }

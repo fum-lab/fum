@@ -22,12 +22,13 @@ public enum ПотокНативныхВызовов {
         var сбой: ПамятьAPI.Сбой?
     }
 
-    @MainActor private static func вызвать(_ строка: Data, память: inout ПамятьAPI) -> Ответ {
+    @MainActor private static func вызвать(_ строка: Data, память: inout ПамятьAPI) async -> Ответ {
         guard let запрос = try? JSONDecoder().decode(Запрос.self, from: строка),
               !запрос.id.isEmpty else { return Ответ(id: nil, ошибка: "неверный-запрос") }
         if запрос.операция != "тип-содержимого" {
             do {
-                let результат = try КаталогAPI.общий.вызвать(запрос.операция, аргументы: запрос.аргументы, память: &память)
+                let выполнить: @MainActor (String, [String: String], inout ПамятьAPI) async throws -> String = КаталогAPI.общий.вызвать
+                let результат = try await выполнить(запрос.операция, запрос.аргументы, &память)
                 return Ответ(id: запрос.id, результат: результат)
             } catch let причина as ПамятьAPI.Сбой {
                 return Ответ(id: запрос.id, ошибка: "ошибка-api", сбой: причина)
@@ -50,7 +51,7 @@ public enum ПотокНативныхВызовов {
 
     @MainActor public static func обслужить(
         аргументы: [String], вход: FileHandle = .standardInput, выход: FileHandle = .standardOutput
-    ) throws {
+    ) async throws {
         let раздельно = аргументы == [перевод, "--файлы"]
         let трансляция = раздельно || аргументы == [перевод]
         guard трансляция || аргументы == [флаг] else { throw ОшибкаКомандногоИсполнения.аргументы }
@@ -100,7 +101,7 @@ public enum ПотокНативныхВызовов {
                               !запрос.id.isEmpty else { throw КаталогAPI.Отказ.аргументы }
                         операции.append(запрос.операция)
                     } else {
-                        try отправить(переполнение ? Ответ(id: nil, ошибка: "превышен-размер") : вызвать(строка, память: &память))
+                        try отправить(переполнение ? Ответ(id: nil, ошибка: "превышен-размер") : await вызвать(строка, память: &память))
                     }
                     строка.removeAll(keepingCapacity: true)
                     переполнение = false

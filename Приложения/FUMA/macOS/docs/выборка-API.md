@@ -24,7 +24,7 @@ src=Приложения/FUMA/macOS/Sources/ИсполнениеОператор
 jq -s '[.[]."операция" | select(. != "освободить-значение")] | unique' "$input" > "$dir/ключи.json"
 "$tool" --собрать-sdk "$out" "$probe" "$dir/код" "$dir/ключи.json"
 sed -n '/^public enum ОшибкаКомандногоИсполнения:/,/^}/p' "$src/КомандноеИсполнение.swift" > "$dir/main.swift"
-echo 'try ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$dir/main.swift"
+echo 'try await ПотокНативныхВызовов.обслужить(аргументы: Array(CommandLine.arguments.dropFirst()))' >> "$dir/main.swift"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -sdk "$sdk" -target "$target" -module-cache-path "$probe/.cache")
 xcrun swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "$dir"/код/*.swift "$dir/main.swift" -o "$dir/fum"
 n=$(jq length "$dir/ключи.json")
@@ -63,6 +63,6 @@ jq -es 'length == 6 and all(.[];has("результат")) and
 Совпали все шесть ответов. Программа перечислила ровно пять операций Foundation и одну Swift.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 10:13:15 MSK -->
-<!-- content-sha256: sha256:44c1ea1bcac49657ac944859578ca3b6099992d27cbc780deaf4041760bb07bd -->
+<!-- last-content-edit: 2026-12-02 10:27:37 MSK -->
+<!-- content-sha256: sha256:9d948f7490ef077d05e72256b96593133c0fd0a14b0258ab63b51e4471e807b8 -->
 <!-- FUM-MD-RECENCY:END -->
