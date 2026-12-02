@@ -46,6 +46,7 @@ struct ПлатформаApple: Sendable {
         case "ios": домен = "iOS"; sdk = симулятор ? "iphonesimulator" : "iphoneos"
         case "xros": домен = "visionOS"; sdk = симулятор ? "xrsimulator" : "xros"
         case "tvos": домен = "tvOS"; sdk = симулятор ? "appletvsimulator" : "appletvos"
+        case "watchos": домен = "watchOS"; sdk = симулятор ? "watchsimulator" : "watchos"
         default: throw Отказ("Неизвестная платформа Apple")
         }
         let части = поля[2].dropFirst(имя.count).split(separator: ".", omittingEmptySubsequences: false)

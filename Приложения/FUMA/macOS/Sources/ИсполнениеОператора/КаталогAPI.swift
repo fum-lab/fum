@@ -26,8 +26,21 @@ struct КаталогAPI: Sendable {
 
     private init() {
         заполнить()
+        #if FUMA_MACOS || FUMA_LINUX
+        подключитьФайлы()
+        #endif
+        #if FUMA_LINUX
+        подключитьLinux()
+        #endif
         #if FUMA_MACOS
         подключитьОкно()
+        #if compiler(>=6.4) && canImport(AccessoryAccess)
+        if #available(macOS 27.3, *) {
+            модуль792(); модуль793(); модуль794(); модуль795(); модуль796()
+        } else { основаVZ() }
+        #else
+        основаVZ()
+        #endif
         #endif
     }
 
@@ -132,7 +145,11 @@ struct КаталогAPI: Sendable {
 
     func исходники(_ операции: [String], раздельно: Bool) throws -> [String: String] {
         guard !операции.isEmpty else { throw Отказ.аргументы }
+        #if os(Linux)
+        var модули: Set<String> = ["Foundation", "Glibc"]
+        #else
         var модули: Set<String> = ["Foundation", "Darwin"]
+        #endif
         var файлы: [[String]: [String]] = [:]
         var части: [String] = []
         let ожидает = операции.contains { ожидания.contains($0) }

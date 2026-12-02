@@ -117,7 +117,7 @@ import Testing
         for значение in ["15.1.1", "15.1.2, *) {}", "x15.1.2", ""] {
             #expect(throws: (any Error).self) { try СписокПривязок(карточка: карточка(значение), граф: граф) }
         }
-        for (платформа, домен) in [("ios","iOS"),("xros","visionOS"),("tvos","tvOS")] {
+        for (платформа, домен) in [("ios","iOS"),("xros","visionOS"),("tvos","tvOS"),("watchos","watchOS")] {
             let мобильный = Data(String(decoding: граф, as: UTF8.self)
                 .replacingOccurrences(of: "macOS", with: домен).utf8)
             for среда in ["", "-simulator"] {

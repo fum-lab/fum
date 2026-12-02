@@ -1,6 +1,10 @@
-import Darwin
 import Foundation
+#if os(Linux)
+import Glibc
+#else
+import Darwin
 import UniformTypeIdentifiers
+#endif
 
 /// Одна строка JSON задаёт один вызов. Ответ выдаётся до чтения следующего запроса.
 public enum ПотокНативныхВызовов {
@@ -43,10 +47,14 @@ public enum ПотокНативныхВызовов {
               !расширение.hasPrefix("."), !расширение.contains("/"),
               расширение.rangeOfCharacter(from: .whitespacesAndNewlines.union(.controlCharacters)) == nil
         else { return Ответ(id: запрос.id, ошибка: "неверные-аргументы") }
+        #if os(Linux)
+        return Ответ(id: запрос.id, ошибка: "операция-недоступна")
+        #else
         guard let тип = UTType(filenameExtension: расширение)?.preferredMIMEType else {
             return Ответ(id: запрос.id, ошибка: "тип-неизвестен")
         }
         return Ответ(id: запрос.id, результат: тип)
+        #endif
     }
 
     @MainActor public static func обслужить(
@@ -69,7 +77,7 @@ public enum ПотокНативныхВызовов {
         var строка = Data()
         var переполнение = false
         while true {
-            let принято = буфер.withUnsafeMutableBytes { Darwin.read(вход.fileDescriptor, $0.baseAddress, $0.count) }
+            let принято = буфер.withUnsafeMutableBytes { read(вход.fileDescriptor, $0.baseAddress, $0.count) }
             if принято < 0 {
                 if errno == EINTR { continue }
                 throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)

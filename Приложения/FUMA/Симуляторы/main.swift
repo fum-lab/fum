@@ -1,0 +1,21 @@
+public enum ОшибкаКомандногоИсполнения: String, Error {
+    case аргументы, приватныйКаталог, кодировка, записьПовтора, расхождениеПовтора
+}
+let аргументы = Array(CommandLine.arguments.dropFirst())
+#if FUMA_LINUX
+import Foundation
+import Glibc
+if аргументы.first == "--mcp" {
+    guard аргументы.count == 2, ["getpid","getppid","getuid","geteuid","getgid","getegid"].contains(аргументы[1])
+    else { throw ОшибкаКомандногоИсполнения.аргументы }
+    var память = ПамятьAPI()
+    let имя = "Glibc." + аргументы[1] + "()"
+    let ответ = try await КаталогAPI.общий.вызвать(имя, аргументы: [:], память: &память)
+    let данные = try JSONSerialization.data(withJSONObject: ["операция": имя, "процесс": getpid(), "результат": ответ], options: [.sortedKeys])
+    print(String(decoding: данные, as: UTF8.self))
+} else {
+    try await ПотокНативныхВызовов.обслужить(аргументы: аргументы)
+}
+#else
+try await ПотокНативныхВызовов.обслужить(аргументы: аргументы)
+#endif

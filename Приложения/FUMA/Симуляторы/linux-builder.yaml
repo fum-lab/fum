@@ -1,0 +1,19 @@
+vmType: vz
+arch: aarch64
+images:
+- location: "UBUNTU_IMAGE"
+  arch: aarch64
+  digest: "sha256:afa139bac6f2629c1e1f2f8f34215f3a9ad9779801bcb945521ba1a45016743f"
+cpus: 6
+memory: 6GiB
+disk: 24GiB
+mounts: []
+ssh:
+  loadDotSSHPubKeys: false
+  forwardAgent: false
+containerd:
+  system: false
+  user: false
+portForwards:
+- guestPortRange: [1, 65535]
+  ignore: true

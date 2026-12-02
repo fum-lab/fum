@@ -5,6 +5,7 @@ let package = Package(
     name: "FUM",
     platforms: [.macOS(.v13)],
     products: [
+        .executable(name: "fum-linux", targets: ["МашинаLinux"]),
         .executable(name: "фум-привязки", targets: ["ГенераторПривязок"]),
         .executable(name: "fum-kommit", targets: ["kommit"]),
         .executable(name: "fum-modelj-khoda", targets: ["modeljkhoda"]),
@@ -18,6 +19,7 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .executableTarget(name: "МашинаLinux", path: "Приложения/FUMA/Симуляторы/VZ", swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
         .executableTarget(
             name: "ГенераторПривязок",
             path: "Инструменты/генератор-привязок/Sources",

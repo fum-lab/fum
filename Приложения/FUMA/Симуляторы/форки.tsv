@@ -1,0 +1,13 @@
+fum-lab/linux	gregkh/linux
+fum-lab/qemu	qemu/qemu
+fum-lab/lima	lima-vm/lima
+fum-lab/swift	swiftlang/swift
+fum-lab/swift-foundation	swiftlang/swift-foundation
+fum-lab/swift-corelibs-foundation	swiftlang/swift-corelibs-foundation
+fum-lab/swift-corelibs-libdispatch	swiftlang/swift-corelibs-libdispatch
+fum-lab/llvm-project	swiftlang/llvm-project
+fum-lab/glibc	bminor/glibc
+fum-lab/gcc	gcc-mirror/gcc
+fum-lab/TDLib	tdlib/td
+fum-lab/libgit2	libgit2/libgit2
+fum-lab/libtorrent	arvidn/libtorrent

@@ -1,0 +1,4 @@
+{"jsonrpc":"2.0","id":0,"method":"tools/call","params":{"name":"fuma_call","arguments":{"operation":"Virtualization.VZVirtualMachine.isSupported()","arguments":{}}}}
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"fuma_call","arguments":{"operation":"Linux.getppid()","arguments":{}}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"fuma_call","arguments":{"operation":"Linux.getpid()","arguments":{}}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"fuma_call","arguments":{"operation":"Linux.execve()","arguments":{}}}}

@@ -33,6 +33,32 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func гостьПодтверждаетОперациюИВыключение() throws {
+        let ответ = #"{"операция":"Glibc.getppid()","процесс":23,"результат":"1"}"#
+        let пакет = Data((ответ + "\r\nFUMA:OK\r\n").utf8)
+        #expect(try ГостьLinux.разобрать(пакет, "getppid") == ответ)
+        #expect(throws: (any Error).self) { try ГостьLinux.разобрать(пакет, "getpid") }
+        #expect(throws: (any Error).self) { try ГостьLinux.разобрать(Data(ответ.utf8), "getppid") }
+    }
+    @Test func файловаяСистемаИзКаталога() async throws {
+        let каталог = КаталогAPI.общий
+        var память = ПамятьAPI()
+        _ = try await каталог.вызвать("Foundation.FileManager.default()", аргументы: ["сохранить":"fs"], память: &память)
+        let есть = try await каталог.вызвать("Foundation.FileManager.fileExists(FileManager,String)", аргументы: ["1":"@fs","2":String(decoding: try JSONEncoder().encode(#filePath), as: UTF8.self)], память: &память)
+        #expect(есть == "true")
+        let папка = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
+        let список = try await каталог.вызвать("Foundation.FileManager.contentsOfDirectory(FileManager,String) throws", аргументы: ["1":"@fs","2":String(decoding: try JSONEncoder().encode(папка), as: UTF8.self)], память: &память)
+        #expect(try JSONDecoder().decode([String].self, from: Data(список.utf8)).contains(URL(fileURLWithPath: #filePath).lastPathComponent))
+    }
+    @Test func виртуализацияИГраницаГостя() async {
+        let сеанс = СеансFUMA()
+        let поддержка = await сеанс.вызвать("Virtualization.VZVirtualMachine.isSupported()", аргументы: [:])
+        #expect(!поддержка.ошибка && ["true","false"].contains(поддержка.текст))
+        let отказ = await сеанс.вызвать("Linux.getppid()", аргументы: ["путь":"/"])
+        #expect(отказ.ошибка && отказ.текст == "неверные-аргументы")
+        let неизвестная = await сеанс.вызвать("Linux.execve()", аргументы: [:])
+        #expect(неизвестная.ошибка && неизвестная.текст == "операция-недоступна")
+    }
     @Test func размерТестовогоОкнаЧерезКаталог() async throws {
         _ = NSApplication.shared
         let окно = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 400, height: 300),
