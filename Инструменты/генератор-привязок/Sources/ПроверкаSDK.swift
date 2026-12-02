@@ -16,10 +16,19 @@ enum ПроверкаSDK {
 
     /// Индексы в диагностике относятся к текущей попытке.
     static func пакет(_ ключи: [String], проверить: ([String]) throws -> (Int32, [Int: String])) throws -> [String: Исход] {
-        var остаток = ключи
+        var части = ключи.isEmpty ? [] : [ключи]
+        var делений = 16
         var итоги: [String: Исход] = [:]
-        while !остаток.isEmpty {
+        while let остаток = части.popLast() {
             let (код, диагностика) = try проверить(остаток)
+            if код == 1, диагностика.count == 1, диагностика[-1]?.hasPrefix("<unknown>:0: error: ") == true,
+               остаток.count > 1, делений > 0 {
+                делений -= 1
+                let середина = остаток.count / 2
+                части.append(Array(остаток[середина...]))
+                части.append(Array(остаток[..<середина]))
+                continue
+            }
             var ошибки = диагностика
             if ошибки[-1]?.hasSuffix("[#AddPreconcurrencyImport]") == true, ошибки.count > 1 {
                 // Импорт остаётся строгим. Успех возможен лишь при чистой перепроверке.
@@ -27,13 +36,13 @@ enum ПроверкаSDK {
             }
             if код == 0 && ошибки.isEmpty {
                 for ключ in остаток { итоги[ключ] = Исход(статус: "проверено") }
-                break
+                continue
             }
             guard код == 0 || код == 1, !ошибки.isEmpty, ошибки.keys.allSatisfy(остаток.indices.contains) else {
                 for ключ in остаток {
                     итоги[ключ] = Исход(статус: "неизвестно", причина: "Код \(код). \(ошибки[-1] ?? "Нет адресной диагностики")")
                 }
-                break
+                continue
             }
             var повтор: [String] = []
             for (индекс, ключ) in остаток.enumerated() {
@@ -41,7 +50,7 @@ enum ПроверкаSDK {
                     итоги[ключ] = Исход(статус: "отклонено", причина: причина)
                 } else { повтор.append(ключ) }
             }
-            остаток = повтор
+            if !повтор.isEmpty { части.append(повтор) }
         }
         return итоги
     }
@@ -357,6 +366,10 @@ enum ПроверкаSDK {
                     (индекс == -1 && ошибки[индекс]?.hasSuffix("[#AddPreconcurrencyImport]") == true) {
                     ошибки[индекс] = поля[3].trimmingCharacters(in: .whitespaces)
                 }
+            }
+            if код == 1, ошибки.isEmpty,
+               let причина = текст.split(separator: "\n").first(where: { $0.hasPrefix("<unknown>:0: error: ") }) {
+                ошибки[-1] = String(причина)
             }
             return (код, ошибки)
         }

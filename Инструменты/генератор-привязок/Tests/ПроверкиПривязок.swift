@@ -852,6 +852,28 @@ import Testing
         }
     }
 
+    @Test func диагностикаБезСтрокиИзолируетсяДелением() throws {
+        let ключи = (0..<256).map(String.init)
+        let причина = "<unknown>:0: error: invalid literal"
+        var вызовы = 0
+        let итоги = try ПроверкаSDK.пакет(ключи) { часть in
+            вызовы += 1
+            return часть.contains("100") ? (1, [-1: причина]) : (0, [:])
+        }
+        #expect(вызовы == 17)
+        #expect(итоги.values.filter { $0.статус == "проверено" }.count == 255)
+        #expect(итоги["100"]?.причина?.contains(причина) == true)
+        #expect(итоги["100"]?.статус == "неизвестно")
+        вызовы = 0
+        let общийСбой = try ПроверкаSDK.пакет(ключи) { _ in
+            вызовы += 1
+            return (1, [-1: причина])
+        }
+        #expect(вызовы <= 33)
+        #expect(общийСбой.count == 256)
+        #expect(общийСбой.values.allSatisfy { $0.статус == "неизвестно" })
+    }
+
     @Test func временныйКаталогКомпилятораСКириллицей() throws {
         let файлы = FileManager.default
         let каталог = файлы.temporaryDirectory.appendingPathComponent("проба-" + UUID().uuidString)
