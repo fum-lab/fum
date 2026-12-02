@@ -14,6 +14,16 @@ struct FUMApp: App {
 
     init() {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы.contains(ПотокНативныхВызовов.флаг) {
+            do {
+                try ПотокНативныхВызовов.обслужить(аргументы: аргументы)
+                exit(0)
+            } catch {
+                let сообщение = "FUMA: отказ потока нативных вызовов: \(error)\n"
+                try? FileHandle.standardError.write(contentsOf: Data(сообщение.utf8))
+                exit(2)
+            }
+        }
         if КомандноеИсполнениеОператора.выбран(аргументы: аргументы) {
             do {
                 let приёмПрофиля: ((МеткаИсполнения) -> Void)? = аргументы.contains("--профиль") ? { метка in

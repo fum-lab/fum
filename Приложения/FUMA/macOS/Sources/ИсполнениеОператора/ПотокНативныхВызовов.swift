@@ -1,0 +1,80 @@
+import Darwin
+import Foundation
+import UniformTypeIdentifiers
+
+/// Одна строка JSON задаёт один вызов. Ответ выдаётся до чтения следующего запроса.
+public enum ПотокНативныхВызовов {
+    public static let флаг = "--поток-нативных-вызовов"
+    private static let пределСтроки = 4096
+
+    private struct Запрос: Decodable {
+        let id: String
+        let операция: String
+        let аргументы: [String: String]
+    }
+
+    private struct Ответ: Encodable {
+        let id: String?
+        let процесс = getpid()
+        var результат: String?
+        var ошибка: String?
+    }
+
+    private static func вызвать(_ строка: Data) -> Ответ {
+        guard let запрос = try? JSONDecoder().decode(Запрос.self, from: строка),
+              !запрос.id.isEmpty else { return Ответ(id: nil, ошибка: "неверный-запрос") }
+        guard запрос.операция == "тип-содержимого" else {
+            return Ответ(id: запрос.id, ошибка: "неизвестная-операция")
+        }
+        guard запрос.аргументы.count == 1, let расширение = запрос.аргументы["расширение"],
+              !расширение.isEmpty, расширение.utf8.count <= 255,
+              !расширение.hasPrefix("."), !расширение.contains("/"),
+              расширение.rangeOfCharacter(from: .whitespacesAndNewlines.union(.controlCharacters)) == nil
+        else { return Ответ(id: запрос.id, ошибка: "неверные-аргументы") }
+        guard let тип = UTType(filenameExtension: расширение)?.preferredMIMEType else {
+            return Ответ(id: запрос.id, ошибка: "тип-неизвестен")
+        }
+        return Ответ(id: запрос.id, результат: тип)
+    }
+
+    public static func обслужить(
+        аргументы: [String], вход: FileHandle = .standardInput, выход: FileHandle = .standardOutput
+    ) throws {
+        guard аргументы == [флаг] else { throw ОшибкаКомандногоИсполнения.аргументы }
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        func отправить(_ ответ: Ответ) throws {
+            var данные = try кодировщик.encode(ответ)
+            данные.append(10)
+            try выход.write(contentsOf: данные)
+        }
+
+        var буфер = [UInt8](repeating: 0, count: пределСтроки)
+        var строка = Data()
+        var переполнение = false
+        while true {
+            let принято = буфер.withUnsafeMutableBytes { Darwin.read(вход.fileDescriptor, $0.baseAddress, $0.count) }
+            if принято < 0 {
+                if errno == EINTR { continue }
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            if принято == 0 {
+                if переполнение || !строка.isEmpty {
+                    try отправить(Ответ(id: nil, ошибка: переполнение ? "превышен-размер" : "незавершённый-запрос"))
+                }
+                return
+            }
+            for байт in буфер.prefix(принято) {
+                if байт == 10 {
+                    try отправить(переполнение ? Ответ(id: nil, ошибка: "превышен-размер") : вызвать(строка))
+                    строка.removeAll(keepingCapacity: true)
+                    переполнение = false
+                } else if строка.count < пределСтроки {
+                    строка.append(байт)
+                } else {
+                    переполнение = true
+                }
+            }
+        }
+    }
+}
