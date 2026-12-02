@@ -1,0 +1,78 @@
+import Darwin
+import Foundation
+import ПланировщикПроцессов
+
+private struct Создание: Decodable {
+    let блок: БлокУправленияПроцессом
+    let зависимости: [String]
+}
+
+private func вход<T: Decodable>(_ тип: T.Type) throws -> T {
+    try JSONDecoder().decode(тип, from: ХранилищеСнимка.прочитатьОграниченно(.standardInput))
+}
+
+private func текст() throws -> String {
+    let байты = try ХранилищеСнимка.прочитатьОграниченно(.standardInput)
+    guard let строка = String(data: байты, encoding: .utf8) else { throw Отказ.невернаяКоманда }
+    return строка
+}
+
+private func вызов(_ аргументы: ArraySlice<String>) throws -> СистемныйВызов {
+    let команда = Array(аргументы)
+    switch команда.first {
+    case "создать" where команда.count == 1:
+        let постановка = try вход(Создание.self)
+        return .создать(постановка.блок, постановка.зависимости)
+    case "обновить" where команда.count == 1:
+        return .обновить(try вход(БлокУправленияПроцессом.self))
+    case "диспетчеризовать" where команда.count == 1:
+        return .диспетчеризовать
+    case "контекст" where команда.count == 2:
+        return .сохранитьКонтекст(команда[1], try текст())
+    case "прервать" where команда.count == 1:
+        return .прервать(try вход(БлокУправленияПроцессом.self))
+    case "зависимости" where команда.count == 2:
+        return .изменитьЗависимости(команда[1], try вход([String].self))
+    case "завершить-процесс" where команда.count == 2:
+        return .завершитьПроцесс(команда[1], try текст())
+    case "отменить-процесс" where команда.count == 2:
+        return .отменитьПроцесс(команда[1], try текст())
+    case "начать-команду", "завершить-команду", "эффекта-не-было":
+        guard команда.count == 3, let запуск = UUID(uuidString: команда[2])
+        else { throw Отказ.невернаяКоманда }
+        if команда[0] == "начать-команду" { return .начатьКоманду(команда[1], запуск) }
+        if команда[0] == "завершить-команду" { return .завершитьКоманду(команда[1], запуск, try текст()) }
+        return .подтвердитьОтсутствиеЭффекта(команда[1], запуск, try текст())
+    default:
+        throw Отказ.невернаяКоманда
+    }
+}
+
+private func выполнить(_ аргументы: [String]) throws -> Планировщик {
+    guard аргументы.count >= 2 else { throw Отказ.невернаяКоманда }
+    let хранилище = try ХранилищеСнимка(путь: аргументы[0])
+    switch аргументы[1] {
+    case "инициализировать" where аргументы.count == 3:
+        guard let политика = Политика(rawValue: аргументы[2]) else { throw Отказ.невернаяКоманда }
+        return try хранилище.создать(политика: политика)
+    case "показать" where аргументы.count == 2:
+        return try хранилище.прочитать()
+    default:
+        guard let поколение = UInt64(аргументы[1]), аргументы.count >= 3 else { throw Отказ.невернаяКоманда }
+        let запрос = try вызов(аргументы.dropFirst(2))
+        return try хранилище.применить(запрос, поколение: поколение)
+    }
+}
+
+do {
+    let снимок = try выполнить(Array(CommandLine.arguments.dropFirst()))
+    let кодировщик = JSONEncoder()
+    кодировщик.outputFormatting = [.sortedKeys]
+    try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(снимок) + Data([10]))
+} catch let отказ as Отказ {
+    try? FileHandle.standardError.write(contentsOf: Data("\(отказ.rawValue)\n".utf8))
+    exit(1)
+} catch {
+    try? FileHandle.standardError.write(contentsOf: Data("ошибка-чтения-или-записи\n".utf8))
+    exit(1)
+}

@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .executable(name: "fum-kommit", targets: ["kommit"]),
         .executable(name: "fum-modelj-khoda", targets: ["modeljkhoda"]),
+        .executable(name: "fum-dispetcher-processov", targets: ["ДиспетчерПроцессов"]),
         .library(name: "FUMProcessProtocol", targets: ["FUMProcessProtocol"]),
         .executable(name: "fum-process-supervisor", targets: ["FUMProcessSupervisor"]),
         .executable(name: "fum-process-anchor", targets: ["FUMProcessAnchor"]),
@@ -16,6 +17,23 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .target(
+            name: "ПланировщикПроцессов",
+            path: "Инструменты/fum-dispetcher-processov/Sources/ПланировщикПроцессов",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .executableTarget(
+            name: "ДиспетчерПроцессов",
+            dependencies: ["ПланировщикПроцессов"],
+            path: "Инструменты/fum-dispetcher-processov/Sources/ДиспетчерПроцессов",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .testTarget(
+            name: "ПроверкиДиспетчера",
+            dependencies: ["ПланировщикПроцессов"],
+            path: "Инструменты/fum-dispetcher-processov/Tests/ПроверкиДиспетчера",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
         .executableTarget(
             name: "kommit",
             dependencies: ["chteniyemodelikhoda"],

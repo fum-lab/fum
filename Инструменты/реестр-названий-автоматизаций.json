@@ -51,6 +51,11 @@
       "slug": "fum-dispetcher-avtomatizacij-fum"
     },
     {
+      "source": "диспетчер процессов",
+      "transliteration": "dispetcher processov",
+      "slug": "fum-dispetcher-processov"
+    },
+    {
       "source": "аудит покрытия вопросов и ответов",
       "transliteration": "audit pokryitiya voprosov i otvetov",
       "slug": "fum-audit-pokryitiya-voprosov-i-otvetov"
