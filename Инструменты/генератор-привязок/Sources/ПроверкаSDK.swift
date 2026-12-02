@@ -58,8 +58,16 @@ enum ПроверкаSDK {
         enum CodingKeys: CodingKey { case вызов, граф, исход, безИзоляции, зависимости, специализация }
     }
 
+    private static func прочитатьКлючи(_ путь: String) throws -> Set<String> {
+        let данные = try Data(contentsOf: URL(fileURLWithPath: путь))
+        let список = try JSONDecoder().decode([String].self, from: данные)
+        let ключи = Set(список)
+        guard !ключи.isEmpty, ключи.count == список.count else { throw Отказ("Пустая выборка или повтор ключа") }
+        return ключи
+    }
+
     private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>, версия: ВерсияMacOS,
-                                план: [String: [Специализация]]?) throws -> [String: Кандидат] {
+                                план: [String: [Специализация]]?, ключи: Set<String>?) throws -> [String: Кандидат] {
         var остаток = план ?? [:]
         var набор: [String: Кандидат] = [:]
         for модуль in реестр.модули where выбор.isEmpty || выбор.contains(модуль.имя) {
@@ -76,6 +84,7 @@ enum ПроверкаSDK {
                 }
                 for запись in записи {
                     let ключ = запись.ключ
+                    if let ключи, !ключи.contains(ключ) { continue }
                     if let прежняя = набор[ключ] {
                         if прежняя.вызов != запись.вызов {
                             набор[ключ]?.исход = Исход(статус: "коллизия", причина: путь)
@@ -89,6 +98,9 @@ enum ПроверкаSDK {
             }
         }
         guard остаток.isEmpty else { throw Отказ("Граф специализации отсутствует в реестре") }
+        if let ключи, let пропуск = ключи.subtracting(набор.keys).min() {
+            throw Отказ("Не найден ключ " + пропуск)
+        }
         return набор
     }
 
@@ -104,13 +116,7 @@ enum ПроверкаSDK {
     /// Единственная общая точка входа записывается после сверки всех частей.
     static func собратьКаталог(_ пути: [String]) throws {
         guard пути.count >= 4 else { throw Отказ("фум-привязки --собрать-sdk графы проверка новый-каталог [ключи.json [другие-каталоги-проверки…]]") }
-        var остаток: Set<String>?
-        if пути.count >= 5 {
-            let данные = try Data(contentsOf: URL(fileURLWithPath: пути[4]))
-            let ключи = try JSONDecoder().decode([String].self, from: данные)
-            guard !ключи.isEmpty, ключи.count == Set(ключи).count else { throw Отказ("Пустая выборка или повтор ключа") }
-            остаток = Set(ключи)
-        }
+        var остаток = пути.count >= 5 ? try прочитатьКлючи(пути[4]) : nil
         let графы = URL(fileURLWithPath: пути[1]).resolvingSymlinksInPath()
         let проверки = ([пути[2]] + пути.dropFirst(5)).map { URL(fileURLWithPath: $0).resolvingSymlinksInPath() }
         guard Set(проверки).count == проверки.count else { throw Отказ("Повтор каталога проверки") }
@@ -362,7 +368,12 @@ enum ПроверкаSDK {
             план = try JSONDecoder().decode([String: [Специализация]].self, from: Data(contentsOf: URL(fileURLWithPath: пути[4])))
             guard план?.isEmpty == false else { throw Отказ("Пустой план специализаций") }
         }
-        let выбор = план == nil ? Set(пути.dropFirst(4)) : []
+        var ключи: Set<String>?
+        if пути[0] == "--проверить-ключи" {
+            guard пути.count >= 5 else { throw Отказ("После каталога проверки нужен файл ключей") }
+            ключи = try прочитатьКлючи(пути[4])
+        }
+        let выбор = план == nil ? Set(пути.dropFirst(ключи == nil ? 4 : 5)) : []
         let данные = try Data(contentsOf: корень.appendingPathComponent("реестр.json"))
         let реестр = try JSONDecoder().decode(РеестрSDK.self, from: данные)
         let система = try ВерсияMacOS(реестр.цель)
@@ -374,9 +385,9 @@ enum ПроверкаSDK {
         guard версия == реестр.версия, выбор.isSubset(of: Set(реестр.модули.map(\.имя))) else {
             throw Отказ("Проверьте версию SDK и имена модулей")
         }
+        var набор = try собрать(корень, реестр, выбор, версия: система, план: план, ключи: ключи)
         try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
         try данные.write(to: выход.appendingPathComponent("реестр.json"))
-        var набор = try собрать(корень, реестр, выбор, версия: система, план: план)
         let группы = Dictionary(grouping: набор.keys.sorted()) { String($0.prefix { $0 != "." }) }
         let компилятор = Компилятор(sdk: sdk, цель: реестр.цель, выход: выход)
         let кодировщик = JSONEncoder()

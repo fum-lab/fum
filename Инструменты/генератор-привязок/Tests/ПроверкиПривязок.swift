@@ -177,6 +177,30 @@ import Testing
         }
     }
 
+    @Test func проверкаТочныхКлючейДоЗаписиОтчёта() throws {
+        let файлы = FileManager.default
+        let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try файлы.createDirectory(at: папка, withIntermediateDirectories: false)
+        defer { try? файлы.removeItem(at: папка) }
+        let реестр = #"{"цель":"arm64-apple-macos14.0","версия":"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a","модули":[]}"#
+        try Data(реестр.utf8).write(to: папка.appendingPathComponent("реестр.json"))
+        try Data("{}".utf8).write(to: папка.appendingPathComponent("SDKSettings.json"))
+        let ключи = папка.appendingPathComponent("ключи.json")
+        let выход = папка.appendingPathComponent("проверка")
+        for (выбор, причина) in [(["Swift.a()"],"Не найден ключ Swift.a()"),
+                                  (["a","a"],"Пустая выборка или повтор ключа"),
+                                  ([],"Пустая выборка или повтор ключа")] {
+            try JSONEncoder().encode(выбор).write(to: ключи)
+            do {
+                try ПроверкаSDK.выполнить(["--проверить-ключи",папка.path,папка.path,выход.path,ключи.path])
+                Issue.record("Недопустимая выборка")
+            } catch let отказ as Отказ {
+                #expect(отказ.description == причина)
+            }
+            #expect(!файлы.fileExists(atPath: выход.path))
+        }
+    }
+
     @Test func выборкаИзДвухОтчётовМодуля() throws {
         let файлы = FileManager.default
         let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
