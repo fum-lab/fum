@@ -43,7 +43,7 @@ let package = Package(
             .product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory"),
             .product(name: "КонтейнерНаблюдений", package: "КонтейнерНаблюдений"),
             .product(name: "АрхивныйСнимокЗадачи", package: "АрхивныйСнимокЗадачи")
-        ], swiftSettings: [.define("FUMA_MACOS")]),
+        ], swiftSettings: [.define("FUMA_MACOS"), .define("FUMA_CTLINE")]),
         .target(name: "FUMObservationJournal"),
         .testTarget(name: "ИсполнениеОператораTests", dependencies: ["ИсполнениеОператора"]),
         .testTarget(name: "FUMObservationJournalTests", dependencies: ["FUMObservationJournal"]),

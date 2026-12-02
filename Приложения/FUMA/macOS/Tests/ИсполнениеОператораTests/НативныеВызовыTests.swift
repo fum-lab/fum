@@ -3,6 +3,25 @@ import Testing
 import AppKit
 @testable import ИсполнениеОператора
 
+@Test @MainActor func границыСтрокиОграниченыДлинойUTF16() async throws {
+    var память = ПамятьAPI()
+    let операция = "FUMA.границыСтроки(String,Double)"
+    let текст = String(repeating: "😀", count: 2048)
+    let каталог = КаталогAPI.общий
+    let ответ = try await каталог.вызвать(операция,
+        аргументы: ["1": try ПамятьAPI.строка(текст), "2": "18"], память: &память)
+    let границы = try JSONDecoder().decode([[Double]].self, from: Data(ответ.utf8))
+    #expect(границы.count == 2049)
+    #expect(границы.last?.first == 4096)
+    do {
+        _ = try await каталог.вызвать(операция,
+            аргументы: ["1": try ПамятьAPI.строка(текст + "я"), "2": "18"], память: &память)
+        Issue.record("Принята строка длиннее 4096 единиц UTF-16")
+    } catch let ошибка as ПамятьAPI.Сбой {
+        #expect(ошибка.домен == "FUMA.CTLine" && ошибка.код == 1)
+    }
+}
+
 private struct ОтветТеста: Decodable {
     let id: String?
     let процесс: Int32

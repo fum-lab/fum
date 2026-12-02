@@ -10,5 +10,9 @@
   {
     "имя": "libtorrent",
     "суффикс": "Torrent"
+  },
+  {
+    "имя": "ctline",
+    "суффикс": "CTLine"
   }
 ]

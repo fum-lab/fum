@@ -53,7 +53,10 @@ if [[ $# -ge 2 ]]; then
     "$2" --из-выпуска-sdk "$release" Приложения/FUMA/Привязки/UIKit/выборка.json | cmp - Приложения/FUMA/Привязки/UIKit/выборка.swift
     sources=(Приложения/FUMA/Привязки/UIKit/выборка.swift)
 fi
-xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "${sources[@]}" "$dir/main.swift" -o "$dir/fum"
+line=Приложения/FUMA/Привязки/ctline
+sources+=("$src/Библиотеки.swift" "$src/ПривязкиCTLine.swift")
+xcrun --sdk "$name" swiftc -D FUMA_CTLINE "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "${sources[@]}" "$dir/main.swift" -o "$dir/fum"
+xcrun --sdk "$name" swiftc "${flags[@]}" "$line/перевод.swift" -o "$dir/строка"
 case $name in
  *simulator)
   case $os in ios) runtime=iOS;; xros) runtime=xrOS;; tvos) runtime=tvOS;; esac
@@ -70,6 +73,11 @@ case $name in
   spawn fum --перевести-вызовы-в-swift | cmp - Приложения/FUMA/Привязки/UIKit/перевод.swift
   xcrun --sdk "$name" swiftc "${flags[@]}" Приложения/FUMA/Привязки/UIKit/перевод.swift -o "$dir/перевод"
   spawn перевод | jq -cS 'del(."процесс")'|cmp "$dir/ответ" -
+  input="$line/проверка.jsonl"
+  spawn fum --перевести-вызовы-в-swift | cmp - "$line/перевод.swift"
+  spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")' > "$dir/позиции"
+  jq -se -f "$line/проверка.jq" "$dir/позиции" >/dev/null
+  spawn строка | jq -cS 'del(."процесс")' | cmp "$dir/позиции" -
   if [[ "$state" = Shutdown ]]; then xcrun simctl shutdown "$id"; trap - EXIT; fi
   ;;
  *) sim="$target-simulator"
@@ -79,7 +87,7 @@ case $name in
 esac
 case "$os" in ios) platform=IOS;; xros) platform=VISIONOS;; tvos) platform=TVOS;; esac
 case "$name" in *simulator) platform="${platform}SIMULATOR";; esac
-for exe in fum перевод;do
+for exe in fum перевод строка;do
   test "$(xcrun vtool -show-build "$dir/$exe" | awk '$1=="platform"{print $2}')" = "$platform"
 done
 echo "$target OK"

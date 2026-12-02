@@ -10,5 +10,8 @@ extension КаталогAPI {
         #if FUMA_LIBTORRENT
         подключитьTorrent()
         #endif
+        #if FUMA_CTLINE
+        подключитьCTLine()
+        #endif
     }
 }

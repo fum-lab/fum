@@ -1,0 +1,67 @@
+{
+  "схема": "fum.определение-оператора.2",
+  "идентификатор": "привязки-ctline",
+  "версия": 1,
+  "правила": [],
+  "определения": [],
+  "шаги": [
+    {
+      "идентификатор": "код",
+      "оператор": "вычислить-JSON",
+      "аргументы": {
+        "граф": {
+          "схема": "fuma.граф-JSON.2",
+          "числа": "целые64-без-дробей",
+          "переменные": [
+            {
+              "имя": "позиции",
+              "значение": [
+                "соединить",
+                "{ (текст: String, размер: Double) throws -> [[Double]] in",
+                "\n    guard (1...512).contains(размер), текст.utf16.count <= 4096,",
+                "\n          !текст.contains(where: { $0.isNewline }) else { throw NSError(domain: \"FUMA.CTLine\", code: 1) }",
+                "\n    if текст.isEmpty { return [[0, 0, 0]] }",
+                "\n    guard let шрифт = CTFontCreateUIFontForLanguage(.system, CGFloat(размер), nil) else {",
+                "\n        throw NSError(domain: \"FUMA.CTLine\", code: 2)",
+                "\n    }",
+                "\n    let ключ = NSAttributedString.Key(kCTFontAttributeName as String)",
+                "\n    let строка = CTLineCreateWithAttributedString(NSAttributedString(",
+                "\n        string: текст, attributes: [ключ: шрифт]) as CFAttributedString)",
+                "\n    var границы = [0]",
+                "\n    var позиция = 0",
+                "\n    for знак in текст {",
+                "\n        позиция += String(знак).utf16.count",
+                "\n        границы.append(позиция)",
+                "\n    }",
+                "\n    return границы.map { индекс in",
+                "\n        var вторая: CGFloat = 0",
+                "\n        let первая = CTLineGetOffsetForStringIndex(строка, индекс, &вторая)",
+                "\n        return [Double(индекс), Double(первая), Double(вторая)]",
+                "\n    }",
+                "\n} as @Sendable (String, Double) throws -> [[Double]]"
+              ]
+            }
+          ],
+          "результат": {
+            "swift": [
+              "соединить",
+              "// @generated FUMA | Правьте fuma/packages/привязки-ctline/определение.json.\n#if FUMA_CTLINE\nimport CoreText\nimport Foundation\n\nextension КаталогAPI {\n    mutating func подключитьCTLine() {\n",
+              "        добавить(\"FUMA.границыСтроки(String,Double)\", \"[[Double]]\", #\"\"\"\n",
+              [
+                "переменная",
+                "позиции"
+              ],
+              "\n\"\"\"#, ",
+              [
+                "переменная",
+                "позиции"
+              ],
+              ", импорт: \"CoreText\")\n",
+              "    }\n}\n#endif\n"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

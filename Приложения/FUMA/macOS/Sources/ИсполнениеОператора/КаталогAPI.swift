@@ -26,7 +26,7 @@ struct КаталогAPI: Sendable {
 
     private init() {
         заполнить()
-        #if FUMA_MACOS
+        #if FUMA_MACOS || FUMA_CTLINE
         подключитьБиблиотеки()
         #endif
         #if FUMA_MACOS || FUMA_LINUX
