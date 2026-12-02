@@ -609,6 +609,12 @@ private extension Граф.Символ {
                 }
             }
         }
+        // Без адресного импорта порядок файлов определяет, видны ли расширения профиля из ColorSync.
+        if модуль == "CoreGraphics", (входы + [выход, носитель]).contains(where: {
+            $0 == "ColorSyncProfile" || $0 == "ColorSyncProfile?"
+        }) {
+            зависимости.insert("class ColorSync.ColorSyncProfile")
+        }
         guard входы.allSatisfy(доступенТип) else { return пропуск("тип-входа") }
         guard выход == "Void" || доступенТип(выход) else { return пропуск("тип-результата") }
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,

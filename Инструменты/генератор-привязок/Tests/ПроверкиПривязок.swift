@@ -265,6 +265,13 @@ import Testing
         #expect(try разобрать("+=").isEmpty)
     }
 
+    @Test func владелецПрофиляЦвета() throws {
+        let граф = Data(#"{"module":{"name":"CoreGraphics"},"symbols":[{"kind":{"identifier":"swift.class"},"pathComponents":["ColorSyncProfile"],"identifier":{"precise":"c:@T@ColorSyncProfileRef"}},{"kind":{"identifier":"swift.property"},"pathComponents":["ColorSyncProfile","hashValue"],"declarationFragments":[{"spelling":"var hashValue: Int { get }"}]},{"kind":{"identifier":"swift.func"},"pathComponents":["read(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"ColorSyncProfile?"}]}],"returns":[{"spelling":"Int"}]}}]}"#.utf8)
+        let операции = try кандидатыГрафа(граф, количество: 3)
+        #expect(операции.count == 2)
+        #expect(операции.allSatisfy { $0.зависимости == ["class ColorSync.ColorSyncProfile"] })
+    }
+
     @Test func внешниеСсылкиCoreFoundation() throws {
         func операции(_ идентичность: String) throws -> [Привязка] {
             let граф = Data(#"{"module":{"name":"Values"},"symbols":[{"kind":{"identifier":"swift.func"},"pathComponents":["read(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"kind":"typeIdentifier","spelling":"CFDictionary","preciseIdentifier":"\#(идентичность)"}]}],"returns":[{"kind":"typeIdentifier","spelling":"CFString","preciseIdentifier":"c:@T@CFStringRef"}]}}]}"#.utf8)

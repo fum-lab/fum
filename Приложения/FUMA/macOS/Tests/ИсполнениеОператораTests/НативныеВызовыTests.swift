@@ -245,6 +245,16 @@ private struct ОтветТеста: Decodable {
         #expect(try память.вызвать(["1":"@!есть"], число) == "42")
     }
 
+    @Test func байтыCoreFoundation() throws {
+        var память = ПамятьAPI()
+        let байты: @MainActor @Sendable (CFData) -> [UInt8] = { Array($0 as Data) }
+        #expect(try память.вызвать(["1":#""AP8=""#], байты) == "[0,255]")
+        #expect(try память.вызвать(["1":"\"\""], байты) == "[]")
+        for текст in [#""%!?""#, "null", "[0,255]"] {
+            #expect(throws: ПамятьAPI.Отказ.аргументы) { try память.вызвать(["1":текст], байты) }
+        }
+    }
+
     @Test func литералыCoreFoundation() throws {
         var память = ПамятьAPI()
         let размер: @MainActor @Sendable (CFDictionary) -> Int = { CFDictionaryGetCount($0) }

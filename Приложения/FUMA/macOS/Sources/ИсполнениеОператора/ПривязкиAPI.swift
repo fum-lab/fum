@@ -105,6 +105,11 @@ extension Optional: СоставнаяСсылкаAPI {
                   let значение = (словарь as CFDictionary) as? T else { throw Отказ.аргументы }
             return значение
         }
+        if тип == CFData.self {
+            guard let данные = try? JSONDecoder().decode(Data.self, from: Data(текст.utf8)),
+                  let значение = (данные as CFData) as? T else { throw Отказ.аргументы }
+            return значение
+        }
         if тип == CFString.self {
             guard let строка = try? JSONDecoder().decode(String.self, from: Data(текст.utf8)),
                   let значение = (строка as CFString) as? T else { throw Отказ.аргументы }
@@ -367,6 +372,11 @@ extension Optional: СоставнаяСсылкаAPI {
         if тип == CFDictionary.self {
             guard let словарь = (try? JSONSerialization.jsonObject(with: Data(текст.utf8))) as? [String: Any],
                   let значение = (словарь as CFDictionary) as? T else { throw Отказ.аргументы }
+            return значение
+        }
+        if тип == CFData.self {
+            guard let данные = try? JSONDecoder().decode(Data.self, from: Data(текст.utf8)),
+                  let значение = (данные as CFData) as? T else { throw Отказ.аргументы }
             return значение
         }
         if тип == CFString.self {
