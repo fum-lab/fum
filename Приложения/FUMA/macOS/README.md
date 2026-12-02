@@ -48,6 +48,8 @@ printf '%s\n' \
 
 Для синхронных числовых функций заполните карточку модуля и запустите генератор. Для составных действий и методов с состоянием используйте процедуру ниже.
 
+Ту же последовательность вызовов из каталога можно скомпилировать в самостоятельную программу. Режим `--перевести-вызовы-в-swift` выдаёт исходник для `swiftc`. [Пример и сравнение с рантаймом](docs/привязки-API.md#перевод-последовательности-вызовов-в-swift)
+
 ### Как добавить нативную операцию
 
 1. **Запишите инструкцию в `docs/<имя-операции>.md`.** Возьмите за образец [карточку `тип-содержимого`](docs/тип-содержимого.md). Укажите имя, назначение, допустимые аргументы, действия и их порядок, необходимые разрешения, результат и коды ошибок. Дайте примеры запросов с ожидаемыми ответами. Сохраните карточку в Git до реализации. Агент переводит её в тесты и Swift-код, компилятор Swift собирает приложение.
@@ -163,6 +165,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 07:08:51 MSK -->
-<!-- content-sha256: sha256:e4a2b3b44a8bb4fffc3abad3062d902aa3d263e6ec8cff0d0b5e0dd783f89a7e -->
+<!-- last-content-edit: 2026-12-02 07:19:35 MSK -->
+<!-- content-sha256: sha256:ff5d6eb08e4805d241225defb57a94461a69c800f7805017d69c1ec4b35062ef -->
 <!-- FUM-MD-RECENCY:END -->

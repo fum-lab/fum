@@ -14,7 +14,7 @@ struct FUMApp: App {
 
     init() {
         let аргументы = Array(CommandLine.arguments.dropFirst())
-        if аргументы.contains(ПотокНативныхВызовов.флаг) {
+        if аргументы.contains(ПотокНативныхВызовов.флаг) || аргументы.contains(ПотокНативныхВызовов.перевод) {
             do {
                 try ПотокНативныхВызовов.обслужить(аргументы: аргументы)
                 exit(0)

@@ -5,7 +5,8 @@ import UniformTypeIdentifiers
 /// Одна строка JSON задаёт один вызов. Ответ выдаётся до чтения следующего запроса.
 public enum ПотокНативныхВызовов {
     public static let флаг = "--поток-нативных-вызовов"
-    private static let пределСтроки = 4096
+    public static let перевод = "--перевести-вызовы-в-swift"
+    static let пределСтроки = 4096
 
     private struct Запрос: Decodable {
         let id: String
@@ -47,7 +48,9 @@ public enum ПотокНативныхВызовов {
     public static func обслужить(
         аргументы: [String], вход: FileHandle = .standardInput, выход: FileHandle = .standardOutput
     ) throws {
-        guard аргументы == [флаг] else { throw ОшибкаКомандногоИсполнения.аргументы }
+        let трансляция = аргументы == [перевод]
+        guard трансляция || аргументы == [флаг] else { throw ОшибкаКомандногоИсполнения.аргументы }
+        var операции: [String] = []
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         func отправить(_ ответ: Ответ) throws {
@@ -66,6 +69,12 @@ public enum ПотокНативныхВызовов {
                 throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
             }
             if принято == 0 {
+                if трансляция {
+                    guard !переполнение, строка.isEmpty else { throw КаталогAPI.Отказ.аргументы }
+                    let код = try КаталогAPI.общий.перевести(операции)
+                    try выход.write(contentsOf: Data(код.utf8))
+                    return
+                }
                 if переполнение || !строка.isEmpty {
                     try отправить(Ответ(id: nil, ошибка: переполнение ? "превышен-размер" : "незавершённый-запрос"))
                 }
@@ -73,7 +82,14 @@ public enum ПотокНативныхВызовов {
             }
             for байт in буфер.prefix(принято) {
                 if байт == 10 {
-                    try отправить(переполнение ? Ответ(id: nil, ошибка: "превышен-размер") : вызвать(строка))
+                    if трансляция {
+                        guard !переполнение, операции.count < 65536,
+                              let запрос = try? JSONDecoder().decode(Запрос.self, from: строка),
+                              !запрос.id.isEmpty else { throw КаталогAPI.Отказ.аргументы }
+                        операции.append(запрос.операция)
+                    } else {
+                        try отправить(переполнение ? Ответ(id: nil, ошибка: "превышен-размер") : вызвать(строка))
+                    }
                     строка.removeAll(keepingCapacity: true)
                     переполнение = false
                 } else if строка.count < пределСтроки {

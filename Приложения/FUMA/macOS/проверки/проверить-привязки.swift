@@ -24,7 +24,71 @@ func ширина(_ тип: String) -> Int {
     return 1
 }
 
-func проверить(_ путь: String) throws {
+func сравнить(_ путь: String, запросы: Data, ответы: [Ответ]) throws {
+    let файлы = FileManager.default
+    let каталог = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try файлы.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+    defer { try? файлы.removeItem(at: каталог) }
+    let вход = каталог.appendingPathComponent("вход.jsonl")
+    let исходник = каталог.appendingPathComponent("main.swift")
+    let выход = каталог.appendingPathComponent("ответы.jsonl")
+    let программа = каталог.appendingPathComponent("вызовы")
+    try запросы.write(to: вход)
+
+    @discardableResult
+    func запустить(_ файл: URL, _ параметры: [String], запись: URL? = nil) throws -> Int32 {
+        let процесс = Process()
+        процесс.executableURL = файл
+        процесс.arguments = параметры
+        процесс.environment = ["PATH": "/usr/bin:/bin", "HOME": каталог.path, "TMPDIR": каталог.path]
+        let источник = try FileHandle(forReadingFrom: вход)
+        defer { try? источник.close() }
+        процесс.standardInput = источник
+        var приёмник: FileHandle?
+        defer { try? приёмник?.close() }
+        if let запись {
+            try Data().write(to: запись)
+            приёмник = try FileHandle(forWritingTo: запись)
+            процесс.standardOutput = приёмник
+        }
+        try процесс.run()
+        процесс.waitUntilExit()
+        guard процесс.terminationReason == .exit, процесс.terminationStatus == 0
+        else { throw Отказ(причина: "\(файл.lastPathComponent) завершился с кодом \(процесс.terminationStatus)") }
+        return процесс.processIdentifier
+    }
+
+    try запустить(URL(fileURLWithPath: путь), ["--перевести-вызовы-в-swift"], запись: исходник)
+    try запустить(URL(fileURLWithPath: "/usr/bin/swiftc"),
+                  ["-swift-version", "6", "-strict-concurrency=complete", "-warnings-as-errors",
+                   исходник.path, "-o", программа.path])
+    let до = mach_continuous_time()
+    let pid = try запустить(программа, [], запись: выход)
+    let после = mach_continuous_time()
+    let данные = try Data(contentsOf: выход)
+    let строки = данные.split(separator: 10, omittingEmptySubsequences: false)
+    guard строки.last?.isEmpty == true, строки.count == ответы.count + 1
+    else { throw Отказ(причина: "Неверное число ответов или окончание потока") }
+    var значения = 0, ошибки = 0
+    for (индекс, ожидаемый) in ответы.enumerated() {
+        let ответ = try JSONDecoder().decode(Ответ.self, from: Data(строки[индекс]))
+        guard ответ.процесс == pid, ответ.id == ожидаемый.id, ответ.ошибка == ожидаемый.ошибка
+        else { throw Отказ(причина: "Неверный ответ \(ожидаемый.id)") }
+        if индекс == 0 {
+            guard let такты = UInt64(ответ.результат ?? ""), (до...после).contains(такты)
+            else { throw Отказ(причина: "Часы вне интервала") }
+        } else {
+            guard ответ.результат.map({ Data($0.utf8) }) == ожидаемый.результат.map({ Data($0.utf8) })
+            else { throw Отказ(причина: "Различие результатов \(ответ.id)") }
+            if ответ.ошибка == nil { значения += 1 } else { ошибки += 1 }
+        }
+    }
+    print("Swift PID \(pid). Совпали значения \(значения), ошибки \(ошибки). Часы в интервале.")
+}
+
+func проверить(_ путь: String, перевод: Bool) throws {
+    var запросы = Data()
+    var ответы: [Ответ] = []
     let процесс = Process()
     let вход = Pipe(), выход = Pipe()
     процесс.executableURL = URL(fileURLWithPath: путь)
@@ -54,6 +118,11 @@ func проверить(_ путь: String) throws {
         guard ответ.id == String(номер), ответ.процесс == процесс.processIdentifier,
               ответ.ошибка == ошибка, (ответ.результат == nil) == (ошибка != nil)
         else { throw Отказ(причина: "\(имя) \(ответ.ошибка ?? "неожиданный ответ")") }
+        if перевод && имя != "каталог-функций" && имя != "тип-содержимого" {
+            запросы.append(данные)
+            запросы.append(10)
+            ответы.append(ответ)
+        }
         return ответ.результат ?? ""
     }
 
@@ -95,6 +164,9 @@ func проверить(_ путь: String) throws {
         guard длина == 1 ? значение is NSNumber : (значение as? [NSNumber])?.count == длина
         else { throw Отказ(причина: имя) }
     }
+    if перевод {
+        _ = try вызов("simd.log(simd_double2)", ["1":"[0,1]"], ошибка: "недопустимый-результат")
+    }
     let скалярное = "simd.dot(SIMD3<Float>,SIMD3<Float>)"
     _ = try вызов(скалярное, ["1":"[1,2]", "2":"[4,5,6]"], ошибка: "неверные-аргументы")
     guard try вызов(скалярное, ["1":"[1,2,3]", "2":"[4,5,6]"]) == "32",
@@ -105,11 +177,15 @@ func проверить(_ путь: String) throws {
     guard процесс.terminationStatus == 0 else { throw Отказ(причина: "Завершение процесса") }
     let имена = Set(ключи.map { $0.prefix(while: { $0 != "(" }) })
     print("Сигнатур \(ключи.count), имён \(имена.count), ответов \(номер), PID \(процесс.processIdentifier)")
+    if перевод { try сравнить(путь, запросы: запросы, ответы: ответы) }
 }
 
 do {
-    guard CommandLine.arguments.count == 2 else { throw Отказ(причина: "Укажите путь к программе fum") }
-    try проверить(CommandLine.arguments[1])
+    let перевод = CommandLine.arguments.count == 3 && CommandLine.arguments.last == "--сравнить"
+    guard CommandLine.arguments.count == 2 || перевод else {
+        throw Отказ(причина: "Укажите путь к программе fum и необязательный флаг --сравнить")
+    }
+    try проверить(CommandLine.arguments[1], перевод: перевод)
 } catch {
     print(error)
     exit(1)

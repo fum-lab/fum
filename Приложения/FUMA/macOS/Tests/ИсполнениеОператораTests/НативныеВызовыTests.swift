@@ -9,7 +9,7 @@ private struct ОтветТеста: Decodable {
     let ошибка: String?
 }
 
-private func обмен(_ строки: String, параметры: [String] = ["--поток-нативных-вызовов"]) throws -> [ОтветТеста] {
+private func обработать(_ строки: String, параметры: [String]) throws -> Data {
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: каталог) }
@@ -22,12 +22,28 @@ private func обмен(_ строки: String, параметры: [String] = [
     let выход = try FileHandle(forWritingTo: приёмник)
     defer { try? выход.close() }
     try ПотокНативныхВызовов.обслужить(аргументы: параметры, вход: вход, выход: выход)
-    return try Data(contentsOf: приёмник).split(separator: 10).map {
+    return try Data(contentsOf: приёмник)
+}
+
+private func обмен(_ строки: String, параметры: [String] = ["--поток-нативных-вызовов"]) throws -> [ОтветТеста] {
+    try обработать(строки, параметры: параметры).split(separator: 10).map {
         try JSONDecoder().decode(ОтветТеста.self, from: Data($0))
     }
 }
 
 @Suite struct ПроверкиНативныхВызовов {
+    @Test func переводИзСигнатур() throws {
+        let запрос = #"{"id":"private-id","операция":"simd.dot(SIMD3<Float>,SIMD3<Float>)","аргументы":{"1":"[1,2,3]","2":"[4,5,6]"}}"#
+        let режим = ["--перевести-вызовы-в-swift"]
+        let текст = String(decoding: try обработать(запрос + "\n", параметры: режим), as: UTF8.self)
+        #expect(текст.contains("simd.dot as @Sendable (SIMD3<Float>, SIMD3<Float>) -> Float"))
+        #expect(!текст.contains("private-id"))
+        #expect(!текст.contains("[1,2,3]"))
+        for вход in ["", запрос, запрос + "\n{\n", запрос.replacingOccurrences(of: "simd.dot", with: "exit") + "\n"] {
+            #expect(throws: (any Error).self) { try обработать(вход, параметры: режим) }
+        }
+    }
+
     @Test func системныеЧасы() throws {
         let до = mach_continuous_time()
         let ответы = try обмен("""
