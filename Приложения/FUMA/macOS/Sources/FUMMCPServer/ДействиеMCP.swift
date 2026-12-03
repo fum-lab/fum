@@ -6,13 +6,13 @@ enum ДействиеMCP {
     static var инструмент: JSONObject {
         [
             "name": "fuma_action",
-            "description": "Bind a FUMA program to an AppKit control or pointer input. For a recorded pointer scene, frame-status lists versions, undo selects the parent, and redo selects the chosen child or an explicit version.",
+            "description": "Bind a FUMA program to an AppKit control or pointer input. A recorded scene can restore a handler revision. For a recorded pointer scene, frame-status lists versions, undo selects the parent, and redo selects the chosen child or an explicit version.",
             "inputSchema": [
                 "type": "object",
                 "additionalProperties": false,
                 "required": ["command", "control"],
                 "properties": [
-                    "command": ["type": "string", "enum": ["bind", "status", "unbind", "frame-status", "undo", "redo"]],
+                    "command": ["type": "string", "enum": ["bind", "status", "unbind", "restore", "frame-status", "undo", "redo"]],
                     "version": ["type": "string", "format": "uuid"],
                     "control": ["type": "string"],
                     "source": ["type": "string", "enum": ["control", "pointer"]],
@@ -40,6 +40,11 @@ enum ДействиеMCP {
             return await сеанс.версияКадра(команда, элемент: элемент, версия: версия)
         }
         guard let команда = СеансFUMA.КомандаДействия(rawValue: имя) else { return ("неверные-аргументы", true) }
+        if команда == .restore {
+            guard вход.count == 3, let строка = вход["version"] as? String, let версия = UUID(uuidString: строка)
+            else { return ("неверные-аргументы", true) }
+            return сеанс.действие(команда, элемент: элемент, версия: версия)
+        }
         if команда == .bind {
             let строкаИсточника = вход["source"] == nil ? "control" : вход["source"] as? String
             guard let строкаИсточника, let источник = СеансFUMA.ИсточникДействия(rawValue: строкаИсточника),
