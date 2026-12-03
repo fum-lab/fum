@@ -65,7 +65,7 @@ import Testing
             let допустимо = (2...36).contains(try #require(Int(основание)))
             let пакет = допустимо && черезФункцию.indices.contains(позиция + 2)
                 && черезФункцию[позиция + 2].операция.hasPrefix("Swift.Sequence.compactMap(")
-            let конец = позиция + (допустимо ? (пакет ? 4 : 3) : 1)
+            let конец = позиция + (допустимо ? (пакет ? 6 : 5) : 1)
             try #require(конец <= черезФункцию.count && конец <= ответы.count)
             let создать = черезФункцию[позиция]
             #expect(создать.операция == "FUMA.Function.parse<\(тип)>(radix:Int)")
@@ -80,6 +80,24 @@ import Testing
                     #expect(собрать.операция == "Swift.Sequence.compactMap([String],String->\(тип)?)")
                     #expect(собрать.аргументы["2"] == "@parse")
                     #expect(массивы.insert(String(тип)).inserted)
+                }
+                let эталон = try JSONDecoder().decode([String: String].self, from: ожидания[номер])
+                let число = try #require(эталон["результат"])
+                for (смещение, ключ) in ["Int", "String"].enumerated() {
+                    let i = конец - 3 + смещение
+                    let запрос = черезФункцию[i]
+                    #expect(запрос.id == прямой.id + "-" + ключ)
+                    #expect(запрос.операция == "Swift.Dictionary.compactMapValues([\(ключ):String],String->\(тип)?)")
+                    #expect(запрос.аргументы["2"] == "@parse")
+                    let вход = try #require(запрос.аргументы["1"])
+                    let пары = try JSONDecoder().decode([String: String].self, from: Data(вход.utf8))
+                    let строка = try #require(прямой.аргументы["1"])
+                    let текст = try JSONDecoder().decode(String.self, from: Data(строка.utf8))
+                    let (a,b,c) = ключ == "Int" ? ("1","2","3") : ("a","b","c")
+                    #expect(пары == [a: текст, b: "!", c: "0"])
+                    let итог = try JSONDecoder().decode([String: String].self, from: ответы[i])
+                    let пара = число == "null" ? "" : "\"\(a)\":\(число),"
+                    #expect(итог == ["id": запрос.id, "результат": "{\(пара)\"\(c)\":0}"])
                 }
                 #expect(черезФункцию[конец - 1].операция == "освободить-значение")
             }
@@ -1452,6 +1470,10 @@ import Testing
         #expect(!прежний.contains("Int128"))
         for (до, после) in [(#""major":11"#, #""major":12"#), ("visionOS", "other"),
                             ("s:s7UInt128V", "s:s6Int128V"), ("s:Sy", "другой"),
+                            (#""pathComponents":["Dictionary","compactMapValues(_:)"]"#,
+                             #""availability":[{"domain":"watchOS","introduced":{"major":12}}],"pathComponents":["Dictionary","compactMapValues(_:)"]"#),
+                            (#""pathComponents":["Dictionary","compactMapValues(_:)"]"#,
+                             #""availability":[{"domain":"iOS","deprecated":{"major":22}}],"pathComponents":["Dictionary","compactMapValues(_:)"]"#),
                             (#""pathComponents":["Optional","flatMap(_:)"]"#,
                              #""availability":[{"domain":"tvOS","deprecated":{"major":19}}],"pathComponents":["Optional","flatMap(_:)"]"#)] {
             let подмена = полный.replacingOccurrences(of: до, with: после)
@@ -1467,7 +1489,14 @@ import Testing
         #expect(!содержит("FUMA.Function.then(String->Int,Int8->Bool)"))
         #expect(содержит("Swift.Sequence.map([UInt8],UInt8->Int)"))
         let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить") }.map { $0.split(separator: "\"")[1] }
-        #expect(ключи.count == 1834)
+        #expect(ключи.count == 1838)
+        for ключ in ["Int", "String"] {
+            for тип in ["Int128", "UInt128"] {
+                let имя = "Swift.Dictionary.compactMapValues([\(ключ):String],String->\(тип)?)"
+                #expect(ключи.filter { $0 == имя }.count == 1)
+                #expect(!прежний.contains(имя))
+            }
+        }
         #expect(!содержит("((inserted:Bool,memberAfterInsert:Bool)) throws ->"))
         for имя in ["Swift.Set.init([String])", "Swift.Set.subtracting(Set<Int>,Set<Int>)",
                     "Swift.Set.formIntersection(Set<String>,[String]) mutating",

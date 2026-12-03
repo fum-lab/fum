@@ -1340,7 +1340,8 @@ private func платформыРазбора128(_ граф: Граф) throws ->
     let типы = ["Int128", "UInt128"]
     try СписокПривязок.проверитьРазбор(граф, типы: типы, версия: цели[0])
     let пути = Dictionary(grouping: граф.symbols, by: \.pathComponents)
-    let общие = [["Optional", "flatMap(_:)"], ["Sequence", "compactMap(_:)"], ["FixedWidthInteger", "init(_:radix:)"]]
+    let общие = [["Optional", "flatMap(_:)"], ["Sequence", "compactMap(_:)"],
+                 ["Dictionary", "compactMapValues(_:)"], ["FixedWidthInteger", "init(_:radix:)"]]
     for цель in цели {
         let устарел = граф.фильтрУстаревших(цель)
         for путь in общие + типы.flatMap({ [[$0], [$0, "init(_:radix:)"]] }) {
@@ -1581,6 +1582,13 @@ func последовательностиSwift(_ данные: Data, широк�
     }
     // При этих типах ключа Codable представляет словарь объектом JSON.
     let ключи = ["Int", "String"]
+    func собратьЗначения(_ a: String, _ t: String, _ цели: [ПлатформаApple] = []) {
+        for k in ключи {
+            let вход = "[\(k):\(a)]"
+            добавить("Swift.Dictionary.compactMapValues(\(вход),\(a)->\(t)?)", "[\(k):\(t)]",
+                     "try $0.compactMapValues($1.вызов)", [вход,функция(a,t+"?")], платформы: цели)
+        }
+    }
     for a in типы {
         let группы = ключи.filter { выходы[a, default: []].contains($0) }
         let массив = "[\(a)]"
@@ -1622,13 +1630,8 @@ func последовательностиSwift(_ данные: Data, широк�
             применить(k,t)
         }
         for a in ключи + [возможно] {
-            let f = функция(a,возможно)
             собрать(a,t)
-            for k in ключи {
-                let вход = "[\(k):\(a)]"
-                добавить("Swift.Dictionary.compactMapValues(\(вход),\(a)->\(возможно))", "[\(k):\(t)]",
-                         "try $0.compactMapValues($1.вызов)", [вход,f])
-            }
+            собратьЗначения(a,t)
         }
     }
     for t in типы {
@@ -1671,6 +1674,7 @@ func последовательностиSwift(_ данные: Data, широк�
             фабрика(тип, цели)
             применить("String", тип, цели)
             собрать("String", тип, цели)
+            собратьЗначения("String", тип, цели)
         }
     }
     строки += ["    }", "}", "let текстФункцииAPI = \(String(reflecting: код))"]

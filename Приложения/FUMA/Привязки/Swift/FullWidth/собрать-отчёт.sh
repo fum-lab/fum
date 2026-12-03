@@ -1,12 +1,19 @@
 #!/bin/bash
 # Из корня FUM. Выводим только завершённую сводку без локальных путей к сборкам.
 set -euo pipefail
-[[ ( $# == 3 || $# == 4 || $# == 5 ) && -x $1 && -x $2 && -f $3 ]] || exit 2
-fum=$1
-gen=$2
-graph=$3
-if [[ $# -ge 4 ]]; then [[ $4 =~ ^[0-9a-f]{64}$ ]] || exit 2; fi
-if [[ $# == 5 ]]; then [[ -d $5 ]] || exit 2; fi
+onlyGrowth=0
+if [[ ${1:-} == --прирост ]]; then
+  [[ $# == 2 ]] || exit 2
+  onlyGrowth=1
+  baseline=$2
+else
+  [[ ( $# == 3 || $# == 4 || $# == 5 ) && -x $1 && -x $2 && -f $3 ]] || exit 2
+  fum=$1
+  gen=$2
+  graph=$3
+  baseline=${4:-}
+  if [[ $# == 5 ]]; then [[ -d $5 ]] || exit 2; fi
+fi
 base=Приложения/FUMA/Привязки
 swift=$base/Swift
 dir=$swift/FullWidth
@@ -22,12 +29,25 @@ files=(
   "$base"/{охват-рантайма.sh,охват-рантайма-macOS.tsv,недоступные-символы-macOS.json}
   "$base"/{проверить-перевод.sh,сверить-ответы.jq,проверить-сверку-эффектов.sh,сверить-эффекты.sh,сверить-страницы-эффектов.jq}
   "$swift"/{Simulator.diff,Integers/README.md,Integers/сверить.sh,Integers/покрытие.jq}
-  "$dir"/{собрать-отчёт.sh,проверить-ядро.sh,сверить-отказы.sh,отказы.jq}
+  "$dir"/{собрать-отчёт.sh,проверить-ядро.sh,сверить-отказы.sh,отказы.jq,сопоставить-разбор.jq,прежние-записи.jq}
 )
-for suite in "$swift" "$swift/Integers" "$dir" "$swift/Effects" "$swift/Exact" "$swift/Conversions" "$swift/Radix" "$swift/RadixFunctions" "$swift/Optional"; do
+suites=("$swift" "$swift/Integers" "$dir" "$swift/Effects" "$swift/Exact" "$swift/Conversions" "$swift/Radix" "$swift/RadixFunctions" "$swift/Optional")
+for suite in "${suites[@]}"; do
   files+=("$suite"/{проверка.jsonl,ожидание.jsonl,перевод.swift})
 done
 digest() { shasum -a 256 < "$1" | cut -d' ' -f1; }
+# Читаем только обычные входные потоки из точного коммита. Содержимое
+# прежнего выпуска остаётся данными. Git не меняет дерево, индекс и настройки.
+historyGit() {
+  /usr/bin/env -i PATH=/opt/homebrew/bin:/usr/bin:/bin LC_ALL=C \
+    GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 \
+    GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1 \
+    git -C "$PWD" "$@"
+}
+blob() { historyGit cat-file blob "$oid:$1"; }
+keys() {
+  jq -ce '."операция" | if type == "string" and length > 0 then . else error("нет операции") end'
+}
 inputs() {
   local app tool sdk paths
   app=$(digest "$fum") || return
@@ -38,6 +58,49 @@ inputs() {
     {"fum":$app,"генератор":$tool,"графSwift":$sdk,
      "файлы":([inputs | {key:.[66:], value:.[0:64]}] | from_entries)}'
 }
+if (( !onlyGrowth )); then before=$(inputs); fi
+growth=null
+if [[ -n $baseline ]]; then
+  # Для вызова только с SHA предыдущего каталога нужен также источник его примеров.
+  expectedSHA=''
+  if [[ $baseline =~ ^[0-9a-f]{64}$ ]]; then
+    expectedSHA=$baseline
+    baseline='dd49f9bfe8c1f759e778dd5c26bb6b4fc8b42a07:Приложения/FUMA/Привязки/Отчёты/2026-12-03-фабрики-128.json'
+  fi
+  oid=${baseline%%:*}
+  report=${baseline#*:}
+  [[ $oid =~ ^[0-9a-f]{40}$ && $report == "$base/Отчёты/"*.json && ${report#"$base/Отчёты/"} != */* ]] || exit 2
+  [[ $(historyGit cat-file -t "$oid") == commit ]] || exit 2
+  old=$(blob "$report")
+  reference=$(jq -er '."записиКаталогаSHA256" | select(test("^[0-9a-f]{64}$"))' <<< "$old")
+  [[ -z $expectedSHA || $expectedSHA == "$reference" ]] || { echo 'Укажите коммит и путь к соответствующему отчёту' >&2; exit 1; }
+  previousKeys() {
+    local path hash actual
+    for path in "${suites[@]}"; do
+      path="$path/проверка.jsonl"
+      hash=$(jq -er --arg path "$path" '.sha256."файлы"[$path]' <<< "$old") || return 1
+      actual=$(blob "$path" | shasum -a 256 | cut -d' ' -f1) || return 1
+      [[ $hash == "$actual" ]] || { echo "Не совпал вход $path" >&2; return 1; }
+      blob "$path" | keys || return 1
+    done
+  }
+  currentKeys() {
+    local path
+    for path in "${suites[@]}"; do keys < "$path/проверка.jsonl" || return 1; done
+  }
+  count=$(jq -er '."сверкаСтраниц"."всего" | select(type=="number" and .>0 and floor==.)' <<< "$old")
+  # Не передаём неполную пару дальше. Сохраняем исходный отказ чтения или проверки хэша.
+  prior=$(previousKeys | jq -cs unique)
+  current=$(currentKeys | jq -cs unique)
+  growth=$(
+    printf '%s\n' "$prior" "$current" | jq -ces --arg base "$baseline" --arg sha "$reference" --argjson count "$count" '
+      if length != 2 or (.[0]|length) == 0 or (.[0]-.[1]|length) != 0
+      then error("утрачены операции прежних примеров")
+      else {"источник":$base,"записи":$count,"sha256":$sha,"добавлены":(.[1]-.[0])} end'
+  )
+elif (( onlyGrowth )); then exit 2
+fi
+if (( onlyGrowth )); then jq . <<< "$growth"; exit 0; fi
 # Пятый аргумент включает сверку всех девяти графов SDK выпуска 27.3.
 # Одного совпадения имени каталога недостаточно для определения платформы.
 graphs=null
@@ -63,7 +126,6 @@ if [[ $# == 5 ]]; then
   done
   jq -e --arg sha "$(digest "$graph")" 'length == 9 and .["arm64-apple-macos27.3"] == $sha' <<< "$graphs" >/dev/null
 fi
-before=$(inputs)
 system=$(sw_vers -productVersion)
 compiler=$(xcrun swiftc --version 2>&1)
 xcode=$(xcodebuild -version)
@@ -95,17 +157,9 @@ functions="$swift/RadixFunctions"
 "$gen" --проверка-фабрик-разбора ожидания | cmp "$functions/ожидание.jsonl" -
 bash "$base/проверить-перевод.sh" "$fum" Swift RadixFunctions >&2
 # После проверки обоих исполнителей у каждого общего примера должны совпасть id и весь ответ.
-pairs=$(jq -en --slurpfile direct "$swift/Radix/проверка.jsonl" --slurpfile expected "$swift/Radix/ожидание.jsonl" \
-  --slurpfile calls "$functions/проверка.jsonl" --slurpfile factory "$functions/ожидание.jsonl" '
-  [$direct[]."операция" | split(".")[1]] | unique as $types |
-  [$calls[] | select(.id|endswith("-m")) | ."операция"] | sort as $arrays |
-  if ($types|length) != 12 or ($direct|length) != ($expected|length) or
-     ($direct|map(.id)) != ($expected|map(.id)) or ($expected|unique_by(.id)|length) != ($expected|length) or
-     $expected != [$factory[] | select(.id|test("^[0-9]+$"))]
-  then error("расходятся ответы двух форм разбора")
-  elif $arrays != ([$types[] | "Swift.Sequence.compactMap([String],String->\(.)?)"] | sort)
-  then error("ожидался один разбор массива на тип")
-  else {"совпало":($expected|length),"толькоПрямой":0,"массивы":($arrays|length)} end')
+pairs=$(jq -cn --slurpfile direct "$swift/Radix/проверка.jsonl" --slurpfile expected "$swift/Radix/ожидание.jsonl" \
+  --slurpfile calls "$functions/проверка.jsonl" --slurpfile factory "$functions/ожидание.jsonl" \
+  '{direct:$direct,expected:$expected,calls:$calls,factory:$factory}' | jq -e -f "$dir/сопоставить-разбор.jq")
 counts=$(for name in . Integers FullWidth Effects Exact Conversions Radix RadixFunctions Optional; do
   jq -s --arg name "$name" '{key: (if $name == "." then "Swift" else "Swift/" + $name end), value: length}' "$swift/$name/проверка.jsonl" || exit 1
 done | jq -s 'from_entries')
@@ -117,22 +171,20 @@ catalog() {
 pages=$(catalog | jq -er '."результат" // error("нет страницы")' | shasum -a 256 | cut -d' ' -f1)
 # Границы страниц сдвигаются при добавлении ключей. Сравниваем сами записи в порядке выдачи.
 entries=$(catalog | jq -cS '."результат" | fromjson | ."функции"[]' | shasum -a 256 | cut -d' ' -f1)
-previous=$(catalog |
-  jq -cSn --slurpfile examples "$functions/проверка.jsonl" '
-    (reduce ($examples[] | select(."операция"|contains("128"))) as $q ({}; .[$q."операция"] = true)) as $new |
-    if ($new|length) != 6 then error("ожидались шесть новых операций") else
-      inputs | ."результат" | fromjson | ."функции"[] | select($new[."операция"] != true)
-    end' |
-  shasum -a 256 | cut -d' ' -f1)
-if [[ $# -ge 4 && "$previous" != "$4" ]]; then
-  echo "Изменились прежние записи каталога, получен SHA-256 $previous" >&2
-  exit 1
+if [[ $growth != null ]]; then
+  previous=$(catalog | jq -c '."результат" | fromjson | ."функции"[]' |
+    jq -cnS --argjson growth "$growth" -f "$dir/прежние-записи.jq" |
+    shasum -a 256 | cut -d' ' -f1)
+  [[ "$previous" == "$reference" ]] || { echo "Изменились прежние записи каталога, получен SHA-256 $previous" >&2; exit 1; }
+  growth=$(jq -ce --argjson n "$n" '
+    if ."записи" + (."добавлены"|length) != $n then error("размер каталога")
+    else . + {"совпалоСЗаданнымSHA256":true} end' <<< "$growth")
 fi
 small=$(bash "$dir/проверить-ядро.sh" --устройства --симуляторы)
 after=$(inputs)
 [[ "$before" == "$after" ]] || { echo 'За время сверки изменились входы' >&2; exit 1; }
 jq -en --arg os "$system" --arg swift "$compiler" --arg xcode "$xcode" \
-  --argjson inputs "$before" --argjson full "$full" --argjson counts "$counts" --arg pages "$pages" --arg previous "$previous" --arg entries "$entries" --arg baseline "${4:-}" \
+  --argjson inputs "$before" --argjson full "$full" --argjson counts "$counts" --arg pages "$pages" --argjson growth "$growth" --arg entries "$entries" \
   --argjson graphs "$graphs" --arg legacy "$legacy" --argjson pairs "$pairs" --argjson small "$small" --argjson preview "$preview" --argjson division "$division" '
   if $full."деление" != $division or ($small."исполнение" | length) != 5
      or ($small."проверкаSIL" | length) != 4 or any($small."исполнение"[]; ."деление" != $division)
@@ -153,10 +205,9 @@ jq -en --arg os "$system" --arg swift "$compiler" --arg xcode "$xcode" \
            ."рантайм" != $counts["Swift/" + $name] or ."перевод" != ."рантайм" or
            ."переводSHA256" != $small."исполнение"[0]."наборы"[$name]."переводSHA256"))
   then error("неполное покрытие целых или разные переводы") else
-    {"схема":"fuma.сверка-целых.5","графыПоследовательностей":$graphs,"последовательностиБез128SHA256":$legacy,"macOS":$os,"swift":$swift,"Xcode":$xcode,
+    {"схема":"fuma.сверка-целых.6","графыПоследовательностей":$graphs,"последовательностиБез128SHA256":$legacy,"macOS":$os,"swift":$swift,"Xcode":$xcode,
      "sha256":$inputs,"обычныйКаталогSHA256":$pages,"сверкаСтраниц":$full,
      "записиКаталогаSHA256":$entries,
-     "безФабрик128":({"записи":($full."всего" - 6),"sha256":$previous} +
-       (if $baseline == "" then {} else {"совпалоСЗаданнымSHA256":true} end)),
+     "прежнийКаталог":$growth,
      "сопоставлениеРазбора":$pairs,"совпалоУКаждогоИсполнителяMacOS":$counts,"предварительнаяПроверка":$preview,"малыйПрофиль":$small}
   end'

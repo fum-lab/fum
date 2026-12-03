@@ -137,4 +137,30 @@ for change in 'empty' '.,.' '."результат" |= (fromjson | del(."функ
     exit 1
   fi
 done
+# Сравниваем строковые представления больших чисел без перехода через Double.
+wide="$(dirname "$0")/Swift/FullWidth"
+pairs() {
+  jq -cn --slurpfile direct "$wide/../Radix/проверка.jsonl" --slurpfile expected "$wide/../Radix/ожидание.jsonl" \
+    --slurpfile calls "$wide/../RadixFunctions/проверка.jsonl" --slurpfile factory "$wide/../RadixFunctions/ожидание.jsonl" \
+    "{direct:\$direct,expected:\$expected,calls:\$calls,factory:\$factory} | $1" |
+    jq -e -f "$wide/сопоставить-разбор.jq"
+}
+pairs '.' | jq -e '."словари" == 2064 and ."совпало" == 1068' >/dev/null
+for change in 'del(.factory[-2])' '(.calls[]|select(.id=="1053-Int")|."аргументы"."2")="@other"' \
+  '(.calls[]|select(.id=="1053-String")|."аргументы"."1")="{}"' \
+  '(.factory[]|select(.id=="1053-Int")|."результат") |= sub("455";"454")' \
+  '(.calls[]|select(.id=="1053-String")|."операция")="подмена"'; do
+  if pairs "$change" >/dev/null 2>&1; then echo "Принято искажение разбора $change" >&2; exit 1; fi
+done
+
+# Порядок прежних записей сохраняется. Повтор, пропуск и лишние строки недопустимы.
+prior() {
+  jq -cn "$1 | .[] | {\"операция\":.}" |
+    jq -cnS --argjson growth '{"записи":2,"добавлены":["новая"]}' -f "$wide/прежние-записи.jq"
+}
+[[ $(prior '["б","новая","а"]') == $'{"операция":"б"}\n{"операция":"а"}' ]] || exit 1
+for change in '["б","а"]' '["б","новая","новая","а"]' '["новая","а"]' '["б","новая","а","в"]'; do
+  if prior "$change" >/dev/null 2>&1; then echo "Принято искажение каталога $change" >&2; exit 1; fi
+done
 echo 'Сверены оба режима, десять отказов потока, пять расхождений ответов, покрытие ключей, тройки преобразований, пять искажений разбора и четыре искажения сведений о делении'
+echo 'Сверены словари, сохранение порядка и девять отказов при искажении данных'

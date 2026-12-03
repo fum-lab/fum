@@ -85,11 +85,31 @@ import CryptoKit
                 "1": #"["7f","xyz","0","7F"]"#, "2": "@parse\(тип)"
             ], память: &память)
             #expect(массив == "[127,0,127]")
-            let перевод = try каталог.перевести([создать, применить, собрать])
+            var операции = [создать, применить, собрать]
+            for ключ in ["Int", "String"] {
+                let операция = "Swift.Dictionary.compactMapValues([\(ключ):String],String->\(тип)?)"
+                операции.append(операция)
+                let a = ключ == "Int" ? "-7" : "ёж"
+                let b = ключ == "Int" ? "12" : "нуль"
+                func значения(_ вход: String) async throws -> [String: Int] {
+                    let ответ = try await каталог.вызвать(операция,
+                        аргументы: ["1": вход, "2": "@parse\(тип)"], память: &память)
+                    return try JSONDecoder().decode([String: Int].self, from: Data(ответ.utf8))
+                }
+                let первый = "\"\(a)\":\"7f\""
+                let второй = "\"\(b)\":\"0\""
+                for пары in [[первый, второй], [второй, первый]] {
+                    let вход = "{" + пары.joined(separator: ",") + ",\"9\":\"!\"}"
+                    #expect(try await значения(вход) == [a: 127, b: 0])
+                }
+                #expect(try await значения("{}").isEmpty)
+                #expect(try await значения(#"{"1":"!", "2":""}"#).isEmpty)
+            }
+            let перевод = try каталог.перевести(операции)
             if ширина == "128" {
                 let условие = "if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)"
-                #expect(перевод.components(separatedBy: условие).count == 4)
-                for ключ in [создать, применить, собрать] {
+                #expect(перевод.components(separatedBy: условие).count == операции.count + 1)
+                for ключ in операции {
                     let описание = try await каталог.вызвать("каталог-функций",
                         аргументы: ["префикс": ключ], память: &память)
                     #expect(описание.contains(#""начинаяСMacOS":"15.0""#))
