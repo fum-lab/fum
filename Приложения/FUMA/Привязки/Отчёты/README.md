@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [4 декабря 2026. Сравнение трёх способов сборки через генератор пакетов](2026-12-04-пакеты-SwiftPM.md)
+
 - [4 декабря 2026. Раздельная сборка библиотек SDK](2026-12-04-сборка-библиотек.md)
 
 - [3 декабря 2026. Общий каталог MCP и изменение окна между запросами](2026-12-03-каталог-MCP.md)
@@ -63,6 +65,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 23:14:09 MSK -->
-<!-- content-sha256: sha256:6e0da32cbbc30cb2cc6f8d486ce00e4828f1f9717302c19503045e37cee77378 -->
+<!-- last-content-edit: 2026-12-03 23:29:55 MSK -->
+<!-- content-sha256: sha256:ba12f91215db5c000389ffc07826c44a2af88088b642548e8b065c6a36506f40 -->
 <!-- FUM-MD-RECENCY:END -->

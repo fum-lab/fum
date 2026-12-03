@@ -3444,6 +3444,20 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: Data(ПроверкаSDK.Библиотеки.интерфейсРегистрации().utf8))
                 return
             }
+            if пути.first == "--сравнить-пакеты-sdk" {
+                guard пути.count >= 4 else { throw Отказ("Укажите каталог FUMA, выход и имена фреймворков") }
+                let модули = Set(пути.dropFirst(3))
+                guard модули.count == пути.count - 3 else { throw Отказ("Повтор фреймворка") }
+                let приложение = URL(fileURLWithPath: пути[1])
+                let база = приложение.appendingPathComponent("Привязки")
+                let ядро = приложение.appendingPathComponent("macOS/Sources/ИсполнениеОператора")
+                try ПроверкаSDK.Библиотеки.штатные(
+                    база.appendingPathComponent("Библиотеки"), база.appendingPathComponent("штатные-модули-macOS.json"),
+                    ядро.appendingPathComponent("ПривязкиAPI.swift"), URL(fileURLWithPath: пути[2]),
+                    дополнительные: ["ДанныеBase64.swift", "КодировкиСтрок.swift"].map { ядро.appendingPathComponent($0) },
+                    опыт: модули)
+                return
+            }
             if пути.first == "--штатные-библиотеки-sdk" || пути.first == "--модуль-библиотек-sdk" {
                 guard пути.count >= 5 else { throw Отказ("Нужны библиотеки, профиль, исходная выборка и каталог SwiftPM") }
                 let выбор = пути.first == "--модуль-библиотек-sdk" ? пути.removeLast().components(separatedBy: ",") : nil
