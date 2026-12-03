@@ -42,7 +42,7 @@ sha256sum linux-перевод.swift
     echo "$dir $count/$count $actual"
 }
 проверитьПоток UniformTypeIdentifiers 14 перевод-mime UniformTypeIdentifiers/ожидание-linux.jsonl UniformTypeIdentifiers/Доступность.diff
-проверитьПоток Foundation/Base64 18 перевод-base64 Foundation/Base64/ожидание.jsonl Foundation/Base64/Доступность.diff
+проверитьПоток Foundation/Base64 44 перевод-base64 Foundation/Base64/ожидание.jsonl Foundation/Base64/Доступность.diff
 проверитьПоток Swift 362 перевод-кортежей
 проверитьПоток Swift/FullWidth 324 перевод-полной-разрядности
 проверитьПоток Swift/Text 58 перевод-текста

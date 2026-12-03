@@ -1,0 +1,4 @@
+{"id":"url","операция":"Foundation.NSData.Base64EncodingOptions.base64URLAlphabet()","аргументы":{"сохранить":"url"}}
+{"id":"noPad","операция":"Foundation.NSData.Base64EncodingOptions.omitPaddingCharacter()","аргументы":{"сохранить":"noPad"}}
+{"id":"urlOptions","операция":"Foundation.Data.Base64EncodingOptions.union(Data.Base64EncodingOptions,Data.Base64EncodingOptions)","аргументы":{"1":"@url","2":"@noPad","сохранить":"urlOptions"}}
+{"id":"urlResult","операция":"Foundation.Data.base64EncodedString(Data,options:Data.Base64EncodingOptions)","аргументы":{"1":"\"+/8=\"","2":"@urlOptions"}}

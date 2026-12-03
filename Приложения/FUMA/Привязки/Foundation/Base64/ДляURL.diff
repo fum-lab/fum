@@ -1,0 +1,20 @@
+--- общий
++++ macOS-URL
+@@ -572,5 +572,17 @@
+     } else {
+         try обработать("Swift.min<Int>(Int,Int)") { _ in throw ПамятьAPI.Отказ.имя }
++    }
++    if #available(macOS 27.3, *) {
++        try выполнить(&память, "Foundation.NSData.Base64EncodingOptions.base64URLAlphabet()", { NSData.Base64EncodingOptions.base64URLAlphabet } as @Sendable () -> NSData.Base64EncodingOptions)
++    } else {
++        try обработать("Foundation.NSData.Base64EncodingOptions.base64URLAlphabet()") { _ in throw ПамятьAPI.Отказ.имя }
++    }
++    if #available(macOS 27.3, *) {
++        try выполнить(&память, "Foundation.NSData.Base64EncodingOptions.omitPaddingCharacter()", { NSData.Base64EncodingOptions.omitPaddingCharacter } as @Sendable () -> NSData.Base64EncodingOptions)
++    } else {
++        try обработать("Foundation.NSData.Base64EncodingOptions.omitPaddingCharacter()") { _ in throw ПамятьAPI.Отказ.имя }
+     }
++    try выполнить(&память, "Foundation.Data.Base64EncodingOptions.union(Data.Base64EncodingOptions,Data.Base64EncodingOptions)", { $0.union($1) } as @Sendable (Data.Base64EncodingOptions, Data.Base64EncodingOptions) -> Data.Base64EncodingOptions)
++    try выполнить(&память, "Foundation.Data.base64EncodedString(Data,options:Data.Base64EncodingOptions)", { $0.base64EncodedString(options: $1) } as @Sendable (Data, Data.Base64EncodingOptions) -> String)
+ }
+ do {

@@ -85,7 +85,7 @@ fi
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 if [[ -z ${2:-} || ${2:-} == --base64 ]]; then
   base64=Приложения/FUMA/Привязки/Foundation/Base64
-  check "$base64/проверка.jsonl" "$base64/ожидание.jsonl" "$base64/перевод.swift" перевод-base64 18 Приложения/FUMA/Привязки/Swift/Simulator.diff "$base64/Доступность.diff"
+  check "$base64/проверка.jsonl" "$base64/ожидание.jsonl" "$base64/перевод.swift" перевод-base64 44 Приложения/FUMA/Привязки/Swift/Simulator.diff "$base64/Доступность.diff"
   if [[ ${2:-} == --base64 ]]; then exit; fi
 fi
 mime=Приложения/FUMA/Привязки/UniformTypeIdentifiers

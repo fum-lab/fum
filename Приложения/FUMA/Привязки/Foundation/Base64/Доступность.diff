@@ -1,6 +1,6 @@
 --- macOS
 +++ Минимальный
-@@ -541,11 +541,7 @@
+@@ -567,11 +567,7 @@
      try выполнить(&память, "Foundation.Data.base64EncodedString(Data)", { $0.base64EncodedString() } as @Sendable (Data) -> String)
      try выполнить(&память, "Foundation.Data.init(base64Encoded:String)", { Data(base64Encoded: $0) } as @Sendable (String) -> Data?)
      try выполнить(&память, "Foundation.Data.base64EncodedString(Data)", { $0.base64EncodedString() } as @Sendable (Data) -> String)

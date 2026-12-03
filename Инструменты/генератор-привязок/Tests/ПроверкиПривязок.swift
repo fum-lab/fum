@@ -15,13 +15,58 @@ import Testing
           {"kind":{"identifier":"swift.init"},"pathComponents":["Data","init(base64Encoded:options:)"],
            "declarationFragments":[{"spelling":"init?(base64Encoded base64Data: Data, options: Data.Base64DecodingOptions = [])"}]}]}
         """
-        let код = try исходникBase64(Data(граф.utf8))
-        #expect(код.components(separatedBy: "        добавить(").count == 5)
-        let linux = граф.replacingOccurrences(of: "\"Foundation\"", with: "\"FoundationEssentials\"")
+        func сПараметрами(_ apple: Bool) throws -> String {
+            guard var описание = try JSONSerialization.jsonObject(with: Data(граф.utf8)) as? [String: Any],
+                  var символы = описание["symbols"] as? [[String: Any]] else { throw Отказ("Неверный тестовый граф") }
+            let владелец = apple ? "NSData" : "Data"
+            func символ(_ путь: [String], _ вид: String, _ текст: String) {
+                символы.append(["kind": ["identifier": вид], "pathComponents": путь,
+                                "declarationFragments": [["spelling": текст]]])
+            }
+            for (имя, свойства) in [
+                ("Base64EncodingOptions", ["lineLength64Characters", "lineLength76Characters", "endLineWithCarriageReturn", "endLineWithLineFeed"]),
+                ("Base64DecodingOptions", ["ignoreUnknownCharacters"])
+            ] {
+                let тип = владелец + "." + имя
+                if apple { символ(["Data", имя], "swift.typealias", "typealias \(имя) = \(тип)") }
+                символ([владелец, имя], "swift.struct", "struct " + имя)
+                символ([владелец, имя, "init()"], "swift.init", "init()")
+                символ([владелец, имя, "init(rawValue:)"], "swift.init", "init(rawValue: UInt)")
+                символ([владелец, имя, "union(_:)"], "swift.method", "func union(_ other: Self) -> Self")
+                for свойство in свойства {
+                    let текст = apple ? "static var \(свойство): \(тип) { get }" : "static let \(свойство): \(тип)"
+                    символ([владелец, имя, свойство], "swift.type.property", текст)
+                }
+            }
+            описание["symbols"] = символы
+            описание["module"] = ["name": apple ? "Foundation" : "FoundationEssentials"]
+            return String(decoding: try JSONSerialization.data(withJSONObject: описание, options: [.sortedKeys]), as: UTF8.self)
+        }
+        let apple = try сПараметрами(true)
+        let linux = try сПараметрами(false)
+        let код = try исходникBase64(Data(apple.utf8))
         #expect(try исходникBase64(Data(linux.utf8)) == код)
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let проект = корень.appendingPathComponent("Приложения/FUMA")
+        let выпуск = проект.appendingPathComponent("macOS/Sources/ИсполнениеОператора/ДанныеBase64.swift")
+        #expect(try Data(contentsOf: выпуск) == Data(код.utf8))
+        let записи = try ПроверкаSDK.регистрации(код, выпуск.lastPathComponent)
+        let ключи = Set(записи.map(\.ключ))
+        #expect(записи.count == 19 && ключи.count == 19)
+        struct Вызов: Decodable { let операция: String }
+        let поток = проект.appendingPathComponent("Привязки/Foundation/Base64/проверка.jsonl")
+        let строки = try String(contentsOf: поток, encoding: .utf8).split(separator: "\n")
+        let вызовы = try строки.map { try JSONDecoder().decode(Вызов.self, from: Data($0.utf8)).операция }
+        #expect(Set(вызовы.filter { $0.hasPrefix("Foundation.Data.") }) == ключи)
+        for (до, после) in [(" = NSData.Base64EncodingOptions", " = NSData.Base64DecodingOptions"),
+                            ("init(rawValue: UInt)", "init?(rawValue: Int)"), ("{ get }", "{ get set }"),
+                            ("func union(_ other: Self) -> Self", "func union(_ other: Self) -> Bool")] {
+            #expect(throws: Отказ.self) { try исходникBase64(Data(apple.replacingOccurrences(of: до, with: после).utf8)) }
+        }
         for (до, после) in [("Foundation\"", "Other\""), (" = []", ""), ("init?(", "init("),
                             ("base64Data: Data", "base64String: String")] {
-            let подмена = граф.replacingOccurrences(of: до, with: после)
+            let подмена = apple.replacingOccurrences(of: до, with: после)
             #expect(throws: Отказ.self) { try исходникBase64(Data(подмена.utf8)) }
         }
     }
