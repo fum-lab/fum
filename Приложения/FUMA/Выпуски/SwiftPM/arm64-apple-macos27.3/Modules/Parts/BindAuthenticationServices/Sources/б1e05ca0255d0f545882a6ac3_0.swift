@@ -1,0 +1,27 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import AuthenticationServices
+import Foundation
+import Security
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func б1e05ca0255d0f545882a6ac3_0() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.hpkeAuthPublicKey(ASAuthorizationProviderExtensionLoginConfiguration)", "Security.SecKey?", "{ $0.hpkeAuthPublicKey } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginConfiguration) -> Security.SecKey?", { $0.hpkeAuthPublicKey } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginConfiguration) -> Security.SecKey?, зависимости: ["Security"], главныйАктор: true)
+        добавитьИзменение("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.hpkeAuthPublicKey(ASAuthorizationProviderExtensionLoginConfiguration,Security.SecKey?) set", "Void", "{ $0.hpkeAuthPublicKey = $1 } as @MainActor @Sendable (inout ASAuthorizationProviderExtensionLoginConfiguration, Security.SecKey?) -> Void", { $0.hpkeAuthPublicKey = $1 } as @MainActor @Sendable (inout ASAuthorizationProviderExtensionLoginConfiguration, Security.SecKey?) -> Void, зависимости: ["Security"], главныйАктор: true)
+        добавить("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.jwksTrustedRootCertificates(ASAuthorizationProviderExtensionLoginConfiguration)", "[Security.SecCertificate]", "{ $0.jwksTrustedRootCertificates } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginConfiguration) -> [Security.SecCertificate]", { $0.jwksTrustedRootCertificates } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginConfiguration) -> [Security.SecCertificate], зависимости: ["Security"], главныйАктор: true)
+        добавить("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.loginRequestEncryptionPublicKey(ASAuthorizationProviderExtensionLoginConfiguration)", "Security.SecKey?", "{ $0.loginRequestEncryptionPublicKey } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginConfiguration) -> Security.SecKey?", { $0.loginRequestEncryptionPublicKey } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginConfiguration) -> Security.SecKey?, зависимости: ["Security"], главныйАктор: true)
+        добавитьИзменение("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.loginRequestEncryptionPublicKey(ASAuthorizationProviderExtensionLoginConfiguration,Security.SecKey?) set", "Void", "{ $0.loginRequestEncryptionPublicKey = $1 } as @MainActor @Sendable (inout ASAuthorizationProviderExtensionLoginConfiguration, Security.SecKey?) -> Void", { $0.loginRequestEncryptionPublicKey = $1 } as @MainActor @Sendable (inout ASAuthorizationProviderExtensionLoginConfiguration, Security.SecKey?) -> Void, зависимости: ["Security"], главныйАктор: true)
+        добавить("AuthenticationServices.ASAuthorizationProviderExtensionLoginManager.beginKeyRotation(ASAuthorizationProviderExtensionLoginManager,ASAuthorizationProviderExtensionKeyType)", "Security.SecKey?", "{ $0.beginKeyRotation($1) } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginManager, ASAuthorizationProviderExtensionKeyType) -> Security.SecKey?", { $0.beginKeyRotation($1) } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginManager, ASAuthorizationProviderExtensionKeyType) -> Security.SecKey?, зависимости: ["Security"], главныйАктор: true)
+        добавить("AuthenticationServices.ASAuthorizationProviderExtensionLoginManager.identity(ASAuthorizationProviderExtensionLoginManager,ASAuthorizationProviderExtensionKeyType)", "Security.SecIdentity?", "{ $0.identity(for: $1) } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginManager, ASAuthorizationProviderExtensionKeyType) -> Security.SecIdentity?", { $0.identity(for: $1) } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginManager, ASAuthorizationProviderExtensionKeyType) -> Security.SecIdentity?, зависимости: ["Security"], главныйАктор: true)
+        добавить("AuthenticationServices.ASAuthorizationProviderExtensionLoginManager.key(ASAuthorizationProviderExtensionLoginManager,ASAuthorizationProviderExtensionKeyType)", "Security.SecKey?", "{ $0.key(for: $1) } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginManager, ASAuthorizationProviderExtensionKeyType) -> Security.SecKey?", { $0.key(for: $1) } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginManager, ASAuthorizationProviderExtensionKeyType) -> Security.SecKey?, зависимости: ["Security"], главныйАктор: true)
+        добавить("AuthenticationServices.ASAuthorizationProviderExtensionLoginManager.saveCertificate(ASAuthorizationProviderExtensionLoginManager,Security.SecCertificate,ASAuthorizationProviderExtensionKeyType)", "Void", "{ $0.saveCertificate($1, keyType: $2) } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginManager, Security.SecCertificate, ASAuthorizationProviderExtensionKeyType) -> Void", { $0.saveCertificate($1, keyType: $2) } as @MainActor @Sendable (ASAuthorizationProviderExtensionLoginManager, Security.SecCertificate, ASAuthorizationProviderExtensionKeyType) -> Void, зависимости: ["Security"], главныйАктор: true)
+    }
+}
+#endif

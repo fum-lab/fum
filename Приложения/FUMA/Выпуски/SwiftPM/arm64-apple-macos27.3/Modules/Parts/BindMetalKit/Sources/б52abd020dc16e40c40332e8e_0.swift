@@ -1,0 +1,90 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import MetalKit
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func б52abd020dc16e40c40332e8e_0() {
+        часть0()
+        часть48()
+    }
+
+    private mutating func часть0() {
+        добавить("MetalKit.MTKMesh.name(MTKMesh)", "String", "{ $0.name } as @MainActor @Sendable (MTKMesh) -> String", { $0.name } as @MainActor @Sendable (MTKMesh) -> String, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKMesh.name(MTKMesh,String) set", "Void", "{ $0.name = $1 } as @MainActor @Sendable (inout MTKMesh, String) -> Void", { $0.name = $1 } as @MainActor @Sendable (inout MTKMesh, String) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKMesh.submeshes(MTKMesh)", "[MTKSubmesh]", "{ $0.submeshes } as @MainActor @Sendable (MTKMesh) -> [MTKSubmesh]", { $0.submeshes } as @MainActor @Sendable (MTKMesh) -> [MTKSubmesh], главныйАктор: true)
+        добавить("MetalKit.MTKMesh.vertexBuffers(MTKMesh)", "[MTKMeshBuffer]", "{ $0.vertexBuffers } as @MainActor @Sendable (MTKMesh) -> [MTKMeshBuffer]", { $0.vertexBuffers } as @MainActor @Sendable (MTKMesh) -> [MTKMeshBuffer], главныйАктор: true)
+        добавить("MetalKit.MTKMesh.vertexCount(MTKMesh)", "Int", "{ $0.vertexCount } as @MainActor @Sendable (MTKMesh) -> Int", { $0.vertexCount } as @MainActor @Sendable (MTKMesh) -> Int, главныйАктор: true)
+        добавить("MetalKit.MTKMeshBuffer.allocator(MTKMeshBuffer)", "MTKMeshBufferAllocator", "{ $0.allocator } as @MainActor @Sendable (MTKMeshBuffer) -> MTKMeshBufferAllocator", { $0.allocator } as @MainActor @Sendable (MTKMeshBuffer) -> MTKMeshBufferAllocator, главныйАктор: true)
+        добавить("MetalKit.MTKMeshBuffer.length(MTKMeshBuffer)", "Int", "{ $0.length } as @MainActor @Sendable (MTKMeshBuffer) -> Int", { $0.length } as @MainActor @Sendable (MTKMeshBuffer) -> Int, главныйАктор: true)
+        добавить("MetalKit.MTKMeshBuffer.offset(MTKMeshBuffer)", "Int", "{ $0.offset } as @MainActor @Sendable (MTKMeshBuffer) -> Int", { $0.offset } as @MainActor @Sendable (MTKMeshBuffer) -> Int, главныйАктор: true)
+        добавить("MetalKit.MTKModelError.!=(MTKModelError,MTKModelError)", "Bool", "{ $0 != $1 } as @Sendable (MTKModelError, MTKModelError) -> Bool", { $0 != $1 } as @Sendable (MTKModelError, MTKModelError) -> Bool)
+        добавить("MetalKit.MTKModelError.domain()", "MTKModelError", "{ MTKModelError.domain } as @Sendable () -> MTKModelError", { MTKModelError.domain } as @Sendable () -> MTKModelError)
+        добавить("MetalKit.MTKModelError.hashValue(MTKModelError)", "Int", "{ $0.hashValue } as @Sendable (MTKModelError) -> Int", { $0.hashValue } as @Sendable (MTKModelError) -> Int)
+        добавить("MetalKit.MTKModelError.init(rawValue:String)", "MTKModelError", "{ MTKModelError(rawValue: $0) } as @Sendable (String) -> MTKModelError", { MTKModelError(rawValue: $0) } as @Sendable (String) -> MTKModelError)
+        добавить("MetalKit.MTKModelError.key()", "MTKModelError", "{ MTKModelError.key } as @Sendable () -> MTKModelError", { MTKModelError.key } as @Sendable () -> MTKModelError)
+        добавить("MetalKit.MTKSubmesh.indexBuffer(MTKSubmesh)", "MTKMeshBuffer", "{ $0.indexBuffer } as @MainActor @Sendable (MTKSubmesh) -> MTKMeshBuffer", { $0.indexBuffer } as @MainActor @Sendable (MTKSubmesh) -> MTKMeshBuffer, главныйАктор: true)
+        добавить("MetalKit.MTKSubmesh.indexCount(MTKSubmesh)", "Int", "{ $0.indexCount } as @MainActor @Sendable (MTKSubmesh) -> Int", { $0.indexCount } as @MainActor @Sendable (MTKSubmesh) -> Int, главныйАктор: true)
+        добавить("MetalKit.MTKSubmesh.mesh(MTKSubmesh)", "MTKMesh?", "{ $0.mesh } as @MainActor @Sendable (MTKSubmesh) -> MTKMesh?", { $0.mesh } as @MainActor @Sendable (MTKSubmesh) -> MTKMesh?, главныйАктор: true)
+        добавить("MetalKit.MTKSubmesh.name(MTKSubmesh)", "String", "{ $0.name } as @MainActor @Sendable (MTKSubmesh) -> String", { $0.name } as @MainActor @Sendable (MTKSubmesh) -> String, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKSubmesh.name(MTKSubmesh,String) set", "Void", "{ $0.name = $1 } as @MainActor @Sendable (inout MTKSubmesh, String) -> Void", { $0.name = $1 } as @MainActor @Sendable (inout MTKSubmesh, String) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKTextureLoader.CubeLayout.!=(MTKTextureLoader.CubeLayout,MTKTextureLoader.CubeLayout)", "Bool", "{ $0 != $1 } as @Sendable (MTKTextureLoader.CubeLayout, MTKTextureLoader.CubeLayout) -> Bool", { $0 != $1 } as @Sendable (MTKTextureLoader.CubeLayout, MTKTextureLoader.CubeLayout) -> Bool)
+        добавить("MetalKit.MTKTextureLoader.CubeLayout.hashValue(MTKTextureLoader.CubeLayout)", "Int", "{ $0.hashValue } as @Sendable (MTKTextureLoader.CubeLayout) -> Int", { $0.hashValue } as @Sendable (MTKTextureLoader.CubeLayout) -> Int)
+        добавить("MetalKit.MTKTextureLoader.CubeLayout.init(rawValue:String)", "MTKTextureLoader.CubeLayout", "{ MTKTextureLoader.CubeLayout(rawValue: $0) } as @Sendable (String) -> MTKTextureLoader.CubeLayout", { MTKTextureLoader.CubeLayout(rawValue: $0) } as @Sendable (String) -> MTKTextureLoader.CubeLayout)
+        добавить("MetalKit.MTKTextureLoader.CubeLayout.vertical()", "MTKTextureLoader.CubeLayout", "{ MTKTextureLoader.CubeLayout.vertical } as @Sendable () -> MTKTextureLoader.CubeLayout", { MTKTextureLoader.CubeLayout.vertical } as @Sendable () -> MTKTextureLoader.CubeLayout)
+        добавить("MetalKit.MTKTextureLoader.Error.!=(MTKTextureLoader.Error,MTKTextureLoader.Error)", "Bool", "{ $0 != $1 } as @Sendable (MTKTextureLoader.Error, MTKTextureLoader.Error) -> Bool", { $0 != $1 } as @Sendable (MTKTextureLoader.Error, MTKTextureLoader.Error) -> Bool)
+        добавить("MetalKit.MTKTextureLoader.Error.domain()", "MTKTextureLoader.Error", "{ MTKTextureLoader.Error.domain } as @Sendable () -> MTKTextureLoader.Error", { MTKTextureLoader.Error.domain } as @Sendable () -> MTKTextureLoader.Error)
+        добавить("MetalKit.MTKTextureLoader.Error.hashValue(MTKTextureLoader.Error)", "Int", "{ $0.hashValue } as @Sendable (MTKTextureLoader.Error) -> Int", { $0.hashValue } as @Sendable (MTKTextureLoader.Error) -> Int)
+        добавить("MetalKit.MTKTextureLoader.Error.init(rawValue:String)", "MTKTextureLoader.Error", "{ MTKTextureLoader.Error(rawValue: $0) } as @Sendable (String) -> MTKTextureLoader.Error", { MTKTextureLoader.Error(rawValue: $0) } as @Sendable (String) -> MTKTextureLoader.Error)
+        добавить("MetalKit.MTKTextureLoader.Error.key()", "MTKTextureLoader.Error", "{ MTKTextureLoader.Error.key } as @Sendable () -> MTKTextureLoader.Error", { MTKTextureLoader.Error.key } as @Sendable () -> MTKTextureLoader.Error)
+        добавить("MetalKit.MTKTextureLoader.Option.!=(MTKTextureLoader.Option,MTKTextureLoader.Option)", "Bool", "{ $0 != $1 } as @Sendable (MTKTextureLoader.Option, MTKTextureLoader.Option) -> Bool", { $0 != $1 } as @Sendable (MTKTextureLoader.Option, MTKTextureLoader.Option) -> Bool)
+        добавить("MetalKit.MTKTextureLoader.Option.SRGB()", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option.SRGB } as @Sendable () -> MTKTextureLoader.Option", { MTKTextureLoader.Option.SRGB } as @Sendable () -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Option.allocateMipmaps()", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option.allocateMipmaps } as @Sendable () -> MTKTextureLoader.Option", { MTKTextureLoader.Option.allocateMipmaps } as @Sendable () -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Option.cubeLayout()", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option.cubeLayout } as @Sendable () -> MTKTextureLoader.Option", { MTKTextureLoader.Option.cubeLayout } as @Sendable () -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Option.generateMipmaps()", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option.generateMipmaps } as @Sendable () -> MTKTextureLoader.Option", { MTKTextureLoader.Option.generateMipmaps } as @Sendable () -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Option.hashValue(MTKTextureLoader.Option)", "Int", "{ $0.hashValue } as @Sendable (MTKTextureLoader.Option) -> Int", { $0.hashValue } as @Sendable (MTKTextureLoader.Option) -> Int)
+        добавить("MetalKit.MTKTextureLoader.Option.init(rawValue:String)", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option(rawValue: $0) } as @Sendable (String) -> MTKTextureLoader.Option", { MTKTextureLoader.Option(rawValue: $0) } as @Sendable (String) -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Option.loadAsArray()", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option.loadAsArray } as @Sendable () -> MTKTextureLoader.Option", { MTKTextureLoader.Option.loadAsArray } as @Sendable () -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Option.origin()", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option.origin } as @Sendable () -> MTKTextureLoader.Option", { MTKTextureLoader.Option.origin } as @Sendable () -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Option.textureCPUCacheMode()", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option.textureCPUCacheMode } as @Sendable () -> MTKTextureLoader.Option", { MTKTextureLoader.Option.textureCPUCacheMode } as @Sendable () -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Option.textureStorageMode()", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option.textureStorageMode } as @Sendable () -> MTKTextureLoader.Option", { MTKTextureLoader.Option.textureStorageMode } as @Sendable () -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Option.textureUsage()", "MTKTextureLoader.Option", "{ MTKTextureLoader.Option.textureUsage } as @Sendable () -> MTKTextureLoader.Option", { MTKTextureLoader.Option.textureUsage } as @Sendable () -> MTKTextureLoader.Option)
+        добавить("MetalKit.MTKTextureLoader.Origin.!=(MTKTextureLoader.Origin,MTKTextureLoader.Origin)", "Bool", "{ $0 != $1 } as @Sendable (MTKTextureLoader.Origin, MTKTextureLoader.Origin) -> Bool", { $0 != $1 } as @Sendable (MTKTextureLoader.Origin, MTKTextureLoader.Origin) -> Bool)
+        добавить("MetalKit.MTKTextureLoader.Origin.bottomLeft()", "MTKTextureLoader.Origin", "{ MTKTextureLoader.Origin.bottomLeft } as @Sendable () -> MTKTextureLoader.Origin", { MTKTextureLoader.Origin.bottomLeft } as @Sendable () -> MTKTextureLoader.Origin)
+        добавить("MetalKit.MTKTextureLoader.Origin.flippedVertically()", "MTKTextureLoader.Origin", "{ MTKTextureLoader.Origin.flippedVertically } as @Sendable () -> MTKTextureLoader.Origin", { MTKTextureLoader.Origin.flippedVertically } as @Sendable () -> MTKTextureLoader.Origin)
+        добавить("MetalKit.MTKTextureLoader.Origin.hashValue(MTKTextureLoader.Origin)", "Int", "{ $0.hashValue } as @Sendable (MTKTextureLoader.Origin) -> Int", { $0.hashValue } as @Sendable (MTKTextureLoader.Origin) -> Int)
+        добавить("MetalKit.MTKTextureLoader.Origin.init(rawValue:String)", "MTKTextureLoader.Origin", "{ MTKTextureLoader.Origin(rawValue: $0) } as @Sendable (String) -> MTKTextureLoader.Origin", { MTKTextureLoader.Origin(rawValue: $0) } as @Sendable (String) -> MTKTextureLoader.Origin)
+        добавить("MetalKit.MTKTextureLoader.Origin.topLeft()", "MTKTextureLoader.Origin", "{ MTKTextureLoader.Origin.topLeft } as @Sendable () -> MTKTextureLoader.Origin", { MTKTextureLoader.Origin.topLeft } as @Sendable () -> MTKTextureLoader.Origin)
+        добавить("MetalKit.MTKView.autoResizeDrawable(MTKView)", "Bool", "{ $0.autoResizeDrawable } as @MainActor @Sendable (MTKView) -> Bool", { $0.autoResizeDrawable } as @MainActor @Sendable (MTKView) -> Bool, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKView.autoResizeDrawable(MTKView,Bool) set", "Void", "{ $0.autoResizeDrawable = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void", { $0.autoResizeDrawable = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.clearDepth(MTKView)", "Double", "{ $0.clearDepth } as @MainActor @Sendable (MTKView) -> Double", { $0.clearDepth } as @MainActor @Sendable (MTKView) -> Double, главныйАктор: true)
+    }
+
+    private mutating func часть48() {
+        добавитьИзменение("MetalKit.MTKView.clearDepth(MTKView,Double) set", "Void", "{ $0.clearDepth = $1 } as @MainActor @Sendable (inout MTKView, Double) -> Void", { $0.clearDepth = $1 } as @MainActor @Sendable (inout MTKView, Double) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.clearStencil(MTKView)", "UInt32", "{ $0.clearStencil } as @MainActor @Sendable (MTKView) -> UInt32", { $0.clearStencil } as @MainActor @Sendable (MTKView) -> UInt32, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKView.clearStencil(MTKView,UInt32) set", "Void", "{ $0.clearStencil = $1 } as @MainActor @Sendable (inout MTKView, UInt32) -> Void", { $0.clearStencil = $1 } as @MainActor @Sendable (inout MTKView, UInt32) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.draw(MTKView)", "Void", "{ $0.draw() } as @MainActor @Sendable (MTKView) -> Void", { $0.draw() } as @MainActor @Sendable (MTKView) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.drawableSize(MTKView)", "CGSize", "{ $0.drawableSize } as @MainActor @Sendable (MTKView) -> CGSize", { $0.drawableSize } as @MainActor @Sendable (MTKView) -> CGSize, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKView.drawableSize(MTKView,CGSize) set", "Void", "{ $0.drawableSize = $1 } as @MainActor @Sendable (inout MTKView, CGSize) -> Void", { $0.drawableSize = $1 } as @MainActor @Sendable (inout MTKView, CGSize) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.enableSetNeedsDisplay(MTKView)", "Bool", "{ $0.enableSetNeedsDisplay } as @MainActor @Sendable (MTKView) -> Bool", { $0.enableSetNeedsDisplay } as @MainActor @Sendable (MTKView) -> Bool, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKView.enableSetNeedsDisplay(MTKView,Bool) set", "Void", "{ $0.enableSetNeedsDisplay = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void", { $0.enableSetNeedsDisplay = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.framebufferOnly(MTKView)", "Bool", "{ $0.framebufferOnly } as @MainActor @Sendable (MTKView) -> Bool", { $0.framebufferOnly } as @MainActor @Sendable (MTKView) -> Bool, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKView.framebufferOnly(MTKView,Bool) set", "Void", "{ $0.framebufferOnly = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void", { $0.framebufferOnly = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.init(coder:Foundation.NSCoder)", "MTKView", "{ MTKView(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> MTKView", { MTKView(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> MTKView, главныйАктор: true)
+        добавить("MetalKit.MTKView.isPaused(MTKView)", "Bool", "{ $0.isPaused } as @MainActor @Sendable (MTKView) -> Bool", { $0.isPaused } as @MainActor @Sendable (MTKView) -> Bool, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKView.isPaused(MTKView,Bool) set", "Void", "{ $0.isPaused = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void", { $0.isPaused = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.preferredDrawableSize(MTKView)", "CGSize", "{ $0.preferredDrawableSize } as @MainActor @Sendable (MTKView) -> CGSize", { $0.preferredDrawableSize } as @MainActor @Sendable (MTKView) -> CGSize, главныйАктор: true)
+        добавить("MetalKit.MTKView.preferredFramesPerSecond(MTKView)", "Int", "{ $0.preferredFramesPerSecond } as @MainActor @Sendable (MTKView) -> Int", { $0.preferredFramesPerSecond } as @MainActor @Sendable (MTKView) -> Int, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKView.preferredFramesPerSecond(MTKView,Int) set", "Void", "{ $0.preferredFramesPerSecond = $1 } as @MainActor @Sendable (inout MTKView, Int) -> Void", { $0.preferredFramesPerSecond = $1 } as @MainActor @Sendable (inout MTKView, Int) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.presentsWithTransaction(MTKView)", "Bool", "{ $0.presentsWithTransaction } as @MainActor @Sendable (MTKView) -> Bool", { $0.presentsWithTransaction } as @MainActor @Sendable (MTKView) -> Bool, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKView.presentsWithTransaction(MTKView,Bool) set", "Void", "{ $0.presentsWithTransaction = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void", { $0.presentsWithTransaction = $1 } as @MainActor @Sendable (inout MTKView, Bool) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.releaseDrawables(MTKView)", "Void", "{ $0.releaseDrawables() } as @MainActor @Sendable (MTKView) -> Void", { $0.releaseDrawables() } as @MainActor @Sendable (MTKView) -> Void, главныйАктор: true)
+        добавить("MetalKit.MTKView.sampleCount(MTKView)", "Int", "{ $0.sampleCount } as @MainActor @Sendable (MTKView) -> Int", { $0.sampleCount } as @MainActor @Sendable (MTKView) -> Int, главныйАктор: true)
+        добавитьИзменение("MetalKit.MTKView.sampleCount(MTKView,Int) set", "Void", "{ $0.sampleCount = $1 } as @MainActor @Sendable (inout MTKView, Int) -> Void", { $0.sampleCount = $1 } as @MainActor @Sendable (inout MTKView, Int) -> Void, главныйАктор: true)
+    }
+}
+#endif

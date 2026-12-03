@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [4 декабря 2026. Первый полный профиль как база сравнения](2026-12-04-первый-полный-профиль.md)
+
 - [4 декабря 2026. Сравнение трёх способов сборки через генератор пакетов](2026-12-04-пакеты-SwiftPM.md)
 
 - [4 декабря 2026. Раздельная сборка библиотек SDK](2026-12-04-сборка-библиотек.md)
@@ -65,6 +67,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 23:29:55 MSK -->
-<!-- content-sha256: sha256:ba12f91215db5c000389ffc07826c44a2af88088b642548e8b065c6a36506f40 -->
+<!-- last-content-edit: 2026-12-03 23:44:43 MSK -->
+<!-- content-sha256: sha256:772e2e4686ba28df8d65769d890f59cae684b0444fdfa71c2cc99c1df0bb30ff -->
 <!-- FUM-MD-RECENCY:END -->

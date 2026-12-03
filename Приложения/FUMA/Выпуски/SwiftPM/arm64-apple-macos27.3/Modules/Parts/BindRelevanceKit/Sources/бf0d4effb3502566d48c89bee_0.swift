@@ -1,0 +1,36 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import RelevanceKit
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func бf0d4effb3502566d48c89bee_0() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("RelevanceKit.RelevantContext.DateKind.default()", "RelevantContext.DateKind", "{ RelevantContext.DateKind.default } as @MainActor @Sendable () -> RelevantContext.DateKind", { RelevantContext.DateKind.default } as @MainActor @Sendable () -> RelevantContext.DateKind, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.DateKind.informational()", "RelevantContext.DateKind", "{ RelevantContext.DateKind.informational } as @MainActor @Sendable () -> RelevantContext.DateKind", { RelevantContext.DateKind.informational } as @MainActor @Sendable () -> RelevantContext.DateKind, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.DateKind.scheduled()", "RelevantContext.DateKind", "{ RelevantContext.DateKind.scheduled } as @MainActor @Sendable () -> RelevantContext.DateKind", { RelevantContext.DateKind.scheduled } as @MainActor @Sendable () -> RelevantContext.DateKind, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.FitnessCondition.activityRingsIncomplete()", "RelevantContext.FitnessCondition", "{ RelevantContext.FitnessCondition.activityRingsIncomplete } as @MainActor @Sendable () -> RelevantContext.FitnessCondition", { RelevantContext.FitnessCondition.activityRingsIncomplete } as @MainActor @Sendable () -> RelevantContext.FitnessCondition, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.FitnessCondition.workoutActive()", "RelevantContext.FitnessCondition", "{ RelevantContext.FitnessCondition.workoutActive } as @MainActor @Sendable () -> RelevantContext.FitnessCondition", { RelevantContext.FitnessCondition.workoutActive } as @MainActor @Sendable () -> RelevantContext.FitnessCondition, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.HeadphonesCondition.connected()", "RelevantContext.HeadphonesCondition", "{ RelevantContext.HeadphonesCondition.connected } as @MainActor @Sendable () -> RelevantContext.HeadphonesCondition", { RelevantContext.HeadphonesCondition.connected } as @MainActor @Sendable () -> RelevantContext.HeadphonesCondition, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.InferredLocation.commute()", "RelevantContext.InferredLocation", "{ RelevantContext.InferredLocation.commute } as @MainActor @Sendable () -> RelevantContext.InferredLocation", { RelevantContext.InferredLocation.commute } as @MainActor @Sendable () -> RelevantContext.InferredLocation, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.InferredLocation.home()", "RelevantContext.InferredLocation", "{ RelevantContext.InferredLocation.home } as @MainActor @Sendable () -> RelevantContext.InferredLocation", { RelevantContext.InferredLocation.home } as @MainActor @Sendable () -> RelevantContext.InferredLocation, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.InferredLocation.school()", "RelevantContext.InferredLocation", "{ RelevantContext.InferredLocation.school } as @MainActor @Sendable () -> RelevantContext.InferredLocation", { RelevantContext.InferredLocation.school } as @MainActor @Sendable () -> RelevantContext.InferredLocation, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.InferredLocation.work()", "RelevantContext.InferredLocation", "{ RelevantContext.InferredLocation.work } as @MainActor @Sendable () -> RelevantContext.InferredLocation", { RelevantContext.InferredLocation.work } as @MainActor @Sendable () -> RelevantContext.InferredLocation, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.SleepCondition.bedtime()", "RelevantContext.SleepCondition", "{ RelevantContext.SleepCondition.bedtime } as @MainActor @Sendable () -> RelevantContext.SleepCondition", { RelevantContext.SleepCondition.bedtime } as @MainActor @Sendable () -> RelevantContext.SleepCondition, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.SleepCondition.wakeup()", "RelevantContext.SleepCondition", "{ RelevantContext.SleepCondition.wakeup } as @MainActor @Sendable () -> RelevantContext.SleepCondition", { RelevantContext.SleepCondition.wakeup } as @MainActor @Sendable () -> RelevantContext.SleepCondition, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.date(Foundation.Date)", "RelevantContext", "{ RelevantContext.date($0) } as @MainActor @Sendable (Foundation.Date) -> RelevantContext", { RelevantContext.date($0) } as @MainActor @Sendable (Foundation.Date) -> RelevantContext, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.date(Foundation.Date,kind:RelevantContext.DateKind)", "RelevantContext", "{ RelevantContext.date($0, kind: $1) } as @MainActor @Sendable (Foundation.Date, RelevantContext.DateKind) -> RelevantContext", { RelevantContext.date($0, kind: $1) } as @MainActor @Sendable (Foundation.Date, RelevantContext.DateKind) -> RelevantContext, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.date(interval:Foundation.DateInterval,kind:RelevantContext.DateKind)", "RelevantContext", "{ RelevantContext.date(interval: $0, kind: $1) } as @MainActor @Sendable (Foundation.DateInterval, RelevantContext.DateKind) -> RelevantContext", { RelevantContext.date(interval: $0, kind: $1) } as @MainActor @Sendable (Foundation.DateInterval, RelevantContext.DateKind) -> RelevantContext, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.fitness(RelevantContext.FitnessCondition)", "RelevantContext", "{ RelevantContext.fitness($0) } as @MainActor @Sendable (RelevantContext.FitnessCondition) -> RelevantContext", { RelevantContext.fitness($0) } as @MainActor @Sendable (RelevantContext.FitnessCondition) -> RelevantContext, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.hardware(headphones:RelevantContext.HeadphonesCondition)", "RelevantContext", "{ RelevantContext.hardware(headphones: $0) } as @MainActor @Sendable (RelevantContext.HeadphonesCondition) -> RelevantContext", { RelevantContext.hardware(headphones: $0) } as @MainActor @Sendable (RelevantContext.HeadphonesCondition) -> RelevantContext, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.location(inferred:RelevantContext.InferredLocation)", "RelevantContext", "{ RelevantContext.location(inferred: $0) } as @MainActor @Sendable (RelevantContext.InferredLocation) -> RelevantContext", { RelevantContext.location(inferred: $0) } as @MainActor @Sendable (RelevantContext.InferredLocation) -> RelevantContext, главныйАктор: true)
+        добавить("RelevanceKit.RelevantContext.sleep(RelevantContext.SleepCondition)", "RelevantContext", "{ RelevantContext.sleep($0) } as @MainActor @Sendable (RelevantContext.SleepCondition) -> RelevantContext", { RelevantContext.sleep($0) } as @MainActor @Sendable (RelevantContext.SleepCondition) -> RelevantContext, главныйАктор: true)
+    }
+}
+#endif

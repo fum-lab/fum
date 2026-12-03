@@ -1,0 +1,90 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import LocalAuthentication
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func бa780815c20584aef9d2bb1d7_0() {
+        часть0()
+        часть48()
+    }
+
+    private mutating func часть0() {
+        добавить("LocalAuthentication.LABiometryType.!=(LABiometryType,LABiometryType)", "Bool", "{ $0 != $1 } as @Sendable (LABiometryType, LABiometryType) -> Bool", { $0 != $1 } as @Sendable (LABiometryType, LABiometryType) -> Bool)
+        добавить("LocalAuthentication.LABiometryType.faceID()", "LABiometryType", "{ LABiometryType.faceID } as @Sendable () -> LABiometryType", { LABiometryType.faceID } as @Sendable () -> LABiometryType)
+        добавить("LocalAuthentication.LABiometryType.hashValue(LABiometryType)", "Int", "{ $0.hashValue } as @Sendable (LABiometryType) -> Int", { $0.hashValue } as @Sendable (LABiometryType) -> Int)
+        добавить("LocalAuthentication.LABiometryType.init(rawValue:Int)", "LABiometryType?", "{ LABiometryType(rawValue: $0) } as @Sendable (Int) -> LABiometryType?", { LABiometryType(rawValue: $0) } as @Sendable (Int) -> LABiometryType?)
+        добавить("LocalAuthentication.LABiometryType.none()", "LABiometryType", "{ LABiometryType.none } as @Sendable () -> LABiometryType", { LABiometryType.none } as @Sendable () -> LABiometryType)
+        добавить("LocalAuthentication.LABiometryType.opticID()", "LABiometryType", "{ LABiometryType.opticID } as @Sendable () -> LABiometryType", { LABiometryType.opticID } as @Sendable () -> LABiometryType)
+        добавить("LocalAuthentication.LABiometryType.touchID()", "LABiometryType", "{ LABiometryType.touchID } as @Sendable () -> LABiometryType", { LABiometryType.touchID } as @Sendable () -> LABiometryType)
+        добавить("LocalAuthentication.LACompanionType.!=(LACompanionType,LACompanionType)", "Bool", "{ $0 != $1 } as @Sendable (LACompanionType, LACompanionType) -> Bool", { $0 != $1 } as @Sendable (LACompanionType, LACompanionType) -> Bool)
+        добавить("LocalAuthentication.LACompanionType.hashValue(LACompanionType)", "Int", "{ $0.hashValue } as @Sendable (LACompanionType) -> Int", { $0.hashValue } as @Sendable (LACompanionType) -> Int)
+        добавить("LocalAuthentication.LACompanionType.init(rawValue:Int)", "LACompanionType?", "{ LACompanionType(rawValue: $0) } as @Sendable (Int) -> LACompanionType?", { LACompanionType(rawValue: $0) } as @Sendable (Int) -> LACompanionType?)
+        добавить("LocalAuthentication.LAEnvironment.Mechanism.iconSystemName(LAEnvironment.Mechanism)", "String", "{ $0.iconSystemName } as @Sendable (LAEnvironment.Mechanism) -> String", { $0.iconSystemName } as @Sendable (LAEnvironment.Mechanism) -> String)
+        добавить("LocalAuthentication.LAEnvironment.Mechanism.isUsable(LAEnvironment.Mechanism)", "Bool", "{ $0.isUsable } as @Sendable (LAEnvironment.Mechanism) -> Bool", { $0.isUsable } as @Sendable (LAEnvironment.Mechanism) -> Bool)
+        добавить("LocalAuthentication.LAEnvironment.Mechanism.localizedName(LAEnvironment.Mechanism)", "String", "{ $0.localizedName } as @Sendable (LAEnvironment.Mechanism) -> String", { $0.localizedName } as @Sendable (LAEnvironment.Mechanism) -> String)
+        добавить("LocalAuthentication.LAEnvironment.MechanismBiometry.biometryType(LAEnvironment.MechanismBiometry)", "LABiometryType", "{ $0.biometryType } as @Sendable (LAEnvironment.MechanismBiometry) -> LABiometryType", { $0.biometryType } as @Sendable (LAEnvironment.MechanismBiometry) -> LABiometryType)
+        добавить("LocalAuthentication.LAEnvironment.MechanismBiometry.builtInSensorInaccessible(LAEnvironment.MechanismBiometry)", "Bool", "{ $0.builtInSensorInaccessible } as @Sendable (LAEnvironment.MechanismBiometry) -> Bool", { $0.builtInSensorInaccessible } as @Sendable (LAEnvironment.MechanismBiometry) -> Bool)
+        добавить("LocalAuthentication.LAEnvironment.MechanismBiometry.isEnrolled(LAEnvironment.MechanismBiometry)", "Bool", "{ $0.isEnrolled } as @Sendable (LAEnvironment.MechanismBiometry) -> Bool", { $0.isEnrolled } as @Sendable (LAEnvironment.MechanismBiometry) -> Bool)
+        добавить("LocalAuthentication.LAEnvironment.MechanismBiometry.isLockedOut(LAEnvironment.MechanismBiometry)", "Bool", "{ $0.isLockedOut } as @Sendable (LAEnvironment.MechanismBiometry) -> Bool", { $0.isLockedOut } as @Sendable (LAEnvironment.MechanismBiometry) -> Bool)
+        добавить("LocalAuthentication.LAEnvironment.MechanismBiometry.stateHash(LAEnvironment.MechanismBiometry)", "Foundation.Data", "{ $0.stateHash } as @Sendable (LAEnvironment.MechanismBiometry) -> Foundation.Data", { $0.stateHash } as @Sendable (LAEnvironment.MechanismBiometry) -> Foundation.Data)
+        добавить("LocalAuthentication.LAEnvironment.MechanismCompanion.stateHash(LAEnvironment.MechanismCompanion)", "Foundation.Data?", "{ $0.stateHash } as @Sendable (LAEnvironment.MechanismCompanion) -> Foundation.Data?", { $0.stateHash } as @Sendable (LAEnvironment.MechanismCompanion) -> Foundation.Data?)
+        добавить("LocalAuthentication.LAEnvironment.MechanismCompanion.type(LAEnvironment.MechanismCompanion)", "LACompanionType", "{ $0.type } as @Sendable (LAEnvironment.MechanismCompanion) -> LACompanionType", { $0.type } as @Sendable (LAEnvironment.MechanismCompanion) -> LACompanionType)
+        добавить("LocalAuthentication.LAEnvironment.MechanismUserPassword.isSet(LAEnvironment.MechanismUserPassword)", "Bool", "{ $0.isSet } as @Sendable (LAEnvironment.MechanismUserPassword) -> Bool", { $0.isSet } as @Sendable (LAEnvironment.MechanismUserPassword) -> Bool)
+        добавить("LocalAuthentication.LAEnvironment.State.allMechanisms(LAEnvironment.State)", "[LAEnvironment.Mechanism]", "{ $0.allMechanisms } as @Sendable (LAEnvironment.State) -> [LAEnvironment.Mechanism]", { $0.allMechanisms } as @Sendable (LAEnvironment.State) -> [LAEnvironment.Mechanism])
+        добавить("LocalAuthentication.LAEnvironment.State.biometry(LAEnvironment.State)", "LAEnvironment.MechanismBiometry?", "{ $0.biometry } as @Sendable (LAEnvironment.State) -> LAEnvironment.MechanismBiometry?", { $0.biometry } as @Sendable (LAEnvironment.State) -> LAEnvironment.MechanismBiometry?)
+        добавить("LocalAuthentication.LAEnvironment.State.userPassword(LAEnvironment.State)", "LAEnvironment.MechanismUserPassword?", "{ $0.userPassword } as @Sendable (LAEnvironment.State) -> LAEnvironment.MechanismUserPassword?", { $0.userPassword } as @Sendable (LAEnvironment.State) -> LAEnvironment.MechanismUserPassword?)
+        добавить("LocalAuthentication.LAEnvironment.currentUser()", "LAEnvironment", "{ LAEnvironment.currentUser } as @MainActor @Sendable () -> LAEnvironment", { LAEnvironment.currentUser } as @MainActor @Sendable () -> LAEnvironment, главныйАктор: true)
+        добавить("LocalAuthentication.LAEnvironment.state(LAEnvironment)", "LAEnvironment.State", "{ $0.state } as @MainActor @Sendable (LAEnvironment) -> LAEnvironment.State", { $0.state } as @MainActor @Sendable (LAEnvironment) -> LAEnvironment.State, главныйАктор: true)
+        добавить("LocalAuthentication.kLAAccessControlOperationCreateItem() get", "Int32", "{ LocalAuthentication.kLAAccessControlOperationCreateItem } as @Sendable () -> Int32", { LocalAuthentication.kLAAccessControlOperationCreateItem } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAAccessControlOperationCreateKey() get", "Int32", "{ LocalAuthentication.kLAAccessControlOperationCreateKey } as @Sendable () -> Int32", { LocalAuthentication.kLAAccessControlOperationCreateKey } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAAccessControlOperationUseItem() get", "Int32", "{ LocalAuthentication.kLAAccessControlOperationUseItem } as @Sendable () -> Int32", { LocalAuthentication.kLAAccessControlOperationUseItem } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAAccessControlOperationUseKeyDecrypt() get", "Int32", "{ LocalAuthentication.kLAAccessControlOperationUseKeyDecrypt } as @Sendable () -> Int32", { LocalAuthentication.kLAAccessControlOperationUseKeyDecrypt } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAAccessControlOperationUseKeyKeyExchange() get", "Int32", "{ LocalAuthentication.kLAAccessControlOperationUseKeyKeyExchange } as @Sendable () -> Int32", { LocalAuthentication.kLAAccessControlOperationUseKeyKeyExchange } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAAccessControlOperationUseKeySign() get", "Int32", "{ LocalAuthentication.kLAAccessControlOperationUseKeySign } as @Sendable () -> Int32", { LocalAuthentication.kLAAccessControlOperationUseKeySign } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLABiometryTypeFaceID() get", "Int32", "{ LocalAuthentication.kLABiometryTypeFaceID } as @Sendable () -> Int32", { LocalAuthentication.kLABiometryTypeFaceID } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLABiometryTypeNone() get", "Int32", "{ LocalAuthentication.kLABiometryTypeNone } as @Sendable () -> Int32", { LocalAuthentication.kLABiometryTypeNone } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLABiometryTypeOpticID() get", "Int32", "{ LocalAuthentication.kLABiometryTypeOpticID } as @Sendable () -> Int32", { LocalAuthentication.kLABiometryTypeOpticID } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLABiometryTypeTouchID() get", "Int32", "{ LocalAuthentication.kLABiometryTypeTouchID } as @Sendable () -> Int32", { LocalAuthentication.kLABiometryTypeTouchID } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLACompanionTypeMac() get", "Int32", "{ LocalAuthentication.kLACompanionTypeMac } as @Sendable () -> Int32", { LocalAuthentication.kLACompanionTypeMac } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLACompanionTypeNone() get", "Int32", "{ LocalAuthentication.kLACompanionTypeNone } as @Sendable () -> Int32", { LocalAuthentication.kLACompanionTypeNone } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLACompanionTypeVision() get", "Int32", "{ LocalAuthentication.kLACompanionTypeVision } as @Sendable () -> Int32", { LocalAuthentication.kLACompanionTypeVision } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLACompanionTypeWatch() get", "Int32", "{ LocalAuthentication.kLACompanionTypeWatch } as @Sendable () -> Int32", { LocalAuthentication.kLACompanionTypeWatch } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLACredentialSmartCardPIN() get", "Int32", "{ LocalAuthentication.kLACredentialSmartCardPIN } as @Sendable () -> Int32", { LocalAuthentication.kLACredentialSmartCardPIN } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLACredentialTypeApplicationPassword() get", "Int32", "{ LocalAuthentication.kLACredentialTypeApplicationPassword } as @Sendable () -> Int32", { LocalAuthentication.kLACredentialTypeApplicationPassword } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorAppCancel() get", "Int32", "{ LocalAuthentication.kLAErrorAppCancel } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorAppCancel } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorAuthenticationFailed() get", "Int32", "{ LocalAuthentication.kLAErrorAuthenticationFailed } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorAuthenticationFailed } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorBiometryDisconnected() get", "Int32", "{ LocalAuthentication.kLAErrorBiometryDisconnected } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorBiometryDisconnected } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorBiometryLockout() get", "Int32", "{ LocalAuthentication.kLAErrorBiometryLockout } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorBiometryLockout } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorBiometryNotAvailable() get", "Int32", "{ LocalAuthentication.kLAErrorBiometryNotAvailable } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorBiometryNotAvailable } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorBiometryNotEnrolled() get", "Int32", "{ LocalAuthentication.kLAErrorBiometryNotEnrolled } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorBiometryNotEnrolled } as @Sendable () -> Int32)
+    }
+
+    private mutating func часть48() {
+        добавить("LocalAuthentication.kLAErrorBiometryNotPaired() get", "Int32", "{ LocalAuthentication.kLAErrorBiometryNotPaired } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorBiometryNotPaired } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorCompanionNotAvailable() get", "Int32", "{ LocalAuthentication.kLAErrorCompanionNotAvailable } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorCompanionNotAvailable } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorDomain() get", "String", "{ LocalAuthentication.kLAErrorDomain } as @Sendable () -> String", { LocalAuthentication.kLAErrorDomain } as @Sendable () -> String)
+        добавить("LocalAuthentication.kLAErrorInvalidContext() get", "Int32", "{ LocalAuthentication.kLAErrorInvalidContext } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorInvalidContext } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorInvalidDimensions() get", "Int32", "{ LocalAuthentication.kLAErrorInvalidDimensions } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorInvalidDimensions } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorNotInteractive() get", "Int32", "{ LocalAuthentication.kLAErrorNotInteractive } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorNotInteractive } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorPasscodeNotSet() get", "Int32", "{ LocalAuthentication.kLAErrorPasscodeNotSet } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorPasscodeNotSet } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorSystemCancel() get", "Int32", "{ LocalAuthentication.kLAErrorSystemCancel } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorSystemCancel } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorTouchIDLockout() get", "Int32", "{ LocalAuthentication.kLAErrorTouchIDLockout } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorTouchIDLockout } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorTouchIDNotAvailable() get", "Int32", "{ LocalAuthentication.kLAErrorTouchIDNotAvailable } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorTouchIDNotAvailable } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorTouchIDNotEnrolled() get", "Int32", "{ LocalAuthentication.kLAErrorTouchIDNotEnrolled } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorTouchIDNotEnrolled } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorUserCancel() get", "Int32", "{ LocalAuthentication.kLAErrorUserCancel } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorUserCancel } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorUserFallback() get", "Int32", "{ LocalAuthentication.kLAErrorUserFallback } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorUserFallback } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAErrorWatchNotAvailable() get", "Int32", "{ LocalAuthentication.kLAErrorWatchNotAvailable } as @Sendable () -> Int32", { LocalAuthentication.kLAErrorWatchNotAvailable } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAPolicyDeviceOwnerAuthentication() get", "Int32", "{ LocalAuthentication.kLAPolicyDeviceOwnerAuthentication } as @Sendable () -> Int32", { LocalAuthentication.kLAPolicyDeviceOwnerAuthentication } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithBiometrics() get", "Int32", "{ LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithBiometrics } as @Sendable () -> Int32", { LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithBiometrics } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithBiometricsOrCompanion() get", "Int32", "{ LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithBiometricsOrCompanion } as @Sendable () -> Int32", { LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithBiometricsOrCompanion } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithBiometricsOrWatch() get", "Int32", "{ LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithBiometricsOrWatch } as @Sendable () -> Int32", { LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithBiometricsOrWatch } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithCompanion() get", "Int32", "{ LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithCompanion } as @Sendable () -> Int32", { LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithCompanion } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithWatch() get", "Int32", "{ LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithWatch } as @Sendable () -> Int32", { LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithWatch } as @Sendable () -> Int32)
+        добавить("LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithWristDetection() get", "Int32", "{ LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithWristDetection } as @Sendable () -> Int32", { LocalAuthentication.kLAPolicyDeviceOwnerAuthenticationWithWristDetection } as @Sendable () -> Int32)
+    }
+}
+#endif

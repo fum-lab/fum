@@ -1,0 +1,29 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import CompositorServices
+import CoreVideo
+import Foundation
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func бbd5ff2245aa02f9b90cf8283_0() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("CompositorServices.AxisDirectionConvention.rawAttachmentValueRepresentation(AxisDirectionConvention)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (AxisDirectionConvention) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (AxisDirectionConvention) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRenderer.Capabilities.SupportedColorFormatsOptions.rawAttachmentValueRepresentation(LayerRenderer.Capabilities.SupportedColorFormatsOptions)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Capabilities.SupportedColorFormatsOptions) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Capabilities.SupportedColorFormatsOptions) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRenderer.Capabilities.SupportedLayoutsOptions.rawAttachmentValueRepresentation(LayerRenderer.Capabilities.SupportedLayoutsOptions)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Capabilities.SupportedLayoutsOptions) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Capabilities.SupportedLayoutsOptions) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRenderer.Drawable.State.rawAttachmentValueRepresentation(LayerRenderer.Drawable.State)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Drawable.State) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Drawable.State) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRenderer.Drawable.Target.rawAttachmentValueRepresentation(LayerRenderer.Drawable.Target)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Drawable.Target) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Drawable.Target) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRenderer.Drawable.TrackingArea.Identifier.rawAttachmentValueRepresentation(LayerRenderer.Drawable.TrackingArea.Identifier)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Drawable.TrackingArea.Identifier) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Drawable.TrackingArea.Identifier) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRenderer.Drawable.TrackingArea.RenderValue.rawAttachmentValueRepresentation(LayerRenderer.Drawable.TrackingArea.RenderValue)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Drawable.TrackingArea.RenderValue) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Drawable.TrackingArea.RenderValue) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRenderer.Layout.rawAttachmentValueRepresentation(LayerRenderer.Layout)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Layout) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.Layout) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRenderer.RenderQuality.rawAttachmentValueRepresentation(LayerRenderer.RenderQuality)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.RenderQuality) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.RenderQuality) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRenderer.State.rawAttachmentValueRepresentation(LayerRenderer.State)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.State) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRenderer.State) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("CompositorServices.LayerRendererConfigurationError.rawAttachmentValueRepresentation(LayerRendererConfigurationError)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRendererConfigurationError) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (LayerRendererConfigurationError) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+    }
+}
+#endif

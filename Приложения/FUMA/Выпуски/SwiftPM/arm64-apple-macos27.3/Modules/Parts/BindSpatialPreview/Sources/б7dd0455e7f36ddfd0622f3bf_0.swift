@@ -1,0 +1,47 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import SpatialPreview
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func б7dd0455e7f36ddfd0622f3bf_0() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("SpatialPreview.ConnectedSpatialEndpointObserver.UnavailableError.localizedDescription(ConnectedSpatialEndpointObserver.UnavailableError)", "String", "{ $0.localizedDescription } as @Sendable (ConnectedSpatialEndpointObserver.UnavailableError) -> String", { $0.localizedDescription } as @Sendable (ConnectedSpatialEndpointObserver.UnavailableError) -> String)
+        добавитьОжидание("SpatialPreview.ConnectedSpatialEndpointObserver.endpoint(ConnectedSpatialEndpointObserver) async throws", "SpatialPreviewEndpoint", "{ try await $0.endpoint } as @Sendable (ConnectedSpatialEndpointObserver) async throws -> SpatialPreviewEndpoint", { try await $0.endpoint } as @Sendable (ConnectedSpatialEndpointObserver) async throws -> SpatialPreviewEndpoint)
+        добавить("SpatialPreview.ConnectedSpatialEndpointObserver.init()", "ConnectedSpatialEndpointObserver", "{ ConnectedSpatialEndpointObserver() } as @MainActor @Sendable () -> ConnectedSpatialEndpointObserver", { ConnectedSpatialEndpointObserver() } as @MainActor @Sendable () -> ConnectedSpatialEndpointObserver, главныйАктор: true)
+        добавить("SpatialPreview.ConnectedSpatialEndpointObserver.isEndpointAvailable(ConnectedSpatialEndpointObserver)", "Bool", "{ $0.isEndpointAvailable } as @MainActor @Sendable (ConnectedSpatialEndpointObserver) -> Bool", { $0.isEndpointAvailable } as @MainActor @Sendable (ConnectedSpatialEndpointObserver) -> Bool, главныйАктор: true)
+        добавитьОжидание("SpatialPreview.DocumentPreviewSession.close(DocumentPreviewSession) async throws", "Void", "{ try await $0.close() } as @Sendable (DocumentPreviewSession) async throws -> Void", { try await $0.close() } as @Sendable (DocumentPreviewSession) async throws -> Void)
+        добавить("SpatialPreview.DocumentPreviewSession.name(DocumentPreviewSession)", "String", "{ $0.name } as @Sendable (DocumentPreviewSession) -> String", { $0.name } as @Sendable (DocumentPreviewSession) -> String)
+        добавить("SpatialPreview.DocumentPreviewSession.progress(DocumentPreviewSession)", "Foundation.ProgressReporter", "{ $0.progress } as @Sendable (DocumentPreviewSession) -> Foundation.ProgressReporter", { $0.progress } as @Sendable (DocumentPreviewSession) -> Foundation.ProgressReporter)
+        добавитьОжидание("SpatialPreview.DocumentPreviewSession.start(DocumentPreviewSession,SpatialPreviewEndpoint) async throws", "Void", "{ try await $0.start(endpoint: $1) } as @Sendable (DocumentPreviewSession, SpatialPreviewEndpoint) async throws -> Void", { try await $0.start(endpoint: $1) } as @Sendable (DocumentPreviewSession, SpatialPreviewEndpoint) async throws -> Void)
+        добавить("SpatialPreview.DocumentPreviewSession.state(DocumentPreviewSession)", "SpatialPreviewSessionState", "{ $0.state } as @Sendable (DocumentPreviewSession) -> SpatialPreviewSessionState", { $0.state } as @Sendable (DocumentPreviewSession) -> SpatialPreviewSessionState)
+        добавитьОжидание("SpatialPreview.DocumentPreviewSession.updateContents(DocumentPreviewSession,Foundation.Data) async throws", "Void", "{ try await $0.updateContents(data: $1) } as @Sendable (DocumentPreviewSession, Foundation.Data) async throws -> Void", { try await $0.updateContents(data: $1) } as @Sendable (DocumentPreviewSession, Foundation.Data) async throws -> Void)
+        добавитьОжидание("SpatialPreview.DocumentPreviewSession.updateContents(DocumentPreviewSession,Foundation.URL) async throws", "Void", "{ try await $0.updateContents(url: $1) } as @Sendable (DocumentPreviewSession, Foundation.URL) async throws -> Void", { try await $0.updateContents(url: $1) } as @Sendable (DocumentPreviewSession, Foundation.URL) async throws -> Void)
+        добавить("SpatialPreview.SpatialPreviewEndpoint.!=(SpatialPreviewEndpoint,SpatialPreviewEndpoint)", "Bool", "{ $0 != $1 } as @Sendable (SpatialPreviewEndpoint, SpatialPreviewEndpoint) -> Bool", { $0 != $1 } as @Sendable (SpatialPreviewEndpoint, SpatialPreviewEndpoint) -> Bool)
+        добавить("SpatialPreview.SpatialPreviewEndpoint.==(SpatialPreviewEndpoint,SpatialPreviewEndpoint)", "Bool", "{ $0 == $1 } as @Sendable (SpatialPreviewEndpoint, SpatialPreviewEndpoint) -> Bool", { $0 == $1 } as @Sendable (SpatialPreviewEndpoint, SpatialPreviewEndpoint) -> Bool)
+        добавить("SpatialPreview.SpatialPreviewEndpoint.description(SpatialPreviewEndpoint)", "String", "{ $0.description } as @Sendable (SpatialPreviewEndpoint) -> String", { $0.description } as @Sendable (SpatialPreviewEndpoint) -> String)
+        добавить("SpatialPreview.SpatialPreviewEndpoint.hashValue(SpatialPreviewEndpoint)", "Int", "{ $0.hashValue } as @Sendable (SpatialPreviewEndpoint) -> Int", { $0.hashValue } as @Sendable (SpatialPreviewEndpoint) -> Int)
+        добавить("SpatialPreview.SpatialPreviewSessionError.!=(SpatialPreviewSessionError,SpatialPreviewSessionError)", "Bool", "{ $0 != $1 } as @Sendable (SpatialPreviewSessionError, SpatialPreviewSessionError) -> Bool", { $0 != $1 } as @Sendable (SpatialPreviewSessionError, SpatialPreviewSessionError) -> Bool)
+        добавить("SpatialPreview.SpatialPreviewSessionError.==(SpatialPreviewSessionError,SpatialPreviewSessionError)", "Bool", "{ $0 == $1 } as @Sendable (SpatialPreviewSessionError, SpatialPreviewSessionError) -> Bool", { $0 == $1 } as @Sendable (SpatialPreviewSessionError, SpatialPreviewSessionError) -> Bool)
+        добавить("SpatialPreview.SpatialPreviewSessionError.hashValue(SpatialPreviewSessionError)", "Int", "{ $0.hashValue } as @Sendable (SpatialPreviewSessionError) -> Int", { $0.hashValue } as @Sendable (SpatialPreviewSessionError) -> Int)
+        добавить("SpatialPreview.SpatialPreviewSessionError.invalidSpatialPreviewEndpoint()", "SpatialPreviewSessionError", "{ SpatialPreviewSessionError.invalidSpatialPreviewEndpoint } as @Sendable () -> SpatialPreviewSessionError", { SpatialPreviewSessionError.invalidSpatialPreviewEndpoint } as @Sendable () -> SpatialPreviewSessionError)
+        добавить("SpatialPreview.SpatialPreviewSessionError.invalidated()", "SpatialPreviewSessionError", "{ SpatialPreviewSessionError.invalidated } as @Sendable () -> SpatialPreviewSessionError", { SpatialPreviewSessionError.invalidated } as @Sendable () -> SpatialPreviewSessionError)
+        добавить("SpatialPreview.SpatialPreviewSessionError.localizedDescription(SpatialPreviewSessionError)", "String", "{ $0.localizedDescription } as @Sendable (SpatialPreviewSessionError) -> String", { $0.localizedDescription } as @Sendable (SpatialPreviewSessionError) -> String)
+        добавить("SpatialPreview.SpatialPreviewSessionError.tooManySessions()", "SpatialPreviewSessionError", "{ SpatialPreviewSessionError.tooManySessions } as @Sendable () -> SpatialPreviewSessionError", { SpatialPreviewSessionError.tooManySessions } as @Sendable () -> SpatialPreviewSessionError)
+        добавить("SpatialPreview.SpatialPreviewSessionState.!=(SpatialPreviewSessionState,SpatialPreviewSessionState)", "Bool", "{ $0 != $1 } as @Sendable (SpatialPreviewSessionState, SpatialPreviewSessionState) -> Bool", { $0 != $1 } as @Sendable (SpatialPreviewSessionState, SpatialPreviewSessionState) -> Bool)
+        добавить("SpatialPreview.SpatialPreviewSessionState.==(SpatialPreviewSessionState,SpatialPreviewSessionState)", "Bool", "{ $0 == $1 } as @Sendable (SpatialPreviewSessionState, SpatialPreviewSessionState) -> Bool", { $0 == $1 } as @Sendable (SpatialPreviewSessionState, SpatialPreviewSessionState) -> Bool)
+        добавить("SpatialPreview.SpatialPreviewSessionState.connected()", "SpatialPreviewSessionState", "{ SpatialPreviewSessionState.connected } as @Sendable () -> SpatialPreviewSessionState", { SpatialPreviewSessionState.connected } as @Sendable () -> SpatialPreviewSessionState)
+        добавить("SpatialPreview.SpatialPreviewSessionState.hashValue(SpatialPreviewSessionState)", "Int", "{ $0.hashValue } as @Sendable (SpatialPreviewSessionState) -> Int", { $0.hashValue } as @Sendable (SpatialPreviewSessionState) -> Int)
+        добавить("SpatialPreview.SpatialPreviewSessionState.interrupted()", "SpatialPreviewSessionState", "{ SpatialPreviewSessionState.interrupted } as @Sendable () -> SpatialPreviewSessionState", { SpatialPreviewSessionState.interrupted } as @Sendable () -> SpatialPreviewSessionState)
+        добавить("SpatialPreview.SpatialPreviewSessionState.invalidated()", "SpatialPreviewSessionState", "{ SpatialPreviewSessionState.invalidated } as @Sendable () -> SpatialPreviewSessionState", { SpatialPreviewSessionState.invalidated } as @Sendable () -> SpatialPreviewSessionState)
+        добавить("SpatialPreview.SpatialPreviewSessionState.isInvalidated(SpatialPreviewSessionState)", "Bool", "{ $0.isInvalidated } as @Sendable (SpatialPreviewSessionState) -> Bool", { $0.isInvalidated } as @Sendable (SpatialPreviewSessionState) -> Bool)
+        добавить("SpatialPreview.SpatialPreviewSessionState.waiting()", "SpatialPreviewSessionState", "{ SpatialPreviewSessionState.waiting } as @Sendable () -> SpatialPreviewSessionState", { SpatialPreviewSessionState.waiting } as @Sendable () -> SpatialPreviewSessionState)
+    }
+}
+#endif

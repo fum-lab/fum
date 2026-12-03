@@ -1,0 +1,32 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import Social
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func б5a77c7e8272f8dbb97444e77_0() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("Social.SLComposeServiceViewController.cancel(SLComposeServiceViewController)", "Void", "{ $0.cancel() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void", { $0.cancel() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void, главныйАктор: true)
+        добавить("Social.SLComposeServiceViewController.didSelectCancel(SLComposeServiceViewController)", "Void", "{ $0.didSelectCancel() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void", { $0.didSelectCancel() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void, главныйАктор: true)
+        добавить("Social.SLComposeServiceViewController.didSelectPost(SLComposeServiceViewController)", "Void", "{ $0.didSelectPost() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void", { $0.didSelectPost() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void, главныйАктор: true)
+        добавить("Social.SLComposeServiceViewController.isContentValid(SLComposeServiceViewController)", "Bool", "{ $0.isContentValid() } as @MainActor @Sendable (SLComposeServiceViewController) -> Bool", { $0.isContentValid() } as @MainActor @Sendable (SLComposeServiceViewController) -> Bool, главныйАктор: true)
+        добавить("Social.SLComposeServiceViewController.presentationAnimationDidFinish(SLComposeServiceViewController)", "Void", "{ $0.presentationAnimationDidFinish() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void", { $0.presentationAnimationDidFinish() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void, главныйАктор: true)
+        добавить("Social.SLComposeServiceViewController.validateContent(SLComposeServiceViewController)", "Void", "{ $0.validateContent() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void", { $0.validateContent() } as @MainActor @Sendable (SLComposeServiceViewController) -> Void, главныйАктор: true)
+        добавить("Social.SLRequest.preparedURLRequest(SLRequest)", "Foundation.URLRequest?", "{ $0.preparedURLRequest() } as @MainActor @Sendable (SLRequest) -> Foundation.URLRequest?", { $0.preparedURLRequest() } as @MainActor @Sendable (SLRequest) -> Foundation.URLRequest?, главныйАктор: true)
+        добавить("Social.SLRequest.requestMethod(SLRequest)", "SLRequestMethod", "{ $0.requestMethod } as @MainActor @Sendable (SLRequest) -> SLRequestMethod", { $0.requestMethod } as @MainActor @Sendable (SLRequest) -> SLRequestMethod, главныйАктор: true)
+        добавить("Social.SLRequestMethod.!=(SLRequestMethod,SLRequestMethod)", "Bool", "{ $0 != $1 } as @Sendable (SLRequestMethod, SLRequestMethod) -> Bool", { $0 != $1 } as @Sendable (SLRequestMethod, SLRequestMethod) -> Bool)
+        добавить("Social.SLRequestMethod.DELETE()", "SLRequestMethod", "{ SLRequestMethod.DELETE } as @Sendable () -> SLRequestMethod", { SLRequestMethod.DELETE } as @Sendable () -> SLRequestMethod)
+        добавить("Social.SLRequestMethod.GET()", "SLRequestMethod", "{ SLRequestMethod.GET } as @Sendable () -> SLRequestMethod", { SLRequestMethod.GET } as @Sendable () -> SLRequestMethod)
+        добавить("Social.SLRequestMethod.POST()", "SLRequestMethod", "{ SLRequestMethod.POST } as @Sendable () -> SLRequestMethod", { SLRequestMethod.POST } as @Sendable () -> SLRequestMethod)
+        добавить("Social.SLRequestMethod.PUT()", "SLRequestMethod", "{ SLRequestMethod.PUT } as @Sendable () -> SLRequestMethod", { SLRequestMethod.PUT } as @Sendable () -> SLRequestMethod)
+        добавить("Social.SLRequestMethod.hashValue(SLRequestMethod)", "Int", "{ $0.hashValue } as @Sendable (SLRequestMethod) -> Int", { $0.hashValue } as @Sendable (SLRequestMethod) -> Int)
+        добавить("Social.SLRequestMethod.init(rawValue:Int)", "SLRequestMethod?", "{ SLRequestMethod(rawValue: $0) } as @Sendable (Int) -> SLRequestMethod?", { SLRequestMethod(rawValue: $0) } as @Sendable (Int) -> SLRequestMethod?)
+    }
+}
+#endif

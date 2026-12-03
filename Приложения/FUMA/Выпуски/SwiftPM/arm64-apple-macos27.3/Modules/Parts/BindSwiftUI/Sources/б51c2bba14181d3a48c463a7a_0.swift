@@ -1,0 +1,24 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import CoreVideo
+import Foundation
+import SwiftUI
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func б51c2bba14181d3a48c463a7a_0() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("SwiftUI.FocusInteractions.rawAttachmentValueRepresentation(FocusInteractions)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (FocusInteractions) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (FocusInteractions) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("SwiftUI.KeyPress.Phases.rawAttachmentValueRepresentation(KeyPress.Phases)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (KeyPress.Phases) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (KeyPress.Phases) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("SwiftUI.SearchSuggestionsPlacement.Set.rawAttachmentValueRepresentation(SearchSuggestionsPlacement.Set)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (SearchSuggestionsPlacement.Set) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (SearchSuggestionsPlacement.Set) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("SwiftUI.SubmitTriggers.rawAttachmentValueRepresentation(SubmitTriggers)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (SubmitTriggers) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (SubmitTriggers) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("SwiftUI.TextInputFormattingControlPlacement.Set.rawAttachmentValueRepresentation(TextInputFormattingControlPlacement.Set)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (TextInputFormattingControlPlacement.Set) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (TextInputFormattingControlPlacement.Set) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+        добавить("SwiftUI.ToolbarCustomizationOptions.rawAttachmentValueRepresentation(ToolbarCustomizationOptions)", "CoreVideo.CVAttachmentRawValue", "{ $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (ToolbarCustomizationOptions) -> CoreVideo.CVAttachmentRawValue", { $0.rawAttachmentValueRepresentation } as @MainActor @Sendable (ToolbarCustomizationOptions) -> CoreVideo.CVAttachmentRawValue, зависимости: ["CoreVideo"], главныйАктор: true)
+    }
+}
+#endif

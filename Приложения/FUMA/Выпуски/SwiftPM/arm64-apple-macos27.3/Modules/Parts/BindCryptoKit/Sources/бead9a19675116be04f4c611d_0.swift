@@ -1,0 +1,25 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import CryptoKit
+import Foundation
+import LocalAuthentication
+import Security
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func бead9a19675116be04f4c611d_0() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("CryptoKit.SecureEnclave.MLDSA65.PrivateKey.init(accessControl:Security.SecAccessControl,authenticationContext:LocalAuthentication.LAContext?) throws", "SecureEnclave.MLDSA65.PrivateKey", "{ try SecureEnclave.MLDSA65.PrivateKey(accessControl: $0, authenticationContext: $1) } as @MainActor @Sendable (Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.MLDSA65.PrivateKey", { try SecureEnclave.MLDSA65.PrivateKey(accessControl: $0, authenticationContext: $1) } as @MainActor @Sendable (Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.MLDSA65.PrivateKey, зависимости: ["LocalAuthentication", "Security"], главныйАктор: true)
+        добавить("CryptoKit.SecureEnclave.MLDSA87.PrivateKey.init(accessControl:Security.SecAccessControl,authenticationContext:LocalAuthentication.LAContext?) throws", "SecureEnclave.MLDSA87.PrivateKey", "{ try SecureEnclave.MLDSA87.PrivateKey(accessControl: $0, authenticationContext: $1) } as @MainActor @Sendable (Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.MLDSA87.PrivateKey", { try SecureEnclave.MLDSA87.PrivateKey(accessControl: $0, authenticationContext: $1) } as @MainActor @Sendable (Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.MLDSA87.PrivateKey, зависимости: ["LocalAuthentication", "Security"], главныйАктор: true)
+        добавить("CryptoKit.SecureEnclave.MLKEM1024.PrivateKey.init(accessControl:Security.SecAccessControl,authenticationContext:LocalAuthentication.LAContext?) throws", "SecureEnclave.MLKEM1024.PrivateKey", "{ try SecureEnclave.MLKEM1024.PrivateKey(accessControl: $0, authenticationContext: $1) } as @MainActor @Sendable (Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.MLKEM1024.PrivateKey", { try SecureEnclave.MLKEM1024.PrivateKey(accessControl: $0, authenticationContext: $1) } as @MainActor @Sendable (Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.MLKEM1024.PrivateKey, зависимости: ["LocalAuthentication", "Security"], главныйАктор: true)
+        добавить("CryptoKit.SecureEnclave.MLKEM768.PrivateKey.init(accessControl:Security.SecAccessControl,authenticationContext:LocalAuthentication.LAContext?) throws", "SecureEnclave.MLKEM768.PrivateKey", "{ try SecureEnclave.MLKEM768.PrivateKey(accessControl: $0, authenticationContext: $1) } as @MainActor @Sendable (Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.MLKEM768.PrivateKey", { try SecureEnclave.MLKEM768.PrivateKey(accessControl: $0, authenticationContext: $1) } as @MainActor @Sendable (Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.MLKEM768.PrivateKey, зависимости: ["LocalAuthentication", "Security"], главныйАктор: true)
+        добавить("CryptoKit.SecureEnclave.P256.KeyAgreement.PrivateKey.init(compactRepresentable:Bool,accessControl:Security.SecAccessControl,authenticationContext:LocalAuthentication.LAContext?) throws", "SecureEnclave.P256.KeyAgreement.PrivateKey", "{ try SecureEnclave.P256.KeyAgreement.PrivateKey(compactRepresentable: $0, accessControl: $1, authenticationContext: $2) } as @MainActor @Sendable (Bool, Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.P256.KeyAgreement.PrivateKey", { try SecureEnclave.P256.KeyAgreement.PrivateKey(compactRepresentable: $0, accessControl: $1, authenticationContext: $2) } as @MainActor @Sendable (Bool, Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.P256.KeyAgreement.PrivateKey, зависимости: ["LocalAuthentication", "Security"], главныйАктор: true)
+        добавить("CryptoKit.SecureEnclave.P256.Signing.PrivateKey.init(compactRepresentable:Bool,accessControl:Security.SecAccessControl,authenticationContext:LocalAuthentication.LAContext?) throws", "SecureEnclave.P256.Signing.PrivateKey", "{ try SecureEnclave.P256.Signing.PrivateKey(compactRepresentable: $0, accessControl: $1, authenticationContext: $2) } as @MainActor @Sendable (Bool, Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.P256.Signing.PrivateKey", { try SecureEnclave.P256.Signing.PrivateKey(compactRepresentable: $0, accessControl: $1, authenticationContext: $2) } as @MainActor @Sendable (Bool, Security.SecAccessControl, LocalAuthentication.LAContext?) throws -> SecureEnclave.P256.Signing.PrivateKey, зависимости: ["LocalAuthentication", "Security"], главныйАктор: true)
+    }
+}
+#endif

@@ -1,0 +1,19 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import PaperKit
+import UniformTypeIdentifiers
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func б75009e0ee5f8bba197da63f7_0() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("PaperKit.UTType.paperkit()", "UniformTypeIdentifiers.UTType", "{ UniformTypeIdentifiers.UTType.paperkit } as @Sendable () -> UniformTypeIdentifiers.UTType", { UniformTypeIdentifiers.UTType.paperkit } as @Sendable () -> UniformTypeIdentifiers.UTType, зависимости: ["UniformTypeIdentifiers"])
+    }
+}
+#endif

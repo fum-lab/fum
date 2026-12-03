@@ -1,0 +1,30 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import AVFAudio
+import Foundation
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func б330f50d7a086d43a33bc3bb8_0() {
+        часть0()
+    }
+
+    private mutating func часть0() {
+        добавить("AVFAudio.AVAudioInputNode.voiceProcessingOtherAudioDuckingConfiguration(AVAudioInputNode)", "AVAudioVoiceProcessingOtherAudioDuckingConfiguration", "{ $0.voiceProcessingOtherAudioDuckingConfiguration } as @Sendable (AVAudioInputNode) -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration", { $0.voiceProcessingOtherAudioDuckingConfiguration } as @Sendable (AVAudioInputNode) -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration)
+        добавитьИзменение("AVFAudio.AVAudioInputNode.voiceProcessingOtherAudioDuckingConfiguration(AVAudioInputNode,AVAudioVoiceProcessingOtherAudioDuckingConfiguration) set", "Void", "{ $0.voiceProcessingOtherAudioDuckingConfiguration = $1 } as @Sendable (inout AVAudioInputNode, AVAudioVoiceProcessingOtherAudioDuckingConfiguration) -> Void", { $0.voiceProcessingOtherAudioDuckingConfiguration = $1 } as @Sendable (inout AVAudioInputNode, AVAudioVoiceProcessingOtherAudioDuckingConfiguration) -> Void)
+        добавить("AVFAudio.AVAudioSequencer.init()", "AVAudioSequencer", "{ AVAudioSequencer() } as @MainActor @Sendable () -> AVAudioSequencer", { AVAudioSequencer() } as @MainActor @Sendable () -> AVAudioSequencer, главныйАктор: true)
+        добавить("AVFAudio.AVAudioUnitComponent.passesAUVal(AVAudioUnitComponent)", "Bool", "{ $0.passesAUVal } as @MainActor @Sendable (AVAudioUnitComponent) -> Bool", { $0.passesAUVal } as @MainActor @Sendable (AVAudioUnitComponent) -> Bool, главныйАктор: true)
+        добавить("AVFAudio.AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.!=(AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level,AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level)", "Bool", "{ $0 != $1 } as @Sendable (AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level, AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level) -> Bool", { $0 != $1 } as @Sendable (AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level, AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level) -> Bool)
+        добавить("AVFAudio.AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.default()", "AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", "{ AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.`default` } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", { AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.`default` } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level)
+        добавить("AVFAudio.AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.hashValue(AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level)", "Int", "{ $0.hashValue } as @Sendable (AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level) -> Int", { $0.hashValue } as @Sendable (AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level) -> Int)
+        добавить("AVFAudio.AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.init(rawValue:Int)", "AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level?", "{ AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level(rawValue: $0) } as @Sendable (Int) -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level?", { AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level(rawValue: $0) } as @Sendable (Int) -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level?)
+        добавить("AVFAudio.AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.max()", "AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", "{ AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.max } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", { AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.max } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level)
+        добавить("AVFAudio.AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.mid()", "AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", "{ AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.mid } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", { AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.mid } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level)
+        добавить("AVFAudio.AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.min()", "AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", "{ AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.min } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", { AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level.min } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level)
+        добавить("AVFAudio.AVAudioVoiceProcessingOtherAudioDuckingConfiguration.duckingLevel(AVAudioVoiceProcessingOtherAudioDuckingConfiguration)", "AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", "{ $0.duckingLevel } as @Sendable (AVAudioVoiceProcessingOtherAudioDuckingConfiguration) -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level", { $0.duckingLevel } as @Sendable (AVAudioVoiceProcessingOtherAudioDuckingConfiguration) -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration.Level)
+        добавить("AVFAudio.AVAudioVoiceProcessingOtherAudioDuckingConfiguration.init()", "AVAudioVoiceProcessingOtherAudioDuckingConfiguration", "{ AVAudioVoiceProcessingOtherAudioDuckingConfiguration() } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration", { AVAudioVoiceProcessingOtherAudioDuckingConfiguration() } as @Sendable () -> AVAudioVoiceProcessingOtherAudioDuckingConfiguration)
+    }
+}
+#endif

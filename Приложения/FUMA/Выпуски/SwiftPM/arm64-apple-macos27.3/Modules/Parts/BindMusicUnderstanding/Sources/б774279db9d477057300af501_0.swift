@@ -1,0 +1,90 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
+// Создано генератором фум-привязки из карточек API.
+import Foundation
+import MusicUnderstanding
+
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func б774279db9d477057300af501_0() {
+        часть0()
+        часть48()
+    }
+
+    private mutating func часть0() {
+        добавить("MusicUnderstanding.AnalysisType.!=(AnalysisType,AnalysisType)", "Bool", "{ $0 != $1 } as @Sendable (AnalysisType, AnalysisType) -> Bool", { $0 != $1 } as @Sendable (AnalysisType, AnalysisType) -> Bool)
+        добавить("MusicUnderstanding.AnalysisType.==(AnalysisType,AnalysisType)", "Bool", "{ $0 == $1 } as @Sendable (AnalysisType, AnalysisType) -> Bool", { $0 == $1 } as @Sendable (AnalysisType, AnalysisType) -> Bool)
+        добавить("MusicUnderstanding.AnalysisType.hashValue(AnalysisType)", "Int", "{ $0.hashValue } as @Sendable (AnalysisType) -> Int", { $0.hashValue } as @Sendable (AnalysisType) -> Int)
+        добавить("MusicUnderstanding.AnalysisType.instrumentActivity()", "AnalysisType", "{ AnalysisType.instrumentActivity } as @Sendable () -> AnalysisType", { AnalysisType.instrumentActivity } as @Sendable () -> AnalysisType)
+        добавить("MusicUnderstanding.AnalysisType.key()", "AnalysisType", "{ AnalysisType.key } as @Sendable () -> AnalysisType", { AnalysisType.key } as @Sendable () -> AnalysisType)
+        добавить("MusicUnderstanding.AnalysisType.loudness()", "AnalysisType", "{ AnalysisType.loudness } as @Sendable () -> AnalysisType", { AnalysisType.loudness } as @Sendable () -> AnalysisType)
+        добавить("MusicUnderstanding.AnalysisType.pace()", "AnalysisType", "{ AnalysisType.pace } as @Sendable () -> AnalysisType", { AnalysisType.pace } as @Sendable () -> AnalysisType)
+        добавить("MusicUnderstanding.AnalysisType.rawValue(AnalysisType)", "String", "{ $0.rawValue } as @Sendable (AnalysisType) -> String", { $0.rawValue } as @Sendable (AnalysisType) -> String)
+        добавить("MusicUnderstanding.AnalysisType.rhythm()", "AnalysisType", "{ AnalysisType.rhythm } as @Sendable () -> AnalysisType", { AnalysisType.rhythm } as @Sendable () -> AnalysisType)
+        добавить("MusicUnderstanding.AnalysisType.structure()", "AnalysisType", "{ AnalysisType.structure } as @Sendable () -> AnalysisType", { AnalysisType.structure } as @Sendable () -> AnalysisType)
+        добавить("MusicUnderstanding.InstrumentActivityResult.Instrument.!=(InstrumentActivityResult.Instrument,InstrumentActivityResult.Instrument)", "Bool", "{ $0 != $1 } as @Sendable (InstrumentActivityResult.Instrument, InstrumentActivityResult.Instrument) -> Bool", { $0 != $1 } as @Sendable (InstrumentActivityResult.Instrument, InstrumentActivityResult.Instrument) -> Bool)
+        добавить("MusicUnderstanding.InstrumentActivityResult.Instrument.==(InstrumentActivityResult.Instrument,InstrumentActivityResult.Instrument)", "Bool", "{ $0 == $1 } as @Sendable (InstrumentActivityResult.Instrument, InstrumentActivityResult.Instrument) -> Bool", { $0 == $1 } as @Sendable (InstrumentActivityResult.Instrument, InstrumentActivityResult.Instrument) -> Bool)
+        добавить("MusicUnderstanding.InstrumentActivityResult.Instrument.bass()", "InstrumentActivityResult.Instrument", "{ InstrumentActivityResult.Instrument.bass } as @Sendable () -> InstrumentActivityResult.Instrument", { InstrumentActivityResult.Instrument.bass } as @Sendable () -> InstrumentActivityResult.Instrument)
+        добавить("MusicUnderstanding.InstrumentActivityResult.Instrument.drum()", "InstrumentActivityResult.Instrument", "{ InstrumentActivityResult.Instrument.drum } as @Sendable () -> InstrumentActivityResult.Instrument", { InstrumentActivityResult.Instrument.drum } as @Sendable () -> InstrumentActivityResult.Instrument)
+        добавить("MusicUnderstanding.InstrumentActivityResult.Instrument.hashValue(InstrumentActivityResult.Instrument)", "Int", "{ $0.hashValue } as @Sendable (InstrumentActivityResult.Instrument) -> Int", { $0.hashValue } as @Sendable (InstrumentActivityResult.Instrument) -> Int)
+        добавить("MusicUnderstanding.InstrumentActivityResult.Instrument.other()", "InstrumentActivityResult.Instrument", "{ InstrumentActivityResult.Instrument.other } as @Sendable () -> InstrumentActivityResult.Instrument", { InstrumentActivityResult.Instrument.other } as @Sendable () -> InstrumentActivityResult.Instrument)
+        добавить("MusicUnderstanding.InstrumentActivityResult.Instrument.rawValue(InstrumentActivityResult.Instrument)", "String", "{ $0.rawValue } as @Sendable (InstrumentActivityResult.Instrument) -> String", { $0.rawValue } as @Sendable (InstrumentActivityResult.Instrument) -> String)
+        добавить("MusicUnderstanding.InstrumentActivityResult.Instrument.vocal()", "InstrumentActivityResult.Instrument", "{ InstrumentActivityResult.Instrument.vocal } as @Sendable () -> InstrumentActivityResult.Instrument", { InstrumentActivityResult.Instrument.vocal } as @Sendable () -> InstrumentActivityResult.Instrument)
+        добавить("MusicUnderstanding.KeyResult.KeySignature.!=(KeyResult.KeySignature,KeyResult.KeySignature)", "Bool", "{ $0 != $1 } as @Sendable (KeyResult.KeySignature, KeyResult.KeySignature) -> Bool", { $0 != $1 } as @Sendable (KeyResult.KeySignature, KeyResult.KeySignature) -> Bool)
+        добавить("MusicUnderstanding.KeyResult.KeySignature.==(KeyResult.KeySignature,KeyResult.KeySignature)", "Bool", "{ $0 == $1 } as @Sendable (KeyResult.KeySignature, KeyResult.KeySignature) -> Bool", { $0 == $1 } as @Sendable (KeyResult.KeySignature, KeyResult.KeySignature) -> Bool)
+        добавить("MusicUnderstanding.KeyResult.KeySignature.hashValue(KeyResult.KeySignature)", "Int", "{ $0.hashValue } as @Sendable (KeyResult.KeySignature) -> Int", { $0.hashValue } as @Sendable (KeyResult.KeySignature) -> Int)
+        добавить("MusicUnderstanding.KeyResult.KeySignature.mode(KeyResult.KeySignature)", "KeyResult.Mode", "{ $0.mode } as @Sendable (KeyResult.KeySignature) -> KeyResult.Mode", { $0.mode } as @Sendable (KeyResult.KeySignature) -> KeyResult.Mode)
+        добавить("MusicUnderstanding.KeyResult.KeySignature.tonic(KeyResult.KeySignature)", "KeyResult.Tonic", "{ $0.tonic } as @Sendable (KeyResult.KeySignature) -> KeyResult.Tonic", { $0.tonic } as @Sendable (KeyResult.KeySignature) -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Mode.!=(KeyResult.Mode,KeyResult.Mode)", "Bool", "{ $0 != $1 } as @Sendable (KeyResult.Mode, KeyResult.Mode) -> Bool", { $0 != $1 } as @Sendable (KeyResult.Mode, KeyResult.Mode) -> Bool)
+        добавить("MusicUnderstanding.KeyResult.Mode.hashValue(KeyResult.Mode)", "Int", "{ $0.hashValue } as @Sendable (KeyResult.Mode) -> Int", { $0.hashValue } as @Sendable (KeyResult.Mode) -> Int)
+        добавить("MusicUnderstanding.KeyResult.Mode.init(rawValue:String)", "KeyResult.Mode?", "{ KeyResult.Mode(rawValue: $0) } as @Sendable (String) -> KeyResult.Mode?", { KeyResult.Mode(rawValue: $0) } as @Sendable (String) -> KeyResult.Mode?)
+        добавить("MusicUnderstanding.KeyResult.Mode.major()", "KeyResult.Mode", "{ KeyResult.Mode.major } as @Sendable () -> KeyResult.Mode", { KeyResult.Mode.major } as @Sendable () -> KeyResult.Mode)
+        добавить("MusicUnderstanding.KeyResult.Mode.minor()", "KeyResult.Mode", "{ KeyResult.Mode.minor } as @Sendable () -> KeyResult.Mode", { KeyResult.Mode.minor } as @Sendable () -> KeyResult.Mode)
+        добавить("MusicUnderstanding.KeyResult.Mode.rawValue(KeyResult.Mode)", "String", "{ $0.rawValue } as @Sendable (KeyResult.Mode) -> String", { $0.rawValue } as @Sendable (KeyResult.Mode) -> String)
+        добавить("MusicUnderstanding.KeyResult.Tonic.!=(KeyResult.Tonic,KeyResult.Tonic)", "Bool", "{ $0 != $1 } as @Sendable (KeyResult.Tonic, KeyResult.Tonic) -> Bool", { $0 != $1 } as @Sendable (KeyResult.Tonic, KeyResult.Tonic) -> Bool)
+        добавить("MusicUnderstanding.KeyResult.Tonic.a()", "KeyResult.Tonic", "{ KeyResult.Tonic.a } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.a } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.aFlat()", "KeyResult.Tonic", "{ KeyResult.Tonic.aFlat } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.aFlat } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.aSharp()", "KeyResult.Tonic", "{ KeyResult.Tonic.aSharp } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.aSharp } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.b()", "KeyResult.Tonic", "{ KeyResult.Tonic.b } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.b } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.bFlat()", "KeyResult.Tonic", "{ KeyResult.Tonic.bFlat } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.bFlat } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.c()", "KeyResult.Tonic", "{ KeyResult.Tonic.c } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.c } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.cSharp()", "KeyResult.Tonic", "{ KeyResult.Tonic.cSharp } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.cSharp } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.d()", "KeyResult.Tonic", "{ KeyResult.Tonic.d } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.d } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.dFlat()", "KeyResult.Tonic", "{ KeyResult.Tonic.dFlat } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.dFlat } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.dSharp()", "KeyResult.Tonic", "{ KeyResult.Tonic.dSharp } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.dSharp } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.e()", "KeyResult.Tonic", "{ KeyResult.Tonic.e } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.e } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.eFlat()", "KeyResult.Tonic", "{ KeyResult.Tonic.eFlat } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.eFlat } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.f()", "KeyResult.Tonic", "{ KeyResult.Tonic.f } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.f } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.fSharp()", "KeyResult.Tonic", "{ KeyResult.Tonic.fSharp } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.fSharp } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.g()", "KeyResult.Tonic", "{ KeyResult.Tonic.g } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.g } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.gFlat()", "KeyResult.Tonic", "{ KeyResult.Tonic.gFlat } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.gFlat } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.gSharp()", "KeyResult.Tonic", "{ KeyResult.Tonic.gSharp } as @Sendable () -> KeyResult.Tonic", { KeyResult.Tonic.gSharp } as @Sendable () -> KeyResult.Tonic)
+        добавить("MusicUnderstanding.KeyResult.Tonic.hashValue(KeyResult.Tonic)", "Int", "{ $0.hashValue } as @Sendable (KeyResult.Tonic) -> Int", { $0.hashValue } as @Sendable (KeyResult.Tonic) -> Int)
+    }
+
+    private mutating func часть48() {
+        добавить("MusicUnderstanding.KeyResult.Tonic.init(rawValue:String)", "KeyResult.Tonic?", "{ KeyResult.Tonic(rawValue: $0) } as @Sendable (String) -> KeyResult.Tonic?", { KeyResult.Tonic(rawValue: $0) } as @Sendable (String) -> KeyResult.Tonic?)
+        добавить("MusicUnderstanding.KeyResult.Tonic.rawValue(KeyResult.Tonic)", "String", "{ $0.rawValue } as @Sendable (KeyResult.Tonic) -> String", { $0.rawValue } as @Sendable (KeyResult.Tonic) -> String)
+        добавить("MusicUnderstanding.MusicUnderstandingError.!=(MusicUnderstandingError,MusicUnderstandingError)", "Bool", "{ $0 != $1 } as @Sendable (MusicUnderstandingError, MusicUnderstandingError) -> Bool", { $0 != $1 } as @Sendable (MusicUnderstandingError, MusicUnderstandingError) -> Bool)
+        добавить("MusicUnderstanding.MusicUnderstandingError.==(MusicUnderstandingError,MusicUnderstandingError)", "Bool", "{ $0 == $1 } as @Sendable (MusicUnderstandingError, MusicUnderstandingError) -> Bool", { $0 == $1 } as @Sendable (MusicUnderstandingError, MusicUnderstandingError) -> Bool)
+        добавить("MusicUnderstanding.MusicUnderstandingError.emptyAnalysisSet()", "MusicUnderstandingError", "{ MusicUnderstandingError.emptyAnalysisSet } as @Sendable () -> MusicUnderstandingError", { MusicUnderstandingError.emptyAnalysisSet } as @Sendable () -> MusicUnderstandingError)
+        добавить("MusicUnderstanding.MusicUnderstandingError.hasProtectedContent()", "MusicUnderstandingError", "{ MusicUnderstandingError.hasProtectedContent } as @Sendable () -> MusicUnderstandingError", { MusicUnderstandingError.hasProtectedContent } as @Sendable () -> MusicUnderstandingError)
+        добавить("MusicUnderstanding.MusicUnderstandingError.hashValue(MusicUnderstandingError)", "Int", "{ $0.hashValue } as @Sendable (MusicUnderstandingError) -> Int", { $0.hashValue } as @Sendable (MusicUnderstandingError) -> Int)
+        добавить("MusicUnderstanding.MusicUnderstandingError.internalError()", "MusicUnderstandingError", "{ MusicUnderstandingError.internalError } as @Sendable () -> MusicUnderstandingError", { MusicUnderstandingError.internalError } as @Sendable () -> MusicUnderstandingError)
+        добавить("MusicUnderstanding.MusicUnderstandingError.invalidAsset()", "MusicUnderstandingError", "{ MusicUnderstandingError.invalidAsset } as @Sendable () -> MusicUnderstandingError", { MusicUnderstandingError.invalidAsset } as @Sendable () -> MusicUnderstandingError)
+        добавить("MusicUnderstanding.MusicUnderstandingError.localizedDescription(MusicUnderstandingError)", "String", "{ $0.localizedDescription } as @Sendable (MusicUnderstandingError) -> String", { $0.localizedDescription } as @Sendable (MusicUnderstandingError) -> String)
+        добавить("MusicUnderstanding.MusicUnderstandingError.sessionInProgress()", "MusicUnderstandingError", "{ MusicUnderstandingError.sessionInProgress } as @Sendable () -> MusicUnderstandingError", { MusicUnderstandingError.sessionInProgress } as @Sendable () -> MusicUnderstandingError)
+        добавить("MusicUnderstanding.MusicUnderstandingSession.SessionResult.instrumentActivity(MusicUnderstandingSession.SessionResult)", "InstrumentActivityResult?", "{ $0.instrumentActivity } as @Sendable (MusicUnderstandingSession.SessionResult) -> InstrumentActivityResult?", { $0.instrumentActivity } as @Sendable (MusicUnderstandingSession.SessionResult) -> InstrumentActivityResult?)
+        добавить("MusicUnderstanding.MusicUnderstandingSession.SessionResult.key(MusicUnderstandingSession.SessionResult)", "KeyResult?", "{ $0.key } as @Sendable (MusicUnderstandingSession.SessionResult) -> KeyResult?", { $0.key } as @Sendable (MusicUnderstandingSession.SessionResult) -> KeyResult?)
+        добавить("MusicUnderstanding.MusicUnderstandingSession.SessionResult.loudness(MusicUnderstandingSession.SessionResult)", "LoudnessResult?", "{ $0.loudness } as @Sendable (MusicUnderstandingSession.SessionResult) -> LoudnessResult?", { $0.loudness } as @Sendable (MusicUnderstandingSession.SessionResult) -> LoudnessResult?)
+        добавить("MusicUnderstanding.MusicUnderstandingSession.SessionResult.pace(MusicUnderstandingSession.SessionResult)", "PaceResult?", "{ $0.pace } as @Sendable (MusicUnderstandingSession.SessionResult) -> PaceResult?", { $0.pace } as @Sendable (MusicUnderstandingSession.SessionResult) -> PaceResult?)
+        добавить("MusicUnderstanding.MusicUnderstandingSession.SessionResult.rhythm(MusicUnderstandingSession.SessionResult)", "RhythmResult?", "{ $0.rhythm } as @Sendable (MusicUnderstandingSession.SessionResult) -> RhythmResult?", { $0.rhythm } as @Sendable (MusicUnderstandingSession.SessionResult) -> RhythmResult?)
+        добавить("MusicUnderstanding.MusicUnderstandingSession.SessionResult.structure(MusicUnderstandingSession.SessionResult)", "StructureResult?", "{ $0.structure } as @Sendable (MusicUnderstandingSession.SessionResult) -> StructureResult?", { $0.structure } as @Sendable (MusicUnderstandingSession.SessionResult) -> StructureResult?)
+        добавитьОжидание("MusicUnderstanding.MusicUnderstandingSession.analyze(MusicUnderstandingSession) async throws", "MusicUnderstandingSession.SessionResult", "{ try await $0.analyze() } as @Sendable (MusicUnderstandingSession) async throws -> MusicUnderstandingSession.SessionResult", { try await $0.analyze() } as @Sendable (MusicUnderstandingSession) async throws -> MusicUnderstandingSession.SessionResult)
+        добавитьОжидание("MusicUnderstanding.MusicUnderstandingSession.analyze(MusicUnderstandingSession,Set<AnalysisType>) async throws", "MusicUnderstandingSession.SessionResult", "{ try await $0.analyze(for: $1) } as @Sendable (MusicUnderstandingSession, Set<AnalysisType>) async throws -> MusicUnderstandingSession.SessionResult", { try await $0.analyze(for: $1) } as @Sendable (MusicUnderstandingSession, Set<AnalysisType>) async throws -> MusicUnderstandingSession.SessionResult)
+        добавитьОжидание("MusicUnderstanding.MusicUnderstandingSession.cancel(MusicUnderstandingSession) async", "Void", "{ await $0.cancel() } as @Sendable (MusicUnderstandingSession) async -> Void", { await $0.cancel() } as @Sendable (MusicUnderstandingSession) async -> Void)
+        добавить("MusicUnderstanding.RhythmResult.beatsPerMinute(RhythmResult)", "Float?", "{ $0.beatsPerMinute } as @Sendable (RhythmResult) -> Float?", { $0.beatsPerMinute } as @Sendable (RhythmResult) -> Float?)
+    }
+}
+#endif
