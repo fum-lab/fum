@@ -11,8 +11,10 @@ p=fuma/packages/три-исполнителя
 proj=Прототипы/память-структурирующих-операторов
 scratch="$PWD/.fum-sdk/граф-три-исполнителя"
 run="$scratch/debug/FUMStructuringOperatorMemoryProbe"
+minimum=$(plutil -extract MinimumOSVersion raw "$p/Info.plist")
+[[ $minimum == 27.0 && $(xcrun --sdk iphonesimulator --show-sdk-version) == 27.* ]] || exit 2
 xcrun simctl list devices available -j | jq -e --arg id "$id" '
-  [.devices | to_entries[] | select(.key | contains(".iOS-")) | .value[]
+  [.devices | to_entries[] | select(.key | startswith("com.apple.CoreSimulator.SimRuntime.iOS-27-")) | .value[]
    | select(.udid == $id) | .state] == ["Booted"]' >/dev/null
 vacant() {
   xcrun simctl listapps "$id" | plutil -convert json -o - - |
@@ -27,7 +29,7 @@ release=$("$run" исполнить --определение "$p/перевод�
 printf '%s\n' "$release" | jq -ej '.swift' | cmp - "$p/Вычисление.swift"
 printf '%s\n' "$release" | jq -e '.wasm' | cmp - "$p/модуль.json"
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
-triple=arm64-apple-ios17.0-simulator
+triple=arm64-apple-ios$minimum-simulator
 swift build --package-path "$proj" --scratch-path "$scratch/ios" --jobs 3 -c release --target FUMStructuringOperatorMemory --triple "$triple" --sdk "$sdk" -Xswiftc -sdk -Xswiftc "$sdk" -Xcc -isysroot -Xcc "$sdk" >&2
 prod="$scratch/ios/out/Products/Release-iphonesimulator"
 app="$scratch/Probe.app"
@@ -36,9 +38,10 @@ cp "$p"/{Info.plist,программа.json,переводчик.json,входы
 cp "$p/Вычисление.swift" "$app/исходник.txt"
 cp -R "$prod/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle" "$app/"
 xcrun --sdk iphonesimulator swiftc -O -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-  -target arm64-apple-ios17.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+  -target "$triple" -sdk "$sdk" \
   -parse-as-library -module-name Probe -I "$prod" "$p/Сверка.swift" "$p/Вычисление.swift" \
   "$prod/FUMStructuringOperatorMemory.o" "$prod/МодельГлифа.o" -o "$app/Probe"
+xcrun vtool -show-build "$app/Probe" | awk -v v="$minimum" '$1=="platform" && $2=="IOSSIMULATOR" {p++} $1=="minos" && $2==v {m++} END{exit !(p==1 && m==1)}'
 codesign --force --sign - "$app"
 vacant
 xcrun simctl install "$id" "$app" >&2
