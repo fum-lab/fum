@@ -1,0 +1,27 @@
+{"id":"sliderScroll","операция":"AppKit.NSTextView.scrollableTextView()","аргументы":{"сохранить":"sliderScroll"}}
+{"id":"sliderView","операция":"AppKit.NSScrollView(NSScrollView)->NSView","аргументы":{"1":"@sliderScroll","сохранить":"sliderView"}}
+{"id":"sliderFrame","операция":"AppKit.NSView.frame(NSView,Foundation.NSRect) set","аргументы":{"1":"@sliderView","2":"[[150,230],[180,16]]"}}
+{"id":"style","операция":"AppKit.NSScroller.Style.legacy()","аргументы":{"сохранить":"style"}}
+{"id":"legacy","операция":"AppKit.NSScrollView.scrollerStyle(NSScrollView,NSScroller.Style) set","аргументы":{"1":"@sliderScroll","2":"@style"}}
+{"id":"vertical","операция":"AppKit.NSScrollView.hasVerticalScroller(NSScrollView,Bool) set","аргументы":{"1":"@sliderScroll","2":"false"}}
+{"id":"horizontal","операция":"AppKit.NSScrollView.hasHorizontalScroller(NSScrollView,Bool) set","аргументы":{"1":"@sliderScroll","2":"true"}}
+{"id":"persistent","операция":"AppKit.NSScrollView.autohidesScrollers(NSScrollView,Bool) set","аргументы":{"1":"@sliderScroll","2":"false"}}
+{"id":"track","операция":"AppKit.NSView.init(frame:Foundation.NSRect)","аргументы":{"1":"[[0,0],[1800,1]]","сохранить":"track"}}
+{"id":"range","операция":"AppKit.NSScrollView.documentView(NSScrollView,NSView?) set","аргументы":{"1":"@sliderScroll","2":"@?track"}}
+{"id":"insertSlider","операция":"AppKit.NSView.addSubview(NSView,NSView)","аргументы":{"1":"@host","2":"@sliderView"}}
+{"id":"clipView","операция":"AppKit.NSScrollView.contentView(NSScrollView)","аргументы":{"1":"@sliderScroll","сохранить":"clipView"}}
+{"id":"scroller","операция":"AppKit.NSScrollView.horizontalScroller(NSScrollView)","аргументы":{"1":"@sliderScroll","сохранить":"scroller"}}
+{"id":"knob","операция":"AppKit.NSScroller.knobProportion(NSScroller)","аргументы":{"1":"@!scroller"}}
+{"id":"startRect","операция":"AppKit.NSClipView.documentVisibleRect(NSClipView)","аргументы":{"1":"@clipView"}}
+{"id":"move1620","операция":"AppKit.NSClipView.scroll(NSClipView,Foundation.NSPoint)","аргументы":{"1":"@clipView","2":"[1620,0]"}}
+{"id":"sync1620","операция":"AppKit.NSScrollView.reflectScrolledClipView(NSScrollView,NSClipView)","аргументы":{"1":"@sliderScroll","2":"@clipView"}}
+{"id":"read1620","операция":"AppKit.NSClipView.documentVisibleRect(NSClipView)","аргументы":{"1":"@clipView"}}
+{"id":"move810","операция":"AppKit.NSClipView.scroll(NSClipView,Foundation.NSPoint)","аргументы":{"1":"@clipView","2":"[810,0]"}}
+{"id":"sync810","операция":"AppKit.NSScrollView.reflectScrolledClipView(NSScrollView,NSClipView)","аргументы":{"1":"@sliderScroll","2":"@clipView"}}
+{"id":"read810","операция":"AppKit.NSClipView.documentVisibleRect(NSClipView)","аргументы":{"1":"@clipView"}}
+{"id":"sliderTip","операция":"AppKit.NSView.toolTip(NSView,String?) set","аргументы":{"1":"@sliderView","2":"\"Ползунок от 0 до 100\""}}
+{"id":"activateSlider","операция":"AppKit.NSApplication.activate(NSApplication)","аргументы":{"1":"@app"}}
+{"id":"showSlider","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displaySlider","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visibleSlider","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberSlider","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}

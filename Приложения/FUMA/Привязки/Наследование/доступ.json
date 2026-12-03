@@ -1,0 +1,20 @@
+[
+  "AppKit.*",
+  "FUMA.Scene.mount(NSWindow,NSScrollView)",
+  "FUMA.Scene.window(CGRect)",
+  "QuartzCore.CALayer.addSublayer(CALayer,CALayer)",
+  "QuartzCore.CALayer.backgroundColor(CALayer)",
+  "QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set",
+  "QuartzCore.CALayer.cornerRadius(CALayer)",
+  "QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set",
+  "QuartzCore.CALayer.frame(CALayer)",
+  "QuartzCore.CALayer.frame(CALayer,CGRect) set",
+  "QuartzCore.CALayer.init()",
+  "QuartzCore.CALayer.masksToBounds(CALayer,Bool) set",
+  "QuartzCore.CAShapeLayer(CAShapeLayer)->CALayer",
+  "QuartzCore.CAShapeLayer.fillColor(CAShapeLayer,CoreGraphics.CGColor?) set",
+  "QuartzCore.CAShapeLayer.init()",
+  "QuartzCore.CAShapeLayer.path(CAShapeLayer,CoreGraphics.CGPath?) set",
+  "QuartzCore.CASpringAnimation.init(keyPath:String?)",
+  "QuartzCore.CASpringAnimation.mass(CASpringAnimation)"
+]

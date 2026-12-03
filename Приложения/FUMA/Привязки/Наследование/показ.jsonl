@@ -1,0 +1,22 @@
+{"id":"app","операция":"AppKit.NSApplication.shared()","аргументы":{"сохранить":"app"}}
+{"id":"window","операция":"FUMA.Scene.window(CGRect)","аргументы":{"1":"[[180,230],[480,300]]","сохранить":"window"}}
+{"id":"scroll","операция":"AppKit.NSTextView.scrollableTextView()","аргументы":{"сохранить":"scroll"}}
+{"id":"attach","операция":"FUMA.Scene.mount(NSWindow,NSScrollView)","аргументы":{"1":"@window","2":"@scroll"}}
+{"id":"button","операция":"AppKit.NSButton.init(frame:Foundation.NSRect)","аргументы":{"1":"[[180,134],[120,32]]","сохранить":"button"}}
+{"id":"host","операция":"AppKit.NSScrollView(NSScrollView)->NSView","аргументы":{"1":"@scroll","сохранить":"host"}}
+{"id":"control","операция":"AppKit.NSButton(NSButton)->NSControl","аргументы":{"1":"@button","сохранить":"control"}}
+{"id":"view","операция":"AppKit.NSControl(NSControl)->NSView","аргументы":{"1":"@control","сохранить":"view"}}
+{"id":"before","операция":"AppKit.NSView.isDescendant(NSView,NSView)","аргументы":{"1":"@view","2":"@host"}}
+{"id":"add","операция":"AppKit.NSView.addSubview(NSView,NSView)","аргументы":{"1":"@host","2":"@view"}}
+{"id":"after","операция":"AppKit.NSView.isDescendant(NSView,NSView)","аргументы":{"1":"@view","2":"@host"}}
+{"id":"set","операция":"AppKit.NSButton.title(NSButton,String) set","аргументы":{"1":"@button","2":"\"FUMA\""}}
+{"id":"caption","операция":"AppKit.NSWindow.title(NSWindow,String) set","аргументы":{"1":"@window","2":"\"FUMA · NSButton через MCP\""}}
+{"id":"red","операция":"AppKit.NSColor.systemRed()","аргументы":{"сохранить":"red"}}
+{"id":"border","операция":"AppKit.NSButton.isBordered(NSButton,Bool) set","аргументы":{"1":"@button","2":"true"}}
+{"id":"color","операция":"AppKit.NSButton.bezelColor(NSButton,NSColor?) set","аргументы":{"1":"@button","2":"@?red"}}
+{"id":"center","операция":"AppKit.NSWindow.center(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"activate","операция":"AppKit.NSApplication.activate(NSApplication)","аргументы":{"1":"@app"}}
+{"id":"show","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"display","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visible","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"number","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}

@@ -2450,6 +2450,63 @@ import Testing
         #expect(вызовы.map(\.выход) == ["String?", "Int?"])
     }
 
+    @Test func наследуемыйИнициализаторПоЦепочке() throws {
+        let текст = #"""
+        {"module":{"name":"Values"},"symbols":[
+          {"kind":{"identifier":"swift.class"},"identifier":{"precise":"a"},"pathComponents":["Base"]},
+          {"kind":{"identifier":"swift.class"},"identifier":{"precise":"b"},"pathComponents":["Middle"]},
+          {"kind":{"identifier":"swift.class"},"identifier":{"precise":"c"},"pathComponents":["Leaf"]},
+          {"kind":{"identifier":"swift.init"},"identifier":{"precise":"i"},"pathComponents":["Base","init(value:)"],
+           "declarationFragments":[{"spelling":"init?(value: Int)"}],
+           "functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"Int"}]}],"returns":[]}}
+        ],"relationships":[
+          {"kind":"inheritsFrom","source":"c","target":"b"},
+          {"kind":"inheritsFrom","source":"b","target":"a"},
+          {"kind":"memberOf","source":"i","target":"a"}]}
+        """#
+        let ключ = "Values.Leaf.init(value:Int)"
+        let карточка = """
+        ```json
+        {"модуль":"Values","сигнатуры":["\(ключ)"]}
+        ```
+        """
+        func выбрать(_ граф: String) throws -> СписокПривязок {
+            try СписокПривязок(карточка: карточка, граф: Data(граф.utf8))
+        }
+        let выбор = try выбрать(текст)
+        let запись = try #require(выбор.привязки.first)
+        #expect(запись.ключ == ключ)
+        #expect(запись.выход == "Leaf?")
+        #expect(запись.выражение == "{ Leaf(value: $0) }")
+        #expect(try сгенерировать([выбор]).contains("Leaf(value: $0)"))
+        func привести(_ сигнатура: String) throws -> СписокПривязок {
+            try СписокПривязок(карточка: карточка.replacingOccurrences(of: ключ, with: сигнатура), граф: Data(текст.utf8))
+        }
+        let шаг = try привести("Values.Leaf(Leaf)->Middle")
+        #expect(шаг.привязки.first?.выражение == "{ $0 as Middle }")
+        #expect(throws: Отказ.self) { try привести("Values.Middle(Middle)->Leaf") }
+        #expect(throws: Отказ.self) { try привести("Values.Leaf(Leaf)->Base") }
+        // Ближайшее объявление закрывает одноимённую группу даже при недоступности.
+        let своё = #"{"kind":{"identifier":"swift.init"},"identifier":{"precise":"j"},"pathComponents":["Middle","init(value:)"],"availability":[{"domain":"*","isUnconditionallyUnavailable":true}]}"#
+        let сПереопределением = текст.replacingOccurrences(of: #""symbols":["#, with: #""symbols":["# + своё + ",")
+        #expect(throws: Отказ.self) { try выбрать(сПереопределением) }
+        for признак in [
+            #""availability":[{"domain":"*","isUnconditionallyDeprecated":true}],"#,
+            #""availability":[{"domain":"*","isUnconditionallyUnavailable":true}],"#
+        ] {
+            let закрыто = текст.replacingOccurrences(of: #""functionSignature":"#, with: признак + #""functionSignature":"#)
+            #expect(throws: Отказ.self) { try выбрать(закрыто) }
+        }
+        let ребро = #"{"kind":"inheritsFrom","source":"b","target":"a"}"#
+        for другое in [
+            ребро.replacingOccurrences(of: #""a""#, with: #""c""#),
+            ребро + "," + ребро.replacingOccurrences(of: #""a""#, with: #""c""#),
+            ребро.replacingOccurrences(of: "inheritsFrom", with: "conformsTo")
+        ] {
+            #expect(throws: Отказ.self) { try выбрать(текст.replacingOccurrences(of: ребро, with: другое)) }
+        }
+    }
+
     @Test func приведениеПоСвязиНаследования() throws {
         func операции(_ связи: String) throws -> [Привязка] {
             let граф = Data(#"""

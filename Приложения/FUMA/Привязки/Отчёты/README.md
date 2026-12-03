@@ -2,7 +2,7 @@
 
 - [4 декабря 2026. Полная проверка конкурентности Swift](2026-12-04-конкурентность-Swift.md)
 
-- [4 декабря 2026. Наследуемые инициализаторы в AppKit, QuartzCore и SwiftUI](2026-12-04-наследуемые-инициализаторы.md)
+- [4 декабря 2026. Наследуемые инициализаторы, кнопка и рисование через FUMA MCP](2026-12-04-наследуемые-инициализаторы.md)
 
 - [4 декабря 2026. Первый полный профиль как база сравнения](2026-12-04-первый-полный-профиль.md)
 
@@ -71,6 +71,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 00:31:54 MSK -->
-<!-- content-sha256: sha256:f25f1677acaf5282141070cb65aeb72a6d7d74c3d7cadb1abe7115b4b6bcf0ec -->
+<!-- last-content-edit: 2026-12-04 00:49:11 MSK -->
+<!-- content-sha256: sha256:c9396a0dc1ca22267555a7d0ba9ec35beb682cf9bef47a077734bd0e74eeb0dd -->
 <!-- FUM-MD-RECENCY:END -->

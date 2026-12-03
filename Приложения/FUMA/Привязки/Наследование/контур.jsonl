@@ -1,0 +1,22 @@
+{"id":"triangle","операция":"AppKit.NSView.init(frame:Foundation.NSRect)","аргументы":{"1":"[[15,242],[50,42]]","сохранить":"triangle"}}
+{"id":"blue","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.07","2":"0.37","3":"0.95","4":"1","сохранить":"blue"}}
+{"id":"blueCG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@blue","сохранить":"blueCG"}}
+{"id":"path","операция":"AppKit.NSBezierPath.init(rect:Foundation.NSRect)","аргументы":{"1":"[[0,0],[0,0]]","сохранить":"path"}}
+{"id":"clear","операция":"AppKit.NSBezierPath.removeAllPoints(NSBezierPath)","аргументы":{"1":"@path"}}
+{"id":"left","операция":"AppKit.NSBezierPath.move(NSBezierPath,Foundation.NSPoint)","аргументы":{"1":"@path","2":"[0.7512886940357149,0]"}}
+{"id":"right","операция":"AppKit.NSBezierPath.line(NSBezierPath,Foundation.NSPoint)","аргументы":{"1":"@path","2":"[49.248711305964285,0]"}}
+{"id":"top","операция":"AppKit.NSBezierPath.line(NSBezierPath,Foundation.NSPoint)","аргументы":{"1":"@path","2":"[25,42]"}}
+{"id":"closePath","операция":"AppKit.NSBezierPath.close(NSBezierPath)","аргументы":{"1":"@path"}}
+{"id":"elements","операция":"AppKit.NSBezierPath.elementCount(NSBezierPath)","аргументы":{"1":"@path"}}
+{"id":"bbox","операция":"AppKit.NSBezierPath.bounds(NSBezierPath)","аргументы":{"1":"@path"}}
+{"id":"cgPath","операция":"AppKit.NSBezierPath.cgPath(NSBezierPath)","аргументы":{"1":"@path","сохранить":"cgPath"}}
+{"id":"shape","операция":"QuartzCore.CAShapeLayer.init()","аргументы":{"сохранить":"shape"}}
+{"id":"setPath","операция":"QuartzCore.CAShapeLayer.path(CAShapeLayer,CoreGraphics.CGPath?) set","аргументы":{"1":"@shape","2":"@?cgPath"}}
+{"id":"fill","операция":"QuartzCore.CAShapeLayer.fillColor(CAShapeLayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@shape","2":"@?blueCG"}}
+{"id":"base","операция":"QuartzCore.CAShapeLayer(CAShapeLayer)->CALayer","аргументы":{"1":"@shape","сохранить":"base"}}
+{"id":"assignBase","операция":"AppKit.NSView.layer(NSView,QuartzCore.CALayer?) set","аргументы":{"1":"@triangle","2":"@?base"}}
+{"id":"backBase","операция":"AppKit.NSView.wantsLayer(NSView,Bool) set","аргументы":{"1":"@triangle","2":"true"}}
+{"id":"insertTriangle","операция":"AppKit.NSView.addSubview(NSView,NSView)","аргументы":{"1":"@host","2":"@triangle"}}
+{"id":"frontTriangle","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displayTriangle","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberTriangle","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}

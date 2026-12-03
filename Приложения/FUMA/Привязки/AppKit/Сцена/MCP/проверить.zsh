@@ -9,6 +9,7 @@ exe=${2:?Абсолютный путь к исполнителю}
 cd "${0:A:h}"
 [[ $# -le 3 ]] || exit 2
 case ${3:-показ} in
+  поток-сцены) hidden=true; program=$(cat); [[ -n "$program" ]] || exit 2 ;;
   показ) hidden=false; program=$(cat вызовы.jsonl) ;;
   без-показа) hidden=true; program=$(jq -cs -f без-показа.jq вызовы.jsonl) ;;
   *) exit 2 ;;
@@ -62,4 +63,10 @@ if IFS= read -r -u4 extra; then print -u2 "Лишний ответ $extra"; exit
 exec 4<&-
 wait "$pid"
 trap - EXIT
+if [[ ${3:-показ} == поток-сцены ]]; then
+  printf '%s\n' "${rows[@]}" | jq -esS --argjson ids "$(jq -cs 'map(.id)' <<<"$program")" '
+    if map(.id)==$ids and ($ids|unique|length)==length then INDEX(.id) | map_values(.value|fromjson)
+    else error("Нарушены порядок или уникальность ответов") end'
+  exit 0
+fi
 printf '%s\n' "${rows[@]}" | jq -esS --argjson commands "$(jq -s . <<<"$program")" --argjson hidden "$hidden" -f сверить.jq

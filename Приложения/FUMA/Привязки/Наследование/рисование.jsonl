@@ -1,0 +1,16 @@
+{"id":"disk","операция":"AppKit.NSView.init(frame:Foundation.NSRect)","аргументы":{"1":"[[424,244],[40,40]]","сохранить":"disk"}}
+{"id":"layer","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"layer"}}
+{"id":"green","операция":"AppKit.NSColor.systemGreen()","аргументы":{"сохранить":"green"}}
+{"id":"cg","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@green","сохранить":"cg"}}
+{"id":"paint","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@layer","2":"@?cg"}}
+{"id":"radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@layer","2":"20"}}
+{"id":"clip","операция":"QuartzCore.CALayer.masksToBounds(CALayer,Bool) set","аргументы":{"1":"@layer","2":"true"}}
+{"id":"assign","операция":"AppKit.NSView.layer(NSView,QuartzCore.CALayer?) set","аргументы":{"1":"@disk","2":"@?layer"}}
+{"id":"back","операция":"AppKit.NSView.wantsLayer(NSView,Bool) set","аргументы":{"1":"@disk","2":"true"}}
+{"id":"insert","операция":"AppKit.NSView.addSubview(NSView,NSView)","аргументы":{"1":"@host","2":"@disk"}}
+{"id":"bounds","операция":"AppKit.NSView.frame(NSView)","аргументы":{"1":"@disk"}}
+{"id":"readRadius","операция":"QuartzCore.CALayer.cornerRadius(CALayer)","аргументы":{"1":"@layer"}}
+{"id":"showDisk","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displayDisk","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visibleDisk","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberDisk","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}

@@ -1001,6 +1001,75 @@ private extension Граф {
         return операции
     }
 
+    // Граф описывает объявления. Наследование только предлагает выражение для проверки SIL.
+    // В пределах одного графа берём однозначную цепочку доступных классов верхнего уровня.
+    func наследуемые(_ версия: ПлатформаApple, имена: Set<String>? = nil)
+        -> [(Символ, Result<Привязка, Отказ>)] {
+        let индекс = индексРазбора(версия)
+        let классы = symbols.filter { $0.kind.identifier == "swift.class" && $0.pathComponents.count == 1 }
+        let поИмени = Dictionary(grouping: классы, by: { $0.pathComponents[0] })
+        let поКлючу = Dictionary(grouping: классы, by: { $0.identifier?.precise ?? "" })
+        var имя = [String: String]()
+        for (ключ, группа) in поКлючу where !ключ.isEmpty && группа.count == 1 {
+            let тип = группа[0], название = тип.pathComponents[0]
+            guard поИмени[название]?.count == 1, индекс.типы.contains(название),
+                  тип.swiftGenerics == nil, !индекс.устарел(тип) else { continue }
+            имя[ключ] = название
+        }
+        var базы = [String: Set<String>]()
+        for связь in relationships ?? [] where связь.kind == "inheritsFrom" {
+            базы[связь.source, default: []].insert(связь.target)
+        }
+        let объявления = Dictionary(grouping: symbols.filter {
+            $0.kind.identifier == "swift.init" && $0.pathComponents.count == 2
+        }, by: { $0.pathComponents[0] })
+        var выбор = [Символ]()
+        var переходы = [(Символ, Result<Привязка, Отказ>)]()
+        for ключ in имя.keys.sorted() {
+            let потомок = имя[ключ]!
+            let тип = module.name + "." + потомок
+            let нужныВызовы = имена?.contains(тип + ".init") ?? true
+            let нуженПереход = имена?.contains(тип) ?? true
+            guard нужныВызовы || нуженПереход else { continue }
+            var цепочка = [String](), посещены: Set<String> = [ключ]
+            var текущий = ключ, годится = true
+            while let родители = базы[текущий] {
+                guard родители.count == 1, let база = родители.first, посещены.insert(база).inserted
+                else { годится = false; break }
+                guard имя[база] != nil else { break }
+                цепочка.append(база)
+                текущий = база
+            }
+            guard годится else { continue }
+            if нуженПереход, ключ != ИндексСсылокSDK.ключ(потомок),
+               let родитель = цепочка.first, let база = имя[родитель],
+               let символ = поКлючу[ключ]?.first, !отказИсполнения(символ) {
+                переходы.append((символ, .success(приведение(потомок, к: база))))
+            }
+            guard нужныВызовы else { continue }
+            // Ближайшее объявление закрывает одноимённую группу, включая недоступные
+            // перегрузки. Внутри самой группы сохраняем различные типы параметров.
+            var заняты = Set((объявления[потомок] ?? []).map { $0.pathComponents[1] })
+            for база in цепочка {
+                let группа = объявления[имя[база]!] ?? []
+                for с in группа where !заняты.contains(с.pathComponents[1]) {
+                    guard let номер = с.identifier?.precise, индекс.владельцы[номер]?.target == база,
+                          с.swiftGenerics == nil, !индекс.устарел(с), !отказИсполнения(с) else { continue }
+                    выбор.append(Символ(swiftGenerics: nil, identifier: с.identifier, kind: с.kind,
+                        pathComponents: [потомок, с.pathComponents[1]], functionSignature: с.functionSignature,
+                        availability: с.availability, declarationFragments: с.declarationFragments))
+                }
+                заняты.formUnion(группа.map { $0.pathComponents[1] })
+            }
+        }
+        return переходы + операции(выбор, версия: версия, индекс: индекс)
+    }
+
+    private func приведение(_ тип: String, к базе: String) -> Привязка {
+        Привязка(имя: module.name + "." + тип, выражение: "{ $0 as " + базе + " }",
+                 входы: [тип], выход: базе, зависимости: module.зависимости, указыватьВыход: true)
+    }
+
     // Связь наследования разрешает обычное приведение Swift к базовому классу.
     private func приведения(_ версия: ПлатформаApple) -> [String: Привязка] {
         var классы: [String: String] = [:]
@@ -1019,8 +1088,7 @@ private extension Граф {
         for (ключ, цели) in базы {
             guard цели.count == 1, let цель = цели.first, let тип = классы[ключ], !тип.isEmpty,
                   let база = классы[цель], !база.isEmpty, база != тип, идентификатор(module.name) else { continue }
-            итог[ключ] = Привязка(имя: module.name + "." + тип, выражение: "{ $0 as " + база + " }",
-                                 входы: [тип], выход: база, зависимости: module.зависимости, указыватьВыход: true)
+            итог[ключ] = приведение(тип, к: база)
         }
         return итог
     }
@@ -1168,7 +1236,7 @@ private extension Подстановка {
 }
 
 func кандидатыГрафа(_ данные: Data, количество: Int, версия: ПлатформаApple = .исходная,
-                     специализации: [Специализация]? = nil,
+                     специализации: [Специализация]? = nil, толькоНаследуемые: Bool = false, ключи: Set<String>? = nil,
                      исключить: (ОтсевСпециализации) -> Void = { _ in }) throws -> [Привязка] {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.symbols.count == количество else { throw Отказ("Изменилось число объявлений") }
@@ -1187,7 +1255,25 @@ func кандидатыГрафа(_ данные: Data, количество: In
         }
         return итог
     }
-    return граф.операции(граф.symbols, версия: версия).compactMap { try? $0.1.get() }
+    if толькоНаследуемые { return граф.наследуемые(версия).compactMap { try? $0.1.get() } }
+    var итог = граф.операции(граф.symbols, версия: версия).compactMap { try? $0.1.get() }
+    if let ключи {
+        let нужны = именаНаследования(ключи, модуль: граф.module.name)
+        if !нужны.isEmpty {
+            итог += граф.наследуемые(версия, имена: нужны).compactMap { try? $0.1.get() }
+        }
+    }
+    return итог
+}
+
+private func именаНаследования(_ ключи: Set<String>, модуль: String) -> Set<String> {
+    Set(ключи.compactMap { ключ in
+        guard ключ.hasPrefix(модуль + ".") else { return nil }
+        let имя = String(ключ.prefix { $0 != "(" })
+        guard имя.hasSuffix(".init") || (ключ.contains(")->") && имя.split(separator: ".").count == 2)
+        else { return nil }
+        return имя
+    })
 }
 
 func срезОбъявлений(_ данные: Data, _ версия: ПлатформаApple, _ число: Int) throws -> [String: [ПланSDK.Запись]] {
@@ -2906,8 +2992,15 @@ struct СписокПривязок {
             }
             return имена.contains($0.имя) || точныеИмена.contains(список.модуль + "." + $0.имя)
         }
-        let операции = описание.операции(выбор, версия: минимум ?? версия,
+        var операции = описание.операции(выбор, версия: минимум ?? версия,
                                        подстановка: подстановка, точныеИмена: точныеИмена)
+        if подстановка == nil && ключи.contains(where: { $0.contains(".init(") || $0.contains(")->") }) {
+            let есть = Set(операции.compactMap { try? $0.1.get().ключ })
+            let искомые = именаНаследования(ключи.subtracting(есть), модуль: список.модуль)
+            if !искомые.isEmpty {
+                операции += описание.наследуемые(минимум ?? версия, имена: искомые)
+            }
+        }
         for (символ, исход) in операции {
             let поИмени = имена.contains(символ.имя) &&
                 !["swift.func.op", "swift.var", "swift.init", "swift.subscript", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
@@ -2938,7 +3031,7 @@ func исходникПотокаAPI(_ поток: String, типСодержи�
      "let текстТипаСодержимогоAPI = " + String(reflecting: типСодержимого), ""].joined(separator: "\n")
 }
 
-func сгенерировать(_ наборы: [СписокПривязок], номер: Int? = nil, части: [Int] = []) throws -> String {
+func сгенерировать(_ наборы: [СписокПривязок], номер: Int? = nil, части: [Int] = [], наследуемыеMacOS: Bool = false) throws -> String {
     let записи = наборы.flatMap(\.привязки).sorted { $0.ключ < $1.ключ }
     var ключи = Set<String>()
     for запись in записи where !ключи.insert(запись.ключ).inserted {
@@ -2947,11 +3040,15 @@ func сгенерировать(_ наборы: [СписокПривязок], 
 
     var строки = [меткаПривязок, "// Создано генератором фум-привязки из карточек API."]
     for модуль in Set(наборы.map { импортSDK($0.модуль) } + записи.flatMap(\.импортыКода) + ["Foundation"]).sorted() { строки.append("import " + модуль) }
-    if номер == nil {
+    if номер == nil && !наследуемыеMacOS {
         let память = наборы.contains(where: \.общийВладелецSDK) ? общийВладелец + телоПамяти : исходникПамяти
         строки += ["", память, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#"]
     }
-    let точка = номер.map { "модуль\($0)" } ?? "заполнить"
+    let точка = наследуемыеMacOS ? "подключитьНаследуемыеSDK" : номер.map { "модуль\($0)" } ?? "заполнить"
+    if наследуемыеMacOS {
+        строки.insert("#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)", at: 1)
+        строки.append("@available(macOS 27.3, *)")
+    }
     строки += ["", "extension КаталогAPI {", "    mutating func \(точка)() {"]
     for индекс in части { строки.append("        модуль\(индекс)()") }
     // Короткие функции упрощают проверку типов компилятором Swift.
@@ -2982,7 +3079,9 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             строки.append("    }")
         }
     }
-    return (строки + ["}", ""]).joined(separator: "\n")
+    строки.append("}")
+    if наследуемыеMacOS { строки.append("#endif") }
+    return (строки + [""]).joined(separator: "\n")
 }
 
 private func регистрацияSDK(_ запись: Привязка, ключ: String) -> String {
@@ -3558,6 +3657,11 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
+            if пути.first == "--вход-наследуемых-sdk" {
+                let код = try ПроверкаSDK.входНаследуемых(пути)
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
             if пути.first == "--выпустить-модуль-sdk" {
                 try ПроверкаSDK.выпуститьМодуль(пути)
                 return
@@ -3567,7 +3671,7 @@ func исходникBase64(_ данные: Data) throws -> String {
                 return
             }
             if let режим = пути.first, ["--проверить-sdk", "--проверить-специализации", "--проверить-ключи",
-                                        "--перепроверить-группу-sdk"].contains(режим) {
+                                        "--проверить-наследуемые-sdk", "--перепроверить-группу-sdk"].contains(режим) {
                 try ПроверкаSDK.выполнить(пути)
                 return
             }

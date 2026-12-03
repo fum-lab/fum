@@ -1,0 +1,19 @@
+{
+  "add": null,
+  "after": true,
+  "app": "@app",
+  "attach": null,
+  "before": false,
+  "button": "@button",
+  "close": null,
+  "closed": false,
+  "control": "@control",
+  "host": "@host",
+  "mass": 1,
+  "scroll": "@scroll",
+  "set": null,
+  "spring": "@spring",
+  "title": "FUMA",
+  "view": "@view",
+  "window": "@window"
+}

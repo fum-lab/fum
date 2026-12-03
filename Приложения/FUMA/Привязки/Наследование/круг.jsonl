@@ -1,0 +1,10 @@
+{"id":"dot","операция":"AppKit.NSButton.init(frame:Foundation.NSRect)","аргументы":{"1":"[[434,256],[40,36]]","сохранить":"dot"}}
+{"id":"flat","операция":"AppKit.NSButton.isBordered(NSButton,Bool) set","аргументы":{"1":"@dot","2":"false"}}
+{"id":"green","операция":"AppKit.NSButton.title(NSButton,String) set","аргументы":{"1":"@dot","2":"\"🟢\""}}
+{"id":"dotControl","операция":"AppKit.NSButton(NSButton)->NSControl","аргументы":{"1":"@dot","сохранить":"dotControl"}}
+{"id":"dotView","операция":"AppKit.NSControl(NSControl)->NSView","аргументы":{"1":"@dotControl","сохранить":"dotView"}}
+{"id":"mountDot","операция":"AppKit.NSView.addSubview(NSView,NSView)","аргументы":{"1":"@host","2":"@dotView"}}
+{"id":"showDot","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displayDot","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visibleDot","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberDot","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}

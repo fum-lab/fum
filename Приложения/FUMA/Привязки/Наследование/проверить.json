@@ -1,0 +1,11 @@
+[
+  "AppKit.NSButton(NSButton)->NSControl",
+  "AppKit.NSButton.init(frame:Foundation.NSRect)",
+  "AppKit.NSControl(NSControl)->NSView",
+  "AppKit.NSScrollView(NSScrollView)->NSView",
+  "AppKit.NSSwitch(NSSwitch)->NSControl",
+  "AppKit.NSSwitch.init(frame:Foundation.NSRect)",
+  "QuartzCore.CAShapeLayer(CAShapeLayer)->CALayer",
+  "QuartzCore.CAShapeLayer.init()",
+  "QuartzCore.CASpringAnimation.init(keyPath:String?)"
+]

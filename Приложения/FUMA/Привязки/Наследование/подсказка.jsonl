@@ -1,0 +1,9 @@
+{"id":"minSize","операция":"AppKit.NSWindow.minSize(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"tipSet","операция":"AppKit.NSView.toolTip(NSView,String?) set","аргументы":{"1":"@toggleView","2":"\"Переключатель FUMA\""}}
+{"id":"tip","операция":"AppKit.NSView.toolTip(NSView)","аргументы":{"1":"@toggleView"}}
+{"id":"titleWide","операция":"AppKit.NSWindow.title(NSWindow,String) set","аргументы":{"1":"@window","2":"\"FUMA · AppKit\""}}
+{"id":"activateWide","операция":"AppKit.NSApplication.activate(NSApplication)","аргументы":{"1":"@app"}}
+{"id":"showWide","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displayWide","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visibleWide","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberWide","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}

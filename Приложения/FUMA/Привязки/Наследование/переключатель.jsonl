@@ -1,0 +1,18 @@
+{"id":"toggle","операция":"AppKit.NSSwitch.init(frame:Foundation.NSRect)","аргументы":{"1":"[[220,190],[40,26]]","сохранить":"toggle"}}
+{"id":"toggleControl","операция":"AppKit.NSSwitch(NSSwitch)->NSControl","аргументы":{"1":"@toggle","сохранить":"toggleControl"}}
+{"id":"toggleView","операция":"AppKit.NSControl(NSControl)->NSView","аргументы":{"1":"@toggleControl","сохранить":"toggleView"}}
+{"id":"insertToggle","операция":"AppKit.NSView.addSubview(NSView,NSView)","аргументы":{"1":"@host","2":"@toggleView"}}
+{"id":"off","операция":"AppKit.NSControl.StateValue.off()","аргументы":{"сохранить":"off"}}
+{"id":"setoff","операция":"AppKit.NSSwitch.state(NSSwitch,NSControl.StateValue) set","аргументы":{"1":"@toggle","2":"@off"}}
+{"id":"readoff","операция":"AppKit.NSSwitch.state(NSSwitch)","аргументы":{"1":"@toggle","сохранить":"readoff"}}
+{"id":"valueoff","операция":"AppKit.NSControl.StateValue.rawValue(NSControl.StateValue)","аргументы":{"1":"@readoff"}}
+{"id":"on","операция":"AppKit.NSControl.StateValue.on()","аргументы":{"сохранить":"on"}}
+{"id":"seton","операция":"AppKit.NSSwitch.state(NSSwitch,NSControl.StateValue) set","аргументы":{"1":"@toggle","2":"@on"}}
+{"id":"readon","операция":"AppKit.NSSwitch.state(NSSwitch)","аргументы":{"1":"@toggle","сохранить":"readon"}}
+{"id":"valueon","операция":"AppKit.NSControl.StateValue.rawValue(NSControl.StateValue)","аргументы":{"1":"@readon"}}
+{"id":"sceneTitle","операция":"AppKit.NSWindow.title(NSWindow,String) set","аргументы":{"1":"@window","2":"\"FUMA · Рисование и переключатель\""}}
+{"id":"activateSwitch","операция":"AppKit.NSApplication.activate(NSApplication)","аргументы":{"1":"@app"}}
+{"id":"showSwitch","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displaySwitch","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visibleSwitch","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberSwitch","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}

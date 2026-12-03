@@ -1,0 +1,346 @@
+{"id":"triangle","операция":"AppKit.NSView.init(frame:Foundation.NSRect)","аргументы":{"сохранить":"triangle","1":"[[15,242],[50,42]]"}}
+{"id":"base","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"base"}}
+{"id":"assignBase","операция":"AppKit.NSView.layer(NSView,QuartzCore.CALayer?) set","аргументы":{"1":"@triangle","2":"@?base"}}
+{"id":"backBase","операция":"AppKit.NSView.wantsLayer(NSView,Bool) set","аргументы":{"1":"@triangle","2":"true"}}
+{"id":"blue","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"сохранить":"blue","1":"0.07","2":"0.37","3":"0.95","4":"1"}}
+{"id":"blueCG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"сохранить":"blueCG","1":"@blue"}}
+{"id":"stripe0","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe0"}}
+{"id":"stripe0Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe0","2":"[[0.8956262613331241,0],[48.20874747733375,0.5]]"}}
+{"id":"stripe0Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe0","2":"@?blueCG"}}
+{"id":"stripe0Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe0"}}
+{"id":"stripe1","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe1"}}
+{"id":"stripe1Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe1","2":"[[1.1843013959279354,0.5],[47.63139720814413,0.5]]"}}
+{"id":"stripe1Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe1","2":"@?blueCG"}}
+{"id":"stripe1Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe1"}}
+{"id":"stripe2","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe2"}}
+{"id":"stripe2Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe2","2":"[[1.4729765305227502,1],[47.0540469389545,0.5]]"}}
+{"id":"stripe2Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe2","2":"@?blueCG"}}
+{"id":"stripe2Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe2"}}
+{"id":"stripe3","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe3"}}
+{"id":"stripe3Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe3","2":"[[1.7616516651175615,1.5],[46.47669666976488,0.5]]"}}
+{"id":"stripe3Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe3","2":"@?blueCG"}}
+{"id":"stripe3Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe3"}}
+{"id":"stripe4","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe4"}}
+{"id":"stripe4Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe4","2":"[[2.050326799712373,2],[45.899346400575254,0.5]]"}}
+{"id":"stripe4Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe4","2":"@?blueCG"}}
+{"id":"stripe4Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe4"}}
+{"id":"stripe5","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe5"}}
+{"id":"stripe5Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe5","2":"[[2.3390019343071877,2.5],[45.321996131385625,0.5]]"}}
+{"id":"stripe5Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe5","2":"@?blueCG"}}
+{"id":"stripe5Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe5"}}
+{"id":"stripe6","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe6"}}
+{"id":"stripe6Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe6","2":"[[2.627677068901999,3],[44.744645862196,0.5]]"}}
+{"id":"stripe6Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe6","2":"@?blueCG"}}
+{"id":"stripe6Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe6"}}
+{"id":"stripe7","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe7"}}
+{"id":"stripe7Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe7","2":"[[2.916352203496814,3.5],[44.16729559300637,0.5]]"}}
+{"id":"stripe7Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe7","2":"@?blueCG"}}
+{"id":"stripe7Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe7"}}
+{"id":"stripe8","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe8"}}
+{"id":"stripe8Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe8","2":"[[3.205027338091625,4],[43.58994532381675,0.5]]"}}
+{"id":"stripe8Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe8","2":"@?blueCG"}}
+{"id":"stripe8Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe8"}}
+{"id":"stripe9","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe9"}}
+{"id":"stripe9Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe9","2":"[[3.49370247268644,4.5],[43.01259505462712,0.5]]"}}
+{"id":"stripe9Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe9","2":"@?blueCG"}}
+{"id":"stripe9Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe9"}}
+{"id":"stripe10","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe10"}}
+{"id":"stripe10Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe10","2":"[[3.7823776072812514,5],[42.4352447854375,0.5]]"}}
+{"id":"stripe10Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe10","2":"@?blueCG"}}
+{"id":"stripe10Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe10"}}
+{"id":"stripe11","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe11"}}
+{"id":"stripe11Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe11","2":"[[4.071052741876066,5.5],[41.85789451624787,0.5]]"}}
+{"id":"stripe11Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe11","2":"@?blueCG"}}
+{"id":"stripe11Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe11"}}
+{"id":"stripe12","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe12"}}
+{"id":"stripe12Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe12","2":"[[4.359727876470878,6],[41.280544247058245,0.5]]"}}
+{"id":"stripe12Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe12","2":"@?blueCG"}}
+{"id":"stripe12Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe12"}}
+{"id":"stripe13","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe13"}}
+{"id":"stripe13Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe13","2":"[[4.648403011065689,6.5],[40.70319397786862,0.5]]"}}
+{"id":"stripe13Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe13","2":"@?blueCG"}}
+{"id":"stripe13Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe13"}}
+{"id":"stripe14","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe14"}}
+{"id":"stripe14Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe14","2":"[[4.937078145660504,7],[40.12584370867899,0.5]]"}}
+{"id":"stripe14Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe14","2":"@?blueCG"}}
+{"id":"stripe14Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe14"}}
+{"id":"stripe15","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe15"}}
+{"id":"stripe15Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe15","2":"[[5.225753280255315,7.5],[39.54849343948937,0.5]]"}}
+{"id":"stripe15Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe15","2":"@?blueCG"}}
+{"id":"stripe15Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe15"}}
+{"id":"stripe16","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe16"}}
+{"id":"stripe16Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe16","2":"[[5.51442841485013,8],[38.97114317029974,0.5]]"}}
+{"id":"stripe16Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe16","2":"@?blueCG"}}
+{"id":"stripe16Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe16"}}
+{"id":"stripe17","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe17"}}
+{"id":"stripe17Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe17","2":"[[5.803103549444941,8.5],[38.39379290111012,0.5]]"}}
+{"id":"stripe17Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe17","2":"@?blueCG"}}
+{"id":"stripe17Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe17"}}
+{"id":"stripe18","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe18"}}
+{"id":"stripe18Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe18","2":"[[6.091778684039756,9],[37.81644263192049,0.5]]"}}
+{"id":"stripe18Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe18","2":"@?blueCG"}}
+{"id":"stripe18Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe18"}}
+{"id":"stripe19","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe19"}}
+{"id":"stripe19Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe19","2":"[[6.380453818634567,9.5],[37.239092362730865,0.5]]"}}
+{"id":"stripe19Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe19","2":"@?blueCG"}}
+{"id":"stripe19Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe19"}}
+{"id":"stripe20","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe20"}}
+{"id":"stripe20Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe20","2":"[[6.669128953229382,10],[36.661742093541235,0.5]]"}}
+{"id":"stripe20Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe20","2":"@?blueCG"}}
+{"id":"stripe20Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe20"}}
+{"id":"stripe21","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe21"}}
+{"id":"stripe21Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe21","2":"[[6.957804087824194,10.5],[36.08439182435161,0.5]]"}}
+{"id":"stripe21Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe21","2":"@?blueCG"}}
+{"id":"stripe21Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe21"}}
+{"id":"stripe22","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe22"}}
+{"id":"stripe22Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe22","2":"[[7.246479222419008,11],[35.50704155516198,0.5]]"}}
+{"id":"stripe22Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe22","2":"@?blueCG"}}
+{"id":"stripe22Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe22"}}
+{"id":"stripe23","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe23"}}
+{"id":"stripe23Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe23","2":"[[7.53515435701382,11.5],[34.92969128597236,0.5]]"}}
+{"id":"stripe23Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe23","2":"@?blueCG"}}
+{"id":"stripe23Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe23"}}
+{"id":"stripe24","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe24"}}
+{"id":"stripe24Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe24","2":"[[7.823829491608631,12],[34.35234101678274,0.5]]"}}
+{"id":"stripe24Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe24","2":"@?blueCG"}}
+{"id":"stripe24Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe24"}}
+{"id":"stripe25","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe25"}}
+{"id":"stripe25Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe25","2":"[[8.112504626203446,12.5],[33.77499074759311,0.5]]"}}
+{"id":"stripe25Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe25","2":"@?blueCG"}}
+{"id":"stripe25Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe25"}}
+{"id":"stripe26","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe26"}}
+{"id":"stripe26Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe26","2":"[[8.401179760798257,13],[33.197640478403486,0.5]]"}}
+{"id":"stripe26Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe26","2":"@?blueCG"}}
+{"id":"stripe26Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe26"}}
+{"id":"stripe27","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe27"}}
+{"id":"stripe27Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe27","2":"[[8.689854895393072,13.5],[32.620290209213856,0.5]]"}}
+{"id":"stripe27Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe27","2":"@?blueCG"}}
+{"id":"stripe27Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe27"}}
+{"id":"stripe28","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe28"}}
+{"id":"stripe28Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe28","2":"[[8.978530029987883,14],[32.04293994002423,0.5]]"}}
+{"id":"stripe28Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe28","2":"@?blueCG"}}
+{"id":"stripe28Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe28"}}
+{"id":"stripe29","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe29"}}
+{"id":"stripe29Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe29","2":"[[9.267205164582696,14.5],[31.465589670834607,0.5]]"}}
+{"id":"stripe29Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe29","2":"@?blueCG"}}
+{"id":"stripe29Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe29"}}
+{"id":"stripe30","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe30"}}
+{"id":"stripe30Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe30","2":"[[9.55588029917751,15],[30.88823940164498,0.5]]"}}
+{"id":"stripe30Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe30","2":"@?blueCG"}}
+{"id":"stripe30Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe30"}}
+{"id":"stripe31","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe31"}}
+{"id":"stripe31Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe31","2":"[[9.844555433772323,15.5],[30.310889132455355,0.5]]"}}
+{"id":"stripe31Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe31","2":"@?blueCG"}}
+{"id":"stripe31Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe31"}}
+{"id":"stripe32","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe32"}}
+{"id":"stripe32Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe32","2":"[[10.133230568367136,16],[29.73353886326573,0.5]]"}}
+{"id":"stripe32Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe32","2":"@?blueCG"}}
+{"id":"stripe32Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe32"}}
+{"id":"stripe33","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe33"}}
+{"id":"stripe33Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe33","2":"[[10.421905702961949,16.5],[29.156188594076102,0.5]]"}}
+{"id":"stripe33Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe33","2":"@?blueCG"}}
+{"id":"stripe33Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe33"}}
+{"id":"stripe34","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe34"}}
+{"id":"stripe34Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe34","2":"[[10.710580837556762,17],[28.578838324886476,0.5]]"}}
+{"id":"stripe34Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe34","2":"@?blueCG"}}
+{"id":"stripe34Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe34"}}
+{"id":"stripe35","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe35"}}
+{"id":"stripe35Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe35","2":"[[10.999255972151575,17.5],[28.00148805569685,0.5]]"}}
+{"id":"stripe35Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe35","2":"@?blueCG"}}
+{"id":"stripe35Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe35"}}
+{"id":"stripe36","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe36"}}
+{"id":"stripe36Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe36","2":"[[11.287931106746388,18],[27.424137786507224,0.5]]"}}
+{"id":"stripe36Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe36","2":"@?blueCG"}}
+{"id":"stripe36Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe36"}}
+{"id":"stripe37","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe37"}}
+{"id":"stripe37Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe37","2":"[[11.5766062413412,18.5],[26.8467875173176,0.5]]"}}
+{"id":"stripe37Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe37","2":"@?blueCG"}}
+{"id":"stripe37Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe37"}}
+{"id":"stripe38","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe38"}}
+{"id":"stripe38Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe38","2":"[[11.865281375936013,19],[26.269437248127975,0.5]]"}}
+{"id":"stripe38Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe38","2":"@?blueCG"}}
+{"id":"stripe38Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe38"}}
+{"id":"stripe39","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe39"}}
+{"id":"stripe39Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe39","2":"[[12.153956510530826,19.5],[25.69208697893835,0.5]]"}}
+{"id":"stripe39Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe39","2":"@?blueCG"}}
+{"id":"stripe39Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe39"}}
+{"id":"stripe40","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe40"}}
+{"id":"stripe40Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe40","2":"[[12.442631645125639,20],[25.114736709748723,0.5]]"}}
+{"id":"stripe40Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe40","2":"@?blueCG"}}
+{"id":"stripe40Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe40"}}
+{"id":"stripe41","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe41"}}
+{"id":"stripe41Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe41","2":"[[12.731306779720452,20.5],[24.537386440559096,0.5]]"}}
+{"id":"stripe41Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe41","2":"@?blueCG"}}
+{"id":"stripe41Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe41"}}
+{"id":"stripe42","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe42"}}
+{"id":"stripe42Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe42","2":"[[13.019981914315265,21],[23.96003617136947,0.5]]"}}
+{"id":"stripe42Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe42","2":"@?blueCG"}}
+{"id":"stripe42Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe42"}}
+{"id":"stripe43","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe43"}}
+{"id":"stripe43Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe43","2":"[[13.308657048910078,21.5],[23.382685902179844,0.5]]"}}
+{"id":"stripe43Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe43","2":"@?blueCG"}}
+{"id":"stripe43Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe43"}}
+{"id":"stripe44","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe44"}}
+{"id":"stripe44Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe44","2":"[[13.597332183504891,22],[22.805335632990218,0.5]]"}}
+{"id":"stripe44Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe44","2":"@?blueCG"}}
+{"id":"stripe44Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe44"}}
+{"id":"stripe45","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe45"}}
+{"id":"stripe45Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe45","2":"[[13.886007318099704,22.5],[22.22798536380059,0.5]]"}}
+{"id":"stripe45Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe45","2":"@?blueCG"}}
+{"id":"stripe45Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe45"}}
+{"id":"stripe46","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe46"}}
+{"id":"stripe46Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe46","2":"[[14.174682452694515,23],[21.65063509461097,0.5]]"}}
+{"id":"stripe46Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe46","2":"@?blueCG"}}
+{"id":"stripe46Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe46"}}
+{"id":"stripe47","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe47"}}
+{"id":"stripe47Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe47","2":"[[14.463357587289329,23.5],[21.073284825421343,0.5]]"}}
+{"id":"stripe47Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe47","2":"@?blueCG"}}
+{"id":"stripe47Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe47"}}
+{"id":"stripe48","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe48"}}
+{"id":"stripe48Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe48","2":"[[14.752032721884142,24],[20.495934556231717,0.5]]"}}
+{"id":"stripe48Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe48","2":"@?blueCG"}}
+{"id":"stripe48Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe48"}}
+{"id":"stripe49","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe49"}}
+{"id":"stripe49Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe49","2":"[[15.040707856478955,24.5],[19.91858428704209,0.5]]"}}
+{"id":"stripe49Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe49","2":"@?blueCG"}}
+{"id":"stripe49Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe49"}}
+{"id":"stripe50","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe50"}}
+{"id":"stripe50Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe50","2":"[[15.329382991073768,25],[19.341234017852464,0.5]]"}}
+{"id":"stripe50Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe50","2":"@?blueCG"}}
+{"id":"stripe50Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe50"}}
+{"id":"stripe51","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe51"}}
+{"id":"stripe51Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe51","2":"[[15.61805812566858,25.5],[18.76388374866284,0.5]]"}}
+{"id":"stripe51Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe51","2":"@?blueCG"}}
+{"id":"stripe51Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe51"}}
+{"id":"stripe52","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe52"}}
+{"id":"stripe52Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe52","2":"[[15.906733260263394,26],[18.186533479473212,0.5]]"}}
+{"id":"stripe52Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe52","2":"@?blueCG"}}
+{"id":"stripe52Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe52"}}
+{"id":"stripe53","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe53"}}
+{"id":"stripe53Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe53","2":"[[16.195408394858205,26.5],[17.609183210283586,0.5]]"}}
+{"id":"stripe53Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe53","2":"@?blueCG"}}
+{"id":"stripe53Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe53"}}
+{"id":"stripe54","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe54"}}
+{"id":"stripe54Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe54","2":"[[16.48408352945302,27],[17.03183294109396,0.5]]"}}
+{"id":"stripe54Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe54","2":"@?blueCG"}}
+{"id":"stripe54Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe54"}}
+{"id":"stripe55","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe55"}}
+{"id":"stripe55Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe55","2":"[[16.772758664047835,27.5],[16.454482671904334,0.5]]"}}
+{"id":"stripe55Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe55","2":"@?blueCG"}}
+{"id":"stripe55Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe55"}}
+{"id":"stripe56","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe56"}}
+{"id":"stripe56Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe56","2":"[[17.061433798642646,28],[15.87713240271471,0.5]]"}}
+{"id":"stripe56Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe56","2":"@?blueCG"}}
+{"id":"stripe56Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe56"}}
+{"id":"stripe57","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe57"}}
+{"id":"stripe57Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe57","2":"[[17.350108933237458,28.5],[15.299782133525083,0.5]]"}}
+{"id":"stripe57Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe57","2":"@?blueCG"}}
+{"id":"stripe57Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe57"}}
+{"id":"stripe58","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe58"}}
+{"id":"stripe58Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe58","2":"[[17.63878406783227,29],[14.722431864335459,0.5]]"}}
+{"id":"stripe58Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe58","2":"@?blueCG"}}
+{"id":"stripe58Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe58"}}
+{"id":"stripe59","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe59"}}
+{"id":"stripe59Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe59","2":"[[17.927459202427084,29.5],[14.145081595145832,0.5]]"}}
+{"id":"stripe59Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe59","2":"@?blueCG"}}
+{"id":"stripe59Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe59"}}
+{"id":"stripe60","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe60"}}
+{"id":"stripe60Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe60","2":"[[18.2161343370219,30],[13.567731325956206,0.5]]"}}
+{"id":"stripe60Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe60","2":"@?blueCG"}}
+{"id":"stripe60Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe60"}}
+{"id":"stripe61","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe61"}}
+{"id":"stripe61Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe61","2":"[[18.50480947161671,30.5],[12.99038105676658,0.5]]"}}
+{"id":"stripe61Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe61","2":"@?blueCG"}}
+{"id":"stripe61Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe61"}}
+{"id":"stripe62","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe62"}}
+{"id":"stripe62Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe62","2":"[[18.79348460621152,31],[12.413030787576954,0.5]]"}}
+{"id":"stripe62Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe62","2":"@?blueCG"}}
+{"id":"stripe62Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe62"}}
+{"id":"stripe63","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe63"}}
+{"id":"stripe63Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe63","2":"[[19.082159740806336,31.5],[11.83568051838733,0.5]]"}}
+{"id":"stripe63Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe63","2":"@?blueCG"}}
+{"id":"stripe63Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe63"}}
+{"id":"stripe64","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe64"}}
+{"id":"stripe64Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe64","2":"[[19.370834875401147,32],[11.258330249197703,0.5]]"}}
+{"id":"stripe64Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe64","2":"@?blueCG"}}
+{"id":"stripe64Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe64"}}
+{"id":"stripe65","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe65"}}
+{"id":"stripe65Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe65","2":"[[19.659510009995962,32.5],[10.680979980008077,0.5]]"}}
+{"id":"stripe65Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe65","2":"@?blueCG"}}
+{"id":"stripe65Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe65"}}
+{"id":"stripe66","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe66"}}
+{"id":"stripe66Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe66","2":"[[19.948185144590774,33],[10.103629710818451,0.5]]"}}
+{"id":"stripe66Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe66","2":"@?blueCG"}}
+{"id":"stripe66Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe66"}}
+{"id":"stripe67","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe67"}}
+{"id":"stripe67Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe67","2":"[[20.23686027918559,33.5],[9.526279441628825,0.5]]"}}
+{"id":"stripe67Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe67","2":"@?blueCG"}}
+{"id":"stripe67Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe67"}}
+{"id":"stripe68","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe68"}}
+{"id":"stripe68Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe68","2":"[[20.5255354137804,34],[8.9489291724392,0.5]]"}}
+{"id":"stripe68Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe68","2":"@?blueCG"}}
+{"id":"stripe68Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe68"}}
+{"id":"stripe69","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe69"}}
+{"id":"stripe69Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe69","2":"[[20.814210548375215,34.5],[8.371578903249574,0.5]]"}}
+{"id":"stripe69Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe69","2":"@?blueCG"}}
+{"id":"stripe69Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe69"}}
+{"id":"stripe70","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe70"}}
+{"id":"stripe70Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe70","2":"[[21.102885682970026,35],[7.794228634059948,0.5]]"}}
+{"id":"stripe70Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe70","2":"@?blueCG"}}
+{"id":"stripe70Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe70"}}
+{"id":"stripe71","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe71"}}
+{"id":"stripe71Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe71","2":"[[21.391560817564837,35.5],[7.216878364870323,0.5]]"}}
+{"id":"stripe71Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe71","2":"@?blueCG"}}
+{"id":"stripe71Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe71"}}
+{"id":"stripe72","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe72"}}
+{"id":"stripe72Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe72","2":"[[21.680235952159652,36],[6.639528095680697,0.5]]"}}
+{"id":"stripe72Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe72","2":"@?blueCG"}}
+{"id":"stripe72Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe72"}}
+{"id":"stripe73","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe73"}}
+{"id":"stripe73Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe73","2":"[[21.968911086754463,36.5],[6.062177826491071,0.5]]"}}
+{"id":"stripe73Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe73","2":"@?blueCG"}}
+{"id":"stripe73Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe73"}}
+{"id":"stripe74","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe74"}}
+{"id":"stripe74Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe74","2":"[[22.25758622134928,37],[5.484827557301445,0.5]]"}}
+{"id":"stripe74Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe74","2":"@?blueCG"}}
+{"id":"stripe74Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe74"}}
+{"id":"stripe75","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe75"}}
+{"id":"stripe75Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe75","2":"[[22.54626135594409,37.5],[4.907477288111819,0.5]]"}}
+{"id":"stripe75Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe75","2":"@?blueCG"}}
+{"id":"stripe75Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe75"}}
+{"id":"stripe76","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe76"}}
+{"id":"stripe76Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe76","2":"[[22.834936490538905,38],[4.330127018922194,0.5]]"}}
+{"id":"stripe76Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe76","2":"@?blueCG"}}
+{"id":"stripe76Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe76"}}
+{"id":"stripe77","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe77"}}
+{"id":"stripe77Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe77","2":"[[23.123611625133716,38.5],[3.7527767497325675,0.5]]"}}
+{"id":"stripe77Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe77","2":"@?blueCG"}}
+{"id":"stripe77Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe77"}}
+{"id":"stripe78","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe78"}}
+{"id":"stripe78Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe78","2":"[[23.41228675972853,39],[3.1754264805429417,0.5]]"}}
+{"id":"stripe78Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe78","2":"@?blueCG"}}
+{"id":"stripe78Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe78"}}
+{"id":"stripe79","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe79"}}
+{"id":"stripe79Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe79","2":"[[23.700961894323342,39.5],[2.598076211353316,0.5]]"}}
+{"id":"stripe79Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe79","2":"@?blueCG"}}
+{"id":"stripe79Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe79"}}
+{"id":"stripe80","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe80"}}
+{"id":"stripe80Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe80","2":"[[23.989637028918153,40],[2.0207259421636903,0.5]]"}}
+{"id":"stripe80Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe80","2":"@?blueCG"}}
+{"id":"stripe80Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe80"}}
+{"id":"stripe81","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe81"}}
+{"id":"stripe81Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe81","2":"[[24.278312163512968,40.5],[1.4433756729740645,0.5]]"}}
+{"id":"stripe81Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe81","2":"@?blueCG"}}
+{"id":"stripe81Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe81"}}
+{"id":"stripe82","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe82"}}
+{"id":"stripe82Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe82","2":"[[24.56698729810778,41],[0.8660254037844387,0.5]]"}}
+{"id":"stripe82Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe82","2":"@?blueCG"}}
+{"id":"stripe82Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe82"}}
+{"id":"stripe83","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"stripe83"}}
+{"id":"stripe83Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@stripe83","2":"[[24.855662432702594,41.5],[0.2886751345948129,0.5]]"}}
+{"id":"stripe83Color","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@stripe83","2":"@?blueCG"}}
+{"id":"stripe83Add","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@base","2":"@stripe83"}}
+{"id":"insertTriangle","операция":"AppKit.NSView.addSubview(NSView,NSView)","аргументы":{"1":"@host","2":"@triangle"}}
+{"id":"frontTriangle","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displayTriangle","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberTriangle","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}
