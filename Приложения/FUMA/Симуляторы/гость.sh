@@ -14,6 +14,7 @@ if [[ $# == 1 ]]; then
     --mutation) dir=образы-Mutation; input=Swift/Mutation; compiled=перевод-mutation ;;
     --set) dir=образы-Set; input=Swift/Set; compiled=перевод-set ;;
     --переносимые-типы) dir=образы-Portable; input=Foundation/Portable; compiled=перевод-типов ;;
+    --запись-свойств) dir=образы-Запись; input=Foundation/Portable/Запись; compiled=перевод-записи ;;
     *) exit 2 ;;
   esac
   test "$(uname -m)" = aarch64
@@ -35,12 +36,22 @@ if [[ $# == 1 ]]; then
     tree="$dir/$exe"
     mkdir -p "$tree"/{dev,proc,empty}
     install -m 755 "$dir/init" "$tree/init"
-    install -m 644 "$input/проверка.jsonl" "$tree/input"
+    entries=(dev proc empty init input program)
+    if [[ $1 == --запись-свойств ]]; then
+      # Ресурс существует только внутри отдельного initramfs. Ядро сохраняет его mtime.
+      jq -c 'if .id=="4" or .id=="10" then .["аргументы"]["1"]=("/fixture"|tojson) else . end' \
+        "$input/проверка.jsonl" > "$tree/input"
+      printf 'FUMA\n' > "$tree/fixture"
+      touch -m -d @978393600 "$tree/fixture"
+      entries+=(fixture)
+    else
+      install -m 644 "$input/проверка.jsonl" "$tree/input"
+    fi
     strip -o "$tree/program" "$exe"
     chmod 755 "$tree/program"
     (cd "$tree"
      touch -d @0 dev proc empty init input program
-     printf '%s\n' dev proc empty init input program |
+     printf '%s\n' "${entries[@]}" |
        cpio -o -H newc --owner=0:0 --reproducible | gzip -n -1) >"$dir/${exe%%-*}.cpio.gz"
   done
   (cd "$dir" && sha256sum fum.cpio.gz перевод.cpio.gz >SHA256SUMS)

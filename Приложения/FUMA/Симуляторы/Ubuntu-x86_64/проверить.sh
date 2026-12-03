@@ -43,6 +43,16 @@ fi
     "./$exe" <"$input" | jq -cS 'del(."процесс")' | cmp "$expected_rows" -
     echo "$dir $count/$count $actual"
 }
+проверитьЗапись() {
+    local dir=Foundation/Portable/Запись source=перевод-записи.swift sha
+    sha=$(jq -er '.Linux' "$dir/переводы.json")
+    ./fum --перевести-вызовы-в-swift <"$dir/проверка.jsonl" > "$source"
+    test "$(sha256sum < "$source" | cut -d' ' -f1)" = "$sha"
+    собратьПрограмму перевод-записи запись.o "$source"
+    local suffix="$$-$RANDOM"
+    bash "$dir/проверить.sh" ./fum ./перевод-записи "проверка-записи-$suffix"
+    bash "$dir/проверить-возврат.sh" ./fum ./перевод-записи "проверка-возврата-$suffix"
+}
 проверитьПереносимыеТипы() {
     local dir=Foundation/Portable source=перевод-типов.swift sha input
     input="$dir/проверка.jsonl"
@@ -55,6 +65,7 @@ fi
     ./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
     ./перевод-типов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
     bash "$dir/проверить-файл.sh" ./fum ./перевод-типов
+    проверитьЗапись
     echo "$dir 412/412 $sha"
 }
 if [[ ${2:-} == --переносимые-типы ]]; then

@@ -16,7 +16,7 @@ esac
 test "$#" -le 3
 expected="$b/linux-эталон"
 case "${3:-}" in
-  --кортежи|--полная-разрядность|--текст|--utf16|--sequence|--collection|--edits|--dictionary|--optional|--mutation|--set|--переносимые-типы)
+  --кортежи|--полная-разрядность|--текст|--utf16|--sequence|--collection|--edits|--dictionary|--optional|--mutation|--set|--переносимые-типы|--запись-свойств)
     api=Приложения/FUMA/Привязки/Swift
     case "$3" in
       --кортежи) dir="$dir/Swift"; count=362 ;;
@@ -30,7 +30,8 @@ case "${3:-}" in
       --optional) dir="$dir/Optional"; api="$api/Optional"; count=447 ;;
       --mutation) dir="$dir/Mutation"; api="$api/Mutation"; count=705 ;;
       --set) dir="$dir/Set"; api="$api/Set"; count=644 ;;
-      --переносимые-типы) dir="$dir/Portable-v5"; api=Приложения/FUMA/Привязки/Foundation/Portable; count=412 ;;
+      --переносимые-типы) dir="$dir/Portable-v6"; api=Приложения/FUMA/Привязки/Foundation/Portable; count=412 ;;
+      --запись-свойств) dir="$dir/Запись-v1"; api=Приложения/FUMA/Привязки/Foundation/Portable/Запись; count=13 ;;
     esac
     expected="$api/ожидание.jsonl"
     test "$(wc -l <"$expected")" -eq "$count"
@@ -39,7 +40,16 @@ case "${3:-}" in
     fi
     (cd "$dir" && shasum -a 256 fum.cpio.gz перевод.cpio.gz | cmp SHA256SUMS -)
     for archive in fum перевод; do
-      tar -xOf "$dir/$archive.cpio.gz" input | cmp "$(dirname "$expected")/проверка.jsonl" -
+      if [[ $3 == --запись-свойств ]]; then
+        tar -xOf "$dir/$archive.cpio.gz" fixture | cmp - <(printf 'FUMA\n')
+        tar -xOf "$dir/$archive.cpio.gz" input |
+          jq -c 'if .id=="4" or .id=="10" then
+            if .["аргументы"]["1"]!=("/fixture"|tojson) then error("Путь вне стенда")
+            else .["аргументы"]["1"]=("/dev/null/fum"|tojson) end
+          else . end' | cmp "$api/проверка.jsonl" -
+      else
+        tar -xOf "$dir/$archive.cpio.gz" input | cmp "$api/проверка.jsonl" -
+      fi
     done
     ;;
   "") ;;

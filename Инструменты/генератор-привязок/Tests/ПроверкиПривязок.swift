@@ -208,7 +208,7 @@ import Testing
             база.appendingPathComponent("Библиотеки"), папка.appendingPathComponent("ключи.json"))
         let записи = try ПроверкаSDK.регистрации(String(decoding: код, as: UTF8.self), "Foundation")
         let ключи = Set(записи.map(\.ключ))
-        #expect(записи.count == 328 && ключи.count == 328)
+        #expect(записи.count == 329 && ключи.count == 329)
         typealias Б = ПроверкаSDK.Библиотеки
         func причины(_ имя: String) throws -> Set<String> {
             let байты = try Data(contentsOf: папка.appendingPathComponent(имя))
@@ -223,7 +223,8 @@ import Testing
             let другие = try причины("отказы-\(цель).json")
             #expect(другие == apple)
         }
-        #expect(отказ.count == 136 && apple.count == 5 && отложено.count == 2)
+        #expect(отказ.count == 136 && apple.count == 5)
+        #expect(отложено == ["Foundation.URL.init(fileReferenceLiteralResourceName:String)"])
         let исключения = отказ.union(apple).union(отложено)
         #expect(исключения.count == отказ.count + apple.count + отложено.count)
         let выпуск = try Б.типыВыпуска(база.appendingPathComponent("Библиотеки"),
@@ -250,12 +251,22 @@ import Testing
         let сборки = try операции("СловариFoundation.swift", Б.словари) + операции("МножестваFoundation.swift", Б.множества)
         #expect(сборки == ["FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", "FUMA.Set.fromArray([URLResourceKey])"])
         #expect(вход.count == 412)
-        #expect(Set(вход.map(\.операция)) == ключи.union(сборки))
+        // Поток для минимального гостя не должен записывать свойства какого-либо пути.
+        let запись = "Foundation.URL.setResourceValues(URL,URLResourceValues) mutating throws"
+        let изменения = try строки("Запись/проверка.jsonl", Вызов.self)
+        let ответы = try строки("Запись/ожидание.jsonl", Ответ.self)
+        #expect(изменения.count == 13 && изменения.map(\.id) == ответы.map(\.id))
+        #expect(Set(изменения.map(\.id)).count == изменения.count)
+        #expect(изменения.filter { $0.операция == запись }.map(\.id) == ["9"])
+        #expect(ответы.allSatisfy { $0.результат != nil && $0.ошибка == nil })
+        #expect(Set(изменения.map(\.операция)).isSubset(of: ключи.union(сборки)))
+        #expect(ключи.contains(запись))
+        #expect(Set(вход.map(\.операция)) == ключи.subtracting([запись]).union(сборки))
         #expect(выход.allSatisfy { ($0.результат != nil) != ($0.ошибка != nil) })
         let успешные = zip(вход, выход).compactMap { вызов, ответ in
             ответ.результат == nil ? nil : вызов.операция
         }
-        #expect(Set(успешные) == ключи.union(сборки))
+        #expect(Set(успешные) == ключи.subtracting([запись]).union(сборки))
         #expect(Set(вход.map(\.id)).count == вход.count)
         #expect(вход.map(\.id) == выход.map(\.id))
     }

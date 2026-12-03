@@ -1,4 +1,3 @@
 {
-  "Foundation.URL.init(fileReferenceLiteralResourceName:String)": "Нужен действительный ресурс в комплекте каждой программы.",
-  "Foundation.URL.setResourceValues(URL,URLResourceValues) mutating throws": "Нужен выделенный изменяемый файл и проверка записи и возврата значений."
+  "Foundation.URL.init(fileReferenceLiteralResourceName:String)": "Нужен действительный ресурс в комплекте каждой программы."
 }

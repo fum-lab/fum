@@ -1,5 +1,5 @@
 {
-  "sha256" : "e4ee7875471567ccdc68b3f512de18632485d46dfb38f45857301653b63ba898",
+  "sha256" : "9bf5135a446105acebe5d81248c391c7007ceae5bcdb8a5d902ebf5ce3e77d7b",
   "ключи" : [
     "Foundation.URL.!=(URL,URL)",
     "Foundation.URL.==(URL,URL)",
@@ -70,6 +70,7 @@
     "Foundation.URL.resolvingSymlinksInPath(URL)",
     "Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws",
     "Foundation.URL.scheme(URL)",
+    "Foundation.URL.setResourceValues(URL,URLResourceValues) mutating throws",
     "Foundation.URL.standardize(URL) mutating",
     "Foundation.URL.standardized(URL)",
     "Foundation.URL.standardizedFileURL(URL)",

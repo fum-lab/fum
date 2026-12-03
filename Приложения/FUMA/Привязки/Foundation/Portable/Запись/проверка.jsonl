@@ -1,0 +1,13 @@
+{"id":"1","операция":"Foundation.URL.DirectoryHint.notDirectory()","аргументы":{"сохранить":"file"}}
+{"id":"2","операция":"Foundation.URLResourceKey.contentModificationDateKey()","аргументы":{"сохранить":"key"}}
+{"id":"3","операция":"FUMA.Set.fromArray([URLResourceKey])","аргументы":{"1":"@[\"key\"]","сохранить":"fields"}}
+{"id":"4","операция":"Foundation.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)","аргументы":{"1":"\"/dev/null/fum\"","2":"@file","3":"null","сохранить":"url"}}
+{"id":"5","операция":"Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws","аргументы":{"1":"@url","2":"@fields","сохранить":"before"}}
+{"id":"6","операция":"Foundation.URLResourceValues.contentModificationDate(URLResourceValues)","аргументы":{"1":"@before"}}
+{"id":"7","операция":"Foundation.URLResourceValues.init()","аргументы":{"сохранить":"change"}}
+{"id":"8","операция":"Foundation.URLResourceValues.contentModificationDate(URLResourceValues,Date?) set","аргументы":{"1":"@change","2":"0"}}
+{"id":"9","операция":"Foundation.URL.setResourceValues(URL,URLResourceValues) mutating throws","аргументы":{"1":"@url","2":"@change"}}
+{"id":"10","операция":"Foundation.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)","аргументы":{"1":"\"/dev/null/fum\"","2":"@file","3":"null","сохранить":"fresh"}}
+{"id":"11","операция":"Foundation.URL.removeCachedResourceValue(URL,URLResourceKey) mutating","аргументы":{"1":"@fresh","2":"@key"}}
+{"id":"12","операция":"Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws","аргументы":{"1":"@fresh","2":"@fields","сохранить":"after"}}
+{"id":"13","операция":"Foundation.URLResourceValues.contentModificationDate(URLResourceValues)","аргументы":{"1":"@after"}}
