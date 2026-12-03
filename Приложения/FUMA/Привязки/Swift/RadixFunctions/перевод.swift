@@ -783,6 +783,7 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int8?>) throws -> Int8?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->Int8?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, Int8?>) throws -> [Int8])
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int8?>) throws -> Int8?)
@@ -801,11 +802,8 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int8?>) throws -> Int8?)
-    try освободить(&память)
 }
 @MainActor func часть240(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int8?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int8?>) throws -> Int8?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int8?>) throws -> Int8?)
@@ -826,8 +824,11 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int8?>) throws -> Int8?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int8?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int8?>) throws -> Int8?)
+    try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int8?>)
     try выполнить(&память, "FUMA.Function.parse<Int8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int8?>)
+    try выполнить(&память, "FUMA.Function.parse<Int8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int8?>)
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
@@ -851,11 +852,8 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
-    try освободить(&память)
 }
 @MainActor func часть288(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
@@ -902,10 +900,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
 }
 @MainActor func часть336(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
@@ -952,10 +950,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
 }
 @MainActor func часть384(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
@@ -1002,10 +1000,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
 }
 @MainActor func часть432(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
@@ -1052,13 +1050,17 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
 }
 @MainActor func часть480(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->UInt8?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, UInt8?>) throws -> [UInt8])
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt8>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt8($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt8?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt8?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt8?>) throws -> UInt8?)
@@ -1100,11 +1102,8 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
-    try освободить(&память)
 }
 @MainActor func часть528(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
@@ -1152,9 +1151,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
 }
 @MainActor func часть576(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
@@ -1202,9 +1201,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
 }
 @MainActor func часть624(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
@@ -1252,9 +1251,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
 }
 @MainActor func часть672(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
@@ -1302,9 +1301,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
 }
 @MainActor func часть720(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
@@ -1330,6 +1329,7 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->Int16?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, Int16?>) throws -> [Int16])
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
@@ -1370,11 +1370,11 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
-    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
-    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
-    try выполнить(&память, "FUMA.Function.parse<UInt16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt16?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt16?>) throws -> UInt16?)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int16?>) throws -> Int16?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
+    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
+    try выполнить(&память, "FUMA.Function.parse<Int16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int16?>)
     try выполнить(&память, "FUMA.Function.parse<UInt16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt16?>) throws -> UInt16?)
     try освободить(&память)
@@ -1606,6 +1606,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
 @MainActor func часть1008(_ память: inout ПамятьAPI) throws {
     try выполнить(&память, "FUMA.Function.parse<UInt16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt16?>) throws -> UInt16?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->UInt16?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, UInt16?>) throws -> [UInt16])
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt16?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt16?>) throws -> UInt16?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt16>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt16($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt16?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt16?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt16?>) throws -> UInt16?)
@@ -1648,14 +1652,8 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
-    try освободить(&память)
 }
 @MainActor func часть1056(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
@@ -1702,10 +1700,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
 }
 @MainActor func часть1104(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
@@ -1752,10 +1750,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
 }
 @MainActor func часть1152(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
@@ -1802,10 +1800,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
 }
 @MainActor func часть1200(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
@@ -1852,10 +1850,32 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
 }
 @MainActor func часть1248(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->Int32?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, Int32?>) throws -> [Int32])
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
@@ -1882,29 +1902,8 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
-    try освободить(&память)
 }
 @MainActor func часть1296(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
@@ -1914,8 +1913,14 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int32?>) throws -> Int32?)
+    try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
+    try выполнить(&память, "FUMA.Function.parse<Int32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int32?>)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
@@ -1947,14 +1952,8 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
-    try освободить(&память)
 }
 @MainActor func часть1344(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
@@ -2002,9 +2001,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
 }
 @MainActor func часть1392(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
@@ -2052,9 +2051,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
 }
 @MainActor func часть1440(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
@@ -2102,9 +2101,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
 }
 @MainActor func часть1488(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
@@ -2151,6 +2150,7 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->UInt32?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, UInt32?>) throws -> [UInt32])
     try освободить(&память)
 }
 @MainActor func часть1536(_ память: inout ПамятьAPI) throws {
@@ -2182,14 +2182,14 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt32?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt32?>) throws -> UInt32?)
+    try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
-    try выполнить(&память, "FUMA.Function.parse<Int>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int?>) throws -> Int?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int?>) throws -> Int?)
-    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt32>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt32($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt32?>)
     try выполнить(&память, "FUMA.Function.parse<Int>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int?>) throws -> Int?)
     try освободить(&память)
@@ -2421,6 +2421,7 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int?>) throws -> Int?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->Int?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, Int?>) throws -> [Int])
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int?>) throws -> Int?)
@@ -2451,9 +2452,15 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int?>) throws -> Int?)
-    try освободить(&память)
 }
 @MainActor func часть1824(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int?>) throws -> Int?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int?>) throws -> Int?)
+    try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int?>) throws -> Int?)
     try освободить(&память)
@@ -2495,17 +2502,8 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
-    try освободить(&память)
 }
 @MainActor func часть1872(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
@@ -2552,10 +2550,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
 }
 @MainActor func часть1920(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
@@ -2602,10 +2600,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
 }
 @MainActor func часть1968(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
@@ -2652,10 +2650,10 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
 }
 @MainActor func часть2016(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
@@ -2698,13 +2696,14 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->UInt?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, UInt?>) throws -> [UInt])
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
 }
 @MainActor func часть2064(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
@@ -2726,8 +2725,17 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt?>) throws -> UInt?)
+    try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
+    try выполнить(&память, "FUMA.Function.parse<UInt>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt?>)
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
@@ -2744,17 +2752,8 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
-    try освободить(&память)
 }
 @MainActor func часть2112(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
@@ -2802,9 +2801,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
 }
 @MainActor func часть2160(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
@@ -2852,9 +2851,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
 }
 @MainActor func часть2208(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
@@ -2902,9 +2901,9 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
 }
 @MainActor func часть2256(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
@@ -2952,10 +2951,23 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
 }
 @MainActor func часть2304(_ память: inout ПамятьAPI) throws {
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
+    try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->Int64?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, Int64?>) throws -> [Int64])
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
@@ -2990,29 +3002,17 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
-    try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
-    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
 }
 @MainActor func часть2352(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int64?>) throws -> Int64?)
     try освободить(&память)
-    try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
-    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
+    try выполнить(&память, "FUMA.Function.parse<Int64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int64?>)
     try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
     try освободить(&память)
@@ -3242,6 +3242,7 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
+    try выполнить(&память, "Swift.Sequence.compactMap([String],String->UInt64?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, UInt64?>) throws -> [UInt64])
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
@@ -3251,11 +3252,8 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
-    try освободить(&память)
 }
 @MainActor func часть2592(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
-    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
@@ -3270,8 +3268,1974 @@ struct ФункцияAPI<A: Sendable, B: Sendable>: Sendable {
     try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
     try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
+    try освободить(&память)
+    try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
+    try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt64?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt64?>) throws -> UInt64?)
+    try освободить(&память)
     try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
     try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
+    try выполнить(&память, "FUMA.Function.parse<UInt64>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt64($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt64?>)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть2640(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть2688(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть2736(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть2784(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть2832(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Sequence.compactMap([String],String->Int128?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, Int128?>) throws -> [Int128])
+    } else {
+        try обработать("Swift.Sequence.compactMap([String],String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть2880(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->Int128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, Int128?>) throws -> Int128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->Int128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<Int128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { Int128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, Int128?>)
+    } else {
+        try обработать("FUMA.Function.parse<Int128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть2928(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть2976(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3024(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3072(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Sequence.compactMap([String],String->UInt128?)", { try $0.compactMap($1.вызов) } as @MainActor @Sendable ([String], ФункцияAPI<String, UInt128?>) throws -> [UInt128])
+    } else {
+        try обработать("Swift.Sequence.compactMap([String],String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+}
+@MainActor func часть3120(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "Swift.Optional.flatMap(String?,String->UInt128?)", { try $0.flatMap($1.вызов) } as @MainActor @Sendable (String?, ФункцияAPI<String, UInt128?>) throws -> UInt128?)
+    } else {
+        try обработать("Swift.Optional.flatMap(String?,String->UInt128?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        try выполнить(&память, "FUMA.Function.parse<UInt128>(radix:Int)", { base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { UInt128($0, radix: base) } } as @MainActor @Sendable (Int) throws -> ФункцияAPI<String, UInt128?>)
+    } else {
+        try обработать("FUMA.Function.parse<UInt128>(radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
 do {
     var память = ПамятьAPI()
@@ -3330,6 +5294,17 @@ do {
     try часть2496(&память)
     try часть2544(&память)
     try часть2592(&память)
+    try часть2640(&память)
+    try часть2688(&память)
+    try часть2736(&память)
+    try часть2784(&память)
+    try часть2832(&память)
+    try часть2880(&память)
+    try часть2928(&память)
+    try часть2976(&память)
+    try часть3024(&память)
+    try часть3072(&память)
+    try часть3120(&память)
     guard getchar() == EOF else { throw Отказ.поток }
 } catch {
     exit(2)

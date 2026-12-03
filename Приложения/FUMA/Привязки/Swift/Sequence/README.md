@@ -58,7 +58,7 @@
 
 В [общем исходнике](../../../macOS/Sources/ИсполнениеОператора/Последовательности.swift) выпуск Sequence содержит 109 специализаций семи методов стандартной библиотеки, 82 операции создания исходных функций, 114 вариантов `then`, 74 варианта `join` и 66 вариантов `apply`. Получатель метода `Sequence` — массив. Поддерживаются `String`, `Int`, `UInt` и знаковые и беззнаковые целые разрядности 8, 16, 32 и 64 бита. Для `Bool` доступны логические операции, композиция, прямой вызов и `map`.
 
-[Поиск, сравнение и разбиение массивов](../Collection/README.md) добавляют в этот же файл 157 ключей. [Группировка и обработка словарей](../Dictionary/README.md) добавляют ещё 165. [Поиск и обработка отсутствующих значений](../Optional/README.md) добавляют 269. [Изменение словарей](../Mutation/README.md) добавляет 348. [Множества](../Set/README.md) добавляют 444. Шесть потоков охватывают все 1 828 ключей.
+[Поиск, сравнение и разбиение массивов](../Collection/README.md) добавляют в этот же файл 157 ключей. [Группировка и обработка словарей](../Dictionary/README.md) добавляют ещё 165. [Поиск и обработка отсутствующих значений](../Optional/README.md) добавляют 269. [Изменение словарей](../Mutation/README.md) добавляет 348. [Множества](../Set/README.md) добавляют 444. [Разбор 128-разрядных чисел](../RadixFunctions/README.md) добавляет шесть. Семь потоков охватывают все 1 834 ключа.
 
 | Метод | Какую функцию передать |
 |---|---|
@@ -77,10 +77,23 @@
 
 ```bash
 swift build --scratch-path .fum-sdk/dispatch-build --product фум-привязки
-set -e -o pipefail
-for graph in .fum-sdk/arm64-apple-*27.3*/graphs/Swift/Swift.symbols.json; do
-    .fum-sdk/dispatch-build/debug/фум-привязки --последовательности "$graph" | cmp Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Последовательности.swift -
-    echo "$graph OK"
+set -eo pipefail
+for pair in macos:macosx ios:iphoneos ios:iphonesimulator tvos:appletvos tvos:appletvsimulator \
+            xros:xros xros:xrsimulator watchos:watchos watchos:watchsimulator; do
+    sdk=${pair#*:}
+    target="arm64-apple-${pair%:*}27.3"
+    if [[ $sdk == *simulator ]]; then target+=-simulator; fi
+    dir=".fum-sdk/$target/graphs/Swift"
+    if [[ ! -d $dir ]]; then
+        test "$(xcrun --sdk "$sdk" --show-sdk-version)" = 27.3
+        mkdir -p "$dir"
+        xcrun swift-symbolgraph-extract -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" \
+            -target "$target" -minimum-access-level public -module-name Swift \
+            -module-cache-path "$PWD/.fum-sdk/$target/cache" -output-dir "$dir"
+    fi
+    .fum-sdk/dispatch-build/debug/фум-привязки --последовательности "$dir/Swift.symbols.json" |
+        cmp Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Последовательности.swift -
+    echo "$target OK"
 done
 d=Приложения/FUMA/Привязки/Swift/Sequence
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Последовательности.swift
@@ -198,6 +211,6 @@ done
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 04:41:50 MSK -->
-<!-- content-sha256: sha256:6e018bccafe84e9b62588625be780e2e34f6e3c9c371a5ca6a9c105ca4608f94 -->
+<!-- last-content-edit: 2026-12-03 17:19:43 MSK -->
+<!-- content-sha256: sha256:ec4fede19b6b250b8a08ce2c1b3ff8421de9ef96fd9100520ec7fd66e464cb84 -->
 <!-- FUM-MD-RECENCY:END -->

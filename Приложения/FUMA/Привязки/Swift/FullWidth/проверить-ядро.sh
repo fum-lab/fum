@@ -4,7 +4,7 @@ set -euo pipefail
 devices=0
 simulators=0
 preview=0
-names=(FullWidth Exact Conversions Radix)
+names=(FullWidth Exact Conversions Radix RadixFunctions)
 if [[ ${1:-} == --до-выпуска ]]; then
   [[ $# == 2 && ${2:-} =~ ^[A-Za-z][A-Za-z0-9]*$ ]] || exit 2
   preview=1
@@ -28,7 +28,7 @@ files=("$src"/{КаталогAPI,ПотокНативныхВызовов}.swift
 mac=(-target arm64-apple-macos14.0 -module-cache-path "$build/cache")
 # Сборка без кортежей должна остаться независимой от их таблицы правил.
 xcrun swiftc "${flags[@]}" "${mac[@]}" -emit-sil "${files[@]}" -o /dev/null
-files+=("$src/КортежиSwift.swift")
+files+=("$src/КортежиSwift.swift" "$src/Последовательности.swift")
 sources=()
 run() {
   if [[ -n $id ]]; then xcrun simctl spawn -s "$id" "$@"; else "$@"; fi
@@ -42,7 +42,7 @@ check() {
   local suite path input expected count reference source
   shift 3
   mkdir -p "$out"
-  xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" -D FUMA_TUPLES "${files[@]}" -o "$out/fum"
+  xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" -D FUMA_TUPLES -D FUMA_SEQUENCE "${files[@]}" -o "$out/fum"
   for suite in "${names[@]}"; do
     path="$dir/../$suite"
     input="$path/проверка.jsonl"
@@ -60,7 +60,10 @@ check() {
       reference=$(patch -s -F0 -o - "$path/перевод.swift" < "$dir/../Simulator.diff" | shasum -a 256)
       [[ "$actual" == "$reference" ]] || { echo "Перевод изменился $suite $actual" >&2; exit 1; }
     fi
-    if [[ -z $id ]]; then sources+=("$source"); fi
+    if [[ -z $id ]]; then
+      sources+=("$source")
+      if [[ $suite == RadixFunctions ]]; then factories=$source; fi
+    fi
     printf '%s' "$source" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" - -o "$out/перевод-$suite"
     run "$out/перевод-$suite" < "$input" | compare "$label/$suite/перевод" "$input" "$expected"
     suites=$(jq -cn --argjson old "$suites" --arg name "$suite" --arg sha "${actual%% *}" \
@@ -84,6 +87,8 @@ check() {
 id=
 results=[]
 sil=[]
+earlier=[]
+factories=
 check "$build" arm64-apple-macos14.0 macosx "${mac[@]}"
 if (( preview )); then exit 0; fi
 if (( devices )); then
@@ -93,12 +98,24 @@ if (( devices )); then
     target="arm64-apple-${os}$(xcrun --sdk "$sdk" --show-sdk-version)"
     device=(-target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)"
             -module-cache-path "$build/$os-cache" -emit-sil -o /dev/null)
-    xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -D FUMA_TUPLES "${files[@]}"
+    xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -D FUMA_TUPLES -D FUMA_SEQUENCE "${files[@]}"
     for code in "${sources[@]}"; do
       printf '%s' "$code" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -
     done
     sil=$(jq -cn --argjson old "$sil" --arg target "$target" '$old + [$target]')
     echo "$target SIL OK" >&2
+    # При текущем минимуме SDK даже пропущенная проверка Int128 может скомпилироваться.
+    case "$os" in
+      ios|tvos) floor=17.0 ;;
+      xros) floor=1.0 ;;
+      watchos) floor=10.0 ;;
+    esac
+    lower="arm64-apple-$os$floor"
+    [[ -n $factories ]] || exit 1
+    printf '%s' "$factories" | xcrun --sdk "$sdk" swiftc "${flags[@]}" -target "$lower" \
+      -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$build/$os-cache" -emit-sil -o /dev/null -
+    earlier=$(jq -cn --argjson old "$earlier" --arg target "$lower" '$old + [$target]')
+    echo "$lower RadixFunctions SIL OK" >&2
   done
 fi
 if (( simulators )); then
@@ -116,4 +133,5 @@ if (( simulators )); then
       -module-cache-path "$build/$os/cache"
   done
 fi
-jq -n --argjson runs "$results" --argjson sil "$sil" '{"исполнение":$runs,"проверкаSIL":$sil}'
+jq -n --argjson runs "$results" --argjson sil "$sil" --argjson earlier "$earlier" \
+  '{"исполнение":$runs,"проверкаSIL":$sil,"фабрикиДоПоявленияInt128SIL":$earlier}'

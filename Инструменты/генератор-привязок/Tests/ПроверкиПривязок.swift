@@ -3,10 +3,7 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
-    @Test func разборСтрокиИзГрафа() throws {
-        let версия = try ПлатформаApple("arm64-apple-macos15.0")
-        let тип = #"{"kind":{"identifier":"swift.struct"},"identifier":{"precise":"тип"},"pathComponents":["Int8"]}"#
-        let метод = #"""
+    private var методРазбора: String { #"""
         {"kind":{"identifier":"swift.init"},"pathComponents":["Int8","init(_:radix:)"],
          "identifier":{"precise":"метод"},
          "declarationFragments":[{"spelling":"init?<S>(_ text: "},{"kind":"typeIdentifier","spelling":"S"},{"spelling":", radix: "},
@@ -17,6 +14,12 @@ import Testing
          "functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"text: "},{"kind":"typeIdentifier","spelling":"S"}]},
            {"declarationFragments":[{"spelling":"radix: "},{"kind":"typeIdentifier","spelling":"Int","preciseIdentifier":"s:Si"}]}]}}
         """#
+    }
+
+    @Test func разборСтрокиИзГрафа() throws {
+        let версия = try ПлатформаApple("arm64-apple-macos15.0")
+        let тип = #"{"kind":{"identifier":"swift.struct"},"identifier":{"precise":"тип"},"pathComponents":["Int8"]}"#
+        let метод = методРазбора
         func выбрать(_ записи: [String]) throws -> [Привязка] {
             let граф = #"{"module":{"name":"Swift"},"symbols":["# + записи.joined(separator: ",") + "]}"
             return try СписокПривязок(разборЦелых: Data(граф.utf8), типы: ["Int8"], версия: версия).привязки
@@ -55,11 +58,14 @@ import Testing
         let ответы = try ПроверкаЦелых.разбор("ожидания", фабрики: true).split(separator: 10)
         #expect(ответы.count == черезФункцию.count)
         var позиция = 0
-        for (номер, прямой) in прямые.enumerated() where !прямой.операция.contains("128") {
+        var массивы = Set<String>()
+        for (номер, прямой) in прямые.enumerated() {
             let тип = прямой.операция.split(separator: ".")[1]
             let основание = try #require(прямой.аргументы["2"])
             let допустимо = (2...36).contains(try #require(Int(основание)))
-            let конец = позиция + (допустимо ? 3 : 1)
+            let пакет = допустимо && черезФункцию.indices.contains(позиция + 2)
+                && черезФункцию[позиция + 2].операция.hasPrefix("Swift.Sequence.compactMap(")
+            let конец = позиция + (допустимо ? (пакет ? 4 : 3) : 1)
             try #require(конец <= черезФункцию.count && конец <= ответы.count)
             let создать = черезФункцию[позиция]
             #expect(создать.операция == "FUMA.Function.parse<\(тип)>(radix:Int)")
@@ -69,13 +75,20 @@ import Testing
                 #expect(применить.операция == "Swift.Optional.flatMap(String?,String->\(тип)?)")
                 #expect(применить.аргументы["1"] == прямой.аргументы["1"])
                 #expect(применить.аргументы["2"] == "@parse")
-                #expect(черезФункцию[позиция + 2].операция == "освободить-значение")
+                if пакет {
+                    let собрать = черезФункцию[позиция + 2]
+                    #expect(собрать.операция == "Swift.Sequence.compactMap([String],String->\(тип)?)")
+                    #expect(собрать.аргументы["2"] == "@parse")
+                    #expect(массивы.insert(String(тип)).inserted)
+                }
+                #expect(черезФункцию[конец - 1].операция == "освободить-значение")
             }
             let итог = позиция + (допустимо ? 1 : 0)
             #expect(черезФункцию[итог].id == прямой.id)
             #expect(ответы[итог] == ожидания[номер])
             позиция = конец
         }
+        #expect(массивы == Set(СписокПривязок.целые))
         #expect(позиция == черезФункцию.count)
         #expect(Set(черезФункцию.map(\.id)).count == позиция)
     }
@@ -1256,7 +1269,7 @@ import Testing
         for _ in 0..<4 { корень.deleteLastPathComponent() }
         let декодер = JSONDecoder()
         var проверены = Set<String>()
-        for набор in ["Sequence", "Collection", "Dictionary", "Optional", "Mutation", "Set"] {
+        for набор in ["Sequence", "Collection", "Dictionary", "Optional", "Mutation", "Set", "RadixFunctions"] {
             let папка = корень.appendingPathComponent("Приложения/FUMA/Привязки/Swift/" + набор)
             func прочитать<T: Decodable>(_ файл: String, _ тип: T.Type) throws -> [T] {
                 let данные = try Data(contentsOf: папка.appendingPathComponent(файл + ".jsonl"))
@@ -1422,7 +1435,29 @@ import Testing
            "declarationFragments":[{"spelling":"func sorted(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> [Self.Element]"}]}
         ]}
         """
-        let код = try последовательностиSwift(Data(граф.utf8))
+        let имена = ["macOS", "iOS", "tvOS", "watchOS", "visionOS"]
+        let доступность = zip(имена, [15, 18, 18, 11, 2]).map {
+            #"{"domain":"\#($0)","introduced":{"major":\#($1)}}"#
+        }.joined(separator: ",")
+        let дополнения = [("Int128", "s:s6Int128V"), ("UInt128", "s:s7UInt128V")].flatMap { тип, номер in
+            [#"{"kind":{"identifier":"swift.struct"},"identifier":{"precise":"\#(номер)"},"pathComponents":["\#(тип)"],"availability":[\#(доступность)]}"#,
+             методРазбора.replacingOccurrences(of: "Int8", with: тип)]
+        }
+        let полный = граф.replacingOccurrences(of: #""symbols":["#, with: #""symbols":["# + дополнения.joined(separator: ",") + ",")
+        #expect(throws: Отказ.self) { try последовательностиSwift(Data(граф.utf8)) }
+        let код = try последовательностиSwift(Data(полный.utf8))
+        let условие = "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0"
+        #expect(код.contains("if #available(" + условие + ", *) {"))
+        let прежний = try последовательностиSwift(Data(граф.utf8), широкие: false)
+        #expect(!прежний.contains("Int128"))
+        for (до, после) in [(#""major":11"#, #""major":12"#), ("visionOS", "other"),
+                            ("s:s7UInt128V", "s:s6Int128V"), ("s:Sy", "другой"),
+                            (#""pathComponents":["Optional","flatMap(_:)"]"#,
+                             #""availability":[{"domain":"tvOS","deprecated":{"major":19}}],"pathComponents":["Optional","flatMap(_:)"]"#)] {
+            let подмена = полный.replacingOccurrences(of: до, with: после)
+            #expect(подмена != полный)
+            #expect(throws: Отказ.self) { try последовательностиSwift(Data(подмена.utf8)) }
+        }
         func содержит(_ фрагмент: String) -> Bool { код.contains(фрагмент) }
         #expect(содержит("Swift.Sequence.map([Int8],Int8->Int8)"))
         #expect(содержит("FUMA.Function.scale(UInt64)"))
@@ -1432,7 +1467,7 @@ import Testing
         #expect(!содержит("FUMA.Function.then(String->Int,Int8->Bool)"))
         #expect(содержит("Swift.Sequence.map([UInt8],UInt8->Int)"))
         let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить") }.map { $0.split(separator: "\"")[1] }
-        #expect(ключи.count == 1828)
+        #expect(ключи.count == 1834)
         #expect(!содержит("((inserted:Bool,memberAfterInsert:Bool)) throws ->"))
         for имя in ["Swift.Set.init([String])", "Swift.Set.subtracting(Set<Int>,Set<Int>)",
                     "Swift.Set.formIntersection(Set<String>,[String]) mutating",
@@ -1479,7 +1514,7 @@ import Testing
                               ("swift.init", "swift.method"), ("mapValues<T, E>", "mapValues<T>"),
                               ("BidirectionalCollection", "Collection"), ("maxSplits: Int", "maxSplits: UInt"),
                               ("filter(_:)", "map(_:)"), ("Self.Element?", "Self.Element")] {
-            let данные = Data(граф.replacingOccurrences(of: было, with: стало).utf8)
+            let данные = Data(полный.replacingOccurrences(of: было, with: стало).utf8)
             #expect(throws: Отказ.self) { _ = try последовательностиSwift(данные) }
         }
     }
