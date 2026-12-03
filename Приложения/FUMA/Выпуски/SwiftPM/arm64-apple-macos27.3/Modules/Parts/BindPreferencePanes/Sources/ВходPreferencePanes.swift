@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьPreferencePanes() {
         б400b40efa3818e3f3f51bf85_0()
@@ -8,3 +9,4 @@ extension ПоставщикSDK {
         бee657b930dbfb74dd0b9c039_0()
     }
 }
+#endif

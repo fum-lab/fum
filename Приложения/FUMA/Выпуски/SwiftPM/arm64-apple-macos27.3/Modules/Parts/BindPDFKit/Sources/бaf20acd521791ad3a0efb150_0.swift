@@ -65,15 +65,17 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFActionResetForm.fieldsIncludedAreCleared(PDFActionResetForm)", "Bool", "{ $0.fieldsIncludedAreCleared } as @MainActor @Sendable (PDFActionResetForm) -> Bool", { $0.fieldsIncludedAreCleared } as @MainActor @Sendable (PDFActionResetForm) -> Bool, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFActionResetForm.fieldsIncludedAreCleared(PDFActionResetForm,Bool) set", "Void", "{ $0.fieldsIncludedAreCleared = $1 } as @MainActor @Sendable (inout PDFActionResetForm, Bool) -> Void", { $0.fieldsIncludedAreCleared = $1 } as @MainActor @Sendable (inout PDFActionResetForm, Bool) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFActionResetForm.init()", "PDFActionResetForm", "{ PDFActionResetForm() } as @MainActor @Sendable () -> PDFActionResetForm", { PDFActionResetForm() } as @MainActor @Sendable () -> PDFActionResetForm, главныйАктор: true)
+        добавить("PDFKit.PDFActionURL.init(url:Foundation.URL)", "PDFActionURL", "{ PDFActionURL(url: $0) } as @MainActor @Sendable (Foundation.URL) -> PDFActionURL", { PDFActionURL(url: $0) } as @MainActor @Sendable (Foundation.URL) -> PDFActionURL, главныйАктор: true)
+        добавить("PDFKit.PDFActionURL.url(PDFActionURL)", "Foundation.URL?", "{ $0.url } as @MainActor @Sendable (PDFActionURL) -> Foundation.URL?", { $0.url } as @MainActor @Sendable (PDFActionURL) -> Foundation.URL?, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFActionURL.url(PDFActionURL,Foundation.URL?) set", "Void", "{ $0.url = $1 } as @MainActor @Sendable (inout PDFActionURL, Foundation.URL?) -> Void", { $0.url = $1 } as @MainActor @Sendable (inout PDFActionURL, Foundation.URL?) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFAnnotation.action(PDFAnnotation)", "PDFAction?", "{ $0.action } as @MainActor @Sendable (PDFAnnotation) -> PDFAction?", { $0.action } as @MainActor @Sendable (PDFAnnotation) -> PDFAction?, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFAnnotation.action(PDFAnnotation,PDFAction?) set", "Void", "{ $0.action = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFAction?) -> Void", { $0.action = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFAction?) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFAnnotation.allowsToggleToOff(PDFAnnotation)", "Bool", "{ $0.allowsToggleToOff } as @MainActor @Sendable (PDFAnnotation) -> Bool", { $0.allowsToggleToOff } as @MainActor @Sendable (PDFAnnotation) -> Bool, главныйАктор: true)
-        добавитьИзменение("PDFKit.PDFAnnotation.allowsToggleToOff(PDFAnnotation,Bool) set", "Void", "{ $0.allowsToggleToOff = $1 } as @MainActor @Sendable (inout PDFAnnotation, Bool) -> Void", { $0.allowsToggleToOff = $1 } as @MainActor @Sendable (inout PDFAnnotation, Bool) -> Void, главныйАктор: true)
-        добавить("PDFKit.PDFAnnotation.border(PDFAnnotation)", "PDFBorder?", "{ $0.border } as @MainActor @Sendable (PDFAnnotation) -> PDFBorder?", { $0.border } as @MainActor @Sendable (PDFAnnotation) -> PDFBorder?, главныйАктор: true)
     }
 
     private mutating func часть48() {
+        добавитьИзменение("PDFKit.PDFAnnotation.allowsToggleToOff(PDFAnnotation,Bool) set", "Void", "{ $0.allowsToggleToOff = $1 } as @MainActor @Sendable (inout PDFAnnotation, Bool) -> Void", { $0.allowsToggleToOff = $1 } as @MainActor @Sendable (inout PDFAnnotation, Bool) -> Void, главныйАктор: true)
+        добавить("PDFKit.PDFAnnotation.border(PDFAnnotation)", "PDFBorder?", "{ $0.border } as @MainActor @Sendable (PDFAnnotation) -> PDFBorder?", { $0.border } as @MainActor @Sendable (PDFAnnotation) -> PDFBorder?, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFAnnotation.border(PDFAnnotation,PDFBorder?) set", "Void", "{ $0.border = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFBorder?) -> Void", { $0.border = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFBorder?) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFAnnotation.buttonWidgetState(PDFAnnotation)", "PDFWidgetCellState", "{ $0.buttonWidgetState } as @MainActor @Sendable (PDFAnnotation) -> PDFWidgetCellState", { $0.buttonWidgetState } as @MainActor @Sendable (PDFAnnotation) -> PDFWidgetCellState, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFAnnotation.buttonWidgetState(PDFAnnotation,PDFWidgetCellState) set", "Void", "{ $0.buttonWidgetState = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFWidgetCellState) -> Void", { $0.buttonWidgetState = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFWidgetCellState) -> Void, главныйАктор: true)
@@ -120,11 +122,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFAnnotation.page(PDFAnnotation)", "PDFPage?", "{ $0.page } as @MainActor @Sendable (PDFAnnotation) -> PDFPage?", { $0.page } as @MainActor @Sendable (PDFAnnotation) -> PDFPage?, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFAnnotation.page(PDFAnnotation,PDFPage?) set", "Void", "{ $0.page = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFPage?) -> Void", { $0.page = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFPage?) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFAnnotation.popup(PDFAnnotation)", "PDFAnnotation?", "{ $0.popup } as @MainActor @Sendable (PDFAnnotation) -> PDFAnnotation?", { $0.popup } as @MainActor @Sendable (PDFAnnotation) -> PDFAnnotation?, главныйАктор: true)
-        добавитьИзменение("PDFKit.PDFAnnotation.popup(PDFAnnotation,PDFAnnotation?) set", "Void", "{ $0.popup = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFAnnotation?) -> Void", { $0.popup = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFAnnotation?) -> Void, главныйАктор: true)
-        добавить("PDFKit.PDFAnnotation.quadrilateralPoints(PDFAnnotation)", "[Foundation.NSValue]?", "{ $0.quadrilateralPoints } as @MainActor @Sendable (PDFAnnotation) -> [Foundation.NSValue]?", { $0.quadrilateralPoints } as @MainActor @Sendable (PDFAnnotation) -> [Foundation.NSValue]?, главныйАктор: true)
     }
 
     private mutating func часть96() {
+        добавитьИзменение("PDFKit.PDFAnnotation.popup(PDFAnnotation,PDFAnnotation?) set", "Void", "{ $0.popup = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFAnnotation?) -> Void", { $0.popup = $1 } as @MainActor @Sendable (inout PDFAnnotation, PDFAnnotation?) -> Void, главныйАктор: true)
+        добавить("PDFKit.PDFAnnotation.quadrilateralPoints(PDFAnnotation)", "[Foundation.NSValue]?", "{ $0.quadrilateralPoints } as @MainActor @Sendable (PDFAnnotation) -> [Foundation.NSValue]?", { $0.quadrilateralPoints } as @MainActor @Sendable (PDFAnnotation) -> [Foundation.NSValue]?, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFAnnotation.quadrilateralPoints(PDFAnnotation,[Foundation.NSValue]?) set", "Void", "{ $0.quadrilateralPoints = $1 } as @MainActor @Sendable (inout PDFAnnotation, [Foundation.NSValue]?) -> Void", { $0.quadrilateralPoints = $1 } as @MainActor @Sendable (inout PDFAnnotation, [Foundation.NSValue]?) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFAnnotation.radiosInUnison(PDFAnnotation)", "Bool", "{ $0.radiosInUnison } as @MainActor @Sendable (PDFAnnotation) -> Bool", { $0.radiosInUnison } as @MainActor @Sendable (PDFAnnotation) -> Bool, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFAnnotation.radiosInUnison(PDFAnnotation,Bool) set", "Void", "{ $0.radiosInUnison = $1 } as @MainActor @Sendable (inout PDFAnnotation, Bool) -> Void", { $0.radiosInUnison = $1 } as @MainActor @Sendable (inout PDFAnnotation, Bool) -> Void, главныйАктор: true)
@@ -171,11 +173,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFAnnotationKey.color()", "PDFAnnotationKey", "{ PDFAnnotationKey.color } as @Sendable () -> PDFAnnotationKey", { PDFAnnotationKey.color } as @Sendable () -> PDFAnnotationKey)
         добавить("PDFKit.PDFAnnotationKey.contents()", "PDFAnnotationKey", "{ PDFAnnotationKey.contents } as @Sendable () -> PDFAnnotationKey", { PDFAnnotationKey.contents } as @Sendable () -> PDFAnnotationKey)
         добавить("PDFKit.PDFAnnotationKey.date()", "PDFAnnotationKey", "{ PDFAnnotationKey.date } as @Sendable () -> PDFAnnotationKey", { PDFAnnotationKey.date } as @Sendable () -> PDFAnnotationKey)
-        добавить("PDFKit.PDFAnnotationKey.defaultAppearance()", "PDFAnnotationKey", "{ PDFAnnotationKey.defaultAppearance } as @Sendable () -> PDFAnnotationKey", { PDFAnnotationKey.defaultAppearance } as @Sendable () -> PDFAnnotationKey)
-        добавить("PDFKit.PDFAnnotationKey.destination()", "PDFAnnotationKey", "{ PDFAnnotationKey.destination } as @Sendable () -> PDFAnnotationKey", { PDFAnnotationKey.destination } as @Sendable () -> PDFAnnotationKey)
     }
 
     private mutating func часть144() {
+        добавить("PDFKit.PDFAnnotationKey.defaultAppearance()", "PDFAnnotationKey", "{ PDFAnnotationKey.defaultAppearance } as @Sendable () -> PDFAnnotationKey", { PDFAnnotationKey.defaultAppearance } as @Sendable () -> PDFAnnotationKey)
+        добавить("PDFKit.PDFAnnotationKey.destination()", "PDFAnnotationKey", "{ PDFAnnotationKey.destination } as @Sendable () -> PDFAnnotationKey", { PDFAnnotationKey.destination } as @Sendable () -> PDFAnnotationKey)
         добавить("PDFKit.PDFAnnotationKey.flags()", "PDFAnnotationKey", "{ PDFAnnotationKey.flags } as @Sendable () -> PDFAnnotationKey", { PDFAnnotationKey.flags } as @Sendable () -> PDFAnnotationKey)
         добавить("PDFKit.PDFAnnotationKey.hashValue(PDFAnnotationKey)", "Int", "{ $0.hashValue } as @Sendable (PDFAnnotationKey) -> Int", { $0.hashValue } as @Sendable (PDFAnnotationKey) -> Int)
         добавить("PDFKit.PDFAnnotationKey.highlightingMode()", "PDFAnnotationKey", "{ PDFAnnotationKey.highlightingMode } as @Sendable () -> PDFAnnotationKey", { PDFAnnotationKey.highlightingMode } as @Sendable () -> PDFAnnotationKey)
@@ -222,11 +224,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFAnnotationSubtype.circle()", "PDFAnnotationSubtype", "{ PDFAnnotationSubtype.circle } as @Sendable () -> PDFAnnotationSubtype", { PDFAnnotationSubtype.circle } as @Sendable () -> PDFAnnotationSubtype)
         добавить("PDFKit.PDFAnnotationSubtype.freeText()", "PDFAnnotationSubtype", "{ PDFAnnotationSubtype.freeText } as @Sendable () -> PDFAnnotationSubtype", { PDFAnnotationSubtype.freeText } as @Sendable () -> PDFAnnotationSubtype)
         добавить("PDFKit.PDFAnnotationSubtype.hashValue(PDFAnnotationSubtype)", "Int", "{ $0.hashValue } as @Sendable (PDFAnnotationSubtype) -> Int", { $0.hashValue } as @Sendable (PDFAnnotationSubtype) -> Int)
-        добавить("PDFKit.PDFAnnotationSubtype.highlight()", "PDFAnnotationSubtype", "{ PDFAnnotationSubtype.highlight } as @Sendable () -> PDFAnnotationSubtype", { PDFAnnotationSubtype.highlight } as @Sendable () -> PDFAnnotationSubtype)
-        добавить("PDFKit.PDFAnnotationSubtype.init(rawValue:String)", "PDFAnnotationSubtype", "{ PDFAnnotationSubtype(rawValue: $0) } as @Sendable (String) -> PDFAnnotationSubtype", { PDFAnnotationSubtype(rawValue: $0) } as @Sendable (String) -> PDFAnnotationSubtype)
     }
 
     private mutating func часть192() {
+        добавить("PDFKit.PDFAnnotationSubtype.highlight()", "PDFAnnotationSubtype", "{ PDFAnnotationSubtype.highlight } as @Sendable () -> PDFAnnotationSubtype", { PDFAnnotationSubtype.highlight } as @Sendable () -> PDFAnnotationSubtype)
+        добавить("PDFKit.PDFAnnotationSubtype.init(rawValue:String)", "PDFAnnotationSubtype", "{ PDFAnnotationSubtype(rawValue: $0) } as @Sendable (String) -> PDFAnnotationSubtype", { PDFAnnotationSubtype(rawValue: $0) } as @Sendable (String) -> PDFAnnotationSubtype)
         добавить("PDFKit.PDFAnnotationSubtype.ink()", "PDFAnnotationSubtype", "{ PDFAnnotationSubtype.ink } as @Sendable () -> PDFAnnotationSubtype", { PDFAnnotationSubtype.ink } as @Sendable () -> PDFAnnotationSubtype)
         добавить("PDFKit.PDFAnnotationSubtype.line()", "PDFAnnotationSubtype", "{ PDFAnnotationSubtype.line } as @Sendable () -> PDFAnnotationSubtype", { PDFAnnotationSubtype.line } as @Sendable () -> PDFAnnotationSubtype)
         добавить("PDFKit.PDFAnnotationSubtype.link()", "PDFAnnotationSubtype", "{ PDFAnnotationSubtype.link } as @Sendable () -> PDFAnnotationSubtype", { PDFAnnotationSubtype.link } as @Sendable () -> PDFAnnotationSubtype)
@@ -273,11 +275,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFAppearanceCharacteristicsKey.init(rawValue:String)", "PDFAppearanceCharacteristicsKey", "{ PDFAppearanceCharacteristicsKey(rawValue: $0) } as @Sendable (String) -> PDFAppearanceCharacteristicsKey", { PDFAppearanceCharacteristicsKey(rawValue: $0) } as @Sendable (String) -> PDFAppearanceCharacteristicsKey)
         добавить("PDFKit.PDFAppearanceCharacteristicsKey.rolloverCaption()", "PDFAppearanceCharacteristicsKey", "{ PDFAppearanceCharacteristicsKey.rolloverCaption } as @Sendable () -> PDFAppearanceCharacteristicsKey", { PDFAppearanceCharacteristicsKey.rolloverCaption } as @Sendable () -> PDFAppearanceCharacteristicsKey)
         добавить("PDFKit.PDFAppearanceCharacteristicsKey.rotation()", "PDFAppearanceCharacteristicsKey", "{ PDFAppearanceCharacteristicsKey.rotation } as @Sendable () -> PDFAppearanceCharacteristicsKey", { PDFAppearanceCharacteristicsKey.rotation } as @Sendable () -> PDFAppearanceCharacteristicsKey)
-        добавить("PDFKit.PDFAreaOfInterest.!=(PDFAreaOfInterest,PDFAreaOfInterest)", "Bool", "{ $0 != $1 } as @Sendable (PDFAreaOfInterest, PDFAreaOfInterest) -> Bool", { $0 != $1 } as @Sendable (PDFAreaOfInterest, PDFAreaOfInterest) -> Bool)
-        добавить("PDFKit.PDFAreaOfInterest.annotationArea()", "PDFAreaOfInterest", "{ PDFAreaOfInterest.annotationArea } as @Sendable () -> PDFAreaOfInterest", { PDFAreaOfInterest.annotationArea } as @Sendable () -> PDFAreaOfInterest)
     }
 
     private mutating func часть240() {
+        добавить("PDFKit.PDFAreaOfInterest.!=(PDFAreaOfInterest,PDFAreaOfInterest)", "Bool", "{ $0 != $1 } as @Sendable (PDFAreaOfInterest, PDFAreaOfInterest) -> Bool", { $0 != $1 } as @Sendable (PDFAreaOfInterest, PDFAreaOfInterest) -> Bool)
+        добавить("PDFKit.PDFAreaOfInterest.annotationArea()", "PDFAreaOfInterest", "{ PDFAreaOfInterest.annotationArea } as @Sendable () -> PDFAreaOfInterest", { PDFAreaOfInterest.annotationArea } as @Sendable () -> PDFAreaOfInterest)
         добавить("PDFKit.PDFAreaOfInterest.anyArea()", "PDFAreaOfInterest", "{ PDFAreaOfInterest.anyArea } as @Sendable () -> PDFAreaOfInterest", { PDFAreaOfInterest.anyArea } as @Sendable () -> PDFAreaOfInterest)
         добавить("PDFKit.PDFAreaOfInterest.contains(PDFAreaOfInterest,PDFAreaOfInterest)", "Bool", "{ $0.contains($1) } as @Sendable (PDFAreaOfInterest, PDFAreaOfInterest) -> Bool", { $0.contains($1) } as @Sendable (PDFAreaOfInterest, PDFAreaOfInterest) -> Bool)
         добавить("PDFKit.PDFAreaOfInterest.controlArea()", "PDFAreaOfInterest", "{ PDFAreaOfInterest.controlArea } as @Sendable () -> PDFAreaOfInterest", { PDFAreaOfInterest.controlArea } as @Sendable () -> PDFAreaOfInterest)
@@ -324,11 +326,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFBorderStyle.solid()", "PDFBorderStyle", "{ PDFBorderStyle.solid } as @Sendable () -> PDFBorderStyle", { PDFBorderStyle.solid } as @Sendable () -> PDFBorderStyle)
         добавить("PDFKit.PDFBorderStyle.underline()", "PDFBorderStyle", "{ PDFBorderStyle.underline } as @Sendable () -> PDFBorderStyle", { PDFBorderStyle.underline } as @Sendable () -> PDFBorderStyle)
         добавить("PDFKit.PDFDestination.page(PDFDestination)", "PDFPage?", "{ $0.page } as @MainActor @Sendable (PDFDestination) -> PDFPage?", { $0.page } as @MainActor @Sendable (PDFDestination) -> PDFPage?, главныйАктор: true)
-        добавить("PDFKit.PDFDestination.zoom(PDFDestination)", "CGFloat", "{ $0.zoom } as @MainActor @Sendable (PDFDestination) -> CGFloat", { $0.zoom } as @MainActor @Sendable (PDFDestination) -> CGFloat, главныйАктор: true)
-        добавитьИзменение("PDFKit.PDFDestination.zoom(PDFDestination,CGFloat) set", "Void", "{ $0.zoom = $1 } as @MainActor @Sendable (inout PDFDestination, CGFloat) -> Void", { $0.zoom = $1 } as @MainActor @Sendable (inout PDFDestination, CGFloat) -> Void, главныйАктор: true)
     }
 
     private mutating func часть288() {
+        добавить("PDFKit.PDFDestination.zoom(PDFDestination)", "CGFloat", "{ $0.zoom } as @MainActor @Sendable (PDFDestination) -> CGFloat", { $0.zoom } as @MainActor @Sendable (PDFDestination) -> CGFloat, главныйАктор: true)
+        добавитьИзменение("PDFKit.PDFDestination.zoom(PDFDestination,CGFloat) set", "Void", "{ $0.zoom = $1 } as @MainActor @Sendable (inout PDFDestination, CGFloat) -> Void", { $0.zoom = $1 } as @MainActor @Sendable (inout PDFDestination, CGFloat) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFDisplayBox.!=(PDFDisplayBox,PDFDisplayBox)", "Bool", "{ $0 != $1 } as @Sendable (PDFDisplayBox, PDFDisplayBox) -> Bool", { $0 != $1 } as @Sendable (PDFDisplayBox, PDFDisplayBox) -> Bool)
         добавить("PDFKit.PDFDisplayBox.artBox()", "PDFDisplayBox", "{ PDFDisplayBox.artBox } as @Sendable () -> PDFDisplayBox", { PDFDisplayBox.artBox } as @Sendable () -> PDFDisplayBox)
         добавить("PDFKit.PDFDisplayBox.bleedBox()", "PDFDisplayBox", "{ PDFDisplayBox.bleedBox } as @Sendable () -> PDFDisplayBox", { PDFDisplayBox.bleedBox } as @Sendable () -> PDFDisplayBox)
@@ -375,11 +377,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFDocument.outlineRoot(PDFDocument)", "PDFOutline?", "{ $0.outlineRoot } as @MainActor @Sendable (PDFDocument) -> PDFOutline?", { $0.outlineRoot } as @MainActor @Sendable (PDFDocument) -> PDFOutline?, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFDocument.outlineRoot(PDFDocument,PDFOutline?) set", "Void", "{ $0.outlineRoot = $1 } as @MainActor @Sendable (inout PDFDocument, PDFOutline?) -> Void", { $0.outlineRoot = $1 } as @MainActor @Sendable (inout PDFDocument, PDFOutline?) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFDocument.page(PDFDocument,Int)", "PDFPage?", "{ $0.page(at: $1) } as @MainActor @Sendable (PDFDocument, Int) -> PDFPage?", { $0.page(at: $1) } as @MainActor @Sendable (PDFDocument, Int) -> PDFPage?, главныйАктор: true)
-        добавить("PDFKit.PDFDocument.pageCount(PDFDocument)", "Int", "{ $0.pageCount } as @MainActor @Sendable (PDFDocument) -> Int", { $0.pageCount } as @MainActor @Sendable (PDFDocument) -> Int, главныйАктор: true)
-        добавить("PDFKit.PDFDocument.permissionsStatus(PDFDocument)", "PDFDocumentPermissions", "{ $0.permissionsStatus } as @MainActor @Sendable (PDFDocument) -> PDFDocumentPermissions", { $0.permissionsStatus } as @MainActor @Sendable (PDFDocument) -> PDFDocumentPermissions, главныйАктор: true)
     }
 
     private mutating func часть336() {
+        добавить("PDFKit.PDFDocument.pageCount(PDFDocument)", "Int", "{ $0.pageCount } as @MainActor @Sendable (PDFDocument) -> Int", { $0.pageCount } as @MainActor @Sendable (PDFDocument) -> Int, главныйАктор: true)
+        добавить("PDFKit.PDFDocument.permissionsStatus(PDFDocument)", "PDFDocumentPermissions", "{ $0.permissionsStatus } as @MainActor @Sendable (PDFDocument) -> PDFDocumentPermissions", { $0.permissionsStatus } as @MainActor @Sendable (PDFDocument) -> PDFDocumentPermissions, главныйАктор: true)
         добавить("PDFKit.PDFDocument.removePage(PDFDocument,Int)", "Void", "{ $0.removePage(at: $1) } as @MainActor @Sendable (PDFDocument, Int) -> Void", { $0.removePage(at: $1) } as @MainActor @Sendable (PDFDocument, Int) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFDocument.selection(PDFDocument,PDFPage,Int,PDFPage,Int)", "PDFSelection?", "{ $0.selection(from: $1, atCharacterIndex: $2, to: $3, atCharacterIndex: $4) } as @MainActor @Sendable (PDFDocument, PDFPage, Int, PDFPage, Int) -> PDFSelection?", { $0.selection(from: $1, atCharacterIndex: $2, to: $3, atCharacterIndex: $4) } as @MainActor @Sendable (PDFDocument, PDFPage, Int, PDFPage, Int) -> PDFSelection?, главныйАктор: true)
         добавить("PDFKit.PDFDocument.selectionForEntireDocument(PDFDocument)", "PDFSelection?", "{ $0.selectionForEntireDocument } as @MainActor @Sendable (PDFDocument) -> PDFSelection?", { $0.selectionForEntireDocument } as @MainActor @Sendable (PDFDocument) -> PDFSelection?, главныйАктор: true)
@@ -426,11 +428,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFLineStyle.circle()", "PDFLineStyle", "{ PDFLineStyle.circle } as @Sendable () -> PDFLineStyle", { PDFLineStyle.circle } as @Sendable () -> PDFLineStyle)
         добавить("PDFKit.PDFLineStyle.closedArrow()", "PDFLineStyle", "{ PDFLineStyle.closedArrow } as @Sendable () -> PDFLineStyle", { PDFLineStyle.closedArrow } as @Sendable () -> PDFLineStyle)
         добавить("PDFKit.PDFLineStyle.diamond()", "PDFLineStyle", "{ PDFLineStyle.diamond } as @Sendable () -> PDFLineStyle", { PDFLineStyle.diamond } as @Sendable () -> PDFLineStyle)
-        добавить("PDFKit.PDFLineStyle.hashValue(PDFLineStyle)", "Int", "{ $0.hashValue } as @Sendable (PDFLineStyle) -> Int", { $0.hashValue } as @Sendable (PDFLineStyle) -> Int)
-        добавить("PDFKit.PDFLineStyle.init(rawValue:Int)", "PDFLineStyle?", "{ PDFLineStyle(rawValue: $0) } as @Sendable (Int) -> PDFLineStyle?", { PDFLineStyle(rawValue: $0) } as @Sendable (Int) -> PDFLineStyle?)
     }
 
     private mutating func часть384() {
+        добавить("PDFKit.PDFLineStyle.hashValue(PDFLineStyle)", "Int", "{ $0.hashValue } as @Sendable (PDFLineStyle) -> Int", { $0.hashValue } as @Sendable (PDFLineStyle) -> Int)
+        добавить("PDFKit.PDFLineStyle.init(rawValue:Int)", "PDFLineStyle?", "{ PDFLineStyle(rawValue: $0) } as @Sendable (Int) -> PDFLineStyle?", { PDFLineStyle(rawValue: $0) } as @Sendable (Int) -> PDFLineStyle?)
         добавить("PDFKit.PDFLineStyle.none()", "PDFLineStyle", "{ PDFLineStyle.none } as @Sendable () -> PDFLineStyle", { PDFLineStyle.none } as @Sendable () -> PDFLineStyle)
         добавить("PDFKit.PDFLineStyle.openArrow()", "PDFLineStyle", "{ PDFLineStyle.openArrow } as @Sendable () -> PDFLineStyle", { PDFLineStyle.openArrow } as @Sendable () -> PDFLineStyle)
         добавить("PDFKit.PDFLineStyle.square()", "PDFLineStyle", "{ PDFLineStyle.square } as @Sendable () -> PDFLineStyle", { PDFLineStyle.square } as @Sendable () -> PDFLineStyle)
@@ -477,11 +479,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFPage.removeAnnotation(PDFPage,PDFAnnotation)", "Void", "{ $0.removeAnnotation($1) } as @MainActor @Sendable (PDFPage, PDFAnnotation) -> Void", { $0.removeAnnotation($1) } as @MainActor @Sendable (PDFPage, PDFAnnotation) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFPage.rotation(PDFPage)", "Int", "{ $0.rotation } as @MainActor @Sendable (PDFPage) -> Int", { $0.rotation } as @MainActor @Sendable (PDFPage) -> Int, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFPage.rotation(PDFPage,Int) set", "Void", "{ $0.rotation = $1 } as @MainActor @Sendable (inout PDFPage, Int) -> Void", { $0.rotation = $1 } as @MainActor @Sendable (inout PDFPage, Int) -> Void, главныйАктор: true)
-        добавить("PDFKit.PDFPage.string(PDFPage)", "String?", "{ $0.string } as @MainActor @Sendable (PDFPage) -> String?", { $0.string } as @MainActor @Sendable (PDFPage) -> String?, главныйАктор: true)
-        добавить("PDFKit.PDFPage.transform(PDFPage,PDFDisplayBox)", "CGAffineTransform", "{ $0.transform(for: $1) } as @MainActor @Sendable (PDFPage, PDFDisplayBox) -> CGAffineTransform", { $0.transform(for: $1) } as @MainActor @Sendable (PDFPage, PDFDisplayBox) -> CGAffineTransform, главныйАктор: true)
     }
 
     private mutating func часть432() {
+        добавить("PDFKit.PDFPage.string(PDFPage)", "String?", "{ $0.string } as @MainActor @Sendable (PDFPage) -> String?", { $0.string } as @MainActor @Sendable (PDFPage) -> String?, главныйАктор: true)
+        добавить("PDFKit.PDFPage.transform(PDFPage,PDFDisplayBox)", "CGAffineTransform", "{ $0.transform(for: $1) } as @MainActor @Sendable (PDFPage, PDFDisplayBox) -> CGAffineTransform", { $0.transform(for: $1) } as @MainActor @Sendable (PDFPage, PDFDisplayBox) -> CGAffineTransform, главныйАктор: true)
         добавить("PDFKit.PDFSelection.add(PDFSelection,PDFSelection)", "Void", "{ $0.add($1) } as @MainActor @Sendable (PDFSelection, PDFSelection) -> Void", { $0.add($1) } as @MainActor @Sendable (PDFSelection, PDFSelection) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFSelection.add(PDFSelection,[PDFSelection])", "Void", "{ $0.add($1) } as @MainActor @Sendable (PDFSelection, [PDFSelection]) -> Void", { $0.add($1) } as @MainActor @Sendable (PDFSelection, [PDFSelection]) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFSelection.attributedString(PDFSelection)", "Foundation.NSAttributedString?", "{ $0.attributedString } as @MainActor @Sendable (PDFSelection) -> Foundation.NSAttributedString?", { $0.attributedString } as @MainActor @Sendable (PDFSelection) -> Foundation.NSAttributedString?, главныйАктор: true)
@@ -528,11 +530,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFView.clearSelection(PDFView)", "Void", "{ $0.clearSelection() } as @MainActor @Sendable (PDFView) -> Void", { $0.clearSelection() } as @MainActor @Sendable (PDFView) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFView.currentDestination(PDFView)", "PDFDestination?", "{ $0.currentDestination } as @MainActor @Sendable (PDFView) -> PDFDestination?", { $0.currentDestination } as @MainActor @Sendable (PDFView) -> PDFDestination?, главныйАктор: true)
         добавить("PDFKit.PDFView.currentPage(PDFView)", "PDFPage?", "{ $0.currentPage } as @MainActor @Sendable (PDFView) -> PDFPage?", { $0.currentPage } as @MainActor @Sendable (PDFView) -> PDFPage?, главныйАктор: true)
-        добавить("PDFKit.PDFView.currentSelection(PDFView)", "PDFSelection?", "{ $0.currentSelection } as @MainActor @Sendable (PDFView) -> PDFSelection?", { $0.currentSelection } as @MainActor @Sendable (PDFView) -> PDFSelection?, главныйАктор: true)
-        добавитьИзменение("PDFKit.PDFView.currentSelection(PDFView,PDFSelection?) set", "Void", "{ $0.currentSelection = $1 } as @MainActor @Sendable (inout PDFView, PDFSelection?) -> Void", { $0.currentSelection = $1 } as @MainActor @Sendable (inout PDFView, PDFSelection?) -> Void, главныйАктор: true)
     }
 
     private mutating func часть480() {
+        добавить("PDFKit.PDFView.currentSelection(PDFView)", "PDFSelection?", "{ $0.currentSelection } as @MainActor @Sendable (PDFView) -> PDFSelection?", { $0.currentSelection } as @MainActor @Sendable (PDFView) -> PDFSelection?, главныйАктор: true)
+        добавитьИзменение("PDFKit.PDFView.currentSelection(PDFView,PDFSelection?) set", "Void", "{ $0.currentSelection = $1 } as @MainActor @Sendable (inout PDFView, PDFSelection?) -> Void", { $0.currentSelection = $1 } as @MainActor @Sendable (inout PDFView, PDFSelection?) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFView.displayBox(PDFView)", "PDFDisplayBox", "{ $0.displayBox } as @MainActor @Sendable (PDFView) -> PDFDisplayBox", { $0.displayBox } as @MainActor @Sendable (PDFView) -> PDFDisplayBox, главныйАктор: true)
         добавитьИзменение("PDFKit.PDFView.displayBox(PDFView,PDFDisplayBox) set", "Void", "{ $0.displayBox = $1 } as @MainActor @Sendable (inout PDFView, PDFDisplayBox) -> Void", { $0.displayBox = $1 } as @MainActor @Sendable (inout PDFView, PDFDisplayBox) -> Void, главныйАктор: true)
         добавить("PDFKit.PDFView.displayDirection(PDFView)", "PDFDisplayDirection", "{ $0.displayDirection } as @MainActor @Sendable (PDFView) -> PDFDisplayDirection", { $0.displayDirection } as @MainActor @Sendable (PDFView) -> PDFDisplayDirection, главныйАктор: true)
@@ -579,11 +581,11 @@ extension ПоставщикSDK {
         добавить("PDFKit.PDFWidgetControlType.checkBoxControl()", "PDFWidgetControlType", "{ PDFWidgetControlType.checkBoxControl } as @Sendable () -> PDFWidgetControlType", { PDFWidgetControlType.checkBoxControl } as @Sendable () -> PDFWidgetControlType)
         добавить("PDFKit.PDFWidgetControlType.hashValue(PDFWidgetControlType)", "Int", "{ $0.hashValue } as @Sendable (PDFWidgetControlType) -> Int", { $0.hashValue } as @Sendable (PDFWidgetControlType) -> Int)
         добавить("PDFKit.PDFWidgetControlType.init(rawValue:Int)", "PDFWidgetControlType?", "{ PDFWidgetControlType(rawValue: $0) } as @Sendable (Int) -> PDFWidgetControlType?", { PDFWidgetControlType(rawValue: $0) } as @Sendable (Int) -> PDFWidgetControlType?)
-        добавить("PDFKit.PDFWidgetControlType.pushButtonControl()", "PDFWidgetControlType", "{ PDFWidgetControlType.pushButtonControl } as @Sendable () -> PDFWidgetControlType", { PDFWidgetControlType.pushButtonControl } as @Sendable () -> PDFWidgetControlType)
-        добавить("PDFKit.PDFWidgetControlType.radioButtonControl()", "PDFWidgetControlType", "{ PDFWidgetControlType.radioButtonControl } as @Sendable () -> PDFWidgetControlType", { PDFWidgetControlType.radioButtonControl } as @Sendable () -> PDFWidgetControlType)
     }
 
     private mutating func часть528() {
+        добавить("PDFKit.PDFWidgetControlType.pushButtonControl()", "PDFWidgetControlType", "{ PDFWidgetControlType.pushButtonControl } as @Sendable () -> PDFWidgetControlType", { PDFWidgetControlType.pushButtonControl } as @Sendable () -> PDFWidgetControlType)
+        добавить("PDFKit.PDFWidgetControlType.radioButtonControl()", "PDFWidgetControlType", "{ PDFWidgetControlType.radioButtonControl } as @Sendable () -> PDFWidgetControlType", { PDFWidgetControlType.radioButtonControl } as @Sendable () -> PDFWidgetControlType)
         добавить("PDFKit.PDFWidgetControlType.unknownControl()", "PDFWidgetControlType", "{ PDFWidgetControlType.unknownControl } as @Sendable () -> PDFWidgetControlType", { PDFWidgetControlType.unknownControl } as @Sendable () -> PDFWidgetControlType)
         добавить("PDFKit.kPDFDestinationUnspecifiedValue() get", "CGFloat", "{ PDFKit.kPDFDestinationUnspecifiedValue } as @Sendable () -> CGFloat", { PDFKit.kPDFDestinationUnspecifiedValue } as @Sendable () -> CGFloat)
     }

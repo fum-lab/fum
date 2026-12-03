@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьIntents() {
         б6e9956b103c198d575e397dd_0()
@@ -10,3 +11,4 @@ extension ПоставщикSDK {
         бf7e4ec41b1a55675a03b5990_0()
     }
 }
+#endif

@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьSafariServices() {
         б1dd9c32472601b686402aedb_0()
@@ -9,3 +10,4 @@ extension ПоставщикSDK {
         бf1f389b86a1b57c44877e92a_0()
     }
 }
+#endif

@@ -587,6 +587,13 @@ extension ПоставщикSDK {
         добавить("Foundation.Bundle.executableArchitectures(Bundle)", "[NSNumber]?", "{ $0.executableArchitectures } as @Sendable (Bundle) -> [NSNumber]?", { $0.executableArchitectures } as @Sendable (Bundle) -> [NSNumber]?)
         добавить("Foundation.Bundle.executablePath(Bundle)", "String?", "{ $0.executablePath } as @Sendable (Bundle) -> String?", { $0.executablePath } as @Sendable (Bundle) -> String?)
         добавить("Foundation.Bundle.executableURL(Bundle)", "URL?", "{ $0.executableURL } as @Sendable (Bundle) -> URL?", { $0.executableURL } as @Sendable (Bundle) -> URL?)
+        добавить("Foundation.Bundle.init(identifier:String)", "Bundle?", "{ Bundle(identifier: $0) } as @Sendable (String) -> Bundle?", { Bundle(identifier: $0) } as @Sendable (String) -> Bundle?)
+        добавить("Foundation.Bundle.init(path:String)", "Bundle?", "{ Bundle(path: $0) } as @Sendable (String) -> Bundle?", { Bundle(path: $0) } as @Sendable (String) -> Bundle?)
+        добавить("Foundation.Bundle.init(url:URL)", "Bundle?", "{ Bundle(url: $0) } as @Sendable (URL) -> Bundle?", { Bundle(url: $0) } as @Sendable (URL) -> Bundle?)
+        добавить("Foundation.Bundle.isLoaded(Bundle)", "Bool", "{ $0.isLoaded } as @Sendable (Bundle) -> Bool", { $0.isLoaded } as @Sendable (Bundle) -> Bool)
+        добавить("Foundation.Bundle.load(Bundle)", "Bool", "{ $0.load() } as @Sendable (Bundle) -> Bool", { $0.load() } as @Sendable (Bundle) -> Bool)
+        добавить("Foundation.Bundle.loadAndReturnError(Bundle) throws", "Void", "{ try $0.loadAndReturnError() } as @Sendable (Bundle) throws -> Void", { try $0.loadAndReturnError() } as @Sendable (Bundle) throws -> Void)
+        добавить("Foundation.Bundle.localizations(Bundle)", "[String]", "{ $0.localizations } as @Sendable (Bundle) -> [String]", { $0.localizations } as @Sendable (Bundle) -> [String])
     }
 }
 #endif

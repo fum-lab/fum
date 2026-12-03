@@ -23,7 +23,6 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("Darwin.KERN_NTP_PLL() get", "Int32", "{ Darwin.KERN_NTP_PLL } as @Sendable () -> Int32", { Darwin.KERN_NTP_PLL } as @Sendable () -> Int32)
         добавить("Darwin.KERN_NX_PROTECTION() get", "Int32", "{ Darwin.KERN_NX_PROTECTION } as @Sendable () -> Int32", { Darwin.KERN_NX_PROTECTION } as @Sendable () -> Int32)
         добавить("Darwin.KERN_OPENEVT_PROC() get", "Int32", "{ Darwin.KERN_OPENEVT_PROC } as @Sendable () -> Int32", { Darwin.KERN_OPENEVT_PROC } as @Sendable () -> Int32)
         добавить("Darwin.KERN_OPERATION_TIMED_OUT() get", "Int32", "{ Darwin.KERN_OPERATION_TIMED_OUT } as @Sendable () -> Int32", { Darwin.KERN_OPERATION_TIMED_OUT } as @Sendable () -> Int32)
@@ -71,10 +70,10 @@ extension ПоставщикSDK {
         добавить("Darwin.KERN_SUGID_COREDUMP() get", "Int32", "{ Darwin.KERN_SUGID_COREDUMP } as @Sendable () -> Int32", { Darwin.KERN_SUGID_COREDUMP } as @Sendable () -> Int32)
         добавить("Darwin.KERN_SYMFILE() get", "Int32", "{ Darwin.KERN_SYMFILE } as @Sendable () -> Int32", { Darwin.KERN_SYMFILE } as @Sendable () -> Int32)
         добавить("Darwin.KERN_SYSV() get", "Int32", "{ Darwin.KERN_SYSV } as @Sendable () -> Int32", { Darwin.KERN_SYSV } as @Sendable () -> Int32)
+        добавить("Darwin.KERN_TERMINATED() get", "Int32", "{ Darwin.KERN_TERMINATED } as @Sendable () -> Int32", { Darwin.KERN_TERMINATED } as @Sendable () -> Int32)
     }
 
     private mutating func часть48() {
-        добавить("Darwin.KERN_TERMINATED() get", "Int32", "{ Darwin.KERN_TERMINATED } as @Sendable () -> Int32", { Darwin.KERN_TERMINATED } as @Sendable () -> Int32)
         добавить("Darwin.KERN_TFP() get", "Int32", "{ Darwin.KERN_TFP } as @Sendable () -> Int32", { Darwin.KERN_TFP } as @Sendable () -> Int32)
         добавить("Darwin.KERN_TFP_POLICY() get", "Int32", "{ Darwin.KERN_TFP_POLICY } as @Sendable () -> Int32", { Darwin.KERN_TFP_POLICY } as @Sendable () -> Int32)
         добавить("Darwin.KERN_TFP_POLICY_DEFAULT() get", "Int32", "{ Darwin.KERN_TFP_POLICY_DEFAULT } as @Sendable () -> Int32", { Darwin.KERN_TFP_POLICY_DEFAULT } as @Sendable () -> Int32)
@@ -122,10 +121,10 @@ extension ПоставщикSDK {
         добавить("Darwin.KEV_DL_QOS_MODE_CHANGED() get", "Int32", "{ Darwin.KEV_DL_QOS_MODE_CHANGED } as @Sendable () -> Int32", { Darwin.KEV_DL_QOS_MODE_CHANGED } as @Sendable () -> Int32)
         добавить("Darwin.KEV_DL_RRC_STATE_CHANGED() get", "Int32", "{ Darwin.KEV_DL_RRC_STATE_CHANGED } as @Sendable () -> Int32", { Darwin.KEV_DL_RRC_STATE_CHANGED } as @Sendable () -> Int32)
         добавить("Darwin.KEV_DL_SIFFLAGS() get", "Int32", "{ Darwin.KEV_DL_SIFFLAGS } as @Sendable () -> Int32", { Darwin.KEV_DL_SIFFLAGS } as @Sendable () -> Int32)
+        добавить("Darwin.KEV_DL_SIFGENERIC() get", "Int32", "{ Darwin.KEV_DL_SIFGENERIC } as @Sendable () -> Int32", { Darwin.KEV_DL_SIFGENERIC } as @Sendable () -> Int32)
     }
 
     private mutating func часть96() {
-        добавить("Darwin.KEV_DL_SIFGENERIC() get", "Int32", "{ Darwin.KEV_DL_SIFGENERIC } as @Sendable () -> Int32", { Darwin.KEV_DL_SIFGENERIC } as @Sendable () -> Int32)
         добавить("Darwin.KEV_DL_SIFMEDIA() get", "Int32", "{ Darwin.KEV_DL_SIFMEDIA } as @Sendable () -> Int32", { Darwin.KEV_DL_SIFMEDIA } as @Sendable () -> Int32)
         добавить("Darwin.KEV_DL_SIFMETRICS() get", "Int32", "{ Darwin.KEV_DL_SIFMETRICS } as @Sendable () -> Int32", { Darwin.KEV_DL_SIFMETRICS } as @Sendable () -> Int32)
         добавить("Darwin.KEV_DL_SIFMTU() get", "Int32", "{ Darwin.KEV_DL_SIFMTU } as @Sendable () -> Int32", { Darwin.KEV_DL_SIFMTU } as @Sendable () -> Int32)
@@ -173,10 +172,10 @@ extension ПоставщикSDK {
         добавить("Darwin.LATENCY_QOS_TIER_4() get", "task_latency_qos", "{ Darwin.LATENCY_QOS_TIER_4 } as @Sendable () -> task_latency_qos", { Darwin.LATENCY_QOS_TIER_4 } as @Sendable () -> task_latency_qos)
         добавить("Darwin.LATENCY_QOS_TIER_5() get", "task_latency_qos", "{ Darwin.LATENCY_QOS_TIER_5 } as @Sendable () -> task_latency_qos", { Darwin.LATENCY_QOS_TIER_5 } as @Sendable () -> task_latency_qos)
         добавить("Darwin.LATENCY_QOS_TIER_UNSPECIFIED() get", "task_latency_qos", "{ Darwin.LATENCY_QOS_TIER_UNSPECIFIED } as @Sendable () -> task_latency_qos", { Darwin.LATENCY_QOS_TIER_UNSPECIFIED } as @Sendable () -> task_latency_qos)
+        добавить("Darwin.LCID_CREATE() get", "Int32", "{ Darwin.LCID_CREATE } as @Sendable () -> Int32", { Darwin.LCID_CREATE } as @Sendable () -> Int32)
     }
 
     private mutating func часть144() {
-        добавить("Darwin.LCID_CREATE() get", "Int32", "{ Darwin.LCID_CREATE } as @Sendable () -> Int32", { Darwin.LCID_CREATE } as @Sendable () -> Int32)
         добавить("Darwin.LCID_PROC_SELF() get", "Int32", "{ Darwin.LCID_PROC_SELF } as @Sendable () -> Int32", { Darwin.LCID_PROC_SELF } as @Sendable () -> Int32)
         добавить("Darwin.LCID_REMOVE() get", "Int32", "{ Darwin.LCID_REMOVE } as @Sendable () -> Int32", { Darwin.LCID_REMOVE } as @Sendable () -> Int32)
         добавить("Darwin.LEDGER_ENTRY_ID_INVALID() get", "ledger_entry_id_t", "{ Darwin.LEDGER_ENTRY_ID_INVALID } as @Sendable () -> ledger_entry_id_t", { Darwin.LEDGER_ENTRY_ID_INVALID } as @Sendable () -> ledger_entry_id_t)
@@ -224,10 +223,10 @@ extension ПоставщикSDK {
         добавить("Darwin.LOG_LOCAL4() get", "Int32", "{ Darwin.LOG_LOCAL4 } as @Sendable () -> Int32", { Darwin.LOG_LOCAL4 } as @Sendable () -> Int32)
         добавить("Darwin.LOG_LOCAL5() get", "Int32", "{ Darwin.LOG_LOCAL5 } as @Sendable () -> Int32", { Darwin.LOG_LOCAL5 } as @Sendable () -> Int32)
         добавить("Darwin.LOG_LOCAL6() get", "Int32", "{ Darwin.LOG_LOCAL6 } as @Sendable () -> Int32", { Darwin.LOG_LOCAL6 } as @Sendable () -> Int32)
+        добавить("Darwin.LOG_LOCAL7() get", "Int32", "{ Darwin.LOG_LOCAL7 } as @Sendable () -> Int32", { Darwin.LOG_LOCAL7 } as @Sendable () -> Int32)
     }
 
     private mutating func часть192() {
-        добавить("Darwin.LOG_LOCAL7() get", "Int32", "{ Darwin.LOG_LOCAL7 } as @Sendable () -> Int32", { Darwin.LOG_LOCAL7 } as @Sendable () -> Int32)
         добавить("Darwin.LOG_LPR() get", "Int32", "{ Darwin.LOG_LPR } as @Sendable () -> Int32", { Darwin.LOG_LPR } as @Sendable () -> Int32)
         добавить("Darwin.LOG_MAIL() get", "Int32", "{ Darwin.LOG_MAIL } as @Sendable () -> Int32", { Darwin.LOG_MAIL } as @Sendable () -> Int32)
         добавить("Darwin.LOG_NDELAY() get", "Int32", "{ Darwin.LOG_NDELAY } as @Sendable () -> Int32", { Darwin.LOG_NDELAY } as @Sendable () -> Int32)
@@ -275,10 +274,10 @@ extension ПоставщикSDK {
         добавить("Darwin.MACH_MSGH_BITS_DENAPHOLDASRT() get", "UInt32", "{ Darwin.MACH_MSGH_BITS_DENAPHOLDASRT } as @Sendable () -> UInt32", { Darwin.MACH_MSGH_BITS_DENAPHOLDASRT } as @Sendable () -> UInt32)
         добавить("Darwin.MACH_MSGH_BITS_IMPHOLDASRT() get", "UInt32", "{ Darwin.MACH_MSGH_BITS_IMPHOLDASRT } as @Sendable () -> UInt32", { Darwin.MACH_MSGH_BITS_IMPHOLDASRT } as @Sendable () -> UInt32)
         добавить("Darwin.MACH_MSGH_BITS_LOCAL_MASK() get", "Int32", "{ Darwin.MACH_MSGH_BITS_LOCAL_MASK } as @Sendable () -> Int32", { Darwin.MACH_MSGH_BITS_LOCAL_MASK } as @Sendable () -> Int32)
+        добавить("Darwin.MACH_MSGH_BITS_RAISEIMP() get", "UInt32", "{ Darwin.MACH_MSGH_BITS_RAISEIMP } as @Sendable () -> UInt32", { Darwin.MACH_MSGH_BITS_RAISEIMP } as @Sendable () -> UInt32)
     }
 
     private mutating func часть240() {
-        добавить("Darwin.MACH_MSGH_BITS_RAISEIMP() get", "UInt32", "{ Darwin.MACH_MSGH_BITS_RAISEIMP } as @Sendable () -> UInt32", { Darwin.MACH_MSGH_BITS_RAISEIMP } as @Sendable () -> UInt32)
         добавить("Darwin.MACH_MSGH_BITS_REMOTE_MASK() get", "Int32", "{ Darwin.MACH_MSGH_BITS_REMOTE_MASK } as @Sendable () -> Int32", { Darwin.MACH_MSGH_BITS_REMOTE_MASK } as @Sendable () -> Int32)
         добавить("Darwin.MACH_MSGH_BITS_USED() get", "UInt32", "{ Darwin.MACH_MSGH_BITS_USED } as @Sendable () -> UInt32", { Darwin.MACH_MSGH_BITS_USED } as @Sendable () -> UInt32)
         добавить("Darwin.MACH_MSGH_BITS_USER() get", "UInt32", "{ Darwin.MACH_MSGH_BITS_USER } as @Sendable () -> UInt32", { Darwin.MACH_MSGH_BITS_USER } as @Sendable () -> UInt32)
@@ -326,10 +325,10 @@ extension ПоставщикSDK {
         добавить("Darwin.MACH_MSG_TYPE_PORT_SEND() get", "Int32", "{ Darwin.MACH_MSG_TYPE_PORT_SEND } as @Sendable () -> Int32", { Darwin.MACH_MSG_TYPE_PORT_SEND } as @Sendable () -> Int32)
         добавить("Darwin.MACH_MSG_TYPE_PORT_SEND_ONCE() get", "Int32", "{ Darwin.MACH_MSG_TYPE_PORT_SEND_ONCE } as @Sendable () -> Int32", { Darwin.MACH_MSG_TYPE_PORT_SEND_ONCE } as @Sendable () -> Int32)
         добавить("Darwin.MACH_MSG_VIRTUAL_COPY() get", "Int32", "{ Darwin.MACH_MSG_VIRTUAL_COPY } as @Sendable () -> Int32", { Darwin.MACH_MSG_VIRTUAL_COPY } as @Sendable () -> Int32)
+        добавить("Darwin.MACH_MSG_VM_KERNEL() get", "Int32", "{ Darwin.MACH_MSG_VM_KERNEL } as @Sendable () -> Int32", { Darwin.MACH_MSG_VM_KERNEL } as @Sendable () -> Int32)
     }
 
     private mutating func часть288() {
-        добавить("Darwin.MACH_MSG_VM_KERNEL() get", "Int32", "{ Darwin.MACH_MSG_VM_KERNEL } as @Sendable () -> Int32", { Darwin.MACH_MSG_VM_KERNEL } as @Sendable () -> Int32)
         добавить("Darwin.MACH_MSG_VM_SPACE() get", "Int32", "{ Darwin.MACH_MSG_VM_SPACE } as @Sendable () -> Int32", { Darwin.MACH_MSG_VM_SPACE } as @Sendable () -> Int32)
         добавить("Darwin.MACH_NOTIFY_DEAD_NAME() get", "Int32", "{ Darwin.MACH_NOTIFY_DEAD_NAME } as @Sendable () -> Int32", { Darwin.MACH_NOTIFY_DEAD_NAME } as @Sendable () -> Int32)
         добавить("Darwin.MACH_NOTIFY_FIRST() get", "Int32", "{ Darwin.MACH_NOTIFY_FIRST } as @Sendable () -> Int32", { Darwin.MACH_NOTIFY_FIRST } as @Sendable () -> Int32)
@@ -377,10 +376,10 @@ extension ПоставщикSDK {
         добавить("Darwin.MACH_PORT_TYPE_SPREQUEST() get", "Int32", "{ Darwin.MACH_PORT_TYPE_SPREQUEST } as @Sendable () -> Int32", { Darwin.MACH_PORT_TYPE_SPREQUEST } as @Sendable () -> Int32)
         добавить("Darwin.MACH_PORT_TYPE_SPREQUEST_DELAYED() get", "Int32", "{ Darwin.MACH_PORT_TYPE_SPREQUEST_DELAYED } as @Sendable () -> Int32", { Darwin.MACH_PORT_TYPE_SPREQUEST_DELAYED } as @Sendable () -> Int32)
         добавить("Darwin.MACH_PORT_WEAK_REPLY_ENTITLEMENT() get", "String", "{ Darwin.MACH_PORT_WEAK_REPLY_ENTITLEMENT } as @Sendable () -> String", { Darwin.MACH_PORT_WEAK_REPLY_ENTITLEMENT } as @Sendable () -> String)
+        добавить("Darwin.MACH_RCV_BODY_ERROR() get", "Int32", "{ Darwin.MACH_RCV_BODY_ERROR } as @Sendable () -> Int32", { Darwin.MACH_RCV_BODY_ERROR } as @Sendable () -> Int32)
     }
 
     private mutating func часть336() {
-        добавить("Darwin.MACH_RCV_BODY_ERROR() get", "Int32", "{ Darwin.MACH_RCV_BODY_ERROR } as @Sendable () -> Int32", { Darwin.MACH_RCV_BODY_ERROR } as @Sendable () -> Int32)
         добавить("Darwin.MACH_RCV_GUARDED_DESC() get", "Int32", "{ Darwin.MACH_RCV_GUARDED_DESC } as @Sendable () -> Int32", { Darwin.MACH_RCV_GUARDED_DESC } as @Sendable () -> Int32)
         добавить("Darwin.MACH_RCV_HEADER_ERROR() get", "Int32", "{ Darwin.MACH_RCV_HEADER_ERROR } as @Sendable () -> Int32", { Darwin.MACH_RCV_HEADER_ERROR } as @Sendable () -> Int32)
         добавить("Darwin.MACH_RCV_INTERRUPT() get", "Int32", "{ Darwin.MACH_RCV_INTERRUPT } as @Sendable () -> Int32", { Darwin.MACH_RCV_INTERRUPT } as @Sendable () -> Int32)
@@ -428,10 +427,10 @@ extension ПоставщикSDK {
         добавить("Darwin.MACH_SEND_INVALID_DEST() get", "Int32", "{ Darwin.MACH_SEND_INVALID_DEST } as @Sendable () -> Int32", { Darwin.MACH_SEND_INVALID_DEST } as @Sendable () -> Int32)
         добавить("Darwin.MACH_SEND_INVALID_HEADER() get", "Int32", "{ Darwin.MACH_SEND_INVALID_HEADER } as @Sendable () -> Int32", { Darwin.MACH_SEND_INVALID_HEADER } as @Sendable () -> Int32)
         добавить("Darwin.MACH_SEND_INVALID_MEMORY() get", "Int32", "{ Darwin.MACH_SEND_INVALID_MEMORY } as @Sendable () -> Int32", { Darwin.MACH_SEND_INVALID_MEMORY } as @Sendable () -> Int32)
+        добавить("Darwin.MACH_SEND_INVALID_NOTIFY() get", "Int32", "{ Darwin.MACH_SEND_INVALID_NOTIFY } as @Sendable () -> Int32", { Darwin.MACH_SEND_INVALID_NOTIFY } as @Sendable () -> Int32)
     }
 
     private mutating func часть384() {
-        добавить("Darwin.MACH_SEND_INVALID_NOTIFY() get", "Int32", "{ Darwin.MACH_SEND_INVALID_NOTIFY } as @Sendable () -> Int32", { Darwin.MACH_SEND_INVALID_NOTIFY } as @Sendable () -> Int32)
         добавить("Darwin.MACH_SEND_INVALID_OPTIONS() get", "Int32", "{ Darwin.MACH_SEND_INVALID_OPTIONS } as @Sendable () -> Int32", { Darwin.MACH_SEND_INVALID_OPTIONS } as @Sendable () -> Int32)
         добавить("Darwin.MACH_SEND_INVALID_REPLY() get", "Int32", "{ Darwin.MACH_SEND_INVALID_REPLY } as @Sendable () -> Int32", { Darwin.MACH_SEND_INVALID_REPLY } as @Sendable () -> Int32)
         добавить("Darwin.MACH_SEND_INVALID_RIGHT() get", "Int32", "{ Darwin.MACH_SEND_INVALID_RIGHT } as @Sendable () -> Int32", { Darwin.MACH_SEND_INVALID_RIGHT } as @Sendable () -> Int32)
@@ -479,10 +478,10 @@ extension ПоставщикSDK {
         добавить("Darwin.MACH_VOUCHER_ATTR_COPY() get", "mach_voucher_attr_recipe_command_t", "{ Darwin.MACH_VOUCHER_ATTR_COPY } as @Sendable () -> mach_voucher_attr_recipe_command_t", { Darwin.MACH_VOUCHER_ATTR_COPY } as @Sendable () -> mach_voucher_attr_recipe_command_t)
         добавить("Darwin.MACH_VOUCHER_ATTR_IMPORTANCE_SELF() get", "mach_voucher_attr_recipe_command_t", "{ Darwin.MACH_VOUCHER_ATTR_IMPORTANCE_SELF } as @Sendable () -> mach_voucher_attr_recipe_command_t", { Darwin.MACH_VOUCHER_ATTR_IMPORTANCE_SELF } as @Sendable () -> mach_voucher_attr_recipe_command_t)
         добавить("Darwin.MACH_VOUCHER_ATTR_KEY_ATM() get", "mach_voucher_attr_key_t", "{ Darwin.MACH_VOUCHER_ATTR_KEY_ATM } as @Sendable () -> mach_voucher_attr_key_t", { Darwin.MACH_VOUCHER_ATTR_KEY_ATM } as @Sendable () -> mach_voucher_attr_key_t)
+        добавить("Darwin.MACH_VOUCHER_ATTR_KEY_BANK() get", "mach_voucher_attr_key_t", "{ Darwin.MACH_VOUCHER_ATTR_KEY_BANK } as @Sendable () -> mach_voucher_attr_key_t", { Darwin.MACH_VOUCHER_ATTR_KEY_BANK } as @Sendable () -> mach_voucher_attr_key_t)
     }
 
     private mutating func часть432() {
-        добавить("Darwin.MACH_VOUCHER_ATTR_KEY_BANK() get", "mach_voucher_attr_key_t", "{ Darwin.MACH_VOUCHER_ATTR_KEY_BANK } as @Sendable () -> mach_voucher_attr_key_t", { Darwin.MACH_VOUCHER_ATTR_KEY_BANK } as @Sendable () -> mach_voucher_attr_key_t)
         добавить("Darwin.MACH_VOUCHER_ATTR_KEY_BITS() get", "mach_voucher_attr_key_t", "{ Darwin.MACH_VOUCHER_ATTR_KEY_BITS } as @Sendable () -> mach_voucher_attr_key_t", { Darwin.MACH_VOUCHER_ATTR_KEY_BITS } as @Sendable () -> mach_voucher_attr_key_t)
         добавить("Darwin.MACH_VOUCHER_ATTR_KEY_IMPORTANCE() get", "mach_voucher_attr_key_t", "{ Darwin.MACH_VOUCHER_ATTR_KEY_IMPORTANCE } as @Sendable () -> mach_voucher_attr_key_t", { Darwin.MACH_VOUCHER_ATTR_KEY_IMPORTANCE } as @Sendable () -> mach_voucher_attr_key_t)
         добавить("Darwin.MACH_VOUCHER_ATTR_KEY_NONE() get", "mach_voucher_attr_key_t", "{ Darwin.MACH_VOUCHER_ATTR_KEY_NONE } as @Sendable () -> mach_voucher_attr_key_t", { Darwin.MACH_VOUCHER_ATTR_KEY_NONE } as @Sendable () -> mach_voucher_attr_key_t)
@@ -530,10 +529,10 @@ extension ПоставщикSDK {
         добавить("Darwin.MALLOC_TYPE_KIND_V0_CXX() get", "malloc_type_kind_v0_t", "{ Darwin.MALLOC_TYPE_KIND_V0_CXX } as @Sendable () -> malloc_type_kind_v0_t", { Darwin.MALLOC_TYPE_KIND_V0_CXX } as @Sendable () -> malloc_type_kind_v0_t)
         добавить("Darwin.MALLOC_TYPE_KIND_V0_OBJC() get", "malloc_type_kind_v0_t", "{ Darwin.MALLOC_TYPE_KIND_V0_OBJC } as @Sendable () -> malloc_type_kind_v0_t", { Darwin.MALLOC_TYPE_KIND_V0_OBJC } as @Sendable () -> malloc_type_kind_v0_t)
         добавить("Darwin.MALLOC_TYPE_KIND_V0_OTHER() get", "malloc_type_kind_v0_t", "{ Darwin.MALLOC_TYPE_KIND_V0_OTHER } as @Sendable () -> malloc_type_kind_v0_t", { Darwin.MALLOC_TYPE_KIND_V0_OTHER } as @Sendable () -> malloc_type_kind_v0_t)
+        добавить("Darwin.MALLOC_TYPE_KIND_V0_SWIFT() get", "malloc_type_kind_v0_t", "{ Darwin.MALLOC_TYPE_KIND_V0_SWIFT } as @Sendable () -> malloc_type_kind_v0_t", { Darwin.MALLOC_TYPE_KIND_V0_SWIFT } as @Sendable () -> malloc_type_kind_v0_t)
     }
 
     private mutating func часть480() {
-        добавить("Darwin.MALLOC_TYPE_KIND_V0_SWIFT() get", "malloc_type_kind_v0_t", "{ Darwin.MALLOC_TYPE_KIND_V0_SWIFT } as @Sendable () -> malloc_type_kind_v0_t", { Darwin.MALLOC_TYPE_KIND_V0_SWIFT } as @Sendable () -> malloc_type_kind_v0_t)
         добавить("Darwin.MALLOC_VERBOSE_PRINT_LEVEL() get", "Int32", "{ Darwin.MALLOC_VERBOSE_PRINT_LEVEL } as @Sendable () -> Int32", { Darwin.MALLOC_VERBOSE_PRINT_LEVEL } as @Sendable () -> Int32)
         добавить("Darwin.MALLOC_ZONE_MALLOC_DEFAULT_ALIGN() get", "Int32", "{ Darwin.MALLOC_ZONE_MALLOC_DEFAULT_ALIGN } as @Sendable () -> Int32", { Darwin.MALLOC_ZONE_MALLOC_DEFAULT_ALIGN } as @Sendable () -> Int32)
         добавить("Darwin.MALLOC_ZONE_SPECIFIC_FLAGS() get", "Int32", "{ Darwin.MALLOC_ZONE_SPECIFIC_FLAGS } as @Sendable () -> Int32", { Darwin.MALLOC_ZONE_SPECIFIC_FLAGS } as @Sendable () -> Int32)
@@ -581,10 +580,10 @@ extension ПоставщикSDK {
         добавить("Darwin.MAP_UNIX03() get", "Int32", "{ Darwin.MAP_UNIX03 } as @Sendable () -> Int32", { Darwin.MAP_UNIX03 } as @Sendable () -> Int32)
         добавить("Darwin.MATTR_CACHE() get", "Int32", "{ Darwin.MATTR_CACHE } as @Sendable () -> Int32", { Darwin.MATTR_CACHE } as @Sendable () -> Int32)
         добавить("Darwin.MATTR_MIGRATE() get", "Int32", "{ Darwin.MATTR_MIGRATE } as @Sendable () -> Int32", { Darwin.MATTR_MIGRATE } as @Sendable () -> Int32)
+        добавить("Darwin.MATTR_REPLICATE() get", "Int32", "{ Darwin.MATTR_REPLICATE } as @Sendable () -> Int32", { Darwin.MATTR_REPLICATE } as @Sendable () -> Int32)
     }
 
     private mutating func часть528() {
-        добавить("Darwin.MATTR_REPLICATE() get", "Int32", "{ Darwin.MATTR_REPLICATE } as @Sendable () -> Int32", { Darwin.MATTR_REPLICATE } as @Sendable () -> Int32)
         добавить("Darwin.MATTR_VAL_CACHE_FLUSH() get", "Int32", "{ Darwin.MATTR_VAL_CACHE_FLUSH } as @Sendable () -> Int32", { Darwin.MATTR_VAL_CACHE_FLUSH } as @Sendable () -> Int32)
         добавить("Darwin.MATTR_VAL_CACHE_SYNC() get", "Int32", "{ Darwin.MATTR_VAL_CACHE_SYNC } as @Sendable () -> Int32", { Darwin.MATTR_VAL_CACHE_SYNC } as @Sendable () -> Int32)
         добавить("Darwin.MATTR_VAL_DCACHE_FLUSH() get", "Int32", "{ Darwin.MATTR_VAL_DCACHE_FLUSH } as @Sendable () -> Int32", { Darwin.MATTR_VAL_DCACHE_FLUSH } as @Sendable () -> Int32)
@@ -599,6 +598,7 @@ extension ПоставщикSDK {
         добавить("Darwin.MAXCONCLAVENAME() get", "Int32", "{ Darwin.MAXCONCLAVENAME } as @Sendable () -> Int32", { Darwin.MAXCONCLAVENAME } as @Sendable () -> Int32)
         добавить("Darwin.MAXDOMNAMELEN() get", "Int32", "{ Darwin.MAXDOMNAMELEN } as @Sendable () -> Int32", { Darwin.MAXDOMNAMELEN } as @Sendable () -> Int32)
         добавить("Darwin.MAXFRAG() get", "Int32", "{ Darwin.MAXFRAG } as @Sendable () -> Int32", { Darwin.MAXFRAG } as @Sendable () -> Int32)
+        добавить("Darwin.MAXHOSTNAMELEN() get", "Int32", "{ Darwin.MAXHOSTNAMELEN } as @Sendable () -> Int32", { Darwin.MAXHOSTNAMELEN } as @Sendable () -> Int32)
     }
 }
 #endif

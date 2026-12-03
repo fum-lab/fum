@@ -569,6 +569,8 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.kCGBackstopMenuLevel() get", "CGWindowLevel", "{ CoreGraphics.kCGBackstopMenuLevel } as @Sendable () -> CGWindowLevel", { CoreGraphics.kCGBackstopMenuLevel } as @Sendable () -> CGWindowLevel)
         добавить("CoreGraphics.kCGDisplayBitsPerPixel() get", "String", "{ CoreGraphics.kCGDisplayBitsPerPixel } as @Sendable () -> String", { CoreGraphics.kCGDisplayBitsPerPixel } as @Sendable () -> String)
         добавить("CoreGraphics.kCGDisplayBitsPerSample() get", "String", "{ CoreGraphics.kCGDisplayBitsPerSample } as @Sendable () -> String", { CoreGraphics.kCGDisplayBitsPerSample } as @Sendable () -> String)
+        добавить("CoreGraphics.kCGDisplayBlendNormal() get", "Double", "{ CoreGraphics.kCGDisplayBlendNormal } as @Sendable () -> Double", { CoreGraphics.kCGDisplayBlendNormal } as @Sendable () -> Double)
+        добавить("CoreGraphics.kCGDisplayBlendSolidColor() get", "Double", "{ CoreGraphics.kCGDisplayBlendSolidColor } as @Sendable () -> Double", { CoreGraphics.kCGDisplayBlendSolidColor } as @Sendable () -> Double)
         добавить("CoreGraphics.kCGDisplayBytesPerRow() get", "String", "{ CoreGraphics.kCGDisplayBytesPerRow } as @Sendable () -> String", { CoreGraphics.kCGDisplayBytesPerRow } as @Sendable () -> String)
         добавить("CoreGraphics.kCGDisplayFadeReservationInvalidToken() get", "Int32", "{ CoreGraphics.kCGDisplayFadeReservationInvalidToken } as @Sendable () -> Int32", { CoreGraphics.kCGDisplayFadeReservationInvalidToken } as @Sendable () -> Int32)
         добавить("CoreGraphics.kCGDisplayHeight() get", "String", "{ CoreGraphics.kCGDisplayHeight } as @Sendable () -> String", { CoreGraphics.kCGDisplayHeight } as @Sendable () -> String)
@@ -579,11 +581,11 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.kCGDisplayModeIsStretched() get", "String", "{ CoreGraphics.kCGDisplayModeIsStretched } as @Sendable () -> String", { CoreGraphics.kCGDisplayModeIsStretched } as @Sendable () -> String)
         добавить("CoreGraphics.kCGDisplayModeIsTelevisionOutput() get", "String", "{ CoreGraphics.kCGDisplayModeIsTelevisionOutput } as @Sendable () -> String", { CoreGraphics.kCGDisplayModeIsTelevisionOutput } as @Sendable () -> String)
         добавить("CoreGraphics.kCGDisplayModeUsableForDesktopGUI() get", "String", "{ CoreGraphics.kCGDisplayModeUsableForDesktopGUI } as @Sendable () -> String", { CoreGraphics.kCGDisplayModeUsableForDesktopGUI } as @Sendable () -> String)
-        добавить("CoreGraphics.kCGDisplayRefreshRate() get", "String", "{ CoreGraphics.kCGDisplayRefreshRate } as @Sendable () -> String", { CoreGraphics.kCGDisplayRefreshRate } as @Sendable () -> String)
-        добавить("CoreGraphics.kCGDisplaySamplesPerPixel() get", "String", "{ CoreGraphics.kCGDisplaySamplesPerPixel } as @Sendable () -> String", { CoreGraphics.kCGDisplaySamplesPerPixel } as @Sendable () -> String)
     }
 
     private mutating func часть528() {
+        добавить("CoreGraphics.kCGDisplayRefreshRate() get", "String", "{ CoreGraphics.kCGDisplayRefreshRate } as @Sendable () -> String", { CoreGraphics.kCGDisplayRefreshRate } as @Sendable () -> String)
+        добавить("CoreGraphics.kCGDisplaySamplesPerPixel() get", "String", "{ CoreGraphics.kCGDisplaySamplesPerPixel } as @Sendable () -> String", { CoreGraphics.kCGDisplaySamplesPerPixel } as @Sendable () -> String)
         добавить("CoreGraphics.kCGDisplayWidth() get", "String", "{ CoreGraphics.kCGDisplayWidth } as @Sendable () -> String", { CoreGraphics.kCGDisplayWidth } as @Sendable () -> String)
         добавить("CoreGraphics.kCGDockWindowLevel() get", "CGWindowLevel", "{ CoreGraphics.kCGDockWindowLevel } as @Sendable () -> CGWindowLevel", { CoreGraphics.kCGDockWindowLevel } as @Sendable () -> CGWindowLevel)
         добавить("CoreGraphics.kCGDraggingWindowLevel() get", "CGWindowLevel", "{ CoreGraphics.kCGDraggingWindowLevel } as @Sendable () -> CGWindowLevel", { CoreGraphics.kCGDraggingWindowLevel } as @Sendable () -> CGWindowLevel)

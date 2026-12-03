@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьCoreSpotlight() {
         б038bf0fbb6da63a8bf7dd79b_0()
@@ -12,3 +13,4 @@ extension ПоставщикSDK {
         бf970701709d1579550e2c49d_0()
     }
 }
+#endif

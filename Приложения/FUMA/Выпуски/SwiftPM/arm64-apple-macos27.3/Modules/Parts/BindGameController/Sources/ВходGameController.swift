@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьGameController() {
         б43c0cb12f453bfff19486eb1_0()
@@ -12,3 +13,4 @@ extension ПоставщикSDK {
         бfc7b180644cffb59c6e2d4b5_0()
     }
 }
+#endif

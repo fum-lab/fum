@@ -21,6 +21,16 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("Swift.SIMD4<UInt8>..==(SIMD4<UInt8>,UInt8)", "SIMDMask<SIMD4<UInt8>.MaskStorage>", "{ $0 .== $1 } as @Sendable (SIMD4<UInt8>, UInt8) -> SIMDMask<SIMD4<UInt8>.MaskStorage>", { $0 .== $1 } as @Sendable (SIMD4<UInt8>, UInt8) -> SIMDMask<SIMD4<UInt8>.MaskStorage>)
+        добавить("Swift.SIMD4<UInt8>..==(UInt8,SIMD4<UInt8>)", "SIMDMask<SIMD4<UInt8>.MaskStorage>", "{ $0 .== $1 } as @Sendable (UInt8, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>", { $0 .== $1 } as @Sendable (UInt8, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>)
+        добавить("Swift.SIMD4<UInt8>..>(SIMD4<UInt8>,SIMD4<UInt8>)", "SIMDMask<SIMD4<UInt8>.MaskStorage>", "{ $0 .> $1 } as @Sendable (SIMD4<UInt8>, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>", { $0 .> $1 } as @Sendable (SIMD4<UInt8>, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>)
+        добавить("Swift.SIMD4<UInt8>..>(SIMD4<UInt8>,UInt8)", "SIMDMask<SIMD4<UInt8>.MaskStorage>", "{ $0 .> $1 } as @Sendable (SIMD4<UInt8>, UInt8) -> SIMDMask<SIMD4<UInt8>.MaskStorage>", { $0 .> $1 } as @Sendable (SIMD4<UInt8>, UInt8) -> SIMDMask<SIMD4<UInt8>.MaskStorage>)
+        добавить("Swift.SIMD4<UInt8>..>(UInt8,SIMD4<UInt8>)", "SIMDMask<SIMD4<UInt8>.MaskStorage>", "{ $0 .> $1 } as @Sendable (UInt8, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>", { $0 .> $1 } as @Sendable (UInt8, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>)
+        добавить("Swift.SIMD4<UInt8>..>=(SIMD4<UInt8>,SIMD4<UInt8>)", "SIMDMask<SIMD4<UInt8>.MaskStorage>", "{ $0 .>= $1 } as @Sendable (SIMD4<UInt8>, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>", { $0 .>= $1 } as @Sendable (SIMD4<UInt8>, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>)
+        добавить("Swift.SIMD4<UInt8>..>=(SIMD4<UInt8>,UInt8)", "SIMDMask<SIMD4<UInt8>.MaskStorage>", "{ $0 .>= $1 } as @Sendable (SIMD4<UInt8>, UInt8) -> SIMDMask<SIMD4<UInt8>.MaskStorage>", { $0 .>= $1 } as @Sendable (SIMD4<UInt8>, UInt8) -> SIMDMask<SIMD4<UInt8>.MaskStorage>)
+        добавить("Swift.SIMD4<UInt8>..>=(UInt8,SIMD4<UInt8>)", "SIMDMask<SIMD4<UInt8>.MaskStorage>", "{ $0 .>= $1 } as @Sendable (UInt8, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>", { $0 .>= $1 } as @Sendable (UInt8, SIMD4<UInt8>) -> SIMDMask<SIMD4<UInt8>.MaskStorage>)
+        добавить("Swift.SIMD4<UInt8>./(SIMD4<UInt8>,SIMD4<UInt8>)", "SIMD4<UInt8>", "{ $0 / $1 } as @Sendable (SIMD4<UInt8>, SIMD4<UInt8>) -> SIMD4<UInt8>", { $0 / $1 } as @Sendable (SIMD4<UInt8>, SIMD4<UInt8>) -> SIMD4<UInt8>)
+        добавить("Swift.SIMD4<UInt8>./(SIMD4<UInt8>,UInt8)", "SIMD4<UInt8>", "{ $0 / $1 } as @Sendable (SIMD4<UInt8>, UInt8) -> SIMD4<UInt8>", { $0 / $1 } as @Sendable (SIMD4<UInt8>, UInt8) -> SIMD4<UInt8>)
         добавить("Swift.SIMD4<UInt8>./(UInt8,SIMD4<UInt8>)", "SIMD4<UInt8>", "{ $0 / $1 } as @Sendable (UInt8, SIMD4<UInt8>) -> SIMD4<UInt8>", { $0 / $1 } as @Sendable (UInt8, SIMD4<UInt8>) -> SIMD4<UInt8>)
         добавитьИзменение("Swift.SIMD4<UInt8>./=(SIMD4<UInt8>,SIMD4<UInt8>) mutating", "Void", "{ $0 /= $1 } as @Sendable (inout SIMD4<UInt8>, SIMD4<UInt8>) -> Void", { $0 /= $1 } as @Sendable (inout SIMD4<UInt8>, SIMD4<UInt8>) -> Void)
         добавитьИзменение("Swift.SIMD4<UInt8>./=(SIMD4<UInt8>,UInt8) mutating", "Void", "{ $0 /= $1 } as @Sendable (inout SIMD4<UInt8>, UInt8) -> Void", { $0 /= $1 } as @Sendable (inout SIMD4<UInt8>, UInt8) -> Void)
@@ -59,6 +69,9 @@ extension ПоставщикSDK {
         добавить("Swift.SIMD4<UInt8>.random(in:Range<UInt8>)", "SIMD4<UInt8>", "{ SIMD4<UInt8>.random(in: $0) } as @Sendable (Range<UInt8>) -> SIMD4<UInt8>", { SIMD4<UInt8>.random(in: $0) } as @Sendable (Range<UInt8>) -> SIMD4<UInt8>)
         добавитьИзменение("Swift.SIMD4<UInt8>.replace(SIMD4<UInt8>,SIMD4<UInt8>,SIMDMask<SIMD4<UInt8>.MaskStorage>) mutating", "Void", "{ $0.replace(with: $1, where: $2) } as @Sendable (inout SIMD4<UInt8>, SIMD4<UInt8>, SIMDMask<SIMD4<UInt8>.MaskStorage>) -> Void", { $0.replace(with: $1, where: $2) } as @Sendable (inout SIMD4<UInt8>, SIMD4<UInt8>, SIMDMask<SIMD4<UInt8>.MaskStorage>) -> Void)
         добавитьИзменение("Swift.SIMD4<UInt8>.replace(SIMD4<UInt8>,UInt8,SIMDMask<SIMD4<UInt8>.MaskStorage>) mutating", "Void", "{ $0.replace(with: $1, where: $2) } as @Sendable (inout SIMD4<UInt8>, UInt8, SIMDMask<SIMD4<UInt8>.MaskStorage>) -> Void", { $0.replace(with: $1, where: $2) } as @Sendable (inout SIMD4<UInt8>, UInt8, SIMDMask<SIMD4<UInt8>.MaskStorage>) -> Void)
+    }
+
+    private mutating func часть48() {
         добавить("Swift.SIMD4<UInt8>.replacing(SIMD4<UInt8>,SIMD4<UInt8>,SIMDMask<SIMD4<UInt8>.MaskStorage>)", "SIMD4<UInt8>", "{ $0.replacing(with: $1, where: $2) } as @Sendable (SIMD4<UInt8>, SIMD4<UInt8>, SIMDMask<SIMD4<UInt8>.MaskStorage>) -> SIMD4<UInt8>", { $0.replacing(with: $1, where: $2) } as @Sendable (SIMD4<UInt8>, SIMD4<UInt8>, SIMDMask<SIMD4<UInt8>.MaskStorage>) -> SIMD4<UInt8>)
         добавить("Swift.SIMD4<UInt8>.replacing(SIMD4<UInt8>,UInt8,SIMDMask<SIMD4<UInt8>.MaskStorage>)", "SIMD4<UInt8>", "{ $0.replacing(with: $1, where: $2) } as @Sendable (SIMD4<UInt8>, UInt8, SIMDMask<SIMD4<UInt8>.MaskStorage>) -> SIMD4<UInt8>", { $0.replacing(with: $1, where: $2) } as @Sendable (SIMD4<UInt8>, UInt8, SIMDMask<SIMD4<UInt8>.MaskStorage>) -> SIMD4<UInt8>)
         добавить("Swift.SIMD4<UInt8>.scalarCount(SIMD4<UInt8>)", "Int", "{ $0.scalarCount } as @Sendable (SIMD4<UInt8>) -> Int", { $0.scalarCount } as @Sendable (SIMD4<UInt8>) -> Int)
@@ -69,9 +82,6 @@ extension ПоставщикSDK {
         добавить("Swift.SIMD4<UInt8>.wrappedSum(SIMD4<UInt8>)", "UInt8", "{ $0.wrappedSum() } as @Sendable (SIMD4<UInt8>) -> UInt8", { $0.wrappedSum() } as @Sendable (SIMD4<UInt8>) -> UInt8)
         добавить("Swift.SIMD4<UInt8>.x(SIMD4<UInt8>)", "UInt8", "{ $0.x } as @Sendable (SIMD4<UInt8>) -> UInt8", { $0.x } as @Sendable (SIMD4<UInt8>) -> UInt8)
         добавитьИзменение("Swift.SIMD4<UInt8>.x(SIMD4<UInt8>,UInt8) set", "Void", "{ $0.x = $1 } as @Sendable (inout SIMD4<UInt8>, UInt8) -> Void", { $0.x = $1 } as @Sendable (inout SIMD4<UInt8>, UInt8) -> Void)
-    }
-
-    private mutating func часть48() {
         добавить("Swift.SIMD4<UInt8>.y(SIMD4<UInt8>)", "UInt8", "{ $0.y } as @Sendable (SIMD4<UInt8>) -> UInt8", { $0.y } as @Sendable (SIMD4<UInt8>) -> UInt8)
         добавитьИзменение("Swift.SIMD4<UInt8>.y(SIMD4<UInt8>,UInt8) set", "Void", "{ $0.y = $1 } as @Sendable (inout SIMD4<UInt8>, UInt8) -> Void", { $0.y = $1 } as @Sendable (inout SIMD4<UInt8>, UInt8) -> Void)
         добавить("Swift.SIMD4<UInt8>.z(SIMD4<UInt8>)", "UInt8", "{ $0.z } as @Sendable (SIMD4<UInt8>) -> UInt8", { $0.z } as @Sendable (SIMD4<UInt8>) -> UInt8)
@@ -110,6 +120,9 @@ extension ПоставщикSDK {
         добавить("Swift.SIMD4<UInt>.&<<(SIMD4<UInt>,SIMD4<UInt>)", "SIMD4<UInt>", "{ $0 &<< $1 } as @Sendable (SIMD4<UInt>, SIMD4<UInt>) -> SIMD4<UInt>", { $0 &<< $1 } as @Sendable (SIMD4<UInt>, SIMD4<UInt>) -> SIMD4<UInt>)
         добавить("Swift.SIMD4<UInt>.&<<(SIMD4<UInt>,UInt)", "SIMD4<UInt>", "{ $0 &<< $1 } as @Sendable (SIMD4<UInt>, UInt) -> SIMD4<UInt>", { $0 &<< $1 } as @Sendable (SIMD4<UInt>, UInt) -> SIMD4<UInt>)
         добавить("Swift.SIMD4<UInt>.&<<(UInt,SIMD4<UInt>)", "SIMD4<UInt>", "{ $0 &<< $1 } as @Sendable (UInt, SIMD4<UInt>) -> SIMD4<UInt>", { $0 &<< $1 } as @Sendable (UInt, SIMD4<UInt>) -> SIMD4<UInt>)
+    }
+
+    private mutating func часть96() {
         добавитьИзменение("Swift.SIMD4<UInt>.&<<=(SIMD4<UInt>,SIMD4<UInt>) mutating", "Void", "{ $0 &<<= $1 } as @Sendable (inout SIMD4<UInt>, SIMD4<UInt>) -> Void", { $0 &<<= $1 } as @Sendable (inout SIMD4<UInt>, SIMD4<UInt>) -> Void)
         добавитьИзменение("Swift.SIMD4<UInt>.&<<=(SIMD4<UInt>,UInt) mutating", "Void", "{ $0 &<<= $1 } as @Sendable (inout SIMD4<UInt>, UInt) -> Void", { $0 &<<= $1 } as @Sendable (inout SIMD4<UInt>, UInt) -> Void)
         добавитьИзменение("Swift.SIMD4<UInt>.&=(SIMD4<UInt>,SIMD4<UInt>) mutating", "Void", "{ $0 &= $1 } as @Sendable (inout SIMD4<UInt>, SIMD4<UInt>) -> Void", { $0 &= $1 } as @Sendable (inout SIMD4<UInt>, SIMD4<UInt>) -> Void)
@@ -120,9 +133,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.SIMD4<UInt>.&>>=(SIMD4<UInt>,SIMD4<UInt>) mutating", "Void", "{ $0 &>>= $1 } as @Sendable (inout SIMD4<UInt>, SIMD4<UInt>) -> Void", { $0 &>>= $1 } as @Sendable (inout SIMD4<UInt>, SIMD4<UInt>) -> Void)
         добавитьИзменение("Swift.SIMD4<UInt>.&>>=(SIMD4<UInt>,UInt) mutating", "Void", "{ $0 &>>= $1 } as @Sendable (inout SIMD4<UInt>, UInt) -> Void", { $0 &>>= $1 } as @Sendable (inout SIMD4<UInt>, UInt) -> Void)
         добавить("Swift.SIMD4<UInt>..!=(SIMD4<UInt>,SIMD4<UInt>)", "SIMDMask<SIMD4<UInt>.MaskStorage>", "{ $0 .!= $1 } as @Sendable (SIMD4<UInt>, SIMD4<UInt>) -> SIMDMask<SIMD4<UInt>.MaskStorage>", { $0 .!= $1 } as @Sendable (SIMD4<UInt>, SIMD4<UInt>) -> SIMDMask<SIMD4<UInt>.MaskStorage>)
-    }
-
-    private mutating func часть96() {
         добавить("Swift.SIMD4<UInt>..!=(SIMD4<UInt>,UInt)", "SIMDMask<SIMD4<UInt>.MaskStorage>", "{ $0 .!= $1 } as @Sendable (SIMD4<UInt>, UInt) -> SIMDMask<SIMD4<UInt>.MaskStorage>", { $0 .!= $1 } as @Sendable (SIMD4<UInt>, UInt) -> SIMDMask<SIMD4<UInt>.MaskStorage>)
         добавить("Swift.SIMD4<UInt>..!=(UInt,SIMD4<UInt>)", "SIMDMask<SIMD4<UInt>.MaskStorage>", "{ $0 .!= $1 } as @Sendable (UInt, SIMD4<UInt>) -> SIMDMask<SIMD4<UInt>.MaskStorage>", { $0 .!= $1 } as @Sendable (UInt, SIMD4<UInt>) -> SIMDMask<SIMD4<UInt>.MaskStorage>)
         добавить("Swift.SIMD4<UInt>..<(SIMD4<UInt>,SIMD4<UInt>)", "SIMDMask<SIMD4<UInt>.MaskStorage>", "{ $0 .< $1 } as @Sendable (SIMD4<UInt>, SIMD4<UInt>) -> SIMDMask<SIMD4<UInt>.MaskStorage>", { $0 .< $1 } as @Sendable (SIMD4<UInt>, SIMD4<UInt>) -> SIMDMask<SIMD4<UInt>.MaskStorage>)
@@ -161,6 +171,9 @@ extension ПоставщикSDK {
         добавить("Swift.SIMD4<UInt>.highHalf(SIMD4<UInt>)", "SIMD2<UInt>", "{ $0.highHalf } as @Sendable (SIMD4<UInt>) -> SIMD2<UInt>", { $0.highHalf } as @Sendable (SIMD4<UInt>) -> SIMD2<UInt>)
         добавитьИзменение("Swift.SIMD4<UInt>.highHalf(SIMD4<UInt>,SIMD2<UInt>) set", "Void", "{ $0.highHalf = $1 } as @Sendable (inout SIMD4<UInt>, SIMD2<UInt>) -> Void", { $0.highHalf = $1 } as @Sendable (inout SIMD4<UInt>, SIMD2<UInt>) -> Void)
         добавить("Swift.SIMD4<UInt>.indices(SIMD4<UInt>)", "Range<Int>", "{ $0.indices } as @Sendable (SIMD4<UInt>) -> Range<Int>", { $0.indices } as @Sendable (SIMD4<UInt>) -> Range<Int>)
+    }
+
+    private mutating func часть144() {
         добавить("Swift.SIMD4<UInt>.init()", "SIMD4<UInt>", "{ SIMD4<UInt>() } as @Sendable () -> SIMD4<UInt>", { SIMD4<UInt>() } as @Sendable () -> SIMD4<UInt>)
         добавить("Swift.SIMD4<UInt>.init(SIMD3<UInt>,UInt)", "SIMD4<UInt>", "{ SIMD4<UInt>($0, $1) } as @Sendable (SIMD3<UInt>, UInt) -> SIMD4<UInt>", { SIMD4<UInt>($0, $1) } as @Sendable (SIMD3<UInt>, UInt) -> SIMD4<UInt>)
         добавить("Swift.SIMD4<UInt>.init(UInt,UInt,UInt,UInt)", "SIMD4<UInt>", "{ SIMD4<UInt>($0, $1, $2, $3) } as @Sendable (UInt, UInt, UInt, UInt) -> SIMD4<UInt>", { SIMD4<UInt>($0, $1, $2, $3) } as @Sendable (UInt, UInt, UInt, UInt) -> SIMD4<UInt>)
@@ -171,9 +184,6 @@ extension ПоставщикSDK {
         добавить("Swift.SIMD4<UInt>.lowHalf(SIMD4<UInt>)", "SIMD2<UInt>", "{ $0.lowHalf } as @Sendable (SIMD4<UInt>) -> SIMD2<UInt>", { $0.lowHalf } as @Sendable (SIMD4<UInt>) -> SIMD2<UInt>)
         добавитьИзменение("Swift.SIMD4<UInt>.lowHalf(SIMD4<UInt>,SIMD2<UInt>) set", "Void", "{ $0.lowHalf = $1 } as @Sendable (inout SIMD4<UInt>, SIMD2<UInt>) -> Void", { $0.lowHalf = $1 } as @Sendable (inout SIMD4<UInt>, SIMD2<UInt>) -> Void)
         добавить("Swift.SIMD4<UInt>.max(SIMD4<UInt>)", "UInt", "{ $0.max() } as @Sendable (SIMD4<UInt>) -> UInt", { $0.max() } as @Sendable (SIMD4<UInt>) -> UInt)
-    }
-
-    private mutating func часть144() {
         добавить("Swift.SIMD4<UInt>.min(SIMD4<UInt>)", "UInt", "{ $0.min() } as @Sendable (SIMD4<UInt>) -> UInt", { $0.min() } as @Sendable (SIMD4<UInt>) -> UInt)
         добавить("Swift.SIMD4<UInt>.nonzeroBitCount(SIMD4<UInt>)", "SIMD4<UInt>", "{ $0.nonzeroBitCount } as @Sendable (SIMD4<UInt>) -> SIMD4<UInt>", { $0.nonzeroBitCount } as @Sendable (SIMD4<UInt>) -> SIMD4<UInt>)
         добавить("Swift.SIMD4<UInt>.oddHalf(SIMD4<UInt>)", "SIMD2<UInt>", "{ $0.oddHalf } as @Sendable (SIMD4<UInt>) -> SIMD2<UInt>", { $0.oddHalf } as @Sendable (SIMD4<UInt>) -> SIMD2<UInt>)
@@ -212,6 +222,9 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.SIMD64<Double>.*=(SIMD64<Double>,SIMD64<Double>) mutating", "Void", "{ $0 *= $1 } as @Sendable (inout SIMD64<Double>, SIMD64<Double>) -> Void", { $0 *= $1 } as @Sendable (inout SIMD64<Double>, SIMD64<Double>) -> Void)
         добавить("Swift.SIMD64<Double>.+(Double,SIMD64<Double>)", "SIMD64<Double>", "{ $0 + $1 } as @Sendable (Double, SIMD64<Double>) -> SIMD64<Double>", { $0 + $1 } as @Sendable (Double, SIMD64<Double>) -> SIMD64<Double>)
         добавить("Swift.SIMD64<Double>.+(SIMD64<Double>,Double)", "SIMD64<Double>", "{ $0 + $1 } as @Sendable (SIMD64<Double>, Double) -> SIMD64<Double>", { $0 + $1 } as @Sendable (SIMD64<Double>, Double) -> SIMD64<Double>)
+    }
+
+    private mutating func часть192() {
         добавить("Swift.SIMD64<Double>.+(SIMD64<Double>,SIMD64<Double>)", "SIMD64<Double>", "{ $0 + $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> SIMD64<Double>", { $0 + $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> SIMD64<Double>)
         добавитьИзменение("Swift.SIMD64<Double>.+=(SIMD64<Double>,Double) mutating", "Void", "{ $0 += $1 } as @Sendable (inout SIMD64<Double>, Double) -> Void", { $0 += $1 } as @Sendable (inout SIMD64<Double>, Double) -> Void)
         добавитьИзменение("Swift.SIMD64<Double>.+=(SIMD64<Double>,SIMD64<Double>) mutating", "Void", "{ $0 += $1 } as @Sendable (inout SIMD64<Double>, SIMD64<Double>) -> Void", { $0 += $1 } as @Sendable (inout SIMD64<Double>, SIMD64<Double>) -> Void)
@@ -222,9 +235,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.SIMD64<Double>.-=(SIMD64<Double>,Double) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout SIMD64<Double>, Double) -> Void", { $0 -= $1 } as @Sendable (inout SIMD64<Double>, Double) -> Void)
         добавитьИзменение("Swift.SIMD64<Double>.-=(SIMD64<Double>,SIMD64<Double>) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout SIMD64<Double>, SIMD64<Double>) -> Void", { $0 -= $1 } as @Sendable (inout SIMD64<Double>, SIMD64<Double>) -> Void)
         добавить("Swift.SIMD64<Double>..!=(Double,SIMD64<Double>)", "SIMDMask<SIMD64<Double>.MaskStorage>", "{ $0 .!= $1 } as @Sendable (Double, SIMD64<Double>) -> SIMDMask<SIMD64<Double>.MaskStorage>", { $0 .!= $1 } as @Sendable (Double, SIMD64<Double>) -> SIMDMask<SIMD64<Double>.MaskStorage>)
-    }
-
-    private mutating func часть192() {
         добавить("Swift.SIMD64<Double>..!=(SIMD64<Double>,Double)", "SIMDMask<SIMD64<Double>.MaskStorage>", "{ $0 .!= $1 } as @Sendable (SIMD64<Double>, Double) -> SIMDMask<SIMD64<Double>.MaskStorage>", { $0 .!= $1 } as @Sendable (SIMD64<Double>, Double) -> SIMDMask<SIMD64<Double>.MaskStorage>)
         добавить("Swift.SIMD64<Double>..!=(SIMD64<Double>,SIMD64<Double>)", "SIMDMask<SIMD64<Double>.MaskStorage>", "{ $0 .!= $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> SIMDMask<SIMD64<Double>.MaskStorage>", { $0 .!= $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> SIMDMask<SIMD64<Double>.MaskStorage>)
         добавить("Swift.SIMD64<Double>..<(Double,SIMD64<Double>)", "SIMDMask<SIMD64<Double>.MaskStorage>", "{ $0 .< $1 } as @Sendable (Double, SIMD64<Double>) -> SIMDMask<SIMD64<Double>.MaskStorage>", { $0 .< $1 } as @Sendable (Double, SIMD64<Double>) -> SIMDMask<SIMD64<Double>.MaskStorage>)
@@ -263,6 +273,9 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.SIMD64<Double>.formSquareRoot(SIMD64<Double>) mutating", "Void", "{ $0.formSquareRoot() } as @Sendable (inout SIMD64<Double>) -> Void", { $0.formSquareRoot() } as @Sendable (inout SIMD64<Double>) -> Void)
         добавить("Swift.SIMD64<Double>.hashValue(SIMD64<Double>)", "Int", "{ $0.hashValue } as @Sendable (SIMD64<Double>) -> Int", { $0.hashValue } as @Sendable (SIMD64<Double>) -> Int)
         добавить("Swift.SIMD64<Double>.highHalf(SIMD64<Double>)", "SIMD32<Double>", "{ $0.highHalf } as @Sendable (SIMD64<Double>) -> SIMD32<Double>", { $0.highHalf } as @Sendable (SIMD64<Double>) -> SIMD32<Double>)
+    }
+
+    private mutating func часть240() {
         добавитьИзменение("Swift.SIMD64<Double>.highHalf(SIMD64<Double>,SIMD32<Double>) set", "Void", "{ $0.highHalf = $1 } as @Sendable (inout SIMD64<Double>, SIMD32<Double>) -> Void", { $0.highHalf = $1 } as @Sendable (inout SIMD64<Double>, SIMD32<Double>) -> Void)
         добавить("Swift.SIMD64<Double>.indices(SIMD64<Double>)", "Range<Int>", "{ $0.indices } as @Sendable (SIMD64<Double>) -> Range<Int>", { $0.indices } as @Sendable (SIMD64<Double>) -> Range<Int>)
         добавить("Swift.SIMD64<Double>.init()", "SIMD64<Double>", "{ SIMD64<Double>() } as @Sendable () -> SIMD64<Double>", { SIMD64<Double>() } as @Sendable () -> SIMD64<Double>)
@@ -273,9 +286,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.SIMD64<Double>.lowHalf(SIMD64<Double>,SIMD32<Double>) set", "Void", "{ $0.lowHalf = $1 } as @Sendable (inout SIMD64<Double>, SIMD32<Double>) -> Void", { $0.lowHalf = $1 } as @Sendable (inout SIMD64<Double>, SIMD32<Double>) -> Void)
         добавить("Swift.SIMD64<Double>.max(SIMD64<Double>)", "Double", "{ $0.max() } as @Sendable (SIMD64<Double>) -> Double", { $0.max() } as @Sendable (SIMD64<Double>) -> Double)
         добавить("Swift.SIMD64<Double>.min(SIMD64<Double>)", "Double", "{ $0.min() } as @Sendable (SIMD64<Double>) -> Double", { $0.min() } as @Sendable (SIMD64<Double>) -> Double)
-    }
-
-    private mutating func часть240() {
         добавить("Swift.SIMD64<Double>.oddHalf(SIMD64<Double>)", "SIMD32<Double>", "{ $0.oddHalf } as @Sendable (SIMD64<Double>) -> SIMD32<Double>", { $0.oddHalf } as @Sendable (SIMD64<Double>) -> SIMD32<Double>)
         добавитьИзменение("Swift.SIMD64<Double>.oddHalf(SIMD64<Double>,SIMD32<Double>) set", "Void", "{ $0.oddHalf = $1 } as @Sendable (inout SIMD64<Double>, SIMD32<Double>) -> Void", { $0.oddHalf = $1 } as @Sendable (inout SIMD64<Double>, SIMD32<Double>) -> Void)
         добавить("Swift.SIMD64<Double>.one()", "SIMD64<Double>", "{ SIMD64<Double>.one } as @Sendable () -> SIMD64<Double>", { SIMD64<Double>.one } as @Sendable () -> SIMD64<Double>)
@@ -358,6 +368,9 @@ extension ПоставщикSDK {
         #if arch(arm64)
         добавить("Swift.SIMD64<Float16>..<(SIMD64<Float16>,Float16)", "SIMDMask<SIMD64<Float16>.MaskStorage>", "{ $0 .< $1 } as @Sendable (SIMD64<Float16>, Float16) -> SIMDMask<SIMD64<Float16>.MaskStorage>", { $0 .< $1 } as @Sendable (SIMD64<Float16>, Float16) -> SIMDMask<SIMD64<Float16>.MaskStorage>)
         #endif
+    }
+
+    private mutating func часть288() {
         #if arch(arm64)
         добавить("Swift.SIMD64<Float16>..<(SIMD64<Float16>,SIMD64<Float16>)", "SIMDMask<SIMD64<Float16>.MaskStorage>", "{ $0 .< $1 } as @Sendable (SIMD64<Float16>, SIMD64<Float16>) -> SIMDMask<SIMD64<Float16>.MaskStorage>", { $0 .< $1 } as @Sendable (SIMD64<Float16>, SIMD64<Float16>) -> SIMDMask<SIMD64<Float16>.MaskStorage>)
         #endif
@@ -388,9 +401,6 @@ extension ПоставщикSDK {
         #if arch(arm64)
         добавить("Swift.SIMD64<Float16>..>(SIMD64<Float16>,SIMD64<Float16>)", "SIMDMask<SIMD64<Float16>.MaskStorage>", "{ $0 .> $1 } as @Sendable (SIMD64<Float16>, SIMD64<Float16>) -> SIMDMask<SIMD64<Float16>.MaskStorage>", { $0 .> $1 } as @Sendable (SIMD64<Float16>, SIMD64<Float16>) -> SIMDMask<SIMD64<Float16>.MaskStorage>)
         #endif
-    }
-
-    private mutating func часть288() {
         #if arch(arm64)
         добавить("Swift.SIMD64<Float16>..>=(Float16,SIMD64<Float16>)", "SIMDMask<SIMD64<Float16>.MaskStorage>", "{ $0 .>= $1 } as @Sendable (Float16, SIMD64<Float16>) -> SIMDMask<SIMD64<Float16>.MaskStorage>", { $0 .>= $1 } as @Sendable (Float16, SIMD64<Float16>) -> SIMDMask<SIMD64<Float16>.MaskStorage>)
         #endif
@@ -505,6 +515,9 @@ extension ПоставщикSDK {
         #if arch(arm64)
         добавить("Swift.SIMD64<Float16>.random(in:ClosedRange<Float16>)", "SIMD64<Float16>", "{ SIMD64<Float16>.random(in: $0) } as @Sendable (ClosedRange<Float16>) -> SIMD64<Float16>", { SIMD64<Float16>.random(in: $0) } as @Sendable (ClosedRange<Float16>) -> SIMD64<Float16>)
         #endif
+    }
+
+    private mutating func часть336() {
         #if arch(arm64)
         добавить("Swift.SIMD64<Float16>.random(in:Range<Float16>)", "SIMD64<Float16>", "{ SIMD64<Float16>.random(in: $0) } as @Sendable (Range<Float16>) -> SIMD64<Float16>", { SIMD64<Float16>.random(in: $0) } as @Sendable (Range<Float16>) -> SIMD64<Float16>)
         #endif
@@ -535,9 +548,6 @@ extension ПоставщикSDK {
         #if arch(arm64)
         добавить("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", "Float16", "{ $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
         #endif
-    }
-
-    private mutating func часть336() {
         #if arch(arm64)
         добавить("Swift.SIMD64<Float16>.sum(SIMD64<Float16>)", "Float16", "{ $0.sum() } as @Sendable (SIMD64<Float16>) -> Float16", { $0.sum() } as @Sendable (SIMD64<Float16>) -> Float16)
         #endif
@@ -580,6 +590,9 @@ extension ПоставщикSDK {
         добавить("Swift.SIMD64<Float>..>=(SIMD64<Float>,Float)", "SIMDMask<SIMD64<Float>.MaskStorage>", "{ $0 .>= $1 } as @Sendable (SIMD64<Float>, Float) -> SIMDMask<SIMD64<Float>.MaskStorage>", { $0 .>= $1 } as @Sendable (SIMD64<Float>, Float) -> SIMDMask<SIMD64<Float>.MaskStorage>)
         добавить("Swift.SIMD64<Float>..>=(SIMD64<Float>,SIMD64<Float>)", "SIMDMask<SIMD64<Float>.MaskStorage>", "{ $0 .>= $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> SIMDMask<SIMD64<Float>.MaskStorage>", { $0 .>= $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> SIMDMask<SIMD64<Float>.MaskStorage>)
         добавить("Swift.SIMD64<Float>./(Float,SIMD64<Float>)", "SIMD64<Float>", "{ $0 / $1 } as @Sendable (Float, SIMD64<Float>) -> SIMD64<Float>", { $0 / $1 } as @Sendable (Float, SIMD64<Float>) -> SIMD64<Float>)
+    }
+
+    private mutating func часть384() {
         добавить("Swift.SIMD64<Float>./(SIMD64<Float>,Float)", "SIMD64<Float>", "{ $0 / $1 } as @Sendable (SIMD64<Float>, Float) -> SIMD64<Float>", { $0 / $1 } as @Sendable (SIMD64<Float>, Float) -> SIMD64<Float>)
         добавить("Swift.SIMD64<Float>./(SIMD64<Float>,SIMD64<Float>)", "SIMD64<Float>", "{ $0 / $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> SIMD64<Float>", { $0 / $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> SIMD64<Float>)
         добавитьИзменение("Swift.SIMD64<Float>./=(SIMD64<Float>,Float) mutating", "Void", "{ $0 /= $1 } as @Sendable (inout SIMD64<Float>, Float) -> Void", { $0 /= $1 } as @Sendable (inout SIMD64<Float>, Float) -> Void)
@@ -590,9 +603,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.SIMD64<Float>.addProduct(SIMD64<Float>,SIMD64<Float>,SIMD64<Float>) mutating", "Void", "{ $0.addProduct($1, $2) } as @Sendable (inout SIMD64<Float>, SIMD64<Float>, SIMD64<Float>) -> Void", { $0.addProduct($1, $2) } as @Sendable (inout SIMD64<Float>, SIMD64<Float>, SIMD64<Float>) -> Void)
         добавить("Swift.SIMD64<Float>.addingProduct(SIMD64<Float>,Float,SIMD64<Float>)", "SIMD64<Float>", "{ $0.addingProduct($1, $2) } as @Sendable (SIMD64<Float>, Float, SIMD64<Float>) -> SIMD64<Float>", { $0.addingProduct($1, $2) } as @Sendable (SIMD64<Float>, Float, SIMD64<Float>) -> SIMD64<Float>)
         добавить("Swift.SIMD64<Float>.addingProduct(SIMD64<Float>,SIMD64<Float>,Float)", "SIMD64<Float>", "{ $0.addingProduct($1, $2) } as @Sendable (SIMD64<Float>, SIMD64<Float>, Float) -> SIMD64<Float>", { $0.addingProduct($1, $2) } as @Sendable (SIMD64<Float>, SIMD64<Float>, Float) -> SIMD64<Float>)
-    }
-
-    private mutating func часть384() {
         добавить("Swift.SIMD64<Float>.addingProduct(SIMD64<Float>,SIMD64<Float>,SIMD64<Float>)", "SIMD64<Float>", "{ $0.addingProduct($1, $2) } as @Sendable (SIMD64<Float>, SIMD64<Float>, SIMD64<Float>) -> SIMD64<Float>", { $0.addingProduct($1, $2) } as @Sendable (SIMD64<Float>, SIMD64<Float>, SIMD64<Float>) -> SIMD64<Float>)
         добавитьИзменение("Swift.SIMD64<Float>.clamp(SIMD64<Float>,SIMD64<Float>,SIMD64<Float>) mutating", "Void", "{ $0.clamp(lowerBound: $1, upperBound: $2) } as @Sendable (inout SIMD64<Float>, SIMD64<Float>, SIMD64<Float>) -> Void", { $0.clamp(lowerBound: $1, upperBound: $2) } as @Sendable (inout SIMD64<Float>, SIMD64<Float>, SIMD64<Float>) -> Void)
         добавить("Swift.SIMD64<Float>.clamped(SIMD64<Float>,SIMD64<Float>,SIMD64<Float>)", "SIMD64<Float>", "{ $0.clamped(lowerBound: $1, upperBound: $2) } as @Sendable (SIMD64<Float>, SIMD64<Float>, SIMD64<Float>) -> SIMD64<Float>", { $0.clamped(lowerBound: $1, upperBound: $2) } as @Sendable (SIMD64<Float>, SIMD64<Float>, SIMD64<Float>) -> SIMD64<Float>)
@@ -631,6 +641,9 @@ extension ПоставщикSDK {
         добавить("Swift.SIMD64<Float>.zero()", "SIMD64<Float>", "{ SIMD64<Float>.zero } as @Sendable () -> SIMD64<Float>", { SIMD64<Float>.zero } as @Sendable () -> SIMD64<Float>)
         добавить("Swift.SIMD64<Int16>.!=(SIMD64<Int16>,SIMD64<Int16>)", "Bool", "{ $0 != $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> Bool", { $0 != $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> Bool)
         добавить("Swift.SIMD64<Int16>.%(Int16,SIMD64<Int16>)", "SIMD64<Int16>", "{ $0 % $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>", { $0 % $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>)
+    }
+
+    private mutating func часть432() {
         добавить("Swift.SIMD64<Int16>.%(SIMD64<Int16>,Int16)", "SIMD64<Int16>", "{ $0 % $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMD64<Int16>", { $0 % $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMD64<Int16>)
         добавить("Swift.SIMD64<Int16>.%(SIMD64<Int16>,SIMD64<Int16>)", "SIMD64<Int16>", "{ $0 % $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMD64<Int16>", { $0 % $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMD64<Int16>)
         добавитьИзменение("Swift.SIMD64<Int16>.%=(SIMD64<Int16>,Int16) mutating", "Void", "{ $0 %= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void", { $0 %= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void)
@@ -641,9 +654,6 @@ extension ПоставщикSDK {
         добавить("Swift.SIMD64<Int16>.&*(Int16,SIMD64<Int16>)", "SIMD64<Int16>", "{ $0 &* $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>", { $0 &* $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>)
         добавить("Swift.SIMD64<Int16>.&*(SIMD64<Int16>,Int16)", "SIMD64<Int16>", "{ $0 &* $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMD64<Int16>", { $0 &* $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMD64<Int16>)
         добавить("Swift.SIMD64<Int16>.&*(SIMD64<Int16>,SIMD64<Int16>)", "SIMD64<Int16>", "{ $0 &* $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMD64<Int16>", { $0 &* $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMD64<Int16>)
-    }
-
-    private mutating func часть432() {
         добавитьИзменение("Swift.SIMD64<Int16>.&*=(SIMD64<Int16>,Int16) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void", { $0 &*= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void)
         добавитьИзменение("Swift.SIMD64<Int16>.&*=(SIMD64<Int16>,SIMD64<Int16>) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void", { $0 &*= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void)
         добавить("Swift.SIMD64<Int16>.&+(Int16,SIMD64<Int16>)", "SIMD64<Int16>", "{ $0 &+ $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>", { $0 &+ $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>)
@@ -657,6 +667,23 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.SIMD64<Int16>.&-=(SIMD64<Int16>,Int16) mutating", "Void", "{ $0 &-= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void", { $0 &-= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void)
         добавитьИзменение("Swift.SIMD64<Int16>.&-=(SIMD64<Int16>,SIMD64<Int16>) mutating", "Void", "{ $0 &-= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void", { $0 &-= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void)
         добавить("Swift.SIMD64<Int16>.&<<(Int16,SIMD64<Int16>)", "SIMD64<Int16>", "{ $0 &<< $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>", { $0 &<< $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>)
+        добавить("Swift.SIMD64<Int16>.&<<(SIMD64<Int16>,Int16)", "SIMD64<Int16>", "{ $0 &<< $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMD64<Int16>", { $0 &<< $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMD64<Int16>)
+        добавить("Swift.SIMD64<Int16>.&<<(SIMD64<Int16>,SIMD64<Int16>)", "SIMD64<Int16>", "{ $0 &<< $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMD64<Int16>", { $0 &<< $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMD64<Int16>)
+        добавитьИзменение("Swift.SIMD64<Int16>.&<<=(SIMD64<Int16>,Int16) mutating", "Void", "{ $0 &<<= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void", { $0 &<<= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void)
+        добавитьИзменение("Swift.SIMD64<Int16>.&<<=(SIMD64<Int16>,SIMD64<Int16>) mutating", "Void", "{ $0 &<<= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void", { $0 &<<= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void)
+        добавитьИзменение("Swift.SIMD64<Int16>.&=(SIMD64<Int16>,Int16) mutating", "Void", "{ $0 &= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void", { $0 &= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void)
+        добавитьИзменение("Swift.SIMD64<Int16>.&=(SIMD64<Int16>,SIMD64<Int16>) mutating", "Void", "{ $0 &= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void", { $0 &= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void)
+        добавить("Swift.SIMD64<Int16>.&>>(Int16,SIMD64<Int16>)", "SIMD64<Int16>", "{ $0 &>> $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>", { $0 &>> $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMD64<Int16>)
+        добавить("Swift.SIMD64<Int16>.&>>(SIMD64<Int16>,Int16)", "SIMD64<Int16>", "{ $0 &>> $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMD64<Int16>", { $0 &>> $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMD64<Int16>)
+        добавить("Swift.SIMD64<Int16>.&>>(SIMD64<Int16>,SIMD64<Int16>)", "SIMD64<Int16>", "{ $0 &>> $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMD64<Int16>", { $0 &>> $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMD64<Int16>)
+        добавитьИзменение("Swift.SIMD64<Int16>.&>>=(SIMD64<Int16>,Int16) mutating", "Void", "{ $0 &>>= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void", { $0 &>>= $1 } as @Sendable (inout SIMD64<Int16>, Int16) -> Void)
+        добавитьИзменение("Swift.SIMD64<Int16>.&>>=(SIMD64<Int16>,SIMD64<Int16>) mutating", "Void", "{ $0 &>>= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void", { $0 &>>= $1 } as @Sendable (inout SIMD64<Int16>, SIMD64<Int16>) -> Void)
+        добавить("Swift.SIMD64<Int16>..!=(Int16,SIMD64<Int16>)", "SIMDMask<SIMD64<Int16>.MaskStorage>", "{ $0 .!= $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMDMask<SIMD64<Int16>.MaskStorage>", { $0 .!= $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMDMask<SIMD64<Int16>.MaskStorage>)
+        добавить("Swift.SIMD64<Int16>..!=(SIMD64<Int16>,Int16)", "SIMDMask<SIMD64<Int16>.MaskStorage>", "{ $0 .!= $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMDMask<SIMD64<Int16>.MaskStorage>", { $0 .!= $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMDMask<SIMD64<Int16>.MaskStorage>)
+        добавить("Swift.SIMD64<Int16>..!=(SIMD64<Int16>,SIMD64<Int16>)", "SIMDMask<SIMD64<Int16>.MaskStorage>", "{ $0 .!= $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMDMask<SIMD64<Int16>.MaskStorage>", { $0 .!= $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMDMask<SIMD64<Int16>.MaskStorage>)
+        добавить("Swift.SIMD64<Int16>..<(Int16,SIMD64<Int16>)", "SIMDMask<SIMD64<Int16>.MaskStorage>", "{ $0 .< $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMDMask<SIMD64<Int16>.MaskStorage>", { $0 .< $1 } as @Sendable (Int16, SIMD64<Int16>) -> SIMDMask<SIMD64<Int16>.MaskStorage>)
+        добавить("Swift.SIMD64<Int16>..<(SIMD64<Int16>,Int16)", "SIMDMask<SIMD64<Int16>.MaskStorage>", "{ $0 .< $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMDMask<SIMD64<Int16>.MaskStorage>", { $0 .< $1 } as @Sendable (SIMD64<Int16>, Int16) -> SIMDMask<SIMD64<Int16>.MaskStorage>)
+        добавить("Swift.SIMD64<Int16>..<(SIMD64<Int16>,SIMD64<Int16>)", "SIMDMask<SIMD64<Int16>.MaskStorage>", "{ $0 .< $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMDMask<SIMD64<Int16>.MaskStorage>", { $0 .< $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> SIMDMask<SIMD64<Int16>.MaskStorage>)
     }
 }
 #endif

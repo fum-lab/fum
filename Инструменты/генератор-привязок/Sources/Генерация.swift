@@ -3444,18 +3444,23 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: Data(ПроверкаSDK.Библиотеки.интерфейсРегистрации().utf8))
                 return
             }
-            if пути.first == "--сравнить-пакеты-sdk" {
-                guard пути.count >= 4 else { throw Отказ("Укажите каталог FUMA, выход и имена фреймворков") }
-                let модули = Set(пути.dropFirst(3))
-                guard модули.count == пути.count - 3 else { throw Отказ("Повтор фреймворка") }
+            if пути.first == "--обновить-пакет-macos" {
+                guard пути.count == 2 else { throw Отказ("Укажите корень приложения FUMA") }
+                let приложение = URL(fileURLWithPath: пути[1])
+                try ПроверкаSDK.Библиотеки.самостоятельные(
+                    приложение.appendingPathComponent("Привязки"),
+                    приложение.appendingPathComponent("Выпуски/SwiftPM/arm64-apple-macos27.3"),
+                    .init(["--все"], запись: true))
+                return
+            }
+            if let режим = пути.first, ["--выпустить-пакеты-sdk", "--сравнить-пакеты-sdk", "--план-пакетов-sdk"].contains(режим) {
+                guard пути.count >= 4 else { throw Отказ("Укажите каталог FUMA, выход и --все либо имена фреймворков") }
+                let модули = try ПроверкаSDK.Библиотеки.ВыборПакетов(
+                    Array(пути.dropFirst(3)), запись: режим != "--план-пакетов-sdk",
+                    сравнение: режим == "--сравнить-пакеты-sdk")
                 let приложение = URL(fileURLWithPath: пути[1])
                 let база = приложение.appendingPathComponent("Привязки")
-                let ядро = приложение.appendingPathComponent("macOS/Sources/ИсполнениеОператора")
-                try ПроверкаSDK.Библиотеки.штатные(
-                    база.appendingPathComponent("Библиотеки"), база.appendingPathComponent("штатные-модули-macOS.json"),
-                    ядро.appendingPathComponent("ПривязкиAPI.swift"), URL(fileURLWithPath: пути[2]),
-                    дополнительные: ["ДанныеBase64.swift", "КодировкиСтрок.swift"].map { ядро.appendingPathComponent($0) },
-                    опыт: модули)
+                try ПроверкаSDK.Библиотеки.самостоятельные(база, URL(fileURLWithPath: пути[2]), модули)
                 return
             }
             if пути.first == "--штатные-библиотеки-sdk" || пути.first == "--модуль-библиотек-sdk" {

@@ -596,6 +596,7 @@ extension ПоставщикSDK {
         добавить("Darwin.KERN_NOT_WAITING() get", "Int32", "{ Darwin.KERN_NOT_WAITING } as @Sendable () -> Int32", { Darwin.KERN_NOT_WAITING } as @Sendable () -> Int32)
         добавить("Darwin.KERN_NO_ACCESS() get", "Int32", "{ Darwin.KERN_NO_ACCESS } as @Sendable () -> Int32", { Darwin.KERN_NO_ACCESS } as @Sendable () -> Int32)
         добавить("Darwin.KERN_NO_SPACE() get", "Int32", "{ Darwin.KERN_NO_SPACE } as @Sendable () -> Int32", { Darwin.KERN_NO_SPACE } as @Sendable () -> Int32)
+        добавить("Darwin.KERN_NTP_PLL() get", "Int32", "{ Darwin.KERN_NTP_PLL } as @Sendable () -> Int32", { Darwin.KERN_NTP_PLL } as @Sendable () -> Int32)
     }
 }
 #endif

@@ -23,6 +23,11 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("AppKit.NSImage.touchBarFolderTemplateName()", "String", "{ NSImage.touchBarFolderTemplateName } as @Sendable () -> String", { NSImage.touchBarFolderTemplateName } as @Sendable () -> String)
+        добавить("AppKit.NSImage.touchBarGetInfoTemplateName()", "String", "{ NSImage.touchBarGetInfoTemplateName } as @Sendable () -> String", { NSImage.touchBarGetInfoTemplateName } as @Sendable () -> String)
+        добавить("AppKit.NSImage.touchBarGoBackTemplateName()", "String", "{ NSImage.touchBarGoBackTemplateName } as @Sendable () -> String", { NSImage.touchBarGoBackTemplateName } as @Sendable () -> String)
+        добавить("AppKit.NSImage.touchBarGoDownTemplateName()", "String", "{ NSImage.touchBarGoDownTemplateName } as @Sendable () -> String", { NSImage.touchBarGoDownTemplateName } as @Sendable () -> String)
+        добавить("AppKit.NSImage.touchBarGoForwardTemplateName()", "String", "{ NSImage.touchBarGoForwardTemplateName } as @Sendable () -> String", { NSImage.touchBarGoForwardTemplateName } as @Sendable () -> String)
         добавить("AppKit.NSImage.touchBarGoUpTemplateName()", "String", "{ NSImage.touchBarGoUpTemplateName } as @Sendable () -> String", { NSImage.touchBarGoUpTemplateName } as @Sendable () -> String)
         добавить("AppKit.NSImage.touchBarHistoryTemplateName()", "String", "{ NSImage.touchBarHistoryTemplateName } as @Sendable () -> String", { NSImage.touchBarHistoryTemplateName } as @Sendable () -> String)
         добавить("AppKit.NSImage.touchBarIconViewTemplateName()", "String", "{ NSImage.touchBarIconViewTemplateName } as @Sendable () -> String", { NSImage.touchBarIconViewTemplateName } as @Sendable () -> String)
@@ -66,14 +71,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSImage.touchBarTextRightAlignTemplateName()", "String", "{ NSImage.touchBarTextRightAlignTemplateName } as @Sendable () -> String", { NSImage.touchBarTextRightAlignTemplateName } as @Sendable () -> String)
         добавить("AppKit.NSImage.touchBarTextStrikethroughTemplateName()", "String", "{ NSImage.touchBarTextStrikethroughTemplateName } as @Sendable () -> String", { NSImage.touchBarTextStrikethroughTemplateName } as @Sendable () -> String)
         добавить("AppKit.NSImage.touchBarTextUnderlineTemplateName()", "String", "{ NSImage.touchBarTextUnderlineTemplateName } as @Sendable () -> String", { NSImage.touchBarTextUnderlineTemplateName } as @Sendable () -> String)
+    }
+
+    private mutating func часть48() {
         добавить("AppKit.NSImage.touchBarUserAddTemplateName()", "String", "{ NSImage.touchBarUserAddTemplateName } as @Sendable () -> String", { NSImage.touchBarUserAddTemplateName } as @Sendable () -> String)
         добавить("AppKit.NSImage.touchBarUserGroupTemplateName()", "String", "{ NSImage.touchBarUserGroupTemplateName } as @Sendable () -> String", { NSImage.touchBarUserGroupTemplateName } as @Sendable () -> String)
         добавить("AppKit.NSImage.touchBarUserTemplateName()", "String", "{ NSImage.touchBarUserTemplateName } as @Sendable () -> String", { NSImage.touchBarUserTemplateName } as @Sendable () -> String)
         добавить("AppKit.NSImage.touchBarVolumeDownTemplateName()", "String", "{ NSImage.touchBarVolumeDownTemplateName } as @Sendable () -> String", { NSImage.touchBarVolumeDownTemplateName } as @Sendable () -> String)
         добавить("AppKit.NSImage.touchBarVolumeUpTemplateName()", "String", "{ NSImage.touchBarVolumeUpTemplateName } as @Sendable () -> String", { NSImage.touchBarVolumeUpTemplateName } as @Sendable () -> String)
-    }
-
-    private mutating func часть48() {
         добавить("AppKit.NSImage.trashEmptyName()", "String", "{ NSImage.trashEmptyName } as @Sendable () -> String", { NSImage.trashEmptyName } as @Sendable () -> String)
         добавить("AppKit.NSImage.trashFullName()", "String", "{ NSImage.trashFullName } as @Sendable () -> String", { NSImage.trashFullName } as @Sendable () -> String)
         добавить("AppKit.NSImage.userAccountsName()", "String", "{ NSImage.userAccountsName } as @Sendable () -> String", { NSImage.userAccountsName } as @Sendable () -> String)
@@ -117,14 +122,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSImageRep.HintKey.interpolation()", "NSImageRep.HintKey", "{ NSImageRep.HintKey.interpolation } as @Sendable () -> NSImageRep.HintKey", { NSImageRep.HintKey.interpolation } as @Sendable () -> NSImageRep.HintKey)
         добавить("AppKit.NSImageRep.HintKey.userInterfaceLayoutDirection()", "NSImageRep.HintKey", "{ NSImageRep.HintKey.userInterfaceLayoutDirection } as @Sendable () -> NSImageRep.HintKey", { NSImageRep.HintKey.userInterfaceLayoutDirection } as @Sendable () -> NSImageRep.HintKey)
         добавить("AppKit.NSImageRep.RegistryDidChangeMessage.imageRep(NSImageRep.RegistryDidChangeMessage)", "NSImageRep", "{ $0.imageRep } as @MainActor @Sendable (NSImageRep.RegistryDidChangeMessage) -> NSImageRep", { $0.imageRep } as @MainActor @Sendable (NSImageRep.RegistryDidChangeMessage) -> NSImageRep, главныйАктор: true)
+    }
+
+    private mutating func часть96() {
         добавить("AppKit.NSImageRep.RegistryDidChangeMessage.init(imageRep:NSImageRep)", "NSImageRep.RegistryDidChangeMessage", "{ NSImageRep.RegistryDidChangeMessage(imageRep: $0) } as @MainActor @Sendable (NSImageRep) -> NSImageRep.RegistryDidChangeMessage", { NSImageRep.RegistryDidChangeMessage(imageRep: $0) } as @MainActor @Sendable (NSImageRep) -> NSImageRep.RegistryDidChangeMessage, главныйАктор: true)
         добавить("AppKit.NSImageRep.RegistryDidChangeMessage.makeMessage(Foundation.Notification)", "NSImageRep.RegistryDidChangeMessage?", "{ NSImageRep.RegistryDidChangeMessage.makeMessage($0) } as @MainActor @Sendable (Foundation.Notification) -> NSImageRep.RegistryDidChangeMessage?", { NSImageRep.RegistryDidChangeMessage.makeMessage($0) } as @MainActor @Sendable (Foundation.Notification) -> NSImageRep.RegistryDidChangeMessage?, главныйАктор: true)
         добавить("AppKit.NSImageRep.RegistryDidChangeMessage.makeNotification(NSImageRep.RegistryDidChangeMessage)", "Foundation.Notification", "{ NSImageRep.RegistryDidChangeMessage.makeNotification($0) } as @MainActor @Sendable (NSImageRep.RegistryDidChangeMessage) -> Foundation.Notification", { NSImageRep.RegistryDidChangeMessage.makeNotification($0) } as @MainActor @Sendable (NSImageRep.RegistryDidChangeMessage) -> Foundation.Notification, главныйАктор: true)
         добавить("AppKit.NSImageRep.bitsPerSample(NSImageRep)", "Int", "{ $0.bitsPerSample } as @MainActor @Sendable (NSImageRep) -> Int", { $0.bitsPerSample } as @MainActor @Sendable (NSImageRep) -> Int, главныйАктор: true)
         добавитьИзменение("AppKit.NSImageRep.bitsPerSample(NSImageRep,Int) set", "Void", "{ $0.bitsPerSample = $1 } as @MainActor @Sendable (inout NSImageRep, Int) -> Void", { $0.bitsPerSample = $1 } as @MainActor @Sendable (inout NSImageRep, Int) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть96() {
         добавить("AppKit.NSImageRep.canInit(with:Foundation.Data)", "Bool", "{ NSImageRep.canInit(with: $0) } as @Sendable (Foundation.Data) -> Bool", { NSImageRep.canInit(with: $0) } as @Sendable (Foundation.Data) -> Bool)
         добавить("AppKit.NSImageRep.canInit(with:NSPasteboard)", "Bool", "{ NSImageRep.canInit(with: $0) } as @MainActor @Sendable (NSPasteboard) -> Bool", { NSImageRep.canInit(with: $0) } as @MainActor @Sendable (NSPasteboard) -> Bool, главныйАктор: true)
         добавить("AppKit.NSImageRep.colorSpaceName(NSImageRep)", "NSColorSpaceName", "{ $0.colorSpaceName } as @MainActor @Sendable (NSImageRep) -> NSColorSpaceName", { $0.colorSpaceName } as @MainActor @Sendable (NSImageRep) -> NSColorSpaceName, главныйАктор: true)
@@ -168,14 +173,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSImageView.FrameStyle.groove()", "NSImageView.FrameStyle", "{ NSImageView.FrameStyle.groove } as @Sendable () -> NSImageView.FrameStyle", { NSImageView.FrameStyle.groove } as @Sendable () -> NSImageView.FrameStyle)
         добавить("AppKit.NSImageView.FrameStyle.hashValue(NSImageView.FrameStyle)", "Int", "{ $0.hashValue } as @Sendable (NSImageView.FrameStyle) -> Int", { $0.hashValue } as @Sendable (NSImageView.FrameStyle) -> Int)
         добавить("AppKit.NSImageView.FrameStyle.init(rawValue:UInt)", "NSImageView.FrameStyle?", "{ NSImageView.FrameStyle(rawValue: $0) } as @Sendable (UInt) -> NSImageView.FrameStyle?", { NSImageView.FrameStyle(rawValue: $0) } as @Sendable (UInt) -> NSImageView.FrameStyle?)
+    }
+
+    private mutating func часть144() {
         добавить("AppKit.NSImageView.FrameStyle.none()", "NSImageView.FrameStyle", "{ NSImageView.FrameStyle.none } as @Sendable () -> NSImageView.FrameStyle", { NSImageView.FrameStyle.none } as @Sendable () -> NSImageView.FrameStyle)
         добавить("AppKit.NSImageView.FrameStyle.photo()", "NSImageView.FrameStyle", "{ NSImageView.FrameStyle.photo } as @Sendable () -> NSImageView.FrameStyle", { NSImageView.FrameStyle.photo } as @Sendable () -> NSImageView.FrameStyle)
         добавить("AppKit.NSImageView.allowsCutCopyPaste(NSImageView)", "Bool", "{ $0.allowsCutCopyPaste } as @MainActor @Sendable (NSImageView) -> Bool", { $0.allowsCutCopyPaste } as @MainActor @Sendable (NSImageView) -> Bool, главныйАктор: true)
         добавитьИзменение("AppKit.NSImageView.allowsCutCopyPaste(NSImageView,Bool) set", "Void", "{ $0.allowsCutCopyPaste = $1 } as @MainActor @Sendable (inout NSImageView, Bool) -> Void", { $0.allowsCutCopyPaste = $1 } as @MainActor @Sendable (inout NSImageView, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSImageView.animates(NSImageView)", "Bool", "{ $0.animates } as @MainActor @Sendable (NSImageView) -> Bool", { $0.animates } as @MainActor @Sendable (NSImageView) -> Bool, главныйАктор: true)
-    }
-
-    private mutating func часть144() {
         добавитьИзменение("AppKit.NSImageView.animates(NSImageView,Bool) set", "Void", "{ $0.animates = $1 } as @MainActor @Sendable (inout NSImageView, Bool) -> Void", { $0.animates = $1 } as @MainActor @Sendable (inout NSImageView, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSImageView.contentTintColor(NSImageView)", "NSColor?", "{ $0.contentTintColor } as @MainActor @Sendable (NSImageView) -> NSColor?", { $0.contentTintColor } as @MainActor @Sendable (NSImageView) -> NSColor?, главныйАктор: true)
         добавитьИзменение("AppKit.NSImageView.contentTintColor(NSImageView,NSColor?) set", "Void", "{ $0.contentTintColor = $1 } as @MainActor @Sendable (inout NSImageView, NSColor?) -> Void", { $0.contentTintColor = $1 } as @MainActor @Sendable (inout NSImageView, NSColor?) -> Void, главныйАктор: true)
@@ -219,14 +224,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSLayoutConstraint.Attribute.hashValue(NSLayoutConstraint.Attribute)", "Int", "{ $0.hashValue } as @Sendable (NSLayoutConstraint.Attribute) -> Int", { $0.hashValue } as @Sendable (NSLayoutConstraint.Attribute) -> Int)
         добавить("AppKit.NSLayoutConstraint.Attribute.height()", "NSLayoutConstraint.Attribute", "{ NSLayoutConstraint.Attribute.height } as @Sendable () -> NSLayoutConstraint.Attribute", { NSLayoutConstraint.Attribute.height } as @Sendable () -> NSLayoutConstraint.Attribute)
         добавить("AppKit.NSLayoutConstraint.Attribute.init(rawValue:Int)", "NSLayoutConstraint.Attribute?", "{ NSLayoutConstraint.Attribute(rawValue: $0) } as @Sendable (Int) -> NSLayoutConstraint.Attribute?", { NSLayoutConstraint.Attribute(rawValue: $0) } as @Sendable (Int) -> NSLayoutConstraint.Attribute?)
+    }
+
+    private mutating func часть192() {
         добавить("AppKit.NSLayoutConstraint.Attribute.lastBaseline()", "NSLayoutConstraint.Attribute", "{ NSLayoutConstraint.Attribute.lastBaseline } as @Sendable () -> NSLayoutConstraint.Attribute", { NSLayoutConstraint.Attribute.lastBaseline } as @Sendable () -> NSLayoutConstraint.Attribute)
         добавить("AppKit.NSLayoutConstraint.Attribute.leading()", "NSLayoutConstraint.Attribute", "{ NSLayoutConstraint.Attribute.leading } as @Sendable () -> NSLayoutConstraint.Attribute", { NSLayoutConstraint.Attribute.leading } as @Sendable () -> NSLayoutConstraint.Attribute)
         добавить("AppKit.NSLayoutConstraint.Attribute.left()", "NSLayoutConstraint.Attribute", "{ NSLayoutConstraint.Attribute.left } as @Sendable () -> NSLayoutConstraint.Attribute", { NSLayoutConstraint.Attribute.left } as @Sendable () -> NSLayoutConstraint.Attribute)
         добавить("AppKit.NSLayoutConstraint.Attribute.notAnAttribute()", "NSLayoutConstraint.Attribute", "{ NSLayoutConstraint.Attribute.notAnAttribute } as @Sendable () -> NSLayoutConstraint.Attribute", { NSLayoutConstraint.Attribute.notAnAttribute } as @Sendable () -> NSLayoutConstraint.Attribute)
         добавить("AppKit.NSLayoutConstraint.Attribute.right()", "NSLayoutConstraint.Attribute", "{ NSLayoutConstraint.Attribute.right } as @Sendable () -> NSLayoutConstraint.Attribute", { NSLayoutConstraint.Attribute.right } as @Sendable () -> NSLayoutConstraint.Attribute)
-    }
-
-    private mutating func часть192() {
         добавить("AppKit.NSLayoutConstraint.Attribute.top()", "NSLayoutConstraint.Attribute", "{ NSLayoutConstraint.Attribute.top } as @Sendable () -> NSLayoutConstraint.Attribute", { NSLayoutConstraint.Attribute.top } as @Sendable () -> NSLayoutConstraint.Attribute)
         добавить("AppKit.NSLayoutConstraint.Attribute.trailing()", "NSLayoutConstraint.Attribute", "{ NSLayoutConstraint.Attribute.trailing } as @Sendable () -> NSLayoutConstraint.Attribute", { NSLayoutConstraint.Attribute.trailing } as @Sendable () -> NSLayoutConstraint.Attribute)
         добавить("AppKit.NSLayoutConstraint.Attribute.width()", "NSLayoutConstraint.Attribute", "{ NSLayoutConstraint.Attribute.width } as @Sendable () -> NSLayoutConstraint.Attribute", { NSLayoutConstraint.Attribute.width } as @Sendable () -> NSLayoutConstraint.Attribute)
@@ -270,14 +275,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSLayoutConstraint.Orientation.vertical()", "NSLayoutConstraint.Orientation", "{ NSLayoutConstraint.Orientation.vertical } as @Sendable () -> NSLayoutConstraint.Orientation", { NSLayoutConstraint.Orientation.vertical } as @Sendable () -> NSLayoutConstraint.Orientation)
         добавить("AppKit.NSLayoutConstraint.Priority.!=(NSLayoutConstraint.Priority,NSLayoutConstraint.Priority)", "Bool", "{ $0 != $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool", { $0 != $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool)
         добавить("AppKit.NSLayoutConstraint.Priority.<(NSLayoutConstraint.Priority,NSLayoutConstraint.Priority)", "Bool", "{ $0 < $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool", { $0 < $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool)
+    }
+
+    private mutating func часть240() {
         добавить("AppKit.NSLayoutConstraint.Priority.<=(NSLayoutConstraint.Priority,NSLayoutConstraint.Priority)", "Bool", "{ $0 <= $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool", { $0 <= $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool)
         добавить("AppKit.NSLayoutConstraint.Priority.>(NSLayoutConstraint.Priority,NSLayoutConstraint.Priority)", "Bool", "{ $0 > $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool", { $0 > $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool)
         добавить("AppKit.NSLayoutConstraint.Priority.>=(NSLayoutConstraint.Priority,NSLayoutConstraint.Priority)", "Bool", "{ $0 >= $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool", { $0 >= $1 } as @Sendable (NSLayoutConstraint.Priority, NSLayoutConstraint.Priority) -> Bool)
         добавить("AppKit.NSLayoutConstraint.Priority.defaultHigh()", "NSLayoutConstraint.Priority", "{ NSLayoutConstraint.Priority.defaultHigh } as @Sendable () -> NSLayoutConstraint.Priority", { NSLayoutConstraint.Priority.defaultHigh } as @Sendable () -> NSLayoutConstraint.Priority)
         добавить("AppKit.NSLayoutConstraint.Priority.defaultLow()", "NSLayoutConstraint.Priority", "{ NSLayoutConstraint.Priority.defaultLow } as @Sendable () -> NSLayoutConstraint.Priority", { NSLayoutConstraint.Priority.defaultLow } as @Sendable () -> NSLayoutConstraint.Priority)
-    }
-
-    private mutating func часть240() {
         добавить("AppKit.NSLayoutConstraint.Priority.dragThatCanResizeWindow()", "NSLayoutConstraint.Priority", "{ NSLayoutConstraint.Priority.dragThatCanResizeWindow } as @Sendable () -> NSLayoutConstraint.Priority", { NSLayoutConstraint.Priority.dragThatCanResizeWindow } as @Sendable () -> NSLayoutConstraint.Priority)
         добавить("AppKit.NSLayoutConstraint.Priority.dragThatCannotResizeWindow()", "NSLayoutConstraint.Priority", "{ NSLayoutConstraint.Priority.dragThatCannotResizeWindow } as @Sendable () -> NSLayoutConstraint.Priority", { NSLayoutConstraint.Priority.dragThatCannotResizeWindow } as @Sendable () -> NSLayoutConstraint.Priority)
         добавить("AppKit.NSLayoutConstraint.Priority.fittingSizeCompression()", "NSLayoutConstraint.Priority", "{ NSLayoutConstraint.Priority.fittingSizeCompression } as @Sendable () -> NSLayoutConstraint.Priority", { NSLayoutConstraint.Priority.fittingSizeCompression } as @Sendable () -> NSLayoutConstraint.Priority)
@@ -321,14 +326,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSLayoutGuide.centerXAnchor(NSLayoutGuide)", "NSLayoutXAxisAnchor", "{ $0.centerXAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutXAxisAnchor", { $0.centerXAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutXAxisAnchor, главныйАктор: true)
         добавить("AppKit.NSLayoutGuide.centerYAnchor(NSLayoutGuide)", "NSLayoutYAxisAnchor", "{ $0.centerYAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutYAxisAnchor", { $0.centerYAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutYAxisAnchor, главныйАктор: true)
         добавить("AppKit.NSLayoutGuide.constraintsAffectingLayout(NSLayoutGuide,NSLayoutConstraint.Orientation)", "[NSLayoutConstraint]", "{ $0.constraintsAffectingLayout(for: $1) } as @MainActor @Sendable (NSLayoutGuide, NSLayoutConstraint.Orientation) -> [NSLayoutConstraint]", { $0.constraintsAffectingLayout(for: $1) } as @MainActor @Sendable (NSLayoutGuide, NSLayoutConstraint.Orientation) -> [NSLayoutConstraint], главныйАктор: true)
+    }
+
+    private mutating func часть288() {
         добавить("AppKit.NSLayoutGuide.frame(NSLayoutGuide)", "Foundation.NSRect", "{ $0.frame } as @MainActor @Sendable (NSLayoutGuide) -> Foundation.NSRect", { $0.frame } as @MainActor @Sendable (NSLayoutGuide) -> Foundation.NSRect, главныйАктор: true)
         добавить("AppKit.NSLayoutGuide.hasAmbiguousLayout(NSLayoutGuide)", "Bool", "{ $0.hasAmbiguousLayout } as @MainActor @Sendable (NSLayoutGuide) -> Bool", { $0.hasAmbiguousLayout } as @MainActor @Sendable (NSLayoutGuide) -> Bool, главныйАктор: true)
         добавить("AppKit.NSLayoutGuide.heightAnchor(NSLayoutGuide)", "NSLayoutDimension", "{ $0.heightAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutDimension", { $0.heightAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutDimension, главныйАктор: true)
         добавить("AppKit.NSLayoutGuide.identifier(NSLayoutGuide)", "NSUserInterfaceItemIdentifier", "{ $0.identifier } as @MainActor @Sendable (NSLayoutGuide) -> NSUserInterfaceItemIdentifier", { $0.identifier } as @MainActor @Sendable (NSLayoutGuide) -> NSUserInterfaceItemIdentifier, главныйАктор: true)
         добавитьИзменение("AppKit.NSLayoutGuide.identifier(NSLayoutGuide,NSUserInterfaceItemIdentifier) set", "Void", "{ $0.identifier = $1 } as @MainActor @Sendable (inout NSLayoutGuide, NSUserInterfaceItemIdentifier) -> Void", { $0.identifier = $1 } as @MainActor @Sendable (inout NSLayoutGuide, NSUserInterfaceItemIdentifier) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть288() {
         добавить("AppKit.NSLayoutGuide.init(coder:Foundation.NSCoder)", "NSLayoutGuide?", "{ NSLayoutGuide(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSLayoutGuide?", { NSLayoutGuide(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSLayoutGuide?, главныйАктор: true)
         добавить("AppKit.NSLayoutGuide.leadingAnchor(NSLayoutGuide)", "NSLayoutXAxisAnchor", "{ $0.leadingAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutXAxisAnchor", { $0.leadingAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutXAxisAnchor, главныйАктор: true)
         добавить("AppKit.NSLayoutGuide.leftAnchor(NSLayoutGuide)", "NSLayoutXAxisAnchor", "{ $0.leftAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutXAxisAnchor", { $0.leftAnchor } as @MainActor @Sendable (NSLayoutGuide) -> NSLayoutXAxisAnchor, главныйАктор: true)
@@ -372,14 +377,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSLayoutManager.GlyphProperty.init()", "NSLayoutManager.GlyphProperty", "{ NSLayoutManager.GlyphProperty() } as @Sendable () -> NSLayoutManager.GlyphProperty", { NSLayoutManager.GlyphProperty() } as @Sendable () -> NSLayoutManager.GlyphProperty)
         добавить("AppKit.NSLayoutManager.GlyphProperty.init(rawValue:Int)", "NSLayoutManager.GlyphProperty", "{ NSLayoutManager.GlyphProperty(rawValue: $0) } as @Sendable (Int) -> NSLayoutManager.GlyphProperty", { NSLayoutManager.GlyphProperty(rawValue: $0) } as @Sendable (Int) -> NSLayoutManager.GlyphProperty)
         добавить("AppKit.NSLayoutManager.GlyphProperty.intersection(NSLayoutManager.GlyphProperty,NSLayoutManager.GlyphProperty)", "NSLayoutManager.GlyphProperty", "{ $0.intersection($1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> NSLayoutManager.GlyphProperty", { $0.intersection($1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> NSLayoutManager.GlyphProperty)
+    }
+
+    private mutating func часть336() {
         добавить("AppKit.NSLayoutManager.GlyphProperty.isDisjoint(NSLayoutManager.GlyphProperty,NSLayoutManager.GlyphProperty)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool)
         добавить("AppKit.NSLayoutManager.GlyphProperty.isEmpty(NSLayoutManager.GlyphProperty)", "Bool", "{ $0.isEmpty } as @Sendable (NSLayoutManager.GlyphProperty) -> Bool", { $0.isEmpty } as @Sendable (NSLayoutManager.GlyphProperty) -> Bool)
         добавить("AppKit.NSLayoutManager.GlyphProperty.isStrictSubset(NSLayoutManager.GlyphProperty,NSLayoutManager.GlyphProperty)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool)
         добавить("AppKit.NSLayoutManager.GlyphProperty.isStrictSuperset(NSLayoutManager.GlyphProperty,NSLayoutManager.GlyphProperty)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool)
         добавить("AppKit.NSLayoutManager.GlyphProperty.isSubset(NSLayoutManager.GlyphProperty,NSLayoutManager.GlyphProperty)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool", { $0.isSubset(of: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool)
-    }
-
-    private mutating func часть336() {
         добавить("AppKit.NSLayoutManager.GlyphProperty.isSuperset(NSLayoutManager.GlyphProperty,NSLayoutManager.GlyphProperty)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (NSLayoutManager.GlyphProperty, NSLayoutManager.GlyphProperty) -> Bool)
         добавить("AppKit.NSLayoutManager.GlyphProperty.nonBaseCharacter()", "NSLayoutManager.GlyphProperty", "{ NSLayoutManager.GlyphProperty.nonBaseCharacter } as @Sendable () -> NSLayoutManager.GlyphProperty", { NSLayoutManager.GlyphProperty.nonBaseCharacter } as @Sendable () -> NSLayoutManager.GlyphProperty)
         добавить("AppKit.NSLayoutManager.GlyphProperty.null()", "NSLayoutManager.GlyphProperty", "{ NSLayoutManager.GlyphProperty.null } as @Sendable () -> NSLayoutManager.GlyphProperty", { NSLayoutManager.GlyphProperty.null } as @Sendable () -> NSLayoutManager.GlyphProperty)
@@ -423,14 +428,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSLayoutManager.firstUnlaidGlyphIndex(NSLayoutManager)", "Int", "{ $0.firstUnlaidGlyphIndex() } as @MainActor @Sendable (NSLayoutManager) -> Int", { $0.firstUnlaidGlyphIndex() } as @MainActor @Sendable (NSLayoutManager) -> Int, главныйАктор: true)
         добавить("AppKit.NSLayoutManager.fractionOfDistanceThroughGlyph(NSLayoutManager,Foundation.NSPoint,NSTextContainer)", "CGFloat", "{ $0.fractionOfDistanceThroughGlyph(for: $1, in: $2) } as @MainActor @Sendable (NSLayoutManager, Foundation.NSPoint, NSTextContainer) -> CGFloat", { $0.fractionOfDistanceThroughGlyph(for: $1, in: $2) } as @MainActor @Sendable (NSLayoutManager, Foundation.NSPoint, NSTextContainer) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSLayoutManager.glyph(NSLayoutManager,Int)", "NSGlyph", "{ $0.glyph(at: $1) } as @MainActor @Sendable (NSLayoutManager, Int) -> NSGlyph", { $0.glyph(at: $1) } as @MainActor @Sendable (NSLayoutManager, Int) -> NSGlyph, главныйАктор: true)
+    }
+
+    private mutating func часть384() {
         добавить("AppKit.NSLayoutManager.glyphGenerator(NSLayoutManager)", "NSGlyphGenerator", "{ $0.glyphGenerator } as @MainActor @Sendable (NSLayoutManager) -> NSGlyphGenerator", { $0.glyphGenerator } as @MainActor @Sendable (NSLayoutManager) -> NSGlyphGenerator, главныйАктор: true)
         добавитьИзменение("AppKit.NSLayoutManager.glyphGenerator(NSLayoutManager,NSGlyphGenerator) set", "Void", "{ $0.glyphGenerator = $1 } as @MainActor @Sendable (inout NSLayoutManager, NSGlyphGenerator) -> Void", { $0.glyphGenerator = $1 } as @MainActor @Sendable (inout NSLayoutManager, NSGlyphGenerator) -> Void, главныйАктор: true)
         добавить("AppKit.NSLayoutManager.glyphIndex(NSLayoutManager,Foundation.NSPoint,NSTextContainer)", "Int", "{ $0.glyphIndex(for: $1, in: $2) } as @MainActor @Sendable (NSLayoutManager, Foundation.NSPoint, NSTextContainer) -> Int", { $0.glyphIndex(for: $1, in: $2) } as @MainActor @Sendable (NSLayoutManager, Foundation.NSPoint, NSTextContainer) -> Int, главныйАктор: true)
         добавить("AppKit.NSLayoutManager.glyphIndexForCharacter(NSLayoutManager,Int)", "Int", "{ $0.glyphIndexForCharacter(at: $1) } as @MainActor @Sendable (NSLayoutManager, Int) -> Int", { $0.glyphIndexForCharacter(at: $1) } as @MainActor @Sendable (NSLayoutManager, Int) -> Int, главныйАктор: true)
         добавить("AppKit.NSLayoutManager.hasNonContiguousLayout(NSLayoutManager)", "Bool", "{ $0.hasNonContiguousLayout } as @MainActor @Sendable (NSLayoutManager) -> Bool", { $0.hasNonContiguousLayout } as @MainActor @Sendable (NSLayoutManager) -> Bool, главныйАктор: true)
-    }
-
-    private mutating func часть384() {
         добавить("AppKit.NSLayoutManager.init()", "NSLayoutManager", "{ NSLayoutManager() } as @MainActor @Sendable () -> NSLayoutManager", { NSLayoutManager() } as @MainActor @Sendable () -> NSLayoutManager, главныйАктор: true)
         добавить("AppKit.NSLayoutManager.init(coder:Foundation.NSCoder)", "NSLayoutManager?", "{ NSLayoutManager(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSLayoutManager?", { NSLayoutManager(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSLayoutManager?, главныйАктор: true)
         добавить("AppKit.NSLayoutManager.insertTextContainer(NSLayoutManager,NSTextContainer,Int)", "Void", "{ $0.insertTextContainer($1, at: $2) } as @MainActor @Sendable (NSLayoutManager, NSTextContainer, Int) -> Void", { $0.insertTextContainer($1, at: $2) } as @MainActor @Sendable (NSLayoutManager, NSTextContainer, Int) -> Void, главныйАктор: true)
@@ -474,14 +479,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSLayoutXAxisAnchor.constraint(NSLayoutXAxisAnchor,greaterThanOrEqualToSystemSpacingAfter:NSLayoutXAxisAnchor,multiplier:CGFloat)", "NSLayoutConstraint", "{ $0.constraint(greaterThanOrEqualToSystemSpacingAfter: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutXAxisAnchor, NSLayoutXAxisAnchor, CGFloat) -> NSLayoutConstraint", { $0.constraint(greaterThanOrEqualToSystemSpacingAfter: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutXAxisAnchor, NSLayoutXAxisAnchor, CGFloat) -> NSLayoutConstraint, главныйАктор: true)
         добавить("AppKit.NSLayoutXAxisAnchor.constraint(NSLayoutXAxisAnchor,lessThanOrEqualToSystemSpacingAfter:NSLayoutXAxisAnchor,multiplier:CGFloat)", "NSLayoutConstraint", "{ $0.constraint(lessThanOrEqualToSystemSpacingAfter: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutXAxisAnchor, NSLayoutXAxisAnchor, CGFloat) -> NSLayoutConstraint", { $0.constraint(lessThanOrEqualToSystemSpacingAfter: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutXAxisAnchor, NSLayoutXAxisAnchor, CGFloat) -> NSLayoutConstraint, главныйАктор: true)
         добавить("AppKit.NSLayoutYAxisAnchor.anchorWithOffset(NSLayoutYAxisAnchor,NSLayoutYAxisAnchor)", "NSLayoutDimension", "{ $0.anchorWithOffset(to: $1) } as @MainActor @Sendable (NSLayoutYAxisAnchor, NSLayoutYAxisAnchor) -> NSLayoutDimension", { $0.anchorWithOffset(to: $1) } as @MainActor @Sendable (NSLayoutYAxisAnchor, NSLayoutYAxisAnchor) -> NSLayoutDimension, главныйАктор: true)
+    }
+
+    private mutating func часть432() {
         добавить("AppKit.NSLayoutYAxisAnchor.constraint(NSLayoutYAxisAnchor,equalToSystemSpacingBelow:NSLayoutYAxisAnchor,multiplier:CGFloat)", "NSLayoutConstraint", "{ $0.constraint(equalToSystemSpacingBelow: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutYAxisAnchor, NSLayoutYAxisAnchor, CGFloat) -> NSLayoutConstraint", { $0.constraint(equalToSystemSpacingBelow: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutYAxisAnchor, NSLayoutYAxisAnchor, CGFloat) -> NSLayoutConstraint, главныйАктор: true)
         добавить("AppKit.NSLayoutYAxisAnchor.constraint(NSLayoutYAxisAnchor,greaterThanOrEqualToSystemSpacingBelow:NSLayoutYAxisAnchor,multiplier:CGFloat)", "NSLayoutConstraint", "{ $0.constraint(greaterThanOrEqualToSystemSpacingBelow: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutYAxisAnchor, NSLayoutYAxisAnchor, CGFloat) -> NSLayoutConstraint", { $0.constraint(greaterThanOrEqualToSystemSpacingBelow: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutYAxisAnchor, NSLayoutYAxisAnchor, CGFloat) -> NSLayoutConstraint, главныйАктор: true)
         добавить("AppKit.NSLayoutYAxisAnchor.constraint(NSLayoutYAxisAnchor,lessThanOrEqualToSystemSpacingBelow:NSLayoutYAxisAnchor,multiplier:CGFloat)", "NSLayoutConstraint", "{ $0.constraint(lessThanOrEqualToSystemSpacingBelow: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutYAxisAnchor, NSLayoutYAxisAnchor, CGFloat) -> NSLayoutConstraint", { $0.constraint(lessThanOrEqualToSystemSpacingBelow: $1, multiplier: $2) } as @MainActor @Sendable (NSLayoutYAxisAnchor, NSLayoutYAxisAnchor, CGFloat) -> NSLayoutConstraint, главныйАктор: true)
         добавить("AppKit.NSLeftArrowFunctionKey() get", "Int", "{ AppKit.NSLeftArrowFunctionKey } as @Sendable () -> Int", { AppKit.NSLeftArrowFunctionKey } as @Sendable () -> Int)
         добавить("AppKit.NSLevelIndicator.PlaceholderVisibility.!=(NSLevelIndicator.PlaceholderVisibility,NSLevelIndicator.PlaceholderVisibility)", "Bool", "{ $0 != $1 } as @Sendable (NSLevelIndicator.PlaceholderVisibility, NSLevelIndicator.PlaceholderVisibility) -> Bool", { $0 != $1 } as @Sendable (NSLevelIndicator.PlaceholderVisibility, NSLevelIndicator.PlaceholderVisibility) -> Bool)
-    }
-
-    private mutating func часть432() {
         добавить("AppKit.NSLevelIndicator.PlaceholderVisibility.always()", "NSLevelIndicator.PlaceholderVisibility", "{ NSLevelIndicator.PlaceholderVisibility.always } as @Sendable () -> NSLevelIndicator.PlaceholderVisibility", { NSLevelIndicator.PlaceholderVisibility.always } as @Sendable () -> NSLevelIndicator.PlaceholderVisibility)
         добавить("AppKit.NSLevelIndicator.PlaceholderVisibility.automatic()", "NSLevelIndicator.PlaceholderVisibility", "{ NSLevelIndicator.PlaceholderVisibility.automatic } as @Sendable () -> NSLevelIndicator.PlaceholderVisibility", { NSLevelIndicator.PlaceholderVisibility.automatic } as @Sendable () -> NSLevelIndicator.PlaceholderVisibility)
         добавить("AppKit.NSLevelIndicator.PlaceholderVisibility.hashValue(NSLevelIndicator.PlaceholderVisibility)", "Int", "{ $0.hashValue } as @Sendable (NSLevelIndicator.PlaceholderVisibility) -> Int", { $0.hashValue } as @Sendable (NSLevelIndicator.PlaceholderVisibility) -> Int)
@@ -525,14 +530,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSLevelIndicatorCell.criticalValue(NSLevelIndicatorCell)", "Double", "{ $0.criticalValue } as @MainActor @Sendable (NSLevelIndicatorCell) -> Double", { $0.criticalValue } as @MainActor @Sendable (NSLevelIndicatorCell) -> Double, главныйАктор: true)
         добавитьИзменение("AppKit.NSLevelIndicatorCell.criticalValue(NSLevelIndicatorCell,Double) set", "Void", "{ $0.criticalValue = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, Double) -> Void", { $0.criticalValue = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, Double) -> Void, главныйАктор: true)
         добавить("AppKit.NSLevelIndicatorCell.init(levelIndicatorStyle:NSLevelIndicator.Style)", "NSLevelIndicatorCell", "{ NSLevelIndicatorCell(levelIndicatorStyle: $0) } as @MainActor @Sendable (NSLevelIndicator.Style) -> NSLevelIndicatorCell", { NSLevelIndicatorCell(levelIndicatorStyle: $0) } as @MainActor @Sendable (NSLevelIndicator.Style) -> NSLevelIndicatorCell, главныйАктор: true)
+    }
+
+    private mutating func часть480() {
         добавить("AppKit.NSLevelIndicatorCell.levelIndicatorStyle(NSLevelIndicatorCell)", "NSLevelIndicator.Style", "{ $0.levelIndicatorStyle } as @MainActor @Sendable (NSLevelIndicatorCell) -> NSLevelIndicator.Style", { $0.levelIndicatorStyle } as @MainActor @Sendable (NSLevelIndicatorCell) -> NSLevelIndicator.Style, главныйАктор: true)
         добавитьИзменение("AppKit.NSLevelIndicatorCell.levelIndicatorStyle(NSLevelIndicatorCell,NSLevelIndicator.Style) set", "Void", "{ $0.levelIndicatorStyle = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, NSLevelIndicator.Style) -> Void", { $0.levelIndicatorStyle = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, NSLevelIndicator.Style) -> Void, главныйАктор: true)
         добавить("AppKit.NSLevelIndicatorCell.maxValue(NSLevelIndicatorCell)", "Double", "{ $0.maxValue } as @MainActor @Sendable (NSLevelIndicatorCell) -> Double", { $0.maxValue } as @MainActor @Sendable (NSLevelIndicatorCell) -> Double, главныйАктор: true)
         добавитьИзменение("AppKit.NSLevelIndicatorCell.maxValue(NSLevelIndicatorCell,Double) set", "Void", "{ $0.maxValue = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, Double) -> Void", { $0.maxValue = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, Double) -> Void, главныйАктор: true)
         добавить("AppKit.NSLevelIndicatorCell.minValue(NSLevelIndicatorCell)", "Double", "{ $0.minValue } as @MainActor @Sendable (NSLevelIndicatorCell) -> Double", { $0.minValue } as @MainActor @Sendable (NSLevelIndicatorCell) -> Double, главныйАктор: true)
-    }
-
-    private mutating func часть480() {
         добавитьИзменение("AppKit.NSLevelIndicatorCell.minValue(NSLevelIndicatorCell,Double) set", "Void", "{ $0.minValue = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, Double) -> Void", { $0.minValue = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, Double) -> Void, главныйАктор: true)
         добавить("AppKit.NSLevelIndicatorCell.numberOfMajorTickMarks(NSLevelIndicatorCell)", "Int", "{ $0.numberOfMajorTickMarks } as @MainActor @Sendable (NSLevelIndicatorCell) -> Int", { $0.numberOfMajorTickMarks } as @MainActor @Sendable (NSLevelIndicatorCell) -> Int, главныйАктор: true)
         добавитьИзменение("AppKit.NSLevelIndicatorCell.numberOfMajorTickMarks(NSLevelIndicatorCell,Int) set", "Void", "{ $0.numberOfMajorTickMarks = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, Int) -> Void", { $0.numberOfMajorTickMarks = $1 } as @MainActor @Sendable (inout NSLevelIndicatorCell, Int) -> Void, главныйАктор: true)
@@ -576,14 +581,14 @@ extension ПоставщикSDK {
         добавитьИзменение("AppKit.NSMatrix.autosizesCells(NSMatrix,Bool) set", "Void", "{ $0.autosizesCells = $1 } as @MainActor @Sendable (inout NSMatrix, Bool) -> Void", { $0.autosizesCells = $1 } as @MainActor @Sendable (inout NSMatrix, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSMatrix.backgroundColor(NSMatrix)", "NSColor", "{ $0.backgroundColor } as @MainActor @Sendable (NSMatrix) -> NSColor", { $0.backgroundColor } as @MainActor @Sendable (NSMatrix) -> NSColor, главныйАктор: true)
         добавитьИзменение("AppKit.NSMatrix.backgroundColor(NSMatrix,NSColor) set", "Void", "{ $0.backgroundColor = $1 } as @MainActor @Sendable (inout NSMatrix, NSColor) -> Void", { $0.backgroundColor = $1 } as @MainActor @Sendable (inout NSMatrix, NSColor) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть528() {
         добавить("AppKit.NSMatrix.cell(NSMatrix,Int)", "NSCell?", "{ $0.cell(withTag: $1) } as @MainActor @Sendable (NSMatrix, Int) -> NSCell?", { $0.cell(withTag: $1) } as @MainActor @Sendable (NSMatrix, Int) -> NSCell?, главныйАктор: true)
         добавить("AppKit.NSMatrix.cell(NSMatrix,Int,Int)", "NSCell?", "{ $0.cell(atRow: $1, column: $2) } as @MainActor @Sendable (NSMatrix, Int, Int) -> NSCell?", { $0.cell(atRow: $1, column: $2) } as @MainActor @Sendable (NSMatrix, Int, Int) -> NSCell?, главныйАктор: true)
         добавить("AppKit.NSMatrix.cellBackgroundColor(NSMatrix)", "NSColor?", "{ $0.cellBackgroundColor } as @MainActor @Sendable (NSMatrix) -> NSColor?", { $0.cellBackgroundColor } as @MainActor @Sendable (NSMatrix) -> NSColor?, главныйАктор: true)
         добавитьИзменение("AppKit.NSMatrix.cellBackgroundColor(NSMatrix,NSColor?) set", "Void", "{ $0.cellBackgroundColor = $1 } as @MainActor @Sendable (inout NSMatrix, NSColor?) -> Void", { $0.cellBackgroundColor = $1 } as @MainActor @Sendable (inout NSMatrix, NSColor?) -> Void, главныйАктор: true)
         добавить("AppKit.NSMatrix.cellFrame(NSMatrix,Int,Int)", "Foundation.NSRect", "{ $0.cellFrame(atRow: $1, column: $2) } as @MainActor @Sendable (NSMatrix, Int, Int) -> Foundation.NSRect", { $0.cellFrame(atRow: $1, column: $2) } as @MainActor @Sendable (NSMatrix, Int, Int) -> Foundation.NSRect, главныйАктор: true)
-    }
-
-    private mutating func часть528() {
         добавить("AppKit.NSMatrix.cellSize(NSMatrix)", "Foundation.NSSize", "{ $0.cellSize } as @MainActor @Sendable (NSMatrix) -> Foundation.NSSize", { $0.cellSize } as @MainActor @Sendable (NSMatrix) -> Foundation.NSSize, главныйАктор: true)
         добавитьИзменение("AppKit.NSMatrix.cellSize(NSMatrix,Foundation.NSSize) set", "Void", "{ $0.cellSize = $1 } as @MainActor @Sendable (inout NSMatrix, Foundation.NSSize) -> Void", { $0.cellSize = $1 } as @MainActor @Sendable (inout NSMatrix, Foundation.NSSize) -> Void, главныйАктор: true)
         добавить("AppKit.NSMatrix.cells(NSMatrix)", "[NSCell]", "{ $0.cells } as @MainActor @Sendable (NSMatrix) -> [NSCell]", { $0.cells } as @MainActor @Sendable (NSMatrix) -> [NSCell], главныйАктор: true)
@@ -601,10 +606,6 @@ extension ПоставщикSDK {
         добавить("AppKit.NSMatrix.insertColumn(NSMatrix,Int,[NSCell]?)", "Void", "{ $0.insertColumn($1, with: $2) } as @MainActor @Sendable (NSMatrix, Int, [NSCell]?) -> Void", { $0.insertColumn($1, with: $2) } as @MainActor @Sendable (NSMatrix, Int, [NSCell]?) -> Void, главныйАктор: true)
         добавить("AppKit.NSMatrix.insertRow(NSMatrix,Int)", "Void", "{ $0.insertRow($1) } as @MainActor @Sendable (NSMatrix, Int) -> Void", { $0.insertRow($1) } as @MainActor @Sendable (NSMatrix, Int) -> Void, главныйАктор: true)
         добавить("AppKit.NSMatrix.insertRow(NSMatrix,Int,[NSCell]?)", "Void", "{ $0.insertRow($1, with: $2) } as @MainActor @Sendable (NSMatrix, Int, [NSCell]?) -> Void", { $0.insertRow($1, with: $2) } as @MainActor @Sendable (NSMatrix, Int, [NSCell]?) -> Void, главныйАктор: true)
-        добавить("AppKit.NSMatrix.intercellSpacing(NSMatrix)", "Foundation.NSSize", "{ $0.intercellSpacing } as @MainActor @Sendable (NSMatrix) -> Foundation.NSSize", { $0.intercellSpacing } as @MainActor @Sendable (NSMatrix) -> Foundation.NSSize, главныйАктор: true)
-        добавитьИзменение("AppKit.NSMatrix.intercellSpacing(NSMatrix,Foundation.NSSize) set", "Void", "{ $0.intercellSpacing = $1 } as @MainActor @Sendable (inout NSMatrix, Foundation.NSSize) -> Void", { $0.intercellSpacing = $1 } as @MainActor @Sendable (inout NSMatrix, Foundation.NSSize) -> Void, главныйАктор: true)
-        добавить("AppKit.NSMatrix.isAutoscroll(NSMatrix)", "Bool", "{ $0.isAutoscroll } as @MainActor @Sendable (NSMatrix) -> Bool", { $0.isAutoscroll } as @MainActor @Sendable (NSMatrix) -> Bool, главныйАктор: true)
-        добавитьИзменение("AppKit.NSMatrix.isAutoscroll(NSMatrix,Bool) set", "Void", "{ $0.isAutoscroll = $1 } as @MainActor @Sendable (inout NSMatrix, Bool) -> Void", { $0.isAutoscroll = $1 } as @MainActor @Sendable (inout NSMatrix, Bool) -> Void, главныйАктор: true)
     }
 }
 #endif

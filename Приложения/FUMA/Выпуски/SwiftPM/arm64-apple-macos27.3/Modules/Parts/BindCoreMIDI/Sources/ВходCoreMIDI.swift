@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьCoreMIDI() {
         б05b6344a50c0cc8223f4ebff_0()
@@ -13,3 +14,4 @@ extension ПоставщикSDK {
         бf3f3fa4668f26bd533cff0f2_0()
     }
 }
+#endif

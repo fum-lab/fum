@@ -22,13 +22,6 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("Foundation.Bundle.init(identifier:String)", "Bundle?", "{ Bundle(identifier: $0) } as @Sendable (String) -> Bundle?", { Bundle(identifier: $0) } as @Sendable (String) -> Bundle?)
-        добавить("Foundation.Bundle.init(path:String)", "Bundle?", "{ Bundle(path: $0) } as @Sendable (String) -> Bundle?", { Bundle(path: $0) } as @Sendable (String) -> Bundle?)
-        добавить("Foundation.Bundle.init(url:URL)", "Bundle?", "{ Bundle(url: $0) } as @Sendable (URL) -> Bundle?", { Bundle(url: $0) } as @Sendable (URL) -> Bundle?)
-        добавить("Foundation.Bundle.isLoaded(Bundle)", "Bool", "{ $0.isLoaded } as @Sendable (Bundle) -> Bool", { $0.isLoaded } as @Sendable (Bundle) -> Bool)
-        добавить("Foundation.Bundle.load(Bundle)", "Bool", "{ $0.load() } as @Sendable (Bundle) -> Bool", { $0.load() } as @Sendable (Bundle) -> Bool)
-        добавить("Foundation.Bundle.loadAndReturnError(Bundle) throws", "Void", "{ try $0.loadAndReturnError() } as @Sendable (Bundle) throws -> Void", { try $0.loadAndReturnError() } as @Sendable (Bundle) throws -> Void)
-        добавить("Foundation.Bundle.localizations(Bundle)", "[String]", "{ $0.localizations } as @Sendable (Bundle) -> [String]", { $0.localizations } as @Sendable (Bundle) -> [String])
         добавить("Foundation.Bundle.localizedString(Bundle,String,String?,String?)", "String", "{ $0.localizedString(forKey: $1, value: $2, table: $3) } as @Sendable (Bundle, String, String?, String?) -> String", { $0.localizedString(forKey: $1, value: $2, table: $3) } as @Sendable (Bundle, String, String?, String?) -> String)
         добавить("Foundation.Bundle.localizedString(Bundle,String,String?,String?,[Locale.Language])", "String", "{ $0.localizedString(forKey: $1, value: $2, table: $3, localizations: $4) } as @Sendable (Bundle, String, String?, String?, [Locale.Language]) -> String", { $0.localizedString(forKey: $1, value: $2, table: $3, localizations: $4) } as @Sendable (Bundle, String, String?, String?, [Locale.Language]) -> String)
         добавить("Foundation.Bundle.main()", "Bundle", "{ Bundle.main } as @Sendable () -> Bundle", { Bundle.main } as @Sendable () -> Bundle)
@@ -70,9 +63,6 @@ extension ПоставщикSDK {
         добавить("Foundation.ByteCountFormatStyle.Attributed.hashValue(ByteCountFormatStyle.Attributed)", "Int", "{ $0.hashValue } as @Sendable (ByteCountFormatStyle.Attributed) -> Int", { $0.hashValue } as @Sendable (ByteCountFormatStyle.Attributed) -> Int)
         добавить("Foundation.ByteCountFormatStyle.Attributed.includesActualByteCount(ByteCountFormatStyle.Attributed)", "Bool", "{ $0.includesActualByteCount } as @Sendable (ByteCountFormatStyle.Attributed) -> Bool", { $0.includesActualByteCount } as @Sendable (ByteCountFormatStyle.Attributed) -> Bool)
         добавить("Foundation.ByteCountFormatStyle.Attributed.locale(ByteCountFormatStyle.Attributed)", "Locale", "{ $0.locale } as @Sendable (ByteCountFormatStyle.Attributed) -> Locale", { $0.locale } as @Sendable (ByteCountFormatStyle.Attributed) -> Locale)
-    }
-
-    private mutating func часть48() {
         добавить("Foundation.ByteCountFormatStyle.Attributed.locale(ByteCountFormatStyle.Attributed,Locale)", "ByteCountFormatStyle.Attributed", "{ $0.locale($1) } as @Sendable (ByteCountFormatStyle.Attributed, Locale) -> ByteCountFormatStyle.Attributed", { $0.locale($1) } as @Sendable (ByteCountFormatStyle.Attributed, Locale) -> ByteCountFormatStyle.Attributed)
         добавить("Foundation.ByteCountFormatStyle.Attributed.spellsOutZero(ByteCountFormatStyle.Attributed)", "Bool", "{ $0.spellsOutZero } as @Sendable (ByteCountFormatStyle.Attributed) -> Bool", { $0.spellsOutZero } as @Sendable (ByteCountFormatStyle.Attributed) -> Bool)
         добавить("Foundation.ByteCountFormatStyle.Attributed.style(ByteCountFormatStyle.Attributed)", "ByteCountFormatStyle.Style", "{ $0.style } as @Sendable (ByteCountFormatStyle.Attributed) -> ByteCountFormatStyle.Style", { $0.style } as @Sendable (ByteCountFormatStyle.Attributed) -> ByteCountFormatStyle.Style)
@@ -80,6 +70,9 @@ extension ПоставщикSDK {
         добавить("Foundation.ByteCountFormatStyle.Style.binary()", "ByteCountFormatStyle.Style", "{ ByteCountFormatStyle.Style.binary } as @Sendable () -> ByteCountFormatStyle.Style", { ByteCountFormatStyle.Style.binary } as @Sendable () -> ByteCountFormatStyle.Style)
         добавить("Foundation.ByteCountFormatStyle.Style.decimal()", "ByteCountFormatStyle.Style", "{ ByteCountFormatStyle.Style.decimal } as @Sendable () -> ByteCountFormatStyle.Style", { ByteCountFormatStyle.Style.decimal } as @Sendable () -> ByteCountFormatStyle.Style)
         добавить("Foundation.ByteCountFormatStyle.Style.file()", "ByteCountFormatStyle.Style", "{ ByteCountFormatStyle.Style.file } as @Sendable () -> ByteCountFormatStyle.Style", { ByteCountFormatStyle.Style.file } as @Sendable () -> ByteCountFormatStyle.Style)
+    }
+
+    private mutating func часть48() {
         добавить("Foundation.ByteCountFormatStyle.Style.hashValue(ByteCountFormatStyle.Style)", "Int", "{ $0.hashValue } as @Sendable (ByteCountFormatStyle.Style) -> Int", { $0.hashValue } as @Sendable (ByteCountFormatStyle.Style) -> Int)
         добавить("Foundation.ByteCountFormatStyle.Style.init(rawValue:Int)", "ByteCountFormatStyle.Style?", "{ ByteCountFormatStyle.Style(rawValue: $0) } as @Sendable (Int) -> ByteCountFormatStyle.Style?", { ByteCountFormatStyle.Style(rawValue: $0) } as @Sendable (Int) -> ByteCountFormatStyle.Style?)
         добавить("Foundation.ByteCountFormatStyle.Style.memory()", "ByteCountFormatStyle.Style", "{ ByteCountFormatStyle.Style.memory } as @Sendable () -> ByteCountFormatStyle.Style", { ByteCountFormatStyle.Style.memory } as @Sendable () -> ByteCountFormatStyle.Style)
@@ -121,9 +114,6 @@ extension ПоставщикSDK {
         добавить("Foundation.ByteCountFormatStyle.byteCount(style:ByteCountFormatStyle.Style,allowedUnits:ByteCountFormatStyle.Units,spellsOutZero:Bool,includesActualByteCount:Bool)", "ByteCountFormatStyle", "{ ByteCountFormatStyle.byteCount(style: $0, allowedUnits: $1, spellsOutZero: $2, includesActualByteCount: $3) } as @Sendable (ByteCountFormatStyle.Style, ByteCountFormatStyle.Units, Bool, Bool) -> ByteCountFormatStyle", { ByteCountFormatStyle.byteCount(style: $0, allowedUnits: $1, spellsOutZero: $2, includesActualByteCount: $3) } as @Sendable (ByteCountFormatStyle.Style, ByteCountFormatStyle.Units, Bool, Bool) -> ByteCountFormatStyle)
         добавить("Foundation.ByteCountFormatStyle.format(ByteCountFormatStyle,Int64)", "String", "{ $0.format($1) } as @Sendable (ByteCountFormatStyle, Int64) -> String", { $0.format($1) } as @Sendable (ByteCountFormatStyle, Int64) -> String)
         добавить("Foundation.ByteCountFormatStyle.hashValue(ByteCountFormatStyle)", "Int", "{ $0.hashValue } as @Sendable (ByteCountFormatStyle) -> Int", { $0.hashValue } as @Sendable (ByteCountFormatStyle) -> Int)
-    }
-
-    private mutating func часть96() {
         добавить("Foundation.ByteCountFormatStyle.includesActualByteCount(ByteCountFormatStyle)", "Bool", "{ $0.includesActualByteCount } as @Sendable (ByteCountFormatStyle) -> Bool", { $0.includesActualByteCount } as @Sendable (ByteCountFormatStyle) -> Bool)
         добавитьИзменение("Foundation.ByteCountFormatStyle.includesActualByteCount(ByteCountFormatStyle,Bool) set", "Void", "{ $0.includesActualByteCount = $1 } as @Sendable (inout ByteCountFormatStyle, Bool) -> Void", { $0.includesActualByteCount = $1 } as @Sendable (inout ByteCountFormatStyle, Bool) -> Void)
         добавить("Foundation.ByteCountFormatStyle.init(style:ByteCountFormatStyle.Style,allowedUnits:ByteCountFormatStyle.Units,spellsOutZero:Bool,includesActualByteCount:Bool,locale:Locale)", "ByteCountFormatStyle", "{ ByteCountFormatStyle(style: $0, allowedUnits: $1, spellsOutZero: $2, includesActualByteCount: $3, locale: $4) } as @Sendable (ByteCountFormatStyle.Style, ByteCountFormatStyle.Units, Bool, Bool, Locale) -> ByteCountFormatStyle", { ByteCountFormatStyle(style: $0, allowedUnits: $1, spellsOutZero: $2, includesActualByteCount: $3, locale: $4) } as @Sendable (ByteCountFormatStyle.Style, ByteCountFormatStyle.Units, Bool, Bool, Locale) -> ByteCountFormatStyle)
@@ -131,6 +121,9 @@ extension ПоставщикSDK {
         добавить("Foundation.ByteCountFormatStyle.locale(ByteCountFormatStyle,Locale)", "ByteCountFormatStyle", "{ $0.locale($1) } as @Sendable (ByteCountFormatStyle, Locale) -> ByteCountFormatStyle", { $0.locale($1) } as @Sendable (ByteCountFormatStyle, Locale) -> ByteCountFormatStyle)
         добавитьИзменение("Foundation.ByteCountFormatStyle.locale(ByteCountFormatStyle,Locale) set", "Void", "{ $0.locale = $1 } as @Sendable (inout ByteCountFormatStyle, Locale) -> Void", { $0.locale = $1 } as @Sendable (inout ByteCountFormatStyle, Locale) -> Void)
         добавить("Foundation.ByteCountFormatStyle.spellsOutZero(ByteCountFormatStyle)", "Bool", "{ $0.spellsOutZero } as @Sendable (ByteCountFormatStyle) -> Bool", { $0.spellsOutZero } as @Sendable (ByteCountFormatStyle) -> Bool)
+    }
+
+    private mutating func часть96() {
         добавитьИзменение("Foundation.ByteCountFormatStyle.spellsOutZero(ByteCountFormatStyle,Bool) set", "Void", "{ $0.spellsOutZero = $1 } as @Sendable (inout ByteCountFormatStyle, Bool) -> Void", { $0.spellsOutZero = $1 } as @Sendable (inout ByteCountFormatStyle, Bool) -> Void)
         добавить("Foundation.ByteCountFormatStyle.style(ByteCountFormatStyle)", "ByteCountFormatStyle.Style", "{ $0.style } as @Sendable (ByteCountFormatStyle) -> ByteCountFormatStyle.Style", { $0.style } as @Sendable (ByteCountFormatStyle) -> ByteCountFormatStyle.Style)
         добавитьИзменение("Foundation.ByteCountFormatStyle.style(ByteCountFormatStyle,ByteCountFormatStyle.Style) set", "Void", "{ $0.style = $1 } as @Sendable (inout ByteCountFormatStyle, ByteCountFormatStyle.Style) -> Void", { $0.style = $1 } as @Sendable (inout ByteCountFormatStyle, ByteCountFormatStyle.Style) -> Void)
@@ -172,9 +165,6 @@ extension ПоставщикSDK {
         добавить("Foundation.ByteCountFormatter.allowedUnits(ByteCountFormatter)", "ByteCountFormatter.Units", "{ $0.allowedUnits } as @MainActor @Sendable (ByteCountFormatter) -> ByteCountFormatter.Units", { $0.allowedUnits } as @MainActor @Sendable (ByteCountFormatter) -> ByteCountFormatter.Units, главныйАктор: true)
         добавитьИзменение("Foundation.ByteCountFormatter.allowedUnits(ByteCountFormatter,ByteCountFormatter.Units) set", "Void", "{ $0.allowedUnits = $1 } as @MainActor @Sendable (inout ByteCountFormatter, ByteCountFormatter.Units) -> Void", { $0.allowedUnits = $1 } as @MainActor @Sendable (inout ByteCountFormatter, ByteCountFormatter.Units) -> Void, главныйАктор: true)
         добавить("Foundation.ByteCountFormatter.allowsNonnumericFormatting(ByteCountFormatter)", "Bool", "{ $0.allowsNonnumericFormatting } as @MainActor @Sendable (ByteCountFormatter) -> Bool", { $0.allowsNonnumericFormatting } as @MainActor @Sendable (ByteCountFormatter) -> Bool, главныйАктор: true)
-    }
-
-    private mutating func часть144() {
         добавитьИзменение("Foundation.ByteCountFormatter.allowsNonnumericFormatting(ByteCountFormatter,Bool) set", "Void", "{ $0.allowsNonnumericFormatting = $1 } as @MainActor @Sendable (inout ByteCountFormatter, Bool) -> Void", { $0.allowsNonnumericFormatting = $1 } as @MainActor @Sendable (inout ByteCountFormatter, Bool) -> Void, главныйАктор: true)
         добавить("Foundation.ByteCountFormatter.countStyle(ByteCountFormatter)", "ByteCountFormatter.CountStyle", "{ $0.countStyle } as @MainActor @Sendable (ByteCountFormatter) -> ByteCountFormatter.CountStyle", { $0.countStyle } as @MainActor @Sendable (ByteCountFormatter) -> ByteCountFormatter.CountStyle, главныйАктор: true)
         добавитьИзменение("Foundation.ByteCountFormatter.countStyle(ByteCountFormatter,ByteCountFormatter.CountStyle) set", "Void", "{ $0.countStyle = $1 } as @MainActor @Sendable (inout ByteCountFormatter, ByteCountFormatter.CountStyle) -> Void", { $0.countStyle = $1 } as @MainActor @Sendable (inout ByteCountFormatter, ByteCountFormatter.CountStyle) -> Void, главныйАктор: true)
@@ -182,6 +172,9 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.ByteCountFormatter.formattingContext(ByteCountFormatter,Formatter.Context) set", "Void", "{ $0.formattingContext = $1 } as @MainActor @Sendable (inout ByteCountFormatter, Formatter.Context) -> Void", { $0.formattingContext = $1 } as @MainActor @Sendable (inout ByteCountFormatter, Formatter.Context) -> Void, главныйАктор: true)
         добавить("Foundation.ByteCountFormatter.includesActualByteCount(ByteCountFormatter)", "Bool", "{ $0.includesActualByteCount } as @MainActor @Sendable (ByteCountFormatter) -> Bool", { $0.includesActualByteCount } as @MainActor @Sendable (ByteCountFormatter) -> Bool, главныйАктор: true)
         добавитьИзменение("Foundation.ByteCountFormatter.includesActualByteCount(ByteCountFormatter,Bool) set", "Void", "{ $0.includesActualByteCount = $1 } as @MainActor @Sendable (inout ByteCountFormatter, Bool) -> Void", { $0.includesActualByteCount = $1 } as @MainActor @Sendable (inout ByteCountFormatter, Bool) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть144() {
         добавить("Foundation.ByteCountFormatter.includesCount(ByteCountFormatter)", "Bool", "{ $0.includesCount } as @MainActor @Sendable (ByteCountFormatter) -> Bool", { $0.includesCount } as @MainActor @Sendable (ByteCountFormatter) -> Bool, главныйАктор: true)
         добавитьИзменение("Foundation.ByteCountFormatter.includesCount(ByteCountFormatter,Bool) set", "Void", "{ $0.includesCount = $1 } as @MainActor @Sendable (inout ByteCountFormatter, Bool) -> Void", { $0.includesCount = $1 } as @MainActor @Sendable (inout ByteCountFormatter, Bool) -> Void, главныйАктор: true)
         добавить("Foundation.ByteCountFormatter.includesUnit(ByteCountFormatter)", "Bool", "{ $0.includesUnit } as @MainActor @Sendable (ByteCountFormatter) -> Bool", { $0.includesUnit } as @MainActor @Sendable (ByteCountFormatter) -> Bool, главныйАктор: true)
@@ -223,9 +216,6 @@ extension ПоставщикSDK {
         добавить("Foundation.Calendar.Component.weekday()", "Calendar.Component", "{ Calendar.Component.weekday } as @Sendable () -> Calendar.Component", { Calendar.Component.weekday } as @Sendable () -> Calendar.Component)
         добавить("Foundation.Calendar.Component.weekdayOrdinal()", "Calendar.Component", "{ Calendar.Component.weekdayOrdinal } as @Sendable () -> Calendar.Component", { Calendar.Component.weekdayOrdinal } as @Sendable () -> Calendar.Component)
         добавить("Foundation.Calendar.Component.year()", "Calendar.Component", "{ Calendar.Component.year } as @Sendable () -> Calendar.Component", { Calendar.Component.year } as @Sendable () -> Calendar.Component)
-    }
-
-    private mutating func часть192() {
         добавить("Foundation.Calendar.Component.yearForWeekOfYear()", "Calendar.Component", "{ Calendar.Component.yearForWeekOfYear } as @Sendable () -> Calendar.Component", { Calendar.Component.yearForWeekOfYear } as @Sendable () -> Calendar.Component)
         добавить("Foundation.Calendar.Identifier.!=(Calendar.Identifier,Calendar.Identifier)", "Bool", "{ $0 != $1 } as @Sendable (Calendar.Identifier, Calendar.Identifier) -> Bool", { $0 != $1 } as @Sendable (Calendar.Identifier, Calendar.Identifier) -> Bool)
         добавить("Foundation.Calendar.Identifier.==(Calendar.Identifier,Calendar.Identifier)", "Bool", "{ $0 == $1 } as @Sendable (Calendar.Identifier, Calendar.Identifier) -> Bool", { $0 == $1 } as @Sendable (Calendar.Identifier, Calendar.Identifier) -> Bool)
@@ -233,6 +223,9 @@ extension ПоставщикSDK {
         добавить("Foundation.Calendar.Identifier.buddhist()", "Calendar.Identifier", "{ Calendar.Identifier.buddhist } as @Sendable () -> Calendar.Identifier", { Calendar.Identifier.buddhist } as @Sendable () -> Calendar.Identifier)
         добавить("Foundation.Calendar.Identifier.chinese()", "Calendar.Identifier", "{ Calendar.Identifier.chinese } as @Sendable () -> Calendar.Identifier", { Calendar.Identifier.chinese } as @Sendable () -> Calendar.Identifier)
         добавить("Foundation.Calendar.Identifier.coptic()", "Calendar.Identifier", "{ Calendar.Identifier.coptic } as @Sendable () -> Calendar.Identifier", { Calendar.Identifier.coptic } as @Sendable () -> Calendar.Identifier)
+    }
+
+    private mutating func часть192() {
         добавить("Foundation.Calendar.Identifier.dangi()", "Calendar.Identifier", "{ Calendar.Identifier.dangi } as @Sendable () -> Calendar.Identifier", { Calendar.Identifier.dangi } as @Sendable () -> Calendar.Identifier)
         добавить("Foundation.Calendar.Identifier.debugDescription(Calendar.Identifier)", "String", "{ $0.debugDescription } as @Sendable (Calendar.Identifier) -> String", { $0.debugDescription } as @Sendable (Calendar.Identifier) -> String)
         добавить("Foundation.Calendar.Identifier.ethiopicAmeteAlem()", "Calendar.Identifier", "{ Calendar.Identifier.ethiopicAmeteAlem } as @Sendable () -> Calendar.Identifier", { Calendar.Identifier.ethiopicAmeteAlem } as @Sendable () -> Calendar.Identifier)
@@ -274,9 +267,6 @@ extension ПоставщикSDK {
         добавить("Foundation.Calendar.RecurrenceRule.End.date(Calendar.RecurrenceRule.End)", "Date?", "{ $0.date } as @Sendable (Calendar.RecurrenceRule.End) -> Date?", { $0.date } as @Sendable (Calendar.RecurrenceRule.End) -> Date?)
         добавить("Foundation.Calendar.RecurrenceRule.End.description(Calendar.RecurrenceRule.End)", "String", "{ $0.description } as @Sendable (Calendar.RecurrenceRule.End) -> String", { $0.description } as @Sendable (Calendar.RecurrenceRule.End) -> String)
         добавить("Foundation.Calendar.RecurrenceRule.End.hashValue(Calendar.RecurrenceRule.End)", "Int", "{ $0.hashValue } as @Sendable (Calendar.RecurrenceRule.End) -> Int", { $0.hashValue } as @Sendable (Calendar.RecurrenceRule.End) -> Int)
-    }
-
-    private mutating func часть240() {
         добавить("Foundation.Calendar.RecurrenceRule.End.never()", "Calendar.RecurrenceRule.End", "{ Calendar.RecurrenceRule.End.never } as @Sendable () -> Calendar.RecurrenceRule.End", { Calendar.RecurrenceRule.End.never } as @Sendable () -> Calendar.RecurrenceRule.End)
         добавить("Foundation.Calendar.RecurrenceRule.End.occurrences(Calendar.RecurrenceRule.End)", "Int?", "{ $0.occurrences } as @Sendable (Calendar.RecurrenceRule.End) -> Int?", { $0.occurrences } as @Sendable (Calendar.RecurrenceRule.End) -> Int?)
         добавить("Foundation.Calendar.RecurrenceRule.Frequency.!=(Calendar.RecurrenceRule.Frequency,Calendar.RecurrenceRule.Frequency)", "Bool", "{ $0 != $1 } as @Sendable (Calendar.RecurrenceRule.Frequency, Calendar.RecurrenceRule.Frequency) -> Bool", { $0 != $1 } as @Sendable (Calendar.RecurrenceRule.Frequency, Calendar.RecurrenceRule.Frequency) -> Bool)
@@ -284,6 +274,9 @@ extension ПоставщикSDK {
         добавить("Foundation.Calendar.RecurrenceRule.Frequency.hashValue(Calendar.RecurrenceRule.Frequency)", "Int", "{ $0.hashValue } as @Sendable (Calendar.RecurrenceRule.Frequency) -> Int", { $0.hashValue } as @Sendable (Calendar.RecurrenceRule.Frequency) -> Int)
         добавить("Foundation.Calendar.RecurrenceRule.Frequency.hourly()", "Calendar.RecurrenceRule.Frequency", "{ Calendar.RecurrenceRule.Frequency.hourly } as @Sendable () -> Calendar.RecurrenceRule.Frequency", { Calendar.RecurrenceRule.Frequency.hourly } as @Sendable () -> Calendar.RecurrenceRule.Frequency)
         добавить("Foundation.Calendar.RecurrenceRule.Frequency.init(rawValue:Int)", "Calendar.RecurrenceRule.Frequency?", "{ Calendar.RecurrenceRule.Frequency(rawValue: $0) } as @Sendable (Int) -> Calendar.RecurrenceRule.Frequency?", { Calendar.RecurrenceRule.Frequency(rawValue: $0) } as @Sendable (Int) -> Calendar.RecurrenceRule.Frequency?)
+    }
+
+    private mutating func часть240() {
         добавить("Foundation.Calendar.RecurrenceRule.Frequency.minutely()", "Calendar.RecurrenceRule.Frequency", "{ Calendar.RecurrenceRule.Frequency.minutely } as @Sendable () -> Calendar.RecurrenceRule.Frequency", { Calendar.RecurrenceRule.Frequency.minutely } as @Sendable () -> Calendar.RecurrenceRule.Frequency)
         добавить("Foundation.Calendar.RecurrenceRule.Frequency.monthly()", "Calendar.RecurrenceRule.Frequency", "{ Calendar.RecurrenceRule.Frequency.monthly } as @Sendable () -> Calendar.RecurrenceRule.Frequency", { Calendar.RecurrenceRule.Frequency.monthly } as @Sendable () -> Calendar.RecurrenceRule.Frequency)
         добавить("Foundation.Calendar.RecurrenceRule.Frequency.rawValue(Calendar.RecurrenceRule.Frequency)", "Int", "{ $0.rawValue } as @Sendable (Calendar.RecurrenceRule.Frequency) -> Int", { $0.rawValue } as @Sendable (Calendar.RecurrenceRule.Frequency) -> Int)
@@ -325,9 +318,6 @@ extension ПоставщикSDK {
         добавить("Foundation.Calendar.RecurrenceRule.weeks(Calendar.RecurrenceRule)", "[Int]", "{ $0.weeks } as @Sendable (Calendar.RecurrenceRule) -> [Int]", { $0.weeks } as @Sendable (Calendar.RecurrenceRule) -> [Int])
         добавить("Foundation.Calendar.RecurrenceRule.yearly(calendar:Calendar,interval:Int,end:Calendar.RecurrenceRule.End,matchingPolicy:Calendar.MatchingPolicy,repeatedTimePolicy:Calendar.RepeatedTimePolicy,months:[Calendar.RecurrenceRule.Month],daysOfTheYear:[Int],daysOfTheMonth:[Int],weeks:[Int],weekdays:[Calendar.RecurrenceRule.Weekday],hours:[Int],minutes:[Int],seconds:[Int],setPositions:[Int])", "Calendar.RecurrenceRule", "{ Calendar.RecurrenceRule.yearly(calendar: $0, interval: $1, end: $2, matchingPolicy: $3, repeatedTimePolicy: $4, months: $5, daysOfTheYear: $6, daysOfTheMonth: $7, weeks: $8, weekdays: $9, hours: $10, minutes: $11, seconds: $12, setPositions: $13) } as @Sendable (Calendar, Int, Calendar.RecurrenceRule.End, Calendar.MatchingPolicy, Calendar.RepeatedTimePolicy, [Calendar.RecurrenceRule.Month], [Int], [Int], [Int], [Calendar.RecurrenceRule.Weekday], [Int], [Int], [Int], [Int]) -> Calendar.RecurrenceRule", { Calendar.RecurrenceRule.yearly(calendar: $0, interval: $1, end: $2, matchingPolicy: $3, repeatedTimePolicy: $4, months: $5, daysOfTheYear: $6, daysOfTheMonth: $7, weeks: $8, weekdays: $9, hours: $10, minutes: $11, seconds: $12, setPositions: $13) } as @Sendable (Calendar, Int, Calendar.RecurrenceRule.End, Calendar.MatchingPolicy, Calendar.RepeatedTimePolicy, [Calendar.RecurrenceRule.Month], [Int], [Int], [Int], [Calendar.RecurrenceRule.Weekday], [Int], [Int], [Int], [Int]) -> Calendar.RecurrenceRule)
         добавить("Foundation.Calendar.RepeatedTimePolicy.!=(Calendar.RepeatedTimePolicy,Calendar.RepeatedTimePolicy)", "Bool", "{ $0 != $1 } as @Sendable (Calendar.RepeatedTimePolicy, Calendar.RepeatedTimePolicy) -> Bool", { $0 != $1 } as @Sendable (Calendar.RepeatedTimePolicy, Calendar.RepeatedTimePolicy) -> Bool)
-    }
-
-    private mutating func часть288() {
         добавить("Foundation.Calendar.RepeatedTimePolicy.==(Calendar.RepeatedTimePolicy,Calendar.RepeatedTimePolicy)", "Bool", "{ $0 == $1 } as @Sendable (Calendar.RepeatedTimePolicy, Calendar.RepeatedTimePolicy) -> Bool", { $0 == $1 } as @Sendable (Calendar.RepeatedTimePolicy, Calendar.RepeatedTimePolicy) -> Bool)
         добавить("Foundation.Calendar.RepeatedTimePolicy.first()", "Calendar.RepeatedTimePolicy", "{ Calendar.RepeatedTimePolicy.first } as @Sendable () -> Calendar.RepeatedTimePolicy", { Calendar.RepeatedTimePolicy.first } as @Sendable () -> Calendar.RepeatedTimePolicy)
         добавить("Foundation.Calendar.RepeatedTimePolicy.hashValue(Calendar.RepeatedTimePolicy)", "Int", "{ $0.hashValue } as @Sendable (Calendar.RepeatedTimePolicy) -> Int", { $0.hashValue } as @Sendable (Calendar.RepeatedTimePolicy) -> Int)
@@ -335,6 +325,9 @@ extension ПоставщикSDK {
         добавить("Foundation.Calendar.SearchDirection.!=(Calendar.SearchDirection,Calendar.SearchDirection)", "Bool", "{ $0 != $1 } as @Sendable (Calendar.SearchDirection, Calendar.SearchDirection) -> Bool", { $0 != $1 } as @Sendable (Calendar.SearchDirection, Calendar.SearchDirection) -> Bool)
         добавить("Foundation.Calendar.SearchDirection.==(Calendar.SearchDirection,Calendar.SearchDirection)", "Bool", "{ $0 == $1 } as @Sendable (Calendar.SearchDirection, Calendar.SearchDirection) -> Bool", { $0 == $1 } as @Sendable (Calendar.SearchDirection, Calendar.SearchDirection) -> Bool)
         добавить("Foundation.Calendar.SearchDirection.backward()", "Calendar.SearchDirection", "{ Calendar.SearchDirection.backward } as @Sendable () -> Calendar.SearchDirection", { Calendar.SearchDirection.backward } as @Sendable () -> Calendar.SearchDirection)
+    }
+
+    private mutating func часть288() {
         добавить("Foundation.Calendar.SearchDirection.forward()", "Calendar.SearchDirection", "{ Calendar.SearchDirection.forward } as @Sendable () -> Calendar.SearchDirection", { Calendar.SearchDirection.forward } as @Sendable () -> Calendar.SearchDirection)
         добавить("Foundation.Calendar.SearchDirection.hashValue(Calendar.SearchDirection)", "Int", "{ $0.hashValue } as @Sendable (Calendar.SearchDirection) -> Int", { $0.hashValue } as @Sendable (Calendar.SearchDirection) -> Int)
         добавить("Foundation.Calendar.amSymbol(Calendar)", "String", "{ $0.amSymbol } as @Sendable (Calendar) -> String", { $0.amSymbol } as @Sendable (Calendar) -> String)
@@ -376,9 +369,6 @@ extension ПоставщикSDK {
         добавить("Foundation.Calendar.monthSymbols(Calendar)", "[String]", "{ $0.monthSymbols } as @Sendable (Calendar) -> [String]", { $0.monthSymbols } as @Sendable (Calendar) -> [String])
         добавить("Foundation.Calendar.nextDate(Calendar,Date,DateComponents,Calendar.MatchingPolicy,Calendar.RepeatedTimePolicy,Calendar.SearchDirection)", "Date?", "{ $0.nextDate(after: $1, matching: $2, matchingPolicy: $3, repeatedTimePolicy: $4, direction: $5) } as @Sendable (Calendar, Date, DateComponents, Calendar.MatchingPolicy, Calendar.RepeatedTimePolicy, Calendar.SearchDirection) -> Date?", { $0.nextDate(after: $1, matching: $2, matchingPolicy: $3, repeatedTimePolicy: $4, direction: $5) } as @Sendable (Calendar, Date, DateComponents, Calendar.MatchingPolicy, Calendar.RepeatedTimePolicy, Calendar.SearchDirection) -> Date?)
         добавить("Foundation.Calendar.nextWeekend(Calendar,Date,Calendar.SearchDirection)", "DateInterval?", "{ $0.nextWeekend(startingAfter: $1, direction: $2) } as @Sendable (Calendar, Date, Calendar.SearchDirection) -> DateInterval?", { $0.nextWeekend(startingAfter: $1, direction: $2) } as @Sendable (Calendar, Date, Calendar.SearchDirection) -> DateInterval?)
-    }
-
-    private mutating func часть336() {
         добавить("Foundation.Calendar.ordinality(Calendar,Calendar.Component,Calendar.Component,Date)", "Int?", "{ $0.ordinality(of: $1, in: $2, for: $3) } as @Sendable (Calendar, Calendar.Component, Calendar.Component, Date) -> Int?", { $0.ordinality(of: $1, in: $2, for: $3) } as @Sendable (Calendar, Calendar.Component, Calendar.Component, Date) -> Int?)
         добавить("Foundation.Calendar.pmSymbol(Calendar)", "String", "{ $0.pmSymbol } as @Sendable (Calendar) -> String", { $0.pmSymbol } as @Sendable (Calendar) -> String)
         добавить("Foundation.Calendar.quarterSymbols(Calendar)", "[String]", "{ $0.quarterSymbols } as @Sendable (Calendar) -> [String]", { $0.quarterSymbols } as @Sendable (Calendar) -> [String])
@@ -386,6 +376,9 @@ extension ПоставщикSDK {
         добавить("Foundation.Calendar.shortQuarterSymbols(Calendar)", "[String]", "{ $0.shortQuarterSymbols } as @Sendable (Calendar) -> [String]", { $0.shortQuarterSymbols } as @Sendable (Calendar) -> [String])
         добавить("Foundation.Calendar.shortStandaloneMonthSymbols(Calendar)", "[String]", "{ $0.shortStandaloneMonthSymbols } as @Sendable (Calendar) -> [String]", { $0.shortStandaloneMonthSymbols } as @Sendable (Calendar) -> [String])
         добавить("Foundation.Calendar.shortStandaloneQuarterSymbols(Calendar)", "[String]", "{ $0.shortStandaloneQuarterSymbols } as @Sendable (Calendar) -> [String]", { $0.shortStandaloneQuarterSymbols } as @Sendable (Calendar) -> [String])
+    }
+
+    private mutating func часть336() {
         добавить("Foundation.Calendar.shortStandaloneWeekdaySymbols(Calendar)", "[String]", "{ $0.shortStandaloneWeekdaySymbols } as @Sendable (Calendar) -> [String]", { $0.shortStandaloneWeekdaySymbols } as @Sendable (Calendar) -> [String])
         добавить("Foundation.Calendar.shortWeekdaySymbols(Calendar)", "[String]", "{ $0.shortWeekdaySymbols } as @Sendable (Calendar) -> [String]", { $0.shortWeekdaySymbols } as @Sendable (Calendar) -> [String])
         добавить("Foundation.Calendar.standaloneMonthSymbols(Calendar)", "[String]", "{ $0.standaloneMonthSymbols } as @Sendable (Calendar) -> [String]", { $0.standaloneMonthSymbols } as @Sendable (Calendar) -> [String])
@@ -427,9 +420,6 @@ extension ПоставщикSDK {
         добавить("Foundation.CharacterSet.isEmpty(CharacterSet)", "Bool", "{ $0.isEmpty } as @Sendable (CharacterSet) -> Bool", { $0.isEmpty } as @Sendable (CharacterSet) -> Bool)
         добавить("Foundation.CharacterSet.isStrictSubset(CharacterSet,CharacterSet)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
         добавить("Foundation.CharacterSet.isStrictSuperset(CharacterSet,CharacterSet)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
-    }
-
-    private mutating func часть384() {
         добавить("Foundation.CharacterSet.isSubset(CharacterSet,CharacterSet)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool", { $0.isSubset(of: $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
         добавить("Foundation.CharacterSet.isSuperset(CharacterSet,CharacterSet)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
         добавить("Foundation.CharacterSet.letters()", "CharacterSet", "{ CharacterSet.letters } as @Sendable () -> CharacterSet", { CharacterSet.letters } as @Sendable () -> CharacterSet)
@@ -437,6 +427,9 @@ extension ПоставщикSDK {
         добавить("Foundation.CharacterSet.newlines()", "CharacterSet", "{ CharacterSet.newlines } as @Sendable () -> CharacterSet", { CharacterSet.newlines } as @Sendable () -> CharacterSet)
         добавить("Foundation.CharacterSet.nonBaseCharacters()", "CharacterSet", "{ CharacterSet.nonBaseCharacters } as @Sendable () -> CharacterSet", { CharacterSet.nonBaseCharacters } as @Sendable () -> CharacterSet)
         добавить("Foundation.CharacterSet.punctuationCharacters()", "CharacterSet", "{ CharacterSet.punctuationCharacters } as @Sendable () -> CharacterSet", { CharacterSet.punctuationCharacters } as @Sendable () -> CharacterSet)
+    }
+
+    private mutating func часть384() {
         добавитьИзменение("Foundation.CharacterSet.remove(CharacterSet,String) mutating", "Void", "{ $0.remove(charactersIn: $1) } as @Sendable (inout CharacterSet, String) -> Void", { $0.remove(charactersIn: $1) } as @Sendable (inout CharacterSet, String) -> Void)
         добавитьИзменение("Foundation.CharacterSet.subtract(CharacterSet,CharacterSet) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout CharacterSet, CharacterSet) -> Void", { $0.subtract($1) } as @Sendable (inout CharacterSet, CharacterSet) -> Void)
         добавить("Foundation.CharacterSet.subtracting(CharacterSet,CharacterSet)", "CharacterSet", "{ $0.subtracting($1) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet", { $0.subtracting($1) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet)
@@ -478,9 +471,6 @@ extension ПоставщикSDK {
         добавить("Foundation.CocoaError.Code.fileWriteFileExists()", "CocoaError.Code", "{ CocoaError.Code.fileWriteFileExists } as @Sendable () -> CocoaError.Code", { CocoaError.Code.fileWriteFileExists } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.Code.fileWriteInapplicableStringEncoding()", "CocoaError.Code", "{ CocoaError.Code.fileWriteInapplicableStringEncoding } as @Sendable () -> CocoaError.Code", { CocoaError.Code.fileWriteInapplicableStringEncoding } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.Code.fileWriteInvalidFileName()", "CocoaError.Code", "{ CocoaError.Code.fileWriteInvalidFileName } as @Sendable () -> CocoaError.Code", { CocoaError.Code.fileWriteInvalidFileName } as @Sendable () -> CocoaError.Code)
-    }
-
-    private mutating func часть432() {
         добавить("Foundation.CocoaError.Code.fileWriteNoPermission()", "CocoaError.Code", "{ CocoaError.Code.fileWriteNoPermission } as @Sendable () -> CocoaError.Code", { CocoaError.Code.fileWriteNoPermission } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.Code.fileWriteOutOfSpace()", "CocoaError.Code", "{ CocoaError.Code.fileWriteOutOfSpace } as @Sendable () -> CocoaError.Code", { CocoaError.Code.fileWriteOutOfSpace } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.Code.fileWriteUnknown()", "CocoaError.Code", "{ CocoaError.Code.fileWriteUnknown } as @Sendable () -> CocoaError.Code", { CocoaError.Code.fileWriteUnknown } as @Sendable () -> CocoaError.Code)
@@ -488,6 +478,9 @@ extension ПоставщикSDK {
         добавить("Foundation.CocoaError.Code.fileWriteVolumeReadOnly()", "CocoaError.Code", "{ CocoaError.Code.fileWriteVolumeReadOnly } as @Sendable () -> CocoaError.Code", { CocoaError.Code.fileWriteVolumeReadOnly } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.Code.formatting()", "CocoaError.Code", "{ CocoaError.Code.formatting } as @Sendable () -> CocoaError.Code", { CocoaError.Code.formatting } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.Code.hashValue(CocoaError.Code)", "Int", "{ $0.hashValue } as @Sendable (CocoaError.Code) -> Int", { $0.hashValue } as @Sendable (CocoaError.Code) -> Int)
+    }
+
+    private mutating func часть432() {
         добавить("Foundation.CocoaError.Code.init(rawValue:Int)", "CocoaError.Code", "{ CocoaError.Code(rawValue: $0) } as @Sendable (Int) -> CocoaError.Code", { CocoaError.Code(rawValue: $0) } as @Sendable (Int) -> CocoaError.Code)
         добавить("Foundation.CocoaError.Code.keyValueValidation()", "CocoaError.Code", "{ CocoaError.Code.keyValueValidation } as @Sendable () -> CocoaError.Code", { CocoaError.Code.keyValueValidation } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.Code.propertyListReadCorrupt()", "CocoaError.Code", "{ CocoaError.Code.propertyListReadCorrupt } as @Sendable () -> CocoaError.Code", { CocoaError.Code.propertyListReadCorrupt } as @Sendable () -> CocoaError.Code)
@@ -529,9 +522,6 @@ extension ПоставщикSDK {
         добавить("Foundation.CocoaError.fileReadTooLarge()", "CocoaError.Code", "{ CocoaError.fileReadTooLarge } as @Sendable () -> CocoaError.Code", { CocoaError.fileReadTooLarge } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.fileReadUnknown()", "CocoaError.Code", "{ CocoaError.fileReadUnknown } as @Sendable () -> CocoaError.Code", { CocoaError.fileReadUnknown } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.fileReadUnknownStringEncoding()", "CocoaError.Code", "{ CocoaError.fileReadUnknownStringEncoding } as @Sendable () -> CocoaError.Code", { CocoaError.fileReadUnknownStringEncoding } as @Sendable () -> CocoaError.Code)
-    }
-
-    private mutating func часть480() {
         добавить("Foundation.CocoaError.fileReadUnsupportedScheme()", "CocoaError.Code", "{ CocoaError.fileReadUnsupportedScheme } as @Sendable () -> CocoaError.Code", { CocoaError.fileReadUnsupportedScheme } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.fileWriteFileExists()", "CocoaError.Code", "{ CocoaError.fileWriteFileExists } as @Sendable () -> CocoaError.Code", { CocoaError.fileWriteFileExists } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.fileWriteInapplicableStringEncoding()", "CocoaError.Code", "{ CocoaError.fileWriteInapplicableStringEncoding } as @Sendable () -> CocoaError.Code", { CocoaError.fileWriteInapplicableStringEncoding } as @Sendable () -> CocoaError.Code)
@@ -539,6 +529,9 @@ extension ПоставщикSDK {
         добавить("Foundation.CocoaError.fileWriteNoPermission()", "CocoaError.Code", "{ CocoaError.fileWriteNoPermission } as @Sendable () -> CocoaError.Code", { CocoaError.fileWriteNoPermission } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.fileWriteOutOfSpace()", "CocoaError.Code", "{ CocoaError.fileWriteOutOfSpace } as @Sendable () -> CocoaError.Code", { CocoaError.fileWriteOutOfSpace } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.fileWriteUnknown()", "CocoaError.Code", "{ CocoaError.fileWriteUnknown } as @Sendable () -> CocoaError.Code", { CocoaError.fileWriteUnknown } as @Sendable () -> CocoaError.Code)
+    }
+
+    private mutating func часть480() {
         добавить("Foundation.CocoaError.fileWriteUnsupportedScheme()", "CocoaError.Code", "{ CocoaError.fileWriteUnsupportedScheme } as @Sendable () -> CocoaError.Code", { CocoaError.fileWriteUnsupportedScheme } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.fileWriteVolumeReadOnly()", "CocoaError.Code", "{ CocoaError.fileWriteVolumeReadOnly } as @Sendable () -> CocoaError.Code", { CocoaError.fileWriteVolumeReadOnly } as @Sendable () -> CocoaError.Code)
         добавить("Foundation.CocoaError.formatting()", "CocoaError.Code", "{ CocoaError.formatting } as @Sendable () -> CocoaError.Code", { CocoaError.formatting } as @Sendable () -> CocoaError.Code)
@@ -580,14 +573,28 @@ extension ПоставщикSDK {
         добавить("Foundation.CurrencyFormatStyleConfiguration.Presentation.!=(CurrencyFormatStyleConfiguration.Presentation,CurrencyFormatStyleConfiguration.Presentation)", "Bool", "{ $0 != $1 } as @Sendable (CurrencyFormatStyleConfiguration.Presentation, CurrencyFormatStyleConfiguration.Presentation) -> Bool", { $0 != $1 } as @Sendable (CurrencyFormatStyleConfiguration.Presentation, CurrencyFormatStyleConfiguration.Presentation) -> Bool)
         добавить("Foundation.CurrencyFormatStyleConfiguration.Presentation.==(CurrencyFormatStyleConfiguration.Presentation,CurrencyFormatStyleConfiguration.Presentation)", "Bool", "{ $0 == $1 } as @Sendable (CurrencyFormatStyleConfiguration.Presentation, CurrencyFormatStyleConfiguration.Presentation) -> Bool", { $0 == $1 } as @Sendable (CurrencyFormatStyleConfiguration.Presentation, CurrencyFormatStyleConfiguration.Presentation) -> Bool)
         добавить("Foundation.CurrencyFormatStyleConfiguration.Presentation.fullName()", "CurrencyFormatStyleConfiguration.Presentation", "{ CurrencyFormatStyleConfiguration.Presentation.fullName } as @Sendable () -> CurrencyFormatStyleConfiguration.Presentation", { CurrencyFormatStyleConfiguration.Presentation.fullName } as @Sendable () -> CurrencyFormatStyleConfiguration.Presentation)
-    }
-
-    private mutating func часть528() {
         добавить("Foundation.CurrencyFormatStyleConfiguration.Presentation.hashValue(CurrencyFormatStyleConfiguration.Presentation)", "Int", "{ $0.hashValue } as @Sendable (CurrencyFormatStyleConfiguration.Presentation) -> Int", { $0.hashValue } as @Sendable (CurrencyFormatStyleConfiguration.Presentation) -> Int)
         добавить("Foundation.CurrencyFormatStyleConfiguration.Presentation.isoCode()", "CurrencyFormatStyleConfiguration.Presentation", "{ CurrencyFormatStyleConfiguration.Presentation.isoCode } as @Sendable () -> CurrencyFormatStyleConfiguration.Presentation", { CurrencyFormatStyleConfiguration.Presentation.isoCode } as @Sendable () -> CurrencyFormatStyleConfiguration.Presentation)
         добавить("Foundation.CurrencyFormatStyleConfiguration.Presentation.narrow()", "CurrencyFormatStyleConfiguration.Presentation", "{ CurrencyFormatStyleConfiguration.Presentation.narrow } as @Sendable () -> CurrencyFormatStyleConfiguration.Presentation", { CurrencyFormatStyleConfiguration.Presentation.narrow } as @Sendable () -> CurrencyFormatStyleConfiguration.Presentation)
         добавить("Foundation.CurrencyFormatStyleConfiguration.Presentation.standard()", "CurrencyFormatStyleConfiguration.Presentation", "{ CurrencyFormatStyleConfiguration.Presentation.standard } as @Sendable () -> CurrencyFormatStyleConfiguration.Presentation", { CurrencyFormatStyleConfiguration.Presentation.standard } as @Sendable () -> CurrencyFormatStyleConfiguration.Presentation)
         добавить("Foundation.CurrencyFormatStyleConfiguration.SignDisplayStrategy.!=(CurrencyFormatStyleConfiguration.SignDisplayStrategy,CurrencyFormatStyleConfiguration.SignDisplayStrategy)", "Bool", "{ $0 != $1 } as @Sendable (CurrencyFormatStyleConfiguration.SignDisplayStrategy, CurrencyFormatStyleConfiguration.SignDisplayStrategy) -> Bool", { $0 != $1 } as @Sendable (CurrencyFormatStyleConfiguration.SignDisplayStrategy, CurrencyFormatStyleConfiguration.SignDisplayStrategy) -> Bool)
+        добавить("Foundation.CurrencyFormatStyleConfiguration.SignDisplayStrategy.==(CurrencyFormatStyleConfiguration.SignDisplayStrategy,CurrencyFormatStyleConfiguration.SignDisplayStrategy)", "Bool", "{ $0 == $1 } as @Sendable (CurrencyFormatStyleConfiguration.SignDisplayStrategy, CurrencyFormatStyleConfiguration.SignDisplayStrategy) -> Bool", { $0 == $1 } as @Sendable (CurrencyFormatStyleConfiguration.SignDisplayStrategy, CurrencyFormatStyleConfiguration.SignDisplayStrategy) -> Bool)
+        добавить("Foundation.CurrencyFormatStyleConfiguration.SignDisplayStrategy.accounting()", "CurrencyFormatStyleConfiguration.SignDisplayStrategy", "{ CurrencyFormatStyleConfiguration.SignDisplayStrategy.accounting } as @Sendable () -> CurrencyFormatStyleConfiguration.SignDisplayStrategy", { CurrencyFormatStyleConfiguration.SignDisplayStrategy.accounting } as @Sendable () -> CurrencyFormatStyleConfiguration.SignDisplayStrategy)
+    }
+
+    private mutating func часть528() {
+        добавить("Foundation.CurrencyFormatStyleConfiguration.SignDisplayStrategy.accountingAlways(showZero:Bool)", "CurrencyFormatStyleConfiguration.SignDisplayStrategy", "{ CurrencyFormatStyleConfiguration.SignDisplayStrategy.accountingAlways(showZero: $0) } as @Sendable (Bool) -> CurrencyFormatStyleConfiguration.SignDisplayStrategy", { CurrencyFormatStyleConfiguration.SignDisplayStrategy.accountingAlways(showZero: $0) } as @Sendable (Bool) -> CurrencyFormatStyleConfiguration.SignDisplayStrategy)
+        добавить("Foundation.CurrencyFormatStyleConfiguration.SignDisplayStrategy.always(showZero:Bool)", "CurrencyFormatStyleConfiguration.SignDisplayStrategy", "{ CurrencyFormatStyleConfiguration.SignDisplayStrategy.always(showZero: $0) } as @Sendable (Bool) -> CurrencyFormatStyleConfiguration.SignDisplayStrategy", { CurrencyFormatStyleConfiguration.SignDisplayStrategy.always(showZero: $0) } as @Sendable (Bool) -> CurrencyFormatStyleConfiguration.SignDisplayStrategy)
+        добавить("Foundation.CurrencyFormatStyleConfiguration.SignDisplayStrategy.automatic()", "CurrencyFormatStyleConfiguration.SignDisplayStrategy", "{ CurrencyFormatStyleConfiguration.SignDisplayStrategy.automatic } as @Sendable () -> CurrencyFormatStyleConfiguration.SignDisplayStrategy", { CurrencyFormatStyleConfiguration.SignDisplayStrategy.automatic } as @Sendable () -> CurrencyFormatStyleConfiguration.SignDisplayStrategy)
+        добавить("Foundation.CurrencyFormatStyleConfiguration.SignDisplayStrategy.hashValue(CurrencyFormatStyleConfiguration.SignDisplayStrategy)", "Int", "{ $0.hashValue } as @Sendable (CurrencyFormatStyleConfiguration.SignDisplayStrategy) -> Int", { $0.hashValue } as @Sendable (CurrencyFormatStyleConfiguration.SignDisplayStrategy) -> Int)
+        добавить("Foundation.CurrencyFormatStyleConfiguration.SignDisplayStrategy.never()", "CurrencyFormatStyleConfiguration.SignDisplayStrategy", "{ CurrencyFormatStyleConfiguration.SignDisplayStrategy.never } as @Sendable () -> CurrencyFormatStyleConfiguration.SignDisplayStrategy", { CurrencyFormatStyleConfiguration.SignDisplayStrategy.never } as @Sendable () -> CurrencyFormatStyleConfiguration.SignDisplayStrategy)
+        добавить("Foundation.Data.!=(Data,Data)", "Bool", "{ $0 != $1 } as @Sendable (Data, Data) -> Bool", { $0 != $1 } as @Sendable (Data, Data) -> Bool)
+        добавить("Foundation.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", { $0 == $1 } as @Sendable (Data, Data) -> Bool)
+        добавить("Foundation.Data.Deallocator.free()", "Data.Deallocator", "{ Data.Deallocator.free } as @MainActor @Sendable () -> Data.Deallocator", { Data.Deallocator.free } as @MainActor @Sendable () -> Data.Deallocator, главныйАктор: true)
+        добавить("Foundation.Data.Deallocator.none()", "Data.Deallocator", "{ Data.Deallocator.none } as @MainActor @Sendable () -> Data.Deallocator", { Data.Deallocator.none } as @MainActor @Sendable () -> Data.Deallocator, главныйАктор: true)
+        добавить("Foundation.Data.Deallocator.unmap()", "Data.Deallocator", "{ Data.Deallocator.unmap } as @MainActor @Sendable () -> Data.Deallocator", { Data.Deallocator.unmap } as @MainActor @Sendable () -> Data.Deallocator, главныйАктор: true)
+        добавить("Foundation.Data.Deallocator.virtualMemory()", "Data.Deallocator", "{ Data.Deallocator.virtualMemory } as @MainActor @Sendable () -> Data.Deallocator", { Data.Deallocator.virtualMemory } as @MainActor @Sendable () -> Data.Deallocator, главныйАктор: true)
+        добавитьИзменение("Foundation.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", { $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?)
     }
 }
 #endif

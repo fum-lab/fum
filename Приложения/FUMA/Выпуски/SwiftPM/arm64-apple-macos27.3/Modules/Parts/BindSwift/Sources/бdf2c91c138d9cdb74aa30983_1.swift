@@ -21,20 +21,6 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("Swift.ArraySlice<Int>.last(ArraySlice<Int>)", "Int?", "{ $0.last } as @Sendable (ArraySlice<Int>) -> Int?", { $0.last } as @Sendable (ArraySlice<Int>) -> Int?)
-        добавить("Swift.ArraySlice<Int>.lastIndex(ArraySlice<Int>,Int)", "Int?", "{ $0.lastIndex(of: $1) } as @Sendable (ArraySlice<Int>, Int) -> Int?", { $0.lastIndex(of: $1) } as @Sendable (ArraySlice<Int>, Int) -> Int?)
-        добавить("Swift.ArraySlice<Int>.makeIterator(ArraySlice<Int>)", "IndexingIterator<ArraySlice<Int>>", "{ $0.makeIterator() } as @Sendable (ArraySlice<Int>) -> IndexingIterator<ArraySlice<Int>>", { $0.makeIterator() } as @Sendable (ArraySlice<Int>) -> IndexingIterator<ArraySlice<Int>>)
-        добавить("Swift.ArraySlice<Int>.max(ArraySlice<Int>)", "Int?", "{ $0.max() } as @Sendable (ArraySlice<Int>) -> Int?", { $0.max() } as @Sendable (ArraySlice<Int>) -> Int?)
-        добавить("Swift.ArraySlice<Int>.min(ArraySlice<Int>)", "Int?", "{ $0.min() } as @Sendable (ArraySlice<Int>) -> Int?", { $0.min() } as @Sendable (ArraySlice<Int>) -> Int?)
-        добавитьИзменение("Swift.ArraySlice<Int>.popFirst(ArraySlice<Int>) mutating", "Int?", "{ $0.popFirst() } as @Sendable (inout ArraySlice<Int>) -> Int?", { $0.popFirst() } as @Sendable (inout ArraySlice<Int>) -> Int?)
-        добавитьИзменение("Swift.ArraySlice<Int>.popLast(ArraySlice<Int>) mutating", "Int?", "{ $0.popLast() } as @Sendable (inout ArraySlice<Int>) -> Int?", { $0.popLast() } as @Sendable (inout ArraySlice<Int>) -> Int?)
-        добавить("Swift.ArraySlice<Int>.prefix(ArraySlice<Int>,Int)->ArraySlice<Int>", "ArraySlice<Int>", "{ $0.prefix($1) } as @Sendable (ArraySlice<Int>, Int) -> ArraySlice<Int>", { $0.prefix($1) } as @Sendable (ArraySlice<Int>, Int) -> ArraySlice<Int>)
-        добавить("Swift.ArraySlice<Int>.prefix(ArraySlice<Int>,through:Int)", "ArraySlice<Int>", "{ $0.prefix(through: $1) } as @Sendable (ArraySlice<Int>, Int) -> ArraySlice<Int>", { $0.prefix(through: $1) } as @Sendable (ArraySlice<Int>, Int) -> ArraySlice<Int>)
-        добавить("Swift.ArraySlice<Int>.prefix(ArraySlice<Int>,upTo:Int)", "ArraySlice<Int>", "{ $0.prefix(upTo: $1) } as @Sendable (ArraySlice<Int>, Int) -> ArraySlice<Int>", { $0.prefix(upTo: $1) } as @Sendable (ArraySlice<Int>, Int) -> ArraySlice<Int>)
-        добавить("Swift.ArraySlice<Int>.randomElement(ArraySlice<Int>)", "Int?", "{ $0.randomElement() } as @Sendable (ArraySlice<Int>) -> Int?", { $0.randomElement() } as @Sendable (ArraySlice<Int>) -> Int?)
-        добавитьИзменение("Swift.ArraySlice<Int>.remove(ArraySlice<Int>,Int) mutating", "Int", "{ $0.remove(at: $1) } as @Sendable (inout ArraySlice<Int>, Int) -> Int", { $0.remove(at: $1) } as @Sendable (inout ArraySlice<Int>, Int) -> Int)
-        добавитьИзменение("Swift.ArraySlice<Int>.removeAll(ArraySlice<Int>,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout ArraySlice<Int>, Bool) -> Void", { $0.removeAll(keepingCapacity: $1) } as @Sendable (inout ArraySlice<Int>, Bool) -> Void)
-        добавитьИзменение("Swift.ArraySlice<Int>.removeFirst(ArraySlice<Int>) mutating", "Int", "{ $0.removeFirst() } as @Sendable (inout ArraySlice<Int>) -> Int", { $0.removeFirst() } as @Sendable (inout ArraySlice<Int>) -> Int)
         добавитьИзменение("Swift.ArraySlice<Int>.removeFirst(ArraySlice<Int>,Int) mutating", "Void", "{ $0.removeFirst($1) } as @Sendable (inout ArraySlice<Int>, Int) -> Void", { $0.removeFirst($1) } as @Sendable (inout ArraySlice<Int>, Int) -> Void)
         добавитьИзменение("Swift.ArraySlice<Int>.removeLast(ArraySlice<Int>) mutating", "Int", "{ $0.removeLast() } as @Sendable (inout ArraySlice<Int>) -> Int", { $0.removeLast() } as @Sendable (inout ArraySlice<Int>) -> Int)
         добавитьИзменение("Swift.ArraySlice<Int>.removeLast(ArraySlice<Int>,Int) mutating", "Void", "{ $0.removeLast($1) } as @Sendable (inout ArraySlice<Int>, Int) -> Void", { $0.removeLast($1) } as @Sendable (inout ArraySlice<Int>, Int) -> Void)
@@ -69,9 +55,6 @@ extension ПоставщикSDK {
         добавить("Swift.ArraySlice<String>.first(ArraySlice<String>)", "String?", "{ $0.first } as @Sendable (ArraySlice<String>) -> String?", { $0.first } as @Sendable (ArraySlice<String>) -> String?)
         добавить("Swift.ArraySlice<String>.firstIndex(ArraySlice<String>,String)", "Int?", "{ $0.firstIndex(of: $1) } as @Sendable (ArraySlice<String>, String) -> Int?", { $0.firstIndex(of: $1) } as @Sendable (ArraySlice<String>, String) -> Int?)
         добавить("Swift.ArraySlice<String>.hashValue(ArraySlice<String>)", "Int", "{ $0.hashValue } as @Sendable (ArraySlice<String>) -> Int", { $0.hashValue } as @Sendable (ArraySlice<String>) -> Int)
-    }
-
-    private mutating func часть48() {
         добавить("Swift.ArraySlice<String>.index(ArraySlice<String>,Int,Int)", "Int", "{ $0.index($1, offsetBy: $2) } as @Sendable (ArraySlice<String>, Int, Int) -> Int", { $0.index($1, offsetBy: $2) } as @Sendable (ArraySlice<String>, Int, Int) -> Int)
         добавить("Swift.ArraySlice<String>.index(ArraySlice<String>,Int,Int,Int)", "Int?", "{ $0.index($1, offsetBy: $2, limitedBy: $3) } as @Sendable (ArraySlice<String>, Int, Int, Int) -> Int?", { $0.index($1, offsetBy: $2, limitedBy: $3) } as @Sendable (ArraySlice<String>, Int, Int, Int) -> Int?)
         добавить("Swift.ArraySlice<String>.index(ArraySlice<String>,after:Int)", "Int", "{ $0.index(after: $1) } as @Sendable (ArraySlice<String>, Int) -> Int", { $0.index(after: $1) } as @Sendable (ArraySlice<String>, Int) -> Int)
@@ -86,6 +69,9 @@ extension ПоставщикSDK {
         добавить("Swift.ArraySlice<String>.last(ArraySlice<String>)", "String?", "{ $0.last } as @Sendable (ArraySlice<String>) -> String?", { $0.last } as @Sendable (ArraySlice<String>) -> String?)
         добавить("Swift.ArraySlice<String>.lastIndex(ArraySlice<String>,String)", "Int?", "{ $0.lastIndex(of: $1) } as @Sendable (ArraySlice<String>, String) -> Int?", { $0.lastIndex(of: $1) } as @Sendable (ArraySlice<String>, String) -> Int?)
         добавить("Swift.ArraySlice<String>.makeIterator(ArraySlice<String>)", "IndexingIterator<ArraySlice<String>>", "{ $0.makeIterator() } as @Sendable (ArraySlice<String>) -> IndexingIterator<ArraySlice<String>>", { $0.makeIterator() } as @Sendable (ArraySlice<String>) -> IndexingIterator<ArraySlice<String>>)
+    }
+
+    private mutating func часть48() {
         добавить("Swift.ArraySlice<String>.max(ArraySlice<String>)", "String?", "{ $0.max() } as @Sendable (ArraySlice<String>) -> String?", { $0.max() } as @Sendable (ArraySlice<String>) -> String?)
         добавить("Swift.ArraySlice<String>.min(ArraySlice<String>)", "String?", "{ $0.min() } as @Sendable (ArraySlice<String>) -> String?", { $0.min() } as @Sendable (ArraySlice<String>) -> String?)
         добавитьИзменение("Swift.ArraySlice<String>.popFirst(ArraySlice<String>) mutating", "String?", "{ $0.popFirst() } as @Sendable (inout ArraySlice<String>) -> String?", { $0.popFirst() } as @Sendable (inout ArraySlice<String>) -> String?)
@@ -120,9 +106,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.ArraySlice<UInt8>.append(ArraySlice<UInt8>,UInt8) mutating", "Void", "{ $0.append($1) } as @Sendable (inout ArraySlice<UInt8>, UInt8) -> Void", { $0.append($1) } as @Sendable (inout ArraySlice<UInt8>, UInt8) -> Void)
         добавить("Swift.ArraySlice<UInt8>.capacity(ArraySlice<UInt8>)", "Int", "{ $0.capacity } as @Sendable (ArraySlice<UInt8>) -> Int", { $0.capacity } as @Sendable (ArraySlice<UInt8>) -> Int)
         добавить("Swift.ArraySlice<UInt8>.contains(ArraySlice<UInt8>,UInt8)", "Bool", "{ $0.contains($1) } as @Sendable (ArraySlice<UInt8>, UInt8) -> Bool", { $0.contains($1) } as @Sendable (ArraySlice<UInt8>, UInt8) -> Bool)
-    }
-
-    private mutating func часть96() {
         добавить("Swift.ArraySlice<UInt8>.count(ArraySlice<UInt8>)", "Int", "{ $0.count } as @Sendable (ArraySlice<UInt8>) -> Int", { $0.count } as @Sendable (ArraySlice<UInt8>) -> Int)
         добавить("Swift.ArraySlice<UInt8>.customMirror(ArraySlice<UInt8>)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (ArraySlice<UInt8>) -> Mirror", { $0.customMirror } as @MainActor @Sendable (ArraySlice<UInt8>) -> Mirror, главныйАктор: true)
         добавить("Swift.ArraySlice<UInt8>.debugDescription(ArraySlice<UInt8>)", "String", "{ $0.debugDescription } as @Sendable (ArraySlice<UInt8>) -> String", { $0.debugDescription } as @Sendable (ArraySlice<UInt8>) -> String)
@@ -137,6 +120,9 @@ extension ПоставщикSDK {
         добавить("Swift.ArraySlice<UInt8>.index(ArraySlice<UInt8>,Int,Int)", "Int", "{ $0.index($1, offsetBy: $2) } as @Sendable (ArraySlice<UInt8>, Int, Int) -> Int", { $0.index($1, offsetBy: $2) } as @Sendable (ArraySlice<UInt8>, Int, Int) -> Int)
         добавить("Swift.ArraySlice<UInt8>.index(ArraySlice<UInt8>,Int,Int,Int)", "Int?", "{ $0.index($1, offsetBy: $2, limitedBy: $3) } as @Sendable (ArraySlice<UInt8>, Int, Int, Int) -> Int?", { $0.index($1, offsetBy: $2, limitedBy: $3) } as @Sendable (ArraySlice<UInt8>, Int, Int, Int) -> Int?)
         добавить("Swift.ArraySlice<UInt8>.index(ArraySlice<UInt8>,after:Int)", "Int", "{ $0.index(after: $1) } as @Sendable (ArraySlice<UInt8>, Int) -> Int", { $0.index(after: $1) } as @Sendable (ArraySlice<UInt8>, Int) -> Int)
+    }
+
+    private mutating func часть96() {
         добавить("Swift.ArraySlice<UInt8>.index(ArraySlice<UInt8>,before:Int)", "Int", "{ $0.index(before: $1) } as @Sendable (ArraySlice<UInt8>, Int) -> Int", { $0.index(before: $1) } as @Sendable (ArraySlice<UInt8>, Int) -> Int)
         добавить("Swift.ArraySlice<UInt8>.indices(ArraySlice<UInt8>)", "Range<Int>", "{ $0.indices } as @Sendable (ArraySlice<UInt8>) -> Range<Int>", { $0.indices } as @Sendable (ArraySlice<UInt8>) -> Range<Int>)
         добавить("Swift.ArraySlice<UInt8>.init()", "ArraySlice<UInt8>", "{ ArraySlice<UInt8>() } as @Sendable () -> ArraySlice<UInt8>", { ArraySlice<UInt8>() } as @Sendable () -> ArraySlice<UInt8>)
@@ -171,9 +157,6 @@ extension ПоставщикSDK {
         добавить("Swift.ArraySlice<UInt8>.split(ArraySlice<UInt8>,UInt8,Int,Bool)", "[ArraySlice<UInt8>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (ArraySlice<UInt8>, UInt8, Int, Bool) -> [ArraySlice<UInt8>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (ArraySlice<UInt8>, UInt8, Int, Bool) -> [ArraySlice<UInt8>])
         добавить("Swift.ArraySlice<UInt8>.startIndex(ArraySlice<UInt8>)", "Int", "{ $0.startIndex } as @Sendable (ArraySlice<UInt8>) -> Int", { $0.startIndex } as @Sendable (ArraySlice<UInt8>) -> Int)
         добавить("Swift.ArraySlice<UInt8>.subscript(ArraySlice<UInt8>,Int)", "UInt8", "{ $0[$1] } as @Sendable (ArraySlice<UInt8>, Int) -> UInt8", { $0[$1] } as @Sendable (ArraySlice<UInt8>, Int) -> UInt8)
-    }
-
-    private mutating func часть144() {
         добавить("Swift.ArraySlice<UInt8>.subscript(ArraySlice<UInt8>,Range<Int>)", "ArraySlice<UInt8>", "{ $0[$1] } as @Sendable (ArraySlice<UInt8>, Range<Int>) -> ArraySlice<UInt8>", { $0[$1] } as @Sendable (ArraySlice<UInt8>, Range<Int>) -> ArraySlice<UInt8>)
         добавить("Swift.ArraySlice<UInt8>.suffix(ArraySlice<UInt8>,Int)->ArraySlice<UInt8>", "ArraySlice<UInt8>", "{ $0.suffix($1) } as @Sendable (ArraySlice<UInt8>, Int) -> ArraySlice<UInt8>", { $0.suffix($1) } as @Sendable (ArraySlice<UInt8>, Int) -> ArraySlice<UInt8>)
         добавить("Swift.ArraySlice<UInt8>.suffix(ArraySlice<UInt8>,from:Int)", "ArraySlice<UInt8>", "{ $0.suffix(from: $1) } as @Sendable (ArraySlice<UInt8>, Int) -> ArraySlice<UInt8>", { $0.suffix(from: $1) } as @Sendable (ArraySlice<UInt8>, Int) -> ArraySlice<UInt8>)
@@ -183,7 +166,15 @@ extension ПоставщикSDK {
         добавить("Swift.Bool.!=(Bool,Bool)", "Bool", "{ $0 != $1 } as @Sendable (Bool, Bool) -> Bool", { $0 != $1 } as @Sendable (Bool, Bool) -> Bool)
         добавить("Swift.Bool.==(Bool,Bool)", "Bool", "{ $0 == $1 } as @Sendable (Bool, Bool) -> Bool", { $0 == $1 } as @Sendable (Bool, Bool) -> Bool)
         добавить("Swift.Bool.customMirror(Bool)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (Bool) -> Mirror", { $0.customMirror } as @MainActor @Sendable (Bool) -> Mirror, главныйАктор: true)
+        добавить("Swift.Bool.description(Bool)", "String", "{ $0.description } as @Sendable (Bool) -> String", { $0.description } as @Sendable (Bool) -> String)
         добавить("Swift.Bool.hashValue(Bool)", "Int", "{ $0.hashValue } as @Sendable (Bool) -> Int", { $0.hashValue } as @Sendable (Bool) -> Int)
+        добавить("Swift.Bool.init()", "Bool", "{ Bool() } as @Sendable () -> Bool", { Bool() } as @Sendable () -> Bool)
+        добавить("Swift.Bool.init(Bool)", "Bool", "{ Bool($0) } as @Sendable (Bool) -> Bool", { Bool($0) } as @Sendable (Bool) -> Bool)
+        добавить("Swift.Bool.init(String)", "Bool?", "{ Bool($0) } as @Sendable (String) -> Bool?", { Bool($0) } as @Sendable (String) -> Bool?)
+    }
+
+    private mutating func часть144() {
+        добавить("Swift.Bool.init(booleanLiteral:Bool)", "Bool", "{ Bool(booleanLiteral: $0) } as @Sendable (Bool) -> Bool", { Bool(booleanLiteral: $0) } as @Sendable (Bool) -> Bool)
         добавить("Swift.Bool.random()", "Bool", "{ Bool.random() } as @Sendable () -> Bool", { Bool.random() } as @Sendable () -> Bool)
         добавитьИзменение("Swift.Bool.toggle(Bool) mutating", "Void", "{ $0.toggle() } as @Sendable (inout Bool) -> Void", { $0.toggle() } as @Sendable (inout Bool) -> Void)
         добавить("Swift.ByteOrder.!=(ByteOrder,ByteOrder)", "Bool", "{ $0 != $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool", { $0 != $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool, начинаяСMacOS: "27.3", условиеApple: "macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0")
@@ -222,9 +213,6 @@ extension ПоставщикSDK {
         добавить("Swift.Character.isSymbol(Character)", "Bool", "{ $0.isSymbol } as @Sendable (Character) -> Bool", { $0.isSymbol } as @Sendable (Character) -> Bool)
         добавить("Swift.Character.isUppercase(Character)", "Bool", "{ $0.isUppercase } as @Sendable (Character) -> Bool", { $0.isUppercase } as @Sendable (Character) -> Bool)
         добавить("Swift.Character.isWhitespace(Character)", "Bool", "{ $0.isWhitespace } as @Sendable (Character) -> Bool", { $0.isWhitespace } as @Sendable (Character) -> Bool)
-    }
-
-    private mutating func часть192() {
         добавить("Swift.Character.isWholeNumber(Character)", "Bool", "{ $0.isWholeNumber } as @Sendable (Character) -> Bool", { $0.isWholeNumber } as @Sendable (Character) -> Bool)
         добавить("Swift.Character.lowercased(Character)", "String", "{ $0.lowercased() } as @Sendable (Character) -> String", { $0.lowercased() } as @Sendable (Character) -> String)
         добавить("Swift.Character.uppercased(Character)", "String", "{ $0.uppercased() } as @Sendable (Character) -> String", { $0.uppercased() } as @Sendable (Character) -> String)
@@ -234,6 +222,9 @@ extension ПоставщикSDK {
         добавить("Swift.CodingUserInfoKey.hashValue(CodingUserInfoKey)", "Int", "{ $0.hashValue } as @Sendable (CodingUserInfoKey) -> Int", { $0.hashValue } as @Sendable (CodingUserInfoKey) -> Int)
         добавить("Swift.CodingUserInfoKey.init(rawValue:String)", "CodingUserInfoKey?", "{ CodingUserInfoKey(rawValue: $0) } as @Sendable (String) -> CodingUserInfoKey?", { CodingUserInfoKey(rawValue: $0) } as @Sendable (String) -> CodingUserInfoKey?)
         добавить("Swift.CodingUserInfoKey.rawValue(CodingUserInfoKey)", "String", "{ $0.rawValue } as @Sendable (CodingUserInfoKey) -> String", { $0.rawValue } as @Sendable (CodingUserInfoKey) -> String)
+    }
+
+    private mutating func часть192() {
         добавить("Swift.CommandLine.argc()", "Int32", "{ CommandLine.argc } as @Sendable () -> Int32", { CommandLine.argc } as @Sendable () -> Int32)
         добавить("Swift.CommandLine.arguments()", "[String]", "{ CommandLine.arguments } as @Sendable () -> [String]", { CommandLine.arguments } as @Sendable () -> [String])
         добавить("Swift.ContiguousArray<Bool>.!=(ContiguousArray<Bool>,ContiguousArray<Bool>)", "Bool", "{ $0 != $1 } as @Sendable (ContiguousArray<Bool>, ContiguousArray<Bool>) -> Bool", { $0 != $1 } as @Sendable (ContiguousArray<Bool>, ContiguousArray<Bool>) -> Bool)
@@ -273,9 +264,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.ContiguousArray<Bool>.remove(ContiguousArray<Bool>,Int) mutating", "Bool", "{ $0.remove(at: $1) } as @Sendable (inout ContiguousArray<Bool>, Int) -> Bool", { $0.remove(at: $1) } as @Sendable (inout ContiguousArray<Bool>, Int) -> Bool)
         добавитьИзменение("Swift.ContiguousArray<Bool>.removeAll(ContiguousArray<Bool>,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout ContiguousArray<Bool>, Bool) -> Void", { $0.removeAll(keepingCapacity: $1) } as @Sendable (inout ContiguousArray<Bool>, Bool) -> Void)
         добавитьИзменение("Swift.ContiguousArray<Bool>.removeFirst(ContiguousArray<Bool>) mutating", "Bool", "{ $0.removeFirst() } as @Sendable (inout ContiguousArray<Bool>) -> Bool", { $0.removeFirst() } as @Sendable (inout ContiguousArray<Bool>) -> Bool)
-    }
-
-    private mutating func часть240() {
         добавитьИзменение("Swift.ContiguousArray<Bool>.removeFirst(ContiguousArray<Bool>,Int) mutating", "Void", "{ $0.removeFirst($1) } as @Sendable (inout ContiguousArray<Bool>, Int) -> Void", { $0.removeFirst($1) } as @Sendable (inout ContiguousArray<Bool>, Int) -> Void)
         добавитьИзменение("Swift.ContiguousArray<Bool>.removeLast(ContiguousArray<Bool>) mutating", "Bool", "{ $0.removeLast() } as @Sendable (inout ContiguousArray<Bool>) -> Bool", { $0.removeLast() } as @Sendable (inout ContiguousArray<Bool>) -> Bool)
         добавитьИзменение("Swift.ContiguousArray<Bool>.removeLast(ContiguousArray<Bool>,Int) mutating", "Void", "{ $0.removeLast($1) } as @Sendable (inout ContiguousArray<Bool>, Int) -> Void", { $0.removeLast($1) } as @Sendable (inout ContiguousArray<Bool>, Int) -> Void)
@@ -285,6 +273,9 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.ContiguousArray<Bool>.shuffle(ContiguousArray<Bool>) mutating", "Void", "{ $0.shuffle() } as @Sendable (inout ContiguousArray<Bool>) -> Void", { $0.shuffle() } as @Sendable (inout ContiguousArray<Bool>) -> Void)
         добавить("Swift.ContiguousArray<Bool>.shuffled(ContiguousArray<Bool>)", "[Bool]", "{ $0.shuffled() } as @Sendable (ContiguousArray<Bool>) -> [Bool]", { $0.shuffled() } as @Sendable (ContiguousArray<Bool>) -> [Bool])
         добавить("Swift.ContiguousArray<Bool>.split(ContiguousArray<Bool>,Bool,Int,Bool)", "[ArraySlice<Bool>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (ContiguousArray<Bool>, Bool, Int, Bool) -> [ArraySlice<Bool>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (ContiguousArray<Bool>, Bool, Int, Bool) -> [ArraySlice<Bool>])
+    }
+
+    private mutating func часть240() {
         добавить("Swift.ContiguousArray<Bool>.startIndex(ContiguousArray<Bool>)", "Int", "{ $0.startIndex } as @Sendable (ContiguousArray<Bool>) -> Int", { $0.startIndex } as @Sendable (ContiguousArray<Bool>) -> Int)
         добавить("Swift.ContiguousArray<Bool>.subscript(ContiguousArray<Bool>,Int)", "Bool", "{ $0[$1] } as @Sendable (ContiguousArray<Bool>, Int) -> Bool", { $0[$1] } as @Sendable (ContiguousArray<Bool>, Int) -> Bool)
         добавить("Swift.ContiguousArray<Bool>.subscript(ContiguousArray<Bool>,Range<Int>)", "ArraySlice<Bool>", "{ $0[$1] } as @Sendable (ContiguousArray<Bool>, Range<Int>) -> ArraySlice<Bool>", { $0[$1] } as @Sendable (ContiguousArray<Bool>, Range<Int>) -> ArraySlice<Bool>)
@@ -324,9 +315,6 @@ extension ПоставщикSDK {
         добавить("Swift.ContiguousArray<Double>.max(ContiguousArray<Double>)", "Double?", "{ $0.max() } as @Sendable (ContiguousArray<Double>) -> Double?", { $0.max() } as @Sendable (ContiguousArray<Double>) -> Double?)
         добавить("Swift.ContiguousArray<Double>.min(ContiguousArray<Double>)", "Double?", "{ $0.min() } as @Sendable (ContiguousArray<Double>) -> Double?", { $0.min() } as @Sendable (ContiguousArray<Double>) -> Double?)
         добавитьИзменение("Swift.ContiguousArray<Double>.popLast(ContiguousArray<Double>) mutating", "Double?", "{ $0.popLast() } as @Sendable (inout ContiguousArray<Double>) -> Double?", { $0.popLast() } as @Sendable (inout ContiguousArray<Double>) -> Double?)
-    }
-
-    private mutating func часть288() {
         добавить("Swift.ContiguousArray<Double>.prefix(ContiguousArray<Double>,Int)->ArraySlice<Double>", "ArraySlice<Double>", "{ $0.prefix($1) } as @Sendable (ContiguousArray<Double>, Int) -> ArraySlice<Double>", { $0.prefix($1) } as @Sendable (ContiguousArray<Double>, Int) -> ArraySlice<Double>)
         добавить("Swift.ContiguousArray<Double>.prefix(ContiguousArray<Double>,through:Int)", "ArraySlice<Double>", "{ $0.prefix(through: $1) } as @Sendable (ContiguousArray<Double>, Int) -> ArraySlice<Double>", { $0.prefix(through: $1) } as @Sendable (ContiguousArray<Double>, Int) -> ArraySlice<Double>)
         добавить("Swift.ContiguousArray<Double>.prefix(ContiguousArray<Double>,upTo:Int)", "ArraySlice<Double>", "{ $0.prefix(upTo: $1) } as @Sendable (ContiguousArray<Double>, Int) -> ArraySlice<Double>", { $0.prefix(upTo: $1) } as @Sendable (ContiguousArray<Double>, Int) -> ArraySlice<Double>)
@@ -336,6 +324,9 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.ContiguousArray<Double>.removeFirst(ContiguousArray<Double>) mutating", "Double", "{ $0.removeFirst() } as @Sendable (inout ContiguousArray<Double>) -> Double", { $0.removeFirst() } as @Sendable (inout ContiguousArray<Double>) -> Double)
         добавитьИзменение("Swift.ContiguousArray<Double>.removeFirst(ContiguousArray<Double>,Int) mutating", "Void", "{ $0.removeFirst($1) } as @Sendable (inout ContiguousArray<Double>, Int) -> Void", { $0.removeFirst($1) } as @Sendable (inout ContiguousArray<Double>, Int) -> Void)
         добавитьИзменение("Swift.ContiguousArray<Double>.removeLast(ContiguousArray<Double>) mutating", "Double", "{ $0.removeLast() } as @Sendable (inout ContiguousArray<Double>) -> Double", { $0.removeLast() } as @Sendable (inout ContiguousArray<Double>) -> Double)
+    }
+
+    private mutating func часть288() {
         добавитьИзменение("Swift.ContiguousArray<Double>.removeLast(ContiguousArray<Double>,Int) mutating", "Void", "{ $0.removeLast($1) } as @Sendable (inout ContiguousArray<Double>, Int) -> Void", { $0.removeLast($1) } as @Sendable (inout ContiguousArray<Double>, Int) -> Void)
         добавитьИзменение("Swift.ContiguousArray<Double>.removeSubrange(ContiguousArray<Double>,Range<Int>) mutating", "Void", "{ $0.removeSubrange($1) } as @Sendable (inout ContiguousArray<Double>, Range<Int>) -> Void", { $0.removeSubrange($1) } as @Sendable (inout ContiguousArray<Double>, Range<Int>) -> Void)
         добавитьИзменение("Swift.ContiguousArray<Double>.reserveCapacity(ContiguousArray<Double>,Int) mutating", "Void", "{ $0.reserveCapacity($1) } as @Sendable (inout ContiguousArray<Double>, Int) -> Void", { $0.reserveCapacity($1) } as @Sendable (inout ContiguousArray<Double>, Int) -> Void)
@@ -375,9 +366,6 @@ extension ПоставщикSDK {
         добавить("Swift.ContiguousArray<Int>.indices(ContiguousArray<Int>)", "Range<Int>", "{ $0.indices } as @Sendable (ContiguousArray<Int>) -> Range<Int>", { $0.indices } as @Sendable (ContiguousArray<Int>) -> Range<Int>)
         добавить("Swift.ContiguousArray<Int>.init()", "ContiguousArray<Int>", "{ ContiguousArray<Int>() } as @Sendable () -> ContiguousArray<Int>", { ContiguousArray<Int>() } as @Sendable () -> ContiguousArray<Int>)
         добавить("Swift.ContiguousArray<Int>.init(repeating:Int,count:Int)", "ContiguousArray<Int>", "{ ContiguousArray<Int>(repeating: $0, count: $1) } as @Sendable (Int, Int) -> ContiguousArray<Int>", { ContiguousArray<Int>(repeating: $0, count: $1) } as @Sendable (Int, Int) -> ContiguousArray<Int>)
-    }
-
-    private mutating func часть336() {
         добавитьИзменение("Swift.ContiguousArray<Int>.insert(ContiguousArray<Int>,Int,Int) mutating", "Void", "{ $0.insert($1, at: $2) } as @Sendable (inout ContiguousArray<Int>, Int, Int) -> Void", { $0.insert($1, at: $2) } as @Sendable (inout ContiguousArray<Int>, Int, Int) -> Void)
         добавить("Swift.ContiguousArray<Int>.isEmpty(ContiguousArray<Int>)", "Bool", "{ $0.isEmpty } as @Sendable (ContiguousArray<Int>) -> Bool", { $0.isEmpty } as @Sendable (ContiguousArray<Int>) -> Bool)
         добавить("Swift.ContiguousArray<Int>.isTriviallyIdentical(ContiguousArray<Int>,ContiguousArray<Int>)", "Bool", "{ $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<Int>, ContiguousArray<Int>) -> Bool", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<Int>, ContiguousArray<Int>) -> Bool)
@@ -387,6 +375,9 @@ extension ПоставщикSDK {
         добавить("Swift.ContiguousArray<Int>.max(ContiguousArray<Int>)", "Int?", "{ $0.max() } as @Sendable (ContiguousArray<Int>) -> Int?", { $0.max() } as @Sendable (ContiguousArray<Int>) -> Int?)
         добавить("Swift.ContiguousArray<Int>.min(ContiguousArray<Int>)", "Int?", "{ $0.min() } as @Sendable (ContiguousArray<Int>) -> Int?", { $0.min() } as @Sendable (ContiguousArray<Int>) -> Int?)
         добавитьИзменение("Swift.ContiguousArray<Int>.popLast(ContiguousArray<Int>) mutating", "Int?", "{ $0.popLast() } as @Sendable (inout ContiguousArray<Int>) -> Int?", { $0.popLast() } as @Sendable (inout ContiguousArray<Int>) -> Int?)
+    }
+
+    private mutating func часть336() {
         добавить("Swift.ContiguousArray<Int>.prefix(ContiguousArray<Int>,Int)->ArraySlice<Int>", "ArraySlice<Int>", "{ $0.prefix($1) } as @Sendable (ContiguousArray<Int>, Int) -> ArraySlice<Int>", { $0.prefix($1) } as @Sendable (ContiguousArray<Int>, Int) -> ArraySlice<Int>)
         добавить("Swift.ContiguousArray<Int>.prefix(ContiguousArray<Int>,through:Int)", "ArraySlice<Int>", "{ $0.prefix(through: $1) } as @Sendable (ContiguousArray<Int>, Int) -> ArraySlice<Int>", { $0.prefix(through: $1) } as @Sendable (ContiguousArray<Int>, Int) -> ArraySlice<Int>)
         добавить("Swift.ContiguousArray<Int>.prefix(ContiguousArray<Int>,upTo:Int)", "ArraySlice<Int>", "{ $0.prefix(upTo: $1) } as @Sendable (ContiguousArray<Int>, Int) -> ArraySlice<Int>", { $0.prefix(upTo: $1) } as @Sendable (ContiguousArray<Int>, Int) -> ArraySlice<Int>)
@@ -426,9 +417,6 @@ extension ПоставщикSDK {
         добавить("Swift.ContiguousArray<String>.dropLast(ContiguousArray<String>,Int)", "ArraySlice<String>", "{ $0.dropLast($1) } as @Sendable (ContiguousArray<String>, Int) -> ArraySlice<String>", { $0.dropLast($1) } as @Sendable (ContiguousArray<String>, Int) -> ArraySlice<String>)
         добавить("Swift.ContiguousArray<String>.endIndex(ContiguousArray<String>)", "Int", "{ $0.endIndex } as @Sendable (ContiguousArray<String>) -> Int", { $0.endIndex } as @Sendable (ContiguousArray<String>) -> Int)
         добавить("Swift.ContiguousArray<String>.first(ContiguousArray<String>)", "String?", "{ $0.first } as @Sendable (ContiguousArray<String>) -> String?", { $0.first } as @Sendable (ContiguousArray<String>) -> String?)
-    }
-
-    private mutating func часть384() {
         добавить("Swift.ContiguousArray<String>.firstIndex(ContiguousArray<String>,String)", "Int?", "{ $0.firstIndex(of: $1) } as @Sendable (ContiguousArray<String>, String) -> Int?", { $0.firstIndex(of: $1) } as @Sendable (ContiguousArray<String>, String) -> Int?)
         добавить("Swift.ContiguousArray<String>.hashValue(ContiguousArray<String>)", "Int", "{ $0.hashValue } as @Sendable (ContiguousArray<String>) -> Int", { $0.hashValue } as @Sendable (ContiguousArray<String>) -> Int)
         добавить("Swift.ContiguousArray<String>.index(ContiguousArray<String>,Int,Int)", "Int", "{ $0.index($1, offsetBy: $2) } as @Sendable (ContiguousArray<String>, Int, Int) -> Int", { $0.index($1, offsetBy: $2) } as @Sendable (ContiguousArray<String>, Int, Int) -> Int)
@@ -438,6 +426,9 @@ extension ПоставщикSDK {
         добавить("Swift.ContiguousArray<String>.indices(ContiguousArray<String>)", "Range<Int>", "{ $0.indices } as @Sendable (ContiguousArray<String>) -> Range<Int>", { $0.indices } as @Sendable (ContiguousArray<String>) -> Range<Int>)
         добавить("Swift.ContiguousArray<String>.init()", "ContiguousArray<String>", "{ ContiguousArray<String>() } as @Sendable () -> ContiguousArray<String>", { ContiguousArray<String>() } as @Sendable () -> ContiguousArray<String>)
         добавить("Swift.ContiguousArray<String>.init(repeating:String,count:Int)", "ContiguousArray<String>", "{ ContiguousArray<String>(repeating: $0, count: $1) } as @Sendable (String, Int) -> ContiguousArray<String>", { ContiguousArray<String>(repeating: $0, count: $1) } as @Sendable (String, Int) -> ContiguousArray<String>)
+    }
+
+    private mutating func часть384() {
         добавитьИзменение("Swift.ContiguousArray<String>.insert(ContiguousArray<String>,String,Int) mutating", "Void", "{ $0.insert($1, at: $2) } as @Sendable (inout ContiguousArray<String>, String, Int) -> Void", { $0.insert($1, at: $2) } as @Sendable (inout ContiguousArray<String>, String, Int) -> Void)
         добавить("Swift.ContiguousArray<String>.isEmpty(ContiguousArray<String>)", "Bool", "{ $0.isEmpty } as @Sendable (ContiguousArray<String>) -> Bool", { $0.isEmpty } as @Sendable (ContiguousArray<String>) -> Bool)
         добавить("Swift.ContiguousArray<String>.isTriviallyIdentical(ContiguousArray<String>,ContiguousArray<String>)", "Bool", "{ $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<String>, ContiguousArray<String>) -> Bool", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<String>, ContiguousArray<String>) -> Bool)
@@ -477,9 +468,6 @@ extension ПоставщикSDK {
         добавить("Swift.ContiguousArray<UInt8>.==(ContiguousArray<UInt8>,ContiguousArray<UInt8>)", "Bool", "{ $0 == $1 } as @Sendable (ContiguousArray<UInt8>, ContiguousArray<UInt8>) -> Bool", { $0 == $1 } as @Sendable (ContiguousArray<UInt8>, ContiguousArray<UInt8>) -> Bool)
         добавитьИзменение("Swift.ContiguousArray<UInt8>.append(ContiguousArray<UInt8>,UInt8) mutating", "Void", "{ $0.append($1) } as @Sendable (inout ContiguousArray<UInt8>, UInt8) -> Void", { $0.append($1) } as @Sendable (inout ContiguousArray<UInt8>, UInt8) -> Void)
         добавить("Swift.ContiguousArray<UInt8>.capacity(ContiguousArray<UInt8>)", "Int", "{ $0.capacity } as @Sendable (ContiguousArray<UInt8>) -> Int", { $0.capacity } as @Sendable (ContiguousArray<UInt8>) -> Int)
-    }
-
-    private mutating func часть432() {
         добавить("Swift.ContiguousArray<UInt8>.contains(ContiguousArray<UInt8>,UInt8)", "Bool", "{ $0.contains($1) } as @Sendable (ContiguousArray<UInt8>, UInt8) -> Bool", { $0.contains($1) } as @Sendable (ContiguousArray<UInt8>, UInt8) -> Bool)
         добавить("Swift.ContiguousArray<UInt8>.count(ContiguousArray<UInt8>)", "Int", "{ $0.count } as @Sendable (ContiguousArray<UInt8>) -> Int", { $0.count } as @Sendable (ContiguousArray<UInt8>) -> Int)
         добавить("Swift.ContiguousArray<UInt8>.customMirror(ContiguousArray<UInt8>)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (ContiguousArray<UInt8>) -> Mirror", { $0.customMirror } as @MainActor @Sendable (ContiguousArray<UInt8>) -> Mirror, главныйАктор: true)
@@ -489,10 +477,49 @@ extension ПоставщикSDK {
         добавить("Swift.ContiguousArray<UInt8>.dropFirst(ContiguousArray<UInt8>,Int)", "ArraySlice<UInt8>", "{ $0.dropFirst($1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>", { $0.dropFirst($1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>)
         добавить("Swift.ContiguousArray<UInt8>.dropLast(ContiguousArray<UInt8>,Int)", "ArraySlice<UInt8>", "{ $0.dropLast($1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>", { $0.dropLast($1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>)
         добавить("Swift.ContiguousArray<UInt8>.endIndex(ContiguousArray<UInt8>)", "Int", "{ $0.endIndex } as @Sendable (ContiguousArray<UInt8>) -> Int", { $0.endIndex } as @Sendable (ContiguousArray<UInt8>) -> Int)
+    }
+
+    private mutating func часть432() {
         добавить("Swift.ContiguousArray<UInt8>.first(ContiguousArray<UInt8>)", "UInt8?", "{ $0.first } as @Sendable (ContiguousArray<UInt8>) -> UInt8?", { $0.first } as @Sendable (ContiguousArray<UInt8>) -> UInt8?)
         добавить("Swift.ContiguousArray<UInt8>.firstIndex(ContiguousArray<UInt8>,UInt8)", "Int?", "{ $0.firstIndex(of: $1) } as @Sendable (ContiguousArray<UInt8>, UInt8) -> Int?", { $0.firstIndex(of: $1) } as @Sendable (ContiguousArray<UInt8>, UInt8) -> Int?)
         добавить("Swift.ContiguousArray<UInt8>.hashValue(ContiguousArray<UInt8>)", "Int", "{ $0.hashValue } as @Sendable (ContiguousArray<UInt8>) -> Int", { $0.hashValue } as @Sendable (ContiguousArray<UInt8>) -> Int)
         добавить("Swift.ContiguousArray<UInt8>.index(ContiguousArray<UInt8>,Int,Int)", "Int", "{ $0.index($1, offsetBy: $2) } as @Sendable (ContiguousArray<UInt8>, Int, Int) -> Int", { $0.index($1, offsetBy: $2) } as @Sendable (ContiguousArray<UInt8>, Int, Int) -> Int)
+        добавить("Swift.ContiguousArray<UInt8>.index(ContiguousArray<UInt8>,Int,Int,Int)", "Int?", "{ $0.index($1, offsetBy: $2, limitedBy: $3) } as @Sendable (ContiguousArray<UInt8>, Int, Int, Int) -> Int?", { $0.index($1, offsetBy: $2, limitedBy: $3) } as @Sendable (ContiguousArray<UInt8>, Int, Int, Int) -> Int?)
+        добавить("Swift.ContiguousArray<UInt8>.index(ContiguousArray<UInt8>,after:Int)", "Int", "{ $0.index(after: $1) } as @Sendable (ContiguousArray<UInt8>, Int) -> Int", { $0.index(after: $1) } as @Sendable (ContiguousArray<UInt8>, Int) -> Int)
+        добавить("Swift.ContiguousArray<UInt8>.index(ContiguousArray<UInt8>,before:Int)", "Int", "{ $0.index(before: $1) } as @Sendable (ContiguousArray<UInt8>, Int) -> Int", { $0.index(before: $1) } as @Sendable (ContiguousArray<UInt8>, Int) -> Int)
+        добавить("Swift.ContiguousArray<UInt8>.indices(ContiguousArray<UInt8>)", "Range<Int>", "{ $0.indices } as @Sendable (ContiguousArray<UInt8>) -> Range<Int>", { $0.indices } as @Sendable (ContiguousArray<UInt8>) -> Range<Int>)
+        добавить("Swift.ContiguousArray<UInt8>.init()", "ContiguousArray<UInt8>", "{ ContiguousArray<UInt8>() } as @Sendable () -> ContiguousArray<UInt8>", { ContiguousArray<UInt8>() } as @Sendable () -> ContiguousArray<UInt8>)
+        добавить("Swift.ContiguousArray<UInt8>.init(repeating:UInt8,count:Int)", "ContiguousArray<UInt8>", "{ ContiguousArray<UInt8>(repeating: $0, count: $1) } as @Sendable (UInt8, Int) -> ContiguousArray<UInt8>", { ContiguousArray<UInt8>(repeating: $0, count: $1) } as @Sendable (UInt8, Int) -> ContiguousArray<UInt8>)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.insert(ContiguousArray<UInt8>,UInt8,Int) mutating", "Void", "{ $0.insert($1, at: $2) } as @Sendable (inout ContiguousArray<UInt8>, UInt8, Int) -> Void", { $0.insert($1, at: $2) } as @Sendable (inout ContiguousArray<UInt8>, UInt8, Int) -> Void)
+        добавить("Swift.ContiguousArray<UInt8>.isEmpty(ContiguousArray<UInt8>)", "Bool", "{ $0.isEmpty } as @Sendable (ContiguousArray<UInt8>) -> Bool", { $0.isEmpty } as @Sendable (ContiguousArray<UInt8>) -> Bool)
+        добавить("Swift.ContiguousArray<UInt8>.isTriviallyIdentical(ContiguousArray<UInt8>,ContiguousArray<UInt8>)", "Bool", "{ $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<UInt8>, ContiguousArray<UInt8>) -> Bool", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<UInt8>, ContiguousArray<UInt8>) -> Bool)
+        добавить("Swift.ContiguousArray<UInt8>.last(ContiguousArray<UInt8>)", "UInt8?", "{ $0.last } as @Sendable (ContiguousArray<UInt8>) -> UInt8?", { $0.last } as @Sendable (ContiguousArray<UInt8>) -> UInt8?)
+        добавить("Swift.ContiguousArray<UInt8>.lastIndex(ContiguousArray<UInt8>,UInt8)", "Int?", "{ $0.lastIndex(of: $1) } as @Sendable (ContiguousArray<UInt8>, UInt8) -> Int?", { $0.lastIndex(of: $1) } as @Sendable (ContiguousArray<UInt8>, UInt8) -> Int?)
+        добавить("Swift.ContiguousArray<UInt8>.makeIterator(ContiguousArray<UInt8>)", "IndexingIterator<ContiguousArray<UInt8>>", "{ $0.makeIterator() } as @Sendable (ContiguousArray<UInt8>) -> IndexingIterator<ContiguousArray<UInt8>>", { $0.makeIterator() } as @Sendable (ContiguousArray<UInt8>) -> IndexingIterator<ContiguousArray<UInt8>>)
+        добавить("Swift.ContiguousArray<UInt8>.max(ContiguousArray<UInt8>)", "UInt8?", "{ $0.max() } as @Sendable (ContiguousArray<UInt8>) -> UInt8?", { $0.max() } as @Sendable (ContiguousArray<UInt8>) -> UInt8?)
+        добавить("Swift.ContiguousArray<UInt8>.min(ContiguousArray<UInt8>)", "UInt8?", "{ $0.min() } as @Sendable (ContiguousArray<UInt8>) -> UInt8?", { $0.min() } as @Sendable (ContiguousArray<UInt8>) -> UInt8?)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.popLast(ContiguousArray<UInt8>) mutating", "UInt8?", "{ $0.popLast() } as @Sendable (inout ContiguousArray<UInt8>) -> UInt8?", { $0.popLast() } as @Sendable (inout ContiguousArray<UInt8>) -> UInt8?)
+        добавить("Swift.ContiguousArray<UInt8>.prefix(ContiguousArray<UInt8>,Int)->ArraySlice<UInt8>", "ArraySlice<UInt8>", "{ $0.prefix($1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>", { $0.prefix($1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>)
+        добавить("Swift.ContiguousArray<UInt8>.prefix(ContiguousArray<UInt8>,through:Int)", "ArraySlice<UInt8>", "{ $0.prefix(through: $1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>", { $0.prefix(through: $1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>)
+        добавить("Swift.ContiguousArray<UInt8>.prefix(ContiguousArray<UInt8>,upTo:Int)", "ArraySlice<UInt8>", "{ $0.prefix(upTo: $1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>", { $0.prefix(upTo: $1) } as @Sendable (ContiguousArray<UInt8>, Int) -> ArraySlice<UInt8>)
+        добавить("Swift.ContiguousArray<UInt8>.randomElement(ContiguousArray<UInt8>)", "UInt8?", "{ $0.randomElement() } as @Sendable (ContiguousArray<UInt8>) -> UInt8?", { $0.randomElement() } as @Sendable (ContiguousArray<UInt8>) -> UInt8?)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.remove(ContiguousArray<UInt8>,Int) mutating", "UInt8", "{ $0.remove(at: $1) } as @Sendable (inout ContiguousArray<UInt8>, Int) -> UInt8", { $0.remove(at: $1) } as @Sendable (inout ContiguousArray<UInt8>, Int) -> UInt8)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.removeAll(ContiguousArray<UInt8>,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout ContiguousArray<UInt8>, Bool) -> Void", { $0.removeAll(keepingCapacity: $1) } as @Sendable (inout ContiguousArray<UInt8>, Bool) -> Void)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.removeFirst(ContiguousArray<UInt8>) mutating", "UInt8", "{ $0.removeFirst() } as @Sendable (inout ContiguousArray<UInt8>) -> UInt8", { $0.removeFirst() } as @Sendable (inout ContiguousArray<UInt8>) -> UInt8)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.removeFirst(ContiguousArray<UInt8>,Int) mutating", "Void", "{ $0.removeFirst($1) } as @Sendable (inout ContiguousArray<UInt8>, Int) -> Void", { $0.removeFirst($1) } as @Sendable (inout ContiguousArray<UInt8>, Int) -> Void)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.removeLast(ContiguousArray<UInt8>) mutating", "UInt8", "{ $0.removeLast() } as @Sendable (inout ContiguousArray<UInt8>) -> UInt8", { $0.removeLast() } as @Sendable (inout ContiguousArray<UInt8>) -> UInt8)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.removeLast(ContiguousArray<UInt8>,Int) mutating", "Void", "{ $0.removeLast($1) } as @Sendable (inout ContiguousArray<UInt8>, Int) -> Void", { $0.removeLast($1) } as @Sendable (inout ContiguousArray<UInt8>, Int) -> Void)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.removeSubrange(ContiguousArray<UInt8>,Range<Int>) mutating", "Void", "{ $0.removeSubrange($1) } as @Sendable (inout ContiguousArray<UInt8>, Range<Int>) -> Void", { $0.removeSubrange($1) } as @Sendable (inout ContiguousArray<UInt8>, Range<Int>) -> Void)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.reserveCapacity(ContiguousArray<UInt8>,Int) mutating", "Void", "{ $0.reserveCapacity($1) } as @Sendable (inout ContiguousArray<UInt8>, Int) -> Void", { $0.reserveCapacity($1) } as @Sendable (inout ContiguousArray<UInt8>, Int) -> Void)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.reverse(ContiguousArray<UInt8>) mutating", "Void", "{ $0.reverse() } as @Sendable (inout ContiguousArray<UInt8>) -> Void", { $0.reverse() } as @Sendable (inout ContiguousArray<UInt8>) -> Void)
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.shuffle(ContiguousArray<UInt8>) mutating", "Void", "{ $0.shuffle() } as @Sendable (inout ContiguousArray<UInt8>) -> Void", { $0.shuffle() } as @Sendable (inout ContiguousArray<UInt8>) -> Void)
+        добавить("Swift.ContiguousArray<UInt8>.shuffled(ContiguousArray<UInt8>)", "[UInt8]", "{ $0.shuffled() } as @Sendable (ContiguousArray<UInt8>) -> [UInt8]", { $0.shuffled() } as @Sendable (ContiguousArray<UInt8>) -> [UInt8])
+        добавитьИзменение("Swift.ContiguousArray<UInt8>.sort(ContiguousArray<UInt8>) mutating", "Void", "{ $0.sort() } as @Sendable (inout ContiguousArray<UInt8>) -> Void", { $0.sort() } as @Sendable (inout ContiguousArray<UInt8>) -> Void)
+        добавить("Swift.ContiguousArray<UInt8>.sorted(ContiguousArray<UInt8>)", "[UInt8]", "{ $0.sorted() } as @Sendable (ContiguousArray<UInt8>) -> [UInt8]", { $0.sorted() } as @Sendable (ContiguousArray<UInt8>) -> [UInt8])
+        добавить("Swift.ContiguousArray<UInt8>.split(ContiguousArray<UInt8>,UInt8,Int,Bool)", "[ArraySlice<UInt8>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (ContiguousArray<UInt8>, UInt8, Int, Bool) -> [ArraySlice<UInt8>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (ContiguousArray<UInt8>, UInt8, Int, Bool) -> [ArraySlice<UInt8>])
+        добавить("Swift.ContiguousArray<UInt8>.startIndex(ContiguousArray<UInt8>)", "Int", "{ $0.startIndex } as @Sendable (ContiguousArray<UInt8>) -> Int", { $0.startIndex } as @Sendable (ContiguousArray<UInt8>) -> Int)
+        добавить("Swift.ContiguousArray<UInt8>.subscript(ContiguousArray<UInt8>,Int)", "UInt8", "{ $0[$1] } as @Sendable (ContiguousArray<UInt8>, Int) -> UInt8", { $0[$1] } as @Sendable (ContiguousArray<UInt8>, Int) -> UInt8)
+        добавить("Swift.ContiguousArray<UInt8>.subscript(ContiguousArray<UInt8>,Range<Int>)", "ArraySlice<UInt8>", "{ $0[$1] } as @Sendable (ContiguousArray<UInt8>, Range<Int>) -> ArraySlice<UInt8>", { $0[$1] } as @Sendable (ContiguousArray<UInt8>, Range<Int>) -> ArraySlice<UInt8>)
     }
 }
 #endif

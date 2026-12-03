@@ -143,6 +143,7 @@ extension ПоставщикSDK {
         добавить("UniformTypeIdentifiers.UTType.plainText()", "UTType", "{ UTType.plainText } as @Sendable () -> UTType", { UTType.plainText } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.playlist()", "UTType", "{ UTType.playlist } as @Sendable () -> UTType", { UTType.playlist } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.pluginBundle()", "UTType", "{ UTType.pluginBundle } as @Sendable () -> UTType", { UTType.pluginBundle } as @Sendable () -> UTType)
+        добавить("UniformTypeIdentifiers.UTType.png()", "UTType", "{ UTType.png } as @Sendable () -> UTType", { UTType.png } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.preferredFilenameExtension(UTType)", "String?", "{ $0.preferredFilenameExtension } as @Sendable (UTType) -> String?", { $0.preferredFilenameExtension } as @Sendable (UTType) -> String?)
         добавить("UniformTypeIdentifiers.UTType.preferredMIMEType(UTType)", "String?", "{ $0.preferredMIMEType } as @Sendable (UTType) -> String?", { $0.preferredMIMEType } as @Sendable (UTType) -> String?)
         добавить("UniformTypeIdentifiers.UTType.presentation()", "UTType", "{ UTType.presentation } as @Sendable () -> UTType", { UTType.presentation } as @Sendable () -> UTType)
@@ -165,10 +166,10 @@ extension ПоставщикSDK {
         добавить("UniformTypeIdentifiers.UTType.spreadsheet()", "UTType", "{ UTType.spreadsheet } as @Sendable () -> UTType", { UTType.spreadsheet } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.supertypes(UTType)", "Set<UTType>", "{ $0.supertypes } as @Sendable (UTType) -> Set<UTType>", { $0.supertypes } as @Sendable (UTType) -> Set<UTType>)
         добавить("UniformTypeIdentifiers.UTType.svg()", "UTType", "{ UTType.svg } as @Sendable () -> UTType", { UTType.svg } as @Sendable () -> UTType)
-        добавить("UniformTypeIdentifiers.UTType.swiftSource()", "UTType", "{ UTType.swiftSource } as @Sendable () -> UTType", { UTType.swiftSource } as @Sendable () -> UTType)
     }
 
     private mutating func часть144() {
+        добавить("UniformTypeIdentifiers.UTType.swiftSource()", "UTType", "{ UTType.swiftSource } as @Sendable () -> UTType", { UTType.swiftSource } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.symbolicLink()", "UTType", "{ UTType.symbolicLink } as @Sendable () -> UTType", { UTType.symbolicLink } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.systemPreferencesPane()", "UTType", "{ UTType.systemPreferencesPane } as @Sendable () -> UTType", { UTType.systemPreferencesPane } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.tabSeparatedText()", "UTType", "{ UTType.tabSeparatedText } as @Sendable () -> UTType", { UTType.tabSeparatedText } as @Sendable () -> UTType)
@@ -186,6 +187,7 @@ extension ПоставщикSDK {
         добавить("UniformTypeIdentifiers.UTType.usdz()", "UTType", "{ UTType.usdz } as @Sendable () -> UTType", { UTType.usdz } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.utf16ExternalPlainText()", "UTType", "{ UTType.utf16ExternalPlainText } as @Sendable () -> UTType", { UTType.utf16ExternalPlainText } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.utf16PlainText()", "UTType", "{ UTType.utf16PlainText } as @Sendable () -> UTType", { UTType.utf16PlainText } as @Sendable () -> UTType)
+        добавить("UniformTypeIdentifiers.UTType.utf8PlainText()", "UTType", "{ UTType.utf8PlainText } as @Sendable () -> UTType", { UTType.utf8PlainText } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.utf8TabSeparatedText()", "UTType", "{ UTType.utf8TabSeparatedText } as @Sendable () -> UTType", { UTType.utf8TabSeparatedText } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.vCard()", "UTType", "{ UTType.vCard } as @Sendable () -> UTType", { UTType.vCard } as @Sendable () -> UTType)
         добавить("UniformTypeIdentifiers.UTType.version(UTType)", "Int?", "{ $0.version } as @Sendable (UTType) -> Int?", { $0.version } as @Sendable (UTType) -> Int?)
@@ -215,11 +217,11 @@ extension ПоставщикSDK {
         добавить("UniformTypeIdentifiers.UTTypeReference.init(mimeType:String,conformingTo:UTType)", "UTTypeReference?", "{ UTTypeReference(mimeType: $0, conformingTo: $1) } as @Sendable (String, UTType) -> UTTypeReference?", { UTTypeReference(mimeType: $0, conformingTo: $1) } as @Sendable (String, UTType) -> UTTypeReference?)
         добавить("UniformTypeIdentifiers.UTTypeReference.init(tag:String,tagClass:String,conformingTo:UTType?)", "UTTypeReference?", "{ UTTypeReference(tag: $0, tagClass: $1, conformingTo: $2) } as @Sendable (String, String, UTType?) -> UTTypeReference?", { UTTypeReference(tag: $0, tagClass: $1, conformingTo: $2) } as @Sendable (String, String, UTType?) -> UTTypeReference?)
         добавить("UniformTypeIdentifiers.UTTypeReference.isDeclared(UTTypeReference)", "Bool", "{ $0.isDeclared } as @Sendable (UTTypeReference) -> Bool", { $0.isDeclared } as @Sendable (UTTypeReference) -> Bool)
-        добавить("UniformTypeIdentifiers.UTTypeReference.isDynamic(UTTypeReference)", "Bool", "{ $0.isDynamic } as @Sendable (UTTypeReference) -> Bool", { $0.isDynamic } as @Sendable (UTTypeReference) -> Bool)
-        добавить("UniformTypeIdentifiers.UTTypeReference.isPublic(UTTypeReference)", "Bool", "{ $0.isPublic } as @Sendable (UTTypeReference) -> Bool", { $0.isPublic } as @Sendable (UTTypeReference) -> Bool)
     }
 
     private mutating func часть192() {
+        добавить("UniformTypeIdentifiers.UTTypeReference.isDynamic(UTTypeReference)", "Bool", "{ $0.isDynamic } as @Sendable (UTTypeReference) -> Bool", { $0.isDynamic } as @Sendable (UTTypeReference) -> Bool)
+        добавить("UniformTypeIdentifiers.UTTypeReference.isPublic(UTTypeReference)", "Bool", "{ $0.isPublic } as @Sendable (UTTypeReference) -> Bool", { $0.isPublic } as @Sendable (UTTypeReference) -> Bool)
         добавить("UniformTypeIdentifiers.UTTypeReference.isSubtype(UTTypeReference,UTType)", "Bool", "{ $0.isSubtype(of: $1) } as @Sendable (UTTypeReference, UTType) -> Bool", { $0.isSubtype(of: $1) } as @Sendable (UTTypeReference, UTType) -> Bool)
         добавить("UniformTypeIdentifiers.UTTypeReference.isSupertype(UTTypeReference,UTType)", "Bool", "{ $0.isSupertype(of: $1) } as @Sendable (UTTypeReference, UTType) -> Bool", { $0.isSupertype(of: $1) } as @Sendable (UTTypeReference, UTType) -> Bool)
         добавить("UniformTypeIdentifiers.UTTypeReference.localizedDescription(UTTypeReference)", "String?", "{ $0.localizedDescription } as @Sendable (UTTypeReference) -> String?", { $0.localizedDescription } as @Sendable (UTTypeReference) -> String?)

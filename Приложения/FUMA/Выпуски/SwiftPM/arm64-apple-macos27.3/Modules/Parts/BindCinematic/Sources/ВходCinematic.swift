@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьCinematic() {
         б34637f243591ef111fa7c920_0()
@@ -10,3 +11,4 @@ extension ПоставщикSDK {
         б863147c7b0a8f14d2f8095df_0()
     }
 }
+#endif

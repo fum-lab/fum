@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьSoundAnalysis() {
         б54bf025dd050024438467097_0()
@@ -9,3 +10,4 @@ extension ПоставщикSDK {
         бaa254754a82afe6e1fe5c8ea_0()
     }
 }
+#endif

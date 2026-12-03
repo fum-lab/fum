@@ -44,14 +44,17 @@ extension ПроверкаSDK.Библиотеки {
                 }
                 требования.append(заголовок(false))
                 let поля = параметры.map { $0.0 + ": " + $0.0 }.joined(separator: ", ")
-                методы.append("    package " + заголовок(true).dropFirst(4) + " {\n"
+                let фильтр = дляСверки ? "        guard !пропустить.contains(имя) else { return }\n" : ""
+                методы.append("    package " + заголовок(true).dropFirst(4) + " {\n" + фильтр
                     + "        приёмник.\(имя)(имя, тип, выражение, функция,\n            \(поля))\n    }")
             }
         }
         let интерфейс = ([меткаПривязок, владелецВызова(общий: true), "", "package protocol ПриёмникSDK {"] + требования
             + ["}", "", "package struct ПоставщикSDK<Приёмник: ПриёмникSDK> {",
                "    package var приёмник: Приёмник",
-               "    package init(приёмник: Приёмник) { self.приёмник = приёмник }"]
+               дляСверки
+                   ? "    private let пропустить: Set<String>\n    package init(приёмник: Приёмник, пропустить: Set<String> = []) { self.приёмник = приёмник; self.пропустить = пропустить }"
+                   : "    package init(приёмник: Приёмник) { self.приёмник = приёмник }"]
             + методы + ["}", ""]).joined(separator: "\n")
         guard дляСверки else { return интерфейс }
         // В отдельных пакетах поставщик пересекает границу видимости package.
@@ -71,19 +74,15 @@ extension ПроверкаSDK.Библиотеки {
             код += ["@available(macOS 27.3, *)", "extension ПоставщикSDK {",
                     "    package mutating func подключить\(группа)() { подключитьГруппу() }", "}"]
         } else {
-            код += группыSDK.map { "import FUMSDK_" + $0 }
-            код += ["@available(macOS 27.3, *)", "extension КаталогAPI {",
-                    "    mutating func подключитьОбщиеМодули() {",
-                    "        var поставщик = ПоставщикSDK(приёмник: self)"]
-            код += группыSDK.map { "        поставщик.подключить\($0)()" }
-            код += ["        self = поставщик.приёмник", "    }", "}"]
+            код += ["import СоставSDK", "@available(macOS 27.3, *)", "extension КаталогAPI {",
+                    "    mutating func подключитьОбщиеМодули(пропустить: Set<String>) {",
+                    "        подключитьSDK(&self, пропустить: пропустить)", "    }", "}"]
         }
         return (код + ["#endif", ""]).joined(separator: "\n")
     }
 
     static func часть(_ имя: String, _ импорты: [String], _ записи: [Запись], выпуск: Bool = false,
-                      библиотека: Bool = false) -> String {
-        let шаг = 48
+                      библиотека: Bool = false, шаг: Int = 48) -> String {
         let начала = stride(from: 0, to: записи.count, by: шаг)
         var код = [меткаПривязок, "// Создано генератором фум-привязки из карточек API."] + импорты
         let доступность = выпуск ? ["    @available(macOS 27.3, *)"] : []
@@ -265,8 +264,31 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     static func штатные(_ корень: URL, _ профиль: URL, _ прежние: URL, _ выход: URL,
-                        дополнительные: [URL] = [], выбор: [String]? = nil, опыт: Set<String>? = nil) throws {
-        guard выбор == nil || опыт == nil else { throw Отказ("Два способа выбора SDK") }
+                        дополнительные: [URL] = [], выбор: [String]? = nil) throws {
+        let файловые = прежние.deletingLastPathComponent().appendingPathComponent("ФайлыAPI.swift")
+        try сформировать(корень, профиль, выход, подключены: [прежние, файловые] + дополнительные,
+                         выбор: выбор, опыт: nil)
+    }
+
+    // Только потребитель знает, какие операции он уже подключил другим способом.
+    static func самостоятельные(_ база: URL, _ выход: URL, _ выбор: ВыборПакетов) throws {
+        try сформировать(база.appendingPathComponent("Библиотеки"),
+                         база.appendingPathComponent("штатные-модули-macOS.json"), выход,
+                         подключены: [], выбор: nil, опыт: выбор)
+    }
+
+    // Отдельная проверка потребителя. Она не участвует в формировании пакета.
+    static func сверитьПодключение(_ приложение: URL) throws {
+        let база = приложение.appendingPathComponent("Привязки")
+        let ядро = приложение.appendingPathComponent("macOS/Sources/ИсполнениеОператора")
+        let имена = ["ПривязкиAPI.swift", "ФайлыAPI.swift", "ДанныеBase64.swift", "КодировкиСтрок.swift"]
+        try сформировать(база.appendingPathComponent("Библиотеки"),
+                         база.appendingPathComponent("штатные-модули-macOS.json"), nil,
+                         подключены: имена.map { ядро.appendingPathComponent($0) }, выбор: nil, опыт: nil)
+    }
+
+    private static func сформировать(_ корень: URL, _ профиль: URL, _ выход: URL?,
+                                    подключены: [URL], выбор: [String]?, опыт: ВыборПакетов?) throws {
         let библиотека = выбор != nil || опыт != nil
         var выборка = [ЧастьПакета]()
         let нужны = Set(выбор ?? [])
@@ -278,8 +300,7 @@ extension ПроверкаSDK.Библиотеки {
         let общий = try Манифест(корень)
         let список = try общий.текст("цели/arm64-apple-macos27.3.txt")
         var база = [String: String]()
-        let файловые = прежние.deletingLastPathComponent().appendingPathComponent("ФайлыAPI.swift")
-        for файл in [прежние, файловые] + дополнительные {
+        for файл in подключены {
             for строка in String(decoding: try прочитать(файл), as: UTF8.self).split(separator: "\n")
                 where строка.hasPrefix("        добавить") {
                 let поля = строка.split(separator: "\"", maxSplits: 2)
@@ -294,15 +315,17 @@ extension ПроверкаSDK.Библиотеки {
             guard let первая = записи.first, записи.allSatisfy({
                 $0.модуль == модуль && ключи.insert($0.ключ).inserted
             }) else { throw Отказ("Состав группы " + модуль) }
-            let новые = try дополнение(записи, база: база).map { try доступная($0, версииSwift) }
+            let отобранные = try дополнение(записи, база: база)
+            guard выход != nil else { return }
+            let новые = try отобранные.map { try доступная($0, версииSwift) }
             let число = имена.count
             for (i, имя) in имена.enumerated() {
                 if выбор != nil && !нужны.contains(имя) { continue }
-                if let опыт, !опыт.contains(модуль) { continue }
+                if let опыт, !опыт.включает(модуль) { continue }
                 guard файлы[имя + ".swift"] == nil else { throw Отказ("Повтор части " + имя) }
                 let от = новые.count * i / число, до = новые.count * (i + 1) / число
                 let доступные = новые[от..<до].filter { причины[$0.ключ] == nil }
-                let текст = часть(имя, первая.импорты, доступные, библиотека: библиотека)
+                let текст = часть(имя, первая.импорты, доступные, библиотека: библиотека, шаг: опыт?.шаг(модуль) ?? 48)
                     .replacingOccurrences(of: "\nextension ", with: "\n@available(macOS 27.3, *)\nextension ")
                 let импорт = библиотека ? "import БиблиотекаSDK\n" : ""
                 файлы[имя + ".swift"] = меткаПривязок + "\n" + условие + "\n" + импорт
@@ -331,9 +354,15 @@ extension ПроверкаSDK.Библиотеки {
             try подключить(группа.модуль, группа.записи, [группа.имя])
         }
         try проверитьИсключения(причины, ключи, база)
+        guard let выход else { return }
         if let опыт {
-            guard Set(выборка.map(\.модуль)) == опыт else { throw Отказ("Нет запрошенного фреймворка") }
-            try записатьПакеты(пакеты(выборка), в: выход)
+            let состав = Set(выборка.map(\.модуль))
+            guard опыт.модули.isSubset(of: состав) else { throw Отказ("Нет запрошенного фреймворка") }
+            if опыт.сравнение { try проверитьМестоСравнения(выход) }
+            let выпуск = try пакеты(выборка, сравнение: опыт.сравнение)
+            print("Модулей SDK", состав.count, "частей", выборка.count,
+                  "манифестов", выпуск.keys.filter { $0.hasSuffix("Package.swift") }.count)
+            try записатьПакеты(выпуск, в: выход, запись: опыт.запись)
             return
         }
         if let выбор {

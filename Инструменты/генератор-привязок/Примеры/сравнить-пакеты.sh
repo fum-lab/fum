@@ -1,11 +1,22 @@
 #!/bin/bash
-# Из корня FUM. Измеряем приложение с одним и тем же списком регистраций.
+# Из корня FUM. Для опыта укажите каталог вне Git.
 set -euo pipefail
 root=$(pwd -P)
 scratch=${1:?Нужен постоянный абсолютный каталог сборки SwiftPM}
 shift
 [[ $scratch == /* && $# -gt 0 ]] || exit 2
-example="$root/Инструменты/генератор-привязок/Примеры/ПакетыSDK"
+if [[ $# == 1 && $1 == --серия ]]; then
+  # При отказе сохраняем конкретную фазу. Успешная серия возвращает обычный выпуск.
+  bash "$0" "$scratch" ARKit Accounts AppKit
+  bash "$0" "$scratch" ARKit Accounts AppKit
+  bash "$0" "$scratch" ARKit Accounts=24 AppKit
+  bash "$0" "$scratch" ARKit Accounts=24 AppKit=32
+  bash "$0" "$scratch" ARKit Accounts AppKit
+  exit 0
+fi
+[[ $# == 3 && $1 == ARKit && ${2%%=*} == Accounts && ${3%%=*} == AppKit ]] ||
+  { echo 'Для этого опыта нужны ARKit Accounts AppKit или --серия' >&2; exit 2; }
+example="$scratch/выборка"
 measure="$root/Приложения/FUMA/Привязки/AppKit/Сцена/MCP/измерить-сборку.sh"
 swift build --package-path "$root" --scratch-path "$root/.fum-sdk/dispatch-build" --jobs 3 --product фум-привязки
 gen="$root/.fum-sdk/dispatch-build/debug/фум-привязки"

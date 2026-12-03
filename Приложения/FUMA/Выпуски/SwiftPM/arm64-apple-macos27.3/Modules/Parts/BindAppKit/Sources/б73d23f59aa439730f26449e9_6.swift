@@ -23,6 +23,11 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("AppKit.NSDocument.fileURL(NSDocument)", "Foundation.URL?", "{ $0.fileURL } as @Sendable (NSDocument) -> Foundation.URL?", { $0.fileURL } as @Sendable (NSDocument) -> Foundation.URL?)
+        добавитьИзменение("AppKit.NSDocument.fileURL(NSDocument,Foundation.URL?) set", "Void", "{ $0.fileURL = $1 } as @Sendable (inout NSDocument, Foundation.URL?) -> Void", { $0.fileURL = $1 } as @Sendable (inout NSDocument, Foundation.URL?) -> Void)
+        добавить("AppKit.NSDocument.hasUnautosavedChanges(NSDocument)", "Bool", "{ $0.hasUnautosavedChanges } as @MainActor @Sendable (NSDocument) -> Bool", { $0.hasUnautosavedChanges } as @MainActor @Sendable (NSDocument) -> Bool, главныйАктор: true)
+        добавить("AppKit.NSDocument.hasUndoManager(NSDocument)", "Bool", "{ $0.hasUndoManager } as @MainActor @Sendable (NSDocument) -> Bool", { $0.hasUndoManager } as @MainActor @Sendable (NSDocument) -> Bool, главныйАктор: true)
+        добавитьИзменение("AppKit.NSDocument.hasUndoManager(NSDocument,Bool) set", "Void", "{ $0.hasUndoManager = $1 } as @MainActor @Sendable (inout NSDocument, Bool) -> Void", { $0.hasUndoManager = $1 } as @MainActor @Sendable (inout NSDocument, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSDocument.init()", "NSDocument", "{ NSDocument() } as @MainActor @Sendable () -> NSDocument", { NSDocument() } as @MainActor @Sendable () -> NSDocument, главныйАктор: true)
         добавить("AppKit.NSDocument.init(contentsOf:Foundation.URL,ofType:String) throws", "NSDocument", "{ try NSDocument(contentsOf: $0, ofType: $1) } as @MainActor @Sendable (Foundation.URL, String) throws -> NSDocument", { try NSDocument(contentsOf: $0, ofType: $1) } as @MainActor @Sendable (Foundation.URL, String) throws -> NSDocument, главныйАктор: true)
         добавить("AppKit.NSDocument.init(for:Foundation.URL?,withContentsOf:Foundation.URL,ofType:String) throws", "NSDocument", "{ try NSDocument(for: $0, withContentsOf: $1, ofType: $2) } as @MainActor @Sendable (Foundation.URL?, Foundation.URL, String) throws -> NSDocument", { try NSDocument(for: $0, withContentsOf: $1, ofType: $2) } as @MainActor @Sendable (Foundation.URL?, Foundation.URL, String) throws -> NSDocument, главныйАктор: true)
@@ -66,14 +71,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSDocument.restoreState(NSDocument,Foundation.NSCoder)", "Void", "{ $0.restoreState(with: $1) } as @MainActor @Sendable (NSDocument, Foundation.NSCoder) -> Void", { $0.restoreState(with: $1) } as @MainActor @Sendable (NSDocument, Foundation.NSCoder) -> Void, главныйАктор: true)
         добавитьОжидание("AppKit.NSDocument.restoreWindow(NSDocument,NSUserInterfaceItemIdentifier,Foundation.NSCoder) async throws", "NSWindow", "{ try await $0.restoreWindow(withIdentifier: $1, state: $2) } as @MainActor @Sendable (NSDocument, NSUserInterfaceItemIdentifier, Foundation.NSCoder) async throws -> NSWindow", { try await $0.restoreWindow(withIdentifier: $1, state: $2) } as @MainActor @Sendable (NSDocument, NSUserInterfaceItemIdentifier, Foundation.NSCoder) async throws -> NSWindow, главныйАктор: true)
         добавить("AppKit.NSDocument.revert(NSDocument,Foundation.URL,String) throws", "Void", "{ try $0.revert(toContentsOf: $1, ofType: $2) } as @MainActor @Sendable (NSDocument, Foundation.URL, String) throws -> Void", { try $0.revert(toContentsOf: $1, ofType: $2) } as @MainActor @Sendable (NSDocument, Foundation.URL, String) throws -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть48() {
         добавитьОжидание("AppKit.NSDocument.save(NSDocument,Foundation.URL,String,NSDocument.SaveOperationType) async throws", "Void", "{ try await $0.save(to: $1, ofType: $2, for: $3) } as @MainActor @Sendable (NSDocument, Foundation.URL, String, NSDocument.SaveOperationType) async throws -> Void", { try await $0.save(to: $1, ofType: $2, for: $3) } as @MainActor @Sendable (NSDocument, Foundation.URL, String, NSDocument.SaveOperationType) async throws -> Void, главныйАктор: true)
         добавить("AppKit.NSDocument.savePanelShowsFileFormatsControl(NSDocument)", "Bool", "{ $0.savePanelShowsFileFormatsControl } as @MainActor @Sendable (NSDocument) -> Bool", { $0.savePanelShowsFileFormatsControl } as @MainActor @Sendable (NSDocument) -> Bool, главныйАктор: true)
         добавитьОжидание("AppKit.NSDocument.savePresentedItemChanges(NSDocument) async throws", "Void", "{ try await $0.savePresentedItemChanges() } as @Sendable (NSDocument) async throws -> Void", { try await $0.savePresentedItemChanges() } as @Sendable (NSDocument) async throws -> Void)
         добавить("AppKit.NSDocument.scheduleAutosaving(NSDocument)", "Void", "{ $0.scheduleAutosaving() } as @MainActor @Sendable (NSDocument) -> Void", { $0.scheduleAutosaving() } as @MainActor @Sendable (NSDocument) -> Void, главныйАктор: true)
         добавить("AppKit.NSDocument.setWindow(NSDocument,NSWindow?)", "Void", "{ $0.setWindow($1) } as @MainActor @Sendable (NSDocument, NSWindow?) -> Void", { $0.setWindow($1) } as @MainActor @Sendable (NSDocument, NSWindow?) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть48() {
         добавитьОжидание("AppKit.NSDocument.share(NSDocument,NSSharingService) async", "Bool", "{ await $0.share(with: $1) } as @MainActor @Sendable (NSDocument, NSSharingService) async -> Bool", { await $0.share(with: $1) } as @MainActor @Sendable (NSDocument, NSSharingService) async -> Bool, главныйАктор: true)
         добавить("AppKit.NSDocument.shouldChangePrintInfo(NSDocument,NSPrintInfo)", "Bool", "{ $0.shouldChangePrintInfo($1) } as @MainActor @Sendable (NSDocument, NSPrintInfo) -> Bool", { $0.shouldChangePrintInfo($1) } as @MainActor @Sendable (NSDocument, NSPrintInfo) -> Bool, главныйАктор: true)
         добавить("AppKit.NSDocument.showWindows(NSDocument)", "Void", "{ $0.showWindows() } as @MainActor @Sendable (NSDocument) -> Void", { $0.showWindows() } as @MainActor @Sendable (NSDocument) -> Void, главныйАктор: true)
@@ -117,14 +122,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSDocumentController.makeUntitledDocument(NSDocumentController,String) throws", "NSDocument", "{ try $0.makeUntitledDocument(ofType: $1) } as @MainActor @Sendable (NSDocumentController, String) throws -> NSDocument", { try $0.makeUntitledDocument(ofType: $1) } as @MainActor @Sendable (NSDocumentController, String) throws -> NSDocument, главныйАктор: true)
         добавить("AppKit.NSDocumentController.maximumRecentDocumentCount(NSDocumentController)", "Int", "{ $0.maximumRecentDocumentCount } as @MainActor @Sendable (NSDocumentController) -> Int", { $0.maximumRecentDocumentCount } as @MainActor @Sendable (NSDocumentController) -> Int, главныйАктор: true)
         добавить("AppKit.NSDocumentController.noteNewRecentDocument(NSDocumentController,NSDocument)", "Void", "{ $0.noteNewRecentDocument($1) } as @MainActor @Sendable (NSDocumentController, NSDocument) -> Void", { $0.noteNewRecentDocument($1) } as @MainActor @Sendable (NSDocumentController, NSDocument) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть96() {
         добавить("AppKit.NSDocumentController.noteNewRecentDocumentURL(NSDocumentController,Foundation.URL)", "Void", "{ $0.noteNewRecentDocumentURL($1) } as @MainActor @Sendable (NSDocumentController, Foundation.URL) -> Void", { $0.noteNewRecentDocumentURL($1) } as @MainActor @Sendable (NSDocumentController, Foundation.URL) -> Void, главныйАктор: true)
         добавить("AppKit.NSDocumentController.openUntitledDocumentAndDisplay(NSDocumentController,Bool) throws", "NSDocument", "{ try $0.openUntitledDocumentAndDisplay($1) } as @MainActor @Sendable (NSDocumentController, Bool) throws -> NSDocument", { try $0.openUntitledDocumentAndDisplay($1) } as @MainActor @Sendable (NSDocumentController, Bool) throws -> NSDocument, главныйАктор: true)
         добавить("AppKit.NSDocumentController.recentDocumentURLs(NSDocumentController)", "[Foundation.URL]", "{ $0.recentDocumentURLs } as @MainActor @Sendable (NSDocumentController) -> [Foundation.URL]", { $0.recentDocumentURLs } as @MainActor @Sendable (NSDocumentController) -> [Foundation.URL], главныйАктор: true)
         добавить("AppKit.NSDocumentController.removeDocument(NSDocumentController,NSDocument)", "Void", "{ $0.removeDocument($1) } as @MainActor @Sendable (NSDocumentController, NSDocument) -> Void", { $0.removeDocument($1) } as @MainActor @Sendable (NSDocumentController, NSDocument) -> Void, главныйАктор: true)
         добавить("AppKit.NSDocumentController.runModalOpenPanel(NSDocumentController,NSOpenPanel,[String]?)", "Int", "{ $0.runModalOpenPanel($1, forTypes: $2) } as @MainActor @Sendable (NSDocumentController, NSOpenPanel, [String]?) -> Int", { $0.runModalOpenPanel($1, forTypes: $2) } as @MainActor @Sendable (NSDocumentController, NSOpenPanel, [String]?) -> Int, главныйАктор: true)
-    }
-
-    private mutating func часть96() {
         добавить("AppKit.NSDocumentController.shared()", "NSDocumentController", "{ NSDocumentController.shared } as @MainActor @Sendable () -> NSDocumentController", { NSDocumentController.shared } as @MainActor @Sendable () -> NSDocumentController, главныйАктор: true)
         добавить("AppKit.NSDocumentController.standardShareMenuItem(NSDocumentController)", "NSMenuItem", "{ $0.standardShareMenuItem() } as @MainActor @Sendable (NSDocumentController) -> NSMenuItem", { $0.standardShareMenuItem() } as @MainActor @Sendable (NSDocumentController) -> NSMenuItem, главныйАктор: true)
         добавить("AppKit.NSDocumentController.typeForContents(NSDocumentController,Foundation.URL) throws", "String", "{ try $0.typeForContents(of: $1) } as @MainActor @Sendable (NSDocumentController, Foundation.URL) throws -> String", { try $0.typeForContents(of: $1) } as @MainActor @Sendable (NSDocumentController, Foundation.URL) throws -> String, главныйАктор: true)
@@ -168,14 +173,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSDraggingFormation.list()", "NSDraggingFormation", "{ NSDraggingFormation.list } as @Sendable () -> NSDraggingFormation", { NSDraggingFormation.list } as @Sendable () -> NSDraggingFormation)
         добавить("AppKit.NSDraggingFormation.none()", "NSDraggingFormation", "{ NSDraggingFormation.none } as @Sendable () -> NSDraggingFormation", { NSDraggingFormation.none } as @Sendable () -> NSDraggingFormation)
         добавить("AppKit.NSDraggingFormation.pile()", "NSDraggingFormation", "{ NSDraggingFormation.pile } as @Sendable () -> NSDraggingFormation", { NSDraggingFormation.pile } as @Sendable () -> NSDraggingFormation)
+    }
+
+    private mutating func часть144() {
         добавить("AppKit.NSDraggingFormation.stack()", "NSDraggingFormation", "{ NSDraggingFormation.stack } as @Sendable () -> NSDraggingFormation", { NSDraggingFormation.stack } as @Sendable () -> NSDraggingFormation)
         добавить("AppKit.NSDraggingImageComponent.frame(NSDraggingImageComponent)", "Foundation.NSRect", "{ $0.frame } as @MainActor @Sendable (NSDraggingImageComponent) -> Foundation.NSRect", { $0.frame } as @MainActor @Sendable (NSDraggingImageComponent) -> Foundation.NSRect, главныйАктор: true)
         добавитьИзменение("AppKit.NSDraggingImageComponent.frame(NSDraggingImageComponent,Foundation.NSRect) set", "Void", "{ $0.frame = $1 } as @MainActor @Sendable (inout NSDraggingImageComponent, Foundation.NSRect) -> Void", { $0.frame = $1 } as @MainActor @Sendable (inout NSDraggingImageComponent, Foundation.NSRect) -> Void, главныйАктор: true)
         добавить("AppKit.NSDraggingImageComponent.init(key:NSDraggingItem.ImageComponentKey)", "NSDraggingImageComponent", "{ NSDraggingImageComponent(key: $0) } as @MainActor @Sendable (NSDraggingItem.ImageComponentKey) -> NSDraggingImageComponent", { NSDraggingImageComponent(key: $0) } as @MainActor @Sendable (NSDraggingItem.ImageComponentKey) -> NSDraggingImageComponent, главныйАктор: true)
         добавить("AppKit.NSDraggingImageComponent.key(NSDraggingImageComponent)", "NSDraggingItem.ImageComponentKey", "{ $0.key } as @MainActor @Sendable (NSDraggingImageComponent) -> NSDraggingItem.ImageComponentKey", { $0.key } as @MainActor @Sendable (NSDraggingImageComponent) -> NSDraggingItem.ImageComponentKey, главныйАктор: true)
-    }
-
-    private mutating func часть144() {
         добавитьИзменение("AppKit.NSDraggingImageComponent.key(NSDraggingImageComponent,NSDraggingItem.ImageComponentKey) set", "Void", "{ $0.key = $1 } as @MainActor @Sendable (inout NSDraggingImageComponent, NSDraggingItem.ImageComponentKey) -> Void", { $0.key = $1 } as @MainActor @Sendable (inout NSDraggingImageComponent, NSDraggingItem.ImageComponentKey) -> Void, главныйАктор: true)
         добавить("AppKit.NSDraggingItem.ImageComponentKey.!=(NSDraggingItem.ImageComponentKey,NSDraggingItem.ImageComponentKey)", "Bool", "{ $0 != $1 } as @Sendable (NSDraggingItem.ImageComponentKey, NSDraggingItem.ImageComponentKey) -> Bool", { $0 != $1 } as @Sendable (NSDraggingItem.ImageComponentKey, NSDraggingItem.ImageComponentKey) -> Bool)
         добавить("AppKit.NSDraggingItem.ImageComponentKey.hashValue(NSDraggingItem.ImageComponentKey)", "Int", "{ $0.hashValue } as @Sendable (NSDraggingItem.ImageComponentKey) -> Int", { $0.hashValue } as @Sendable (NSDraggingItem.ImageComponentKey) -> Int)
@@ -219,14 +224,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSDrawDarkBezel(Foundation.NSRect,Foundation.NSRect)", "Void", "AppKit.NSDrawDarkBezel as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void", AppKit.NSDrawDarkBezel as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void)
         добавить("AppKit.NSDrawGrayBezel(Foundation.NSRect,Foundation.NSRect)", "Void", "AppKit.NSDrawGrayBezel as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void", AppKit.NSDrawGrayBezel as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void)
         добавить("AppKit.NSDrawGroove(Foundation.NSRect,Foundation.NSRect)", "Void", "AppKit.NSDrawGroove as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void", AppKit.NSDrawGroove as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void)
+    }
+
+    private mutating func часть192() {
         добавить("AppKit.NSDrawLightBezel(Foundation.NSRect,Foundation.NSRect)", "Void", "AppKit.NSDrawLightBezel as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void", AppKit.NSDrawLightBezel as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void)
         добавить("AppKit.NSDrawNinePartImage(Foundation.NSRect,NSImage?,NSImage?,NSImage?,NSImage?,NSImage?,NSImage?,NSImage?,NSImage?,NSImage?,NSCompositingOperation,CGFloat,Bool)", "Void", "AppKit.NSDrawNinePartImage as @Sendable (Foundation.NSRect, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSCompositingOperation, CGFloat, Bool) -> Void", AppKit.NSDrawNinePartImage as @Sendable (Foundation.NSRect, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSImage?, NSCompositingOperation, CGFloat, Bool) -> Void)
         добавить("AppKit.NSDrawThreePartImage(Foundation.NSRect,NSImage?,NSImage?,NSImage?,Bool,NSCompositingOperation,CGFloat,Bool)", "Void", "AppKit.NSDrawThreePartImage as @Sendable (Foundation.NSRect, NSImage?, NSImage?, NSImage?, Bool, NSCompositingOperation, CGFloat, Bool) -> Void", AppKit.NSDrawThreePartImage as @Sendable (Foundation.NSRect, NSImage?, NSImage?, NSImage?, Bool, NSCompositingOperation, CGFloat, Bool) -> Void)
         добавить("AppKit.NSDrawWhiteBezel(Foundation.NSRect,Foundation.NSRect)", "Void", "AppKit.NSDrawWhiteBezel as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void", AppKit.NSDrawWhiteBezel as @Sendable (Foundation.NSRect, Foundation.NSRect) -> Void)
         добавить("AppKit.NSDrawWindowBackground(Foundation.NSRect)", "Void", "AppKit.NSDrawWindowBackground as @Sendable (Foundation.NSRect) -> Void", AppKit.NSDrawWindowBackground as @Sendable (Foundation.NSRect) -> Void)
-    }
-
-    private mutating func часть192() {
         добавить("AppKit.NSEndFunctionKey() get", "Int", "{ AppKit.NSEndFunctionKey } as @Sendable () -> Int", { AppKit.NSEndFunctionKey } as @Sendable () -> Int)
         добавить("AppKit.NSEnterCharacter() get", "Int", "{ AppKit.NSEnterCharacter } as @Sendable () -> Int", { AppKit.NSEnterCharacter } as @Sendable () -> Int)
         добавить("AppKit.NSEraseRect(Foundation.NSRect)", "Void", "AppKit.NSEraseRect as @Sendable (Foundation.NSRect) -> Void", AppKit.NSEraseRect as @Sendable (Foundation.NSRect) -> Void)
@@ -270,14 +275,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSEvent.EventType.changeMode()", "NSEvent.EventType", "{ NSEvent.EventType.changeMode } as @Sendable () -> NSEvent.EventType", { NSEvent.EventType.changeMode } as @Sendable () -> NSEvent.EventType)
         добавить("AppKit.NSEvent.EventType.cursorUpdate()", "NSEvent.EventType", "{ NSEvent.EventType.cursorUpdate } as @Sendable () -> NSEvent.EventType", { NSEvent.EventType.cursorUpdate } as @Sendable () -> NSEvent.EventType)
         добавить("AppKit.NSEvent.EventType.directTouch()", "NSEvent.EventType", "{ NSEvent.EventType.directTouch } as @Sendable () -> NSEvent.EventType", { NSEvent.EventType.directTouch } as @Sendable () -> NSEvent.EventType)
+    }
+
+    private mutating func часть240() {
         добавить("AppKit.NSEvent.EventType.flagsChanged()", "NSEvent.EventType", "{ NSEvent.EventType.flagsChanged } as @Sendable () -> NSEvent.EventType", { NSEvent.EventType.flagsChanged } as @Sendable () -> NSEvent.EventType)
         добавить("AppKit.NSEvent.EventType.gesture()", "NSEvent.EventType", "{ NSEvent.EventType.gesture } as @Sendable () -> NSEvent.EventType", { NSEvent.EventType.gesture } as @Sendable () -> NSEvent.EventType)
         добавить("AppKit.NSEvent.EventType.hashValue(NSEvent.EventType)", "Int", "{ $0.hashValue } as @Sendable (NSEvent.EventType) -> Int", { $0.hashValue } as @Sendable (NSEvent.EventType) -> Int)
         добавить("AppKit.NSEvent.EventType.init(rawValue:UInt)", "NSEvent.EventType?", "{ NSEvent.EventType(rawValue: $0) } as @Sendable (UInt) -> NSEvent.EventType?", { NSEvent.EventType(rawValue: $0) } as @Sendable (UInt) -> NSEvent.EventType?)
         добавить("AppKit.NSEvent.EventType.keyDown()", "NSEvent.EventType", "{ NSEvent.EventType.keyDown } as @Sendable () -> NSEvent.EventType", { NSEvent.EventType.keyDown } as @Sendable () -> NSEvent.EventType)
-    }
-
-    private mutating func часть240() {
         добавить("AppKit.NSEvent.EventType.keyUp()", "NSEvent.EventType", "{ NSEvent.EventType.keyUp } as @Sendable () -> NSEvent.EventType", { NSEvent.EventType.keyUp } as @Sendable () -> NSEvent.EventType)
         добавить("AppKit.NSEvent.EventType.leftMouseDown()", "NSEvent.EventType", "{ NSEvent.EventType.leftMouseDown } as @Sendable () -> NSEvent.EventType", { NSEvent.EventType.leftMouseDown } as @Sendable () -> NSEvent.EventType)
         добавить("AppKit.NSEvent.EventType.leftMouseDragged()", "NSEvent.EventType", "{ NSEvent.EventType.leftMouseDragged } as @Sendable () -> NSEvent.EventType", { NSEvent.EventType.leftMouseDragged } as @Sendable () -> NSEvent.EventType)
@@ -321,14 +326,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSEvent.EventTypeMask.init(type:NSEvent.EventType)", "NSEvent.EventTypeMask", "{ NSEvent.EventTypeMask(type: $0) } as @Sendable (NSEvent.EventType) -> NSEvent.EventTypeMask", { NSEvent.EventTypeMask(type: $0) } as @Sendable (NSEvent.EventType) -> NSEvent.EventTypeMask)
         добавить("AppKit.NSEvent.EventTypeMask.intersection(NSEvent.EventTypeMask,NSEvent.EventTypeMask)", "NSEvent.EventTypeMask", "{ $0.intersection($1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> NSEvent.EventTypeMask", { $0.intersection($1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> NSEvent.EventTypeMask)
         добавить("AppKit.NSEvent.EventTypeMask.isDisjoint(NSEvent.EventTypeMask,NSEvent.EventTypeMask)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool)
+    }
+
+    private mutating func часть288() {
         добавить("AppKit.NSEvent.EventTypeMask.isEmpty(NSEvent.EventTypeMask)", "Bool", "{ $0.isEmpty } as @Sendable (NSEvent.EventTypeMask) -> Bool", { $0.isEmpty } as @Sendable (NSEvent.EventTypeMask) -> Bool)
         добавить("AppKit.NSEvent.EventTypeMask.isStrictSubset(NSEvent.EventTypeMask,NSEvent.EventTypeMask)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool)
         добавить("AppKit.NSEvent.EventTypeMask.isStrictSuperset(NSEvent.EventTypeMask,NSEvent.EventTypeMask)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool)
         добавить("AppKit.NSEvent.EventTypeMask.isSubset(NSEvent.EventTypeMask,NSEvent.EventTypeMask)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool", { $0.isSubset(of: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool)
         добавить("AppKit.NSEvent.EventTypeMask.isSuperset(NSEvent.EventTypeMask,NSEvent.EventTypeMask)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (NSEvent.EventTypeMask, NSEvent.EventTypeMask) -> Bool)
-    }
-
-    private mutating func часть288() {
         добавить("AppKit.NSEvent.EventTypeMask.keyDown()", "NSEvent.EventTypeMask", "{ NSEvent.EventTypeMask.keyDown } as @Sendable () -> NSEvent.EventTypeMask", { NSEvent.EventTypeMask.keyDown } as @Sendable () -> NSEvent.EventTypeMask)
         добавить("AppKit.NSEvent.EventTypeMask.keyUp()", "NSEvent.EventTypeMask", "{ NSEvent.EventTypeMask.keyUp } as @Sendable () -> NSEvent.EventTypeMask", { NSEvent.EventTypeMask.keyUp } as @Sendable () -> NSEvent.EventTypeMask)
         добавить("AppKit.NSEvent.EventTypeMask.leftMouseDown()", "NSEvent.EventTypeMask", "{ NSEvent.EventTypeMask.leftMouseDown } as @Sendable () -> NSEvent.EventTypeMask", { NSEvent.EventTypeMask.leftMouseDown } as @Sendable () -> NSEvent.EventTypeMask)
@@ -372,14 +377,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSEvent.ModifierFlags.deviceIndependentFlagsMask()", "NSEvent.ModifierFlags", "{ NSEvent.ModifierFlags.deviceIndependentFlagsMask } as @Sendable () -> NSEvent.ModifierFlags", { NSEvent.ModifierFlags.deviceIndependentFlagsMask } as @Sendable () -> NSEvent.ModifierFlags)
         добавитьИзменение("AppKit.NSEvent.ModifierFlags.formIntersection(NSEvent.ModifierFlags,NSEvent.ModifierFlags) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> Void", { $0.formIntersection($1) } as @Sendable (inout NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> Void)
         добавитьИзменение("AppKit.NSEvent.ModifierFlags.formSymmetricDifference(NSEvent.ModifierFlags,NSEvent.ModifierFlags) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> Void)
+    }
+
+    private mutating func часть336() {
         добавитьИзменение("AppKit.NSEvent.ModifierFlags.formUnion(NSEvent.ModifierFlags,NSEvent.ModifierFlags) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> Void", { $0.formUnion($1) } as @Sendable (inout NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> Void)
         добавить("AppKit.NSEvent.ModifierFlags.function()", "NSEvent.ModifierFlags", "{ NSEvent.ModifierFlags.function } as @Sendable () -> NSEvent.ModifierFlags", { NSEvent.ModifierFlags.function } as @Sendable () -> NSEvent.ModifierFlags)
         добавить("AppKit.NSEvent.ModifierFlags.help()", "NSEvent.ModifierFlags", "{ NSEvent.ModifierFlags.help } as @Sendable () -> NSEvent.ModifierFlags", { NSEvent.ModifierFlags.help } as @Sendable () -> NSEvent.ModifierFlags)
         добавить("AppKit.NSEvent.ModifierFlags.init()", "NSEvent.ModifierFlags", "{ NSEvent.ModifierFlags() } as @Sendable () -> NSEvent.ModifierFlags", { NSEvent.ModifierFlags() } as @Sendable () -> NSEvent.ModifierFlags)
         добавить("AppKit.NSEvent.ModifierFlags.init(rawValue:UInt)", "NSEvent.ModifierFlags", "{ NSEvent.ModifierFlags(rawValue: $0) } as @Sendable (UInt) -> NSEvent.ModifierFlags", { NSEvent.ModifierFlags(rawValue: $0) } as @Sendable (UInt) -> NSEvent.ModifierFlags)
-    }
-
-    private mutating func часть336() {
         добавить("AppKit.NSEvent.ModifierFlags.intersection(NSEvent.ModifierFlags,NSEvent.ModifierFlags)", "NSEvent.ModifierFlags", "{ $0.intersection($1) } as @Sendable (NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> NSEvent.ModifierFlags", { $0.intersection($1) } as @Sendable (NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> NSEvent.ModifierFlags)
         добавить("AppKit.NSEvent.ModifierFlags.isDisjoint(NSEvent.ModifierFlags,NSEvent.ModifierFlags)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (NSEvent.ModifierFlags, NSEvent.ModifierFlags) -> Bool)
         добавить("AppKit.NSEvent.ModifierFlags.isEmpty(NSEvent.ModifierFlags)", "Bool", "{ $0.isEmpty } as @Sendable (NSEvent.ModifierFlags) -> Bool", { $0.isEmpty } as @Sendable (NSEvent.ModifierFlags) -> Bool)
@@ -423,14 +428,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSEvent.PointingDeviceType.eraser()", "NSEvent.PointingDeviceType", "{ NSEvent.PointingDeviceType.eraser } as @Sendable () -> NSEvent.PointingDeviceType", { NSEvent.PointingDeviceType.eraser } as @Sendable () -> NSEvent.PointingDeviceType)
         добавить("AppKit.NSEvent.PointingDeviceType.hashValue(NSEvent.PointingDeviceType)", "Int", "{ $0.hashValue } as @Sendable (NSEvent.PointingDeviceType) -> Int", { $0.hashValue } as @Sendable (NSEvent.PointingDeviceType) -> Int)
         добавить("AppKit.NSEvent.PointingDeviceType.init(rawValue:UInt)", "NSEvent.PointingDeviceType?", "{ NSEvent.PointingDeviceType(rawValue: $0) } as @Sendable (UInt) -> NSEvent.PointingDeviceType?", { NSEvent.PointingDeviceType(rawValue: $0) } as @Sendable (UInt) -> NSEvent.PointingDeviceType?)
+    }
+
+    private mutating func часть384() {
         добавить("AppKit.NSEvent.PointingDeviceType.pen()", "NSEvent.PointingDeviceType", "{ NSEvent.PointingDeviceType.pen } as @Sendable () -> NSEvent.PointingDeviceType", { NSEvent.PointingDeviceType.pen } as @Sendable () -> NSEvent.PointingDeviceType)
         добавить("AppKit.NSEvent.PointingDeviceType.unknown()", "NSEvent.PointingDeviceType", "{ NSEvent.PointingDeviceType.unknown } as @Sendable () -> NSEvent.PointingDeviceType", { NSEvent.PointingDeviceType.unknown } as @Sendable () -> NSEvent.PointingDeviceType)
         добавить("AppKit.NSEvent.PressureBehavior.!=(NSEvent.PressureBehavior,NSEvent.PressureBehavior)", "Bool", "{ $0 != $1 } as @Sendable (NSEvent.PressureBehavior, NSEvent.PressureBehavior) -> Bool", { $0 != $1 } as @Sendable (NSEvent.PressureBehavior, NSEvent.PressureBehavior) -> Bool)
         добавить("AppKit.NSEvent.PressureBehavior.hashValue(NSEvent.PressureBehavior)", "Int", "{ $0.hashValue } as @Sendable (NSEvent.PressureBehavior) -> Int", { $0.hashValue } as @Sendable (NSEvent.PressureBehavior) -> Int)
         добавить("AppKit.NSEvent.PressureBehavior.init(rawValue:Int)", "NSEvent.PressureBehavior?", "{ NSEvent.PressureBehavior(rawValue: $0) } as @Sendable (Int) -> NSEvent.PressureBehavior?", { NSEvent.PressureBehavior(rawValue: $0) } as @Sendable (Int) -> NSEvent.PressureBehavior?)
-    }
-
-    private mutating func часть384() {
         добавить("AppKit.NSEvent.PressureBehavior.primaryAccelerator()", "NSEvent.PressureBehavior", "{ NSEvent.PressureBehavior.primaryAccelerator } as @Sendable () -> NSEvent.PressureBehavior", { NSEvent.PressureBehavior.primaryAccelerator } as @Sendable () -> NSEvent.PressureBehavior)
         добавить("AppKit.NSEvent.PressureBehavior.primaryClick()", "NSEvent.PressureBehavior", "{ NSEvent.PressureBehavior.primaryClick } as @Sendable () -> NSEvent.PressureBehavior", { NSEvent.PressureBehavior.primaryClick } as @Sendable () -> NSEvent.PressureBehavior)
         добавить("AppKit.NSEvent.PressureBehavior.primaryDeepClick()", "NSEvent.PressureBehavior", "{ NSEvent.PressureBehavior.primaryDeepClick } as @Sendable () -> NSEvent.PressureBehavior", { NSEvent.PressureBehavior.primaryDeepClick } as @Sendable () -> NSEvent.PressureBehavior)
@@ -474,14 +479,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSEvent.SpecialKey.f25()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f25 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f25 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.f26()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f26 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f26 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.f27()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f27 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f27 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
+    }
+
+    private mutating func часть432() {
         добавить("AppKit.NSEvent.SpecialKey.f28()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f28 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f28 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.f29()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f29 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f29 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.f3()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f3 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f3 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.f30()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f30 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f30 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.f31()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f31 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f31 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
-    }
-
-    private mutating func часть432() {
         добавить("AppKit.NSEvent.SpecialKey.f32()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f32 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f32 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.f33()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f33 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f33 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.f34()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.f34 } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.f34 } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
@@ -525,14 +530,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSEvent.SpecialKey.system()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.system } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.system } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.tab()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.tab } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.tab } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.undo()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.undo } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.undo } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
+    }
+
+    private mutating func часть480() {
         добавить("AppKit.NSEvent.SpecialKey.upArrow()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.upArrow } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.upArrow } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SpecialKey.user()", "NSEvent.SpecialKey", "{ NSEvent.SpecialKey.user } as @MainActor @Sendable () -> NSEvent.SpecialKey", { NSEvent.SpecialKey.user } as @MainActor @Sendable () -> NSEvent.SpecialKey, главныйАктор: true)
         добавить("AppKit.NSEvent.SwipeTrackingOptions.!=(NSEvent.SwipeTrackingOptions,NSEvent.SwipeTrackingOptions)", "Bool", "{ $0 != $1 } as @Sendable (NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Bool", { $0 != $1 } as @Sendable (NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Bool)
         добавить("AppKit.NSEvent.SwipeTrackingOptions.clampGestureAmount()", "NSEvent.SwipeTrackingOptions", "{ NSEvent.SwipeTrackingOptions.clampGestureAmount } as @Sendable () -> NSEvent.SwipeTrackingOptions", { NSEvent.SwipeTrackingOptions.clampGestureAmount } as @Sendable () -> NSEvent.SwipeTrackingOptions)
         добавить("AppKit.NSEvent.SwipeTrackingOptions.contains(NSEvent.SwipeTrackingOptions,NSEvent.SwipeTrackingOptions)", "Bool", "{ $0.contains($1) } as @Sendable (NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Bool", { $0.contains($1) } as @Sendable (NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Bool)
-    }
-
-    private mutating func часть480() {
         добавитьИзменение("AppKit.NSEvent.SwipeTrackingOptions.formIntersection(NSEvent.SwipeTrackingOptions,NSEvent.SwipeTrackingOptions) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Void", { $0.formIntersection($1) } as @Sendable (inout NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Void)
         добавитьИзменение("AppKit.NSEvent.SwipeTrackingOptions.formSymmetricDifference(NSEvent.SwipeTrackingOptions,NSEvent.SwipeTrackingOptions) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Void)
         добавитьИзменение("AppKit.NSEvent.SwipeTrackingOptions.formUnion(NSEvent.SwipeTrackingOptions,NSEvent.SwipeTrackingOptions) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Void", { $0.formUnion($1) } as @Sendable (inout NSEvent.SwipeTrackingOptions, NSEvent.SwipeTrackingOptions) -> Void)
@@ -576,14 +581,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSEvent.isDirectionInvertedFromDevice(NSEvent)", "Bool", "{ $0.isDirectionInvertedFromDevice } as @MainActor @Sendable (NSEvent) -> Bool", { $0.isDirectionInvertedFromDevice } as @MainActor @Sendable (NSEvent) -> Bool, главныйАктор: true)
         добавить("AppKit.NSEvent.isEnteringProximity(NSEvent)", "Bool", "{ $0.isEnteringProximity } as @MainActor @Sendable (NSEvent) -> Bool", { $0.isEnteringProximity } as @MainActor @Sendable (NSEvent) -> Bool, главныйАктор: true)
         добавить("AppKit.NSEvent.isMouseCoalescingEnabled()", "Bool", "{ NSEvent.isMouseCoalescingEnabled } as @Sendable () -> Bool", { NSEvent.isMouseCoalescingEnabled } as @Sendable () -> Bool)
+    }
+
+    private mutating func часть528() {
         добавить("AppKit.NSEvent.isMouseCoalescingEnabled(Bool) set", "Void", "{ NSEvent.isMouseCoalescingEnabled = $0 } as @Sendable (Bool) -> Void", { NSEvent.isMouseCoalescingEnabled = $0 } as @Sendable (Bool) -> Void)
         добавить("AppKit.NSEvent.isSwipeTrackingFromScrollEventsEnabled()", "Bool", "{ NSEvent.isSwipeTrackingFromScrollEventsEnabled } as @Sendable () -> Bool", { NSEvent.isSwipeTrackingFromScrollEventsEnabled } as @Sendable () -> Bool)
         добавить("AppKit.NSEvent.isTouchSwipeNavigationEnabled()", "Bool", "{ NSEvent.isTouchSwipeNavigationEnabled } as @Sendable () -> Bool", { NSEvent.isTouchSwipeNavigationEnabled } as @Sendable () -> Bool)
         добавить("AppKit.NSEvent.keyCode(NSEvent)", "UInt16", "{ $0.keyCode } as @MainActor @Sendable (NSEvent) -> UInt16", { $0.keyCode } as @MainActor @Sendable (NSEvent) -> UInt16, главныйАктор: true)
         добавить("AppKit.NSEvent.locationInWindow(NSEvent)", "Foundation.NSPoint", "{ $0.locationInWindow } as @MainActor @Sendable (NSEvent) -> Foundation.NSPoint", { $0.locationInWindow } as @MainActor @Sendable (NSEvent) -> Foundation.NSPoint, главныйАктор: true)
-    }
-
-    private mutating func часть528() {
         добавить("AppKit.NSEvent.magnification(NSEvent)", "CGFloat", "{ $0.magnification } as @MainActor @Sendable (NSEvent) -> CGFloat", { $0.magnification } as @MainActor @Sendable (NSEvent) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSEvent.modifierFlags()", "NSEvent.ModifierFlags", "{ NSEvent.modifierFlags } as @Sendable () -> NSEvent.ModifierFlags", { NSEvent.modifierFlags } as @Sendable () -> NSEvent.ModifierFlags)
         добавить("AppKit.NSEvent.modifierFlags(NSEvent)", "NSEvent.ModifierFlags", "{ $0.modifierFlags } as @MainActor @Sendable (NSEvent) -> NSEvent.ModifierFlags", { $0.modifierFlags } as @MainActor @Sendable (NSEvent) -> NSEvent.ModifierFlags, главныйАктор: true)
@@ -600,12 +605,6 @@ extension ПоставщикSDK {
         добавить("AppKit.NSEvent.scrollingDeltaX(NSEvent)", "CGFloat", "{ $0.scrollingDeltaX } as @MainActor @Sendable (NSEvent) -> CGFloat", { $0.scrollingDeltaX } as @MainActor @Sendable (NSEvent) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSEvent.scrollingDeltaY(NSEvent)", "CGFloat", "{ $0.scrollingDeltaY } as @MainActor @Sendable (NSEvent) -> CGFloat", { $0.scrollingDeltaY } as @MainActor @Sendable (NSEvent) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSEvent.specialKey(NSEvent)", "NSEvent.SpecialKey?", "{ $0.specialKey } as @MainActor @Sendable (NSEvent) -> NSEvent.SpecialKey?", { $0.specialKey } as @MainActor @Sendable (NSEvent) -> NSEvent.SpecialKey?, главныйАктор: true)
-        добавить("AppKit.NSEvent.stage(NSEvent)", "Int", "{ $0.stage } as @MainActor @Sendable (NSEvent) -> Int", { $0.stage } as @MainActor @Sendable (NSEvent) -> Int, главныйАктор: true)
-        добавить("AppKit.NSEvent.stageTransition(NSEvent)", "CGFloat", "{ $0.stageTransition } as @MainActor @Sendable (NSEvent) -> CGFloat", { $0.stageTransition } as @MainActor @Sendable (NSEvent) -> CGFloat, главныйАктор: true)
-        добавить("AppKit.NSEvent.stopPeriodicEvents()", "Void", "{ NSEvent.stopPeriodicEvents() } as @Sendable () -> Void", { NSEvent.stopPeriodicEvents() } as @Sendable () -> Void)
-        добавить("AppKit.NSEvent.subtype(NSEvent)", "NSEvent.EventSubtype", "{ $0.subtype } as @MainActor @Sendable (NSEvent) -> NSEvent.EventSubtype", { $0.subtype } as @MainActor @Sendable (NSEvent) -> NSEvent.EventSubtype, главныйАктор: true)
-        добавить("AppKit.NSEvent.systemTabletID(NSEvent)", "Int", "{ $0.systemTabletID } as @MainActor @Sendable (NSEvent) -> Int", { $0.systemTabletID } as @MainActor @Sendable (NSEvent) -> Int, главныйАктор: true)
-        добавить("AppKit.NSEvent.tabletID(NSEvent)", "Int", "{ $0.tabletID } as @MainActor @Sendable (NSEvent) -> Int", { $0.tabletID } as @MainActor @Sendable (NSEvent) -> Int, главныйАктор: true)
     }
 }
 #endif

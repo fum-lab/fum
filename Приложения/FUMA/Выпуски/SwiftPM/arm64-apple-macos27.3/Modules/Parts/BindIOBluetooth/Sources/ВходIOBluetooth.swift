@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьIOBluetooth() {
         б445d0da610583e8d742d3a90_0()
@@ -15,3 +16,4 @@ extension ПоставщикSDK {
         б96ab4f078c385eb93e262d48_5()
     }
 }
+#endif

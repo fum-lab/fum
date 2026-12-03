@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьCharts() {
         б16e854da4814dc3e6d4aa78c_0()
@@ -10,3 +11,4 @@ extension ПоставщикSDK {
         бdb0ac5bce1ec864085f51a9b_0()
     }
 }
+#endif

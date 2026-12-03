@@ -21,75 +21,6 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("Swift.UInt16.Words.underestimatedCount(UInt16.Words)", "Int", "{ $0.underestimatedCount } as @Sendable (UInt16.Words) -> Int", { $0.underestimatedCount } as @Sendable (UInt16.Words) -> Int)
-        добавить("Swift.UInt16.advanced(UInt16,Int)", "UInt16", "{ $0.advanced(by: $1) } as @Sendable (UInt16, Int) -> UInt16", { $0.advanced(by: $1) } as @Sendable (UInt16, Int) -> UInt16)
-        добавить("Swift.UInt16.customMirror(UInt16)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (UInt16) -> Mirror", { $0.customMirror } as @MainActor @Sendable (UInt16) -> Mirror, главныйАктор: true)
-        добавить("Swift.UInt16.distance(UInt16,UInt16)", "Int", "{ $0.distance(to: $1) } as @Sendable (UInt16, UInt16) -> Int", { $0.distance(to: $1) } as @Sendable (UInt16, UInt16) -> Int)
-        добавить("Swift.UInt16.hashValue(UInt16)", "Int", "{ $0.hashValue } as @Sendable (UInt16) -> Int", { $0.hashValue } as @Sendable (UInt16) -> Int)
-        добавить("Swift.UInt16.init(Double)", "UInt16", "{ UInt16($0) } as @Sendable (Double) -> UInt16", { UInt16($0) } as @Sendable (Double) -> UInt16)
-        добавить("Swift.UInt16.init(Float)", "UInt16", "{ UInt16($0) } as @Sendable (Float) -> UInt16", { UInt16($0) } as @Sendable (Float) -> UInt16)
-        #if arch(arm64)
-        добавить("Swift.UInt16.init(Float16)", "UInt16", "{ UInt16($0) } as @Sendable (Float16) -> UInt16", { UInt16($0) } as @Sendable (Float16) -> UInt16)
-        #endif
-        добавить("Swift.UInt16.words(UInt16)", "UInt16.Words", "{ $0.words } as @Sendable (UInt16) -> UInt16.Words", { $0.words } as @Sendable (UInt16) -> UInt16.Words)
-        добавить("Swift.UInt32.SIMD16Storage.init()", "UInt32.SIMD16Storage", "{ UInt32.SIMD16Storage() } as @Sendable () -> UInt32.SIMD16Storage", { UInt32.SIMD16Storage() } as @Sendable () -> UInt32.SIMD16Storage)
-        добавить("Swift.UInt32.SIMD16Storage.scalarCount(UInt32.SIMD16Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt32.SIMD16Storage) -> Int", { $0.scalarCount } as @Sendable (UInt32.SIMD16Storage) -> Int)
-        добавить("Swift.UInt32.SIMD16Storage.subscript(UInt32.SIMD16Storage,Int)", "UInt32", "{ $0[$1] } as @Sendable (UInt32.SIMD16Storage, Int) -> UInt32", { $0[$1] } as @Sendable (UInt32.SIMD16Storage, Int) -> UInt32)
-        добавить("Swift.UInt32.SIMD2Storage.init()", "UInt32.SIMD2Storage", "{ UInt32.SIMD2Storage() } as @Sendable () -> UInt32.SIMD2Storage", { UInt32.SIMD2Storage() } as @Sendable () -> UInt32.SIMD2Storage)
-        добавить("Swift.UInt32.SIMD2Storage.scalarCount(UInt32.SIMD2Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt32.SIMD2Storage) -> Int", { $0.scalarCount } as @Sendable (UInt32.SIMD2Storage) -> Int)
-        добавить("Swift.UInt32.SIMD2Storage.subscript(UInt32.SIMD2Storage,Int)", "UInt32", "{ $0[$1] } as @Sendable (UInt32.SIMD2Storage, Int) -> UInt32", { $0[$1] } as @Sendable (UInt32.SIMD2Storage, Int) -> UInt32)
-        добавить("Swift.UInt32.SIMD32Storage.init()", "UInt32.SIMD32Storage", "{ UInt32.SIMD32Storage() } as @Sendable () -> UInt32.SIMD32Storage", { UInt32.SIMD32Storage() } as @Sendable () -> UInt32.SIMD32Storage)
-        добавить("Swift.UInt32.SIMD32Storage.scalarCount(UInt32.SIMD32Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt32.SIMD32Storage) -> Int", { $0.scalarCount } as @Sendable (UInt32.SIMD32Storage) -> Int)
-        добавить("Swift.UInt32.SIMD32Storage.subscript(UInt32.SIMD32Storage,Int)", "UInt32", "{ $0[$1] } as @Sendable (UInt32.SIMD32Storage, Int) -> UInt32", { $0[$1] } as @Sendable (UInt32.SIMD32Storage, Int) -> UInt32)
-        добавить("Swift.UInt32.SIMD4Storage.init()", "UInt32.SIMD4Storage", "{ UInt32.SIMD4Storage() } as @Sendable () -> UInt32.SIMD4Storage", { UInt32.SIMD4Storage() } as @Sendable () -> UInt32.SIMD4Storage)
-        добавить("Swift.UInt32.SIMD4Storage.scalarCount(UInt32.SIMD4Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt32.SIMD4Storage) -> Int", { $0.scalarCount } as @Sendable (UInt32.SIMD4Storage) -> Int)
-        добавить("Swift.UInt32.SIMD4Storage.subscript(UInt32.SIMD4Storage,Int)", "UInt32", "{ $0[$1] } as @Sendable (UInt32.SIMD4Storage, Int) -> UInt32", { $0[$1] } as @Sendable (UInt32.SIMD4Storage, Int) -> UInt32)
-        добавить("Swift.UInt32.SIMD64Storage.init()", "UInt32.SIMD64Storage", "{ UInt32.SIMD64Storage() } as @Sendable () -> UInt32.SIMD64Storage", { UInt32.SIMD64Storage() } as @Sendable () -> UInt32.SIMD64Storage)
-        добавить("Swift.UInt32.SIMD64Storage.scalarCount(UInt32.SIMD64Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt32.SIMD64Storage) -> Int", { $0.scalarCount } as @Sendable (UInt32.SIMD64Storage) -> Int)
-        добавить("Swift.UInt32.SIMD64Storage.subscript(UInt32.SIMD64Storage,Int)", "UInt32", "{ $0[$1] } as @Sendable (UInt32.SIMD64Storage, Int) -> UInt32", { $0[$1] } as @Sendable (UInt32.SIMD64Storage, Int) -> UInt32)
-        добавить("Swift.UInt32.SIMD8Storage.init()", "UInt32.SIMD8Storage", "{ UInt32.SIMD8Storage() } as @Sendable () -> UInt32.SIMD8Storage", { UInt32.SIMD8Storage() } as @Sendable () -> UInt32.SIMD8Storage)
-        добавить("Swift.UInt32.SIMD8Storage.scalarCount(UInt32.SIMD8Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt32.SIMD8Storage) -> Int", { $0.scalarCount } as @Sendable (UInt32.SIMD8Storage) -> Int)
-        добавить("Swift.UInt32.SIMD8Storage.subscript(UInt32.SIMD8Storage,Int)", "UInt32", "{ $0[$1] } as @Sendable (UInt32.SIMD8Storage, Int) -> UInt32", { $0[$1] } as @Sendable (UInt32.SIMD8Storage, Int) -> UInt32)
-        добавить("Swift.UInt32.Words.count(UInt32.Words)", "Int", "{ $0.count } as @Sendable (UInt32.Words) -> Int", { $0.count } as @Sendable (UInt32.Words) -> Int)
-        добавить("Swift.UInt32.Words.endIndex(UInt32.Words)", "Int", "{ $0.endIndex } as @Sendable (UInt32.Words) -> Int", { $0.endIndex } as @Sendable (UInt32.Words) -> Int)
-        добавить("Swift.UInt32.Words.index(UInt32.Words,after:Int)", "Int", "{ $0.index(after: $1) } as @Sendable (UInt32.Words, Int) -> Int", { $0.index(after: $1) } as @Sendable (UInt32.Words, Int) -> Int)
-        добавить("Swift.UInt32.Words.index(UInt32.Words,before:Int)", "Int", "{ $0.index(before: $1) } as @Sendable (UInt32.Words, Int) -> Int", { $0.index(before: $1) } as @Sendable (UInt32.Words, Int) -> Int)
-        добавить("Swift.UInt32.Words.init(UInt32)", "UInt32.Words", "{ UInt32.Words($0) } as @Sendable (UInt32) -> UInt32.Words", { UInt32.Words($0) } as @Sendable (UInt32) -> UInt32.Words)
-        добавить("Swift.UInt32.Words.isEmpty(UInt32.Words)", "Bool", "{ $0.isEmpty } as @Sendable (UInt32.Words) -> Bool", { $0.isEmpty } as @Sendable (UInt32.Words) -> Bool)
-        добавить("Swift.UInt32.Words.startIndex(UInt32.Words)", "Int", "{ $0.startIndex } as @Sendable (UInt32.Words) -> Int", { $0.startIndex } as @Sendable (UInt32.Words) -> Int)
-        добавить("Swift.UInt32.Words.subscript(UInt32.Words,Int)", "UInt", "{ $0[$1] } as @Sendable (UInt32.Words, Int) -> UInt", { $0[$1] } as @Sendable (UInt32.Words, Int) -> UInt)
-        добавить("Swift.UInt32.Words.underestimatedCount(UInt32.Words)", "Int", "{ $0.underestimatedCount } as @Sendable (UInt32.Words) -> Int", { $0.underestimatedCount } as @Sendable (UInt32.Words) -> Int)
-        добавить("Swift.UInt32.advanced(UInt32,Int)", "UInt32", "{ $0.advanced(by: $1) } as @Sendable (UInt32, Int) -> UInt32", { $0.advanced(by: $1) } as @Sendable (UInt32, Int) -> UInt32)
-        добавить("Swift.UInt32.customMirror(UInt32)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (UInt32) -> Mirror", { $0.customMirror } as @MainActor @Sendable (UInt32) -> Mirror, главныйАктор: true)
-        добавить("Swift.UInt32.distance(UInt32,UInt32)", "Int", "{ $0.distance(to: $1) } as @Sendable (UInt32, UInt32) -> Int", { $0.distance(to: $1) } as @Sendable (UInt32, UInt32) -> Int)
-        добавить("Swift.UInt32.hashValue(UInt32)", "Int", "{ $0.hashValue } as @Sendable (UInt32) -> Int", { $0.hashValue } as @Sendable (UInt32) -> Int)
-        добавить("Swift.UInt32.init(Double)", "UInt32", "{ UInt32($0) } as @Sendable (Double) -> UInt32", { UInt32($0) } as @Sendable (Double) -> UInt32)
-        добавить("Swift.UInt32.init(Float)", "UInt32", "{ UInt32($0) } as @Sendable (Float) -> UInt32", { UInt32($0) } as @Sendable (Float) -> UInt32)
-        #if arch(arm64)
-        добавить("Swift.UInt32.init(Float16)", "UInt32", "{ UInt32($0) } as @Sendable (Float16) -> UInt32", { UInt32($0) } as @Sendable (Float16) -> UInt32)
-        #endif
-        добавить("Swift.UInt32.init(Unicode.Scalar)", "UInt32", "{ UInt32($0) } as @Sendable (Unicode.Scalar) -> UInt32", { UInt32($0) } as @Sendable (Unicode.Scalar) -> UInt32)
-        добавить("Swift.UInt32.words(UInt32)", "UInt32.Words", "{ $0.words } as @Sendable (UInt32) -> UInt32.Words", { $0.words } as @Sendable (UInt32) -> UInt32.Words)
-        добавить("Swift.UInt64.SIMD16Storage.init()", "UInt64.SIMD16Storage", "{ UInt64.SIMD16Storage() } as @Sendable () -> UInt64.SIMD16Storage", { UInt64.SIMD16Storage() } as @Sendable () -> UInt64.SIMD16Storage)
-        добавить("Swift.UInt64.SIMD16Storage.scalarCount(UInt64.SIMD16Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt64.SIMD16Storage) -> Int", { $0.scalarCount } as @Sendable (UInt64.SIMD16Storage) -> Int)
-        добавить("Swift.UInt64.SIMD16Storage.subscript(UInt64.SIMD16Storage,Int)", "UInt64", "{ $0[$1] } as @Sendable (UInt64.SIMD16Storage, Int) -> UInt64", { $0[$1] } as @Sendable (UInt64.SIMD16Storage, Int) -> UInt64)
-    }
-
-    private mutating func часть48() {
-        добавить("Swift.UInt64.SIMD2Storage.init()", "UInt64.SIMD2Storage", "{ UInt64.SIMD2Storage() } as @Sendable () -> UInt64.SIMD2Storage", { UInt64.SIMD2Storage() } as @Sendable () -> UInt64.SIMD2Storage)
-        добавить("Swift.UInt64.SIMD2Storage.scalarCount(UInt64.SIMD2Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt64.SIMD2Storage) -> Int", { $0.scalarCount } as @Sendable (UInt64.SIMD2Storage) -> Int)
-        добавить("Swift.UInt64.SIMD2Storage.subscript(UInt64.SIMD2Storage,Int)", "UInt64", "{ $0[$1] } as @Sendable (UInt64.SIMD2Storage, Int) -> UInt64", { $0[$1] } as @Sendable (UInt64.SIMD2Storage, Int) -> UInt64)
-        добавить("Swift.UInt64.SIMD32Storage.init()", "UInt64.SIMD32Storage", "{ UInt64.SIMD32Storage() } as @Sendable () -> UInt64.SIMD32Storage", { UInt64.SIMD32Storage() } as @Sendable () -> UInt64.SIMD32Storage)
-        добавить("Swift.UInt64.SIMD32Storage.scalarCount(UInt64.SIMD32Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt64.SIMD32Storage) -> Int", { $0.scalarCount } as @Sendable (UInt64.SIMD32Storage) -> Int)
-        добавить("Swift.UInt64.SIMD32Storage.subscript(UInt64.SIMD32Storage,Int)", "UInt64", "{ $0[$1] } as @Sendable (UInt64.SIMD32Storage, Int) -> UInt64", { $0[$1] } as @Sendable (UInt64.SIMD32Storage, Int) -> UInt64)
-        добавить("Swift.UInt64.SIMD4Storage.init()", "UInt64.SIMD4Storage", "{ UInt64.SIMD4Storage() } as @Sendable () -> UInt64.SIMD4Storage", { UInt64.SIMD4Storage() } as @Sendable () -> UInt64.SIMD4Storage)
-        добавить("Swift.UInt64.SIMD4Storage.scalarCount(UInt64.SIMD4Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt64.SIMD4Storage) -> Int", { $0.scalarCount } as @Sendable (UInt64.SIMD4Storage) -> Int)
-        добавить("Swift.UInt64.SIMD4Storage.subscript(UInt64.SIMD4Storage,Int)", "UInt64", "{ $0[$1] } as @Sendable (UInt64.SIMD4Storage, Int) -> UInt64", { $0[$1] } as @Sendable (UInt64.SIMD4Storage, Int) -> UInt64)
-        добавить("Swift.UInt64.SIMD64Storage.init()", "UInt64.SIMD64Storage", "{ UInt64.SIMD64Storage() } as @Sendable () -> UInt64.SIMD64Storage", { UInt64.SIMD64Storage() } as @Sendable () -> UInt64.SIMD64Storage)
-        добавить("Swift.UInt64.SIMD64Storage.scalarCount(UInt64.SIMD64Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt64.SIMD64Storage) -> Int", { $0.scalarCount } as @Sendable (UInt64.SIMD64Storage) -> Int)
-        добавить("Swift.UInt64.SIMD64Storage.subscript(UInt64.SIMD64Storage,Int)", "UInt64", "{ $0[$1] } as @Sendable (UInt64.SIMD64Storage, Int) -> UInt64", { $0[$1] } as @Sendable (UInt64.SIMD64Storage, Int) -> UInt64)
-        добавить("Swift.UInt64.SIMD8Storage.init()", "UInt64.SIMD8Storage", "{ UInt64.SIMD8Storage() } as @Sendable () -> UInt64.SIMD8Storage", { UInt64.SIMD8Storage() } as @Sendable () -> UInt64.SIMD8Storage)
-        добавить("Swift.UInt64.SIMD8Storage.scalarCount(UInt64.SIMD8Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt64.SIMD8Storage) -> Int", { $0.scalarCount } as @Sendable (UInt64.SIMD8Storage) -> Int)
         добавить("Swift.UInt64.SIMD8Storage.subscript(UInt64.SIMD8Storage,Int)", "UInt64", "{ $0[$1] } as @Sendable (UInt64.SIMD8Storage, Int) -> UInt64", { $0[$1] } as @Sendable (UInt64.SIMD8Storage, Int) -> UInt64)
         добавить("Swift.UInt64.Words.count(UInt64.Words)", "Int", "{ $0.count } as @Sendable (UInt64.Words) -> Int", { $0.count } as @Sendable (UInt64.Words) -> Int)
         добавить("Swift.UInt64.Words.endIndex(UInt64.Words)", "Int", "{ $0.endIndex } as @Sendable (UInt64.Words) -> Int", { $0.endIndex } as @Sendable (UInt64.Words) -> Int)
@@ -100,17 +31,81 @@ extension ПоставщикSDK {
         добавить("Swift.UInt64.Words.startIndex(UInt64.Words)", "Int", "{ $0.startIndex } as @Sendable (UInt64.Words) -> Int", { $0.startIndex } as @Sendable (UInt64.Words) -> Int)
         добавить("Swift.UInt64.Words.subscript(UInt64.Words,Int)", "UInt", "{ $0[$1] } as @Sendable (UInt64.Words, Int) -> UInt", { $0[$1] } as @Sendable (UInt64.Words, Int) -> UInt)
         добавить("Swift.UInt64.Words.underestimatedCount(UInt64.Words)", "Int", "{ $0.underestimatedCount } as @Sendable (UInt64.Words) -> Int", { $0.underestimatedCount } as @Sendable (UInt64.Words) -> Int)
+        добавить("Swift.UInt64.^(UInt64,UInt64)", "UInt64", "{ $0 ^ $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 ^ $1 } as @Sendable (UInt64, UInt64) -> UInt64)
+        добавитьИзменение("Swift.UInt64.^=(UInt64,UInt64) mutating", "Void", "{ $0 ^= $1 } as @Sendable (inout UInt64, UInt64) -> Void", { $0 ^= $1 } as @Sendable (inout UInt64, UInt64) -> Void)
         добавить("Swift.UInt64.advanced(UInt64,Int)", "UInt64", "{ $0.advanced(by: $1) } as @Sendable (UInt64, Int) -> UInt64", { $0.advanced(by: $1) } as @Sendable (UInt64, Int) -> UInt64)
+        добавить("Swift.UInt64.bigEndian(UInt64)", "UInt64", "{ $0.bigEndian } as @Sendable (UInt64) -> UInt64", { $0.bigEndian } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.bitWidth()", "Int", "{ UInt64.bitWidth } as @Sendable () -> Int", { UInt64.bitWidth } as @Sendable () -> Int)
+        добавить("Swift.UInt64.bitWidth(UInt64)", "Int", "{ $0.bitWidth } as @Sendable (UInt64) -> Int", { $0.bitWidth } as @Sendable (UInt64) -> Int)
+        добавить("Swift.UInt64.byteSwapped(UInt64)", "UInt64", "{ $0.byteSwapped } as @Sendable (UInt64) -> UInt64", { $0.byteSwapped } as @Sendable (UInt64) -> UInt64)
         добавить("Swift.UInt64.customMirror(UInt64)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (UInt64) -> Mirror", { $0.customMirror } as @MainActor @Sendable (UInt64) -> Mirror, главныйАктор: true)
+        добавить("Swift.UInt64.description(UInt64)", "String", "{ $0.description } as @Sendable (UInt64) -> String", { $0.description } as @Sendable (UInt64) -> String)
         добавить("Swift.UInt64.distance(UInt64,UInt64)", "Int", "{ $0.distance(to: $1) } as @Sendable (UInt64, UInt64) -> Int", { $0.distance(to: $1) } as @Sendable (UInt64, UInt64) -> Int)
         добавить("Swift.UInt64.hashValue(UInt64)", "Int", "{ $0.hashValue } as @Sendable (UInt64) -> Int", { $0.hashValue } as @Sendable (UInt64) -> Int)
+        добавить("Swift.UInt64.init()", "UInt64", "{ UInt64() } as @Sendable () -> UInt64", { UInt64() } as @Sendable () -> UInt64)
         добавить("Swift.UInt64.init(Double)", "UInt64", "{ UInt64($0) } as @Sendable (Double) -> UInt64", { UInt64($0) } as @Sendable (Double) -> UInt64)
         добавить("Swift.UInt64.init(Float)", "UInt64", "{ UInt64($0) } as @Sendable (Float) -> UInt64", { UInt64($0) } as @Sendable (Float) -> UInt64)
         #if arch(arm64)
         добавить("Swift.UInt64.init(Float16)", "UInt64", "{ UInt64($0) } as @Sendable (Float16) -> UInt64", { UInt64($0) } as @Sendable (Float16) -> UInt64)
         #endif
+        добавить("Swift.UInt64.init(String)", "UInt64?", "{ UInt64($0) } as @Sendable (String) -> UInt64?", { UInt64($0) } as @Sendable (String) -> UInt64?)
         добавить("Swift.UInt64.init(Unicode.Scalar)", "UInt64", "{ UInt64($0) } as @Sendable (Unicode.Scalar) -> UInt64", { UInt64($0) } as @Sendable (Unicode.Scalar) -> UInt64)
+        добавить("Swift.UInt64.init(bigEndian:UInt64)", "UInt64", "{ UInt64(bigEndian: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(bigEndian: $0) } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.init(bitPattern:Int64)", "UInt64", "{ UInt64(bitPattern: $0) } as @Sendable (Int64) -> UInt64", { UInt64(bitPattern: $0) } as @Sendable (Int64) -> UInt64)
+        добавить("Swift.UInt64.init(exactly:Double)", "UInt64?", "{ UInt64(exactly: $0) } as @Sendable (Double) -> UInt64?", { UInt64(exactly: $0) } as @Sendable (Double) -> UInt64?)
+        добавить("Swift.UInt64.init(exactly:Float)", "UInt64?", "{ UInt64(exactly: $0) } as @Sendable (Float) -> UInt64?", { UInt64(exactly: $0) } as @Sendable (Float) -> UInt64?)
+        #if arch(arm64)
+        добавить("Swift.UInt64.init(exactly:Float16)", "UInt64?", "{ UInt64(exactly: $0) } as @Sendable (Float16) -> UInt64?", { UInt64(exactly: $0) } as @Sendable (Float16) -> UInt64?)
+        #endif
+        добавить("Swift.UInt64.init(integerLiteral:UInt64)", "UInt64", "{ UInt64(integerLiteral: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(integerLiteral: $0) } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.init(littleEndian:UInt64)", "UInt64", "{ UInt64(littleEndian: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(littleEndian: $0) } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.isMultiple(UInt64,UInt64)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt64, UInt64) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt64, UInt64) -> Bool)
+        добавить("Swift.UInt64.isSigned()", "Bool", "{ UInt64.isSigned } as @Sendable () -> Bool", { UInt64.isSigned } as @Sendable () -> Bool)
+        добавить("Swift.UInt64.leadingZeroBitCount(UInt64)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (UInt64) -> Int", { $0.leadingZeroBitCount } as @Sendable (UInt64) -> Int)
+        добавить("Swift.UInt64.littleEndian(UInt64)", "UInt64", "{ $0.littleEndian } as @Sendable (UInt64) -> UInt64", { $0.littleEndian } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.magnitude(UInt64)", "UInt64", "{ $0.magnitude } as @Sendable (UInt64) -> UInt64", { $0.magnitude } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.max()", "UInt64", "{ UInt64.max } as @Sendable () -> UInt64", { UInt64.max } as @Sendable () -> UInt64)
+        добавить("Swift.UInt64.min()", "UInt64", "{ UInt64.min } as @Sendable () -> UInt64", { UInt64.min } as @Sendable () -> UInt64)
+        добавить("Swift.UInt64.nonzeroBitCount(UInt64)", "Int", "{ $0.nonzeroBitCount } as @Sendable (UInt64) -> Int", { $0.nonzeroBitCount } as @Sendable (UInt64) -> Int)
+        добавить("Swift.UInt64.signum(UInt64)", "UInt64", "{ $0.signum() } as @Sendable (UInt64) -> UInt64", { $0.signum() } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt64.trailingZeroBitCount(UInt64)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (UInt64) -> Int", { $0.trailingZeroBitCount } as @Sendable (UInt64) -> Int)
         добавить("Swift.UInt64.words(UInt64)", "UInt64.Words", "{ $0.words } as @Sendable (UInt64) -> UInt64.Words", { $0.words } as @Sendable (UInt64) -> UInt64.Words)
+        добавить("Swift.UInt64.zero()", "UInt64", "{ UInt64.zero } as @Sendable () -> UInt64", { UInt64.zero } as @Sendable () -> UInt64)
+        добавить("Swift.UInt64.|(UInt64,UInt64)", "UInt64", "{ $0 | $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 | $1 } as @Sendable (UInt64, UInt64) -> UInt64)
+        добавитьИзменение("Swift.UInt64.|=(UInt64,UInt64) mutating", "Void", "{ $0 |= $1 } as @Sendable (inout UInt64, UInt64) -> Void", { $0 |= $1 } as @Sendable (inout UInt64, UInt64) -> Void)
+    }
+
+    private mutating func часть48() {
+        добавить("Swift.UInt64.~(UInt64)", "UInt64", "{ ~$0 } as @Sendable (UInt64) -> UInt64", { ~$0 } as @Sendable (UInt64) -> UInt64)
+        добавить("Swift.UInt8.!=(UInt8,UInt8)", "Bool", "{ $0 != $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 != $1 } as @Sendable (UInt8, UInt8) -> Bool)
+        добавить("Swift.UInt8.%(UInt8,UInt8)", "UInt8", "{ $0 % $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 % $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.%=(UInt8,UInt8) mutating", "Void", "{ $0 %= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 %= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.&(UInt8,UInt8)", "UInt8", "{ $0 & $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 & $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавить("Swift.UInt8.&*(UInt8,UInt8)", "UInt8", "{ $0 &* $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 &* $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.&*=(UInt8,UInt8) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 &*= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.&+(UInt8,UInt8)", "UInt8", "{ $0 &+ $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 &+ $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.&+=(UInt8,UInt8) mutating", "Void", "{ $0 &+= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 &+= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.&-(UInt8,UInt8)", "UInt8", "{ $0 &- $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 &- $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.&-=(UInt8,UInt8) mutating", "Void", "{ $0 &-= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 &-= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.&<<(UInt8,UInt8)", "UInt8", "{ $0 &<< $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 &<< $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.&<<=(UInt8,UInt8) mutating", "Void", "{ $0 &<<= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 &<<= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавитьИзменение("Swift.UInt8.&=(UInt8,UInt8) mutating", "Void", "{ $0 &= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 &= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.&>>(UInt8,UInt8)", "UInt8", "{ $0 &>> $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 &>> $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.&>>=(UInt8,UInt8) mutating", "Void", "{ $0 &>>= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 &>>= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.*(UInt8,UInt8)", "UInt8", "{ $0 * $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 * $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.*=(UInt8,UInt8) mutating", "Void", "{ $0 *= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 *= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.+(UInt8)", "UInt8", "{ +$0 } as @Sendable (UInt8) -> UInt8", { +$0 } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.+(UInt8,UInt8)", "UInt8", "{ $0 + $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 + $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.+=(UInt8,UInt8) mutating", "Void", "{ $0 += $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 += $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.-(UInt8,UInt8)", "UInt8", "{ $0 - $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 - $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.-=(UInt8,UInt8) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 -= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8./(UInt8,UInt8)", "UInt8", "{ $0 / $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 / $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8./=(UInt8,UInt8) mutating", "Void", "{ $0 /= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 /= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.<(UInt8,UInt8)", "Bool", "{ $0 < $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 < $1 } as @Sendable (UInt8, UInt8) -> Bool)
+        добавить("Swift.UInt8.<=(UInt8,UInt8)", "Bool", "{ $0 <= $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 <= $1 } as @Sendable (UInt8, UInt8) -> Bool)
+        добавить("Swift.UInt8.==(UInt8,UInt8)", "Bool", "{ $0 == $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 == $1 } as @Sendable (UInt8, UInt8) -> Bool)
+        добавить("Swift.UInt8.>(UInt8,UInt8)", "Bool", "{ $0 > $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 > $1 } as @Sendable (UInt8, UInt8) -> Bool)
+        добавить("Swift.UInt8.>=(UInt8,UInt8)", "Bool", "{ $0 >= $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 >= $1 } as @Sendable (UInt8, UInt8) -> Bool)
         добавить("Swift.UInt8.SIMD16Storage.init()", "UInt8.SIMD16Storage", "{ UInt8.SIMD16Storage() } as @Sendable () -> UInt8.SIMD16Storage", { UInt8.SIMD16Storage() } as @Sendable () -> UInt8.SIMD16Storage)
         добавить("Swift.UInt8.SIMD16Storage.scalarCount(UInt8.SIMD16Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt8.SIMD16Storage) -> Int", { $0.scalarCount } as @Sendable (UInt8.SIMD16Storage) -> Int)
         добавить("Swift.UInt8.SIMD16Storage.subscript(UInt8.SIMD16Storage,Int)", "UInt8", "{ $0[$1] } as @Sendable (UInt8.SIMD16Storage, Int) -> UInt8", { $0[$1] } as @Sendable (UInt8.SIMD16Storage, Int) -> UInt8)
@@ -126,12 +121,12 @@ extension ПоставщикSDK {
         добавить("Swift.UInt8.SIMD64Storage.init()", "UInt8.SIMD64Storage", "{ UInt8.SIMD64Storage() } as @Sendable () -> UInt8.SIMD64Storage", { UInt8.SIMD64Storage() } as @Sendable () -> UInt8.SIMD64Storage)
         добавить("Swift.UInt8.SIMD64Storage.scalarCount(UInt8.SIMD64Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt8.SIMD64Storage) -> Int", { $0.scalarCount } as @Sendable (UInt8.SIMD64Storage) -> Int)
         добавить("Swift.UInt8.SIMD64Storage.subscript(UInt8.SIMD64Storage,Int)", "UInt8", "{ $0[$1] } as @Sendable (UInt8.SIMD64Storage, Int) -> UInt8", { $0[$1] } as @Sendable (UInt8.SIMD64Storage, Int) -> UInt8)
-    }
-
-    private mutating func часть96() {
         добавить("Swift.UInt8.SIMD8Storage.init()", "UInt8.SIMD8Storage", "{ UInt8.SIMD8Storage() } as @Sendable () -> UInt8.SIMD8Storage", { UInt8.SIMD8Storage() } as @Sendable () -> UInt8.SIMD8Storage)
         добавить("Swift.UInt8.SIMD8Storage.scalarCount(UInt8.SIMD8Storage)", "Int", "{ $0.scalarCount } as @Sendable (UInt8.SIMD8Storage) -> Int", { $0.scalarCount } as @Sendable (UInt8.SIMD8Storage) -> Int)
         добавить("Swift.UInt8.SIMD8Storage.subscript(UInt8.SIMD8Storage,Int)", "UInt8", "{ $0[$1] } as @Sendable (UInt8.SIMD8Storage, Int) -> UInt8", { $0[$1] } as @Sendable (UInt8.SIMD8Storage, Int) -> UInt8)
+    }
+
+    private mutating func часть96() {
         добавить("Swift.UInt8.Words.count(UInt8.Words)", "Int", "{ $0.count } as @Sendable (UInt8.Words) -> Int", { $0.count } as @Sendable (UInt8.Words) -> Int)
         добавить("Swift.UInt8.Words.endIndex(UInt8.Words)", "Int", "{ $0.endIndex } as @Sendable (UInt8.Words) -> Int", { $0.endIndex } as @Sendable (UInt8.Words) -> Int)
         добавить("Swift.UInt8.Words.index(UInt8.Words,after:Int)", "Int", "{ $0.index(after: $1) } as @Sendable (UInt8.Words, Int) -> Int", { $0.index(after: $1) } as @Sendable (UInt8.Words, Int) -> Int)
@@ -141,17 +136,52 @@ extension ПоставщикSDK {
         добавить("Swift.UInt8.Words.startIndex(UInt8.Words)", "Int", "{ $0.startIndex } as @Sendable (UInt8.Words) -> Int", { $0.startIndex } as @Sendable (UInt8.Words) -> Int)
         добавить("Swift.UInt8.Words.subscript(UInt8.Words,Int)", "UInt", "{ $0[$1] } as @Sendable (UInt8.Words, Int) -> UInt", { $0[$1] } as @Sendable (UInt8.Words, Int) -> UInt)
         добавить("Swift.UInt8.Words.underestimatedCount(UInt8.Words)", "Int", "{ $0.underestimatedCount } as @Sendable (UInt8.Words) -> Int", { $0.underestimatedCount } as @Sendable (UInt8.Words) -> Int)
+        добавить("Swift.UInt8.^(UInt8,UInt8)", "UInt8", "{ $0 ^ $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 ^ $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.^=(UInt8,UInt8) mutating", "Void", "{ $0 ^= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 ^= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
         добавить("Swift.UInt8.advanced(UInt8,Int)", "UInt8", "{ $0.advanced(by: $1) } as @Sendable (UInt8, Int) -> UInt8", { $0.advanced(by: $1) } as @Sendable (UInt8, Int) -> UInt8)
+        добавить("Swift.UInt8.bigEndian(UInt8)", "UInt8", "{ $0.bigEndian } as @Sendable (UInt8) -> UInt8", { $0.bigEndian } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.bitWidth()", "Int", "{ UInt8.bitWidth } as @Sendable () -> Int", { UInt8.bitWidth } as @Sendable () -> Int)
+        добавить("Swift.UInt8.bitWidth(UInt8)", "Int", "{ $0.bitWidth } as @Sendable (UInt8) -> Int", { $0.bitWidth } as @Sendable (UInt8) -> Int)
+        добавить("Swift.UInt8.byteSwapped(UInt8)", "UInt8", "{ $0.byteSwapped } as @Sendable (UInt8) -> UInt8", { $0.byteSwapped } as @Sendable (UInt8) -> UInt8)
         добавить("Swift.UInt8.customMirror(UInt8)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (UInt8) -> Mirror", { $0.customMirror } as @MainActor @Sendable (UInt8) -> Mirror, главныйАктор: true)
+        добавить("Swift.UInt8.description(UInt8)", "String", "{ $0.description } as @Sendable (UInt8) -> String", { $0.description } as @Sendable (UInt8) -> String)
         добавить("Swift.UInt8.distance(UInt8,UInt8)", "Int", "{ $0.distance(to: $1) } as @Sendable (UInt8, UInt8) -> Int", { $0.distance(to: $1) } as @Sendable (UInt8, UInt8) -> Int)
         добавить("Swift.UInt8.hashValue(UInt8)", "Int", "{ $0.hashValue } as @Sendable (UInt8) -> Int", { $0.hashValue } as @Sendable (UInt8) -> Int)
+        добавить("Swift.UInt8.init()", "UInt8", "{ UInt8() } as @Sendable () -> UInt8", { UInt8() } as @Sendable () -> UInt8)
         добавить("Swift.UInt8.init(Double)", "UInt8", "{ UInt8($0) } as @Sendable (Double) -> UInt8", { UInt8($0) } as @Sendable (Double) -> UInt8)
         добавить("Swift.UInt8.init(Float)", "UInt8", "{ UInt8($0) } as @Sendable (Float) -> UInt8", { UInt8($0) } as @Sendable (Float) -> UInt8)
         #if arch(arm64)
         добавить("Swift.UInt8.init(Float16)", "UInt8", "{ UInt8($0) } as @Sendable (Float16) -> UInt8", { UInt8($0) } as @Sendable (Float16) -> UInt8)
         #endif
+        добавить("Swift.UInt8.init(String)", "UInt8?", "{ UInt8($0) } as @Sendable (String) -> UInt8?", { UInt8($0) } as @Sendable (String) -> UInt8?)
         добавить("Swift.UInt8.init(ascii:Unicode.Scalar)", "UInt8", "{ UInt8(ascii: $0) } as @Sendable (Unicode.Scalar) -> UInt8", { UInt8(ascii: $0) } as @Sendable (Unicode.Scalar) -> UInt8)
+        добавить("Swift.UInt8.init(bigEndian:UInt8)", "UInt8", "{ UInt8(bigEndian: $0) } as @Sendable (UInt8) -> UInt8", { UInt8(bigEndian: $0) } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.init(bitPattern:Int8)", "UInt8", "{ UInt8(bitPattern: $0) } as @Sendable (Int8) -> UInt8", { UInt8(bitPattern: $0) } as @Sendable (Int8) -> UInt8)
+        добавить("Swift.UInt8.init(exactly:Double)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (Double) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (Double) -> UInt8?)
+        добавить("Swift.UInt8.init(exactly:Float)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (Float) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (Float) -> UInt8?)
+        #if arch(arm64)
+        добавить("Swift.UInt8.init(exactly:Float16)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (Float16) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (Float16) -> UInt8?)
+        #endif
+        добавить("Swift.UInt8.init(integerLiteral:UInt8)", "UInt8", "{ UInt8(integerLiteral: $0) } as @Sendable (UInt8) -> UInt8", { UInt8(integerLiteral: $0) } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.init(littleEndian:UInt8)", "UInt8", "{ UInt8(littleEndian: $0) } as @Sendable (UInt8) -> UInt8", { UInt8(littleEndian: $0) } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.isMultiple(UInt8,UInt8)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt8, UInt8) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt8, UInt8) -> Bool)
+        добавить("Swift.UInt8.isSigned()", "Bool", "{ UInt8.isSigned } as @Sendable () -> Bool", { UInt8.isSigned } as @Sendable () -> Bool)
+        добавить("Swift.UInt8.leadingZeroBitCount(UInt8)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (UInt8) -> Int", { $0.leadingZeroBitCount } as @Sendable (UInt8) -> Int)
+        добавить("Swift.UInt8.littleEndian(UInt8)", "UInt8", "{ $0.littleEndian } as @Sendable (UInt8) -> UInt8", { $0.littleEndian } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.magnitude(UInt8)", "UInt8", "{ $0.magnitude } as @Sendable (UInt8) -> UInt8", { $0.magnitude } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.max()", "UInt8", "{ UInt8.max } as @Sendable () -> UInt8", { UInt8.max } as @Sendable () -> UInt8)
+        добавить("Swift.UInt8.min()", "UInt8", "{ UInt8.min } as @Sendable () -> UInt8", { UInt8.min } as @Sendable () -> UInt8)
+        добавить("Swift.UInt8.nonzeroBitCount(UInt8)", "Int", "{ $0.nonzeroBitCount } as @Sendable (UInt8) -> Int", { $0.nonzeroBitCount } as @Sendable (UInt8) -> Int)
+        добавить("Swift.UInt8.signum(UInt8)", "UInt8", "{ $0.signum() } as @Sendable (UInt8) -> UInt8", { $0.signum() } as @Sendable (UInt8) -> UInt8)
+        добавить("Swift.UInt8.trailingZeroBitCount(UInt8)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (UInt8) -> Int", { $0.trailingZeroBitCount } as @Sendable (UInt8) -> Int)
         добавить("Swift.UInt8.words(UInt8)", "UInt8.Words", "{ $0.words } as @Sendable (UInt8) -> UInt8.Words", { $0.words } as @Sendable (UInt8) -> UInt8.Words)
+        добавить("Swift.UInt8.zero()", "UInt8", "{ UInt8.zero } as @Sendable () -> UInt8", { UInt8.zero } as @Sendable () -> UInt8)
+        добавить("Swift.UInt8.|(UInt8,UInt8)", "UInt8", "{ $0 | $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 | $1 } as @Sendable (UInt8, UInt8) -> UInt8)
+        добавитьИзменение("Swift.UInt8.|=(UInt8,UInt8) mutating", "Void", "{ $0 |= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 |= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+        добавить("Swift.UInt8.~(UInt8)", "UInt8", "{ ~$0 } as @Sendable (UInt8) -> UInt8", { ~$0 } as @Sendable (UInt8) -> UInt8)
+    }
+
+    private mutating func часть144() {
         добавить("Swift.Unicode.ASCII.Parser.init()", "Unicode.ASCII.Parser", "{ Unicode.ASCII.Parser() } as @Sendable () -> Unicode.ASCII.Parser", { Unicode.ASCII.Parser() } as @Sendable () -> Unicode.ASCII.Parser)
         добавить("Swift.Unicode.ASCII.isASCII(Unicode.ASCII.CodeUnit)", "Bool", "{ Unicode.ASCII.isASCII($0) } as @Sendable (Unicode.ASCII.CodeUnit) -> Bool", { Unicode.ASCII.isASCII($0) } as @Sendable (Unicode.ASCII.CodeUnit) -> Bool)
         добавить("Swift.Unicode.CanonicalCombiningClass.!=(Unicode.CanonicalCombiningClass,Unicode.CanonicalCombiningClass)", "Bool", "{ $0 != $1 } as @Sendable (Unicode.CanonicalCombiningClass, Unicode.CanonicalCombiningClass) -> Bool", { $0 != $1 } as @Sendable (Unicode.CanonicalCombiningClass, Unicode.CanonicalCombiningClass) -> Bool)
@@ -179,9 +209,6 @@ extension ПоставщикSDK {
         добавить("Swift.Unicode.CanonicalCombiningClass.left()", "Unicode.CanonicalCombiningClass", "{ Unicode.CanonicalCombiningClass.left } as @Sendable () -> Unicode.CanonicalCombiningClass", { Unicode.CanonicalCombiningClass.left } as @Sendable () -> Unicode.CanonicalCombiningClass)
         добавить("Swift.Unicode.CanonicalCombiningClass.notReordered()", "Unicode.CanonicalCombiningClass", "{ Unicode.CanonicalCombiningClass.notReordered } as @Sendable () -> Unicode.CanonicalCombiningClass", { Unicode.CanonicalCombiningClass.notReordered } as @Sendable () -> Unicode.CanonicalCombiningClass)
         добавить("Swift.Unicode.CanonicalCombiningClass.nukta()", "Unicode.CanonicalCombiningClass", "{ Unicode.CanonicalCombiningClass.nukta } as @Sendable () -> Unicode.CanonicalCombiningClass", { Unicode.CanonicalCombiningClass.nukta } as @Sendable () -> Unicode.CanonicalCombiningClass)
-    }
-
-    private mutating func часть144() {
         добавить("Swift.Unicode.CanonicalCombiningClass.overlay()", "Unicode.CanonicalCombiningClass", "{ Unicode.CanonicalCombiningClass.overlay } as @Sendable () -> Unicode.CanonicalCombiningClass", { Unicode.CanonicalCombiningClass.overlay } as @Sendable () -> Unicode.CanonicalCombiningClass)
         добавить("Swift.Unicode.CanonicalCombiningClass.rawValue(Unicode.CanonicalCombiningClass)", "UInt8", "{ $0.rawValue } as @Sendable (Unicode.CanonicalCombiningClass) -> UInt8", { $0.rawValue } as @Sendable (Unicode.CanonicalCombiningClass) -> UInt8)
         добавить("Swift.Unicode.CanonicalCombiningClass.right()", "Unicode.CanonicalCombiningClass", "{ Unicode.CanonicalCombiningClass.right } as @Sendable () -> Unicode.CanonicalCombiningClass", { Unicode.CanonicalCombiningClass.right } as @Sendable () -> Unicode.CanonicalCombiningClass)
@@ -203,6 +230,9 @@ extension ПоставщикSDK {
         добавить("Swift.Unicode.GeneralCategory.lineSeparator()", "Unicode.GeneralCategory", "{ Unicode.GeneralCategory.lineSeparator } as @Sendable () -> Unicode.GeneralCategory", { Unicode.GeneralCategory.lineSeparator } as @Sendable () -> Unicode.GeneralCategory)
         добавить("Swift.Unicode.GeneralCategory.lowercaseLetter()", "Unicode.GeneralCategory", "{ Unicode.GeneralCategory.lowercaseLetter } as @Sendable () -> Unicode.GeneralCategory", { Unicode.GeneralCategory.lowercaseLetter } as @Sendable () -> Unicode.GeneralCategory)
         добавить("Swift.Unicode.GeneralCategory.mathSymbol()", "Unicode.GeneralCategory", "{ Unicode.GeneralCategory.mathSymbol } as @Sendable () -> Unicode.GeneralCategory", { Unicode.GeneralCategory.mathSymbol } as @Sendable () -> Unicode.GeneralCategory)
+    }
+
+    private mutating func часть192() {
         добавить("Swift.Unicode.GeneralCategory.modifierLetter()", "Unicode.GeneralCategory", "{ Unicode.GeneralCategory.modifierLetter } as @Sendable () -> Unicode.GeneralCategory", { Unicode.GeneralCategory.modifierLetter } as @Sendable () -> Unicode.GeneralCategory)
         добавить("Swift.Unicode.GeneralCategory.modifierSymbol()", "Unicode.GeneralCategory", "{ Unicode.GeneralCategory.modifierSymbol } as @Sendable () -> Unicode.GeneralCategory", { Unicode.GeneralCategory.modifierSymbol } as @Sendable () -> Unicode.GeneralCategory)
         добавить("Swift.Unicode.GeneralCategory.nonspacingMark()", "Unicode.GeneralCategory", "{ Unicode.GeneralCategory.nonspacingMark } as @Sendable () -> Unicode.GeneralCategory", { Unicode.GeneralCategory.nonspacingMark } as @Sendable () -> Unicode.GeneralCategory)
@@ -230,9 +260,6 @@ extension ПоставщикSDK {
         добавить("Swift.Unicode.Scalar.<=(Unicode.Scalar,Unicode.Scalar)", "Bool", "{ $0 <= $1 } as @Sendable (Unicode.Scalar, Unicode.Scalar) -> Bool", { $0 <= $1 } as @Sendable (Unicode.Scalar, Unicode.Scalar) -> Bool)
         добавить("Swift.Unicode.Scalar.==(Unicode.Scalar,Unicode.Scalar)", "Bool", "{ $0 == $1 } as @Sendable (Unicode.Scalar, Unicode.Scalar) -> Bool", { $0 == $1 } as @Sendable (Unicode.Scalar, Unicode.Scalar) -> Bool)
         добавить("Swift.Unicode.Scalar.>(Unicode.Scalar,Unicode.Scalar)", "Bool", "{ $0 > $1 } as @Sendable (Unicode.Scalar, Unicode.Scalar) -> Bool", { $0 > $1 } as @Sendable (Unicode.Scalar, Unicode.Scalar) -> Bool)
-    }
-
-    private mutating func часть192() {
         добавить("Swift.Unicode.Scalar.>=(Unicode.Scalar,Unicode.Scalar)", "Bool", "{ $0 >= $1 } as @Sendable (Unicode.Scalar, Unicode.Scalar) -> Bool", { $0 >= $1 } as @Sendable (Unicode.Scalar, Unicode.Scalar) -> Bool)
         добавить("Swift.Unicode.Scalar.Properties.canonicalCombiningClass(Unicode.Scalar.Properties)", "Unicode.CanonicalCombiningClass", "{ $0.canonicalCombiningClass } as @Sendable (Unicode.Scalar.Properties) -> Unicode.CanonicalCombiningClass", { $0.canonicalCombiningClass } as @Sendable (Unicode.Scalar.Properties) -> Unicode.CanonicalCombiningClass)
         добавить("Swift.Unicode.Scalar.Properties.changesWhenCaseFolded(Unicode.Scalar.Properties)", "Bool", "{ $0.changesWhenCaseFolded } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.changesWhenCaseFolded } as @Sendable (Unicode.Scalar.Properties) -> Bool)
@@ -254,6 +281,9 @@ extension ПоставщикSDK {
         добавить("Swift.Unicode.Scalar.Properties.isDiacritic(Unicode.Scalar.Properties)", "Bool", "{ $0.isDiacritic } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isDiacritic } as @Sendable (Unicode.Scalar.Properties) -> Bool)
         добавить("Swift.Unicode.Scalar.Properties.isEmoji(Unicode.Scalar.Properties)", "Bool", "{ $0.isEmoji } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isEmoji } as @Sendable (Unicode.Scalar.Properties) -> Bool)
         добавить("Swift.Unicode.Scalar.Properties.isEmojiModifier(Unicode.Scalar.Properties)", "Bool", "{ $0.isEmojiModifier } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isEmojiModifier } as @Sendable (Unicode.Scalar.Properties) -> Bool)
+    }
+
+    private mutating func часть240() {
         добавить("Swift.Unicode.Scalar.Properties.isEmojiModifierBase(Unicode.Scalar.Properties)", "Bool", "{ $0.isEmojiModifierBase } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isEmojiModifierBase } as @Sendable (Unicode.Scalar.Properties) -> Bool)
         добавить("Swift.Unicode.Scalar.Properties.isEmojiPresentation(Unicode.Scalar.Properties)", "Bool", "{ $0.isEmojiPresentation } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isEmojiPresentation } as @Sendable (Unicode.Scalar.Properties) -> Bool)
         добавить("Swift.Unicode.Scalar.Properties.isExtender(Unicode.Scalar.Properties)", "Bool", "{ $0.isExtender } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isExtender } as @Sendable (Unicode.Scalar.Properties) -> Bool)
@@ -281,9 +311,6 @@ extension ПоставщикSDK {
         добавить("Swift.Unicode.Scalar.Properties.isUnifiedIdeograph(Unicode.Scalar.Properties)", "Bool", "{ $0.isUnifiedIdeograph } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isUnifiedIdeograph } as @Sendable (Unicode.Scalar.Properties) -> Bool)
         добавить("Swift.Unicode.Scalar.Properties.isUppercase(Unicode.Scalar.Properties)", "Bool", "{ $0.isUppercase } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isUppercase } as @Sendable (Unicode.Scalar.Properties) -> Bool)
         добавить("Swift.Unicode.Scalar.Properties.isVariationSelector(Unicode.Scalar.Properties)", "Bool", "{ $0.isVariationSelector } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isVariationSelector } as @Sendable (Unicode.Scalar.Properties) -> Bool)
-    }
-
-    private mutating func часть240() {
         добавить("Swift.Unicode.Scalar.Properties.isWhitespace(Unicode.Scalar.Properties)", "Bool", "{ $0.isWhitespace } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isWhitespace } as @Sendable (Unicode.Scalar.Properties) -> Bool)
         добавить("Swift.Unicode.Scalar.Properties.isXIDContinue(Unicode.Scalar.Properties)", "Bool", "{ $0.isXIDContinue } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isXIDContinue } as @Sendable (Unicode.Scalar.Properties) -> Bool)
         добавить("Swift.Unicode.Scalar.Properties.isXIDStart(Unicode.Scalar.Properties)", "Bool", "{ $0.isXIDStart } as @Sendable (Unicode.Scalar.Properties) -> Bool", { $0.isXIDStart } as @Sendable (Unicode.Scalar.Properties) -> Bool)
@@ -305,6 +332,9 @@ extension ПоставщикSDK {
         добавить("Swift.Unicode.Scalar.UTF8View.startIndex(Unicode.Scalar.UTF8View)", "Int", "{ $0.startIndex } as @Sendable (Unicode.Scalar.UTF8View) -> Int", { $0.startIndex } as @Sendable (Unicode.Scalar.UTF8View) -> Int)
         добавить("Swift.Unicode.Scalar.UTF8View.underestimatedCount(Unicode.Scalar.UTF8View)", "Int", "{ $0.underestimatedCount } as @Sendable (Unicode.Scalar.UTF8View) -> Int", { $0.underestimatedCount } as @Sendable (Unicode.Scalar.UTF8View) -> Int)
         добавить("Swift.Unicode.Scalar.customMirror(Unicode.Scalar)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (Unicode.Scalar) -> Mirror", { $0.customMirror } as @MainActor @Sendable (Unicode.Scalar) -> Mirror, главныйАктор: true)
+    }
+
+    private mutating func часть288() {
         добавить("Swift.Unicode.Scalar.debugDescription(Unicode.Scalar)", "String", "{ $0.debugDescription } as @Sendable (Unicode.Scalar) -> String", { $0.debugDescription } as @Sendable (Unicode.Scalar) -> String)
         добавить("Swift.Unicode.Scalar.description(Unicode.Scalar)", "String", "{ $0.description } as @Sendable (Unicode.Scalar) -> String", { $0.description } as @Sendable (Unicode.Scalar) -> String)
         добавить("Swift.Unicode.Scalar.escaped(Unicode.Scalar,Bool)", "String", "{ $0.escaped(asASCII: $1) } as @Sendable (Unicode.Scalar, Bool) -> String", { $0.escaped(asASCII: $1) } as @Sendable (Unicode.Scalar, Bool) -> String)
@@ -332,9 +362,6 @@ extension ПоставщикSDK {
         добавить("Swift.Unicode.UTF32.!=(Unicode.UTF32,Unicode.UTF32)", "Bool", "{ $0 != $1 } as @Sendable (Unicode.UTF32, Unicode.UTF32) -> Bool", { $0 != $1 } as @Sendable (Unicode.UTF32, Unicode.UTF32) -> Bool)
         добавить("Swift.Unicode.UTF32.==(Unicode.UTF32,Unicode.UTF32)", "Bool", "{ $0 == $1 } as @Sendable (Unicode.UTF32, Unicode.UTF32) -> Bool", { $0 == $1 } as @Sendable (Unicode.UTF32, Unicode.UTF32) -> Bool)
         добавить("Swift.Unicode.UTF32.Parser.init()", "Unicode.UTF32.Parser", "{ Unicode.UTF32.Parser() } as @Sendable () -> Unicode.UTF32.Parser", { Unicode.UTF32.Parser() } as @Sendable () -> Unicode.UTF32.Parser)
-    }
-
-    private mutating func часть288() {
         добавить("Swift.Unicode.UTF32.hashValue(Unicode.UTF32)", "Int", "{ $0.hashValue } as @Sendable (Unicode.UTF32) -> Int", { $0.hashValue } as @Sendable (Unicode.UTF32) -> Int)
         добавить("Swift.Unicode.UTF32.init()", "Unicode.UTF32", "{ Unicode.UTF32() } as @Sendable () -> Unicode.UTF32", { Unicode.UTF32() } as @Sendable () -> Unicode.UTF32)
         добавить("Swift.Unicode.UTF32.isASCII(Unicode.UTF32.CodeUnit)", "Bool", "{ Unicode.UTF32.isASCII($0) } as @Sendable (Unicode.UTF32.CodeUnit) -> Bool", { Unicode.UTF32.isASCII($0) } as @Sendable (Unicode.UTF32.CodeUnit) -> Bool)
@@ -356,6 +383,9 @@ extension ПоставщикSDK {
         добавить("Swift.Unicode.UTF8.ValidationError.hashValue(Unicode.UTF8.ValidationError)", "Int", "{ $0.hashValue } as @Sendable (Unicode.UTF8.ValidationError) -> Int", { $0.hashValue } as @Sendable (Unicode.UTF8.ValidationError) -> Int, начинаяСMacOS: "27.3", условиеApple: "macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0")
         добавить("Swift.Unicode.UTF8.ValidationError.init(Unicode.UTF8.ValidationError.Kind,at:Int)", "Unicode.UTF8.ValidationError", "{ Unicode.UTF8.ValidationError($0, at: $1) } as @Sendable (Unicode.UTF8.ValidationError.Kind, Int) -> Unicode.UTF8.ValidationError", { Unicode.UTF8.ValidationError($0, at: $1) } as @Sendable (Unicode.UTF8.ValidationError.Kind, Int) -> Unicode.UTF8.ValidationError, начинаяСMacOS: "27.3", условиеApple: "macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0")
         добавить("Swift.Unicode.UTF8.ValidationError.kind(Unicode.UTF8.ValidationError)", "Unicode.UTF8.ValidationError.Kind", "{ $0.kind } as @Sendable (Unicode.UTF8.ValidationError) -> Unicode.UTF8.ValidationError.Kind", { $0.kind } as @Sendable (Unicode.UTF8.ValidationError) -> Unicode.UTF8.ValidationError.Kind, начинаяСMacOS: "27.3", условиеApple: "macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0")
+    }
+
+    private mutating func часть336() {
         добавить("Swift.Unicode.UTF8.init()", "Unicode.UTF8", "{ Unicode.UTF8() } as @Sendable () -> Unicode.UTF8", { Unicode.UTF8() } as @Sendable () -> Unicode.UTF8)
         добавить("Swift.Unicode.UTF8.isASCII(Unicode.UTF8.CodeUnit)", "Bool", "{ Unicode.UTF8.isASCII($0) } as @Sendable (Unicode.UTF8.CodeUnit) -> Bool", { Unicode.UTF8.isASCII($0) } as @Sendable (Unicode.UTF8.CodeUnit) -> Bool)
         добавить("Swift.Unicode.UTF8.isContinuation(Unicode.UTF8.CodeUnit)", "Bool", "{ Unicode.UTF8.isContinuation($0) } as @Sendable (Unicode.UTF8.CodeUnit) -> Bool", { Unicode.UTF8.isContinuation($0) } as @Sendable (Unicode.UTF8.CodeUnit) -> Bool)
@@ -383,9 +413,6 @@ extension ПоставщикSDK {
         добавить("Swift.UnsafeCurrentTask.isCancelled(UnsafeCurrentTask)", "Bool", "{ $0.isCancelled } as @MainActor @Sendable (UnsafeCurrentTask) -> Bool", { $0.isCancelled } as @MainActor @Sendable (UnsafeCurrentTask) -> Bool, главныйАктор: true)
         добавить("Swift.UnsafeCurrentTask.name(UnsafeCurrentTask)", "String?", "{ $0.name } as @MainActor @Sendable (UnsafeCurrentTask) -> String?", { $0.name } as @MainActor @Sendable (UnsafeCurrentTask) -> String?, главныйАктор: true, начинаяСMacOS: "27.3", условиеApple: "macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0")
         добавить("Swift.UnsafeCurrentTask.priority(UnsafeCurrentTask)", "TaskPriority", "{ $0.priority } as @MainActor @Sendable (UnsafeCurrentTask) -> TaskPriority", { $0.priority } as @MainActor @Sendable (UnsafeCurrentTask) -> TaskPriority, главныйАктор: true)
-    }
-
-    private mutating func часть336() {
         добавить("Swift.UnsafeCurrentTask.unownedTaskExecutor(UnsafeCurrentTask)", "UnownedTaskExecutor?", "{ $0.unownedTaskExecutor } as @MainActor @Sendable (UnsafeCurrentTask) -> UnownedTaskExecutor?", { $0.unownedTaskExecutor } as @MainActor @Sendable (UnsafeCurrentTask) -> UnownedTaskExecutor?, главныйАктор: true, начинаяСMacOS: "27.3", условиеApple: "macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         добавить("Swift.UnsafeMutableRawBufferPointer.allocate(byteCount:Int,alignment:Int)", "UnsafeMutableRawBufferPointer", "{ UnsafeMutableRawBufferPointer.allocate(byteCount: $0, alignment: $1) } as @MainActor @Sendable (Int, Int) -> UnsafeMutableRawBufferPointer", { UnsafeMutableRawBufferPointer.allocate(byteCount: $0, alignment: $1) } as @MainActor @Sendable (Int, Int) -> UnsafeMutableRawBufferPointer, главныйАктор: true)
         добавить("Swift.UnsafeMutableRawBufferPointer.baseAddress(UnsafeMutableRawBufferPointer)", "UnsafeMutableRawPointer?", "{ $0.baseAddress } as @MainActor @Sendable (UnsafeMutableRawBufferPointer) -> UnsafeMutableRawPointer?", { $0.baseAddress } as @MainActor @Sendable (UnsafeMutableRawBufferPointer) -> UnsafeMutableRawPointer?, главныйАктор: true)
@@ -407,6 +434,9 @@ extension ПоставщикSDK {
         добавить("Swift.UnsafeMutableRawBufferPointer.underestimatedCount(UnsafeMutableRawBufferPointer)", "Int", "{ $0.underestimatedCount } as @MainActor @Sendable (UnsafeMutableRawBufferPointer) -> Int", { $0.underestimatedCount } as @MainActor @Sendable (UnsafeMutableRawBufferPointer) -> Int, главныйАктор: true)
         добавить("Swift.UnsafeMutableRawPointer.!=(UnsafeMutableRawPointer,UnsafeMutableRawPointer)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool", { $0 != $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool, главныйАктор: true)
         добавить("Swift.UnsafeMutableRawPointer.<(UnsafeMutableRawPointer,UnsafeMutableRawPointer)", "Bool", "{ $0 < $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool", { $0 < $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool, главныйАктор: true)
+    }
+
+    private mutating func часть384() {
         добавить("Swift.UnsafeMutableRawPointer.<=(UnsafeMutableRawPointer,UnsafeMutableRawPointer)", "Bool", "{ $0 <= $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool", { $0 <= $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool, главныйАктор: true)
         добавить("Swift.UnsafeMutableRawPointer.==(UnsafeMutableRawPointer,UnsafeMutableRawPointer)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool", { $0 == $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool, главныйАктор: true)
         добавить("Swift.UnsafeMutableRawPointer.>(UnsafeMutableRawPointer,UnsafeMutableRawPointer)", "Bool", "{ $0 > $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool", { $0 > $1 } as @MainActor @Sendable (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Bool, главныйАктор: true)
@@ -434,9 +464,6 @@ extension ПоставщикSDK {
         добавить("Swift.UnsafeRawBufferPointer.baseAddress(UnsafeRawBufferPointer)", "UnsafeRawPointer?", "{ $0.baseAddress } as @MainActor @Sendable (UnsafeRawBufferPointer) -> UnsafeRawPointer?", { $0.baseAddress } as @MainActor @Sendable (UnsafeRawBufferPointer) -> UnsafeRawPointer?, главныйАктор: true)
         добавить("Swift.UnsafeRawBufferPointer.count(UnsafeRawBufferPointer)", "Int", "{ $0.count } as @MainActor @Sendable (UnsafeRawBufferPointer) -> Int", { $0.count } as @MainActor @Sendable (UnsafeRawBufferPointer) -> Int, главныйАктор: true)
         добавить("Swift.UnsafeRawBufferPointer.deallocate(UnsafeRawBufferPointer)", "Void", "{ $0.deallocate() } as @MainActor @Sendable (UnsafeRawBufferPointer) -> Void", { $0.deallocate() } as @MainActor @Sendable (UnsafeRawBufferPointer) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть384() {
         добавить("Swift.UnsafeRawBufferPointer.debugDescription(UnsafeRawBufferPointer)", "String", "{ $0.debugDescription } as @MainActor @Sendable (UnsafeRawBufferPointer) -> String", { $0.debugDescription } as @MainActor @Sendable (UnsafeRawBufferPointer) -> String, главныйАктор: true)
         добавить("Swift.UnsafeRawBufferPointer.endIndex(UnsafeRawBufferPointer)", "UnsafeRawBufferPointer.Index", "{ $0.endIndex } as @MainActor @Sendable (UnsafeRawBufferPointer) -> UnsafeRawBufferPointer.Index", { $0.endIndex } as @MainActor @Sendable (UnsafeRawBufferPointer) -> UnsafeRawBufferPointer.Index, главныйАктор: true)
         добавить("Swift.UnsafeRawBufferPointer.init(UnsafeMutableRawBufferPointer)", "UnsafeRawBufferPointer", "{ UnsafeRawBufferPointer($0) } as @MainActor @Sendable (UnsafeMutableRawBufferPointer) -> UnsafeRawBufferPointer", { UnsafeRawBufferPointer($0) } as @MainActor @Sendable (UnsafeMutableRawBufferPointer) -> UnsafeRawBufferPointer, главныйАктор: true)
@@ -458,6 +485,9 @@ extension ПоставщикSDK {
         добавить("Swift.UnsafeRawPointer.alignedDown(UnsafeRawPointer,Int)", "UnsafeRawPointer", "{ $0.alignedDown(toMultipleOf: $1) } as @MainActor @Sendable (UnsafeRawPointer, Int) -> UnsafeRawPointer", { $0.alignedDown(toMultipleOf: $1) } as @MainActor @Sendable (UnsafeRawPointer, Int) -> UnsafeRawPointer, главныйАктор: true)
         добавить("Swift.UnsafeRawPointer.alignedUp(UnsafeRawPointer,Int)", "UnsafeRawPointer", "{ $0.alignedUp(toMultipleOf: $1) } as @MainActor @Sendable (UnsafeRawPointer, Int) -> UnsafeRawPointer", { $0.alignedUp(toMultipleOf: $1) } as @MainActor @Sendable (UnsafeRawPointer, Int) -> UnsafeRawPointer, главныйАктор: true)
         добавить("Swift.UnsafeRawPointer.customMirror(UnsafeRawPointer)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (UnsafeRawPointer) -> Mirror", { $0.customMirror } as @MainActor @Sendable (UnsafeRawPointer) -> Mirror, главныйАктор: true)
+    }
+
+    private mutating func часть432() {
         добавить("Swift.UnsafeRawPointer.deallocate(UnsafeRawPointer)", "Void", "{ $0.deallocate() } as @MainActor @Sendable (UnsafeRawPointer) -> Void", { $0.deallocate() } as @MainActor @Sendable (UnsafeRawPointer) -> Void, главныйАктор: true)
         добавить("Swift.UnsafeRawPointer.debugDescription(UnsafeRawPointer)", "String", "{ $0.debugDescription } as @MainActor @Sendable (UnsafeRawPointer) -> String", { $0.debugDescription } as @MainActor @Sendable (UnsafeRawPointer) -> String, главныйАктор: true)
         добавить("Swift.UnsafeRawPointer.distance(UnsafeRawPointer,UnsafeRawPointer)", "Int", "{ $0.distance(to: $1) } as @MainActor @Sendable (UnsafeRawPointer, UnsafeRawPointer) -> Int", { $0.distance(to: $1) } as @MainActor @Sendable (UnsafeRawPointer, UnsafeRawPointer) -> Int, главныйАктор: true)
@@ -485,9 +515,6 @@ extension ПоставщикSDK {
         добавить("Swift.max<UInt8>(UInt8,UInt8)", "UInt8", "{ Swift.max($0, $1) } as @Sendable (UInt8, UInt8) -> UInt8", { Swift.max($0, $1) } as @Sendable (UInt8, UInt8) -> UInt8)
         добавить("Swift.max<UInt>(UInt,UInt)", "UInt", "{ Swift.max($0, $1) } as @Sendable (UInt, UInt) -> UInt", { Swift.max($0, $1) } as @Sendable (UInt, UInt) -> UInt)
         добавить("Swift.min<Double>(Double,Double)", "Double", "{ Swift.min($0, $1) } as @Sendable (Double, Double) -> Double", { Swift.min($0, $1) } as @Sendable (Double, Double) -> Double)
-    }
-
-    private mutating func часть432() {
         добавить("Swift.min<Float>(Float,Float)", "Float", "{ Swift.min($0, $1) } as @Sendable (Float, Float) -> Float", { Swift.min($0, $1) } as @Sendable (Float, Float) -> Float)
         добавить("Swift.min<Int16>(Int16,Int16)", "Int16", "{ Swift.min($0, $1) } as @Sendable (Int16, Int16) -> Int16", { Swift.min($0, $1) } as @Sendable (Int16, Int16) -> Int16)
         добавить("Swift.min<Int32>(Int32,Int32)", "Int32", "{ Swift.min($0, $1) } as @Sendable (Int32, Int32) -> Int32", { Swift.min($0, $1) } as @Sendable (Int32, Int32) -> Int32)

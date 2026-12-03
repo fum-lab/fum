@@ -23,6 +23,12 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("AppKit.NSEvent.stage(NSEvent)", "Int", "{ $0.stage } as @MainActor @Sendable (NSEvent) -> Int", { $0.stage } as @MainActor @Sendable (NSEvent) -> Int, главныйАктор: true)
+        добавить("AppKit.NSEvent.stageTransition(NSEvent)", "CGFloat", "{ $0.stageTransition } as @MainActor @Sendable (NSEvent) -> CGFloat", { $0.stageTransition } as @MainActor @Sendable (NSEvent) -> CGFloat, главныйАктор: true)
+        добавить("AppKit.NSEvent.stopPeriodicEvents()", "Void", "{ NSEvent.stopPeriodicEvents() } as @Sendable () -> Void", { NSEvent.stopPeriodicEvents() } as @Sendable () -> Void)
+        добавить("AppKit.NSEvent.subtype(NSEvent)", "NSEvent.EventSubtype", "{ $0.subtype } as @MainActor @Sendable (NSEvent) -> NSEvent.EventSubtype", { $0.subtype } as @MainActor @Sendable (NSEvent) -> NSEvent.EventSubtype, главныйАктор: true)
+        добавить("AppKit.NSEvent.systemTabletID(NSEvent)", "Int", "{ $0.systemTabletID } as @MainActor @Sendable (NSEvent) -> Int", { $0.systemTabletID } as @MainActor @Sendable (NSEvent) -> Int, главныйАктор: true)
+        добавить("AppKit.NSEvent.tabletID(NSEvent)", "Int", "{ $0.tabletID } as @MainActor @Sendable (NSEvent) -> Int", { $0.tabletID } as @MainActor @Sendable (NSEvent) -> Int, главныйАктор: true)
         добавить("AppKit.NSEvent.tangentialPressure(NSEvent)", "Float", "{ $0.tangentialPressure } as @MainActor @Sendable (NSEvent) -> Float", { $0.tangentialPressure } as @MainActor @Sendable (NSEvent) -> Float, главныйАктор: true)
         добавить("AppKit.NSEvent.tilt(NSEvent)", "Foundation.NSPoint", "{ $0.tilt } as @MainActor @Sendable (NSEvent) -> Foundation.NSPoint", { $0.tilt } as @MainActor @Sendable (NSEvent) -> Foundation.NSPoint, главныйАктор: true)
         добавить("AppKit.NSEvent.touches(NSEvent,NSTouch.Phase,NSView?)", "Set<NSTouch>", "{ $0.touches(matching: $1, in: $2) } as @MainActor @Sendable (NSEvent, NSTouch.Phase, NSView?) -> Set<NSTouch>", { $0.touches(matching: $1, in: $2) } as @MainActor @Sendable (NSEvent, NSTouch.Phase, NSView?) -> Set<NSTouch>, главныйАктор: true)
@@ -65,15 +71,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSF34FunctionKey() get", "Int", "{ AppKit.NSF34FunctionKey } as @Sendable () -> Int", { AppKit.NSF34FunctionKey } as @Sendable () -> Int)
         добавить("AppKit.NSF35FunctionKey() get", "Int", "{ AppKit.NSF35FunctionKey } as @Sendable () -> Int", { AppKit.NSF35FunctionKey } as @Sendable () -> Int)
         добавить("AppKit.NSF3FunctionKey() get", "Int", "{ AppKit.NSF3FunctionKey } as @Sendable () -> Int", { AppKit.NSF3FunctionKey } as @Sendable () -> Int)
+    }
+
+    private mutating func часть48() {
         добавить("AppKit.NSF4FunctionKey() get", "Int", "{ AppKit.NSF4FunctionKey } as @Sendable () -> Int", { AppKit.NSF4FunctionKey } as @Sendable () -> Int)
         добавить("AppKit.NSF5FunctionKey() get", "Int", "{ AppKit.NSF5FunctionKey } as @Sendable () -> Int", { AppKit.NSF5FunctionKey } as @Sendable () -> Int)
         добавить("AppKit.NSF6FunctionKey() get", "Int", "{ AppKit.NSF6FunctionKey } as @Sendable () -> Int", { AppKit.NSF6FunctionKey } as @Sendable () -> Int)
         добавить("AppKit.NSF7FunctionKey() get", "Int", "{ AppKit.NSF7FunctionKey } as @Sendable () -> Int", { AppKit.NSF7FunctionKey } as @Sendable () -> Int)
         добавить("AppKit.NSF8FunctionKey() get", "Int", "{ AppKit.NSF8FunctionKey } as @Sendable () -> Int", { AppKit.NSF8FunctionKey } as @Sendable () -> Int)
         добавить("AppKit.NSF9FunctionKey() get", "Int", "{ AppKit.NSF9FunctionKey } as @Sendable () -> Int", { AppKit.NSF9FunctionKey } as @Sendable () -> Int)
-    }
-
-    private mutating func часть48() {
         добавить("AppKit.NSFilePromiseProvider.fileType(NSFilePromiseProvider)", "String", "{ $0.fileType } as @MainActor @Sendable (NSFilePromiseProvider) -> String", { $0.fileType } as @MainActor @Sendable (NSFilePromiseProvider) -> String, главныйАктор: true)
         добавитьИзменение("AppKit.NSFilePromiseProvider.fileType(NSFilePromiseProvider,String) set", "Void", "{ $0.fileType = $1 } as @MainActor @Sendable (inout NSFilePromiseProvider, String) -> Void", { $0.fileType = $1 } as @MainActor @Sendable (inout NSFilePromiseProvider, String) -> Void, главныйАктор: true)
         добавить("AppKit.NSFilePromiseProvider.init()", "NSFilePromiseProvider", "{ NSFilePromiseProvider() } as @MainActor @Sendable () -> NSFilePromiseProvider", { NSFilePromiseProvider() } as @MainActor @Sendable () -> NSFilePromiseProvider, главныйАктор: true)
@@ -116,15 +122,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFocusRingType.none()", "NSFocusRingType", "{ NSFocusRingType.none } as @Sendable () -> NSFocusRingType", { NSFocusRingType.none } as @Sendable () -> NSFocusRingType)
         добавить("AppKit.NSFont.FontSetChangedMessage.init()", "NSFont.FontSetChangedMessage", "{ NSFont.FontSetChangedMessage() } as @MainActor @Sendable () -> NSFont.FontSetChangedMessage", { NSFont.FontSetChangedMessage() } as @MainActor @Sendable () -> NSFont.FontSetChangedMessage, главныйАктор: true)
         добавить("AppKit.NSFont.FontSetChangedMessage.makeNotification(NSFont.FontSetChangedMessage)", "Foundation.Notification", "{ NSFont.FontSetChangedMessage.makeNotification($0) } as @MainActor @Sendable (NSFont.FontSetChangedMessage) -> Foundation.Notification", { NSFont.FontSetChangedMessage.makeNotification($0) } as @MainActor @Sendable (NSFont.FontSetChangedMessage) -> Foundation.Notification, главныйАктор: true)
+    }
+
+    private mutating func часть96() {
         добавить("AppKit.NSFont.TextStyle.!=(NSFont.TextStyle,NSFont.TextStyle)", "Bool", "{ $0 != $1 } as @Sendable (NSFont.TextStyle, NSFont.TextStyle) -> Bool", { $0 != $1 } as @Sendable (NSFont.TextStyle, NSFont.TextStyle) -> Bool)
         добавить("AppKit.NSFont.TextStyle.body()", "NSFont.TextStyle", "{ NSFont.TextStyle.body } as @Sendable () -> NSFont.TextStyle", { NSFont.TextStyle.body } as @Sendable () -> NSFont.TextStyle)
         добавить("AppKit.NSFont.TextStyle.callout()", "NSFont.TextStyle", "{ NSFont.TextStyle.callout } as @Sendable () -> NSFont.TextStyle", { NSFont.TextStyle.callout } as @Sendable () -> NSFont.TextStyle)
         добавить("AppKit.NSFont.TextStyle.caption1()", "NSFont.TextStyle", "{ NSFont.TextStyle.caption1 } as @Sendable () -> NSFont.TextStyle", { NSFont.TextStyle.caption1 } as @Sendable () -> NSFont.TextStyle)
         добавить("AppKit.NSFont.TextStyle.caption2()", "NSFont.TextStyle", "{ NSFont.TextStyle.caption2 } as @Sendable () -> NSFont.TextStyle", { NSFont.TextStyle.caption2 } as @Sendable () -> NSFont.TextStyle)
         добавить("AppKit.NSFont.TextStyle.footnote()", "NSFont.TextStyle", "{ NSFont.TextStyle.footnote } as @Sendable () -> NSFont.TextStyle", { NSFont.TextStyle.footnote } as @Sendable () -> NSFont.TextStyle)
-    }
-
-    private mutating func часть96() {
         добавить("AppKit.NSFont.TextStyle.hashValue(NSFont.TextStyle)", "Int", "{ $0.hashValue } as @Sendable (NSFont.TextStyle) -> Int", { $0.hashValue } as @Sendable (NSFont.TextStyle) -> Int)
         добавить("AppKit.NSFont.TextStyle.headline()", "NSFont.TextStyle", "{ NSFont.TextStyle.headline } as @Sendable () -> NSFont.TextStyle", { NSFont.TextStyle.headline } as @Sendable () -> NSFont.TextStyle)
         добавить("AppKit.NSFont.TextStyle.init(rawValue:String)", "NSFont.TextStyle", "{ NSFont.TextStyle(rawValue: $0) } as @Sendable (String) -> NSFont.TextStyle", { NSFont.TextStyle(rawValue: $0) } as @Sendable (String) -> NSFont.TextStyle)
@@ -167,15 +173,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFont.Width.standard()", "NSFont.Width", "{ NSFont.Width.standard } as @Sendable () -> NSFont.Width", { NSFont.Width.standard } as @Sendable () -> NSFont.Width)
         добавить("AppKit.NSFont.advancement(NSFont,NSGlyph)", "Foundation.NSSize", "{ $0.advancement(forGlyph: $1) } as @MainActor @Sendable (NSFont, NSGlyph) -> Foundation.NSSize", { $0.advancement(forGlyph: $1) } as @MainActor @Sendable (NSFont, NSGlyph) -> Foundation.NSSize, главныйАктор: true)
         добавить("AppKit.NSFont.ascender(NSFont)", "CGFloat", "{ $0.ascender } as @MainActor @Sendable (NSFont) -> CGFloat", { $0.ascender } as @MainActor @Sendable (NSFont) -> CGFloat, главныйАктор: true)
+    }
+
+    private mutating func часть144() {
         добавить("AppKit.NSFont.boldSystemFont(ofSize:CGFloat)", "NSFont", "{ NSFont.boldSystemFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont", { NSFont.boldSystemFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont, главныйАктор: true)
         добавить("AppKit.NSFont.boundingRect(NSFont,NSGlyph)", "Foundation.NSRect", "{ $0.boundingRect(forGlyph: $1) } as @MainActor @Sendable (NSFont, NSGlyph) -> Foundation.NSRect", { $0.boundingRect(forGlyph: $1) } as @MainActor @Sendable (NSFont, NSGlyph) -> Foundation.NSRect, главныйАктор: true)
         добавить("AppKit.NSFont.boundingRectForFont(NSFont)", "Foundation.NSRect", "{ $0.boundingRectForFont } as @MainActor @Sendable (NSFont) -> Foundation.NSRect", { $0.boundingRectForFont } as @MainActor @Sendable (NSFont) -> Foundation.NSRect, главныйАктор: true)
         добавить("AppKit.NSFont.capHeight(NSFont)", "CGFloat", "{ $0.capHeight } as @MainActor @Sendable (NSFont) -> CGFloat", { $0.capHeight } as @MainActor @Sendable (NSFont) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSFont.controlContentFont(ofSize:CGFloat)", "NSFont", "{ NSFont.controlContentFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont", { NSFont.controlContentFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont, главныйАктор: true)
         добавить("AppKit.NSFont.coveredCharacterSet(NSFont)", "Foundation.CharacterSet", "{ $0.coveredCharacterSet } as @MainActor @Sendable (NSFont) -> Foundation.CharacterSet", { $0.coveredCharacterSet } as @MainActor @Sendable (NSFont) -> Foundation.CharacterSet, главныйАктор: true)
-    }
-
-    private mutating func часть144() {
         добавить("AppKit.NSFont.descender(NSFont)", "CGFloat", "{ $0.descender } as @MainActor @Sendable (NSFont) -> CGFloat", { $0.descender } as @MainActor @Sendable (NSFont) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSFont.displayName(NSFont)", "String?", "{ $0.displayName } as @MainActor @Sendable (NSFont) -> String?", { $0.displayName } as @MainActor @Sendable (NSFont) -> String?, главныйАктор: true)
         добавить("AppKit.NSFont.familyName(NSFont)", "String?", "{ $0.familyName } as @MainActor @Sendable (NSFont) -> String?", { $0.familyName } as @MainActor @Sendable (NSFont) -> String?, главныйАктор: true)
@@ -218,15 +224,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFont.systemFontSize(for:NSControl.ControlSize)", "CGFloat", "{ NSFont.systemFontSize(for: $0) } as @Sendable (NSControl.ControlSize) -> CGFloat", { NSFont.systemFontSize(for: $0) } as @Sendable (NSControl.ControlSize) -> CGFloat)
         добавить("AppKit.NSFont.textTransform(NSFont)", "Foundation.AffineTransform", "{ $0.textTransform } as @MainActor @Sendable (NSFont) -> Foundation.AffineTransform", { $0.textTransform } as @MainActor @Sendable (NSFont) -> Foundation.AffineTransform, главныйАктор: true)
         добавить("AppKit.NSFont.titleBarFont(ofSize:CGFloat)", "NSFont", "{ NSFont.titleBarFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont", { NSFont.titleBarFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont, главныйАктор: true)
+    }
+
+    private mutating func часть192() {
         добавить("AppKit.NSFont.toolTipsFont(ofSize:CGFloat)", "NSFont", "{ NSFont.toolTipsFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont", { NSFont.toolTipsFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont, главныйАктор: true)
         добавить("AppKit.NSFont.underlinePosition(NSFont)", "CGFloat", "{ $0.underlinePosition } as @MainActor @Sendable (NSFont) -> CGFloat", { $0.underlinePosition } as @MainActor @Sendable (NSFont) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSFont.underlineThickness(NSFont)", "CGFloat", "{ $0.underlineThickness } as @MainActor @Sendable (NSFont) -> CGFloat", { $0.underlineThickness } as @MainActor @Sendable (NSFont) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSFont.userFixedPitchFont(ofSize:CGFloat)", "NSFont?", "{ NSFont.userFixedPitchFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont?", { NSFont.userFixedPitchFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont?, главныйАктор: true)
         добавить("AppKit.NSFont.userFont(ofSize:CGFloat)", "NSFont?", "{ NSFont.userFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont?", { NSFont.userFont(ofSize: $0) } as @MainActor @Sendable (CGFloat) -> NSFont?, главныйАктор: true)
         добавить("AppKit.NSFont.vertical(NSFont)", "NSFont", "{ $0.vertical } as @MainActor @Sendable (NSFont) -> NSFont", { $0.vertical } as @MainActor @Sendable (NSFont) -> NSFont, главныйАктор: true)
-    }
-
-    private mutating func часть192() {
         добавить("AppKit.NSFont.withSize(NSFont,CGFloat)", "NSFont", "{ $0.withSize($1) } as @MainActor @Sendable (NSFont, CGFloat) -> NSFont", { $0.withSize($1) } as @MainActor @Sendable (NSFont, CGFloat) -> NSFont, главныйАктор: true)
         добавить("AppKit.NSFont.xHeight(NSFont)", "CGFloat", "{ $0.xHeight } as @MainActor @Sendable (NSFont) -> CGFloat", { $0.xHeight } as @MainActor @Sendable (NSFont) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSFontAction.!=(NSFontAction,NSFontAction)", "Bool", "{ $0 != $1 } as @Sendable (NSFontAction, NSFontAction) -> Bool", { $0 != $1 } as @Sendable (NSFontAction, NSFontAction) -> Bool)
@@ -269,15 +275,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFontCollection.ActionTypeKey.init(rawValue:String)", "NSFontCollection.ActionTypeKey", "{ NSFontCollection.ActionTypeKey(rawValue: $0) } as @Sendable (String) -> NSFontCollection.ActionTypeKey", { NSFontCollection.ActionTypeKey(rawValue: $0) } as @Sendable (String) -> NSFontCollection.ActionTypeKey)
         добавить("AppKit.NSFontCollection.ActionTypeKey.renamed()", "NSFontCollection.ActionTypeKey", "{ NSFontCollection.ActionTypeKey.renamed } as @Sendable () -> NSFontCollection.ActionTypeKey", { NSFontCollection.ActionTypeKey.renamed } as @Sendable () -> NSFontCollection.ActionTypeKey)
         добавить("AppKit.NSFontCollection.ActionTypeKey.shown()", "NSFontCollection.ActionTypeKey", "{ NSFontCollection.ActionTypeKey.shown } as @Sendable () -> NSFontCollection.ActionTypeKey", { NSFontCollection.ActionTypeKey.shown } as @Sendable () -> NSFontCollection.ActionTypeKey)
+    }
+
+    private mutating func часть240() {
         добавить("AppKit.NSFontCollection.DidChangeMessage.action(NSFontCollection.DidChangeMessage)", "NSFontCollection.ActionTypeKey", "{ $0.action } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> NSFontCollection.ActionTypeKey", { $0.action } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> NSFontCollection.ActionTypeKey, главныйАктор: true)
         добавить("AppKit.NSFontCollection.DidChangeMessage.collectionName(NSFontCollection.DidChangeMessage)", "String?", "{ $0.collectionName } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> String?", { $0.collectionName } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> String?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.DidChangeMessage.fontCollection(NSFontCollection.DidChangeMessage)", "NSFontCollection", "{ $0.fontCollection } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> NSFontCollection", { $0.fontCollection } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> NSFontCollection, главныйАктор: true)
         добавить("AppKit.NSFontCollection.DidChangeMessage.init(fontCollection:NSFontCollection,action:NSFontCollection.ActionTypeKey,collectionName:String?,oldName:String?,visibility:NSFontCollection.Visibility?)", "NSFontCollection.DidChangeMessage", "{ NSFontCollection.DidChangeMessage(fontCollection: $0, action: $1, collectionName: $2, oldName: $3, visibility: $4) } as @MainActor @Sendable (NSFontCollection, NSFontCollection.ActionTypeKey, String?, String?, NSFontCollection.Visibility?) -> NSFontCollection.DidChangeMessage", { NSFontCollection.DidChangeMessage(fontCollection: $0, action: $1, collectionName: $2, oldName: $3, visibility: $4) } as @MainActor @Sendable (NSFontCollection, NSFontCollection.ActionTypeKey, String?, String?, NSFontCollection.Visibility?) -> NSFontCollection.DidChangeMessage, главныйАктор: true)
         добавить("AppKit.NSFontCollection.DidChangeMessage.makeMessage(Foundation.Notification)", "NSFontCollection.DidChangeMessage?", "{ NSFontCollection.DidChangeMessage.makeMessage($0) } as @MainActor @Sendable (Foundation.Notification) -> NSFontCollection.DidChangeMessage?", { NSFontCollection.DidChangeMessage.makeMessage($0) } as @MainActor @Sendable (Foundation.Notification) -> NSFontCollection.DidChangeMessage?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.DidChangeMessage.makeNotification(NSFontCollection.DidChangeMessage)", "Foundation.Notification", "{ NSFontCollection.DidChangeMessage.makeNotification($0) } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> Foundation.Notification", { NSFontCollection.DidChangeMessage.makeNotification($0) } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> Foundation.Notification, главныйАктор: true)
-    }
-
-    private mutating func часть240() {
         добавить("AppKit.NSFontCollection.DidChangeMessage.oldName(NSFontCollection.DidChangeMessage)", "String?", "{ $0.oldName } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> String?", { $0.oldName } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> String?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.DidChangeMessage.visibility(NSFontCollection.DidChangeMessage)", "NSFontCollection.Visibility?", "{ $0.visibility } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> NSFontCollection.Visibility?", { $0.visibility } as @MainActor @Sendable (NSFontCollection.DidChangeMessage) -> NSFontCollection.Visibility?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.Name.!=(NSFontCollection.Name,NSFontCollection.Name)", "Bool", "{ $0 != $1 } as @Sendable (NSFontCollection.Name, NSFontCollection.Name) -> Bool", { $0 != $1 } as @Sendable (NSFontCollection.Name, NSFontCollection.Name) -> Bool)
@@ -320,15 +326,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFontCollection.init(descriptors:[NSFontDescriptor])", "NSFontCollection", "{ NSFontCollection(descriptors: $0) } as @MainActor @Sendable ([NSFontDescriptor]) -> NSFontCollection", { NSFontCollection(descriptors: $0) } as @MainActor @Sendable ([NSFontDescriptor]) -> NSFontCollection, главныйАктор: true)
         добавить("AppKit.NSFontCollection.init(locale:Foundation.Locale)", "NSFontCollection?", "{ NSFontCollection(locale: $0) } as @MainActor @Sendable (Foundation.Locale) -> NSFontCollection?", { NSFontCollection(locale: $0) } as @MainActor @Sendable (Foundation.Locale) -> NSFontCollection?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.init(name:NSFontCollection.Name)", "NSFontCollection?", "{ NSFontCollection(name: $0) } as @MainActor @Sendable (NSFontCollection.Name) -> NSFontCollection?", { NSFontCollection(name: $0) } as @MainActor @Sendable (NSFontCollection.Name) -> NSFontCollection?, главныйАктор: true)
+    }
+
+    private mutating func часть288() {
         добавить("AppKit.NSFontCollection.init(name:NSFontCollection.Name,visibility:NSFontCollection.Visibility)", "NSFontCollection?", "{ NSFontCollection(name: $0, visibility: $1) } as @MainActor @Sendable (NSFontCollection.Name, NSFontCollection.Visibility) -> NSFontCollection?", { NSFontCollection(name: $0, visibility: $1) } as @MainActor @Sendable (NSFontCollection.Name, NSFontCollection.Visibility) -> NSFontCollection?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.matchingDescriptors(NSFontCollection)", "[NSFontDescriptor]?", "{ $0.matchingDescriptors } as @MainActor @Sendable (NSFontCollection) -> [NSFontDescriptor]?", { $0.matchingDescriptors } as @MainActor @Sendable (NSFontCollection) -> [NSFontDescriptor]?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.matchingDescriptors(NSFontCollection,String)", "[NSFontDescriptor]?", "{ $0.matchingDescriptors(forFamily: $1) } as @MainActor @Sendable (NSFontCollection, String) -> [NSFontDescriptor]?", { $0.matchingDescriptors(forFamily: $1) } as @MainActor @Sendable (NSFontCollection, String) -> [NSFontDescriptor]?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.matchingDescriptors(NSFontCollection,String,[NSFontCollectionMatchingOptionKey : Foundation.NSNumber]?)", "[NSFontDescriptor]?", "{ $0.matchingDescriptors(forFamily: $1, options: $2) } as @MainActor @Sendable (NSFontCollection, String, [NSFontCollectionMatchingOptionKey : Foundation.NSNumber]?) -> [NSFontDescriptor]?", { $0.matchingDescriptors(forFamily: $1, options: $2) } as @MainActor @Sendable (NSFontCollection, String, [NSFontCollectionMatchingOptionKey : Foundation.NSNumber]?) -> [NSFontDescriptor]?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.matchingDescriptors(NSFontCollection,[NSFontCollectionMatchingOptionKey : Foundation.NSNumber]?)", "[NSFontDescriptor]?", "{ $0.matchingDescriptors(options: $1) } as @MainActor @Sendable (NSFontCollection, [NSFontCollectionMatchingOptionKey : Foundation.NSNumber]?) -> [NSFontDescriptor]?", { $0.matchingDescriptors(options: $1) } as @MainActor @Sendable (NSFontCollection, [NSFontCollectionMatchingOptionKey : Foundation.NSNumber]?) -> [NSFontDescriptor]?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.nameUserInfoKey()", "NSFontCollection.UserInfoKey", "{ NSFontCollection.nameUserInfoKey } as @Sendable () -> NSFontCollection.UserInfoKey", { NSFontCollection.nameUserInfoKey } as @Sendable () -> NSFontCollection.UserInfoKey)
-    }
-
-    private mutating func часть288() {
         добавить("AppKit.NSFontCollection.oldNameUserInfoKey()", "NSFontCollection.UserInfoKey", "{ NSFontCollection.oldNameUserInfoKey } as @Sendable () -> NSFontCollection.UserInfoKey", { NSFontCollection.oldNameUserInfoKey } as @Sendable () -> NSFontCollection.UserInfoKey)
         добавить("AppKit.NSFontCollection.queryDescriptors(NSFontCollection)", "[NSFontDescriptor]?", "{ $0.queryDescriptors } as @MainActor @Sendable (NSFontCollection) -> [NSFontDescriptor]?", { $0.queryDescriptors } as @MainActor @Sendable (NSFontCollection) -> [NSFontDescriptor]?, главныйАктор: true)
         добавить("AppKit.NSFontCollection.rename(fromName:NSFontCollection.Name,visibility:NSFontCollection.Visibility,toName:NSFontCollection.Name) throws", "Void", "{ try NSFontCollection.rename(fromName: $0, visibility: $1, toName: $2) } as @Sendable (NSFontCollection.Name, NSFontCollection.Visibility, NSFontCollection.Name) throws -> Void", { try NSFontCollection.rename(fromName: $0, visibility: $1, toName: $2) } as @Sendable (NSFontCollection.Name, NSFontCollection.Visibility, NSFontCollection.Name) throws -> Void)
@@ -371,15 +377,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFontDescriptor.AttributeName.hashValue(NSFontDescriptor.AttributeName)", "Int", "{ $0.hashValue } as @Sendable (NSFontDescriptor.AttributeName) -> Int", { $0.hashValue } as @Sendable (NSFontDescriptor.AttributeName) -> Int)
         добавить("AppKit.NSFontDescriptor.AttributeName.init(String)", "NSFontDescriptor.AttributeName", "{ NSFontDescriptor.AttributeName($0) } as @Sendable (String) -> NSFontDescriptor.AttributeName", { NSFontDescriptor.AttributeName($0) } as @Sendable (String) -> NSFontDescriptor.AttributeName)
         добавить("AppKit.NSFontDescriptor.AttributeName.init(rawValue:String)", "NSFontDescriptor.AttributeName", "{ NSFontDescriptor.AttributeName(rawValue: $0) } as @Sendable (String) -> NSFontDescriptor.AttributeName", { NSFontDescriptor.AttributeName(rawValue: $0) } as @Sendable (String) -> NSFontDescriptor.AttributeName)
+    }
+
+    private mutating func часть336() {
         добавить("AppKit.NSFontDescriptor.AttributeName.matrix()", "NSFontDescriptor.AttributeName", "{ NSFontDescriptor.AttributeName.matrix } as @Sendable () -> NSFontDescriptor.AttributeName", { NSFontDescriptor.AttributeName.matrix } as @Sendable () -> NSFontDescriptor.AttributeName)
         добавить("AppKit.NSFontDescriptor.AttributeName.name()", "NSFontDescriptor.AttributeName", "{ NSFontDescriptor.AttributeName.name } as @Sendable () -> NSFontDescriptor.AttributeName", { NSFontDescriptor.AttributeName.name } as @Sendable () -> NSFontDescriptor.AttributeName)
         добавить("AppKit.NSFontDescriptor.AttributeName.size()", "NSFontDescriptor.AttributeName", "{ NSFontDescriptor.AttributeName.size } as @Sendable () -> NSFontDescriptor.AttributeName", { NSFontDescriptor.AttributeName.size } as @Sendable () -> NSFontDescriptor.AttributeName)
         добавить("AppKit.NSFontDescriptor.AttributeName.traits()", "NSFontDescriptor.AttributeName", "{ NSFontDescriptor.AttributeName.traits } as @Sendable () -> NSFontDescriptor.AttributeName", { NSFontDescriptor.AttributeName.traits } as @Sendable () -> NSFontDescriptor.AttributeName)
         добавить("AppKit.NSFontDescriptor.AttributeName.variation()", "NSFontDescriptor.AttributeName", "{ NSFontDescriptor.AttributeName.variation } as @Sendable () -> NSFontDescriptor.AttributeName", { NSFontDescriptor.AttributeName.variation } as @Sendable () -> NSFontDescriptor.AttributeName)
         добавить("AppKit.NSFontDescriptor.AttributeName.visibleName()", "NSFontDescriptor.AttributeName", "{ NSFontDescriptor.AttributeName.visibleName } as @Sendable () -> NSFontDescriptor.AttributeName", { NSFontDescriptor.AttributeName.visibleName } as @Sendable () -> NSFontDescriptor.AttributeName)
-    }
-
-    private mutating func часть336() {
         добавить("AppKit.NSFontDescriptor.FeatureKey.!=(NSFontDescriptor.FeatureKey,NSFontDescriptor.FeatureKey)", "Bool", "{ $0 != $1 } as @Sendable (NSFontDescriptor.FeatureKey, NSFontDescriptor.FeatureKey) -> Bool", { $0 != $1 } as @Sendable (NSFontDescriptor.FeatureKey, NSFontDescriptor.FeatureKey) -> Bool)
         добавить("AppKit.NSFontDescriptor.FeatureKey.hashValue(NSFontDescriptor.FeatureKey)", "Int", "{ $0.hashValue } as @Sendable (NSFontDescriptor.FeatureKey) -> Int", { $0.hashValue } as @Sendable (NSFontDescriptor.FeatureKey) -> Int)
         добавить("AppKit.NSFontDescriptor.FeatureKey.init(String)", "NSFontDescriptor.FeatureKey", "{ NSFontDescriptor.FeatureKey($0) } as @Sendable (String) -> NSFontDescriptor.FeatureKey", { NSFontDescriptor.FeatureKey($0) } as @Sendable (String) -> NSFontDescriptor.FeatureKey)
@@ -422,15 +428,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFontDescriptor.SymbolicTraits.subtracting(NSFontDescriptor.SymbolicTraits,NSFontDescriptor.SymbolicTraits)", "NSFontDescriptor.SymbolicTraits", "{ $0.subtracting($1) } as @Sendable (NSFontDescriptor.SymbolicTraits, NSFontDescriptor.SymbolicTraits) -> NSFontDescriptor.SymbolicTraits", { $0.subtracting($1) } as @Sendable (NSFontDescriptor.SymbolicTraits, NSFontDescriptor.SymbolicTraits) -> NSFontDescriptor.SymbolicTraits)
         добавить("AppKit.NSFontDescriptor.SymbolicTraits.symmetricDifference(NSFontDescriptor.SymbolicTraits,NSFontDescriptor.SymbolicTraits)", "NSFontDescriptor.SymbolicTraits", "{ $0.symmetricDifference($1) } as @Sendable (NSFontDescriptor.SymbolicTraits, NSFontDescriptor.SymbolicTraits) -> NSFontDescriptor.SymbolicTraits", { $0.symmetricDifference($1) } as @Sendable (NSFontDescriptor.SymbolicTraits, NSFontDescriptor.SymbolicTraits) -> NSFontDescriptor.SymbolicTraits)
         добавить("AppKit.NSFontDescriptor.SymbolicTraits.tightLeading()", "NSFontDescriptor.SymbolicTraits", "{ NSFontDescriptor.SymbolicTraits.tightLeading } as @Sendable () -> NSFontDescriptor.SymbolicTraits", { NSFontDescriptor.SymbolicTraits.tightLeading } as @Sendable () -> NSFontDescriptor.SymbolicTraits)
+    }
+
+    private mutating func часть384() {
         добавить("AppKit.NSFontDescriptor.SymbolicTraits.union(NSFontDescriptor.SymbolicTraits,NSFontDescriptor.SymbolicTraits)", "NSFontDescriptor.SymbolicTraits", "{ $0.union($1) } as @Sendable (NSFontDescriptor.SymbolicTraits, NSFontDescriptor.SymbolicTraits) -> NSFontDescriptor.SymbolicTraits", { $0.union($1) } as @Sendable (NSFontDescriptor.SymbolicTraits, NSFontDescriptor.SymbolicTraits) -> NSFontDescriptor.SymbolicTraits)
         добавить("AppKit.NSFontDescriptor.SymbolicTraits.vertical()", "NSFontDescriptor.SymbolicTraits", "{ NSFontDescriptor.SymbolicTraits.vertical } as @Sendable () -> NSFontDescriptor.SymbolicTraits", { NSFontDescriptor.SymbolicTraits.vertical } as @Sendable () -> NSFontDescriptor.SymbolicTraits)
         добавить("AppKit.NSFontDescriptor.SystemDesign.!=(NSFontDescriptor.SystemDesign,NSFontDescriptor.SystemDesign)", "Bool", "{ $0 != $1 } as @Sendable (NSFontDescriptor.SystemDesign, NSFontDescriptor.SystemDesign) -> Bool", { $0 != $1 } as @Sendable (NSFontDescriptor.SystemDesign, NSFontDescriptor.SystemDesign) -> Bool)
         добавить("AppKit.NSFontDescriptor.SystemDesign.default()", "NSFontDescriptor.SystemDesign", "{ NSFontDescriptor.SystemDesign.default } as @Sendable () -> NSFontDescriptor.SystemDesign", { NSFontDescriptor.SystemDesign.default } as @Sendable () -> NSFontDescriptor.SystemDesign)
         добавить("AppKit.NSFontDescriptor.SystemDesign.hashValue(NSFontDescriptor.SystemDesign)", "Int", "{ $0.hashValue } as @Sendable (NSFontDescriptor.SystemDesign) -> Int", { $0.hashValue } as @Sendable (NSFontDescriptor.SystemDesign) -> Int)
         добавить("AppKit.NSFontDescriptor.SystemDesign.init(rawValue:String)", "NSFontDescriptor.SystemDesign", "{ NSFontDescriptor.SystemDesign(rawValue: $0) } as @Sendable (String) -> NSFontDescriptor.SystemDesign", { NSFontDescriptor.SystemDesign(rawValue: $0) } as @Sendable (String) -> NSFontDescriptor.SystemDesign)
-    }
-
-    private mutating func часть384() {
         добавить("AppKit.NSFontDescriptor.SystemDesign.monospaced()", "NSFontDescriptor.SystemDesign", "{ NSFontDescriptor.SystemDesign.monospaced } as @Sendable () -> NSFontDescriptor.SystemDesign", { NSFontDescriptor.SystemDesign.monospaced } as @Sendable () -> NSFontDescriptor.SystemDesign)
         добавить("AppKit.NSFontDescriptor.SystemDesign.rounded()", "NSFontDescriptor.SystemDesign", "{ NSFontDescriptor.SystemDesign.rounded } as @Sendable () -> NSFontDescriptor.SystemDesign", { NSFontDescriptor.SystemDesign.rounded } as @Sendable () -> NSFontDescriptor.SystemDesign)
         добавить("AppKit.NSFontDescriptor.SystemDesign.serif()", "NSFontDescriptor.SystemDesign", "{ NSFontDescriptor.SystemDesign.serif } as @Sendable () -> NSFontDescriptor.SystemDesign", { NSFontDescriptor.SystemDesign.serif } as @Sendable () -> NSFontDescriptor.SystemDesign)
@@ -473,15 +479,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFontManager.availableFonts(NSFontManager)", "[String]", "{ $0.availableFonts } as @MainActor @Sendable (NSFontManager) -> [String]", { $0.availableFonts } as @MainActor @Sendable (NSFontManager) -> [String], главныйАктор: true)
         добавить("AppKit.NSFontManager.convert(NSFontManager,NSFont)", "NSFont", "{ $0.convert($1) } as @MainActor @Sendable (NSFontManager, NSFont) -> NSFont", { $0.convert($1) } as @MainActor @Sendable (NSFontManager, NSFont) -> NSFont, главныйАктор: true)
         добавить("AppKit.NSFontManager.convert(NSFontManager,NSFont,CGFloat)", "NSFont", "{ $0.convert($1, toSize: $2) } as @MainActor @Sendable (NSFontManager, NSFont, CGFloat) -> NSFont", { $0.convert($1, toSize: $2) } as @MainActor @Sendable (NSFontManager, NSFont, CGFloat) -> NSFont, главныйАктор: true)
+    }
+
+    private mutating func часть432() {
         добавить("AppKit.NSFontManager.convert(NSFontManager,NSFont,toFace:String)", "NSFont?", "{ $0.convert($1, toFace: $2) } as @MainActor @Sendable (NSFontManager, NSFont, String) -> NSFont?", { $0.convert($1, toFace: $2) } as @MainActor @Sendable (NSFontManager, NSFont, String) -> NSFont?, главныйАктор: true)
         добавить("AppKit.NSFontManager.convert(NSFontManager,NSFont,toFamily:String)", "NSFont", "{ $0.convert($1, toFamily: $2) } as @MainActor @Sendable (NSFontManager, NSFont, String) -> NSFont", { $0.convert($1, toFamily: $2) } as @MainActor @Sendable (NSFontManager, NSFont, String) -> NSFont, главныйАктор: true)
         добавить("AppKit.NSFontManager.convert(NSFontManager,NSFont,toHaveTrait:NSFontTraitMask)", "NSFont", "{ $0.convert($1, toHaveTrait: $2) } as @MainActor @Sendable (NSFontManager, NSFont, NSFontTraitMask) -> NSFont", { $0.convert($1, toHaveTrait: $2) } as @MainActor @Sendable (NSFontManager, NSFont, NSFontTraitMask) -> NSFont, главныйАктор: true)
         добавить("AppKit.NSFontManager.convert(NSFontManager,NSFont,toNotHaveTrait:NSFontTraitMask)", "NSFont", "{ $0.convert($1, toNotHaveTrait: $2) } as @MainActor @Sendable (NSFontManager, NSFont, NSFontTraitMask) -> NSFont", { $0.convert($1, toNotHaveTrait: $2) } as @MainActor @Sendable (NSFontManager, NSFont, NSFontTraitMask) -> NSFont, главныйАктор: true)
         добавить("AppKit.NSFontManager.convertFontTraits(NSFontManager,NSFontTraitMask)", "NSFontTraitMask", "{ $0.convertFontTraits($1) } as @MainActor @Sendable (NSFontManager, NSFontTraitMask) -> NSFontTraitMask", { $0.convertFontTraits($1) } as @MainActor @Sendable (NSFontManager, NSFontTraitMask) -> NSFontTraitMask, главныйАктор: true)
         добавить("AppKit.NSFontManager.convertWeight(NSFontManager,Bool,NSFont)", "NSFont", "{ $0.convertWeight($1, of: $2) } as @MainActor @Sendable (NSFontManager, Bool, NSFont) -> NSFont", { $0.convertWeight($1, of: $2) } as @MainActor @Sendable (NSFontManager, Bool, NSFont) -> NSFont, главныйАктор: true)
-    }
-
-    private mutating func часть432() {
         добавить("AppKit.NSFontManager.currentFontAction(NSFontManager)", "NSFontAction", "{ $0.currentFontAction } as @MainActor @Sendable (NSFontManager) -> NSFontAction", { $0.currentFontAction } as @MainActor @Sendable (NSFontManager) -> NSFontAction, главныйАктор: true)
         добавить("AppKit.NSFontManager.font(NSFontManager,String,NSFontTraitMask,Int,CGFloat)", "NSFont?", "{ $0.font(withFamily: $1, traits: $2, weight: $3, size: $4) } as @MainActor @Sendable (NSFontManager, String, NSFontTraitMask, Int, CGFloat) -> NSFont?", { $0.font(withFamily: $1, traits: $2, weight: $3, size: $4) } as @MainActor @Sendable (NSFontManager, String, NSFontTraitMask, Int, CGFloat) -> NSFont?, главныйАктор: true)
         добавить("AppKit.NSFontManager.fontMenu(NSFontManager,Bool)", "NSMenu?", "{ $0.fontMenu($1) } as @MainActor @Sendable (NSFontManager, Bool) -> NSMenu?", { $0.fontMenu($1) } as @MainActor @Sendable (NSFontManager, Bool) -> NSMenu?, главныйАктор: true)
@@ -524,15 +530,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFontPanel.ModeMask.shadowEffect()", "NSFontPanel.ModeMask", "{ NSFontPanel.ModeMask.shadowEffect } as @Sendable () -> NSFontPanel.ModeMask", { NSFontPanel.ModeMask.shadowEffect } as @Sendable () -> NSFontPanel.ModeMask)
         добавить("AppKit.NSFontPanel.ModeMask.size()", "NSFontPanel.ModeMask", "{ NSFontPanel.ModeMask.size } as @Sendable () -> NSFontPanel.ModeMask", { NSFontPanel.ModeMask.size } as @Sendable () -> NSFontPanel.ModeMask)
         добавить("AppKit.NSFontPanel.ModeMask.standardModes()", "NSFontPanel.ModeMask", "{ NSFontPanel.ModeMask.standardModes } as @Sendable () -> NSFontPanel.ModeMask", { NSFontPanel.ModeMask.standardModes } as @Sendable () -> NSFontPanel.ModeMask)
+    }
+
+    private mutating func часть480() {
         добавить("AppKit.NSFontPanel.ModeMask.strikethroughEffect()", "NSFontPanel.ModeMask", "{ NSFontPanel.ModeMask.strikethroughEffect } as @Sendable () -> NSFontPanel.ModeMask", { NSFontPanel.ModeMask.strikethroughEffect } as @Sendable () -> NSFontPanel.ModeMask)
         добавитьИзменение("AppKit.NSFontPanel.ModeMask.subtract(NSFontPanel.ModeMask,NSFontPanel.ModeMask) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout NSFontPanel.ModeMask, NSFontPanel.ModeMask) -> Void", { $0.subtract($1) } as @Sendable (inout NSFontPanel.ModeMask, NSFontPanel.ModeMask) -> Void)
         добавить("AppKit.NSFontPanel.ModeMask.subtracting(NSFontPanel.ModeMask,NSFontPanel.ModeMask)", "NSFontPanel.ModeMask", "{ $0.subtracting($1) } as @Sendable (NSFontPanel.ModeMask, NSFontPanel.ModeMask) -> NSFontPanel.ModeMask", { $0.subtracting($1) } as @Sendable (NSFontPanel.ModeMask, NSFontPanel.ModeMask) -> NSFontPanel.ModeMask)
         добавить("AppKit.NSFontPanel.ModeMask.symmetricDifference(NSFontPanel.ModeMask,NSFontPanel.ModeMask)", "NSFontPanel.ModeMask", "{ $0.symmetricDifference($1) } as @Sendable (NSFontPanel.ModeMask, NSFontPanel.ModeMask) -> NSFontPanel.ModeMask", { $0.symmetricDifference($1) } as @Sendable (NSFontPanel.ModeMask, NSFontPanel.ModeMask) -> NSFontPanel.ModeMask)
         добавить("AppKit.NSFontPanel.ModeMask.textColorEffect()", "NSFontPanel.ModeMask", "{ NSFontPanel.ModeMask.textColorEffect } as @Sendable () -> NSFontPanel.ModeMask", { NSFontPanel.ModeMask.textColorEffect } as @Sendable () -> NSFontPanel.ModeMask)
         добавить("AppKit.NSFontPanel.ModeMask.underlineEffect()", "NSFontPanel.ModeMask", "{ NSFontPanel.ModeMask.underlineEffect } as @Sendable () -> NSFontPanel.ModeMask", { NSFontPanel.ModeMask.underlineEffect } as @Sendable () -> NSFontPanel.ModeMask)
-    }
-
-    private mutating func часть480() {
         добавить("AppKit.NSFontPanel.ModeMask.union(NSFontPanel.ModeMask,NSFontPanel.ModeMask)", "NSFontPanel.ModeMask", "{ $0.union($1) } as @Sendable (NSFontPanel.ModeMask, NSFontPanel.ModeMask) -> NSFontPanel.ModeMask", { $0.union($1) } as @Sendable (NSFontPanel.ModeMask, NSFontPanel.ModeMask) -> NSFontPanel.ModeMask)
         добавить("AppKit.NSFontPanel.accessoryView(NSFontPanel)", "NSView?", "{ $0.accessoryView } as @MainActor @Sendable (NSFontPanel) -> NSView?", { $0.accessoryView } as @MainActor @Sendable (NSFontPanel) -> NSView?, главныйАктор: true)
         добавитьИзменение("AppKit.NSFontPanel.accessoryView(NSFontPanel,NSView?) set", "Void", "{ $0.accessoryView = $1 } as @MainActor @Sendable (inout NSFontPanel, NSView?) -> Void", { $0.accessoryView = $1 } as @MainActor @Sendable (inout NSFontPanel, NSView?) -> Void, главныйАктор: true)
@@ -575,15 +581,15 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFontTraitMask.expandedFontMask()", "NSFontTraitMask", "{ NSFontTraitMask.expandedFontMask } as @Sendable () -> NSFontTraitMask", { NSFontTraitMask.expandedFontMask } as @Sendable () -> NSFontTraitMask)
         добавить("AppKit.NSFontTraitMask.fixedPitchFontMask()", "NSFontTraitMask", "{ NSFontTraitMask.fixedPitchFontMask } as @Sendable () -> NSFontTraitMask", { NSFontTraitMask.fixedPitchFontMask } as @Sendable () -> NSFontTraitMask)
         добавитьИзменение("AppKit.NSFontTraitMask.formIntersection(NSFontTraitMask,NSFontTraitMask) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout NSFontTraitMask, NSFontTraitMask) -> Void", { $0.formIntersection($1) } as @Sendable (inout NSFontTraitMask, NSFontTraitMask) -> Void)
+    }
+
+    private mutating func часть528() {
         добавитьИзменение("AppKit.NSFontTraitMask.formSymmetricDifference(NSFontTraitMask,NSFontTraitMask) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout NSFontTraitMask, NSFontTraitMask) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout NSFontTraitMask, NSFontTraitMask) -> Void)
         добавитьИзменение("AppKit.NSFontTraitMask.formUnion(NSFontTraitMask,NSFontTraitMask) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout NSFontTraitMask, NSFontTraitMask) -> Void", { $0.formUnion($1) } as @Sendable (inout NSFontTraitMask, NSFontTraitMask) -> Void)
         добавить("AppKit.NSFontTraitMask.init()", "NSFontTraitMask", "{ NSFontTraitMask() } as @Sendable () -> NSFontTraitMask", { NSFontTraitMask() } as @Sendable () -> NSFontTraitMask)
         добавить("AppKit.NSFontTraitMask.init(rawValue:UInt)", "NSFontTraitMask", "{ NSFontTraitMask(rawValue: $0) } as @Sendable (UInt) -> NSFontTraitMask", { NSFontTraitMask(rawValue: $0) } as @Sendable (UInt) -> NSFontTraitMask)
         добавить("AppKit.NSFontTraitMask.intersection(NSFontTraitMask,NSFontTraitMask)", "NSFontTraitMask", "{ $0.intersection($1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> NSFontTraitMask", { $0.intersection($1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> NSFontTraitMask)
         добавить("AppKit.NSFontTraitMask.isDisjoint(NSFontTraitMask,NSFontTraitMask)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> Bool)
-    }
-
-    private mutating func часть528() {
         добавить("AppKit.NSFontTraitMask.isEmpty(NSFontTraitMask)", "Bool", "{ $0.isEmpty } as @Sendable (NSFontTraitMask) -> Bool", { $0.isEmpty } as @Sendable (NSFontTraitMask) -> Bool)
         добавить("AppKit.NSFontTraitMask.isStrictSubset(NSFontTraitMask,NSFontTraitMask)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> Bool)
         добавить("AppKit.NSFontTraitMask.isStrictSuperset(NSFontTraitMask,NSFontTraitMask)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> Bool)
@@ -600,11 +606,6 @@ extension ПоставщикSDK {
         добавить("AppKit.NSFontTraitMask.unboldFontMask()", "NSFontTraitMask", "{ NSFontTraitMask.unboldFontMask } as @Sendable () -> NSFontTraitMask", { NSFontTraitMask.unboldFontMask } as @Sendable () -> NSFontTraitMask)
         добавить("AppKit.NSFontTraitMask.union(NSFontTraitMask,NSFontTraitMask)", "NSFontTraitMask", "{ $0.union($1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> NSFontTraitMask", { $0.union($1) } as @Sendable (NSFontTraitMask, NSFontTraitMask) -> NSFontTraitMask)
         добавить("AppKit.NSFontTraitMask.unitalicFontMask()", "NSFontTraitMask", "{ NSFontTraitMask.unitalicFontMask } as @Sendable () -> NSFontTraitMask", { NSFontTraitMask.unitalicFontMask } as @Sendable () -> NSFontTraitMask)
-        добавить("AppKit.NSFontTransitionalSerifsClass() get", "Int", "{ AppKit.NSFontTransitionalSerifsClass } as @Sendable () -> Int", { AppKit.NSFontTransitionalSerifsClass } as @Sendable () -> Int)
-        добавить("AppKit.NSFontUIOptimizedTrait() get", "Int", "{ AppKit.NSFontUIOptimizedTrait } as @Sendable () -> Int", { AppKit.NSFontUIOptimizedTrait } as @Sendable () -> Int)
-        добавить("AppKit.NSFontUnknownClass() get", "Int", "{ AppKit.NSFontUnknownClass } as @Sendable () -> Int", { AppKit.NSFontUnknownClass } as @Sendable () -> Int)
-        добавить("AppKit.NSFontVerticalTrait() get", "Int", "{ AppKit.NSFontVerticalTrait } as @Sendable () -> Int", { AppKit.NSFontVerticalTrait } as @Sendable () -> Int)
-        добавить("AppKit.NSFormCell.attributedTitle(NSFormCell)", "Foundation.NSAttributedString", "{ $0.attributedTitle } as @MainActor @Sendable (NSFormCell) -> Foundation.NSAttributedString", { $0.attributedTitle } as @MainActor @Sendable (NSFormCell) -> Foundation.NSAttributedString, главныйАктор: true)
     }
 }
 #endif

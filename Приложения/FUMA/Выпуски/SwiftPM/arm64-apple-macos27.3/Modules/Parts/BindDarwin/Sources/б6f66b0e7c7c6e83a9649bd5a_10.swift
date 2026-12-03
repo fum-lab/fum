@@ -23,7 +23,6 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("Darwin.extern_proc.p_flag(extern_proc)", "Int32", "{ $0.p_flag } as @MainActor @Sendable (extern_proc) -> Int32", { $0.p_flag } as @MainActor @Sendable (extern_proc) -> Int32, главныйАктор: true)
         добавить("Darwin.extern_proc.p_holdcnt(extern_proc)", "Int32", "{ $0.p_holdcnt } as @MainActor @Sendable (extern_proc) -> Int32", { $0.p_holdcnt } as @MainActor @Sendable (extern_proc) -> Int32, главныйАктор: true)
         добавить("Darwin.extern_proc.p_nice(extern_proc)", "CChar", "{ $0.p_nice } as @MainActor @Sendable (extern_proc) -> CChar", { $0.p_nice } as @MainActor @Sendable (extern_proc) -> CChar, главныйАктор: true)
         добавить("Darwin.extern_proc.p_realtimer(extern_proc)", "itimerval", "{ $0.p_realtimer } as @MainActor @Sendable (extern_proc) -> itimerval", { $0.p_realtimer } as @MainActor @Sendable (extern_proc) -> itimerval, главныйАктор: true)
@@ -71,10 +70,10 @@ extension ПоставщикSDK {
         добавить("Darwin.fssearchblock.init()", "fssearchblock", "{ fssearchblock() } as @MainActor @Sendable () -> fssearchblock", { fssearchblock() } as @MainActor @Sendable () -> fssearchblock, главныйАктор: true)
         добавить("Darwin.fssearchblock.returnbuffersize(fssearchblock)", "Int", "{ $0.returnbuffersize } as @MainActor @Sendable (fssearchblock) -> Int", { $0.returnbuffersize } as @MainActor @Sendable (fssearchblock) -> Int, главныйАктор: true)
         добавить("Darwin.fssearchblock.searchattrs(fssearchblock)", "attrlist", "{ $0.searchattrs } as @MainActor @Sendable (fssearchblock) -> attrlist", { $0.searchattrs } as @MainActor @Sendable (fssearchblock) -> attrlist, главныйАктор: true)
+        добавить("Darwin.fssearchblock.sizeofsearchparams1(fssearchblock)", "Int", "{ $0.sizeofsearchparams1 } as @MainActor @Sendable (fssearchblock) -> Int", { $0.sizeofsearchparams1 } as @MainActor @Sendable (fssearchblock) -> Int, главныйАктор: true)
     }
 
     private mutating func часть48() {
-        добавить("Darwin.fssearchblock.sizeofsearchparams1(fssearchblock)", "Int", "{ $0.sizeofsearchparams1 } as @MainActor @Sendable (fssearchblock) -> Int", { $0.sizeofsearchparams1 } as @MainActor @Sendable (fssearchblock) -> Int, главныйАктор: true)
         добавить("Darwin.fssearchblock.sizeofsearchparams2(fssearchblock)", "Int", "{ $0.sizeofsearchparams2 } as @MainActor @Sendable (fssearchblock) -> Int", { $0.sizeofsearchparams2 } as @MainActor @Sendable (fssearchblock) -> Int, главныйАктор: true)
         добавить("Darwin.fstab.fs_freq(fstab)", "Int32", "{ $0.fs_freq } as @MainActor @Sendable (fstab) -> Int32", { $0.fs_freq } as @MainActor @Sendable (fstab) -> Int32, главныйАктор: true)
         добавить("Darwin.fstab.fs_passno(fstab)", "Int32", "{ $0.fs_passno } as @MainActor @Sendable (fstab) -> Int32", { $0.fs_passno } as @MainActor @Sendable (fstab) -> Int32, главныйАктор: true)
@@ -122,10 +121,10 @@ extension ПоставщикSDK {
         добавить("Darwin.host_basic_info.init()", "host_basic_info", "{ host_basic_info() } as @Sendable () -> host_basic_info", { host_basic_info() } as @Sendable () -> host_basic_info)
         добавить("Darwin.host_basic_info.logical_cpu(host_basic_info)", "integer_t", "{ $0.logical_cpu } as @Sendable (host_basic_info) -> integer_t", { $0.logical_cpu } as @Sendable (host_basic_info) -> integer_t)
         добавить("Darwin.host_basic_info.logical_cpu_max(host_basic_info)", "integer_t", "{ $0.logical_cpu_max } as @Sendable (host_basic_info) -> integer_t", { $0.logical_cpu_max } as @Sendable (host_basic_info) -> integer_t)
+        добавить("Darwin.host_basic_info.max_cpus(host_basic_info)", "integer_t", "{ $0.max_cpus } as @Sendable (host_basic_info) -> integer_t", { $0.max_cpus } as @Sendable (host_basic_info) -> integer_t)
     }
 
     private mutating func часть96() {
-        добавить("Darwin.host_basic_info.max_cpus(host_basic_info)", "integer_t", "{ $0.max_cpus } as @Sendable (host_basic_info) -> integer_t", { $0.max_cpus } as @Sendable (host_basic_info) -> integer_t)
         добавить("Darwin.host_basic_info.max_mem(host_basic_info)", "UInt64", "{ $0.max_mem } as @Sendable (host_basic_info) -> UInt64", { $0.max_mem } as @Sendable (host_basic_info) -> UInt64)
         добавить("Darwin.host_basic_info.physical_cpu(host_basic_info)", "integer_t", "{ $0.physical_cpu } as @Sendable (host_basic_info) -> integer_t", { $0.physical_cpu } as @Sendable (host_basic_info) -> integer_t)
         добавить("Darwin.host_basic_info.physical_cpu_max(host_basic_info)", "integer_t", "{ $0.physical_cpu_max } as @Sendable (host_basic_info) -> integer_t", { $0.physical_cpu_max } as @Sendable (host_basic_info) -> integer_t)
@@ -173,10 +172,10 @@ extension ПоставщикSDK {
         добавить("Darwin.hv_vm_mem_access_msg_t.header(hv_vm_mem_access_msg_t)", "mach_msg_header_t", "{ $0.header } as @Sendable (hv_vm_mem_access_msg_t) -> mach_msg_header_t", { $0.header } as @Sendable (hv_vm_mem_access_msg_t) -> mach_msg_header_t)
         добавить("Darwin.hv_vm_mem_access_msg_t.init()", "hv_vm_mem_access_msg_t", "{ hv_vm_mem_access_msg_t() } as @Sendable () -> hv_vm_mem_access_msg_t", { hv_vm_mem_access_msg_t() } as @Sendable () -> hv_vm_mem_access_msg_t)
         добавить("Darwin.hv_vm_mem_access_msg_t.init(header:mach_msg_header_t,body:hv_data_abort_notification_t)", "hv_vm_mem_access_msg_t", "{ hv_vm_mem_access_msg_t(header: $0, body: $1) } as @Sendable (mach_msg_header_t, hv_data_abort_notification_t) -> hv_vm_mem_access_msg_t", { hv_vm_mem_access_msg_t(header: $0, body: $1) } as @Sendable (mach_msg_header_t, hv_data_abort_notification_t) -> hv_vm_mem_access_msg_t)
+        добавить("Darwin.icmp.init()", "icmp", "{ icmp() } as @Sendable () -> icmp", { icmp() } as @Sendable () -> icmp)
     }
 
     private mutating func часть144() {
-        добавить("Darwin.icmp.init()", "icmp", "{ icmp() } as @Sendable () -> icmp", { icmp() } as @Sendable () -> icmp)
         добавить("Darwin.icmp6_filter.init()", "icmp6_filter", "{ icmp6_filter() } as @Sendable () -> icmp6_filter", { icmp6_filter() } as @Sendable () -> icmp6_filter)
         добавить("Darwin.icmp6_hdr.icmp6_cksum(icmp6_hdr)", "UInt16", "{ $0.icmp6_cksum } as @Sendable (icmp6_hdr) -> UInt16", { $0.icmp6_cksum } as @Sendable (icmp6_hdr) -> UInt16)
         добавить("Darwin.icmp6_hdr.icmp6_code(icmp6_hdr)", "UInt8", "{ $0.icmp6_code } as @Sendable (icmp6_hdr) -> UInt8", { $0.icmp6_code } as @Sendable (icmp6_hdr) -> UInt8)
@@ -224,10 +223,10 @@ extension ПоставщикSDK {
         добавить("Darwin.if_data.ifi_mtu(if_data)", "UInt32", "{ $0.ifi_mtu } as @Sendable (if_data) -> UInt32", { $0.ifi_mtu } as @Sendable (if_data) -> UInt32)
         добавить("Darwin.if_data.ifi_noproto(if_data)", "UInt32", "{ $0.ifi_noproto } as @Sendable (if_data) -> UInt32", { $0.ifi_noproto } as @Sendable (if_data) -> UInt32)
         добавить("Darwin.if_data.ifi_obytes(if_data)", "UInt32", "{ $0.ifi_obytes } as @Sendable (if_data) -> UInt32", { $0.ifi_obytes } as @Sendable (if_data) -> UInt32)
+        добавить("Darwin.if_data.ifi_oerrors(if_data)", "UInt32", "{ $0.ifi_oerrors } as @Sendable (if_data) -> UInt32", { $0.ifi_oerrors } as @Sendable (if_data) -> UInt32)
     }
 
     private mutating func часть192() {
-        добавить("Darwin.if_data.ifi_oerrors(if_data)", "UInt32", "{ $0.ifi_oerrors } as @Sendable (if_data) -> UInt32", { $0.ifi_oerrors } as @Sendable (if_data) -> UInt32)
         добавить("Darwin.if_data.ifi_omcasts(if_data)", "UInt32", "{ $0.ifi_omcasts } as @Sendable (if_data) -> UInt32", { $0.ifi_omcasts } as @Sendable (if_data) -> UInt32)
         добавить("Darwin.if_data.ifi_opackets(if_data)", "UInt32", "{ $0.ifi_opackets } as @Sendable (if_data) -> UInt32", { $0.ifi_opackets } as @Sendable (if_data) -> UInt32)
         добавить("Darwin.if_data.ifi_recvtiming(if_data)", "UInt32", "{ $0.ifi_recvtiming } as @Sendable (if_data) -> UInt32", { $0.ifi_recvtiming } as @Sendable (if_data) -> UInt32)
@@ -275,10 +274,10 @@ extension ПоставщикSDK {
         добавить("Darwin.if_nameindex.init()", "if_nameindex", "{ if_nameindex() } as @MainActor @Sendable () -> if_nameindex", { if_nameindex() } as @MainActor @Sendable () -> if_nameindex, главныйАктор: true)
         добавить("Darwin.ifa_msghdr.ifam_addrs(ifa_msghdr)", "Int32", "{ $0.ifam_addrs } as @Sendable (ifa_msghdr) -> Int32", { $0.ifam_addrs } as @Sendable (ifa_msghdr) -> Int32)
         добавить("Darwin.ifa_msghdr.ifam_flags(ifa_msghdr)", "Int32", "{ $0.ifam_flags } as @Sendable (ifa_msghdr) -> Int32", { $0.ifam_flags } as @Sendable (ifa_msghdr) -> Int32)
+        добавить("Darwin.ifa_msghdr.ifam_index(ifa_msghdr)", "UInt16", "{ $0.ifam_index } as @Sendable (ifa_msghdr) -> UInt16", { $0.ifam_index } as @Sendable (ifa_msghdr) -> UInt16)
     }
 
     private mutating func часть240() {
-        добавить("Darwin.ifa_msghdr.ifam_index(ifa_msghdr)", "UInt16", "{ $0.ifam_index } as @Sendable (ifa_msghdr) -> UInt16", { $0.ifam_index } as @Sendable (ifa_msghdr) -> UInt16)
         добавить("Darwin.ifa_msghdr.ifam_metric(ifa_msghdr)", "Int32", "{ $0.ifam_metric } as @Sendable (ifa_msghdr) -> Int32", { $0.ifam_metric } as @Sendable (ifa_msghdr) -> Int32)
         добавить("Darwin.ifa_msghdr.ifam_msglen(ifa_msghdr)", "UInt16", "{ $0.ifam_msglen } as @Sendable (ifa_msghdr) -> UInt16", { $0.ifam_msglen } as @Sendable (ifa_msghdr) -> UInt16)
         добавить("Darwin.ifa_msghdr.ifam_type(ifa_msghdr)", "UInt8", "{ $0.ifam_type } as @Sendable (ifa_msghdr) -> UInt8", { $0.ifam_type } as @Sendable (ifa_msghdr) -> UInt8)
@@ -326,10 +325,10 @@ extension ПоставщикSDK {
         добавить("Darwin.ifqueue.ifq_drops(ifqueue)", "Int32", "{ $0.ifq_drops } as @MainActor @Sendable (ifqueue) -> Int32", { $0.ifq_drops } as @MainActor @Sendable (ifqueue) -> Int32, главныйАктор: true)
         добавить("Darwin.ifqueue.ifq_len(ifqueue)", "Int32", "{ $0.ifq_len } as @MainActor @Sendable (ifqueue) -> Int32", { $0.ifq_len } as @MainActor @Sendable (ifqueue) -> Int32, главныйАктор: true)
         добавить("Darwin.ifqueue.ifq_maxlen(ifqueue)", "Int32", "{ $0.ifq_maxlen } as @MainActor @Sendable (ifqueue) -> Int32", { $0.ifq_maxlen } as @MainActor @Sendable (ifqueue) -> Int32, главныйАктор: true)
+        добавить("Darwin.ifqueue.init()", "ifqueue", "{ ifqueue() } as @MainActor @Sendable () -> ifqueue", { ifqueue() } as @MainActor @Sendable () -> ifqueue, главныйАктор: true)
     }
 
     private mutating func часть288() {
-        добавить("Darwin.ifqueue.init()", "ifqueue", "{ ifqueue() } as @MainActor @Sendable () -> ifqueue", { ifqueue() } as @MainActor @Sendable () -> ifqueue, главныйАктор: true)
         добавить("Darwin.ifreq.init()", "ifreq", "{ ifreq() } as @Sendable () -> ifreq", { ifreq() } as @Sendable () -> ifreq)
         добавить("Darwin.ifstat.init()", "ifstat", "{ ifstat() } as @Sendable () -> ifstat", { ifstat() } as @Sendable () -> ifstat)
         добавить("Darwin.ih_idseq.init()", "ih_idseq", "{ ih_idseq() } as @Sendable () -> ih_idseq", { ih_idseq() } as @Sendable () -> ih_idseq)
@@ -377,10 +376,10 @@ extension ПоставщикSDK {
         добавить("Darwin.io_stat_entry.init(count:UInt64,size:UInt64)", "io_stat_entry", "{ io_stat_entry(count: $0, size: $1) } as @Sendable (UInt64, UInt64) -> io_stat_entry", { io_stat_entry(count: $0, size: $1) } as @Sendable (UInt64, UInt64) -> io_stat_entry)
         добавить("Darwin.io_stat_entry.size(io_stat_entry)", "UInt64", "{ $0.size } as @Sendable (io_stat_entry) -> UInt64", { $0.size } as @Sendable (io_stat_entry) -> UInt64)
         добавить("Darwin.io_stat_info.disk_reads(io_stat_info)", "io_stat_entry", "{ $0.disk_reads } as @Sendable (io_stat_info) -> io_stat_entry", { $0.disk_reads } as @Sendable (io_stat_info) -> io_stat_entry)
+        добавить("Darwin.io_stat_info.init()", "io_stat_info", "{ io_stat_info() } as @Sendable () -> io_stat_info", { io_stat_info() } as @Sendable () -> io_stat_info)
     }
 
     private mutating func часть336() {
-        добавить("Darwin.io_stat_info.init()", "io_stat_info", "{ io_stat_info() } as @Sendable () -> io_stat_info", { io_stat_info() } as @Sendable () -> io_stat_info)
         добавить("Darwin.io_stat_info.metadata(io_stat_info)", "io_stat_entry", "{ $0.metadata } as @Sendable (io_stat_info) -> io_stat_entry", { $0.metadata } as @Sendable (io_stat_info) -> io_stat_entry)
         добавить("Darwin.io_stat_info.paging(io_stat_info)", "io_stat_entry", "{ $0.paging } as @Sendable (io_stat_info) -> io_stat_entry", { $0.paging } as @Sendable (io_stat_info) -> io_stat_entry)
         добавить("Darwin.io_stat_info.total_io(io_stat_info)", "io_stat_entry", "{ $0.total_io } as @Sendable (io_stat_info) -> io_stat_entry", { $0.total_io } as @Sendable (io_stat_info) -> io_stat_entry)
@@ -428,10 +427,10 @@ extension ПоставщикSDK {
         добавить("Darwin.ip6_opt_jumbo.ip6oj_len(ip6_opt_jumbo)", "UInt8", "{ $0.ip6oj_len } as @Sendable (ip6_opt_jumbo) -> UInt8", { $0.ip6oj_len } as @Sendable (ip6_opt_jumbo) -> UInt8)
         добавить("Darwin.ip6_opt_jumbo.ip6oj_type(ip6_opt_jumbo)", "UInt8", "{ $0.ip6oj_type } as @Sendable (ip6_opt_jumbo) -> UInt8", { $0.ip6oj_type } as @Sendable (ip6_opt_jumbo) -> UInt8)
         добавить("Darwin.ip6_opt_nsap.init()", "ip6_opt_nsap", "{ ip6_opt_nsap() } as @Sendable () -> ip6_opt_nsap", { ip6_opt_nsap() } as @Sendable () -> ip6_opt_nsap)
+        добавить("Darwin.ip6_opt_nsap.init(ip6on_type:UInt8,ip6on_len:UInt8,ip6on_src_nsap_len:UInt8,ip6on_dst_nsap_len:UInt8)", "ip6_opt_nsap", "{ ip6_opt_nsap(ip6on_type: $0, ip6on_len: $1, ip6on_src_nsap_len: $2, ip6on_dst_nsap_len: $3) } as @Sendable (UInt8, UInt8, UInt8, UInt8) -> ip6_opt_nsap", { ip6_opt_nsap(ip6on_type: $0, ip6on_len: $1, ip6on_src_nsap_len: $2, ip6on_dst_nsap_len: $3) } as @Sendable (UInt8, UInt8, UInt8, UInt8) -> ip6_opt_nsap)
     }
 
     private mutating func часть384() {
-        добавить("Darwin.ip6_opt_nsap.init(ip6on_type:UInt8,ip6on_len:UInt8,ip6on_src_nsap_len:UInt8,ip6on_dst_nsap_len:UInt8)", "ip6_opt_nsap", "{ ip6_opt_nsap(ip6on_type: $0, ip6on_len: $1, ip6on_src_nsap_len: $2, ip6on_dst_nsap_len: $3) } as @Sendable (UInt8, UInt8, UInt8, UInt8) -> ip6_opt_nsap", { ip6_opt_nsap(ip6on_type: $0, ip6on_len: $1, ip6on_src_nsap_len: $2, ip6on_dst_nsap_len: $3) } as @Sendable (UInt8, UInt8, UInt8, UInt8) -> ip6_opt_nsap)
         добавить("Darwin.ip6_opt_nsap.ip6on_dst_nsap_len(ip6_opt_nsap)", "UInt8", "{ $0.ip6on_dst_nsap_len } as @Sendable (ip6_opt_nsap) -> UInt8", { $0.ip6on_dst_nsap_len } as @Sendable (ip6_opt_nsap) -> UInt8)
         добавить("Darwin.ip6_opt_nsap.ip6on_len(ip6_opt_nsap)", "UInt8", "{ $0.ip6on_len } as @Sendable (ip6_opt_nsap) -> UInt8", { $0.ip6on_len } as @Sendable (ip6_opt_nsap) -> UInt8)
         добавить("Darwin.ip6_opt_nsap.ip6on_src_nsap_len(ip6_opt_nsap)", "UInt8", "{ $0.ip6on_src_nsap_len } as @Sendable (ip6_opt_nsap) -> UInt8", { $0.ip6on_src_nsap_len } as @Sendable (ip6_opt_nsap) -> UInt8)
@@ -479,10 +478,10 @@ extension ПоставщикSDK {
         добавить("Darwin.ipc_info_name.init()", "ipc_info_name", "{ ipc_info_name() } as @Sendable () -> ipc_info_name", { ipc_info_name() } as @Sendable () -> ipc_info_name)
         добавить("Darwin.ipc_info_object_type_t.!=(ipc_info_object_type_t,ipc_info_object_type_t)", "Bool", "{ $0 != $1 } as @Sendable (ipc_info_object_type_t, ipc_info_object_type_t) -> Bool", { $0 != $1 } as @Sendable (ipc_info_object_type_t, ipc_info_object_type_t) -> Bool)
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_ARCADE_REG()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_ARCADE_REG } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_ARCADE_REG } as @Sendable () -> ipc_info_object_type_t)
+        добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_AU_SESSIONPORT()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_AU_SESSIONPORT } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_AU_SESSIONPORT } as @Sendable () -> ipc_info_object_type_t)
     }
 
     private mutating func часть432() {
-        добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_AU_SESSIONPORT()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_AU_SESSIONPORT } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_AU_SESSIONPORT } as @Sendable () -> ipc_info_object_type_t)
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_CLOCK()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_CLOCK } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_CLOCK } as @Sendable () -> ipc_info_object_type_t)
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_CLOCK_CTRL()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_CLOCK_CTRL } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_CLOCK_CTRL } as @Sendable () -> ipc_info_object_type_t)
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_EVENTLINK()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_EVENTLINK } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_EVENTLINK } as @Sendable () -> ipc_info_object_type_t)
@@ -530,10 +529,10 @@ extension ПоставщикSDK {
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_UND_REPLY()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_UND_REPLY } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_UND_REPLY } as @Sendable () -> ipc_info_object_type_t)
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_UNKNOWN()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_UNKNOWN } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_UNKNOWN } as @Sendable () -> ipc_info_object_type_t)
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_UPL()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_UPL } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_UPL } as @Sendable () -> ipc_info_object_type_t)
+        добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_UX_HANDLER()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_UX_HANDLER } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_UX_HANDLER } as @Sendable () -> ipc_info_object_type_t)
     }
 
     private mutating func часть480() {
-        добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_UX_HANDLER()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_UX_HANDLER } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_UX_HANDLER } as @Sendable () -> ipc_info_object_type_t)
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_VOUCHER()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_VOUCHER } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_VOUCHER } as @Sendable () -> ipc_info_object_type_t)
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_VOUCHER_ATTR_CONTROL()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_VOUCHER_ATTR_CONTROL } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_VOUCHER_ATTR_CONTROL } as @Sendable () -> ipc_info_object_type_t)
         добавить("Darwin.ipc_info_object_type_t.IPC_OTYPE_WORK_INTERVAL()", "ipc_info_object_type_t", "{ ipc_info_object_type_t.IPC_OTYPE_WORK_INTERVAL } as @Sendable () -> ipc_info_object_type_t", { ipc_info_object_type_t.IPC_OTYPE_WORK_INTERVAL } as @Sendable () -> ipc_info_object_type_t)
@@ -581,10 +580,10 @@ extension ПоставщикSDK {
         добавить("Darwin.kGUARD_EXC_INVALID_RIGHT() get", "mach_port_guard_exception_codes", "{ Darwin.kGUARD_EXC_INVALID_RIGHT } as @Sendable () -> mach_port_guard_exception_codes", { Darwin.kGUARD_EXC_INVALID_RIGHT } as @Sendable () -> mach_port_guard_exception_codes)
         добавить("Darwin.kGUARD_EXC_INVALID_VALUE() get", "mach_port_guard_exception_codes", "{ Darwin.kGUARD_EXC_INVALID_VALUE } as @Sendable () -> mach_port_guard_exception_codes", { Darwin.kGUARD_EXC_INVALID_VALUE } as @Sendable () -> mach_port_guard_exception_codes)
         добавить("Darwin.kGUARD_EXC_KERN_FAILURE() get", "mach_port_guard_exception_codes", "{ Darwin.kGUARD_EXC_KERN_FAILURE } as @Sendable () -> mach_port_guard_exception_codes", { Darwin.kGUARD_EXC_KERN_FAILURE } as @Sendable () -> mach_port_guard_exception_codes)
+        добавить("Darwin.kGUARD_EXC_KERN_NO_SPACE() get", "mach_port_guard_exception_codes", "{ Darwin.kGUARD_EXC_KERN_NO_SPACE } as @Sendable () -> mach_port_guard_exception_codes", { Darwin.kGUARD_EXC_KERN_NO_SPACE } as @Sendable () -> mach_port_guard_exception_codes)
     }
 
     private mutating func часть528() {
-        добавить("Darwin.kGUARD_EXC_KERN_NO_SPACE() get", "mach_port_guard_exception_codes", "{ Darwin.kGUARD_EXC_KERN_NO_SPACE } as @Sendable () -> mach_port_guard_exception_codes", { Darwin.kGUARD_EXC_KERN_NO_SPACE } as @Sendable () -> mach_port_guard_exception_codes)
         добавить("Darwin.kGUARD_EXC_KERN_RESOURCE() get", "mach_port_guard_exception_codes", "{ Darwin.kGUARD_EXC_KERN_RESOURCE } as @Sendable () -> mach_port_guard_exception_codes", { Darwin.kGUARD_EXC_KERN_RESOURCE } as @Sendable () -> mach_port_guard_exception_codes)
         добавить("Darwin.kGUARD_EXC_KOBJECT_REPLY_PORT_SEMANTICS() get", "mach_port_guard_exception_codes", "{ Darwin.kGUARD_EXC_KOBJECT_REPLY_PORT_SEMANTICS } as @Sendable () -> mach_port_guard_exception_codes", { Darwin.kGUARD_EXC_KOBJECT_REPLY_PORT_SEMANTICS } as @Sendable () -> mach_port_guard_exception_codes)
         добавить("Darwin.kGUARD_EXC_MACH_EXC_THREAD_SET_STATE() get", "mach_port_guard_exception_codes", "{ Darwin.kGUARD_EXC_MACH_EXC_THREAD_SET_STATE } as @Sendable () -> mach_port_guard_exception_codes", { Darwin.kGUARD_EXC_MACH_EXC_THREAD_SET_STATE } as @Sendable () -> mach_port_guard_exception_codes)

@@ -346,9 +346,11 @@ extension ПоставщикSDK {
         добавить("Foundation.NSGrammarRange() get", "String", "{ Foundation.NSGrammarRange } as @Sendable () -> String", { Foundation.NSGrammarRange } as @Sendable () -> String)
         добавить("Foundation.NSGrammarUserDescription() get", "String", "{ Foundation.NSGrammarUserDescription } as @Sendable () -> String", { Foundation.NSGrammarUserDescription } as @Sendable () -> String)
         добавить("Foundation.NSHFSTypeOfFile(String)", "String?", "Foundation.NSHFSTypeOfFile as @Sendable (String) -> String?", Foundation.NSHFSTypeOfFile as @Sendable (String) -> String?)
+        добавить("Foundation.NSHeight(NSRect)", "Double", "{ Foundation.NSHeight($0) } as @Sendable (NSRect) -> Double", { Foundation.NSHeight($0) } as @Sendable (NSRect) -> Double)
         добавить("Foundation.NSIndexSpecifier.index(NSIndexSpecifier)", "Int", "{ $0.index } as @MainActor @Sendable (NSIndexSpecifier) -> Int", { $0.index } as @MainActor @Sendable (NSIndexSpecifier) -> Int, главныйАктор: true)
         добавитьИзменение("Foundation.NSIndexSpecifier.index(NSIndexSpecifier,Int) set", "Void", "{ $0.index = $1 } as @MainActor @Sendable (inout NSIndexSpecifier, Int) -> Void", { $0.index = $1 } as @MainActor @Sendable (inout NSIndexSpecifier, Int) -> Void, главныйАктор: true)
         добавить("Foundation.NSIndexSpecifier.init(containerClassDescription:NSScriptClassDescription,containerSpecifier:NSScriptObjectSpecifier?,key:String,index:Int)", "NSIndexSpecifier", "{ NSIndexSpecifier(containerClassDescription: $0, containerSpecifier: $1, key: $2, index: $3) } as @MainActor @Sendable (NSScriptClassDescription, NSScriptObjectSpecifier?, String, Int) -> NSIndexSpecifier", { NSIndexSpecifier(containerClassDescription: $0, containerSpecifier: $1, key: $2, index: $3) } as @MainActor @Sendable (NSScriptClassDescription, NSScriptObjectSpecifier?, String, Int) -> NSIndexSpecifier, главныйАктор: true)
+        добавить("Foundation.NSInsetRect(NSRect,Double,Double)", "NSRect", "{ Foundation.NSInsetRect($0, $1, $2) } as @Sendable (NSRect, Double, Double) -> NSRect", { Foundation.NSInsetRect($0, $1, $2) } as @Sendable (NSRect, Double, Double) -> NSRect)
         добавить("Foundation.NSIntegerHashCallBacks() get", "NSHashTableCallBacks", "{ Foundation.NSIntegerHashCallBacks } as @MainActor @Sendable () -> NSHashTableCallBacks", { Foundation.NSIntegerHashCallBacks } as @MainActor @Sendable () -> NSHashTableCallBacks, главныйАктор: true)
         добавить("Foundation.NSIntegerMapKeyCallBacks() get", "NSMapTableKeyCallBacks", "{ Foundation.NSIntegerMapKeyCallBacks } as @MainActor @Sendable () -> NSMapTableKeyCallBacks", { Foundation.NSIntegerMapKeyCallBacks } as @MainActor @Sendable () -> NSMapTableKeyCallBacks, главныйАктор: true)
         добавить("Foundation.NSIntegerMapValueCallBacks() get", "NSMapTableValueCallBacks", "{ Foundation.NSIntegerMapValueCallBacks } as @MainActor @Sendable () -> NSMapTableValueCallBacks", { Foundation.NSIntegerMapValueCallBacks } as @MainActor @Sendable () -> NSMapTableValueCallBacks, главныйАктор: true)
@@ -365,6 +367,11 @@ extension ПоставщикSDK {
         добавить("Foundation.NSLogicalTest.init(andTestWith:[NSSpecifierTest])", "NSLogicalTest", "{ NSLogicalTest(andTestWith: $0) } as @MainActor @Sendable ([NSSpecifierTest]) -> NSLogicalTest", { NSLogicalTest(andTestWith: $0) } as @MainActor @Sendable ([NSSpecifierTest]) -> NSLogicalTest, главныйАктор: true)
         добавить("Foundation.NSLogicalTest.init(notTestWith:NSScriptWhoseTest)", "NSLogicalTest", "{ NSLogicalTest(notTestWith: $0) } as @MainActor @Sendable (NSScriptWhoseTest) -> NSLogicalTest", { NSLogicalTest(notTestWith: $0) } as @MainActor @Sendable (NSScriptWhoseTest) -> NSLogicalTest, главныйАктор: true)
         добавить("Foundation.NSLogicalTest.init(orTestWith:[NSSpecifierTest])", "NSLogicalTest", "{ NSLogicalTest(orTestWith: $0) } as @MainActor @Sendable ([NSSpecifierTest]) -> NSLogicalTest", { NSLogicalTest(orTestWith: $0) } as @MainActor @Sendable ([NSSpecifierTest]) -> NSLogicalTest, главныйАктор: true)
+        добавить("Foundation.NSMakePoint(Double,Double)", "NSPoint", "{ Foundation.NSMakePoint($0, $1) } as @Sendable (Double, Double) -> NSPoint", { Foundation.NSMakePoint($0, $1) } as @Sendable (Double, Double) -> NSPoint)
+        добавить("Foundation.NSMakeRect(Double,Double,Double,Double)", "NSRect", "{ Foundation.NSMakeRect($0, $1, $2, $3) } as @Sendable (Double, Double, Double, Double) -> NSRect", { Foundation.NSMakeRect($0, $1, $2, $3) } as @Sendable (Double, Double, Double, Double) -> NSRect)
+        добавить("Foundation.NSMakeSize(Double,Double)", "NSSize", "{ Foundation.NSMakeSize($0, $1) } as @Sendable (Double, Double) -> NSSize", { Foundation.NSMakeSize($0, $1) } as @Sendable (Double, Double) -> NSSize)
+        добавить("Foundation.NSMaxX(NSRect)", "Double", "{ Foundation.NSMaxX($0) } as @Sendable (NSRect) -> Double", { Foundation.NSMaxX($0) } as @Sendable (NSRect) -> Double)
+        добавить("Foundation.NSMaxY(NSRect)", "Double", "{ Foundation.NSMaxY($0) } as @Sendable (NSRect) -> Double", { Foundation.NSMaxY($0) } as @Sendable (NSRect) -> Double)
         добавить("Foundation.NSMetadataItem.init(url:URL)", "NSMetadataItem?", "{ NSMetadataItem(url: $0) } as @MainActor @Sendable (URL) -> NSMetadataItem?", { NSMetadataItem(url: $0) } as @MainActor @Sendable (URL) -> NSMetadataItem?, главныйАктор: true)
         добавить("Foundation.NSMetadataItemAcquisitionMakeKey() get", "String", "{ Foundation.NSMetadataItemAcquisitionMakeKey } as @Sendable () -> String", { Foundation.NSMetadataItemAcquisitionMakeKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemAcquisitionModelKey() get", "String", "{ Foundation.NSMetadataItemAcquisitionModelKey } as @Sendable () -> String", { Foundation.NSMetadataItemAcquisitionModelKey } as @Sendable () -> String)
@@ -378,6 +385,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataItemApplicationCategoriesKey() get", "String", "{ Foundation.NSMetadataItemApplicationCategoriesKey } as @Sendable () -> String", { Foundation.NSMetadataItemApplicationCategoriesKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemAttributeChangeDateKey() get", "String", "{ Foundation.NSMetadataItemAttributeChangeDateKey } as @Sendable () -> String", { Foundation.NSMetadataItemAttributeChangeDateKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemAudiencesKey() get", "String", "{ Foundation.NSMetadataItemAudiencesKey } as @Sendable () -> String", { Foundation.NSMetadataItemAudiencesKey } as @Sendable () -> String)
+    }
+
+    private mutating func часть336() {
         добавить("Foundation.NSMetadataItemAudioBitRateKey() get", "String", "{ Foundation.NSMetadataItemAudioBitRateKey } as @Sendable () -> String", { Foundation.NSMetadataItemAudioBitRateKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemAudioChannelCountKey() get", "String", "{ Foundation.NSMetadataItemAudioChannelCountKey } as @Sendable () -> String", { Foundation.NSMetadataItemAudioChannelCountKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemAudioEncodingApplicationKey() get", "String", "{ Foundation.NSMetadataItemAudioEncodingApplicationKey } as @Sendable () -> String", { Foundation.NSMetadataItemAudioEncodingApplicationKey } as @Sendable () -> String)
@@ -385,9 +395,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataItemAudioTrackNumberKey() get", "String", "{ Foundation.NSMetadataItemAudioTrackNumberKey } as @Sendable () -> String", { Foundation.NSMetadataItemAudioTrackNumberKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemAuthorAddressesKey() get", "String", "{ Foundation.NSMetadataItemAuthorAddressesKey } as @Sendable () -> String", { Foundation.NSMetadataItemAuthorAddressesKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemAuthorEmailAddressesKey() get", "String", "{ Foundation.NSMetadataItemAuthorEmailAddressesKey } as @Sendable () -> String", { Foundation.NSMetadataItemAuthorEmailAddressesKey } as @Sendable () -> String)
-    }
-
-    private mutating func часть336() {
         добавить("Foundation.NSMetadataItemAuthorsKey() get", "String", "{ Foundation.NSMetadataItemAuthorsKey } as @Sendable () -> String", { Foundation.NSMetadataItemAuthorsKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemBitsPerSampleKey() get", "String", "{ Foundation.NSMetadataItemBitsPerSampleKey } as @Sendable () -> String", { Foundation.NSMetadataItemBitsPerSampleKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemCFBundleIdentifierKey() get", "String", "{ Foundation.NSMetadataItemCFBundleIdentifierKey } as @Sendable () -> String", { Foundation.NSMetadataItemCFBundleIdentifierKey } as @Sendable () -> String)
@@ -429,6 +436,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataItemFocalLength35mmKey() get", "String", "{ Foundation.NSMetadataItemFocalLength35mmKey } as @Sendable () -> String", { Foundation.NSMetadataItemFocalLength35mmKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemFocalLengthKey() get", "String", "{ Foundation.NSMetadataItemFocalLengthKey } as @Sendable () -> String", { Foundation.NSMetadataItemFocalLengthKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemFontsKey() get", "String", "{ Foundation.NSMetadataItemFontsKey } as @Sendable () -> String", { Foundation.NSMetadataItemFontsKey } as @Sendable () -> String)
+    }
+
+    private mutating func часть384() {
         добавить("Foundation.NSMetadataItemGPSAreaInformationKey() get", "String", "{ Foundation.NSMetadataItemGPSAreaInformationKey } as @Sendable () -> String", { Foundation.NSMetadataItemGPSAreaInformationKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemGPSDOPKey() get", "String", "{ Foundation.NSMetadataItemGPSDOPKey } as @Sendable () -> String", { Foundation.NSMetadataItemGPSDOPKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemGPSDateStampKey() get", "String", "{ Foundation.NSMetadataItemGPSDateStampKey } as @Sendable () -> String", { Foundation.NSMetadataItemGPSDateStampKey } as @Sendable () -> String)
@@ -436,9 +446,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataItemGPSDestDistanceKey() get", "String", "{ Foundation.NSMetadataItemGPSDestDistanceKey } as @Sendable () -> String", { Foundation.NSMetadataItemGPSDestDistanceKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemGPSDestLatitudeKey() get", "String", "{ Foundation.NSMetadataItemGPSDestLatitudeKey } as @Sendable () -> String", { Foundation.NSMetadataItemGPSDestLatitudeKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemGPSDestLongitudeKey() get", "String", "{ Foundation.NSMetadataItemGPSDestLongitudeKey } as @Sendable () -> String", { Foundation.NSMetadataItemGPSDestLongitudeKey } as @Sendable () -> String)
-    }
-
-    private mutating func часть384() {
         добавить("Foundation.NSMetadataItemGPSDifferentalKey() get", "String", "{ Foundation.NSMetadataItemGPSDifferentalKey } as @Sendable () -> String", { Foundation.NSMetadataItemGPSDifferentalKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemGPSMapDatumKey() get", "String", "{ Foundation.NSMetadataItemGPSMapDatumKey } as @Sendable () -> String", { Foundation.NSMetadataItemGPSMapDatumKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemGPSMeasureModeKey() get", "String", "{ Foundation.NSMetadataItemGPSMeasureModeKey } as @Sendable () -> String", { Foundation.NSMetadataItemGPSMeasureModeKey } as @Sendable () -> String)
@@ -480,6 +487,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataItemOriginalFormatKey() get", "String", "{ Foundation.NSMetadataItemOriginalFormatKey } as @Sendable () -> String", { Foundation.NSMetadataItemOriginalFormatKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemOriginalSourceKey() get", "String", "{ Foundation.NSMetadataItemOriginalSourceKey } as @Sendable () -> String", { Foundation.NSMetadataItemOriginalSourceKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemPageHeightKey() get", "String", "{ Foundation.NSMetadataItemPageHeightKey } as @Sendable () -> String", { Foundation.NSMetadataItemPageHeightKey } as @Sendable () -> String)
+    }
+
+    private mutating func часть432() {
         добавить("Foundation.NSMetadataItemPageWidthKey() get", "String", "{ Foundation.NSMetadataItemPageWidthKey } as @Sendable () -> String", { Foundation.NSMetadataItemPageWidthKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemParticipantsKey() get", "String", "{ Foundation.NSMetadataItemParticipantsKey } as @Sendable () -> String", { Foundation.NSMetadataItemParticipantsKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemPerformersKey() get", "String", "{ Foundation.NSMetadataItemPerformersKey } as @Sendable () -> String", { Foundation.NSMetadataItemPerformersKey } as @Sendable () -> String)
@@ -487,9 +497,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataItemPixelCountKey() get", "String", "{ Foundation.NSMetadataItemPixelCountKey } as @Sendable () -> String", { Foundation.NSMetadataItemPixelCountKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemPixelHeightKey() get", "String", "{ Foundation.NSMetadataItemPixelHeightKey } as @Sendable () -> String", { Foundation.NSMetadataItemPixelHeightKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemPixelWidthKey() get", "String", "{ Foundation.NSMetadataItemPixelWidthKey } as @Sendable () -> String", { Foundation.NSMetadataItemPixelWidthKey } as @Sendable () -> String)
-    }
-
-    private mutating func часть432() {
         добавить("Foundation.NSMetadataItemProducerKey() get", "String", "{ Foundation.NSMetadataItemProducerKey } as @Sendable () -> String", { Foundation.NSMetadataItemProducerKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemProfileNameKey() get", "String", "{ Foundation.NSMetadataItemProfileNameKey } as @Sendable () -> String", { Foundation.NSMetadataItemProfileNameKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemProjectsKey() get", "String", "{ Foundation.NSMetadataItemProjectsKey } as @Sendable () -> String", { Foundation.NSMetadataItemProjectsKey } as @Sendable () -> String)
@@ -525,8 +532,15 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataQueryLocalComputerScope() get", "String", "{ Foundation.NSMetadataQueryLocalComputerScope } as @Sendable () -> String", { Foundation.NSMetadataQueryLocalComputerScope } as @Sendable () -> String)
         добавить("Foundation.NSMetadataQueryNetworkScope() get", "String", "{ Foundation.NSMetadataQueryNetworkScope } as @Sendable () -> String", { Foundation.NSMetadataQueryNetworkScope } as @Sendable () -> String)
         добавить("Foundation.NSMetadataQueryUserHomeScope() get", "String", "{ Foundation.NSMetadataQueryUserHomeScope } as @Sendable () -> String", { Foundation.NSMetadataQueryUserHomeScope } as @Sendable () -> String)
+        добавить("Foundation.NSMidX(NSRect)", "Double", "{ Foundation.NSMidX($0) } as @Sendable (NSRect) -> Double", { Foundation.NSMidX($0) } as @Sendable (NSRect) -> Double)
+        добавить("Foundation.NSMidY(NSRect)", "Double", "{ Foundation.NSMidY($0) } as @Sendable (NSRect) -> Double", { Foundation.NSMidY($0) } as @Sendable (NSRect) -> Double)
+        добавить("Foundation.NSMinX(NSRect)", "Double", "{ Foundation.NSMinX($0) } as @Sendable (NSRect) -> Double", { Foundation.NSMinX($0) } as @Sendable (NSRect) -> Double)
+        добавить("Foundation.NSMinY(NSRect)", "Double", "{ Foundation.NSMinY($0) } as @Sendable (NSRect) -> Double", { Foundation.NSMinY($0) } as @Sendable (NSRect) -> Double)
         добавить("Foundation.NSMouseInRect(NSPoint,NSRect,Bool)", "Bool", "Foundation.NSMouseInRect as @Sendable (NSPoint, NSRect, Bool) -> Bool", Foundation.NSMouseInRect as @Sendable (NSPoint, NSRect, Bool) -> Bool)
         добавить("Foundation.NSMoveCommand.keySpecifier(NSMoveCommand)", "NSScriptObjectSpecifier", "{ $0.keySpecifier } as @MainActor @Sendable (NSMoveCommand) -> NSScriptObjectSpecifier", { $0.keySpecifier } as @MainActor @Sendable (NSMoveCommand) -> NSScriptObjectSpecifier, главныйАктор: true)
+    }
+
+    private mutating func часть480() {
         добавить("Foundation.NSMoveCommand.setReceiversSpecifier(NSMoveCommand,NSScriptObjectSpecifier?)", "Void", "{ $0.setReceiversSpecifier($1) } as @MainActor @Sendable (NSMoveCommand, NSScriptObjectSpecifier?) -> Void", { $0.setReceiversSpecifier($1) } as @MainActor @Sendable (NSMoveCommand, NSScriptObjectSpecifier?) -> Void, главныйАктор: true)
         добавить("Foundation.NSNameSpecifier.init(coder:NSCoder)", "NSNameSpecifier?", "{ NSNameSpecifier(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSNameSpecifier?", { NSNameSpecifier(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSNameSpecifier?, главныйАктор: true)
         добавить("Foundation.NSNameSpecifier.init(containerClassDescription:NSScriptClassDescription,containerSpecifier:NSScriptObjectSpecifier?,key:String,name:String)", "NSNameSpecifier", "{ NSNameSpecifier(containerClassDescription: $0, containerSpecifier: $1, key: $2, name: $3) } as @MainActor @Sendable (NSScriptClassDescription, NSScriptObjectSpecifier?, String, String) -> NSNameSpecifier", { NSNameSpecifier(containerClassDescription: $0, containerSpecifier: $1, key: $2, name: $3) } as @MainActor @Sendable (NSScriptClassDescription, NSScriptObjectSpecifier?, String, String) -> NSNameSpecifier, главныйАктор: true)
@@ -538,10 +552,8 @@ extension ПоставщикSDK {
         добавить("Foundation.NSNotification.Name.NSAppleEventManagerWillProcessFirstEvent()", "NSNotification.Name", "{ NSNotification.Name.NSAppleEventManagerWillProcessFirstEvent } as @Sendable () -> NSNotification.Name", { NSNotification.Name.NSAppleEventManagerWillProcessFirstEvent } as @Sendable () -> NSNotification.Name)
         добавить("Foundation.NSNotification.Name.NSClassDescriptionNeededForClass()", "NSNotification.Name", "{ NSNotification.Name.NSClassDescriptionNeededForClass } as @Sendable () -> NSNotification.Name", { NSNotification.Name.NSClassDescriptionNeededForClass } as @Sendable () -> NSNotification.Name)
         добавить("Foundation.NSNotificationDeliverImmediately() get", "DistributedNotificationCenter.Options", "{ Foundation.NSNotificationDeliverImmediately } as @Sendable () -> DistributedNotificationCenter.Options", { Foundation.NSNotificationDeliverImmediately } as @Sendable () -> DistributedNotificationCenter.Options)
-    }
-
-    private mutating func часть480() {
         добавить("Foundation.NSNotificationPostToAllSessions() get", "DistributedNotificationCenter.Options", "{ Foundation.NSNotificationPostToAllSessions } as @Sendable () -> DistributedNotificationCenter.Options", { Foundation.NSNotificationPostToAllSessions } as @Sendable () -> DistributedNotificationCenter.Options)
+        добавить("Foundation.NSOffsetRect(NSRect,Double,Double)", "NSRect", "{ Foundation.NSOffsetRect($0, $1, $2) } as @Sendable (NSRect, Double, Double) -> NSRect", { Foundation.NSOffsetRect($0, $1, $2) } as @Sendable (NSRect, Double, Double) -> NSRect)
         добавить("Foundation.NSOperationNotSupportedForKeyException() get", "String", "{ Foundation.NSOperationNotSupportedForKeyException } as @Sendable () -> String", { Foundation.NSOperationNotSupportedForKeyException } as @Sendable () -> String)
         добавить("Foundation.NSOperationNotSupportedForKeyScriptError() get", "Int", "{ Foundation.NSOperationNotSupportedForKeyScriptError } as @Sendable () -> Int", { Foundation.NSOperationNotSupportedForKeyScriptError } as @Sendable () -> Int)
         добавить("Foundation.NSOperationNotSupportedForKeySpecifierError() get", "Int", "{ Foundation.NSOperationNotSupportedForKeySpecifierError } as @Sendable () -> Int", { Foundation.NSOperationNotSupportedForKeySpecifierError } as @Sendable () -> Int)
@@ -577,6 +589,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSReceiversCantHandleCommandScriptError() get", "Int", "{ Foundation.NSReceiversCantHandleCommandScriptError } as @Sendable () -> Int", { Foundation.NSReceiversCantHandleCommandScriptError } as @Sendable () -> Int)
         добавить("Foundation.NSRectEdge.!=(NSRectEdge,NSRectEdge)", "Bool", "{ $0 != $1 } as @Sendable (NSRectEdge, NSRectEdge) -> Bool", { $0 != $1 } as @Sendable (NSRectEdge, NSRectEdge) -> Bool)
         добавить("Foundation.NSRectEdge.hashValue(NSRectEdge)", "Int", "{ $0.hashValue } as @Sendable (NSRectEdge) -> Int", { $0.hashValue } as @Sendable (NSRectEdge) -> Int)
+    }
+
+    private mutating func часть528() {
         добавить("Foundation.NSRectEdge.init(rawValue:UInt)", "NSRectEdge?", "{ NSRectEdge(rawValue: $0) } as @Sendable (UInt) -> NSRectEdge?", { NSRectEdge(rawValue: $0) } as @Sendable (UInt) -> NSRectEdge?)
         добавить("Foundation.NSRectEdge.maxX()", "NSRectEdge", "{ NSRectEdge.maxX } as @Sendable () -> NSRectEdge", { NSRectEdge.maxX } as @Sendable () -> NSRectEdge)
         добавить("Foundation.NSRectEdge.maxY()", "NSRectEdge", "{ NSRectEdge.maxY } as @Sendable () -> NSRectEdge", { NSRectEdge.maxY } as @Sendable () -> NSRectEdge)
@@ -589,9 +604,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSRelativeSpecifier.RelativePosition.after()", "NSRelativeSpecifier.RelativePosition", "{ NSRelativeSpecifier.RelativePosition.after } as @Sendable () -> NSRelativeSpecifier.RelativePosition", { NSRelativeSpecifier.RelativePosition.after } as @Sendable () -> NSRelativeSpecifier.RelativePosition)
         добавить("Foundation.NSRelativeSpecifier.RelativePosition.before()", "NSRelativeSpecifier.RelativePosition", "{ NSRelativeSpecifier.RelativePosition.before } as @Sendable () -> NSRelativeSpecifier.RelativePosition", { NSRelativeSpecifier.RelativePosition.before } as @Sendable () -> NSRelativeSpecifier.RelativePosition)
         добавить("Foundation.NSRelativeSpecifier.RelativePosition.hashValue(NSRelativeSpecifier.RelativePosition)", "Int", "{ $0.hashValue } as @Sendable (NSRelativeSpecifier.RelativePosition) -> Int", { $0.hashValue } as @Sendable (NSRelativeSpecifier.RelativePosition) -> Int)
-    }
-
-    private mutating func часть528() {
         добавить("Foundation.NSRelativeSpecifier.RelativePosition.init(rawValue:UInt)", "NSRelativeSpecifier.RelativePosition?", "{ NSRelativeSpecifier.RelativePosition(rawValue: $0) } as @Sendable (UInt) -> NSRelativeSpecifier.RelativePosition?", { NSRelativeSpecifier.RelativePosition(rawValue: $0) } as @Sendable (UInt) -> NSRelativeSpecifier.RelativePosition?)
         добавить("Foundation.NSRelativeSpecifier.baseSpecifier(NSRelativeSpecifier)", "NSScriptObjectSpecifier?", "{ $0.baseSpecifier } as @MainActor @Sendable (NSRelativeSpecifier) -> NSScriptObjectSpecifier?", { $0.baseSpecifier } as @MainActor @Sendable (NSRelativeSpecifier) -> NSScriptObjectSpecifier?, главныйАктор: true)
         добавитьИзменение("Foundation.NSRelativeSpecifier.baseSpecifier(NSRelativeSpecifier,NSScriptObjectSpecifier?) set", "Void", "{ $0.baseSpecifier = $1 } as @MainActor @Sendable (inout NSRelativeSpecifier, NSScriptObjectSpecifier?) -> Void", { $0.baseSpecifier = $1 } as @MainActor @Sendable (inout NSRelativeSpecifier, NSScriptObjectSpecifier?) -> Void, главныйАктор: true)
@@ -628,6 +640,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSScriptCommand.init(commandDescription:NSScriptCommandDescription)", "NSScriptCommand", "{ NSScriptCommand(commandDescription: $0) } as @MainActor @Sendable (NSScriptCommandDescription) -> NSScriptCommand", { NSScriptCommand(commandDescription: $0) } as @MainActor @Sendable (NSScriptCommandDescription) -> NSScriptCommand, главныйАктор: true)
         добавить("Foundation.NSScriptCommand.isWellFormed(NSScriptCommand)", "Bool", "{ $0.isWellFormed } as @MainActor @Sendable (NSScriptCommand) -> Bool", { $0.isWellFormed } as @MainActor @Sendable (NSScriptCommand) -> Bool, главныйАктор: true)
         добавить("Foundation.NSScriptCommand.receiversSpecifier(NSScriptCommand)", "NSScriptObjectSpecifier?", "{ $0.receiversSpecifier } as @MainActor @Sendable (NSScriptCommand) -> NSScriptObjectSpecifier?", { $0.receiversSpecifier } as @MainActor @Sendable (NSScriptCommand) -> NSScriptObjectSpecifier?, главныйАктор: true)
+    }
+
+    private mutating func часть576() {
         добавитьИзменение("Foundation.NSScriptCommand.receiversSpecifier(NSScriptCommand,NSScriptObjectSpecifier?) set", "Void", "{ $0.receiversSpecifier = $1 } as @MainActor @Sendable (inout NSScriptCommand, NSScriptObjectSpecifier?) -> Void", { $0.receiversSpecifier = $1 } as @MainActor @Sendable (inout NSScriptCommand, NSScriptObjectSpecifier?) -> Void, главныйАктор: true)
         добавить("Foundation.NSScriptCommand.scriptErrorExpectedTypeDescriptor(NSScriptCommand)", "NSAppleEventDescriptor?", "{ $0.scriptErrorExpectedTypeDescriptor } as @MainActor @Sendable (NSScriptCommand) -> NSAppleEventDescriptor?", { $0.scriptErrorExpectedTypeDescriptor } as @MainActor @Sendable (NSScriptCommand) -> NSAppleEventDescriptor?, главныйАктор: true)
         добавитьИзменение("Foundation.NSScriptCommand.scriptErrorExpectedTypeDescriptor(NSScriptCommand,NSAppleEventDescriptor?) set", "Void", "{ $0.scriptErrorExpectedTypeDescriptor = $1 } as @MainActor @Sendable (inout NSScriptCommand, NSAppleEventDescriptor?) -> Void", { $0.scriptErrorExpectedTypeDescriptor = $1 } as @MainActor @Sendable (inout NSScriptCommand, NSAppleEventDescriptor?) -> Void, главныйАктор: true)
@@ -640,9 +655,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSScriptCommand.suspendExecution(NSScriptCommand)", "Void", "{ $0.suspendExecution() } as @MainActor @Sendable (NSScriptCommand) -> Void", { $0.suspendExecution() } as @MainActor @Sendable (NSScriptCommand) -> Void, главныйАктор: true)
         добавить("Foundation.NSScriptCommandDescription.argumentNames(NSScriptCommandDescription)", "[String]", "{ $0.argumentNames } as @MainActor @Sendable (NSScriptCommandDescription) -> [String]", { $0.argumentNames } as @MainActor @Sendable (NSScriptCommandDescription) -> [String], главныйАктор: true)
         добавить("Foundation.NSScriptCommandDescription.commandClassName(NSScriptCommandDescription)", "String", "{ $0.commandClassName } as @MainActor @Sendable (NSScriptCommandDescription) -> String", { $0.commandClassName } as @MainActor @Sendable (NSScriptCommandDescription) -> String, главныйАктор: true)
-    }
-
-    private mutating func часть576() {
         добавить("Foundation.NSScriptCommandDescription.commandName(NSScriptCommandDescription)", "String", "{ $0.commandName } as @MainActor @Sendable (NSScriptCommandDescription) -> String", { $0.commandName } as @MainActor @Sendable (NSScriptCommandDescription) -> String, главныйАктор: true)
         добавить("Foundation.NSScriptCommandDescription.createCommandInstance(NSScriptCommandDescription)", "NSScriptCommand", "{ $0.createCommandInstance() } as @MainActor @Sendable (NSScriptCommandDescription) -> NSScriptCommand", { $0.createCommandInstance() } as @MainActor @Sendable (NSScriptCommandDescription) -> NSScriptCommand, главныйАктор: true)
         добавить("Foundation.NSScriptCommandDescription.init(coder:NSCoder)", "NSScriptCommandDescription?", "{ NSScriptCommandDescription(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSScriptCommandDescription?", { NSScriptCommandDescription(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSScriptCommandDescription?, главныйАктор: true)
@@ -679,6 +691,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSScriptSuiteRegistry.loadSuites(NSScriptSuiteRegistry,Bundle)", "Void", "{ $0.loadSuites(from: $1) } as @MainActor @Sendable (NSScriptSuiteRegistry, Bundle) -> Void", { $0.loadSuites(from: $1) } as @MainActor @Sendable (NSScriptSuiteRegistry, Bundle) -> Void, главныйАктор: true)
         добавить("Foundation.NSScriptSuiteRegistry.register(NSScriptSuiteRegistry,NSScriptClassDescription)", "Void", "{ $0.register($1) } as @MainActor @Sendable (NSScriptSuiteRegistry, NSScriptClassDescription) -> Void", { $0.register($1) } as @MainActor @Sendable (NSScriptSuiteRegistry, NSScriptClassDescription) -> Void, главныйАктор: true)
         добавить("Foundation.NSScriptSuiteRegistry.register(NSScriptSuiteRegistry,NSScriptCommandDescription)", "Void", "{ $0.register($1) } as @MainActor @Sendable (NSScriptSuiteRegistry, NSScriptCommandDescription) -> Void", { $0.register($1) } as @MainActor @Sendable (NSScriptSuiteRegistry, NSScriptCommandDescription) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть624() {
         добавить("Foundation.NSScriptSuiteRegistry.setShared(NSScriptSuiteRegistry)", "Void", "{ NSScriptSuiteRegistry.setShared($0) } as @MainActor @Sendable (NSScriptSuiteRegistry) -> Void", { NSScriptSuiteRegistry.setShared($0) } as @MainActor @Sendable (NSScriptSuiteRegistry) -> Void, главныйАктор: true)
         добавить("Foundation.NSScriptSuiteRegistry.shared()", "NSScriptSuiteRegistry", "{ NSScriptSuiteRegistry.shared() } as @MainActor @Sendable () -> NSScriptSuiteRegistry", { NSScriptSuiteRegistry.shared() } as @MainActor @Sendable () -> NSScriptSuiteRegistry, главныйАктор: true)
         добавить("Foundation.NSScriptSuiteRegistry.suiteNames(NSScriptSuiteRegistry)", "[String]", "{ $0.suiteNames } as @MainActor @Sendable (NSScriptSuiteRegistry) -> [String]", { $0.suiteNames } as @MainActor @Sendable (NSScriptSuiteRegistry) -> [String], главныйАктор: true)
@@ -691,9 +706,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSSizeFromString(String)", "NSSize", "Foundation.NSSizeFromString as @Sendable (String) -> NSSize", Foundation.NSSizeFromString as @Sendable (String) -> NSSize)
         добавить("Foundation.NSSizeToCGSize(NSSize)", "CGSize", "Foundation.NSSizeToCGSize as @Sendable (NSSize) -> CGSize", Foundation.NSSizeToCGSize as @Sendable (NSSize) -> CGSize)
         добавить("Foundation.NSSpecifierTest.TestComparisonOperation.!=(NSSpecifierTest.TestComparisonOperation,NSSpecifierTest.TestComparisonOperation)", "Bool", "{ $0 != $1 } as @Sendable (NSSpecifierTest.TestComparisonOperation, NSSpecifierTest.TestComparisonOperation) -> Bool", { $0 != $1 } as @Sendable (NSSpecifierTest.TestComparisonOperation, NSSpecifierTest.TestComparisonOperation) -> Bool)
-    }
-
-    private mutating func часть624() {
         добавить("Foundation.NSSpecifierTest.TestComparisonOperation.beginsWith()", "NSSpecifierTest.TestComparisonOperation", "{ NSSpecifierTest.TestComparisonOperation.beginsWith } as @Sendable () -> NSSpecifierTest.TestComparisonOperation", { NSSpecifierTest.TestComparisonOperation.beginsWith } as @Sendable () -> NSSpecifierTest.TestComparisonOperation)
         добавить("Foundation.NSSpecifierTest.TestComparisonOperation.contains()", "NSSpecifierTest.TestComparisonOperation", "{ NSSpecifierTest.TestComparisonOperation.contains } as @Sendable () -> NSSpecifierTest.TestComparisonOperation", { NSSpecifierTest.TestComparisonOperation.contains } as @Sendable () -> NSSpecifierTest.TestComparisonOperation)
         добавить("Foundation.NSSpecifierTest.TestComparisonOperation.endsWith()", "NSSpecifierTest.TestComparisonOperation", "{ NSSpecifierTest.TestComparisonOperation.endsWith } as @Sendable () -> NSSpecifierTest.TestComparisonOperation", { NSSpecifierTest.TestComparisonOperation.endsWith } as @Sendable () -> NSSpecifierTest.TestComparisonOperation)
@@ -730,6 +742,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSURLHandle.Status.notLoaded()", "NSURLHandle.Status", "{ NSURLHandle.Status.notLoaded } as @Sendable () -> NSURLHandle.Status", { NSURLHandle.Status.notLoaded } as @Sendable () -> NSURLHandle.Status)
         добавить("Foundation.NSUnionRect(NSRect,NSRect)", "NSRect", "Foundation.NSUnionRect as @Sendable (NSRect, NSRect) -> NSRect", Foundation.NSUnionRect as @Sendable (NSRect, NSRect) -> NSRect)
         добавить("Foundation.NSUniqueIDSpecifier.init(coder:NSCoder)", "NSUniqueIDSpecifier?", "{ NSUniqueIDSpecifier(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSUniqueIDSpecifier?", { NSUniqueIDSpecifier(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSUniqueIDSpecifier?, главныйАктор: true)
+    }
+
+    private mutating func часть672() {
         добавить("Foundation.NSUnknownKeyScriptError() get", "Int", "{ Foundation.NSUnknownKeyScriptError } as @Sendable () -> Int", { Foundation.NSUnknownKeyScriptError } as @Sendable () -> Int)
         добавить("Foundation.NSUnknownKeySpecifierError() get", "Int", "{ Foundation.NSUnknownKeySpecifierError } as @Sendable () -> Int", { Foundation.NSUnknownKeySpecifierError } as @Sendable () -> Int)
         добавитьОжидание("Foundation.NSUserAppleScriptTask.execute(NSUserAppleScriptTask,NSAppleEventDescriptor?) async throws", "NSAppleEventDescriptor", "{ try await $0.execute(withAppleEvent: $1) } as @MainActor @Sendable (NSUserAppleScriptTask, NSAppleEventDescriptor?) async throws -> NSAppleEventDescriptor", { try await $0.execute(withAppleEvent: $1) } as @MainActor @Sendable (NSUserAppleScriptTask, NSAppleEventDescriptor?) async throws -> NSAppleEventDescriptor, главныйАктор: true)
@@ -742,9 +757,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSUserUnixTask.standardInput(NSUserUnixTask)", "FileHandle?", "{ $0.standardInput } as @MainActor @Sendable (NSUserUnixTask) -> FileHandle?", { $0.standardInput } as @MainActor @Sendable (NSUserUnixTask) -> FileHandle?, главныйАктор: true)
         добавитьИзменение("Foundation.NSUserUnixTask.standardInput(NSUserUnixTask,FileHandle?) set", "Void", "{ $0.standardInput = $1 } as @MainActor @Sendable (inout NSUserUnixTask, FileHandle?) -> Void", { $0.standardInput = $1 } as @MainActor @Sendable (inout NSUserUnixTask, FileHandle?) -> Void, главныйАктор: true)
         добавить("Foundation.NSUserUnixTask.standardOutput(NSUserUnixTask)", "FileHandle?", "{ $0.standardOutput } as @MainActor @Sendable (NSUserUnixTask) -> FileHandle?", { $0.standardOutput } as @MainActor @Sendable (NSUserUnixTask) -> FileHandle?, главныйАктор: true)
-    }
-
-    private mutating func часть672() {
         добавитьИзменение("Foundation.NSUserUnixTask.standardOutput(NSUserUnixTask,FileHandle?) set", "Void", "{ $0.standardOutput = $1 } as @MainActor @Sendable (inout NSUserUnixTask, FileHandle?) -> Void", { $0.standardOutput = $1 } as @MainActor @Sendable (inout NSUserUnixTask, FileHandle?) -> Void, главныйАктор: true)
         добавить("Foundation.NSValue.edgeInsetsValue(NSValue)", "NSEdgeInsets", "{ $0.edgeInsetsValue } as @MainActor @Sendable (NSValue) -> NSEdgeInsets", { $0.edgeInsetsValue } as @MainActor @Sendable (NSValue) -> NSEdgeInsets, главныйАктор: true)
         добавить("Foundation.NSValue.init(edgeInsets:NSEdgeInsets)", "NSValue", "{ NSValue(edgeInsets: $0) } as @MainActor @Sendable (NSEdgeInsets) -> NSValue", { NSValue(edgeInsets: $0) } as @MainActor @Sendable (NSEdgeInsets) -> NSValue, главныйАктор: true)
@@ -774,12 +786,16 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.NSWhoseSpecifier.startSubelementIndex(NSWhoseSpecifier,Int) set", "Void", "{ $0.startSubelementIndex = $1 } as @MainActor @Sendable (inout NSWhoseSpecifier, Int) -> Void", { $0.startSubelementIndex = $1 } as @MainActor @Sendable (inout NSWhoseSpecifier, Int) -> Void, главныйАктор: true)
         добавить("Foundation.NSWhoseSpecifier.test(NSWhoseSpecifier)", "NSScriptWhoseTest", "{ $0.test } as @MainActor @Sendable (NSWhoseSpecifier) -> NSScriptWhoseTest", { $0.test } as @MainActor @Sendable (NSWhoseSpecifier) -> NSScriptWhoseTest, главныйАктор: true)
         добавитьИзменение("Foundation.NSWhoseSpecifier.test(NSWhoseSpecifier,NSScriptWhoseTest) set", "Void", "{ $0.test = $1 } as @MainActor @Sendable (inout NSWhoseSpecifier, NSScriptWhoseTest) -> Void", { $0.test = $1 } as @MainActor @Sendable (inout NSWhoseSpecifier, NSScriptWhoseTest) -> Void, главныйАктор: true)
+        добавить("Foundation.NSWidth(NSRect)", "Double", "{ Foundation.NSWidth($0) } as @Sendable (NSRect) -> Double", { Foundation.NSWidth($0) } as @Sendable (NSRect) -> Double)
         добавить("Foundation.NSXPCConnection.init(machServiceName:String,options:NSXPCConnection.Options)", "NSXPCConnection", "{ NSXPCConnection(machServiceName: $0, options: $1) } as @MainActor @Sendable (String, NSXPCConnection.Options) -> NSXPCConnection", { NSXPCConnection(machServiceName: $0, options: $1) } as @MainActor @Sendable (String, NSXPCConnection.Options) -> NSXPCConnection, главныйАктор: true)
         добавить("Foundation.NSXPCConnection.init(serviceName:String)", "NSXPCConnection", "{ NSXPCConnection(serviceName: $0) } as @MainActor @Sendable (String) -> NSXPCConnection", { NSXPCConnection(serviceName: $0) } as @MainActor @Sendable (String) -> NSXPCConnection, главныйАктор: true)
         добавить("Foundation.NSXPCConnection.setCodeSigningRequirement(NSXPCConnection,String)", "Void", "{ $0.setCodeSigningRequirement($1) } as @MainActor @Sendable (NSXPCConnection, String) -> Void", { $0.setCodeSigningRequirement($1) } as @MainActor @Sendable (NSXPCConnection, String) -> Void, главныйАктор: true)
         добавить("Foundation.NSXPCListener.init(machServiceName:String)", "NSXPCListener", "{ NSXPCListener(machServiceName: $0) } as @MainActor @Sendable (String) -> NSXPCListener", { NSXPCListener(machServiceName: $0) } as @MainActor @Sendable (String) -> NSXPCListener, главныйАктор: true)
         добавить("Foundation.NSXPCListener.setConnectionCodeSigningRequirement(NSXPCListener,String)", "Void", "{ $0.setConnectionCodeSigningRequirement($1) } as @MainActor @Sendable (NSXPCListener, String) -> Void", { $0.setConnectionCodeSigningRequirement($1) } as @MainActor @Sendable (NSXPCListener, String) -> Void, главныйАктор: true)
         добавить("Foundation.NSZeroPoint() get", "NSPoint", "{ Foundation.NSZeroPoint } as @Sendable () -> NSPoint", { Foundation.NSZeroPoint } as @Sendable () -> NSPoint)
+    }
+
+    private mutating func часть720() {
         добавить("Foundation.NSZeroRect() get", "NSRect", "{ Foundation.NSZeroRect } as @Sendable () -> NSRect", { Foundation.NSZeroRect } as @Sendable () -> NSRect)
         добавить("Foundation.NSZeroSize() get", "NSSize", "{ Foundation.NSZeroSize } as @Sendable () -> NSSize", { Foundation.NSZeroSize } as @Sendable () -> NSSize)
         добавить("Foundation.NumberFormatter.Behavior.behavior10_0()", "NumberFormatter.Behavior", "{ NumberFormatter.Behavior.behavior10_0 } as @Sendable () -> NumberFormatter.Behavior", { NumberFormatter.Behavior.behavior10_0 } as @Sendable () -> NumberFormatter.Behavior)
@@ -793,9 +809,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.NumberFormatter.format(NumberFormatter,String) set", "Void", "{ $0.format = $1 } as @Sendable (inout NumberFormatter, String) -> Void", { $0.format = $1 } as @Sendable (inout NumberFormatter, String) -> Void)
         добавить("Foundation.NumberFormatter.hasThousandSeparators(NumberFormatter)", "Bool", "{ $0.hasThousandSeparators } as @Sendable (NumberFormatter) -> Bool", { $0.hasThousandSeparators } as @Sendable (NumberFormatter) -> Bool)
         добавитьИзменение("Foundation.NumberFormatter.hasThousandSeparators(NumberFormatter,Bool) set", "Void", "{ $0.hasThousandSeparators = $1 } as @Sendable (inout NumberFormatter, Bool) -> Void", { $0.hasThousandSeparators = $1 } as @Sendable (inout NumberFormatter, Bool) -> Void)
-    }
-
-    private mutating func часть720() {
         добавить("Foundation.NumberFormatter.localizesFormat(NumberFormatter)", "Bool", "{ $0.localizesFormat } as @Sendable (NumberFormatter) -> Bool", { $0.localizesFormat } as @Sendable (NumberFormatter) -> Bool)
         добавитьИзменение("Foundation.NumberFormatter.localizesFormat(NumberFormatter,Bool) set", "Void", "{ $0.localizesFormat = $1 } as @Sendable (inout NumberFormatter, Bool) -> Void", { $0.localizesFormat = $1 } as @Sendable (inout NumberFormatter, Bool) -> Void)
         добавить("Foundation.NumberFormatter.roundingBehavior(NumberFormatter)", "NSDecimalNumberHandler", "{ $0.roundingBehavior } as @Sendable (NumberFormatter) -> NSDecimalNumberHandler", { $0.roundingBehavior } as @Sendable (NumberFormatter) -> NSDecimalNumberHandler)
@@ -831,6 +844,9 @@ extension ПоставщикSDK {
         добавить("Foundation.Process.qualityOfService(Process)", "QualityOfService", "{ $0.qualityOfService } as @Sendable (Process) -> QualityOfService", { $0.qualityOfService } as @Sendable (Process) -> QualityOfService)
         добавитьИзменение("Foundation.Process.qualityOfService(Process,QualityOfService) set", "Void", "{ $0.qualityOfService = $1 } as @Sendable (inout Process, QualityOfService) -> Void", { $0.qualityOfService = $1 } as @Sendable (inout Process, QualityOfService) -> Void)
         добавить("Foundation.Process.resume(Process)", "Bool", "{ $0.resume() } as @Sendable (Process) -> Bool", { $0.resume() } as @Sendable (Process) -> Bool)
+    }
+
+    private mutating func часть768() {
         добавить("Foundation.Process.run(Process) throws", "Void", "{ try $0.run() } as @Sendable (Process) throws -> Void", { try $0.run() } as @Sendable (Process) throws -> Void)
         добавить("Foundation.Process.suspend(Process)", "Bool", "{ $0.suspend() } as @Sendable (Process) -> Bool", { $0.suspend() } as @Sendable (Process) -> Bool)
         добавить("Foundation.Process.terminate(Process)", "Void", "{ $0.terminate() } as @Sendable (Process) -> Void", { $0.terminate() } as @Sendable (Process) -> Void)
@@ -844,9 +860,6 @@ extension ПоставщикSDK {
         добавить("Foundation.ProcessInfo.enableAutomaticTermination(ProcessInfo,String)", "Void", "{ $0.enableAutomaticTermination($1) } as @Sendable (ProcessInfo, String) -> Void", { $0.enableAutomaticTermination($1) } as @Sendable (ProcessInfo, String) -> Void)
         добавить("Foundation.ProcessInfo.enableSuddenTermination(ProcessInfo)", "Void", "{ $0.enableSuddenTermination() } as @Sendable (ProcessInfo) -> Void", { $0.enableSuddenTermination() } as @Sendable (ProcessInfo) -> Void)
         добавить("Foundation.ProcessInfo.fullUserName(ProcessInfo)", "String", "{ $0.fullUserName } as @Sendable (ProcessInfo) -> String", { $0.fullUserName } as @Sendable (ProcessInfo) -> String)
-    }
-
-    private mutating func часть768() {
         добавить("Foundation.ProcessInfo.userName(ProcessInfo)", "String", "{ $0.userName } as @Sendable (ProcessInfo) -> String", { $0.userName } as @Sendable (ProcessInfo) -> String)
         добавить("Foundation.Progress.isOld(Progress)", "Bool", "{ $0.isOld } as @Sendable (Progress) -> Bool", { $0.isOld } as @Sendable (Progress) -> Bool)
         добавить("Foundation.Progress.publish(Progress)", "Void", "{ $0.publish() } as @Sendable (Progress) -> Void", { $0.publish() } as @Sendable (Progress) -> Void)
@@ -882,6 +895,9 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLDTDNode.DTDKind.anyDeclaration()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.anyDeclaration } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.anyDeclaration } as @Sendable () -> XMLDTDNode.DTDKind)
         добавить("Foundation.XMLDTDNode.DTDKind.cdataAttribute()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.cdataAttribute } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.cdataAttribute } as @Sendable () -> XMLDTDNode.DTDKind)
         добавить("Foundation.XMLDTDNode.DTDKind.elementDeclaration()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.elementDeclaration } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.elementDeclaration } as @Sendable () -> XMLDTDNode.DTDKind)
+    }
+
+    private mutating func часть816() {
         добавить("Foundation.XMLDTDNode.DTDKind.emptyDeclaration()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.emptyDeclaration } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.emptyDeclaration } as @Sendable () -> XMLDTDNode.DTDKind)
         добавить("Foundation.XMLDTDNode.DTDKind.entitiesAttribute()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.entitiesAttribute } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.entitiesAttribute } as @Sendable () -> XMLDTDNode.DTDKind)
         добавить("Foundation.XMLDTDNode.DTDKind.entityAttribute()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.entityAttribute } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.entityAttribute } as @Sendable () -> XMLDTDNode.DTDKind)
@@ -895,9 +911,6 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLDTDNode.DTDKind.mixedDeclaration()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.mixedDeclaration } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.mixedDeclaration } as @Sendable () -> XMLDTDNode.DTDKind)
         добавить("Foundation.XMLDTDNode.DTDKind.nmTokenAttribute()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.nmTokenAttribute } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.nmTokenAttribute } as @Sendable () -> XMLDTDNode.DTDKind)
         добавить("Foundation.XMLDTDNode.DTDKind.nmTokensAttribute()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.nmTokensAttribute } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.nmTokensAttribute } as @Sendable () -> XMLDTDNode.DTDKind)
-    }
-
-    private mutating func часть816() {
         добавить("Foundation.XMLDTDNode.DTDKind.notationAttribute()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.notationAttribute } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.notationAttribute } as @Sendable () -> XMLDTDNode.DTDKind)
         добавить("Foundation.XMLDTDNode.DTDKind.parameter()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.parameter } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.parameter } as @Sendable () -> XMLDTDNode.DTDKind)
         добавить("Foundation.XMLDTDNode.DTDKind.parsed()", "XMLDTDNode.DTDKind", "{ XMLDTDNode.DTDKind.parsed } as @Sendable () -> XMLDTDNode.DTDKind", { XMLDTDNode.DTDKind.parsed } as @Sendable () -> XMLDTDNode.DTDKind)
@@ -933,6 +946,9 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLDocument.init()", "XMLDocument", "{ XMLDocument() } as @MainActor @Sendable () -> XMLDocument", { XMLDocument() } as @MainActor @Sendable () -> XMLDocument, главныйАктор: true)
         добавить("Foundation.XMLDocument.init(contentsOf:URL,options:XMLNode.Options) throws", "XMLDocument", "{ try XMLDocument(contentsOf: $0, options: $1) } as @MainActor @Sendable (URL, XMLNode.Options) throws -> XMLDocument", { try XMLDocument(contentsOf: $0, options: $1) } as @MainActor @Sendable (URL, XMLNode.Options) throws -> XMLDocument, главныйАктор: true)
         добавить("Foundation.XMLDocument.init(data:Data,options:XMLNode.Options) throws", "XMLDocument", "{ try XMLDocument(data: $0, options: $1) } as @MainActor @Sendable (Data, XMLNode.Options) throws -> XMLDocument", { try XMLDocument(data: $0, options: $1) } as @MainActor @Sendable (Data, XMLNode.Options) throws -> XMLDocument, главныйАктор: true)
+    }
+
+    private mutating func часть864() {
         добавить("Foundation.XMLDocument.init(rootElement:XMLElement?)", "XMLDocument", "{ XMLDocument(rootElement: $0) } as @MainActor @Sendable (XMLElement?) -> XMLDocument", { XMLDocument(rootElement: $0) } as @MainActor @Sendable (XMLElement?) -> XMLDocument, главныйАктор: true)
         добавить("Foundation.XMLDocument.init(xmlString:String,options:XMLNode.Options) throws", "XMLDocument", "{ try XMLDocument(xmlString: $0, options: $1) } as @MainActor @Sendable (String, XMLNode.Options) throws -> XMLDocument", { try XMLDocument(xmlString: $0, options: $1) } as @MainActor @Sendable (String, XMLNode.Options) throws -> XMLDocument, главныйАктор: true)
         добавить("Foundation.XMLDocument.insertChild(XMLDocument,XMLNode,Int)", "Void", "{ $0.insertChild($1, at: $2) } as @MainActor @Sendable (XMLDocument, XMLNode, Int) -> Void", { $0.insertChild($1, at: $2) } as @MainActor @Sendable (XMLDocument, XMLNode, Int) -> Void, главныйАктор: true)
@@ -946,9 +962,6 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLDocument.rootElement(XMLDocument)", "XMLElement?", "{ $0.rootElement() } as @MainActor @Sendable (XMLDocument) -> XMLElement?", { $0.rootElement() } as @MainActor @Sendable (XMLDocument) -> XMLElement?, главныйАктор: true)
         добавить("Foundation.XMLDocument.setChildren(XMLDocument,[XMLNode]?)", "Void", "{ $0.setChildren($1) } as @MainActor @Sendable (XMLDocument, [XMLNode]?) -> Void", { $0.setChildren($1) } as @MainActor @Sendable (XMLDocument, [XMLNode]?) -> Void, главныйАктор: true)
         добавить("Foundation.XMLDocument.setRootElement(XMLDocument,XMLElement)", "Void", "{ $0.setRootElement($1) } as @MainActor @Sendable (XMLDocument, XMLElement) -> Void", { $0.setRootElement($1) } as @MainActor @Sendable (XMLDocument, XMLElement) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть864() {
         добавить("Foundation.XMLDocument.validate(XMLDocument) throws", "Void", "{ try $0.validate() } as @MainActor @Sendable (XMLDocument) throws -> Void", { try $0.validate() } as @MainActor @Sendable (XMLDocument) throws -> Void, главныйАктор: true)
         добавить("Foundation.XMLDocument.version(XMLDocument)", "String?", "{ $0.version } as @MainActor @Sendable (XMLDocument) -> String?", { $0.version } as @MainActor @Sendable (XMLDocument) -> String?, главныйАктор: true)
         добавитьИзменение("Foundation.XMLDocument.version(XMLDocument,String?) set", "Void", "{ $0.version = $1 } as @MainActor @Sendable (inout XMLDocument, String?) -> Void", { $0.version = $1 } as @MainActor @Sendable (inout XMLDocument, String?) -> Void, главныйАктор: true)
@@ -984,6 +997,9 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLElement.setChildren(XMLElement,[XMLNode]?)", "Void", "{ $0.setChildren($1) } as @MainActor @Sendable (XMLElement, [XMLNode]?) -> Void", { $0.setChildren($1) } as @MainActor @Sendable (XMLElement, [XMLNode]?) -> Void, главныйАктор: true)
         добавить("Foundation.XMLNode.Kind.!=(XMLNode.Kind,XMLNode.Kind)", "Bool", "{ $0 != $1 } as @Sendable (XMLNode.Kind, XMLNode.Kind) -> Bool", { $0 != $1 } as @Sendable (XMLNode.Kind, XMLNode.Kind) -> Bool)
         добавить("Foundation.XMLNode.Kind.DTDKind()", "XMLNode.Kind", "{ XMLNode.Kind.DTDKind } as @Sendable () -> XMLNode.Kind", { XMLNode.Kind.DTDKind } as @Sendable () -> XMLNode.Kind)
+    }
+
+    private mutating func часть912() {
         добавить("Foundation.XMLNode.Kind.attribute()", "XMLNode.Kind", "{ XMLNode.Kind.attribute } as @Sendable () -> XMLNode.Kind", { XMLNode.Kind.attribute } as @Sendable () -> XMLNode.Kind)
         добавить("Foundation.XMLNode.Kind.attributeDeclaration()", "XMLNode.Kind", "{ XMLNode.Kind.attributeDeclaration } as @Sendable () -> XMLNode.Kind", { XMLNode.Kind.attributeDeclaration } as @Sendable () -> XMLNode.Kind)
         добавить("Foundation.XMLNode.Kind.comment()", "XMLNode.Kind", "{ XMLNode.Kind.comment } as @Sendable () -> XMLNode.Kind", { XMLNode.Kind.comment } as @Sendable () -> XMLNode.Kind)
@@ -997,9 +1013,6 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLNode.Kind.namespace()", "XMLNode.Kind", "{ XMLNode.Kind.namespace } as @Sendable () -> XMLNode.Kind", { XMLNode.Kind.namespace } as @Sendable () -> XMLNode.Kind)
         добавить("Foundation.XMLNode.Kind.notationDeclaration()", "XMLNode.Kind", "{ XMLNode.Kind.notationDeclaration } as @Sendable () -> XMLNode.Kind", { XMLNode.Kind.notationDeclaration } as @Sendable () -> XMLNode.Kind)
         добавить("Foundation.XMLNode.Kind.processingInstruction()", "XMLNode.Kind", "{ XMLNode.Kind.processingInstruction } as @Sendable () -> XMLNode.Kind", { XMLNode.Kind.processingInstruction } as @Sendable () -> XMLNode.Kind)
-    }
-
-    private mutating func часть912() {
         добавить("Foundation.XMLNode.Kind.text()", "XMLNode.Kind", "{ XMLNode.Kind.text } as @Sendable () -> XMLNode.Kind", { XMLNode.Kind.text } as @Sendable () -> XMLNode.Kind)
         добавить("Foundation.XMLNode.Options.!=(XMLNode.Options,XMLNode.Options)", "Bool", "{ $0 != $1 } as @Sendable (XMLNode.Options, XMLNode.Options) -> Bool", { $0 != $1 } as @Sendable (XMLNode.Options, XMLNode.Options) -> Bool)
         добавить("Foundation.XMLNode.Options.contains(XMLNode.Options,XMLNode.Options)", "Bool", "{ $0.contains($1) } as @Sendable (XMLNode.Options, XMLNode.Options) -> Bool", { $0.contains($1) } as @Sendable (XMLNode.Options, XMLNode.Options) -> Bool)
@@ -1035,6 +1048,9 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLNode.Options.nodePreserveEmptyElements()", "XMLNode.Options", "{ XMLNode.Options.nodePreserveEmptyElements } as @Sendable () -> XMLNode.Options", { XMLNode.Options.nodePreserveEmptyElements } as @Sendable () -> XMLNode.Options)
         добавить("Foundation.XMLNode.Options.nodePreserveEntities()", "XMLNode.Options", "{ XMLNode.Options.nodePreserveEntities } as @Sendable () -> XMLNode.Options", { XMLNode.Options.nodePreserveEntities } as @Sendable () -> XMLNode.Options)
         добавить("Foundation.XMLNode.Options.nodePreserveNamespaceOrder()", "XMLNode.Options", "{ XMLNode.Options.nodePreserveNamespaceOrder } as @Sendable () -> XMLNode.Options", { XMLNode.Options.nodePreserveNamespaceOrder } as @Sendable () -> XMLNode.Options)
+    }
+
+    private mutating func часть960() {
         добавить("Foundation.XMLNode.Options.nodePreservePrefixes()", "XMLNode.Options", "{ XMLNode.Options.nodePreservePrefixes } as @Sendable () -> XMLNode.Options", { XMLNode.Options.nodePreservePrefixes } as @Sendable () -> XMLNode.Options)
         добавить("Foundation.XMLNode.Options.nodePreserveQuotes()", "XMLNode.Options", "{ XMLNode.Options.nodePreserveQuotes } as @Sendable () -> XMLNode.Options", { XMLNode.Options.nodePreserveQuotes } as @Sendable () -> XMLNode.Options)
         добавить("Foundation.XMLNode.Options.nodePreserveWhitespace()", "XMLNode.Options", "{ XMLNode.Options.nodePreserveWhitespace } as @Sendable () -> XMLNode.Options", { XMLNode.Options.nodePreserveWhitespace } as @Sendable () -> XMLNode.Options)
@@ -1048,9 +1064,6 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLNode.Options.union(XMLNode.Options,XMLNode.Options)", "XMLNode.Options", "{ $0.union($1) } as @Sendable (XMLNode.Options, XMLNode.Options) -> XMLNode.Options", { $0.union($1) } as @Sendable (XMLNode.Options, XMLNode.Options) -> XMLNode.Options)
         добавить("Foundation.XMLNode.canonicalXMLStringPreservingComments(XMLNode,Bool)", "String", "{ $0.canonicalXMLStringPreservingComments($1) } as @MainActor @Sendable (XMLNode, Bool) -> String", { $0.canonicalXMLStringPreservingComments($1) } as @MainActor @Sendable (XMLNode, Bool) -> String, главныйАктор: true)
         добавить("Foundation.XMLNode.child(XMLNode,Int)", "XMLNode?", "{ $0.child(at: $1) } as @MainActor @Sendable (XMLNode, Int) -> XMLNode?", { $0.child(at: $1) } as @MainActor @Sendable (XMLNode, Int) -> XMLNode?, главныйАктор: true)
-    }
-
-    private mutating func часть960() {
         добавить("Foundation.XMLNode.childCount(XMLNode)", "Int", "{ $0.childCount } as @MainActor @Sendable (XMLNode) -> Int", { $0.childCount } as @MainActor @Sendable (XMLNode) -> Int, главныйАктор: true)
         добавить("Foundation.XMLNode.children(XMLNode)", "[XMLNode]?", "{ $0.children } as @MainActor @Sendable (XMLNode) -> [XMLNode]?", { $0.children } as @MainActor @Sendable (XMLNode) -> [XMLNode]?, главныйАктор: true)
         добавить("Foundation.XMLNode.description(XMLNode)", "String", "{ $0.description } as @MainActor @Sendable (XMLNode) -> String", { $0.description } as @MainActor @Sendable (XMLNode) -> String, главныйАктор: true)

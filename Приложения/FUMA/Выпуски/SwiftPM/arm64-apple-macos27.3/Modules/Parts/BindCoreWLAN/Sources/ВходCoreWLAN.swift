@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьCoreWLAN() {
         б0e6c2a1e38b8c5b04bdc3f08_0()
@@ -10,3 +11,4 @@ extension ПоставщикSDK {
         бe7e702c83753a6595479b5e0_0()
     }
 }
+#endif

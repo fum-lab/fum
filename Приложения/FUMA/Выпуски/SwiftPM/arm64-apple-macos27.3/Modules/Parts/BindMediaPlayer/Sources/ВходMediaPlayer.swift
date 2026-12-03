@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьMediaPlayer() {
         б11916d2ededa4f7f73775c12_0()
@@ -10,3 +11,4 @@ extension ПоставщикSDK {
         бd9dab15b03350d52743be034_0()
     }
 }
+#endif

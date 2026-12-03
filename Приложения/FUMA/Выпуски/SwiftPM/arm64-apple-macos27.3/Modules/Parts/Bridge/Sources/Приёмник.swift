@@ -57,12 +57,14 @@ public protocol ПриёмникSDK {
 
 public struct ПоставщикSDK<Приёмник: ПриёмникSDK> {
     public var приёмник: Приёмник
-    public init(приёмник: Приёмник) { self.приёмник = приёмник }
+    private let пропустить: Set<String>
+    public init(приёмник: Приёмник, пропустить: Set<String> = []) { self.приёмник = приёмник; self.пропустить = пропустить }
     public mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
         _ функция: @escaping @Sendable (repeat each Вход) throws -> Выход,
         импорт: String? = nil, зависимости: [String] = [], начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        guard !пропустить.contains(имя) else { return }
         приёмник.добавить(имя, тип, выражение, функция,
             импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
     }
@@ -71,6 +73,7 @@ public struct ПоставщикSDK<Приёмник: ПриёмникSDK> {
         _ функция: @escaping @MainActor @Sendable (repeat each Вход) throws -> Выход,
         импорт: String? = nil, зависимости: [String] = [], главныйАктор: Bool, начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        guard !пропустить.contains(имя) else { return }
         приёмник.добавить(имя, тип, выражение, функция,
             импорт: импорт, зависимости: зависимости, главныйАктор: главныйАктор, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
     }
@@ -79,6 +82,7 @@ public struct ПоставщикSDK<Приёмник: ПриёмникSDK> {
         _ функция: @escaping @Sendable (repeat each Вход) async throws -> Выход,
         импорт: String? = nil, зависимости: [String] = [], начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        guard !пропустить.contains(имя) else { return }
         приёмник.добавитьОжидание(имя, тип, выражение, функция,
             импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
     }
@@ -87,6 +91,7 @@ public struct ПоставщикSDK<Приёмник: ПриёмникSDK> {
         _ функция: @escaping @MainActor @Sendable (repeat each Вход) async throws -> Выход,
         импорт: String? = nil, зависимости: [String] = [], главныйАктор: Bool, начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        guard !пропустить.contains(имя) else { return }
         приёмник.добавитьОжидание(имя, тип, выражение, функция,
             импорт: импорт, зависимости: зависимости, главныйАктор: главныйАктор, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
     }
@@ -95,6 +100,7 @@ public struct ПоставщикSDK<Приёмник: ПриёмникSDK> {
         _ функция: @escaping @Sendable (inout Первый, repeat each Вход) throws -> Выход,
         импорт: String? = nil, зависимости: [String] = [], начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        guard !пропустить.contains(имя) else { return }
         приёмник.добавитьИзменение(имя, тип, выражение, функция,
             импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
     }
@@ -103,6 +109,7 @@ public struct ПоставщикSDK<Приёмник: ПриёмникSDK> {
         _ функция: @escaping @MainActor @Sendable (inout Первый, repeat each Вход) throws -> Выход,
         импорт: String? = nil, зависимости: [String] = [], главныйАктор: Bool, начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        guard !пропустить.contains(имя) else { return }
         приёмник.добавитьИзменение(имя, тип, выражение, функция,
             импорт: импорт, зависимости: зависимости, главныйАктор: главныйАктор, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
     }

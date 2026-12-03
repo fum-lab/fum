@@ -21,6 +21,106 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("Swift.Float.isLess(Float,Float)", "Bool", "{ $0.isLess(than: $1) } as @Sendable (Float, Float) -> Bool", { $0.isLess(than: $1) } as @Sendable (Float, Float) -> Bool)
+        добавить("Swift.Float.isLessThanOrEqualTo(Float,Float)", "Bool", "{ $0.isLessThanOrEqualTo($1) } as @Sendable (Float, Float) -> Bool", { $0.isLessThanOrEqualTo($1) } as @Sendable (Float, Float) -> Bool)
+        добавить("Swift.Float.isNaN(Float)", "Bool", "{ $0.isNaN } as @Sendable (Float) -> Bool", { $0.isNaN } as @Sendable (Float) -> Bool)
+        добавить("Swift.Float.isNormal(Float)", "Bool", "{ $0.isNormal } as @Sendable (Float) -> Bool", { $0.isNormal } as @Sendable (Float) -> Bool)
+        добавить("Swift.Float.isSignalingNaN(Float)", "Bool", "{ $0.isSignalingNaN } as @Sendable (Float) -> Bool", { $0.isSignalingNaN } as @Sendable (Float) -> Bool)
+        добавить("Swift.Float.isSubnormal(Float)", "Bool", "{ $0.isSubnormal } as @Sendable (Float) -> Bool", { $0.isSubnormal } as @Sendable (Float) -> Bool)
+        добавить("Swift.Float.isTotallyOrdered(Float,Float)", "Bool", "{ $0.isTotallyOrdered(belowOrEqualTo: $1) } as @Sendable (Float, Float) -> Bool", { $0.isTotallyOrdered(belowOrEqualTo: $1) } as @Sendable (Float, Float) -> Bool)
+        добавить("Swift.Float.isZero(Float)", "Bool", "{ $0.isZero } as @Sendable (Float) -> Bool", { $0.isZero } as @Sendable (Float) -> Bool)
+        добавить("Swift.Float.leastNonzeroMagnitude()", "Float", "{ Float.leastNonzeroMagnitude } as @Sendable () -> Float", { Float.leastNonzeroMagnitude } as @Sendable () -> Float)
+        добавить("Swift.Float.leastNormalMagnitude()", "Float", "{ Float.leastNormalMagnitude } as @Sendable () -> Float", { Float.leastNormalMagnitude } as @Sendable () -> Float)
+        добавить("Swift.Float.magnitude(Float)", "Float", "{ $0.magnitude } as @Sendable (Float) -> Float", { $0.magnitude } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.maximum(Float,Float)", "Float", "{ Float.maximum($0, $1) } as @Sendable (Float, Float) -> Float", { Float.maximum($0, $1) } as @Sendable (Float, Float) -> Float)
+        добавить("Swift.Float.maximumMagnitude(Float,Float)", "Float", "{ Float.maximumMagnitude($0, $1) } as @Sendable (Float, Float) -> Float", { Float.maximumMagnitude($0, $1) } as @Sendable (Float, Float) -> Float)
+        добавить("Swift.Float.minimum(Float,Float)", "Float", "{ Float.minimum($0, $1) } as @Sendable (Float, Float) -> Float", { Float.minimum($0, $1) } as @Sendable (Float, Float) -> Float)
+        добавить("Swift.Float.minimumMagnitude(Float,Float)", "Float", "{ Float.minimumMagnitude($0, $1) } as @Sendable (Float, Float) -> Float", { Float.minimumMagnitude($0, $1) } as @Sendable (Float, Float) -> Float)
+        добавить("Swift.Float.nan()", "Float", "{ Float.nan } as @Sendable () -> Float", { Float.nan } as @Sendable () -> Float)
+        добавитьИзменение("Swift.Float.negate(Float) mutating", "Void", "{ $0.negate() } as @Sendable (inout Float) -> Void", { $0.negate() } as @Sendable (inout Float) -> Void)
+        добавить("Swift.Float.nextDown(Float)", "Float", "{ $0.nextDown } as @Sendable (Float) -> Float", { $0.nextDown } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.nextUp(Float)", "Float", "{ $0.nextUp } as @Sendable (Float) -> Float", { $0.nextUp } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.pi()", "Float", "{ Float.pi } as @Sendable () -> Float", { Float.pi } as @Sendable () -> Float)
+        добавить("Swift.Float.radix()", "Int", "{ Float.radix } as @Sendable () -> Int", { Float.radix } as @Sendable () -> Int)
+        добавить("Swift.Float.remainder(Float,Float)", "Float", "{ $0.remainder(dividingBy: $1) } as @Sendable (Float, Float) -> Float", { $0.remainder(dividingBy: $1) } as @Sendable (Float, Float) -> Float)
+        добавитьИзменение("Swift.Float.round(Float) mutating", "Void", "{ $0.round() } as @Sendable (inout Float) -> Void", { $0.round() } as @Sendable (inout Float) -> Void)
+        добавитьИзменение("Swift.Float.round(Float,FloatingPointRoundingRule) mutating", "Void", "{ $0.round($1) } as @Sendable (inout Float, FloatingPointRoundingRule) -> Void", { $0.round($1) } as @Sendable (inout Float, FloatingPointRoundingRule) -> Void)
+        добавить("Swift.Float.rounded(Float)", "Float", "{ $0.rounded() } as @Sendable (Float) -> Float", { $0.rounded() } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.rounded(Float,FloatingPointRoundingRule)", "Float", "{ $0.rounded($1) } as @Sendable (Float, FloatingPointRoundingRule) -> Float", { $0.rounded($1) } as @Sendable (Float, FloatingPointRoundingRule) -> Float)
+        добавить("Swift.Float.sign(Float)", "FloatingPointSign", "{ $0.sign } as @Sendable (Float) -> FloatingPointSign", { $0.sign } as @Sendable (Float) -> FloatingPointSign)
+        добавить("Swift.Float.signalingNaN()", "Float", "{ Float.signalingNaN } as @Sendable () -> Float", { Float.signalingNaN } as @Sendable () -> Float)
+        добавить("Swift.Float.significand(Float)", "Float", "{ $0.significand } as @Sendable (Float) -> Float", { $0.significand } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.significandBitCount()", "Int", "{ Float.significandBitCount } as @Sendable () -> Int", { Float.significandBitCount } as @Sendable () -> Int)
+        добавить("Swift.Float.significandBitPattern(Float)", "UInt32", "{ $0.significandBitPattern } as @Sendable (Float) -> UInt32", { $0.significandBitPattern } as @Sendable (Float) -> UInt32)
+        добавить("Swift.Float.significandWidth(Float)", "Int", "{ $0.significandWidth } as @Sendable (Float) -> Int", { $0.significandWidth } as @Sendable (Float) -> Int)
+        добавить("Swift.Float.squareRoot(Float)", "Float", "{ $0.squareRoot() } as @Sendable (Float) -> Float", { $0.squareRoot() } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.truncatingRemainder(Float,Float)", "Float", "{ $0.truncatingRemainder(dividingBy: $1) } as @Sendable (Float, Float) -> Float", { $0.truncatingRemainder(dividingBy: $1) } as @Sendable (Float, Float) -> Float)
+        добавить("Swift.Float.ulp(Float)", "Float", "{ $0.ulp } as @Sendable (Float) -> Float", { $0.ulp } as @Sendable (Float) -> Float)
+        добавить("Swift.Float.ulpOfOne()", "Float", "{ Float.ulpOfOne } as @Sendable () -> Float", { Float.ulpOfOne } as @Sendable () -> Float)
+        добавить("Swift.Float.zero()", "Float", "{ Float.zero } as @Sendable () -> Float", { Float.zero } as @Sendable () -> Float)
+        #if arch(arm64)
+        добавить("Swift.Float16.!=(Float16,Float16)", "Bool", "{ $0 != $1 } as @Sendable (Float16, Float16) -> Bool", { $0 != $1 } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.*(Float16,Float16)", "Float16", "{ $0 * $1 } as @Sendable (Float16, Float16) -> Float16", { $0 * $1 } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавитьИзменение("Swift.Float16.*=(Float16,Float16) mutating", "Void", "{ $0 *= $1 } as @Sendable (inout Float16, Float16) -> Void", { $0 *= $1 } as @Sendable (inout Float16, Float16) -> Void)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.+(Float16)", "Float16", "{ +$0 } as @Sendable (Float16) -> Float16", { +$0 } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.+(Float16,Float16)", "Float16", "{ $0 + $1 } as @Sendable (Float16, Float16) -> Float16", { $0 + $1 } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавитьИзменение("Swift.Float16.+=(Float16,Float16) mutating", "Void", "{ $0 += $1 } as @Sendable (inout Float16, Float16) -> Void", { $0 += $1 } as @Sendable (inout Float16, Float16) -> Void)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.-(Float16)", "Float16", "{ -$0 } as @Sendable (Float16) -> Float16", { -$0 } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.-(Float16,Float16)", "Float16", "{ $0 - $1 } as @Sendable (Float16, Float16) -> Float16", { $0 - $1 } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавитьИзменение("Swift.Float16.-=(Float16,Float16) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout Float16, Float16) -> Void", { $0 -= $1 } as @Sendable (inout Float16, Float16) -> Void)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16./(Float16,Float16)", "Float16", "{ $0 / $1 } as @Sendable (Float16, Float16) -> Float16", { $0 / $1 } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавитьИзменение("Swift.Float16./=(Float16,Float16) mutating", "Void", "{ $0 /= $1 } as @Sendable (inout Float16, Float16) -> Void", { $0 /= $1 } as @Sendable (inout Float16, Float16) -> Void)
+        #endif
+    }
+
+    private mutating func часть48() {
+        #if arch(arm64)
+        добавить("Swift.Float16.<(Float16,Float16)", "Bool", "{ $0 < $1 } as @Sendable (Float16, Float16) -> Bool", { $0 < $1 } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.<=(Float16,Float16)", "Bool", "{ $0 <= $1 } as @Sendable (Float16, Float16) -> Bool", { $0 <= $1 } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.==(Float16,Float16)", "Bool", "{ $0 == $1 } as @Sendable (Float16, Float16) -> Bool", { $0 == $1 } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.>(Float16,Float16)", "Bool", "{ $0 > $1 } as @Sendable (Float16, Float16) -> Bool", { $0 > $1 } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.>=(Float16,Float16)", "Bool", "{ $0 >= $1 } as @Sendable (Float16, Float16) -> Bool", { $0 >= $1 } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.SIMD16Storage.init()", "Float16.SIMD16Storage", "{ Float16.SIMD16Storage() } as @Sendable () -> Float16.SIMD16Storage", { Float16.SIMD16Storage() } as @Sendable () -> Float16.SIMD16Storage)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.SIMD16Storage.scalarCount(Float16.SIMD16Storage)", "Int", "{ $0.scalarCount } as @Sendable (Float16.SIMD16Storage) -> Int", { $0.scalarCount } as @Sendable (Float16.SIMD16Storage) -> Int)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.SIMD16Storage.subscript(Float16.SIMD16Storage,Int)", "Float16", "{ $0[$1] } as @Sendable (Float16.SIMD16Storage, Int) -> Float16", { $0[$1] } as @Sendable (Float16.SIMD16Storage, Int) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.SIMD2Storage.init()", "Float16.SIMD2Storage", "{ Float16.SIMD2Storage() } as @Sendable () -> Float16.SIMD2Storage", { Float16.SIMD2Storage() } as @Sendable () -> Float16.SIMD2Storage)
+        #endif
         #if arch(arm64)
         добавить("Swift.Float16.SIMD2Storage.scalarCount(Float16.SIMD2Storage)", "Int", "{ $0.scalarCount } as @Sendable (Float16.SIMD2Storage) -> Int", { $0.scalarCount } as @Sendable (Float16.SIMD2Storage) -> Int)
         #endif
@@ -67,6 +167,34 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.Float16.addProduct(Float16,Float16,Float16) mutating", "Void", "{ $0.addProduct($1, $2) } as @Sendable (inout Float16, Float16, Float16) -> Void", { $0.addProduct($1, $2) } as @Sendable (inout Float16, Float16, Float16) -> Void)
         #endif
         #if arch(arm64)
+        добавить("Swift.Float16.addingProduct(Float16,Float16,Float16)", "Float16", "{ $0.addingProduct($1, $2) } as @Sendable (Float16, Float16, Float16) -> Float16", { $0.addingProduct($1, $2) } as @Sendable (Float16, Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.advanced(Float16,Float16)", "Float16", "{ $0.advanced(by: $1) } as @Sendable (Float16, Float16) -> Float16", { $0.advanced(by: $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.binade(Float16)", "Float16", "{ $0.binade } as @Sendable (Float16) -> Float16", { $0.binade } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.bitPattern(Float16)", "UInt16", "{ $0.bitPattern } as @Sendable (Float16) -> UInt16", { $0.bitPattern } as @Sendable (Float16) -> UInt16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.debugDescription(Float16)", "String", "{ $0.debugDescription } as @Sendable (Float16) -> String", { $0.debugDescription } as @Sendable (Float16) -> String)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.description(Float16)", "String", "{ $0.description } as @Sendable (Float16) -> String", { $0.description } as @Sendable (Float16) -> String)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.distance(Float16,Float16)", "Float16", "{ $0.distance(to: $1) } as @Sendable (Float16, Float16) -> Float16", { $0.distance(to: $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.exponent(Float16)", "Int", "{ $0.exponent } as @Sendable (Float16) -> Int", { $0.exponent } as @Sendable (Float16) -> Int)
+        #endif
+        добавить("Swift.Float16.exponentBitCount()", "Int", "{ Float16.exponentBitCount } as @Sendable () -> Int", { Float16.exponentBitCount } as @Sendable () -> Int)
+        #if arch(arm64)
+        добавить("Swift.Float16.exponentBitPattern(Float16)", "UInt", "{ $0.exponentBitPattern } as @Sendable (Float16) -> UInt", { $0.exponentBitPattern } as @Sendable (Float16) -> UInt)
+        #endif
+        #if arch(arm64)
         добавить("Swift.Float16.floatingPointClass(Float16)", "FloatingPointClassification", "{ $0.floatingPointClass } as @Sendable (Float16) -> FloatingPointClassification", { $0.floatingPointClass } as @Sendable (Float16) -> FloatingPointClassification)
         #endif
         #if arch(arm64)
@@ -79,16 +207,55 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.Float16.formTruncatingRemainder(Float16,Float16) mutating", "Void", "{ $0.formTruncatingRemainder(dividingBy: $1) } as @Sendable (inout Float16, Float16) -> Void", { $0.formTruncatingRemainder(dividingBy: $1) } as @Sendable (inout Float16, Float16) -> Void)
         #endif
         #if arch(arm64)
+        добавить("Swift.Float16.greatestFiniteMagnitude()", "Float16", "{ Float16.greatestFiniteMagnitude } as @Sendable () -> Float16", { Float16.greatestFiniteMagnitude } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
         добавить("Swift.Float16.hashValue(Float16)", "Int", "{ $0.hashValue } as @Sendable (Float16) -> Int", { $0.hashValue } as @Sendable (Float16) -> Int)
         #endif
         #if arch(arm64)
         добавить("Swift.Float16.infinity()", "Float16", "{ Float16.infinity } as @Sendable () -> Float16", { Float16.infinity } as @Sendable () -> Float16)
         #endif
         #if arch(arm64)
+        добавить("Swift.Float16.init()", "Float16", "{ Float16() } as @Sendable () -> Float16", { Float16() } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(Double)", "Float16", "{ Float16($0) } as @Sendable (Double) -> Float16", { Float16($0) } as @Sendable (Double) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(Float)", "Float16", "{ Float16($0) } as @Sendable (Float) -> Float16", { Float16($0) } as @Sendable (Float) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(Float16)", "Float16", "{ Float16($0) } as @Sendable (Float16) -> Float16", { Float16($0) } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(Int)", "Float16", "{ Float16($0) } as @Sendable (Int) -> Float16", { Float16($0) } as @Sendable (Int) -> Float16)
+        #endif
+        #if arch(arm64)
         добавить("Swift.Float16.init(Substring)", "Float16?", "{ Float16($0) } as @Sendable (Substring) -> Float16?", { Float16($0) } as @Sendable (Substring) -> Float16?)
         #endif
         #if arch(arm64)
+        добавить("Swift.Float16.init(bitPattern:UInt16)", "Float16", "{ Float16(bitPattern: $0) } as @Sendable (UInt16) -> Float16", { Float16(bitPattern: $0) } as @Sendable (UInt16) -> Float16)
+        #endif
+    }
+
+    private mutating func часть96() {
+        #if arch(arm64)
+        добавить("Swift.Float16.init(exactly:Double)", "Float16?", "{ Float16(exactly: $0) } as @Sendable (Double) -> Float16?", { Float16(exactly: $0) } as @Sendable (Double) -> Float16?)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(exactly:Float)", "Float16?", "{ Float16(exactly: $0) } as @Sendable (Float) -> Float16?", { Float16(exactly: $0) } as @Sendable (Float) -> Float16?)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(exactly:Float16)", "Float16?", "{ Float16(exactly: $0) } as @Sendable (Float16) -> Float16?", { Float16(exactly: $0) } as @Sendable (Float16) -> Float16?)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(floatLiteral:Float16)", "Float16", "{ Float16(floatLiteral: $0) } as @Sendable (Float16) -> Float16", { Float16(floatLiteral: $0) } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
         добавить("Swift.Float16.init(integerLiteral:Float16)", "Float16", "{ Float16(integerLiteral: $0) } as @Sendable (Float16) -> Float16", { Float16(integerLiteral: $0) } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.init(integerLiteral:Int64)", "Float16", "{ Float16(integerLiteral: $0) } as @Sendable (Int64) -> Float16", { Float16(integerLiteral: $0) } as @Sendable (Int64) -> Float16)
         #endif
         #if arch(arm64)
         добавить("Swift.Float16.init(nan:Float16.RawSignificand,signaling:Bool)", "Float16", "{ Float16(nan: $0, signaling: $1) } as @Sendable (Float16.RawSignificand, Bool) -> Float16", { Float16(nan: $0, signaling: $1) } as @Sendable (Float16.RawSignificand, Bool) -> Float16)
@@ -100,10 +267,83 @@ extension ПоставщикSDK {
         добавить("Swift.Float16.init(sign:FloatingPointSign,exponentBitPattern:UInt,significandBitPattern:UInt16)", "Float16", "{ Float16(sign: $0, exponentBitPattern: $1, significandBitPattern: $2) } as @Sendable (FloatingPointSign, UInt, UInt16) -> Float16", { Float16(sign: $0, exponentBitPattern: $1, significandBitPattern: $2) } as @Sendable (FloatingPointSign, UInt, UInt16) -> Float16)
         #endif
         #if arch(arm64)
+        добавить("Swift.Float16.init(signOf:Float16,magnitudeOf:Float16)", "Float16", "{ Float16(signOf: $0, magnitudeOf: $1) } as @Sendable (Float16, Float16) -> Float16", { Float16(signOf: $0, magnitudeOf: $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isCanonical(Float16)", "Bool", "{ $0.isCanonical } as @Sendable (Float16) -> Bool", { $0.isCanonical } as @Sendable (Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isEqual(Float16,Float16)", "Bool", "{ $0.isEqual(to: $1) } as @Sendable (Float16, Float16) -> Bool", { $0.isEqual(to: $1) } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isFinite(Float16)", "Bool", "{ $0.isFinite } as @Sendable (Float16) -> Bool", { $0.isFinite } as @Sendable (Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isInfinite(Float16)", "Bool", "{ $0.isInfinite } as @Sendable (Float16) -> Bool", { $0.isInfinite } as @Sendable (Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isLess(Float16,Float16)", "Bool", "{ $0.isLess(than: $1) } as @Sendable (Float16, Float16) -> Bool", { $0.isLess(than: $1) } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isLessThanOrEqualTo(Float16,Float16)", "Bool", "{ $0.isLessThanOrEqualTo($1) } as @Sendable (Float16, Float16) -> Bool", { $0.isLessThanOrEqualTo($1) } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isNaN(Float16)", "Bool", "{ $0.isNaN } as @Sendable (Float16) -> Bool", { $0.isNaN } as @Sendable (Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isNormal(Float16)", "Bool", "{ $0.isNormal } as @Sendable (Float16) -> Bool", { $0.isNormal } as @Sendable (Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isSignalingNaN(Float16)", "Bool", "{ $0.isSignalingNaN } as @Sendable (Float16) -> Bool", { $0.isSignalingNaN } as @Sendable (Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isSubnormal(Float16)", "Bool", "{ $0.isSubnormal } as @Sendable (Float16) -> Bool", { $0.isSubnormal } as @Sendable (Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isTotallyOrdered(Float16,Float16)", "Bool", "{ $0.isTotallyOrdered(belowOrEqualTo: $1) } as @Sendable (Float16, Float16) -> Bool", { $0.isTotallyOrdered(belowOrEqualTo: $1) } as @Sendable (Float16, Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.isZero(Float16)", "Bool", "{ $0.isZero } as @Sendable (Float16) -> Bool", { $0.isZero } as @Sendable (Float16) -> Bool)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.leastNonzeroMagnitude()", "Float16", "{ Float16.leastNonzeroMagnitude } as @Sendable () -> Float16", { Float16.leastNonzeroMagnitude } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.leastNormalMagnitude()", "Float16", "{ Float16.leastNormalMagnitude } as @Sendable () -> Float16", { Float16.leastNormalMagnitude } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.magnitude(Float16)", "Float16", "{ $0.magnitude } as @Sendable (Float16) -> Float16", { $0.magnitude } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.maximum(Float16,Float16)", "Float16", "{ Float16.maximum($0, $1) } as @Sendable (Float16, Float16) -> Float16", { Float16.maximum($0, $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.maximumMagnitude(Float16,Float16)", "Float16", "{ Float16.maximumMagnitude($0, $1) } as @Sendable (Float16, Float16) -> Float16", { Float16.maximumMagnitude($0, $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.minimum(Float16,Float16)", "Float16", "{ Float16.minimum($0, $1) } as @Sendable (Float16, Float16) -> Float16", { Float16.minimum($0, $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.minimumMagnitude(Float16,Float16)", "Float16", "{ Float16.minimumMagnitude($0, $1) } as @Sendable (Float16, Float16) -> Float16", { Float16.minimumMagnitude($0, $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+        #if arch(arm64)
         добавить("Swift.Float16.nan()", "Float16", "{ Float16.nan } as @Sendable () -> Float16", { Float16.nan } as @Sendable () -> Float16)
         #endif
         #if arch(arm64)
         добавитьИзменение("Swift.Float16.negate(Float16) mutating", "Void", "{ $0.negate() } as @Sendable (inout Float16) -> Void", { $0.negate() } as @Sendable (inout Float16) -> Void)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.nextDown(Float16)", "Float16", "{ $0.nextDown } as @Sendable (Float16) -> Float16", { $0.nextDown } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.nextUp(Float16)", "Float16", "{ $0.nextUp } as @Sendable (Float16) -> Float16", { $0.nextUp } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.pi()", "Float16", "{ Float16.pi } as @Sendable () -> Float16", { Float16.pi } as @Sendable () -> Float16)
+        #endif
+        добавить("Swift.Float16.radix()", "Int", "{ Float16.radix } as @Sendable () -> Int", { Float16.radix } as @Sendable () -> Int)
+        #if arch(arm64)
+        добавить("Swift.Float16.remainder(Float16,Float16)", "Float16", "{ $0.remainder(dividingBy: $1) } as @Sendable (Float16, Float16) -> Float16", { $0.remainder(dividingBy: $1) } as @Sendable (Float16, Float16) -> Float16)
         #endif
         #if arch(arm64)
         добавитьИзменение("Swift.Float16.round(Float16) mutating", "Void", "{ $0.round() } as @Sendable (inout Float16) -> Void", { $0.round() } as @Sendable (inout Float16) -> Void)
@@ -112,10 +352,44 @@ extension ПоставщикSDK {
         добавитьИзменение("Swift.Float16.round(Float16,FloatingPointRoundingRule) mutating", "Void", "{ $0.round($1) } as @Sendable (inout Float16, FloatingPointRoundingRule) -> Void", { $0.round($1) } as @Sendable (inout Float16, FloatingPointRoundingRule) -> Void)
         #endif
         #if arch(arm64)
+        добавить("Swift.Float16.rounded(Float16)", "Float16", "{ $0.rounded() } as @Sendable (Float16) -> Float16", { $0.rounded() } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.rounded(Float16,FloatingPointRoundingRule)", "Float16", "{ $0.rounded($1) } as @Sendable (Float16, FloatingPointRoundingRule) -> Float16", { $0.rounded($1) } as @Sendable (Float16, FloatingPointRoundingRule) -> Float16)
+        #endif
+        #if arch(arm64)
         добавить("Swift.Float16.sign(Float16)", "FloatingPointSign", "{ $0.sign } as @Sendable (Float16) -> FloatingPointSign", { $0.sign } as @Sendable (Float16) -> FloatingPointSign)
         #endif
         #if arch(arm64)
         добавить("Swift.Float16.signalingNaN()", "Float16", "{ Float16.signalingNaN } as @Sendable () -> Float16", { Float16.signalingNaN } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.significand(Float16)", "Float16", "{ $0.significand } as @Sendable (Float16) -> Float16", { $0.significand } as @Sendable (Float16) -> Float16)
+        #endif
+        добавить("Swift.Float16.significandBitCount()", "Int", "{ Float16.significandBitCount } as @Sendable () -> Int", { Float16.significandBitCount } as @Sendable () -> Int)
+        #if arch(arm64)
+        добавить("Swift.Float16.significandBitPattern(Float16)", "UInt16", "{ $0.significandBitPattern } as @Sendable (Float16) -> UInt16", { $0.significandBitPattern } as @Sendable (Float16) -> UInt16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.significandWidth(Float16)", "Int", "{ $0.significandWidth } as @Sendable (Float16) -> Int", { $0.significandWidth } as @Sendable (Float16) -> Int)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.squareRoot(Float16)", "Float16", "{ $0.squareRoot() } as @Sendable (Float16) -> Float16", { $0.squareRoot() } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.truncatingRemainder(Float16,Float16)", "Float16", "{ $0.truncatingRemainder(dividingBy: $1) } as @Sendable (Float16, Float16) -> Float16", { $0.truncatingRemainder(dividingBy: $1) } as @Sendable (Float16, Float16) -> Float16)
+        #endif
+    }
+
+    private mutating func часть144() {
+        #if arch(arm64)
+        добавить("Swift.Float16.ulp(Float16)", "Float16", "{ $0.ulp } as @Sendable (Float16) -> Float16", { $0.ulp } as @Sendable (Float16) -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.ulpOfOne()", "Float16", "{ Float16.ulpOfOne } as @Sendable () -> Float16", { Float16.ulpOfOne } as @Sendable () -> Float16)
+        #endif
+        #if arch(arm64)
+        добавить("Swift.Float16.zero()", "Float16", "{ Float16.zero } as @Sendable () -> Float16", { Float16.zero } as @Sendable () -> Float16)
         #endif
         добавить("Swift.FloatingPointClassification.!=(FloatingPointClassification,FloatingPointClassification)", "Bool", "{ $0 != $1 } as @Sendable (FloatingPointClassification, FloatingPointClassification) -> Bool", { $0 != $1 } as @Sendable (FloatingPointClassification, FloatingPointClassification) -> Bool)
         добавить("Swift.FloatingPointClassification.==(FloatingPointClassification,FloatingPointClassification)", "Bool", "{ $0 == $1 } as @Sendable (FloatingPointClassification, FloatingPointClassification) -> Bool", { $0 == $1 } as @Sendable (FloatingPointClassification, FloatingPointClassification) -> Bool)
@@ -132,10 +406,13 @@ extension ПоставщикSDK {
         добавить("Swift.FloatingPointClassification.signalingNaN()", "FloatingPointClassification", "{ FloatingPointClassification.signalingNaN } as @Sendable () -> FloatingPointClassification", { FloatingPointClassification.signalingNaN } as @Sendable () -> FloatingPointClassification)
         добавить("Swift.FloatingPointRoundingRule.!=(FloatingPointRoundingRule,FloatingPointRoundingRule)", "Bool", "{ $0 != $1 } as @Sendable (FloatingPointRoundingRule, FloatingPointRoundingRule) -> Bool", { $0 != $1 } as @Sendable (FloatingPointRoundingRule, FloatingPointRoundingRule) -> Bool)
         добавить("Swift.FloatingPointRoundingRule.==(FloatingPointRoundingRule,FloatingPointRoundingRule)", "Bool", "{ $0 == $1 } as @Sendable (FloatingPointRoundingRule, FloatingPointRoundingRule) -> Bool", { $0 == $1 } as @Sendable (FloatingPointRoundingRule, FloatingPointRoundingRule) -> Bool)
+        добавить("Swift.FloatingPointRoundingRule.awayFromZero()", "FloatingPointRoundingRule", "{ FloatingPointRoundingRule.awayFromZero } as @Sendable () -> FloatingPointRoundingRule", { FloatingPointRoundingRule.awayFromZero } as @Sendable () -> FloatingPointRoundingRule)
+        добавить("Swift.FloatingPointRoundingRule.down()", "FloatingPointRoundingRule", "{ FloatingPointRoundingRule.down } as @Sendable () -> FloatingPointRoundingRule", { FloatingPointRoundingRule.down } as @Sendable () -> FloatingPointRoundingRule)
         добавить("Swift.FloatingPointRoundingRule.hashValue(FloatingPointRoundingRule)", "Int", "{ $0.hashValue } as @Sendable (FloatingPointRoundingRule) -> Int", { $0.hashValue } as @Sendable (FloatingPointRoundingRule) -> Int)
-    }
-
-    private mutating func часть48() {
+        добавить("Swift.FloatingPointRoundingRule.toNearestOrAwayFromZero()", "FloatingPointRoundingRule", "{ FloatingPointRoundingRule.toNearestOrAwayFromZero } as @Sendable () -> FloatingPointRoundingRule", { FloatingPointRoundingRule.toNearestOrAwayFromZero } as @Sendable () -> FloatingPointRoundingRule)
+        добавить("Swift.FloatingPointRoundingRule.toNearestOrEven()", "FloatingPointRoundingRule", "{ FloatingPointRoundingRule.toNearestOrEven } as @Sendable () -> FloatingPointRoundingRule", { FloatingPointRoundingRule.toNearestOrEven } as @Sendable () -> FloatingPointRoundingRule)
+        добавить("Swift.FloatingPointRoundingRule.towardZero()", "FloatingPointRoundingRule", "{ FloatingPointRoundingRule.towardZero } as @Sendable () -> FloatingPointRoundingRule", { FloatingPointRoundingRule.towardZero } as @Sendable () -> FloatingPointRoundingRule)
+        добавить("Swift.FloatingPointRoundingRule.up()", "FloatingPointRoundingRule", "{ FloatingPointRoundingRule.up } as @Sendable () -> FloatingPointRoundingRule", { FloatingPointRoundingRule.up } as @Sendable () -> FloatingPointRoundingRule)
         добавить("Swift.FloatingPointSign.!=(FloatingPointSign,FloatingPointSign)", "Bool", "{ $0 != $1 } as @Sendable (FloatingPointSign, FloatingPointSign) -> Bool", { $0 != $1 } as @Sendable (FloatingPointSign, FloatingPointSign) -> Bool)
         добавить("Swift.FloatingPointSign.==(FloatingPointSign,FloatingPointSign)", "Bool", "{ $0 == $1 } as @Sendable (FloatingPointSign, FloatingPointSign) -> Bool", { $0 == $1 } as @Sendable (FloatingPointSign, FloatingPointSign) -> Bool)
         добавить("Swift.FloatingPointSign.hashValue(FloatingPointSign)", "Int", "{ $0.hashValue } as @Sendable (FloatingPointSign) -> Int", { $0.hashValue } as @Sendable (FloatingPointSign) -> Int)
@@ -159,6 +436,9 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<Array<Double>>.dropLast(IndexingIterator<Array<Double>>,Int)", "[Double]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<Array<Double>>, Int) -> [Double]", { $0.dropLast($1) } as @Sendable (IndexingIterator<Array<Double>>, Int) -> [Double])
         добавить("Swift.IndexingIterator<Array<Double>>.makeIterator(IndexingIterator<Array<Double>>)", "IndexingIterator<Array<Double>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<Array<Double>>) -> IndexingIterator<Array<Double>>", { $0.makeIterator() } as @Sendable (IndexingIterator<Array<Double>>) -> IndexingIterator<Array<Double>>)
         добавить("Swift.IndexingIterator<Array<Double>>.max(IndexingIterator<Array<Double>>)", "Double?", "{ $0.max() } as @Sendable (IndexingIterator<Array<Double>>) -> Double?", { $0.max() } as @Sendable (IndexingIterator<Array<Double>>) -> Double?)
+    }
+
+    private mutating func часть192() {
         добавить("Swift.IndexingIterator<Array<Double>>.min(IndexingIterator<Array<Double>>)", "Double?", "{ $0.min() } as @Sendable (IndexingIterator<Array<Double>>) -> Double?", { $0.min() } as @Sendable (IndexingIterator<Array<Double>>) -> Double?)
         добавитьИзменение("Swift.IndexingIterator<Array<Double>>.next(IndexingIterator<Array<Double>>) mutating", "Double?", "{ $0.next() } as @Sendable (inout IndexingIterator<Array<Double>>) -> Double?", { $0.next() } as @Sendable (inout IndexingIterator<Array<Double>>) -> Double?)
         добавить("Swift.IndexingIterator<Array<Double>>.reversed(IndexingIterator<Array<Double>>)", "[Double]", "{ $0.reversed() } as @Sendable (IndexingIterator<Array<Double>>) -> [Double]", { $0.reversed() } as @Sendable (IndexingIterator<Array<Double>>) -> [Double])
@@ -184,9 +464,6 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<Array<String>>.joined(IndexingIterator<Array<String>>,String)", "String", "{ $0.joined(separator: $1) } as @Sendable (IndexingIterator<Array<String>>, String) -> String", { $0.joined(separator: $1) } as @Sendable (IndexingIterator<Array<String>>, String) -> String)
         добавить("Swift.IndexingIterator<Array<String>>.makeIterator(IndexingIterator<Array<String>>)", "IndexingIterator<Array<String>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<Array<String>>) -> IndexingIterator<Array<String>>", { $0.makeIterator() } as @Sendable (IndexingIterator<Array<String>>) -> IndexingIterator<Array<String>>)
         добавить("Swift.IndexingIterator<Array<String>>.max(IndexingIterator<Array<String>>)", "String?", "{ $0.max() } as @Sendable (IndexingIterator<Array<String>>) -> String?", { $0.max() } as @Sendable (IndexingIterator<Array<String>>) -> String?)
-    }
-
-    private mutating func часть96() {
         добавить("Swift.IndexingIterator<Array<String>>.min(IndexingIterator<Array<String>>)", "String?", "{ $0.min() } as @Sendable (IndexingIterator<Array<String>>) -> String?", { $0.min() } as @Sendable (IndexingIterator<Array<String>>) -> String?)
         добавитьИзменение("Swift.IndexingIterator<Array<String>>.next(IndexingIterator<Array<String>>) mutating", "String?", "{ $0.next() } as @Sendable (inout IndexingIterator<Array<String>>) -> String?", { $0.next() } as @Sendable (inout IndexingIterator<Array<String>>) -> String?)
         добавить("Swift.IndexingIterator<Array<String>>.reversed(IndexingIterator<Array<String>>)", "[String]", "{ $0.reversed() } as @Sendable (IndexingIterator<Array<String>>) -> [String]", { $0.reversed() } as @Sendable (IndexingIterator<Array<String>>) -> [String])
@@ -210,6 +487,9 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<ArraySlice<Bool>>.contains(IndexingIterator<ArraySlice<Bool>>,Bool)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<ArraySlice<Bool>>, Bool) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<ArraySlice<Bool>>, Bool) -> Bool)
         добавить("Swift.IndexingIterator<ArraySlice<Bool>>.dropLast(IndexingIterator<ArraySlice<Bool>>,Int)", "[Bool]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<ArraySlice<Bool>>, Int) -> [Bool]", { $0.dropLast($1) } as @Sendable (IndexingIterator<ArraySlice<Bool>>, Int) -> [Bool])
         добавить("Swift.IndexingIterator<ArraySlice<Bool>>.makeIterator(IndexingIterator<ArraySlice<Bool>>)", "IndexingIterator<ArraySlice<Bool>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<ArraySlice<Bool>>) -> IndexingIterator<ArraySlice<Bool>>", { $0.makeIterator() } as @Sendable (IndexingIterator<ArraySlice<Bool>>) -> IndexingIterator<ArraySlice<Bool>>)
+    }
+
+    private mutating func часть240() {
         добавитьИзменение("Swift.IndexingIterator<ArraySlice<Bool>>.next(IndexingIterator<ArraySlice<Bool>>) mutating", "Bool?", "{ $0.next() } as @Sendable (inout IndexingIterator<ArraySlice<Bool>>) -> Bool?", { $0.next() } as @Sendable (inout IndexingIterator<ArraySlice<Bool>>) -> Bool?)
         добавить("Swift.IndexingIterator<ArraySlice<Bool>>.reversed(IndexingIterator<ArraySlice<Bool>>)", "[Bool]", "{ $0.reversed() } as @Sendable (IndexingIterator<ArraySlice<Bool>>) -> [Bool]", { $0.reversed() } as @Sendable (IndexingIterator<ArraySlice<Bool>>) -> [Bool])
         добавить("Swift.IndexingIterator<ArraySlice<Bool>>.shuffled(IndexingIterator<ArraySlice<Bool>>)", "[Bool]", "{ $0.shuffled() } as @Sendable (IndexingIterator<ArraySlice<Bool>>) -> [Bool]", { $0.shuffled() } as @Sendable (IndexingIterator<ArraySlice<Bool>>) -> [Bool])
@@ -235,9 +515,6 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<ArraySlice<Int>>.min(IndexingIterator<ArraySlice<Int>>)", "Int?", "{ $0.min() } as @Sendable (IndexingIterator<ArraySlice<Int>>) -> Int?", { $0.min() } as @Sendable (IndexingIterator<ArraySlice<Int>>) -> Int?)
         добавитьИзменение("Swift.IndexingIterator<ArraySlice<Int>>.next(IndexingIterator<ArraySlice<Int>>) mutating", "Int?", "{ $0.next() } as @Sendable (inout IndexingIterator<ArraySlice<Int>>) -> Int?", { $0.next() } as @Sendable (inout IndexingIterator<ArraySlice<Int>>) -> Int?)
         добавить("Swift.IndexingIterator<ArraySlice<Int>>.reversed(IndexingIterator<ArraySlice<Int>>)", "[Int]", "{ $0.reversed() } as @Sendable (IndexingIterator<ArraySlice<Int>>) -> [Int]", { $0.reversed() } as @Sendable (IndexingIterator<ArraySlice<Int>>) -> [Int])
-    }
-
-    private mutating func часть144() {
         добавить("Swift.IndexingIterator<ArraySlice<Int>>.shuffled(IndexingIterator<ArraySlice<Int>>)", "[Int]", "{ $0.shuffled() } as @Sendable (IndexingIterator<ArraySlice<Int>>) -> [Int]", { $0.shuffled() } as @Sendable (IndexingIterator<ArraySlice<Int>>) -> [Int])
         добавить("Swift.IndexingIterator<ArraySlice<Int>>.sorted(IndexingIterator<ArraySlice<Int>>)", "[Int]", "{ $0.sorted() } as @Sendable (IndexingIterator<ArraySlice<Int>>) -> [Int]", { $0.sorted() } as @Sendable (IndexingIterator<ArraySlice<Int>>) -> [Int])
         добавить("Swift.IndexingIterator<ArraySlice<Int>>.split(IndexingIterator<ArraySlice<Int>>,Int,Int,Bool)", "[ArraySlice<Int>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<ArraySlice<Int>>, Int, Int, Bool) -> [ArraySlice<Int>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<ArraySlice<Int>>, Int, Int, Bool) -> [ArraySlice<Int>])
@@ -261,6 +538,9 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<ArraySlice<UInt8>>.makeIterator(IndexingIterator<ArraySlice<UInt8>>)", "IndexingIterator<ArraySlice<UInt8>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> IndexingIterator<ArraySlice<UInt8>>", { $0.makeIterator() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> IndexingIterator<ArraySlice<UInt8>>)
         добавить("Swift.IndexingIterator<ArraySlice<UInt8>>.max(IndexingIterator<ArraySlice<UInt8>>)", "UInt8?", "{ $0.max() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> UInt8?", { $0.max() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> UInt8?)
         добавить("Swift.IndexingIterator<ArraySlice<UInt8>>.min(IndexingIterator<ArraySlice<UInt8>>)", "UInt8?", "{ $0.min() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> UInt8?", { $0.min() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> UInt8?)
+    }
+
+    private mutating func часть288() {
         добавитьИзменение("Swift.IndexingIterator<ArraySlice<UInt8>>.next(IndexingIterator<ArraySlice<UInt8>>) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout IndexingIterator<ArraySlice<UInt8>>) -> UInt8?", { $0.next() } as @Sendable (inout IndexingIterator<ArraySlice<UInt8>>) -> UInt8?)
         добавить("Swift.IndexingIterator<ArraySlice<UInt8>>.reversed(IndexingIterator<ArraySlice<UInt8>>)", "[UInt8]", "{ $0.reversed() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> [UInt8]", { $0.reversed() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> [UInt8])
         добавить("Swift.IndexingIterator<ArraySlice<UInt8>>.shuffled(IndexingIterator<ArraySlice<UInt8>>)", "[UInt8]", "{ $0.shuffled() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> [UInt8]", { $0.shuffled() } as @Sendable (IndexingIterator<ArraySlice<UInt8>>) -> [UInt8])
@@ -286,9 +566,6 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<ContiguousArray<Double>>.reversed(IndexingIterator<ContiguousArray<Double>>)", "[Double]", "{ $0.reversed() } as @Sendable (IndexingIterator<ContiguousArray<Double>>) -> [Double]", { $0.reversed() } as @Sendable (IndexingIterator<ContiguousArray<Double>>) -> [Double])
         добавить("Swift.IndexingIterator<ContiguousArray<Double>>.shuffled(IndexingIterator<ContiguousArray<Double>>)", "[Double]", "{ $0.shuffled() } as @Sendable (IndexingIterator<ContiguousArray<Double>>) -> [Double]", { $0.shuffled() } as @Sendable (IndexingIterator<ContiguousArray<Double>>) -> [Double])
         добавить("Swift.IndexingIterator<ContiguousArray<Double>>.sorted(IndexingIterator<ContiguousArray<Double>>)", "[Double]", "{ $0.sorted() } as @Sendable (IndexingIterator<ContiguousArray<Double>>) -> [Double]", { $0.sorted() } as @Sendable (IndexingIterator<ContiguousArray<Double>>) -> [Double])
-    }
-
-    private mutating func часть192() {
         добавить("Swift.IndexingIterator<ContiguousArray<Double>>.split(IndexingIterator<ContiguousArray<Double>>,Double,Int,Bool)", "[ArraySlice<Double>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<ContiguousArray<Double>>, Double, Int, Bool) -> [ArraySlice<Double>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<ContiguousArray<Double>>, Double, Int, Bool) -> [ArraySlice<Double>])
         добавить("Swift.IndexingIterator<ContiguousArray<Double>>.suffix(IndexingIterator<ContiguousArray<Double>>,Int)", "[Double]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<ContiguousArray<Double>>, Int) -> [Double]", { $0.suffix($1) } as @Sendable (IndexingIterator<ContiguousArray<Double>>, Int) -> [Double])
         добавить("Swift.IndexingIterator<ContiguousArray<Double>>.underestimatedCount(IndexingIterator<ContiguousArray<Double>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<ContiguousArray<Double>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<ContiguousArray<Double>>) -> Int)
@@ -312,6 +589,9 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<ContiguousArray<String>>.min(IndexingIterator<ContiguousArray<String>>)", "String?", "{ $0.min() } as @Sendable (IndexingIterator<ContiguousArray<String>>) -> String?", { $0.min() } as @Sendable (IndexingIterator<ContiguousArray<String>>) -> String?)
         добавитьИзменение("Swift.IndexingIterator<ContiguousArray<String>>.next(IndexingIterator<ContiguousArray<String>>) mutating", "String?", "{ $0.next() } as @Sendable (inout IndexingIterator<ContiguousArray<String>>) -> String?", { $0.next() } as @Sendable (inout IndexingIterator<ContiguousArray<String>>) -> String?)
         добавить("Swift.IndexingIterator<ContiguousArray<String>>.reversed(IndexingIterator<ContiguousArray<String>>)", "[String]", "{ $0.reversed() } as @Sendable (IndexingIterator<ContiguousArray<String>>) -> [String]", { $0.reversed() } as @Sendable (IndexingIterator<ContiguousArray<String>>) -> [String])
+    }
+
+    private mutating func часть336() {
         добавить("Swift.IndexingIterator<ContiguousArray<String>>.shuffled(IndexingIterator<ContiguousArray<String>>)", "[String]", "{ $0.shuffled() } as @Sendable (IndexingIterator<ContiguousArray<String>>) -> [String]", { $0.shuffled() } as @Sendable (IndexingIterator<ContiguousArray<String>>) -> [String])
         добавить("Swift.IndexingIterator<ContiguousArray<String>>.sorted(IndexingIterator<ContiguousArray<String>>)", "[String]", "{ $0.sorted() } as @Sendable (IndexingIterator<ContiguousArray<String>>) -> [String]", { $0.sorted() } as @Sendable (IndexingIterator<ContiguousArray<String>>) -> [String])
         добавить("Swift.IndexingIterator<ContiguousArray<String>>.split(IndexingIterator<ContiguousArray<String>>,String,Int,Bool)", "[ArraySlice<String>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<ContiguousArray<String>>, String, Int, Bool) -> [ArraySlice<String>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<ContiguousArray<String>>, String, Int, Bool) -> [ArraySlice<String>])
@@ -337,9 +617,6 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<Slice<Array<Bool>>>.shuffled(IndexingIterator<Slice<Array<Bool>>>)", "[Bool]", "{ $0.shuffled() } as @Sendable (IndexingIterator<Slice<Array<Bool>>>) -> [Bool]", { $0.shuffled() } as @Sendable (IndexingIterator<Slice<Array<Bool>>>) -> [Bool])
         добавить("Swift.IndexingIterator<Slice<Array<Bool>>>.split(IndexingIterator<Slice<Array<Bool>>>,Bool,Int,Bool)", "[ArraySlice<Bool>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<Array<Bool>>>, Bool, Int, Bool) -> [ArraySlice<Bool>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<Array<Bool>>>, Bool, Int, Bool) -> [ArraySlice<Bool>])
         добавить("Swift.IndexingIterator<Slice<Array<Bool>>>.suffix(IndexingIterator<Slice<Array<Bool>>>,Int)", "[Bool]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<Array<Bool>>>, Int) -> [Bool]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<Array<Bool>>>, Int) -> [Bool])
-    }
-
-    private mutating func часть240() {
         добавить("Swift.IndexingIterator<Slice<Array<Bool>>>.underestimatedCount(IndexingIterator<Slice<Array<Bool>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<Array<Bool>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<Array<Bool>>>) -> Int)
         добавить("Swift.IndexingIterator<Slice<Array<Double>>>.contains(IndexingIterator<Slice<Array<Double>>>,Double)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<Array<Double>>>, Double) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<Array<Double>>>, Double) -> Bool)
         добавить("Swift.IndexingIterator<Slice<Array<Double>>>.dropLast(IndexingIterator<Slice<Array<Double>>>,Int)", "[Double]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<Array<Double>>>, Int) -> [Double]", { $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<Array<Double>>>, Int) -> [Double])
@@ -363,6 +640,9 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<Slice<Array<Int>>>.shuffled(IndexingIterator<Slice<Array<Int>>>)", "[Int]", "{ $0.shuffled() } as @Sendable (IndexingIterator<Slice<Array<Int>>>) -> [Int]", { $0.shuffled() } as @Sendable (IndexingIterator<Slice<Array<Int>>>) -> [Int])
         добавить("Swift.IndexingIterator<Slice<Array<Int>>>.sorted(IndexingIterator<Slice<Array<Int>>>)", "[Int]", "{ $0.sorted() } as @Sendable (IndexingIterator<Slice<Array<Int>>>) -> [Int]", { $0.sorted() } as @Sendable (IndexingIterator<Slice<Array<Int>>>) -> [Int])
         добавить("Swift.IndexingIterator<Slice<Array<Int>>>.split(IndexingIterator<Slice<Array<Int>>>,Int,Int,Bool)", "[ArraySlice<Int>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<Array<Int>>>, Int, Int, Bool) -> [ArraySlice<Int>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<Array<Int>>>, Int, Int, Bool) -> [ArraySlice<Int>])
+    }
+
+    private mutating func часть384() {
         добавить("Swift.IndexingIterator<Slice<Array<Int>>>.suffix(IndexingIterator<Slice<Array<Int>>>,Int)", "[Int]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<Array<Int>>>, Int) -> [Int]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<Array<Int>>>, Int) -> [Int])
         добавить("Swift.IndexingIterator<Slice<Array<Int>>>.underestimatedCount(IndexingIterator<Slice<Array<Int>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<Array<Int>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<Array<Int>>>) -> Int)
         добавить("Swift.IndexingIterator<Slice<Array<String>>>.contains(IndexingIterator<Slice<Array<String>>>,String)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<Array<String>>>, String) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<Array<String>>>, String) -> Bool)
@@ -388,9 +668,6 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<Slice<Array<UInt8>>>.shuffled(IndexingIterator<Slice<Array<UInt8>>>)", "[UInt8]", "{ $0.shuffled() } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>) -> [UInt8]", { $0.shuffled() } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>) -> [UInt8])
         добавить("Swift.IndexingIterator<Slice<Array<UInt8>>>.sorted(IndexingIterator<Slice<Array<UInt8>>>)", "[UInt8]", "{ $0.sorted() } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>) -> [UInt8]", { $0.sorted() } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>) -> [UInt8])
         добавить("Swift.IndexingIterator<Slice<Array<UInt8>>>.split(IndexingIterator<Slice<Array<UInt8>>>,UInt8,Int,Bool)", "[ArraySlice<UInt8>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>, UInt8, Int, Bool) -> [ArraySlice<UInt8>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>, UInt8, Int, Bool) -> [ArraySlice<UInt8>])
-    }
-
-    private mutating func часть288() {
         добавить("Swift.IndexingIterator<Slice<Array<UInt8>>>.suffix(IndexingIterator<Slice<Array<UInt8>>>,Int)", "[UInt8]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>, Int) -> [UInt8]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>, Int) -> [UInt8])
         добавить("Swift.IndexingIterator<Slice<Array<UInt8>>>.underestimatedCount(IndexingIterator<Slice<Array<UInt8>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<Array<UInt8>>>) -> Int)
         добавить("Swift.IndexingIterator<Slice<ArraySlice<Bool>>>.contains(IndexingIterator<Slice<ArraySlice<Bool>>>,Bool)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<Bool>>>, Bool) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<Bool>>>, Bool) -> Bool)
@@ -414,6 +691,9 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<Slice<ArraySlice<Double>>>.split(IndexingIterator<Slice<ArraySlice<Double>>>,Double,Int,Bool)", "[ArraySlice<Double>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ArraySlice<Double>>>, Double, Int, Bool) -> [ArraySlice<Double>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ArraySlice<Double>>>, Double, Int, Bool) -> [ArraySlice<Double>])
         добавить("Swift.IndexingIterator<Slice<ArraySlice<Double>>>.suffix(IndexingIterator<Slice<ArraySlice<Double>>>,Int)", "[Double]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<Double>>>, Int) -> [Double]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<Double>>>, Int) -> [Double])
         добавить("Swift.IndexingIterator<Slice<ArraySlice<Double>>>.underestimatedCount(IndexingIterator<Slice<ArraySlice<Double>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ArraySlice<Double>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ArraySlice<Double>>>) -> Int)
+    }
+
+    private mutating func часть432() {
         добавить("Swift.IndexingIterator<Slice<ArraySlice<Int>>>.contains(IndexingIterator<Slice<ArraySlice<Int>>>,Int)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<Int>>>, Int) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<Int>>>, Int) -> Bool)
         добавить("Swift.IndexingIterator<Slice<ArraySlice<Int>>>.dropLast(IndexingIterator<Slice<ArraySlice<Int>>>,Int)", "[Int]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<Int>>>, Int) -> [Int]", { $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<Int>>>, Int) -> [Int])
         добавить("Swift.IndexingIterator<Slice<ArraySlice<Int>>>.makeIterator(IndexingIterator<Slice<ArraySlice<Int>>>)", "IndexingIterator<Slice<ArraySlice<Int>>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ArraySlice<Int>>>) -> IndexingIterator<Slice<ArraySlice<Int>>>", { $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ArraySlice<Int>>>) -> IndexingIterator<Slice<ArraySlice<Int>>>)
@@ -439,9 +719,6 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<Slice<ArraySlice<String>>>.split(IndexingIterator<Slice<ArraySlice<String>>>,String,Int,Bool)", "[ArraySlice<String>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ArraySlice<String>>>, String, Int, Bool) -> [ArraySlice<String>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ArraySlice<String>>>, String, Int, Bool) -> [ArraySlice<String>])
         добавить("Swift.IndexingIterator<Slice<ArraySlice<String>>>.suffix(IndexingIterator<Slice<ArraySlice<String>>>,Int)", "[String]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<String>>>, Int) -> [String]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<String>>>, Int) -> [String])
         добавить("Swift.IndexingIterator<Slice<ArraySlice<String>>>.underestimatedCount(IndexingIterator<Slice<ArraySlice<String>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ArraySlice<String>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ArraySlice<String>>>) -> Int)
-    }
-
-    private mutating func часть336() {
         добавить("Swift.IndexingIterator<Slice<ArraySlice<UInt8>>>.contains(IndexingIterator<Slice<ArraySlice<UInt8>>>,UInt8)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<UInt8>>>, UInt8) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<UInt8>>>, UInt8) -> Bool)
         добавить("Swift.IndexingIterator<Slice<ArraySlice<UInt8>>>.dropLast(IndexingIterator<Slice<ArraySlice<UInt8>>>,Int)", "[UInt8]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<UInt8>>>, Int) -> [UInt8]", { $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ArraySlice<UInt8>>>, Int) -> [UInt8])
         добавить("Swift.IndexingIterator<Slice<ArraySlice<UInt8>>>.makeIterator(IndexingIterator<Slice<ArraySlice<UInt8>>>)", "IndexingIterator<Slice<ArraySlice<UInt8>>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ArraySlice<UInt8>>>) -> IndexingIterator<Slice<ArraySlice<UInt8>>>", { $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ArraySlice<UInt8>>>) -> IndexingIterator<Slice<ArraySlice<UInt8>>>)
@@ -457,108 +734,6 @@ extension ПоставщикSDK {
         добавить("Swift.IndexingIterator<Slice<ContiguousArray<Bool>>>.contains(IndexingIterator<Slice<ContiguousArray<Bool>>>,Bool)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>, Bool) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>, Bool) -> Bool)
         добавить("Swift.IndexingIterator<Slice<ContiguousArray<Bool>>>.dropLast(IndexingIterator<Slice<ContiguousArray<Bool>>>,Int)", "[Bool]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>, Int) -> [Bool]", { $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>, Int) -> [Bool])
         добавить("Swift.IndexingIterator<Slice<ContiguousArray<Bool>>>.makeIterator(IndexingIterator<Slice<ContiguousArray<Bool>>>)", "IndexingIterator<Slice<ContiguousArray<Bool>>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>) -> IndexingIterator<Slice<ContiguousArray<Bool>>>", { $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>) -> IndexingIterator<Slice<ContiguousArray<Bool>>>)
-        добавитьИзменение("Swift.IndexingIterator<Slice<ContiguousArray<Bool>>>.next(IndexingIterator<Slice<ContiguousArray<Bool>>>) mutating", "Bool?", "{ $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<Bool>>>) -> Bool?", { $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<Bool>>>) -> Bool?)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Bool>>>.reversed(IndexingIterator<Slice<ContiguousArray<Bool>>>)", "[Bool]", "{ $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>) -> [Bool]", { $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>) -> [Bool])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Bool>>>.shuffled(IndexingIterator<Slice<ContiguousArray<Bool>>>)", "[Bool]", "{ $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>) -> [Bool]", { $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>) -> [Bool])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Bool>>>.split(IndexingIterator<Slice<ContiguousArray<Bool>>>,Bool,Int,Bool)", "[ArraySlice<Bool>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>, Bool, Int, Bool) -> [ArraySlice<Bool>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>, Bool, Int, Bool) -> [ArraySlice<Bool>])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Bool>>>.suffix(IndexingIterator<Slice<ContiguousArray<Bool>>>,Int)", "[Bool]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>, Int) -> [Bool]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>, Int) -> [Bool])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Bool>>>.underestimatedCount(IndexingIterator<Slice<ContiguousArray<Bool>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<Bool>>>) -> Int)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.contains(IndexingIterator<Slice<ContiguousArray<Double>>>,Double)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>, Double) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>, Double) -> Bool)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.dropLast(IndexingIterator<Slice<ContiguousArray<Double>>>,Int)", "[Double]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>, Int) -> [Double]", { $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>, Int) -> [Double])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.makeIterator(IndexingIterator<Slice<ContiguousArray<Double>>>)", "IndexingIterator<Slice<ContiguousArray<Double>>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> IndexingIterator<Slice<ContiguousArray<Double>>>", { $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> IndexingIterator<Slice<ContiguousArray<Double>>>)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.max(IndexingIterator<Slice<ContiguousArray<Double>>>)", "Double?", "{ $0.max() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> Double?", { $0.max() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> Double?)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.min(IndexingIterator<Slice<ContiguousArray<Double>>>)", "Double?", "{ $0.min() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> Double?", { $0.min() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> Double?)
-        добавитьИзменение("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.next(IndexingIterator<Slice<ContiguousArray<Double>>>) mutating", "Double?", "{ $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<Double>>>) -> Double?", { $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<Double>>>) -> Double?)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.reversed(IndexingIterator<Slice<ContiguousArray<Double>>>)", "[Double]", "{ $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> [Double]", { $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> [Double])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.shuffled(IndexingIterator<Slice<ContiguousArray<Double>>>)", "[Double]", "{ $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> [Double]", { $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> [Double])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.sorted(IndexingIterator<Slice<ContiguousArray<Double>>>)", "[Double]", "{ $0.sorted() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> [Double]", { $0.sorted() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> [Double])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.split(IndexingIterator<Slice<ContiguousArray<Double>>>,Double,Int,Bool)", "[ArraySlice<Double>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>, Double, Int, Bool) -> [ArraySlice<Double>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>, Double, Int, Bool) -> [ArraySlice<Double>])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.suffix(IndexingIterator<Slice<ContiguousArray<Double>>>,Int)", "[Double]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>, Int) -> [Double]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>, Int) -> [Double])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Double>>>.underestimatedCount(IndexingIterator<Slice<ContiguousArray<Double>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<Double>>>) -> Int)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.contains(IndexingIterator<Slice<ContiguousArray<Int>>>,Int)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>, Int) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>, Int) -> Bool)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.dropLast(IndexingIterator<Slice<ContiguousArray<Int>>>,Int)", "[Int]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>, Int) -> [Int]", { $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>, Int) -> [Int])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.makeIterator(IndexingIterator<Slice<ContiguousArray<Int>>>)", "IndexingIterator<Slice<ContiguousArray<Int>>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> IndexingIterator<Slice<ContiguousArray<Int>>>", { $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> IndexingIterator<Slice<ContiguousArray<Int>>>)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.max(IndexingIterator<Slice<ContiguousArray<Int>>>)", "Int?", "{ $0.max() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> Int?", { $0.max() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> Int?)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.min(IndexingIterator<Slice<ContiguousArray<Int>>>)", "Int?", "{ $0.min() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> Int?", { $0.min() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> Int?)
-        добавитьИзменение("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.next(IndexingIterator<Slice<ContiguousArray<Int>>>) mutating", "Int?", "{ $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<Int>>>) -> Int?", { $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<Int>>>) -> Int?)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.reversed(IndexingIterator<Slice<ContiguousArray<Int>>>)", "[Int]", "{ $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> [Int]", { $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> [Int])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.shuffled(IndexingIterator<Slice<ContiguousArray<Int>>>)", "[Int]", "{ $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> [Int]", { $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> [Int])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.sorted(IndexingIterator<Slice<ContiguousArray<Int>>>)", "[Int]", "{ $0.sorted() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> [Int]", { $0.sorted() } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> [Int])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.split(IndexingIterator<Slice<ContiguousArray<Int>>>,Int,Int,Bool)", "[ArraySlice<Int>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>, Int, Int, Bool) -> [ArraySlice<Int>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>, Int, Int, Bool) -> [ArraySlice<Int>])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.suffix(IndexingIterator<Slice<ContiguousArray<Int>>>,Int)", "[Int]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>, Int) -> [Int]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>, Int) -> [Int])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<Int>>>.underestimatedCount(IndexingIterator<Slice<ContiguousArray<Int>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<Int>>>) -> Int)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.contains(IndexingIterator<Slice<ContiguousArray<String>>>,String)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, String) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, String) -> Bool)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.dropLast(IndexingIterator<Slice<ContiguousArray<String>>>,Int)", "[String]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, Int) -> [String]", { $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, Int) -> [String])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.joined(IndexingIterator<Slice<ContiguousArray<String>>>,String)", "String", "{ $0.joined(separator: $1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, String) -> String", { $0.joined(separator: $1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, String) -> String)
-    }
-
-    private mutating func часть384() {
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.makeIterator(IndexingIterator<Slice<ContiguousArray<String>>>)", "IndexingIterator<Slice<ContiguousArray<String>>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> IndexingIterator<Slice<ContiguousArray<String>>>", { $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> IndexingIterator<Slice<ContiguousArray<String>>>)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.max(IndexingIterator<Slice<ContiguousArray<String>>>)", "String?", "{ $0.max() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> String?", { $0.max() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> String?)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.min(IndexingIterator<Slice<ContiguousArray<String>>>)", "String?", "{ $0.min() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> String?", { $0.min() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> String?)
-        добавитьИзменение("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.next(IndexingIterator<Slice<ContiguousArray<String>>>) mutating", "String?", "{ $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<String>>>) -> String?", { $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<String>>>) -> String?)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.reversed(IndexingIterator<Slice<ContiguousArray<String>>>)", "[String]", "{ $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> [String]", { $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> [String])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.shuffled(IndexingIterator<Slice<ContiguousArray<String>>>)", "[String]", "{ $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> [String]", { $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> [String])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.sorted(IndexingIterator<Slice<ContiguousArray<String>>>)", "[String]", "{ $0.sorted() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> [String]", { $0.sorted() } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> [String])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.split(IndexingIterator<Slice<ContiguousArray<String>>>,String,Int,Bool)", "[ArraySlice<String>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, String, Int, Bool) -> [ArraySlice<String>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, String, Int, Bool) -> [ArraySlice<String>])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.suffix(IndexingIterator<Slice<ContiguousArray<String>>>,Int)", "[String]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, Int) -> [String]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>, Int) -> [String])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<String>>>.underestimatedCount(IndexingIterator<Slice<ContiguousArray<String>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<String>>>) -> Int)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.contains(IndexingIterator<Slice<ContiguousArray<UInt8>>>,UInt8)", "Bool", "{ $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>, UInt8) -> Bool", { $0.contains($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>, UInt8) -> Bool)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.dropLast(IndexingIterator<Slice<ContiguousArray<UInt8>>>,Int)", "[UInt8]", "{ $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>, Int) -> [UInt8]", { $0.dropLast($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>, Int) -> [UInt8])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.makeIterator(IndexingIterator<Slice<ContiguousArray<UInt8>>>)", "IndexingIterator<Slice<ContiguousArray<UInt8>>>", "{ $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> IndexingIterator<Slice<ContiguousArray<UInt8>>>", { $0.makeIterator() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> IndexingIterator<Slice<ContiguousArray<UInt8>>>)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.max(IndexingIterator<Slice<ContiguousArray<UInt8>>>)", "UInt8?", "{ $0.max() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> UInt8?", { $0.max() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> UInt8?)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.min(IndexingIterator<Slice<ContiguousArray<UInt8>>>)", "UInt8?", "{ $0.min() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> UInt8?", { $0.min() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> UInt8?)
-        добавитьИзменение("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.next(IndexingIterator<Slice<ContiguousArray<UInt8>>>) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> UInt8?", { $0.next() } as @Sendable (inout IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> UInt8?)
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.reversed(IndexingIterator<Slice<ContiguousArray<UInt8>>>)", "[UInt8]", "{ $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> [UInt8]", { $0.reversed() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> [UInt8])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.shuffled(IndexingIterator<Slice<ContiguousArray<UInt8>>>)", "[UInt8]", "{ $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> [UInt8]", { $0.shuffled() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> [UInt8])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.sorted(IndexingIterator<Slice<ContiguousArray<UInt8>>>)", "[UInt8]", "{ $0.sorted() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> [UInt8]", { $0.sorted() } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> [UInt8])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.split(IndexingIterator<Slice<ContiguousArray<UInt8>>>,UInt8,Int,Bool)", "[ArraySlice<UInt8>]", "{ $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>, UInt8, Int, Bool) -> [ArraySlice<UInt8>]", { $0.split(separator: $1, maxSplits: $2, omittingEmptySubsequences: $3) } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>, UInt8, Int, Bool) -> [ArraySlice<UInt8>])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.suffix(IndexingIterator<Slice<ContiguousArray<UInt8>>>,Int)", "[UInt8]", "{ $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>, Int) -> [UInt8]", { $0.suffix($1) } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>, Int) -> [UInt8])
-        добавить("Swift.IndexingIterator<Slice<ContiguousArray<UInt8>>>.underestimatedCount(IndexingIterator<Slice<ContiguousArray<UInt8>>>)", "Int", "{ $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> Int", { $0.underestimatedCount } as @Sendable (IndexingIterator<Slice<ContiguousArray<UInt8>>>) -> Int)
-        добавить("Swift.Int.SIMD16Storage.init()", "Int.SIMD16Storage", "{ Int.SIMD16Storage() } as @Sendable () -> Int.SIMD16Storage", { Int.SIMD16Storage() } as @Sendable () -> Int.SIMD16Storage)
-        добавить("Swift.Int.SIMD16Storage.scalarCount(Int.SIMD16Storage)", "Int", "{ $0.scalarCount } as @Sendable (Int.SIMD16Storage) -> Int", { $0.scalarCount } as @Sendable (Int.SIMD16Storage) -> Int)
-        добавить("Swift.Int.SIMD16Storage.subscript(Int.SIMD16Storage,Int)", "Int", "{ $0[$1] } as @Sendable (Int.SIMD16Storage, Int) -> Int", { $0[$1] } as @Sendable (Int.SIMD16Storage, Int) -> Int)
-        добавить("Swift.Int.SIMD2Storage.init()", "Int.SIMD2Storage", "{ Int.SIMD2Storage() } as @Sendable () -> Int.SIMD2Storage", { Int.SIMD2Storage() } as @Sendable () -> Int.SIMD2Storage)
-        добавить("Swift.Int.SIMD2Storage.scalarCount(Int.SIMD2Storage)", "Int", "{ $0.scalarCount } as @Sendable (Int.SIMD2Storage) -> Int", { $0.scalarCount } as @Sendable (Int.SIMD2Storage) -> Int)
-        добавить("Swift.Int.SIMD2Storage.subscript(Int.SIMD2Storage,Int)", "Int", "{ $0[$1] } as @Sendable (Int.SIMD2Storage, Int) -> Int", { $0[$1] } as @Sendable (Int.SIMD2Storage, Int) -> Int)
-        добавить("Swift.Int.SIMD32Storage.init()", "Int.SIMD32Storage", "{ Int.SIMD32Storage() } as @Sendable () -> Int.SIMD32Storage", { Int.SIMD32Storage() } as @Sendable () -> Int.SIMD32Storage)
-        добавить("Swift.Int.SIMD32Storage.scalarCount(Int.SIMD32Storage)", "Int", "{ $0.scalarCount } as @Sendable (Int.SIMD32Storage) -> Int", { $0.scalarCount } as @Sendable (Int.SIMD32Storage) -> Int)
-        добавить("Swift.Int.SIMD32Storage.subscript(Int.SIMD32Storage,Int)", "Int", "{ $0[$1] } as @Sendable (Int.SIMD32Storage, Int) -> Int", { $0[$1] } as @Sendable (Int.SIMD32Storage, Int) -> Int)
-        добавить("Swift.Int.SIMD4Storage.init()", "Int.SIMD4Storage", "{ Int.SIMD4Storage() } as @Sendable () -> Int.SIMD4Storage", { Int.SIMD4Storage() } as @Sendable () -> Int.SIMD4Storage)
-        добавить("Swift.Int.SIMD4Storage.scalarCount(Int.SIMD4Storage)", "Int", "{ $0.scalarCount } as @Sendable (Int.SIMD4Storage) -> Int", { $0.scalarCount } as @Sendable (Int.SIMD4Storage) -> Int)
-        добавить("Swift.Int.SIMD4Storage.subscript(Int.SIMD4Storage,Int)", "Int", "{ $0[$1] } as @Sendable (Int.SIMD4Storage, Int) -> Int", { $0[$1] } as @Sendable (Int.SIMD4Storage, Int) -> Int)
-        добавить("Swift.Int.SIMD64Storage.init()", "Int.SIMD64Storage", "{ Int.SIMD64Storage() } as @Sendable () -> Int.SIMD64Storage", { Int.SIMD64Storage() } as @Sendable () -> Int.SIMD64Storage)
-        добавить("Swift.Int.SIMD64Storage.scalarCount(Int.SIMD64Storage)", "Int", "{ $0.scalarCount } as @Sendable (Int.SIMD64Storage) -> Int", { $0.scalarCount } as @Sendable (Int.SIMD64Storage) -> Int)
-        добавить("Swift.Int.SIMD64Storage.subscript(Int.SIMD64Storage,Int)", "Int", "{ $0[$1] } as @Sendable (Int.SIMD64Storage, Int) -> Int", { $0[$1] } as @Sendable (Int.SIMD64Storage, Int) -> Int)
-        добавить("Swift.Int.SIMD8Storage.init()", "Int.SIMD8Storage", "{ Int.SIMD8Storage() } as @Sendable () -> Int.SIMD8Storage", { Int.SIMD8Storage() } as @Sendable () -> Int.SIMD8Storage)
-        добавить("Swift.Int.SIMD8Storage.scalarCount(Int.SIMD8Storage)", "Int", "{ $0.scalarCount } as @Sendable (Int.SIMD8Storage) -> Int", { $0.scalarCount } as @Sendable (Int.SIMD8Storage) -> Int)
-        добавить("Swift.Int.SIMD8Storage.subscript(Int.SIMD8Storage,Int)", "Int", "{ $0[$1] } as @Sendable (Int.SIMD8Storage, Int) -> Int", { $0[$1] } as @Sendable (Int.SIMD8Storage, Int) -> Int)
-        добавить("Swift.Int.Words.count(Int.Words)", "Int", "{ $0.count } as @Sendable (Int.Words) -> Int", { $0.count } as @Sendable (Int.Words) -> Int)
-        добавить("Swift.Int.Words.endIndex(Int.Words)", "Int", "{ $0.endIndex } as @Sendable (Int.Words) -> Int", { $0.endIndex } as @Sendable (Int.Words) -> Int)
-        добавить("Swift.Int.Words.index(Int.Words,after:Int)", "Int", "{ $0.index(after: $1) } as @Sendable (Int.Words, Int) -> Int", { $0.index(after: $1) } as @Sendable (Int.Words, Int) -> Int)
-        добавить("Swift.Int.Words.index(Int.Words,before:Int)", "Int", "{ $0.index(before: $1) } as @Sendable (Int.Words, Int) -> Int", { $0.index(before: $1) } as @Sendable (Int.Words, Int) -> Int)
-        добавить("Swift.Int.Words.init(Int)", "Int.Words", "{ Int.Words($0) } as @Sendable (Int) -> Int.Words", { Int.Words($0) } as @Sendable (Int) -> Int.Words)
-        добавить("Swift.Int.Words.isEmpty(Int.Words)", "Bool", "{ $0.isEmpty } as @Sendable (Int.Words) -> Bool", { $0.isEmpty } as @Sendable (Int.Words) -> Bool)
-        добавить("Swift.Int.Words.startIndex(Int.Words)", "Int", "{ $0.startIndex } as @Sendable (Int.Words) -> Int", { $0.startIndex } as @Sendable (Int.Words) -> Int)
-        добавить("Swift.Int.Words.subscript(Int.Words,Int)", "UInt", "{ $0[$1] } as @Sendable (Int.Words, Int) -> UInt", { $0[$1] } as @Sendable (Int.Words, Int) -> UInt)
-    }
-
-    private mutating func часть432() {
-        добавить("Swift.Int.Words.underestimatedCount(Int.Words)", "Int", "{ $0.underestimatedCount } as @Sendable (Int.Words) -> Int", { $0.underestimatedCount } as @Sendable (Int.Words) -> Int)
-        добавить("Swift.Int.advanced(Int,Int)", "Int", "{ $0.advanced(by: $1) } as @Sendable (Int, Int) -> Int", { $0.advanced(by: $1) } as @Sendable (Int, Int) -> Int)
-        добавить("Swift.Int.customMirror(Int)", "Mirror", "{ $0.customMirror } as @MainActor @Sendable (Int) -> Mirror", { $0.customMirror } as @MainActor @Sendable (Int) -> Mirror, главныйАктор: true)
-        добавить("Swift.Int.distance(Int,Int)", "Int", "{ $0.distance(to: $1) } as @Sendable (Int, Int) -> Int", { $0.distance(to: $1) } as @Sendable (Int, Int) -> Int)
-        добавить("Swift.Int.hashValue(Int)", "Int", "{ $0.hashValue } as @Sendable (Int) -> Int", { $0.hashValue } as @Sendable (Int) -> Int)
-        добавить("Swift.Int.init(Double)", "Int", "{ Int($0) } as @Sendable (Double) -> Int", { Int($0) } as @Sendable (Double) -> Int)
-        добавить("Swift.Int.init(Float)", "Int", "{ Int($0) } as @Sendable (Float) -> Int", { Int($0) } as @Sendable (Float) -> Int)
-        #if arch(arm64)
-        добавить("Swift.Int.init(Float16)", "Int", "{ Int($0) } as @Sendable (Float16) -> Int", { Int($0) } as @Sendable (Float16) -> Int)
-        #endif
-        добавить("Swift.Int.init(bitPattern:ObjectIdentifier)", "Int", "{ Int(bitPattern: $0) } as @Sendable (ObjectIdentifier) -> Int", { Int(bitPattern: $0) } as @Sendable (ObjectIdentifier) -> Int)
-        добавить("Swift.Int.init(bitPattern:OpaquePointer?)", "Int", "{ Int(bitPattern: $0) } as @MainActor @Sendable (OpaquePointer?) -> Int", { Int(bitPattern: $0) } as @MainActor @Sendable (OpaquePointer?) -> Int, главныйАктор: true)
-        добавитьИзменение("Swift.Int.negate(Int) mutating", "Void", "{ $0.negate() } as @Sendable (inout Int) -> Void", { $0.negate() } as @Sendable (inout Int) -> Void)
-        добавить("Swift.Int.words(Int)", "Int.Words", "{ $0.words } as @Sendable (Int) -> Int.Words", { $0.words } as @Sendable (Int) -> Int.Words)
-        добавить("Swift.Int128.!=(Int128,Int128)", "Bool", "{ $0 != $1 } as @Sendable (Int128, Int128) -> Bool", { $0 != $1 } as @Sendable (Int128, Int128) -> Bool, начинаяСMacOS: "27.3", условиеApple: "macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
     }
 }
 #endif

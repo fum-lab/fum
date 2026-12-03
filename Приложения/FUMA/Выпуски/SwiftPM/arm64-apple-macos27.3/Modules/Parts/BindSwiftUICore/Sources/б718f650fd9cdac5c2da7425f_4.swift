@@ -18,9 +18,11 @@ extension ПоставщикSDK {
         часть336()
         часть384()
         часть432()
+        часть480()
     }
 
     private mutating func часть0() {
+        добавить("SwiftUICore.Prominence.standard()", "Prominence", "{ Prominence.standard } as @Sendable () -> Prominence", { Prominence.standard } as @Sendable () -> Prominence, импорт: "SwiftUI")
         добавить("SwiftUICore.ProposedViewSize.!=(ProposedViewSize,ProposedViewSize)", "Bool", "{ $0 != $1 } as @Sendable (ProposedViewSize, ProposedViewSize) -> Bool", { $0 != $1 } as @Sendable (ProposedViewSize, ProposedViewSize) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.ProposedViewSize.==(ProposedViewSize,ProposedViewSize)", "Bool", "{ $0 == $1 } as @Sendable (ProposedViewSize, ProposedViewSize) -> Bool", { $0 == $1 } as @Sendable (ProposedViewSize, ProposedViewSize) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.ProposedViewSize.height(ProposedViewSize)", "CGFloat?", "{ $0.height } as @Sendable (ProposedViewSize) -> CGFloat?", { $0.height } as @Sendable (ProposedViewSize) -> CGFloat?, импорт: "SwiftUI")
@@ -68,10 +70,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.RectangleCornerRadii.subscript(RectangleCornerRadii,Edge.Corner)", "CGFloat", "{ $0[$1] } as @Sendable (RectangleCornerRadii, Edge.Corner) -> CGFloat", { $0[$1] } as @Sendable (RectangleCornerRadii, Edge.Corner) -> CGFloat, импорт: "SwiftUI")
         добавить("SwiftUICore.RectangleCornerRadii.topLeading(RectangleCornerRadii)", "CGFloat", "{ $0.topLeading } as @Sendable (RectangleCornerRadii) -> CGFloat", { $0.topLeading } as @Sendable (RectangleCornerRadii) -> CGFloat, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.RectangleCornerRadii.topLeading(RectangleCornerRadii,CGFloat) set", "Void", "{ $0.topLeading = $1 } as @Sendable (inout RectangleCornerRadii, CGFloat) -> Void", { $0.topLeading = $1 } as @Sendable (inout RectangleCornerRadii, CGFloat) -> Void, импорт: "SwiftUI")
-        добавить("SwiftUICore.RectangleCornerRadii.topTrailing(RectangleCornerRadii)", "CGFloat", "{ $0.topTrailing } as @Sendable (RectangleCornerRadii) -> CGFloat", { $0.topTrailing } as @Sendable (RectangleCornerRadii) -> CGFloat, импорт: "SwiftUI")
     }
 
     private mutating func часть48() {
+        добавить("SwiftUICore.RectangleCornerRadii.topTrailing(RectangleCornerRadii)", "CGFloat", "{ $0.topTrailing } as @Sendable (RectangleCornerRadii) -> CGFloat", { $0.topTrailing } as @Sendable (RectangleCornerRadii) -> CGFloat, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.RectangleCornerRadii.topTrailing(RectangleCornerRadii,CGFloat) set", "Void", "{ $0.topTrailing = $1 } as @Sendable (inout RectangleCornerRadii, CGFloat) -> Void", { $0.topTrailing = $1 } as @Sendable (inout RectangleCornerRadii, CGFloat) -> Void, импорт: "SwiftUI")
         добавить("SwiftUICore.RedactionReasons.!=(RedactionReasons,RedactionReasons)", "Bool", "{ $0 != $1 } as @Sendable (RedactionReasons, RedactionReasons) -> Bool", { $0 != $1 } as @Sendable (RedactionReasons, RedactionReasons) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.RedactionReasons.contains(RedactionReasons,RedactionReasons)", "Bool", "{ $0.contains($1) } as @Sendable (RedactionReasons, RedactionReasons) -> Bool", { $0.contains($1) } as @Sendable (RedactionReasons, RedactionReasons) -> Bool, импорт: "SwiftUI")
@@ -119,10 +121,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.ReservedRegion.QueryOptions.init()", "ReservedRegion.QueryOptions", "{ ReservedRegion.QueryOptions() } as @Sendable () -> ReservedRegion.QueryOptions", { ReservedRegion.QueryOptions() } as @Sendable () -> ReservedRegion.QueryOptions, импорт: "SwiftUI")
         добавить("SwiftUICore.ReservedRegion.QueryOptions.init(rawValue:Int)", "ReservedRegion.QueryOptions", "{ ReservedRegion.QueryOptions(rawValue: $0) } as @Sendable (Int) -> ReservedRegion.QueryOptions", { ReservedRegion.QueryOptions(rawValue: $0) } as @Sendable (Int) -> ReservedRegion.QueryOptions, импорт: "SwiftUI")
         добавить("SwiftUICore.ReservedRegion.QueryOptions.intersection(ReservedRegion.QueryOptions,ReservedRegion.QueryOptions)", "ReservedRegion.QueryOptions", "{ $0.intersection($1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> ReservedRegion.QueryOptions", { $0.intersection($1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> ReservedRegion.QueryOptions, импорт: "SwiftUI")
-        добавить("SwiftUICore.ReservedRegion.QueryOptions.isDisjoint(ReservedRegion.QueryOptions,ReservedRegion.QueryOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> Bool, импорт: "SwiftUI")
     }
 
     private mutating func часть96() {
+        добавить("SwiftUICore.ReservedRegion.QueryOptions.isDisjoint(ReservedRegion.QueryOptions,ReservedRegion.QueryOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.ReservedRegion.QueryOptions.isEmpty(ReservedRegion.QueryOptions)", "Bool", "{ $0.isEmpty } as @Sendable (ReservedRegion.QueryOptions) -> Bool", { $0.isEmpty } as @Sendable (ReservedRegion.QueryOptions) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.ReservedRegion.QueryOptions.isStrictSubset(ReservedRegion.QueryOptions,ReservedRegion.QueryOptions)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.ReservedRegion.QueryOptions.isStrictSuperset(ReservedRegion.QueryOptions,ReservedRegion.QueryOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (ReservedRegion.QueryOptions, ReservedRegion.QueryOptions) -> Bool, импорт: "SwiftUI")
@@ -170,10 +172,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.RoundedRectangularShapeCorners.AnimatableData.magnitudeSquared(RoundedRectangularShapeCorners.AnimatableData)", "Double", "{ $0.magnitudeSquared } as @Sendable (RoundedRectangularShapeCorners.AnimatableData) -> Double", { $0.magnitudeSquared } as @Sendable (RoundedRectangularShapeCorners.AnimatableData) -> Double, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.RoundedRectangularShapeCorners.AnimatableData.scale(RoundedRectangularShapeCorners.AnimatableData,Double) mutating", "Void", "{ $0.scale(by: $1) } as @Sendable (inout RoundedRectangularShapeCorners.AnimatableData, Double) -> Void", { $0.scale(by: $1) } as @Sendable (inout RoundedRectangularShapeCorners.AnimatableData, Double) -> Void, импорт: "SwiftUI")
         добавить("SwiftUICore.RoundedRectangularShapeCorners.AnimatableData.scaled(RoundedRectangularShapeCorners.AnimatableData,Double)", "RoundedRectangularShapeCorners.AnimatableData", "{ $0.scaled(by: $1) } as @Sendable (RoundedRectangularShapeCorners.AnimatableData, Double) -> RoundedRectangularShapeCorners.AnimatableData", { $0.scaled(by: $1) } as @Sendable (RoundedRectangularShapeCorners.AnimatableData, Double) -> RoundedRectangularShapeCorners.AnimatableData, импорт: "SwiftUI")
-        добавить("SwiftUICore.RoundedRectangularShapeCorners.AnimatableData.zero()", "RoundedRectangularShapeCorners.AnimatableData", "{ RoundedRectangularShapeCorners.AnimatableData.zero } as @Sendable () -> RoundedRectangularShapeCorners.AnimatableData", { RoundedRectangularShapeCorners.AnimatableData.zero } as @Sendable () -> RoundedRectangularShapeCorners.AnimatableData, импорт: "SwiftUI")
     }
 
     private mutating func часть144() {
+        добавить("SwiftUICore.RoundedRectangularShapeCorners.AnimatableData.zero()", "RoundedRectangularShapeCorners.AnimatableData", "{ RoundedRectangularShapeCorners.AnimatableData.zero } as @Sendable () -> RoundedRectangularShapeCorners.AnimatableData", { RoundedRectangularShapeCorners.AnimatableData.zero } as @Sendable () -> RoundedRectangularShapeCorners.AnimatableData, импорт: "SwiftUI")
         добавить("SwiftUICore.RoundedRectangularShapeCorners.animatableData(RoundedRectangularShapeCorners)", "RoundedRectangularShapeCorners.AnimatableData", "{ $0.animatableData } as @Sendable (RoundedRectangularShapeCorners) -> RoundedRectangularShapeCorners.AnimatableData", { $0.animatableData } as @Sendable (RoundedRectangularShapeCorners) -> RoundedRectangularShapeCorners.AnimatableData, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.RoundedRectangularShapeCorners.animatableData(RoundedRectangularShapeCorners,RoundedRectangularShapeCorners.AnimatableData) set", "Void", "{ $0.animatableData = $1 } as @Sendable (inout RoundedRectangularShapeCorners, RoundedRectangularShapeCorners.AnimatableData) -> Void", { $0.animatableData = $1 } as @Sendable (inout RoundedRectangularShapeCorners, RoundedRectangularShapeCorners.AnimatableData) -> Void, импорт: "SwiftUI")
         добавить("SwiftUICore.RoundedRectangularShapeCorners.bottomLeading(RoundedRectangularShapeCorners)", "Edge.Corner.Style", "{ $0.bottomLeading } as @Sendable (RoundedRectangularShapeCorners) -> Edge.Corner.Style", { $0.bottomLeading } as @Sendable (RoundedRectangularShapeCorners) -> Edge.Corner.Style, импорт: "SwiftUI")
@@ -221,10 +223,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.ScrollGeometry.bounds(ScrollGeometry)", "CGRect", "{ $0.bounds } as @Sendable (ScrollGeometry) -> CGRect", { $0.bounds } as @Sendable (ScrollGeometry) -> CGRect, импорт: "SwiftUI")
         добавить("SwiftUICore.ScrollGeometry.containerSize(ScrollGeometry)", "CGSize", "{ $0.containerSize } as @Sendable (ScrollGeometry) -> CGSize", { $0.containerSize } as @Sendable (ScrollGeometry) -> CGSize, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.ScrollGeometry.containerSize(ScrollGeometry,CGSize) set", "Void", "{ $0.containerSize = $1 } as @Sendable (inout ScrollGeometry, CGSize) -> Void", { $0.containerSize = $1 } as @Sendable (inout ScrollGeometry, CGSize) -> Void, импорт: "SwiftUI")
-        добавить("SwiftUICore.ScrollGeometry.contentInsets(ScrollGeometry)", "EdgeInsets", "{ $0.contentInsets } as @Sendable (ScrollGeometry) -> EdgeInsets", { $0.contentInsets } as @Sendable (ScrollGeometry) -> EdgeInsets, импорт: "SwiftUI")
     }
 
     private mutating func часть192() {
+        добавить("SwiftUICore.ScrollGeometry.contentInsets(ScrollGeometry)", "EdgeInsets", "{ $0.contentInsets } as @Sendable (ScrollGeometry) -> EdgeInsets", { $0.contentInsets } as @Sendable (ScrollGeometry) -> EdgeInsets, импорт: "SwiftUI")
         добавить("SwiftUICore.ScrollGeometry.contentOffset(ScrollGeometry)", "CGPoint", "{ $0.contentOffset } as @Sendable (ScrollGeometry) -> CGPoint", { $0.contentOffset } as @Sendable (ScrollGeometry) -> CGPoint, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.ScrollGeometry.contentOffset(ScrollGeometry,CGPoint) set", "Void", "{ $0.contentOffset = $1 } as @Sendable (inout ScrollGeometry, CGPoint) -> Void", { $0.contentOffset = $1 } as @Sendable (inout ScrollGeometry, CGPoint) -> Void, импорт: "SwiftUI")
         добавить("SwiftUICore.ScrollGeometry.contentSize(ScrollGeometry)", "CGSize", "{ $0.contentSize } as @Sendable (ScrollGeometry) -> CGSize", { $0.contentSize } as @Sendable (ScrollGeometry) -> CGSize, импорт: "SwiftUI")
@@ -272,10 +274,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.SectionConfiguration.content(SectionConfiguration)", "SubviewsCollection", "{ $0.content } as @MainActor @Sendable (SectionConfiguration) -> SubviewsCollection", { $0.content } as @MainActor @Sendable (SectionConfiguration) -> SubviewsCollection, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.SectionConfiguration.footer(SectionConfiguration)", "SubviewsCollection", "{ $0.footer } as @MainActor @Sendable (SectionConfiguration) -> SubviewsCollection", { $0.footer } as @MainActor @Sendable (SectionConfiguration) -> SubviewsCollection, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.SectionConfiguration.header(SectionConfiguration)", "SubviewsCollection", "{ $0.header } as @MainActor @Sendable (SectionConfiguration) -> SubviewsCollection", { $0.header } as @MainActor @Sendable (SectionConfiguration) -> SubviewsCollection, импорт: "SwiftUI", главныйАктор: true)
-        добавить("SwiftUICore.SectionConfiguration.id(SectionConfiguration)", "SectionConfiguration.ID", "{ $0.id } as @MainActor @Sendable (SectionConfiguration) -> SectionConfiguration.ID", { $0.id } as @MainActor @Sendable (SectionConfiguration) -> SectionConfiguration.ID, импорт: "SwiftUI", главныйАктор: true)
     }
 
     private mutating func часть240() {
+        добавить("SwiftUICore.SectionConfiguration.id(SectionConfiguration)", "SectionConfiguration.ID", "{ $0.id } as @MainActor @Sendable (SectionConfiguration) -> SectionConfiguration.ID", { $0.id } as @MainActor @Sendable (SectionConfiguration) -> SectionConfiguration.ID, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.SeparatorShapeStyle.init()", "SeparatorShapeStyle", "{ SeparatorShapeStyle() } as @Sendable () -> SeparatorShapeStyle", { SeparatorShapeStyle() } as @Sendable () -> SeparatorShapeStyle, импорт: "SwiftUI")
         добавить("SwiftUICore.SeparatorShapeStyle.separator()", "SeparatorShapeStyle", "{ SeparatorShapeStyle.separator } as @Sendable () -> SeparatorShapeStyle", { SeparatorShapeStyle.separator } as @Sendable () -> SeparatorShapeStyle, импорт: "SwiftUI")
         добавить("SwiftUICore.Shader.!=(Shader,Shader)", "Bool", "{ $0 != $1 } as @Sendable (Shader, Shader) -> Bool", { $0 != $1 } as @Sendable (Shader, Shader) -> Bool, импорт: "SwiftUI")
@@ -323,10 +325,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.ShapeRole.!=(ShapeRole,ShapeRole)", "Bool", "{ $0 != $1 } as @Sendable (ShapeRole, ShapeRole) -> Bool", { $0 != $1 } as @Sendable (ShapeRole, ShapeRole) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.ShapeRole.==(ShapeRole,ShapeRole)", "Bool", "{ $0 == $1 } as @Sendable (ShapeRole, ShapeRole) -> Bool", { $0 == $1 } as @Sendable (ShapeRole, ShapeRole) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.ShapeRole.fill()", "ShapeRole", "{ ShapeRole.fill } as @Sendable () -> ShapeRole", { ShapeRole.fill } as @Sendable () -> ShapeRole, импорт: "SwiftUI")
-        добавить("SwiftUICore.ShapeRole.hashValue(ShapeRole)", "Int", "{ $0.hashValue } as @Sendable (ShapeRole) -> Int", { $0.hashValue } as @Sendable (ShapeRole) -> Int, импорт: "SwiftUI")
     }
 
     private mutating func часть288() {
+        добавить("SwiftUICore.ShapeRole.hashValue(ShapeRole)", "Int", "{ $0.hashValue } as @Sendable (ShapeRole) -> Int", { $0.hashValue } as @Sendable (ShapeRole) -> Int, импорт: "SwiftUI")
         добавить("SwiftUICore.ShapeRole.separator()", "ShapeRole", "{ ShapeRole.separator } as @Sendable () -> ShapeRole", { ShapeRole.separator } as @Sendable () -> ShapeRole, импорт: "SwiftUI")
         добавить("SwiftUICore.ShapeRole.stroke()", "ShapeRole", "{ ShapeRole.stroke } as @Sendable () -> ShapeRole", { ShapeRole.stroke } as @Sendable () -> ShapeRole, импорт: "SwiftUI")
         добавить("SwiftUICore.SizeDependentTextVariant.sizeDependent()", "SizeDependentTextVariant", "{ SizeDependentTextVariant.sizeDependent } as @Sendable () -> SizeDependentTextVariant", { SizeDependentTextVariant.sizeDependent } as @Sendable () -> SizeDependentTextVariant, импорт: "SwiftUI")
@@ -374,10 +376,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.SubviewsCollectionSlice.count(SubviewsCollectionSlice)", "Int", "{ $0.count } as @MainActor @Sendable (SubviewsCollectionSlice) -> Int", { $0.count } as @MainActor @Sendable (SubviewsCollectionSlice) -> Int, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.SubviewsCollectionSlice.endIndex(SubviewsCollectionSlice)", "Int", "{ $0.endIndex } as @MainActor @Sendable (SubviewsCollectionSlice) -> Int", { $0.endIndex } as @MainActor @Sendable (SubviewsCollectionSlice) -> Int, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.SubviewsCollectionSlice.isEmpty(SubviewsCollectionSlice)", "Bool", "{ $0.isEmpty } as @MainActor @Sendable (SubviewsCollectionSlice) -> Bool", { $0.isEmpty } as @MainActor @Sendable (SubviewsCollectionSlice) -> Bool, импорт: "SwiftUI", главныйАктор: true)
-        добавитьИзменение("SwiftUICore.SubviewsCollectionSlice.removeFirst(SubviewsCollectionSlice,Int) mutating", "Void", "{ $0.removeFirst($1) } as @MainActor @Sendable (inout SubviewsCollectionSlice, Int) -> Void", { $0.removeFirst($1) } as @MainActor @Sendable (inout SubviewsCollectionSlice, Int) -> Void, импорт: "SwiftUI", главныйАктор: true)
     }
 
     private mutating func часть336() {
+        добавитьИзменение("SwiftUICore.SubviewsCollectionSlice.removeFirst(SubviewsCollectionSlice,Int) mutating", "Void", "{ $0.removeFirst($1) } as @MainActor @Sendable (inout SubviewsCollectionSlice, Int) -> Void", { $0.removeFirst($1) } as @MainActor @Sendable (inout SubviewsCollectionSlice, Int) -> Void, импорт: "SwiftUI", главныйАктор: true)
         добавитьИзменение("SwiftUICore.SubviewsCollectionSlice.removeLast(SubviewsCollectionSlice,Int) mutating", "Void", "{ $0.removeLast($1) } as @MainActor @Sendable (inout SubviewsCollectionSlice, Int) -> Void", { $0.removeLast($1) } as @MainActor @Sendable (inout SubviewsCollectionSlice, Int) -> Void, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.SubviewsCollectionSlice.startIndex(SubviewsCollectionSlice)", "Int", "{ $0.startIndex } as @MainActor @Sendable (SubviewsCollectionSlice) -> Int", { $0.startIndex } as @MainActor @Sendable (SubviewsCollectionSlice) -> Int, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.SubviewsCollectionSlice.subscript(SubviewsCollectionSlice,Int)", "Subview", "{ $0[$1] } as @MainActor @Sendable (SubviewsCollectionSlice, Int) -> Subview", { $0[$1] } as @MainActor @Sendable (SubviewsCollectionSlice, Int) -> Subview, импорт: "SwiftUI", главныйАктор: true)
@@ -425,10 +427,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.SystemFormatStyle.DateReference.==(SystemFormatStyle.DateReference,SystemFormatStyle.DateReference)", "Bool", "{ $0 == $1 } as @Sendable (SystemFormatStyle.DateReference, SystemFormatStyle.DateReference) -> Bool", { $0 == $1 } as @Sendable (SystemFormatStyle.DateReference, SystemFormatStyle.DateReference) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.SystemFormatStyle.DateReference.calendar(SystemFormatStyle.DateReference,Foundation.Calendar)", "SystemFormatStyle.DateReference", "{ $0.calendar($1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Calendar) -> SystemFormatStyle.DateReference", { $0.calendar($1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Calendar) -> SystemFormatStyle.DateReference, импорт: "SwiftUI")
         добавить("SwiftUICore.SystemFormatStyle.DateReference.discreteInput(SystemFormatStyle.DateReference,after:Foundation.Date)", "Foundation.Date?", "{ $0.discreteInput(after: $1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.Date?", { $0.discreteInput(after: $1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.Date?, импорт: "SwiftUI")
-        добавить("SwiftUICore.SystemFormatStyle.DateReference.discreteInput(SystemFormatStyle.DateReference,before:Foundation.Date)", "Foundation.Date?", "{ $0.discreteInput(before: $1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.Date?", { $0.discreteInput(before: $1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.Date?, импорт: "SwiftUI")
     }
 
     private mutating func часть384() {
+        добавить("SwiftUICore.SystemFormatStyle.DateReference.discreteInput(SystemFormatStyle.DateReference,before:Foundation.Date)", "Foundation.Date?", "{ $0.discreteInput(before: $1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.Date?", { $0.discreteInput(before: $1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.Date?, импорт: "SwiftUI")
         добавить("SwiftUICore.SystemFormatStyle.DateReference.format(SystemFormatStyle.DateReference,Foundation.Date)", "Foundation.AttributedString", "{ $0.format($1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.AttributedString", { $0.format($1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.AttributedString, импорт: "SwiftUI")
         добавить("SwiftUICore.SystemFormatStyle.DateReference.hashValue(SystemFormatStyle.DateReference)", "Int", "{ $0.hashValue } as @Sendable (SystemFormatStyle.DateReference) -> Int", { $0.hashValue } as @Sendable (SystemFormatStyle.DateReference) -> Int, импорт: "SwiftUI")
         добавить("SwiftUICore.SystemFormatStyle.DateReference.input(SystemFormatStyle.DateReference,after:Foundation.Date)", "Foundation.Date?", "{ $0.input(after: $1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.Date?", { $0.input(after: $1) } as @Sendable (SystemFormatStyle.DateReference, Foundation.Date) -> Foundation.Date?, импорт: "SwiftUI")
@@ -476,10 +478,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.Text.Layout.CharacterIndex.!=(Text.Layout.CharacterIndex,Text.Layout.CharacterIndex)", "Bool", "{ $0 != $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool", { $0 != $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Text.Layout.CharacterIndex.<(Text.Layout.CharacterIndex,Text.Layout.CharacterIndex)", "Bool", "{ $0 < $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool", { $0 < $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Text.Layout.CharacterIndex.<=(Text.Layout.CharacterIndex,Text.Layout.CharacterIndex)", "Bool", "{ $0 <= $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool", { $0 <= $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool, импорт: "SwiftUI")
-        добавить("SwiftUICore.Text.Layout.CharacterIndex.==(Text.Layout.CharacterIndex,Text.Layout.CharacterIndex)", "Bool", "{ $0 == $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool", { $0 == $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool, импорт: "SwiftUI")
     }
 
     private mutating func часть432() {
+        добавить("SwiftUICore.Text.Layout.CharacterIndex.==(Text.Layout.CharacterIndex,Text.Layout.CharacterIndex)", "Bool", "{ $0 == $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool", { $0 == $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Text.Layout.CharacterIndex.>(Text.Layout.CharacterIndex,Text.Layout.CharacterIndex)", "Bool", "{ $0 > $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool", { $0 > $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Text.Layout.CharacterIndex.>=(Text.Layout.CharacterIndex,Text.Layout.CharacterIndex)", "Bool", "{ $0 >= $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool", { $0 >= $1 } as @Sendable (Text.Layout.CharacterIndex, Text.Layout.CharacterIndex) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Text.Layout.CharacterIndex.advanced(Text.Layout.CharacterIndex,Int)", "Text.Layout.CharacterIndex", "{ $0.advanced(by: $1) } as @Sendable (Text.Layout.CharacterIndex, Int) -> Text.Layout.CharacterIndex", { $0.advanced(by: $1) } as @Sendable (Text.Layout.CharacterIndex, Int) -> Text.Layout.CharacterIndex, импорт: "SwiftUI")
@@ -527,6 +529,9 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.Text.Layout.Run.typographicBounds(Text.Layout.Run)", "Text.Layout.TypographicBounds", "{ $0.typographicBounds } as @MainActor @Sendable (Text.Layout.Run) -> Text.Layout.TypographicBounds", { $0.typographicBounds } as @MainActor @Sendable (Text.Layout.Run) -> Text.Layout.TypographicBounds, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.Text.Layout.Run.underestimatedCount(Text.Layout.Run)", "Int", "{ $0.underestimatedCount } as @MainActor @Sendable (Text.Layout.Run) -> Int", { $0.underestimatedCount } as @MainActor @Sendable (Text.Layout.Run) -> Int, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.Text.Layout.RunSlice.!=(Text.Layout.RunSlice,Text.Layout.RunSlice)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (Text.Layout.RunSlice, Text.Layout.RunSlice) -> Bool", { $0 != $1 } as @MainActor @Sendable (Text.Layout.RunSlice, Text.Layout.RunSlice) -> Bool, импорт: "SwiftUI", главныйАктор: true)
+    }
+
+    private mutating func часть480() {
         добавить("SwiftUICore.Text.Layout.RunSlice.==(Text.Layout.RunSlice,Text.Layout.RunSlice)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (Text.Layout.RunSlice, Text.Layout.RunSlice) -> Bool", { $0 == $1 } as @MainActor @Sendable (Text.Layout.RunSlice, Text.Layout.RunSlice) -> Bool, импорт: "SwiftUI", главныйАктор: true)
     }
 }

@@ -23,6 +23,10 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("AppKit.NSParagraphStyle.default()", "NSParagraphStyle", "{ NSParagraphStyle.default } as @MainActor @Sendable () -> NSParagraphStyle", { NSParagraphStyle.default } as @MainActor @Sendable () -> NSParagraphStyle, главныйАктор: true)
+        добавить("AppKit.NSParagraphStyle.defaultTabInterval(NSParagraphStyle)", "CGFloat", "{ $0.defaultTabInterval } as @MainActor @Sendable (NSParagraphStyle) -> CGFloat", { $0.defaultTabInterval } as @MainActor @Sendable (NSParagraphStyle) -> CGFloat, главныйАктор: true)
+        добавить("AppKit.NSParagraphStyle.defaultWritingDirection(forLanguage:String?)", "NSWritingDirection", "{ NSParagraphStyle.defaultWritingDirection(forLanguage: $0) } as @Sendable (String?) -> NSWritingDirection", { NSParagraphStyle.defaultWritingDirection(forLanguage: $0) } as @Sendable (String?) -> NSWritingDirection)
+        добавить("AppKit.NSParagraphStyle.firstLineHeadIndent(NSParagraphStyle)", "CGFloat", "{ $0.firstLineHeadIndent } as @MainActor @Sendable (NSParagraphStyle) -> CGFloat", { $0.firstLineHeadIndent } as @MainActor @Sendable (NSParagraphStyle) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSParagraphStyle.headIndent(NSParagraphStyle)", "CGFloat", "{ $0.headIndent } as @MainActor @Sendable (NSParagraphStyle) -> CGFloat", { $0.headIndent } as @MainActor @Sendable (NSParagraphStyle) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSParagraphStyle.headerLevel(NSParagraphStyle)", "Int", "{ $0.headerLevel } as @MainActor @Sendable (NSParagraphStyle) -> Int", { $0.headerLevel } as @MainActor @Sendable (NSParagraphStyle) -> Int, главныйАктор: true)
         добавить("AppKit.NSParagraphStyle.hyphenationFactor(NSParagraphStyle)", "Float", "{ $0.hyphenationFactor } as @MainActor @Sendable (NSParagraphStyle) -> Float", { $0.hyphenationFactor } as @MainActor @Sendable (NSParagraphStyle) -> Float, главныйАктор: true)
@@ -67,13 +71,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSPasteboard.ContentsOptions.subtracting(NSPasteboard.ContentsOptions,NSPasteboard.ContentsOptions)", "NSPasteboard.ContentsOptions", "{ $0.subtracting($1) } as @Sendable (NSPasteboard.ContentsOptions, NSPasteboard.ContentsOptions) -> NSPasteboard.ContentsOptions", { $0.subtracting($1) } as @Sendable (NSPasteboard.ContentsOptions, NSPasteboard.ContentsOptions) -> NSPasteboard.ContentsOptions)
         добавить("AppKit.NSPasteboard.ContentsOptions.symmetricDifference(NSPasteboard.ContentsOptions,NSPasteboard.ContentsOptions)", "NSPasteboard.ContentsOptions", "{ $0.symmetricDifference($1) } as @Sendable (NSPasteboard.ContentsOptions, NSPasteboard.ContentsOptions) -> NSPasteboard.ContentsOptions", { $0.symmetricDifference($1) } as @Sendable (NSPasteboard.ContentsOptions, NSPasteboard.ContentsOptions) -> NSPasteboard.ContentsOptions)
         добавить("AppKit.NSPasteboard.ContentsOptions.union(NSPasteboard.ContentsOptions,NSPasteboard.ContentsOptions)", "NSPasteboard.ContentsOptions", "{ $0.union($1) } as @Sendable (NSPasteboard.ContentsOptions, NSPasteboard.ContentsOptions) -> NSPasteboard.ContentsOptions", { $0.union($1) } as @Sendable (NSPasteboard.ContentsOptions, NSPasteboard.ContentsOptions) -> NSPasteboard.ContentsOptions)
+    }
+
+    private mutating func часть48() {
         добавить("AppKit.NSPasteboard.DetectedValues.number(NSPasteboard.DetectedValues)", "Double?", "{ $0.number } as @MainActor @Sendable (NSPasteboard.DetectedValues) -> Double?", { $0.number } as @MainActor @Sendable (NSPasteboard.DetectedValues) -> Double?, главныйАктор: true)
         добавить("AppKit.NSPasteboard.DetectedValues.probableWebSearch(NSPasteboard.DetectedValues)", "String", "{ $0.probableWebSearch } as @MainActor @Sendable (NSPasteboard.DetectedValues) -> String", { $0.probableWebSearch } as @MainActor @Sendable (NSPasteboard.DetectedValues) -> String, главныйАктор: true)
         добавить("AppKit.NSPasteboard.DetectedValues.probableWebURL(NSPasteboard.DetectedValues)", "String", "{ $0.probableWebURL } as @MainActor @Sendable (NSPasteboard.DetectedValues) -> String", { $0.probableWebURL } as @MainActor @Sendable (NSPasteboard.DetectedValues) -> String, главныйАктор: true)
         добавить("AppKit.NSPasteboard.Name.!=(NSPasteboard.Name,NSPasteboard.Name)", "Bool", "{ $0 != $1 } as @Sendable (NSPasteboard.Name, NSPasteboard.Name) -> Bool", { $0 != $1 } as @Sendable (NSPasteboard.Name, NSPasteboard.Name) -> Bool)
-    }
-
-    private mutating func часть48() {
         добавить("AppKit.NSPasteboard.Name.drag()", "NSPasteboard.Name", "{ NSPasteboard.Name.drag } as @Sendable () -> NSPasteboard.Name", { NSPasteboard.Name.drag } as @Sendable () -> NSPasteboard.Name)
         добавить("AppKit.NSPasteboard.Name.find()", "NSPasteboard.Name", "{ NSPasteboard.Name.find } as @Sendable () -> NSPasteboard.Name", { NSPasteboard.Name.find } as @Sendable () -> NSPasteboard.Name)
         добавить("AppKit.NSPasteboard.Name.font()", "NSPasteboard.Name", "{ NSPasteboard.Name.font } as @Sendable () -> NSPasteboard.Name", { NSPasteboard.Name.font } as @Sendable () -> NSPasteboard.Name)
@@ -118,13 +122,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSPasteboard.PasteboardType.tabularText()", "NSPasteboard.PasteboardType", "{ NSPasteboard.PasteboardType.tabularText } as @Sendable () -> NSPasteboard.PasteboardType", { NSPasteboard.PasteboardType.tabularText } as @Sendable () -> NSPasteboard.PasteboardType)
         добавить("AppKit.NSPasteboard.PasteboardType.textFinderOptions()", "NSPasteboard.PasteboardType", "{ NSPasteboard.PasteboardType.textFinderOptions } as @Sendable () -> NSPasteboard.PasteboardType", { NSPasteboard.PasteboardType.textFinderOptions } as @Sendable () -> NSPasteboard.PasteboardType)
         добавить("AppKit.NSPasteboard.PasteboardType.tiff()", "NSPasteboard.PasteboardType", "{ NSPasteboard.PasteboardType.tiff } as @Sendable () -> NSPasteboard.PasteboardType", { NSPasteboard.PasteboardType.tiff } as @Sendable () -> NSPasteboard.PasteboardType)
+    }
+
+    private mutating func часть96() {
         добавить("AppKit.NSPasteboard.ReadingOptionKey.!=(NSPasteboard.ReadingOptionKey,NSPasteboard.ReadingOptionKey)", "Bool", "{ $0 != $1 } as @Sendable (NSPasteboard.ReadingOptionKey, NSPasteboard.ReadingOptionKey) -> Bool", { $0 != $1 } as @Sendable (NSPasteboard.ReadingOptionKey, NSPasteboard.ReadingOptionKey) -> Bool)
         добавить("AppKit.NSPasteboard.ReadingOptionKey.hashValue(NSPasteboard.ReadingOptionKey)", "Int", "{ $0.hashValue } as @Sendable (NSPasteboard.ReadingOptionKey) -> Int", { $0.hashValue } as @Sendable (NSPasteboard.ReadingOptionKey) -> Int)
         добавить("AppKit.NSPasteboard.ReadingOptionKey.init(rawValue:String)", "NSPasteboard.ReadingOptionKey", "{ NSPasteboard.ReadingOptionKey(rawValue: $0) } as @Sendable (String) -> NSPasteboard.ReadingOptionKey", { NSPasteboard.ReadingOptionKey(rawValue: $0) } as @Sendable (String) -> NSPasteboard.ReadingOptionKey)
         добавить("AppKit.NSPasteboard.ReadingOptionKey.urlReadingContentsConformToTypes()", "NSPasteboard.ReadingOptionKey", "{ NSPasteboard.ReadingOptionKey.urlReadingContentsConformToTypes } as @Sendable () -> NSPasteboard.ReadingOptionKey", { NSPasteboard.ReadingOptionKey.urlReadingContentsConformToTypes } as @Sendable () -> NSPasteboard.ReadingOptionKey)
-    }
-
-    private mutating func часть96() {
         добавить("AppKit.NSPasteboard.ReadingOptionKey.urlReadingFileURLsOnly()", "NSPasteboard.ReadingOptionKey", "{ NSPasteboard.ReadingOptionKey.urlReadingFileURLsOnly } as @Sendable () -> NSPasteboard.ReadingOptionKey", { NSPasteboard.ReadingOptionKey.urlReadingFileURLsOnly } as @Sendable () -> NSPasteboard.ReadingOptionKey)
         добавить("AppKit.NSPasteboard.ReadingOptions.!=(NSPasteboard.ReadingOptions,NSPasteboard.ReadingOptions)", "Bool", "{ $0 != $1 } as @Sendable (NSPasteboard.ReadingOptions, NSPasteboard.ReadingOptions) -> Bool", { $0 != $1 } as @Sendable (NSPasteboard.ReadingOptions, NSPasteboard.ReadingOptions) -> Bool)
         добавить("AppKit.NSPasteboard.ReadingOptions.asData()", "NSPasteboard.ReadingOptions", "{ NSPasteboard.ReadingOptions.asData } as @Sendable () -> NSPasteboard.ReadingOptions", { NSPasteboard.ReadingOptions.asData } as @Sendable () -> NSPasteboard.ReadingOptions)
@@ -169,13 +173,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSPasteboard.WritingOptions.union(NSPasteboard.WritingOptions,NSPasteboard.WritingOptions)", "NSPasteboard.WritingOptions", "{ $0.union($1) } as @Sendable (NSPasteboard.WritingOptions, NSPasteboard.WritingOptions) -> NSPasteboard.WritingOptions", { $0.union($1) } as @Sendable (NSPasteboard.WritingOptions, NSPasteboard.WritingOptions) -> NSPasteboard.WritingOptions)
         добавить("AppKit.NSPasteboard.accessBehavior(NSPasteboard)", "NSPasteboard.AccessBehavior", "{ $0.accessBehavior } as @MainActor @Sendable (NSPasteboard) -> NSPasteboard.AccessBehavior", { $0.accessBehavior } as @MainActor @Sendable (NSPasteboard) -> NSPasteboard.AccessBehavior, главныйАктор: true)
         добавить("AppKit.NSPasteboard.availableType(NSPasteboard,[NSPasteboard.PasteboardType])", "NSPasteboard.PasteboardType?", "{ $0.availableType(from: $1) } as @MainActor @Sendable (NSPasteboard, [NSPasteboard.PasteboardType]) -> NSPasteboard.PasteboardType?", { $0.availableType(from: $1) } as @MainActor @Sendable (NSPasteboard, [NSPasteboard.PasteboardType]) -> NSPasteboard.PasteboardType?, главныйАктор: true)
+    }
+
+    private mutating func часть144() {
         добавить("AppKit.NSPasteboard.canReadItem(NSPasteboard,[String])", "Bool", "{ $0.canReadItem(withDataConformingToTypes: $1) } as @MainActor @Sendable (NSPasteboard, [String]) -> Bool", { $0.canReadItem(withDataConformingToTypes: $1) } as @MainActor @Sendable (NSPasteboard, [String]) -> Bool, главныйАктор: true)
         добавить("AppKit.NSPasteboard.changeCount(NSPasteboard)", "Int", "{ $0.changeCount } as @MainActor @Sendable (NSPasteboard) -> Int", { $0.changeCount } as @MainActor @Sendable (NSPasteboard) -> Int, главныйАктор: true)
         добавить("AppKit.NSPasteboard.clearContents(NSPasteboard)", "Int", "{ $0.clearContents() } as @MainActor @Sendable (NSPasteboard) -> Int", { $0.clearContents() } as @MainActor @Sendable (NSPasteboard) -> Int, главныйАктор: true)
         добавить("AppKit.NSPasteboard.data(NSPasteboard,NSPasteboard.PasteboardType)", "Foundation.Data?", "{ $0.data(forType: $1) } as @MainActor @Sendable (NSPasteboard, NSPasteboard.PasteboardType) -> Foundation.Data?", { $0.data(forType: $1) } as @MainActor @Sendable (NSPasteboard, NSPasteboard.PasteboardType) -> Foundation.Data?, главныйАктор: true)
-    }
-
-    private mutating func часть144() {
         добавить("AppKit.NSPasteboard.general()", "NSPasteboard", "{ NSPasteboard.general } as @MainActor @Sendable () -> NSPasteboard", { NSPasteboard.general } as @MainActor @Sendable () -> NSPasteboard, главныйАктор: true)
         добавить("AppKit.NSPasteboard.index(NSPasteboard,NSPasteboardItem)", "Int", "{ $0.index(of: $1) } as @MainActor @Sendable (NSPasteboard, NSPasteboardItem) -> Int", { $0.index(of: $1) } as @MainActor @Sendable (NSPasteboard, NSPasteboardItem) -> Int, главныйАктор: true)
         добавить("AppKit.NSPasteboard.init(byFilteringData:Foundation.Data,ofType:NSPasteboard.PasteboardType)", "NSPasteboard", "{ NSPasteboard(byFilteringData: $0, ofType: $1) } as @MainActor @Sendable (Foundation.Data, NSPasteboard.PasteboardType) -> NSPasteboard", { NSPasteboard(byFilteringData: $0, ofType: $1) } as @MainActor @Sendable (Foundation.Data, NSPasteboard.PasteboardType) -> NSPasteboard, главныйАктор: true)
@@ -220,13 +224,13 @@ extension ПоставщикSDK {
         добавитьИзменение("AppKit.NSPathCell.pathStyle(NSPathCell,NSPathControl.Style) set", "Void", "{ $0.pathStyle = $1 } as @MainActor @Sendable (inout NSPathCell, NSPathControl.Style) -> Void", { $0.pathStyle = $1 } as @MainActor @Sendable (inout NSPathCell, NSPathControl.Style) -> Void, главныйАктор: true)
         добавить("AppKit.NSPathCell.placeholderAttributedString(NSPathCell)", "Foundation.NSAttributedString?", "{ $0.placeholderAttributedString } as @MainActor @Sendable (NSPathCell) -> Foundation.NSAttributedString?", { $0.placeholderAttributedString } as @MainActor @Sendable (NSPathCell) -> Foundation.NSAttributedString?, главныйАктор: true)
         добавитьИзменение("AppKit.NSPathCell.placeholderAttributedString(NSPathCell,Foundation.NSAttributedString?) set", "Void", "{ $0.placeholderAttributedString = $1 } as @MainActor @Sendable (inout NSPathCell, Foundation.NSAttributedString?) -> Void", { $0.placeholderAttributedString = $1 } as @MainActor @Sendable (inout NSPathCell, Foundation.NSAttributedString?) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть192() {
         добавить("AppKit.NSPathCell.placeholderString(NSPathCell)", "String?", "{ $0.placeholderString } as @MainActor @Sendable (NSPathCell) -> String?", { $0.placeholderString } as @MainActor @Sendable (NSPathCell) -> String?, главныйАктор: true)
         добавитьИзменение("AppKit.NSPathCell.placeholderString(NSPathCell,String?) set", "Void", "{ $0.placeholderString = $1 } as @MainActor @Sendable (inout NSPathCell, String?) -> Void", { $0.placeholderString = $1 } as @MainActor @Sendable (inout NSPathCell, String?) -> Void, главныйАктор: true)
         добавить("AppKit.NSPathCell.rect(NSPathCell,NSPathComponentCell,Foundation.NSRect,NSView)", "Foundation.NSRect", "{ $0.rect(of: $1, withFrame: $2, in: $3) } as @MainActor @Sendable (NSPathCell, NSPathComponentCell, Foundation.NSRect, NSView) -> Foundation.NSRect", { $0.rect(of: $1, withFrame: $2, in: $3) } as @MainActor @Sendable (NSPathCell, NSPathComponentCell, Foundation.NSRect, NSView) -> Foundation.NSRect, главныйАктор: true)
         добавить("AppKit.NSPathCell.url(NSPathCell)", "Foundation.URL?", "{ $0.url } as @MainActor @Sendable (NSPathCell) -> Foundation.URL?", { $0.url } as @MainActor @Sendable (NSPathCell) -> Foundation.URL?, главныйАктор: true)
-    }
-
-    private mutating func часть192() {
         добавитьИзменение("AppKit.NSPathCell.url(NSPathCell,Foundation.URL?) set", "Void", "{ $0.url = $1 } as @MainActor @Sendable (inout NSPathCell, Foundation.URL?) -> Void", { $0.url = $1 } as @MainActor @Sendable (inout NSPathCell, Foundation.URL?) -> Void, главныйАктор: true)
         добавить("AppKit.NSPathComponentCell.image(NSPathComponentCell)", "NSImage?", "{ $0.image } as @MainActor @Sendable (NSPathComponentCell) -> NSImage?", { $0.image } as @MainActor @Sendable (NSPathComponentCell) -> NSImage?, главныйАктор: true)
         добавитьИзменение("AppKit.NSPathComponentCell.image(NSPathComponentCell,NSImage?) set", "Void", "{ $0.image = $1 } as @MainActor @Sendable (inout NSPathComponentCell, NSImage?) -> Void", { $0.image = $1 } as @MainActor @Sendable (inout NSPathComponentCell, NSImage?) -> Void, главныйАктор: true)
@@ -271,13 +275,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSPersistentDocument.revert(NSPersistentDocument,Foundation.URL,String) throws", "Void", "{ try $0.revert(toContentsOf: $1, ofType: $2) } as @MainActor @Sendable (NSPersistentDocument, Foundation.URL, String) throws -> Void", { try $0.revert(toContentsOf: $1, ofType: $2) } as @MainActor @Sendable (NSPersistentDocument, Foundation.URL, String) throws -> Void, главныйАктор: true)
         добавить("AppKit.NSPersistentDocument.write(NSPersistentDocument,Foundation.URL,String,NSDocument.SaveOperationType,Foundation.URL?) throws", "Void", "{ try $0.write(to: $1, ofType: $2, for: $3, originalContentsURL: $4) } as @Sendable (NSPersistentDocument, Foundation.URL, String, NSDocument.SaveOperationType, Foundation.URL?) throws -> Void", { try $0.write(to: $1, ofType: $2, for: $3, originalContentsURL: $4) } as @Sendable (NSPersistentDocument, Foundation.URL, String, NSDocument.SaveOperationType, Foundation.URL?) throws -> Void)
         добавить("AppKit.NSPickerTouchBarItem.ControlRepresentation.!=(NSPickerTouchBarItem.ControlRepresentation,NSPickerTouchBarItem.ControlRepresentation)", "Bool", "{ $0 != $1 } as @Sendable (NSPickerTouchBarItem.ControlRepresentation, NSPickerTouchBarItem.ControlRepresentation) -> Bool", { $0 != $1 } as @Sendable (NSPickerTouchBarItem.ControlRepresentation, NSPickerTouchBarItem.ControlRepresentation) -> Bool)
+    }
+
+    private mutating func часть240() {
         добавить("AppKit.NSPickerTouchBarItem.ControlRepresentation.automatic()", "NSPickerTouchBarItem.ControlRepresentation", "{ NSPickerTouchBarItem.ControlRepresentation.automatic } as @Sendable () -> NSPickerTouchBarItem.ControlRepresentation", { NSPickerTouchBarItem.ControlRepresentation.automatic } as @Sendable () -> NSPickerTouchBarItem.ControlRepresentation)
         добавить("AppKit.NSPickerTouchBarItem.ControlRepresentation.collapsed()", "NSPickerTouchBarItem.ControlRepresentation", "{ NSPickerTouchBarItem.ControlRepresentation.collapsed } as @Sendable () -> NSPickerTouchBarItem.ControlRepresentation", { NSPickerTouchBarItem.ControlRepresentation.collapsed } as @Sendable () -> NSPickerTouchBarItem.ControlRepresentation)
         добавить("AppKit.NSPickerTouchBarItem.ControlRepresentation.expanded()", "NSPickerTouchBarItem.ControlRepresentation", "{ NSPickerTouchBarItem.ControlRepresentation.expanded } as @Sendable () -> NSPickerTouchBarItem.ControlRepresentation", { NSPickerTouchBarItem.ControlRepresentation.expanded } as @Sendable () -> NSPickerTouchBarItem.ControlRepresentation)
         добавить("AppKit.NSPickerTouchBarItem.ControlRepresentation.hashValue(NSPickerTouchBarItem.ControlRepresentation)", "Int", "{ $0.hashValue } as @Sendable (NSPickerTouchBarItem.ControlRepresentation) -> Int", { $0.hashValue } as @Sendable (NSPickerTouchBarItem.ControlRepresentation) -> Int)
-    }
-
-    private mutating func часть240() {
         добавить("AppKit.NSPickerTouchBarItem.ControlRepresentation.init(rawValue:Int)", "NSPickerTouchBarItem.ControlRepresentation?", "{ NSPickerTouchBarItem.ControlRepresentation(rawValue: $0) } as @Sendable (Int) -> NSPickerTouchBarItem.ControlRepresentation?", { NSPickerTouchBarItem.ControlRepresentation(rawValue: $0) } as @Sendable (Int) -> NSPickerTouchBarItem.ControlRepresentation?)
         добавить("AppKit.NSPickerTouchBarItem.SelectionMode.!=(NSPickerTouchBarItem.SelectionMode,NSPickerTouchBarItem.SelectionMode)", "Bool", "{ $0 != $1 } as @Sendable (NSPickerTouchBarItem.SelectionMode, NSPickerTouchBarItem.SelectionMode) -> Bool", { $0 != $1 } as @Sendable (NSPickerTouchBarItem.SelectionMode, NSPickerTouchBarItem.SelectionMode) -> Bool)
         добавить("AppKit.NSPickerTouchBarItem.SelectionMode.hashValue(NSPickerTouchBarItem.SelectionMode)", "Int", "{ $0.hashValue } as @Sendable (NSPickerTouchBarItem.SelectionMode) -> Int", { $0.hashValue } as @Sendable (NSPickerTouchBarItem.SelectionMode) -> Int)
@@ -322,13 +326,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSPopUpButton.altersStateOfSelectedItem(NSPopUpButton)", "Bool", "{ $0.altersStateOfSelectedItem } as @MainActor @Sendable (NSPopUpButton) -> Bool", { $0.altersStateOfSelectedItem } as @MainActor @Sendable (NSPopUpButton) -> Bool, главныйАктор: true)
         добавитьИзменение("AppKit.NSPopUpButton.altersStateOfSelectedItem(NSPopUpButton,Bool) set", "Void", "{ $0.altersStateOfSelectedItem = $1 } as @MainActor @Sendable (inout NSPopUpButton, Bool) -> Void", { $0.altersStateOfSelectedItem = $1 } as @MainActor @Sendable (inout NSPopUpButton, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSPopUpButton.autoenablesItems(NSPopUpButton)", "Bool", "{ $0.autoenablesItems } as @MainActor @Sendable (NSPopUpButton) -> Bool", { $0.autoenablesItems } as @MainActor @Sendable (NSPopUpButton) -> Bool, главныйАктор: true)
+    }
+
+    private mutating func часть288() {
         добавитьИзменение("AppKit.NSPopUpButton.autoenablesItems(NSPopUpButton,Bool) set", "Void", "{ $0.autoenablesItems = $1 } as @MainActor @Sendable (inout NSPopUpButton, Bool) -> Void", { $0.autoenablesItems = $1 } as @MainActor @Sendable (inout NSPopUpButton, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSPopUpButton.index(NSPopUpButton,NSMenuItem)", "Int", "{ $0.index(of: $1) } as @MainActor @Sendable (NSPopUpButton, NSMenuItem) -> Int", { $0.index(of: $1) } as @MainActor @Sendable (NSPopUpButton, NSMenuItem) -> Int, главныйАктор: true)
         добавить("AppKit.NSPopUpButton.indexOfItem(NSPopUpButton,Int)", "Int", "{ $0.indexOfItem(withTag: $1) } as @MainActor @Sendable (NSPopUpButton, Int) -> Int", { $0.indexOfItem(withTag: $1) } as @MainActor @Sendable (NSPopUpButton, Int) -> Int, главныйАктор: true)
         добавить("AppKit.NSPopUpButton.indexOfItem(NSPopUpButton,String)", "Int", "{ $0.indexOfItem(withTitle: $1) } as @MainActor @Sendable (NSPopUpButton, String) -> Int", { $0.indexOfItem(withTitle: $1) } as @MainActor @Sendable (NSPopUpButton, String) -> Int, главныйАктор: true)
-    }
-
-    private mutating func часть288() {
         добавить("AppKit.NSPopUpButton.indexOfSelectedItem(NSPopUpButton)", "Int", "{ $0.indexOfSelectedItem } as @MainActor @Sendable (NSPopUpButton) -> Int", { $0.indexOfSelectedItem } as @MainActor @Sendable (NSPopUpButton) -> Int, главныйАктор: true)
         добавить("AppKit.NSPopUpButton.init(frame:Foundation.NSRect,pullsDown:Bool)", "NSPopUpButton", "{ NSPopUpButton(frame: $0, pullsDown: $1) } as @MainActor @Sendable (Foundation.NSRect, Bool) -> NSPopUpButton", { NSPopUpButton(frame: $0, pullsDown: $1) } as @MainActor @Sendable (Foundation.NSRect, Bool) -> NSPopUpButton, главныйАктор: true)
         добавить("AppKit.NSPopUpButton.init(image:NSImage,pullDownMenu:NSMenu)", "NSPopUpButton", "{ NSPopUpButton(image: $0, pullDownMenu: $1) } as @MainActor @Sendable (NSImage, NSMenu) -> NSPopUpButton", { NSPopUpButton(image: $0, pullDownMenu: $1) } as @MainActor @Sendable (NSImage, NSMenu) -> NSPopUpButton, главныйАктор: true)
@@ -373,13 +377,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSPopUpButtonCell.autoenablesItems(NSPopUpButtonCell)", "Bool", "{ $0.autoenablesItems } as @MainActor @Sendable (NSPopUpButtonCell) -> Bool", { $0.autoenablesItems } as @MainActor @Sendable (NSPopUpButtonCell) -> Bool, главныйАктор: true)
         добавитьИзменение("AppKit.NSPopUpButtonCell.autoenablesItems(NSPopUpButtonCell,Bool) set", "Void", "{ $0.autoenablesItems = $1 } as @MainActor @Sendable (inout NSPopUpButtonCell, Bool) -> Void", { $0.autoenablesItems = $1 } as @MainActor @Sendable (inout NSPopUpButtonCell, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSPopUpButtonCell.dismissPopUp(NSPopUpButtonCell)", "Void", "{ $0.dismissPopUp() } as @MainActor @Sendable (NSPopUpButtonCell) -> Void", { $0.dismissPopUp() } as @MainActor @Sendable (NSPopUpButtonCell) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть336() {
         добавить("AppKit.NSPopUpButtonCell.index(NSPopUpButtonCell,NSMenuItem)", "Int", "{ $0.index(of: $1) } as @MainActor @Sendable (NSPopUpButtonCell, NSMenuItem) -> Int", { $0.index(of: $1) } as @MainActor @Sendable (NSPopUpButtonCell, NSMenuItem) -> Int, главныйАктор: true)
         добавить("AppKit.NSPopUpButtonCell.indexOfItem(NSPopUpButtonCell,Int)", "Int", "{ $0.indexOfItem(withTag: $1) } as @MainActor @Sendable (NSPopUpButtonCell, Int) -> Int", { $0.indexOfItem(withTag: $1) } as @MainActor @Sendable (NSPopUpButtonCell, Int) -> Int, главныйАктор: true)
         добавить("AppKit.NSPopUpButtonCell.indexOfItem(NSPopUpButtonCell,String)", "Int", "{ $0.indexOfItem(withTitle: $1) } as @MainActor @Sendable (NSPopUpButtonCell, String) -> Int", { $0.indexOfItem(withTitle: $1) } as @MainActor @Sendable (NSPopUpButtonCell, String) -> Int, главныйАктор: true)
         добавить("AppKit.NSPopUpButtonCell.indexOfSelectedItem(NSPopUpButtonCell)", "Int", "{ $0.indexOfSelectedItem } as @MainActor @Sendable (NSPopUpButtonCell) -> Int", { $0.indexOfSelectedItem } as @MainActor @Sendable (NSPopUpButtonCell) -> Int, главныйАктор: true)
-    }
-
-    private mutating func часть336() {
         добавить("AppKit.NSPopUpButtonCell.init(coder:Foundation.NSCoder)", "NSPopUpButtonCell", "{ NSPopUpButtonCell(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSPopUpButtonCell", { NSPopUpButtonCell(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSPopUpButtonCell, главныйАктор: true)
         добавить("AppKit.NSPopUpButtonCell.init(textCell:String,pullsDown:Bool)", "NSPopUpButtonCell", "{ NSPopUpButtonCell(textCell: $0, pullsDown: $1) } as @MainActor @Sendable (String, Bool) -> NSPopUpButtonCell", { NSPopUpButtonCell(textCell: $0, pullsDown: $1) } as @MainActor @Sendable (String, Bool) -> NSPopUpButtonCell, главныйАктор: true)
         добавить("AppKit.NSPopUpButtonCell.insertItem(NSPopUpButtonCell,String,Int)", "Void", "{ $0.insertItem(withTitle: $1, at: $2) } as @MainActor @Sendable (NSPopUpButtonCell, String, Int) -> Void", { $0.insertItem(withTitle: $1, at: $2) } as @MainActor @Sendable (NSPopUpButtonCell, String, Int) -> Void, главныйАктор: true)
@@ -424,13 +428,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSPopover.DidCloseMessage.makeNotification(NSPopover.DidCloseMessage)", "Foundation.Notification", "{ NSPopover.DidCloseMessage.makeNotification($0) } as @MainActor @Sendable (NSPopover.DidCloseMessage) -> Foundation.Notification", { NSPopover.DidCloseMessage.makeNotification($0) } as @MainActor @Sendable (NSPopover.DidCloseMessage) -> Foundation.Notification, главныйАктор: true)
         добавить("AppKit.NSPopover.DidCloseMessage.popover(NSPopover.DidCloseMessage)", "NSPopover", "{ $0.popover } as @MainActor @Sendable (NSPopover.DidCloseMessage) -> NSPopover", { $0.popover } as @MainActor @Sendable (NSPopover.DidCloseMessage) -> NSPopover, главныйАктор: true)
         добавить("AppKit.NSPopover.DidShowMessage.init(popover:NSPopover)", "NSPopover.DidShowMessage", "{ NSPopover.DidShowMessage(popover: $0) } as @MainActor @Sendable (NSPopover) -> NSPopover.DidShowMessage", { NSPopover.DidShowMessage(popover: $0) } as @MainActor @Sendable (NSPopover) -> NSPopover.DidShowMessage, главныйАктор: true)
+    }
+
+    private mutating func часть384() {
         добавить("AppKit.NSPopover.DidShowMessage.makeNotification(NSPopover.DidShowMessage)", "Foundation.Notification", "{ NSPopover.DidShowMessage.makeNotification($0) } as @MainActor @Sendable (NSPopover.DidShowMessage) -> Foundation.Notification", { NSPopover.DidShowMessage.makeNotification($0) } as @MainActor @Sendable (NSPopover.DidShowMessage) -> Foundation.Notification, главныйАктор: true)
         добавить("AppKit.NSPopover.DidShowMessage.popover(NSPopover.DidShowMessage)", "NSPopover", "{ $0.popover } as @MainActor @Sendable (NSPopover.DidShowMessage) -> NSPopover", { $0.popover } as @MainActor @Sendable (NSPopover.DidShowMessage) -> NSPopover, главныйАктор: true)
         добавить("AppKit.NSPopover.WillCloseMessage.closeReason(NSPopover.WillCloseMessage)", "NSPopover.CloseReason", "{ $0.closeReason } as @MainActor @Sendable (NSPopover.WillCloseMessage) -> NSPopover.CloseReason", { $0.closeReason } as @MainActor @Sendable (NSPopover.WillCloseMessage) -> NSPopover.CloseReason, главныйАктор: true)
         добавить("AppKit.NSPopover.WillCloseMessage.init(popover:NSPopover,closeReason:NSPopover.CloseReason)", "NSPopover.WillCloseMessage", "{ NSPopover.WillCloseMessage(popover: $0, closeReason: $1) } as @MainActor @Sendable (NSPopover, NSPopover.CloseReason) -> NSPopover.WillCloseMessage", { NSPopover.WillCloseMessage(popover: $0, closeReason: $1) } as @MainActor @Sendable (NSPopover, NSPopover.CloseReason) -> NSPopover.WillCloseMessage, главныйАктор: true)
-    }
-
-    private mutating func часть384() {
         добавить("AppKit.NSPopover.WillCloseMessage.makeNotification(NSPopover.WillCloseMessage)", "Foundation.Notification", "{ NSPopover.WillCloseMessage.makeNotification($0) } as @MainActor @Sendable (NSPopover.WillCloseMessage) -> Foundation.Notification", { NSPopover.WillCloseMessage.makeNotification($0) } as @MainActor @Sendable (NSPopover.WillCloseMessage) -> Foundation.Notification, главныйАктор: true)
         добавить("AppKit.NSPopover.WillCloseMessage.popover(NSPopover.WillCloseMessage)", "NSPopover", "{ $0.popover } as @MainActor @Sendable (NSPopover.WillCloseMessage) -> NSPopover", { $0.popover } as @MainActor @Sendable (NSPopover.WillCloseMessage) -> NSPopover, главныйАктор: true)
         добавить("AppKit.NSPopover.WillShowMessage.init(popover:NSPopover)", "NSPopover.WillShowMessage", "{ NSPopover.WillShowMessage(popover: $0) } as @MainActor @Sendable (NSPopover) -> NSPopover.WillShowMessage", { NSPopover.WillShowMessage(popover: $0) } as @MainActor @Sendable (NSPopover) -> NSPopover.WillShowMessage, главныйАктор: true)
@@ -475,13 +479,13 @@ extension ПоставщикSDK {
         добавитьИзменение("AppKit.NSPredicateEditor.rowTemplates(NSPredicateEditor,[NSPredicateEditorRowTemplate]) set", "Void", "{ $0.rowTemplates = $1 } as @MainActor @Sendable (inout NSPredicateEditor, [NSPredicateEditorRowTemplate]) -> Void", { $0.rowTemplates = $1 } as @MainActor @Sendable (inout NSPredicateEditor, [NSPredicateEditorRowTemplate]) -> Void, главныйАктор: true)
         добавить("AppKit.NSPredicateEditorRowTemplate.compoundTypes(NSPredicateEditorRowTemplate)", "[Foundation.NSNumber]?", "{ $0.compoundTypes } as @MainActor @Sendable (NSPredicateEditorRowTemplate) -> [Foundation.NSNumber]?", { $0.compoundTypes } as @MainActor @Sendable (NSPredicateEditorRowTemplate) -> [Foundation.NSNumber]?, главныйАктор: true)
         добавить("AppKit.NSPredicateEditorRowTemplate.displayableSubpredicates(NSPredicateEditorRowTemplate,Foundation.NSPredicate)", "[Foundation.NSPredicate]?", "{ $0.displayableSubpredicates(of: $1) } as @MainActor @Sendable (NSPredicateEditorRowTemplate, Foundation.NSPredicate) -> [Foundation.NSPredicate]?", { $0.displayableSubpredicates(of: $1) } as @MainActor @Sendable (NSPredicateEditorRowTemplate, Foundation.NSPredicate) -> [Foundation.NSPredicate]?, главныйАктор: true)
+    }
+
+    private mutating func часть432() {
         добавить("AppKit.NSPredicateEditorRowTemplate.init(coder:Foundation.NSCoder)", "NSPredicateEditorRowTemplate?", "{ NSPredicateEditorRowTemplate(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSPredicateEditorRowTemplate?", { NSPredicateEditorRowTemplate(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSPredicateEditorRowTemplate?, главныйАктор: true)
         добавить("AppKit.NSPredicateEditorRowTemplate.init(compoundTypes:[Foundation.NSNumber])", "NSPredicateEditorRowTemplate", "{ NSPredicateEditorRowTemplate(compoundTypes: $0) } as @MainActor @Sendable ([Foundation.NSNumber]) -> NSPredicateEditorRowTemplate", { NSPredicateEditorRowTemplate(compoundTypes: $0) } as @MainActor @Sendable ([Foundation.NSNumber]) -> NSPredicateEditorRowTemplate, главныйАктор: true)
         добавить("AppKit.NSPredicateEditorRowTemplate.leftExpressions(NSPredicateEditorRowTemplate)", "[Foundation.NSExpression]?", "{ $0.leftExpressions } as @MainActor @Sendable (NSPredicateEditorRowTemplate) -> [Foundation.NSExpression]?", { $0.leftExpressions } as @MainActor @Sendable (NSPredicateEditorRowTemplate) -> [Foundation.NSExpression]?, главныйАктор: true)
         добавить("AppKit.NSPredicateEditorRowTemplate.match(NSPredicateEditorRowTemplate,Foundation.NSPredicate)", "Double", "{ $0.match(for: $1) } as @MainActor @Sendable (NSPredicateEditorRowTemplate, Foundation.NSPredicate) -> Double", { $0.match(for: $1) } as @MainActor @Sendable (NSPredicateEditorRowTemplate, Foundation.NSPredicate) -> Double, главныйАктор: true)
-    }
-
-    private mutating func часть432() {
         добавить("AppKit.NSPredicateEditorRowTemplate.operators(NSPredicateEditorRowTemplate)", "[Foundation.NSNumber]?", "{ $0.operators } as @MainActor @Sendable (NSPredicateEditorRowTemplate) -> [Foundation.NSNumber]?", { $0.operators } as @MainActor @Sendable (NSPredicateEditorRowTemplate) -> [Foundation.NSNumber]?, главныйАктор: true)
         добавить("AppKit.NSPredicateEditorRowTemplate.options(NSPredicateEditorRowTemplate)", "Int", "{ $0.options } as @MainActor @Sendable (NSPredicateEditorRowTemplate) -> Int", { $0.options } as @MainActor @Sendable (NSPredicateEditorRowTemplate) -> Int, главныйАктор: true)
         добавить("AppKit.NSPredicateEditorRowTemplate.predicate(NSPredicateEditorRowTemplate,[Foundation.NSPredicate]?)", "Foundation.NSPredicate", "{ $0.predicate(withSubpredicates: $1) } as @MainActor @Sendable (NSPredicateEditorRowTemplate, [Foundation.NSPredicate]?) -> Foundation.NSPredicate", { $0.predicate(withSubpredicates: $1) } as @MainActor @Sendable (NSPredicateEditorRowTemplate, [Foundation.NSPredicate]?) -> Foundation.NSPredicate, главныйАктор: true)
@@ -526,13 +530,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSPrintInfo.AttributeKey.printer()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.printer } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.printer } as @Sendable () -> NSPrintInfo.AttributeKey)
         добавить("AppKit.NSPrintInfo.AttributeKey.printerName()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.printerName } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.printerName } as @Sendable () -> NSPrintInfo.AttributeKey)
         добавить("AppKit.NSPrintInfo.AttributeKey.reversePageOrder()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.reversePageOrder } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.reversePageOrder } as @Sendable () -> NSPrintInfo.AttributeKey)
+    }
+
+    private mutating func часть480() {
         добавить("AppKit.NSPrintInfo.AttributeKey.rightMargin()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.rightMargin } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.rightMargin } as @Sendable () -> NSPrintInfo.AttributeKey)
         добавить("AppKit.NSPrintInfo.AttributeKey.scalingFactor()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.scalingFactor } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.scalingFactor } as @Sendable () -> NSPrintInfo.AttributeKey)
         добавить("AppKit.NSPrintInfo.AttributeKey.selectionOnly()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.selectionOnly } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.selectionOnly } as @Sendable () -> NSPrintInfo.AttributeKey)
         добавить("AppKit.NSPrintInfo.AttributeKey.time()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.time } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.time } as @Sendable () -> NSPrintInfo.AttributeKey)
-    }
-
-    private mutating func часть480() {
         добавить("AppKit.NSPrintInfo.AttributeKey.topMargin()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.topMargin } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.topMargin } as @Sendable () -> NSPrintInfo.AttributeKey)
         добавить("AppKit.NSPrintInfo.AttributeKey.verticalPagination()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.verticalPagination } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.verticalPagination } as @Sendable () -> NSPrintInfo.AttributeKey)
         добавить("AppKit.NSPrintInfo.AttributeKey.verticallyCentered()", "NSPrintInfo.AttributeKey", "{ NSPrintInfo.AttributeKey.verticallyCentered } as @Sendable () -> NSPrintInfo.AttributeKey", { NSPrintInfo.AttributeKey.verticallyCentered } as @Sendable () -> NSPrintInfo.AttributeKey)
@@ -577,13 +581,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSPrintInfo.orientation(NSPrintInfo)", "NSPrintInfo.PaperOrientation", "{ $0.orientation } as @MainActor @Sendable (NSPrintInfo) -> NSPrintInfo.PaperOrientation", { $0.orientation } as @MainActor @Sendable (NSPrintInfo) -> NSPrintInfo.PaperOrientation, главныйАктор: true)
         добавитьИзменение("AppKit.NSPrintInfo.orientation(NSPrintInfo,NSPrintInfo.PaperOrientation) set", "Void", "{ $0.orientation = $1 } as @MainActor @Sendable (inout NSPrintInfo, NSPrintInfo.PaperOrientation) -> Void", { $0.orientation = $1 } as @MainActor @Sendable (inout NSPrintInfo, NSPrintInfo.PaperOrientation) -> Void, главныйАктор: true)
         добавить("AppKit.NSPrintInfo.paperName(NSPrintInfo)", "NSPrinter.PaperName?", "{ $0.paperName } as @MainActor @Sendable (NSPrintInfo) -> NSPrinter.PaperName?", { $0.paperName } as @MainActor @Sendable (NSPrintInfo) -> NSPrinter.PaperName?, главныйАктор: true)
+    }
+
+    private mutating func часть528() {
         добавитьИзменение("AppKit.NSPrintInfo.paperName(NSPrintInfo,NSPrinter.PaperName?) set", "Void", "{ $0.paperName = $1 } as @MainActor @Sendable (inout NSPrintInfo, NSPrinter.PaperName?) -> Void", { $0.paperName = $1 } as @MainActor @Sendable (inout NSPrintInfo, NSPrinter.PaperName?) -> Void, главныйАктор: true)
         добавить("AppKit.NSPrintInfo.paperSize(NSPrintInfo)", "Foundation.NSSize", "{ $0.paperSize } as @MainActor @Sendable (NSPrintInfo) -> Foundation.NSSize", { $0.paperSize } as @MainActor @Sendable (NSPrintInfo) -> Foundation.NSSize, главныйАктор: true)
         добавитьИзменение("AppKit.NSPrintInfo.paperSize(NSPrintInfo,Foundation.NSSize) set", "Void", "{ $0.paperSize = $1 } as @MainActor @Sendable (inout NSPrintInfo, Foundation.NSSize) -> Void", { $0.paperSize = $1 } as @MainActor @Sendable (inout NSPrintInfo, Foundation.NSSize) -> Void, главныйАктор: true)
         добавить("AppKit.NSPrintInfo.printSettings(NSPrintInfo)", "Foundation.NSMutableDictionary", "{ $0.printSettings } as @MainActor @Sendable (NSPrintInfo) -> Foundation.NSMutableDictionary", { $0.printSettings } as @MainActor @Sendable (NSPrintInfo) -> Foundation.NSMutableDictionary, главныйАктор: true)
-    }
-
-    private mutating func часть528() {
         добавить("AppKit.NSPrintInfo.printer(NSPrintInfo)", "NSPrinter", "{ $0.printer } as @MainActor @Sendable (NSPrintInfo) -> NSPrinter", { $0.printer } as @MainActor @Sendable (NSPrintInfo) -> NSPrinter, главныйАктор: true)
         добавитьИзменение("AppKit.NSPrintInfo.printer(NSPrintInfo,NSPrinter) set", "Void", "{ $0.printer = $1 } as @MainActor @Sendable (inout NSPrintInfo, NSPrinter) -> Void", { $0.printer = $1 } as @MainActor @Sendable (inout NSPrintInfo, NSPrinter) -> Void, главныйАктор: true)
         добавить("AppKit.NSPrintInfo.rightMargin(NSPrintInfo)", "CGFloat", "{ $0.rightMargin } as @MainActor @Sendable (NSPrintInfo) -> CGFloat", { $0.rightMargin } as @MainActor @Sendable (NSPrintInfo) -> CGFloat, главныйАктор: true)
@@ -602,9 +606,6 @@ extension ПоставщикSDK {
         добавитьИзменение("AppKit.NSPrintInfo.verticalPagination(NSPrintInfo,NSPrintInfo.PaginationMode) set", "Void", "{ $0.verticalPagination = $1 } as @MainActor @Sendable (inout NSPrintInfo, NSPrintInfo.PaginationMode) -> Void", { $0.verticalPagination = $1 } as @MainActor @Sendable (inout NSPrintInfo, NSPrintInfo.PaginationMode) -> Void, главныйАктор: true)
         добавить("AppKit.NSPrintOperation.PageOrder.!=(NSPrintOperation.PageOrder,NSPrintOperation.PageOrder)", "Bool", "{ $0 != $1 } as @Sendable (NSPrintOperation.PageOrder, NSPrintOperation.PageOrder) -> Bool", { $0 != $1 } as @Sendable (NSPrintOperation.PageOrder, NSPrintOperation.PageOrder) -> Bool)
         добавить("AppKit.NSPrintOperation.PageOrder.ascendingPageOrder()", "NSPrintOperation.PageOrder", "{ NSPrintOperation.PageOrder.ascendingPageOrder } as @Sendable () -> NSPrintOperation.PageOrder", { NSPrintOperation.PageOrder.ascendingPageOrder } as @Sendable () -> NSPrintOperation.PageOrder)
-        добавить("AppKit.NSPrintOperation.PageOrder.descendingPageOrder()", "NSPrintOperation.PageOrder", "{ NSPrintOperation.PageOrder.descendingPageOrder } as @Sendable () -> NSPrintOperation.PageOrder", { NSPrintOperation.PageOrder.descendingPageOrder } as @Sendable () -> NSPrintOperation.PageOrder)
-        добавить("AppKit.NSPrintOperation.PageOrder.hashValue(NSPrintOperation.PageOrder)", "Int", "{ $0.hashValue } as @Sendable (NSPrintOperation.PageOrder) -> Int", { $0.hashValue } as @Sendable (NSPrintOperation.PageOrder) -> Int)
-        добавить("AppKit.NSPrintOperation.PageOrder.init(rawValue:Int)", "NSPrintOperation.PageOrder?", "{ NSPrintOperation.PageOrder(rawValue: $0) } as @Sendable (Int) -> NSPrintOperation.PageOrder?", { NSPrintOperation.PageOrder(rawValue: $0) } as @Sendable (Int) -> NSPrintOperation.PageOrder?)
     }
 }
 #endif

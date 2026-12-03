@@ -27,12 +27,25 @@ extension ПоставщикSDK {
         часть768()
         часть816()
         часть864()
+        часть912()
+        часть960()
     }
 
     private mutating func часть0() {
         добавить("CoreGraphics.CGAffineTransform.!=(CGAffineTransform,CGAffineTransform)", "Bool", "{ $0 != $1 } as @Sendable (CGAffineTransform, CGAffineTransform) -> Bool", { $0 != $1 } as @Sendable (CGAffineTransform, CGAffineTransform) -> Bool)
         добавить("CoreGraphics.CGAffineTransform.==(CGAffineTransform,CGAffineTransform)", "Bool", "{ $0 == $1 } as @Sendable (CGAffineTransform, CGAffineTransform) -> Bool", { $0 == $1 } as @Sendable (CGAffineTransform, CGAffineTransform) -> Bool)
+        добавить("CoreGraphics.CGAffineTransform.concatenating(CGAffineTransform,CGAffineTransform)", "CGAffineTransform", "{ $0.concatenating($1) } as @Sendable (CGAffineTransform, CGAffineTransform) -> CGAffineTransform", { $0.concatenating($1) } as @Sendable (CGAffineTransform, CGAffineTransform) -> CGAffineTransform)
         добавить("CoreGraphics.CGAffineTransform.hashValue(CGAffineTransform)", "Int", "{ $0.hashValue } as @Sendable (CGAffineTransform) -> Int", { $0.hashValue } as @Sendable (CGAffineTransform) -> Int)
+        добавить("CoreGraphics.CGAffineTransform.identity()", "CGAffineTransform", "{ CGAffineTransform.identity } as @Sendable () -> CGAffineTransform", { CGAffineTransform.identity } as @Sendable () -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.init(CGFloat,CGFloat,CGFloat,CGFloat,CGFloat,CGFloat)", "CGAffineTransform", "{ CGAffineTransform($0, $1, $2, $3, $4, $5) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) -> CGAffineTransform", { CGAffineTransform($0, $1, $2, $3, $4, $5) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.init(rotationAngle:CGFloat)", "CGAffineTransform", "{ CGAffineTransform(rotationAngle: $0) } as @Sendable (CGFloat) -> CGAffineTransform", { CGAffineTransform(rotationAngle: $0) } as @Sendable (CGFloat) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.init(scaleX:CGFloat,y:CGFloat)", "CGAffineTransform", "{ CGAffineTransform(scaleX: $0, y: $1) } as @Sendable (CGFloat, CGFloat) -> CGAffineTransform", { CGAffineTransform(scaleX: $0, y: $1) } as @Sendable (CGFloat, CGFloat) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.init(translationX:CGFloat,y:CGFloat)", "CGAffineTransform", "{ CGAffineTransform(translationX: $0, y: $1) } as @Sendable (CGFloat, CGFloat) -> CGAffineTransform", { CGAffineTransform(translationX: $0, y: $1) } as @Sendable (CGFloat, CGFloat) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.inverted(CGAffineTransform)", "CGAffineTransform", "{ $0.inverted() } as @Sendable (CGAffineTransform) -> CGAffineTransform", { $0.inverted() } as @Sendable (CGAffineTransform) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.isIdentity(CGAffineTransform)", "Bool", "{ $0.isIdentity } as @Sendable (CGAffineTransform) -> Bool", { $0.isIdentity } as @Sendable (CGAffineTransform) -> Bool)
+        добавить("CoreGraphics.CGAffineTransform.rotated(CGAffineTransform,CGFloat)", "CGAffineTransform", "{ $0.rotated(by: $1) } as @Sendable (CGAffineTransform, CGFloat) -> CGAffineTransform", { $0.rotated(by: $1) } as @Sendable (CGAffineTransform, CGFloat) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.scaledBy(CGAffineTransform,CGFloat,CGFloat)", "CGAffineTransform", "{ $0.scaledBy(x: $1, y: $2) } as @Sendable (CGAffineTransform, CGFloat, CGFloat) -> CGAffineTransform", { $0.scaledBy(x: $1, y: $2) } as @Sendable (CGAffineTransform, CGFloat, CGFloat) -> CGAffineTransform)
+        добавить("CoreGraphics.CGAffineTransform.translatedBy(CGAffineTransform,CGFloat,CGFloat)", "CGAffineTransform", "{ $0.translatedBy(x: $1, y: $2) } as @Sendable (CGAffineTransform, CGFloat, CGFloat) -> CGAffineTransform", { $0.translatedBy(x: $1, y: $2) } as @Sendable (CGAffineTransform, CGFloat, CGFloat) -> CGAffineTransform)
         добавить("CoreGraphics.CGAffineTransformConcat(CGAffineTransform,CGAffineTransform)", "CGAffineTransform", "CoreGraphics.CGAffineTransformConcat as @Sendable (CGAffineTransform, CGAffineTransform) -> CGAffineTransform", CoreGraphics.CGAffineTransformConcat as @Sendable (CGAffineTransform, CGAffineTransform) -> CGAffineTransform)
         добавить("CoreGraphics.CGAffineTransformIdentity() get", "CGAffineTransform", "{ CoreGraphics.CGAffineTransformIdentity } as @Sendable () -> CGAffineTransform", { CoreGraphics.CGAffineTransformIdentity } as @Sendable () -> CGAffineTransform)
         добавить("CoreGraphics.CGAffineTransformInvert(CGAffineTransform)", "CGAffineTransform", "CoreGraphics.CGAffineTransformInvert as @Sendable (CGAffineTransform) -> CGAffineTransform", CoreGraphics.CGAffineTransformInvert as @Sendable (CGAffineTransform) -> CGAffineTransform)
@@ -67,6 +80,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGBitmapInfo.isSubset(CGBitmapInfo,CGBitmapInfo)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (CGBitmapInfo, CGBitmapInfo) -> Bool", { $0.isSubset(of: $1) } as @Sendable (CGBitmapInfo, CGBitmapInfo) -> Bool)
         добавить("CoreGraphics.CGBitmapInfo.isSuperset(CGBitmapInfo,CGBitmapInfo)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (CGBitmapInfo, CGBitmapInfo) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (CGBitmapInfo, CGBitmapInfo) -> Bool)
         добавить("CoreGraphics.CGBitmapInfo.pixelFormat(CGBitmapInfo)", "CGImagePixelFormatInfo", "{ $0.pixelFormat } as @Sendable (CGBitmapInfo) -> CGImagePixelFormatInfo", { $0.pixelFormat } as @Sendable (CGBitmapInfo) -> CGImagePixelFormatInfo)
+    }
+
+    private mutating func часть48() {
         добавитьИзменение("CoreGraphics.CGBitmapInfo.pixelFormat(CGBitmapInfo,CGImagePixelFormatInfo) set", "Void", "{ $0.pixelFormat = $1 } as @Sendable (inout CGBitmapInfo, CGImagePixelFormatInfo) -> Void", { $0.pixelFormat = $1 } as @Sendable (inout CGBitmapInfo, CGImagePixelFormatInfo) -> Void)
         добавитьИзменение("CoreGraphics.CGBitmapInfo.subtract(CGBitmapInfo,CGBitmapInfo) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout CGBitmapInfo, CGBitmapInfo) -> Void", { $0.subtract($1) } as @Sendable (inout CGBitmapInfo, CGBitmapInfo) -> Void)
         добавить("CoreGraphics.CGBitmapInfo.subtracting(CGBitmapInfo,CGBitmapInfo)", "CGBitmapInfo", "{ $0.subtracting($1) } as @Sendable (CGBitmapInfo, CGBitmapInfo) -> CGBitmapInfo", { $0.subtracting($1) } as @Sendable (CGBitmapInfo, CGBitmapInfo) -> CGBitmapInfo)
@@ -78,9 +94,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGBitmapLayout.bgrx()", "CGBitmapLayout", "{ CGBitmapLayout.bgrx } as @Sendable () -> CGBitmapLayout", { CGBitmapLayout.bgrx } as @Sendable () -> CGBitmapLayout)
         добавить("CoreGraphics.CGBitmapLayout.cmyk()", "CGBitmapLayout", "{ CGBitmapLayout.cmyk } as @Sendable () -> CGBitmapLayout", { CGBitmapLayout.cmyk } as @Sendable () -> CGBitmapLayout)
         добавить("CoreGraphics.CGBitmapLayout.gray()", "CGBitmapLayout", "{ CGBitmapLayout.gray } as @Sendable () -> CGBitmapLayout", { CGBitmapLayout.gray } as @Sendable () -> CGBitmapLayout)
-    }
-
-    private mutating func часть48() {
         добавить("CoreGraphics.CGBitmapLayout.grayAlpha()", "CGBitmapLayout", "{ CGBitmapLayout.grayAlpha } as @Sendable () -> CGBitmapLayout", { CGBitmapLayout.grayAlpha } as @Sendable () -> CGBitmapLayout)
         добавить("CoreGraphics.CGBitmapLayout.hashValue(CGBitmapLayout)", "Int", "{ $0.hashValue } as @Sendable (CGBitmapLayout) -> Int", { $0.hashValue } as @Sendable (CGBitmapLayout) -> Int)
         добавить("CoreGraphics.CGBitmapLayout.init(rawValue:UInt32)", "CGBitmapLayout?", "{ CGBitmapLayout(rawValue: $0) } as @Sendable (UInt32) -> CGBitmapLayout?", { CGBitmapLayout(rawValue: $0) } as @Sendable (UInt32) -> CGBitmapLayout?)
@@ -118,6 +131,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGBlendMode.screen()", "CGBlendMode", "{ CGBlendMode.screen } as @Sendable () -> CGBlendMode", { CGBlendMode.screen } as @Sendable () -> CGBlendMode)
         добавить("CoreGraphics.CGBlendMode.softLight()", "CGBlendMode", "{ CGBlendMode.softLight } as @Sendable () -> CGBlendMode", { CGBlendMode.softLight } as @Sendable () -> CGBlendMode)
         добавить("CoreGraphics.CGBlendMode.sourceAtop()", "CGBlendMode", "{ CGBlendMode.sourceAtop } as @Sendable () -> CGBlendMode", { CGBlendMode.sourceAtop } as @Sendable () -> CGBlendMode)
+    }
+
+    private mutating func часть96() {
         добавить("CoreGraphics.CGBlendMode.sourceIn()", "CGBlendMode", "{ CGBlendMode.sourceIn } as @Sendable () -> CGBlendMode", { CGBlendMode.sourceIn } as @Sendable () -> CGBlendMode)
         добавить("CoreGraphics.CGBlendMode.sourceOut()", "CGBlendMode", "{ CGBlendMode.sourceOut } as @Sendable () -> CGBlendMode", { CGBlendMode.sourceOut } as @Sendable () -> CGBlendMode)
         добавить("CoreGraphics.CGBlendMode.xor()", "CGBlendMode", "{ CGBlendMode.xor } as @Sendable () -> CGBlendMode", { CGBlendMode.xor } as @Sendable () -> CGBlendMode)
@@ -129,9 +145,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGColor.contentHeadroom(CGColor)", "Float", "{ $0.contentHeadroom } as @Sendable (CGColor) -> Float", { $0.contentHeadroom } as @Sendable (CGColor) -> Float)
         добавить("CoreGraphics.CGColor.copy(CGColor)", "CGColor?", "{ $0.copy() } as @Sendable (CGColor) -> CGColor?", { $0.copy() } as @Sendable (CGColor) -> CGColor?)
         добавить("CoreGraphics.CGColor.copy(CGColor,CGFloat)", "CGColor?", "{ $0.copy(alpha: $1) } as @Sendable (CGColor, CGFloat) -> CGColor?", { $0.copy(alpha: $1) } as @Sendable (CGColor, CGFloat) -> CGColor?)
-    }
-
-    private mutating func часть96() {
         добавить("CoreGraphics.CGColor.hashValue(CGColor)", "Int", "{ $0.hashValue } as @Sendable (CGColor) -> Int", { $0.hashValue } as @Sendable (CGColor) -> Int)
         добавить("CoreGraphics.CGColor.init(genericCMYKCyan:CGFloat,magenta:CGFloat,yellow:CGFloat,black:CGFloat,alpha:CGFloat)", "CGColor", "{ CGColor(genericCMYKCyan: $0, magenta: $1, yellow: $2, black: $3, alpha: $4) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) -> CGColor", { CGColor(genericCMYKCyan: $0, magenta: $1, yellow: $2, black: $3, alpha: $4) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat, CGFloat) -> CGColor)
         добавить("CoreGraphics.CGColor.init(genericGrayGamma2_2Gray:CGFloat,alpha:CGFloat)", "CGColor", "{ CGColor(genericGrayGamma2_2Gray: $0, alpha: $1) } as @Sendable (CGFloat, CGFloat) -> CGColor", { CGColor(genericGrayGamma2_2Gray: $0, alpha: $1) } as @Sendable (CGFloat, CGFloat) -> CGColor)
@@ -169,6 +182,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGColorModel.contains(CGColorModel,CGColorModel)", "Bool", "{ $0.contains($1) } as @Sendable (CGColorModel, CGColorModel) -> Bool", { $0.contains($1) } as @Sendable (CGColorModel, CGColorModel) -> Bool)
         добавить("CoreGraphics.CGColorModel.deviceN()", "CGColorModel", "{ CGColorModel.deviceN } as @Sendable () -> CGColorModel", { CGColorModel.deviceN } as @Sendable () -> CGColorModel)
         добавитьИзменение("CoreGraphics.CGColorModel.formIntersection(CGColorModel,CGColorModel) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout CGColorModel, CGColorModel) -> Void", { $0.formIntersection($1) } as @Sendable (inout CGColorModel, CGColorModel) -> Void)
+    }
+
+    private mutating func часть144() {
         добавитьИзменение("CoreGraphics.CGColorModel.formSymmetricDifference(CGColorModel,CGColorModel) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout CGColorModel, CGColorModel) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout CGColorModel, CGColorModel) -> Void)
         добавитьИзменение("CoreGraphics.CGColorModel.formUnion(CGColorModel,CGColorModel) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout CGColorModel, CGColorModel) -> Void", { $0.formUnion($1) } as @Sendable (inout CGColorModel, CGColorModel) -> Void)
         добавить("CoreGraphics.CGColorModel.gray()", "CGColorModel", "{ CGColorModel.gray } as @Sendable () -> CGColorModel", { CGColorModel.gray } as @Sendable () -> CGColorModel)
@@ -180,9 +196,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGColorModel.isStrictSubset(CGColorModel,CGColorModel)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (CGColorModel, CGColorModel) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (CGColorModel, CGColorModel) -> Bool)
         добавить("CoreGraphics.CGColorModel.isStrictSuperset(CGColorModel,CGColorModel)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (CGColorModel, CGColorModel) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (CGColorModel, CGColorModel) -> Bool)
         добавить("CoreGraphics.CGColorModel.isSubset(CGColorModel,CGColorModel)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (CGColorModel, CGColorModel) -> Bool", { $0.isSubset(of: $1) } as @Sendable (CGColorModel, CGColorModel) -> Bool)
-    }
-
-    private mutating func часть144() {
         добавить("CoreGraphics.CGColorModel.isSuperset(CGColorModel,CGColorModel)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (CGColorModel, CGColorModel) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (CGColorModel, CGColorModel) -> Bool)
         добавить("CoreGraphics.CGColorModel.lab()", "CGColorModel", "{ CGColorModel.lab } as @Sendable () -> CGColorModel", { CGColorModel.lab } as @Sendable () -> CGColorModel)
         добавить("CoreGraphics.CGColorModel.rgb()", "CGColorModel", "{ CGColorModel.rgb } as @Sendable () -> CGColorModel", { CGColorModel.rgb } as @Sendable () -> CGColorModel)
@@ -220,6 +233,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGColorSpaceIsHLGBased(CGColorSpace)", "Bool", "CoreGraphics.CGColorSpaceIsHLGBased as @Sendable (CGColorSpace) -> Bool", CoreGraphics.CGColorSpaceIsHLGBased as @Sendable (CGColorSpace) -> Bool)
         добавить("CoreGraphics.CGColorSpaceIsPQBased(CGColorSpace)", "Bool", "CoreGraphics.CGColorSpaceIsPQBased as @Sendable (CGColorSpace) -> Bool", CoreGraphics.CGColorSpaceIsPQBased as @Sendable (CGColorSpace) -> Bool)
         добавить("CoreGraphics.CGColorSpaceModel.!=(CGColorSpaceModel,CGColorSpaceModel)", "Bool", "{ $0 != $1 } as @Sendable (CGColorSpaceModel, CGColorSpaceModel) -> Bool", { $0 != $1 } as @Sendable (CGColorSpaceModel, CGColorSpaceModel) -> Bool)
+    }
+
+    private mutating func часть192() {
         добавить("CoreGraphics.CGColorSpaceModel.XYZ()", "CGColorSpaceModel", "{ CGColorSpaceModel.XYZ } as @Sendable () -> CGColorSpaceModel", { CGColorSpaceModel.XYZ } as @Sendable () -> CGColorSpaceModel)
         добавить("CoreGraphics.CGColorSpaceModel.cmyk()", "CGColorSpaceModel", "{ CGColorSpaceModel.cmyk } as @Sendable () -> CGColorSpaceModel", { CGColorSpaceModel.cmyk } as @Sendable () -> CGColorSpaceModel)
         добавить("CoreGraphics.CGColorSpaceModel.deviceN()", "CGColorSpaceModel", "{ CGColorSpaceModel.deviceN } as @Sendable () -> CGColorSpaceModel", { CGColorSpaceModel.deviceN } as @Sendable () -> CGColorSpaceModel)
@@ -231,9 +247,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGColorSpaceModel.pattern()", "CGColorSpaceModel", "{ CGColorSpaceModel.pattern } as @Sendable () -> CGColorSpaceModel", { CGColorSpaceModel.pattern } as @Sendable () -> CGColorSpaceModel)
         добавить("CoreGraphics.CGColorSpaceModel.rgb()", "CGColorSpaceModel", "{ CGColorSpaceModel.rgb } as @Sendable () -> CGColorSpaceModel", { CGColorSpaceModel.rgb } as @Sendable () -> CGColorSpaceModel)
         добавить("CoreGraphics.CGColorSpaceModel.unknown()", "CGColorSpaceModel", "{ CGColorSpaceModel.unknown } as @Sendable () -> CGColorSpaceModel", { CGColorSpaceModel.unknown } as @Sendable () -> CGColorSpaceModel)
-    }
-
-    private mutating func часть192() {
         добавить("CoreGraphics.CGColorSpaceUsesExtendedRange(CGColorSpace)", "Bool", "CoreGraphics.CGColorSpaceUsesExtendedRange as @Sendable (CGColorSpace) -> Bool", CoreGraphics.CGColorSpaceUsesExtendedRange as @Sendable (CGColorSpace) -> Bool)
         добавить("CoreGraphics.CGColorSpaceUsesITUR_2100TF(CGColorSpace)", "Bool", "CoreGraphics.CGColorSpaceUsesITUR_2100TF as @Sendable (CGColorSpace) -> Bool", CoreGraphics.CGColorSpaceUsesITUR_2100TF as @Sendable (CGColorSpace) -> Bool)
         добавить("CoreGraphics.CGComponent.!=(CGComponent,CGComponent)", "Bool", "{ $0 != $1 } as @Sendable (CGComponent, CGComponent) -> Bool", { $0 != $1 } as @Sendable (CGComponent, CGComponent) -> Bool)
@@ -271,6 +284,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGContentToneMappingInfo.EXRGammaOptions.!=(CGContentToneMappingInfo.EXRGammaOptions,CGContentToneMappingInfo.EXRGammaOptions)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions, CGContentToneMappingInfo.EXRGammaOptions) -> Bool", { $0 != $1 } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions, CGContentToneMappingInfo.EXRGammaOptions) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGContentToneMappingInfo.EXRGammaOptions.==(CGContentToneMappingInfo.EXRGammaOptions,CGContentToneMappingInfo.EXRGammaOptions)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions, CGContentToneMappingInfo.EXRGammaOptions) -> Bool", { $0 == $1 } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions, CGContentToneMappingInfo.EXRGammaOptions) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGContentToneMappingInfo.EXRGammaOptions.defog(CGContentToneMappingInfo.EXRGammaOptions)", "Float", "{ $0.defog } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions) -> Float", { $0.defog } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions) -> Float, главныйАктор: true)
+    }
+
+    private mutating func часть240() {
         добавить("CoreGraphics.CGContentToneMappingInfo.EXRGammaOptions.exposure(CGContentToneMappingInfo.EXRGammaOptions)", "Float", "{ $0.exposure } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions) -> Float", { $0.exposure } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions) -> Float, главныйАктор: true)
         добавить("CoreGraphics.CGContentToneMappingInfo.EXRGammaOptions.hashValue(CGContentToneMappingInfo.EXRGammaOptions)", "Int", "{ $0.hashValue } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions) -> Int", { $0.hashValue } as @MainActor @Sendable (CGContentToneMappingInfo.EXRGammaOptions) -> Int, главныйАктор: true)
         добавить("CoreGraphics.CGContentToneMappingInfo.EXRGammaOptions.init()", "CGContentToneMappingInfo.EXRGammaOptions", "{ CGContentToneMappingInfo.EXRGammaOptions() } as @MainActor @Sendable () -> CGContentToneMappingInfo.EXRGammaOptions", { CGContentToneMappingInfo.EXRGammaOptions() } as @MainActor @Sendable () -> CGContentToneMappingInfo.EXRGammaOptions, главныйАктор: true)
@@ -282,9 +298,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGContentToneMappingInfo.ITURecommendedOptions.hashValue(CGContentToneMappingInfo.ITURecommendedOptions)", "Int", "{ $0.hashValue } as @MainActor @Sendable (CGContentToneMappingInfo.ITURecommendedOptions) -> Int", { $0.hashValue } as @MainActor @Sendable (CGContentToneMappingInfo.ITURecommendedOptions) -> Int, главныйАктор: true)
         добавить("CoreGraphics.CGContentToneMappingInfo.ITURecommendedOptions.init()", "CGContentToneMappingInfo.ITURecommendedOptions", "{ CGContentToneMappingInfo.ITURecommendedOptions() } as @MainActor @Sendable () -> CGContentToneMappingInfo.ITURecommendedOptions", { CGContentToneMappingInfo.ITURecommendedOptions() } as @MainActor @Sendable () -> CGContentToneMappingInfo.ITURecommendedOptions, главныйАктор: true)
         добавить("CoreGraphics.CGContentToneMappingInfo.ITURecommendedOptions.init(skipBoostToHDR:Bool,use100nitsHLGOOTF:Bool,useBT1886ForCoreVideoGamma:Bool,useLegacyHDREcosystem:Bool)", "CGContentToneMappingInfo.ITURecommendedOptions", "{ CGContentToneMappingInfo.ITURecommendedOptions(skipBoostToHDR: $0, use100nitsHLGOOTF: $1, useBT1886ForCoreVideoGamma: $2, useLegacyHDREcosystem: $3) } as @MainActor @Sendable (Bool, Bool, Bool, Bool) -> CGContentToneMappingInfo.ITURecommendedOptions", { CGContentToneMappingInfo.ITURecommendedOptions(skipBoostToHDR: $0, use100nitsHLGOOTF: $1, useBT1886ForCoreVideoGamma: $2, useLegacyHDREcosystem: $3) } as @MainActor @Sendable (Bool, Bool, Bool, Bool) -> CGContentToneMappingInfo.ITURecommendedOptions, главныйАктор: true)
-    }
-
-    private mutating func часть240() {
         добавить("CoreGraphics.CGContentToneMappingInfo.ITURecommendedOptions.skipBoostToHDR(CGContentToneMappingInfo.ITURecommendedOptions)", "Bool", "{ $0.skipBoostToHDR } as @MainActor @Sendable (CGContentToneMappingInfo.ITURecommendedOptions) -> Bool", { $0.skipBoostToHDR } as @MainActor @Sendable (CGContentToneMappingInfo.ITURecommendedOptions) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGContentToneMappingInfo.ITURecommendedOptions.use100nitsHLGOOTF(CGContentToneMappingInfo.ITURecommendedOptions)", "Bool", "{ $0.use100nitsHLGOOTF } as @MainActor @Sendable (CGContentToneMappingInfo.ITURecommendedOptions) -> Bool", { $0.use100nitsHLGOOTF } as @MainActor @Sendable (CGContentToneMappingInfo.ITURecommendedOptions) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGContentToneMappingInfo.ITURecommendedOptions.useBT1886ForCoreVideoGamma(CGContentToneMappingInfo.ITURecommendedOptions)", "Bool", "{ $0.useBT1886ForCoreVideoGamma } as @MainActor @Sendable (CGContentToneMappingInfo.ITURecommendedOptions) -> Bool", { $0.useBT1886ForCoreVideoGamma } as @MainActor @Sendable (CGContentToneMappingInfo.ITURecommendedOptions) -> Bool, главныйАктор: true)
@@ -322,6 +335,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGContext.addRects(CGContext,[CGRect])", "Void", "{ $0.addRects($1) } as @MainActor @Sendable (CGContext, [CGRect]) -> Void", { $0.addRects($1) } as @MainActor @Sendable (CGContext, [CGRect]) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.alphaInfo(CGContext)", "CGImageAlphaInfo", "{ $0.alphaInfo } as @MainActor @Sendable (CGContext) -> CGImageAlphaInfo", { $0.alphaInfo } as @MainActor @Sendable (CGContext) -> CGImageAlphaInfo, главныйАктор: true)
         добавить("CoreGraphics.CGContext.beginPath(CGContext)", "Void", "{ $0.beginPath() } as @MainActor @Sendable (CGContext) -> Void", { $0.beginPath() } as @MainActor @Sendable (CGContext) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть288() {
         добавить("CoreGraphics.CGContext.bitmapInfo(CGContext)", "CGBitmapInfo", "{ $0.bitmapInfo } as @MainActor @Sendable (CGContext) -> CGBitmapInfo", { $0.bitmapInfo } as @MainActor @Sendable (CGContext) -> CGBitmapInfo, главныйАктор: true)
         добавить("CoreGraphics.CGContext.bitsPerComponent(CGContext)", "Int", "{ $0.bitsPerComponent } as @MainActor @Sendable (CGContext) -> Int", { $0.bitsPerComponent } as @MainActor @Sendable (CGContext) -> Int, главныйАктор: true)
         добавить("CoreGraphics.CGContext.bitsPerPixel(CGContext)", "Int", "{ $0.bitsPerPixel } as @MainActor @Sendable (CGContext) -> Int", { $0.bitsPerPixel } as @MainActor @Sendable (CGContext) -> Int, главныйАктор: true)
@@ -333,9 +349,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGContext.clip(CGContext,CGRect)", "Void", "{ $0.clip(to: $1) } as @MainActor @Sendable (CGContext, CGRect) -> Void", { $0.clip(to: $1) } as @MainActor @Sendable (CGContext, CGRect) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.clip(CGContext,CGRect,CGImage)", "Void", "{ $0.clip(to: $1, mask: $2) } as @MainActor @Sendable (CGContext, CGRect, CGImage) -> Void", { $0.clip(to: $1, mask: $2) } as @MainActor @Sendable (CGContext, CGRect, CGImage) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.clip(CGContext,[CGRect])", "Void", "{ $0.clip(to: $1) } as @MainActor @Sendable (CGContext, [CGRect]) -> Void", { $0.clip(to: $1) } as @MainActor @Sendable (CGContext, [CGRect]) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть288() {
         добавить("CoreGraphics.CGContext.closePDF(CGContext)", "Void", "{ $0.closePDF() } as @MainActor @Sendable (CGContext) -> Void", { $0.closePDF() } as @MainActor @Sendable (CGContext) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.closePath(CGContext)", "Void", "{ $0.closePath() } as @MainActor @Sendable (CGContext) -> Void", { $0.closePath() } as @MainActor @Sendable (CGContext) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.colorSpace(CGContext)", "CGColorSpace?", "{ $0.colorSpace } as @MainActor @Sendable (CGContext) -> CGColorSpace?", { $0.colorSpace } as @MainActor @Sendable (CGContext) -> CGColorSpace?, главныйАктор: true)
@@ -373,6 +386,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGContext.isPathEmpty(CGContext)", "Bool", "{ $0.isPathEmpty } as @MainActor @Sendable (CGContext) -> Bool", { $0.isPathEmpty } as @MainActor @Sendable (CGContext) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGContext.makeImage(CGContext)", "CGImage?", "{ $0.makeImage() } as @MainActor @Sendable (CGContext) -> CGImage?", { $0.makeImage() } as @MainActor @Sendable (CGContext) -> CGImage?, главныйАктор: true)
         добавить("CoreGraphics.CGContext.move(CGContext,CGPoint)", "Void", "{ $0.move(to: $1) } as @MainActor @Sendable (CGContext, CGPoint) -> Void", { $0.move(to: $1) } as @MainActor @Sendable (CGContext, CGPoint) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть336() {
         добавить("CoreGraphics.CGContext.path(CGContext)", "CGPath?", "{ $0.path } as @MainActor @Sendable (CGContext) -> CGPath?", { $0.path } as @MainActor @Sendable (CGContext) -> CGPath?, главныйАктор: true)
         добавить("CoreGraphics.CGContext.pathContains(CGContext,CGPoint,CGPathDrawingMode)", "Bool", "{ $0.pathContains($1, mode: $2) } as @MainActor @Sendable (CGContext, CGPoint, CGPathDrawingMode) -> Bool", { $0.pathContains($1, mode: $2) } as @MainActor @Sendable (CGContext, CGPoint, CGPathDrawingMode) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGContext.replacePathWithStrokedPath(CGContext)", "Void", "{ $0.replacePathWithStrokedPath() } as @MainActor @Sendable (CGContext) -> Void", { $0.replacePathWithStrokedPath() } as @MainActor @Sendable (CGContext) -> Void, главныйАктор: true)
@@ -384,9 +400,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGContext.setAllowsAntialiasing(CGContext,Bool)", "Void", "{ $0.setAllowsAntialiasing($1) } as @MainActor @Sendable (CGContext, Bool) -> Void", { $0.setAllowsAntialiasing($1) } as @MainActor @Sendable (CGContext, Bool) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.setAllowsFontSmoothing(CGContext,Bool)", "Void", "{ $0.setAllowsFontSmoothing($1) } as @MainActor @Sendable (CGContext, Bool) -> Void", { $0.setAllowsFontSmoothing($1) } as @MainActor @Sendable (CGContext, Bool) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.setAllowsFontSubpixelPositioning(CGContext,Bool)", "Void", "{ $0.setAllowsFontSubpixelPositioning($1) } as @MainActor @Sendable (CGContext, Bool) -> Void", { $0.setAllowsFontSubpixelPositioning($1) } as @MainActor @Sendable (CGContext, Bool) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть336() {
         добавить("CoreGraphics.CGContext.setAllowsFontSubpixelQuantization(CGContext,Bool)", "Void", "{ $0.setAllowsFontSubpixelQuantization($1) } as @MainActor @Sendable (CGContext, Bool) -> Void", { $0.setAllowsFontSubpixelQuantization($1) } as @MainActor @Sendable (CGContext, Bool) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.setAlpha(CGContext,CGFloat)", "Void", "{ $0.setAlpha($1) } as @MainActor @Sendable (CGContext, CGFloat) -> Void", { $0.setAlpha($1) } as @MainActor @Sendable (CGContext, CGFloat) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.setBlendMode(CGContext,CGBlendMode)", "Void", "{ $0.setBlendMode($1) } as @MainActor @Sendable (CGContext, CGBlendMode) -> Void", { $0.setBlendMode($1) } as @MainActor @Sendable (CGContext, CGBlendMode) -> Void, главныйАктор: true)
@@ -424,6 +437,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGContext.strokeEllipse(CGContext,CGRect)", "Void", "{ $0.strokeEllipse(in: $1) } as @MainActor @Sendable (CGContext, CGRect) -> Void", { $0.strokeEllipse(in: $1) } as @MainActor @Sendable (CGContext, CGRect) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.strokeLineSegments(CGContext,[CGPoint])", "Void", "{ $0.strokeLineSegments(between: $1) } as @MainActor @Sendable (CGContext, [CGPoint]) -> Void", { $0.strokeLineSegments(between: $1) } as @MainActor @Sendable (CGContext, [CGPoint]) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.strokePath(CGContext)", "Void", "{ $0.strokePath() } as @MainActor @Sendable (CGContext) -> Void", { $0.strokePath() } as @MainActor @Sendable (CGContext) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть384() {
         добавить("CoreGraphics.CGContext.synchronize(CGContext)", "Void", "{ $0.synchronize() } as @MainActor @Sendable (CGContext) -> Void", { $0.synchronize() } as @MainActor @Sendable (CGContext) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.synchronizeAttributes(CGContext)", "Void", "{ $0.synchronizeAttributes() } as @MainActor @Sendable (CGContext) -> Void", { $0.synchronizeAttributes() } as @MainActor @Sendable (CGContext) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContext.textMatrix(CGContext)", "CGAffineTransform", "{ $0.textMatrix } as @MainActor @Sendable (CGContext) -> CGAffineTransform", { $0.textMatrix } as @MainActor @Sendable (CGContext) -> CGAffineTransform, главныйАктор: true)
@@ -435,9 +451,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGContext.width(CGContext)", "Int", "{ $0.width } as @MainActor @Sendable (CGContext) -> Int", { $0.width } as @MainActor @Sendable (CGContext) -> Int, главныйАктор: true)
         добавить("CoreGraphics.CGContextDrawConicGradient(CGContext,CGGradient?,CGPoint,CGFloat)", "Void", "CoreGraphics.CGContextDrawConicGradient as @MainActor @Sendable (CGContext, CGGradient?, CGPoint, CGFloat) -> Void", CoreGraphics.CGContextDrawConicGradient as @MainActor @Sendable (CGContext, CGGradient?, CGPoint, CGFloat) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGContextGetEDRTargetHeadroom(CGContext)", "Float", "CoreGraphics.CGContextGetEDRTargetHeadroom as @MainActor @Sendable (CGContext) -> Float", CoreGraphics.CGContextGetEDRTargetHeadroom as @MainActor @Sendable (CGContext) -> Float, главныйАктор: true)
-    }
-
-    private mutating func часть384() {
         добавить("CoreGraphics.CGDataConsumer.!=(CGDataConsumer,CGDataConsumer)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (CGDataConsumer, CGDataConsumer) -> Bool", { $0 != $1 } as @MainActor @Sendable (CGDataConsumer, CGDataConsumer) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGDataConsumer.==(CGDataConsumer,CGDataConsumer)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (CGDataConsumer, CGDataConsumer) -> Bool", { $0 == $1 } as @MainActor @Sendable (CGDataConsumer, CGDataConsumer) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGDataConsumer.hashValue(CGDataConsumer)", "Int", "{ $0.hashValue } as @MainActor @Sendable (CGDataConsumer) -> Int", { $0.hashValue } as @MainActor @Sendable (CGDataConsumer) -> Int, главныйАктор: true)
@@ -475,6 +488,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGFont.italicAngle(CGFont)", "CGFloat", "{ $0.italicAngle } as @MainActor @Sendable (CGFont) -> CGFloat", { $0.italicAngle } as @MainActor @Sendable (CGFont) -> CGFloat, главныйАктор: true)
         добавить("CoreGraphics.CGFont.leading(CGFont)", "Int32", "{ $0.leading } as @MainActor @Sendable (CGFont) -> Int32", { $0.leading } as @MainActor @Sendable (CGFont) -> Int32, главныйАктор: true)
         добавить("CoreGraphics.CGFont.numberOfGlyphs(CGFont)", "Int", "{ $0.numberOfGlyphs } as @MainActor @Sendable (CGFont) -> Int", { $0.numberOfGlyphs } as @MainActor @Sendable (CGFont) -> Int, главныйАктор: true)
+    }
+
+    private mutating func часть432() {
         добавить("CoreGraphics.CGFont.stemV(CGFont)", "CGFloat", "{ $0.stemV } as @MainActor @Sendable (CGFont) -> CGFloat", { $0.stemV } as @MainActor @Sendable (CGFont) -> CGFloat, главныйАктор: true)
         добавить("CoreGraphics.CGFont.unitsPerEm(CGFont)", "Int32", "{ $0.unitsPerEm } as @MainActor @Sendable (CGFont) -> Int32", { $0.unitsPerEm } as @MainActor @Sendable (CGFont) -> Int32, главныйАктор: true)
         добавить("CoreGraphics.CGFont.xHeight(CGFont)", "Int32", "{ $0.xHeight } as @MainActor @Sendable (CGFont) -> Int32", { $0.xHeight } as @MainActor @Sendable (CGFont) -> Int32, главныйАктор: true)
@@ -486,9 +502,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGFontPostScriptFormat.type42()", "CGFontPostScriptFormat", "{ CGFontPostScriptFormat.type42 } as @Sendable () -> CGFontPostScriptFormat", { CGFontPostScriptFormat.type42 } as @Sendable () -> CGFontPostScriptFormat)
         добавить("CoreGraphics.CGFunction.!=(CGFunction,CGFunction)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (CGFunction, CGFunction) -> Bool", { $0 != $1 } as @MainActor @Sendable (CGFunction, CGFunction) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGFunction.==(CGFunction,CGFunction)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (CGFunction, CGFunction) -> Bool", { $0 == $1 } as @MainActor @Sendable (CGFunction, CGFunction) -> Bool, главныйАктор: true)
-    }
-
-    private mutating func часть432() {
         добавить("CoreGraphics.CGFunction.hashValue(CGFunction)", "Int", "{ $0.hashValue } as @MainActor @Sendable (CGFunction) -> Int", { $0.hashValue } as @MainActor @Sendable (CGFunction) -> Int, главныйАктор: true)
         добавить("CoreGraphics.CGFunctionCallbacks.init()", "CGFunctionCallbacks", "{ CGFunctionCallbacks() } as @Sendable () -> CGFunctionCallbacks", { CGFunctionCallbacks() } as @Sendable () -> CGFunctionCallbacks)
         добавить("CoreGraphics.CGFunctionCallbacks.version(CGFunctionCallbacks)", "UInt32", "{ $0.version } as @Sendable (CGFunctionCallbacks) -> UInt32", { $0.version } as @Sendable (CGFunctionCallbacks) -> UInt32)
@@ -526,6 +539,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGImage.bitsPerComponent(CGImage)", "Int", "{ $0.bitsPerComponent } as @Sendable (CGImage) -> Int", { $0.bitsPerComponent } as @Sendable (CGImage) -> Int)
         добавить("CoreGraphics.CGImage.bitsPerPixel(CGImage)", "Int", "{ $0.bitsPerPixel } as @Sendable (CGImage) -> Int", { $0.bitsPerPixel } as @Sendable (CGImage) -> Int)
         добавить("CoreGraphics.CGImage.byteOrderInfo(CGImage)", "CGImageByteOrderInfo", "{ $0.byteOrderInfo } as @Sendable (CGImage) -> CGImageByteOrderInfo", { $0.byteOrderInfo } as @Sendable (CGImage) -> CGImageByteOrderInfo)
+    }
+
+    private mutating func часть480() {
         добавить("CoreGraphics.CGImage.bytesPerRow(CGImage)", "Int", "{ $0.bytesPerRow } as @Sendable (CGImage) -> Int", { $0.bytesPerRow } as @Sendable (CGImage) -> Int)
         добавить("CoreGraphics.CGImage.calculatedContentAverageLightLevel(CGImage)", "Float", "{ $0.calculatedContentAverageLightLevel } as @Sendable (CGImage) -> Float", { $0.calculatedContentAverageLightLevel } as @Sendable (CGImage) -> Float)
         добавить("CoreGraphics.CGImage.calculatedContentHeadroom(CGImage)", "Float", "{ $0.calculatedContentHeadroom } as @Sendable (CGImage) -> Float", { $0.calculatedContentHeadroom } as @Sendable (CGImage) -> Float)
@@ -537,9 +553,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGImage.copy(CGImage,CGColorSpace)", "CGImage?", "{ $0.copy(colorSpace: $1) } as @Sendable (CGImage, CGColorSpace) -> CGImage?", { $0.copy(colorSpace: $1) } as @Sendable (CGImage, CGColorSpace) -> CGImage?)
         добавить("CoreGraphics.CGImage.copy(CGImage,Float)", "CGImage?", "{ $0.copy(contentAverageLightLevel: $1) } as @Sendable (CGImage, Float) -> CGImage?", { $0.copy(contentAverageLightLevel: $1) } as @Sendable (CGImage, Float) -> CGImage?)
         добавить("CoreGraphics.CGImage.copy(CGImage,[CGFloat])", "CGImage?", "{ $0.copy(maskingColorComponents: $1) } as @Sendable (CGImage, [CGFloat]) -> CGImage?", { $0.copy(maskingColorComponents: $1) } as @Sendable (CGImage, [CGFloat]) -> CGImage?)
-    }
-
-    private mutating func часть480() {
         добавить("CoreGraphics.CGImage.copyWithCalculatedHDRStats(CGImage)", "CGImage?", "{ $0.copyWithCalculatedHDRStats() } as @Sendable (CGImage) -> CGImage?", { $0.copyWithCalculatedHDRStats() } as @Sendable (CGImage) -> CGImage?)
         добавить("CoreGraphics.CGImage.cropping(CGImage,CGRect)", "CGImage?", "{ $0.cropping(to: $1) } as @Sendable (CGImage, CGRect) -> CGImage?", { $0.cropping(to: $1) } as @Sendable (CGImage, CGRect) -> CGImage?)
         добавить("CoreGraphics.CGImage.dataProvider(CGImage)", "CGDataProvider?", "{ $0.dataProvider } as @MainActor @Sendable (CGImage) -> CGDataProvider?", { $0.dataProvider } as @MainActor @Sendable (CGImage) -> CGDataProvider?, главныйАктор: true)
@@ -577,6 +590,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGImageByteOrderInfo.order32Host()", "CGImageByteOrderInfo", "{ CGImageByteOrderInfo.order32Host } as @Sendable () -> CGImageByteOrderInfo", { CGImageByteOrderInfo.order32Host } as @Sendable () -> CGImageByteOrderInfo)
         добавить("CoreGraphics.CGImageByteOrderInfo.order32Little()", "CGImageByteOrderInfo", "{ CGImageByteOrderInfo.order32Little } as @Sendable () -> CGImageByteOrderInfo", { CGImageByteOrderInfo.order32Little } as @Sendable () -> CGImageByteOrderInfo)
         добавить("CoreGraphics.CGImageByteOrderInfo.orderDefault()", "CGImageByteOrderInfo", "{ CGImageByteOrderInfo.orderDefault } as @Sendable () -> CGImageByteOrderInfo", { CGImageByteOrderInfo.orderDefault } as @Sendable () -> CGImageByteOrderInfo)
+    }
+
+    private mutating func часть528() {
         добавить("CoreGraphics.CGImageComponentInfo.!=(CGImageComponentInfo,CGImageComponentInfo)", "Bool", "{ $0 != $1 } as @Sendable (CGImageComponentInfo, CGImageComponentInfo) -> Bool", { $0 != $1 } as @Sendable (CGImageComponentInfo, CGImageComponentInfo) -> Bool)
         добавить("CoreGraphics.CGImageComponentInfo.allCases()", "[CGImageComponentInfo]", "{ CGImageComponentInfo.allCases } as @Sendable () -> [CGImageComponentInfo]", { CGImageComponentInfo.allCases } as @Sendable () -> [CGImageComponentInfo])
         добавить("CoreGraphics.CGImageComponentInfo.debugDescription(CGImageComponentInfo)", "String", "{ $0.debugDescription } as @Sendable (CGImageComponentInfo) -> String", { $0.debugDescription } as @Sendable (CGImageComponentInfo) -> String)
@@ -588,9 +604,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGImagePixelFormatInfo.!=(CGImagePixelFormatInfo,CGImagePixelFormatInfo)", "Bool", "{ $0 != $1 } as @Sendable (CGImagePixelFormatInfo, CGImagePixelFormatInfo) -> Bool", { $0 != $1 } as @Sendable (CGImagePixelFormatInfo, CGImagePixelFormatInfo) -> Bool)
         добавить("CoreGraphics.CGImagePixelFormatInfo.RGB101010()", "CGImagePixelFormatInfo", "{ CGImagePixelFormatInfo.RGB101010 } as @Sendable () -> CGImagePixelFormatInfo", { CGImagePixelFormatInfo.RGB101010 } as @Sendable () -> CGImagePixelFormatInfo)
         добавить("CoreGraphics.CGImagePixelFormatInfo.RGB555()", "CGImagePixelFormatInfo", "{ CGImagePixelFormatInfo.RGB555 } as @Sendable () -> CGImagePixelFormatInfo", { CGImagePixelFormatInfo.RGB555 } as @Sendable () -> CGImagePixelFormatInfo)
-    }
-
-    private mutating func часть528() {
         добавить("CoreGraphics.CGImagePixelFormatInfo.RGB565()", "CGImagePixelFormatInfo", "{ CGImagePixelFormatInfo.RGB565 } as @Sendable () -> CGImagePixelFormatInfo", { CGImagePixelFormatInfo.RGB565 } as @Sendable () -> CGImagePixelFormatInfo)
         добавить("CoreGraphics.CGImagePixelFormatInfo.RGBCIF10()", "CGImagePixelFormatInfo", "{ CGImagePixelFormatInfo.RGBCIF10 } as @Sendable () -> CGImagePixelFormatInfo", { CGImagePixelFormatInfo.RGBCIF10 } as @Sendable () -> CGImagePixelFormatInfo)
         добавить("CoreGraphics.CGImagePixelFormatInfo.allCases()", "[CGImagePixelFormatInfo]", "{ CGImagePixelFormatInfo.allCases } as @Sendable () -> [CGImagePixelFormatInfo]", { CGImagePixelFormatInfo.allCases } as @Sendable () -> [CGImagePixelFormatInfo])
@@ -628,6 +641,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGMutablePath.addArc(CGMutablePath,CGPoint,CGFloat,CGFloat,CGFloat,Bool,CGAffineTransform)", "Void", "{ $0.addArc(center: $1, radius: $2, startAngle: $3, endAngle: $4, clockwise: $5, transform: $6) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGFloat, CGFloat, CGFloat, Bool, CGAffineTransform) -> Void", { $0.addArc(center: $1, radius: $2, startAngle: $3, endAngle: $4, clockwise: $5, transform: $6) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGFloat, CGFloat, CGFloat, Bool, CGAffineTransform) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGMutablePath.addArc(CGMutablePath,CGPoint,CGPoint,CGFloat,CGAffineTransform)", "Void", "{ $0.addArc(tangent1End: $1, tangent2End: $2, radius: $3, transform: $4) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGPoint, CGFloat, CGAffineTransform) -> Void", { $0.addArc(tangent1End: $1, tangent2End: $2, radius: $3, transform: $4) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGPoint, CGFloat, CGAffineTransform) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGMutablePath.addCurve(CGMutablePath,CGPoint,CGPoint,CGPoint,CGAffineTransform)", "Void", "{ $0.addCurve(to: $1, control1: $2, control2: $3, transform: $4) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGPoint, CGPoint, CGAffineTransform) -> Void", { $0.addCurve(to: $1, control1: $2, control2: $3, transform: $4) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGPoint, CGPoint, CGAffineTransform) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть576() {
         добавить("CoreGraphics.CGMutablePath.addEllipse(CGMutablePath,CGRect,CGAffineTransform)", "Void", "{ $0.addEllipse(in: $1, transform: $2) } as @MainActor @Sendable (CGMutablePath, CGRect, CGAffineTransform) -> Void", { $0.addEllipse(in: $1, transform: $2) } as @MainActor @Sendable (CGMutablePath, CGRect, CGAffineTransform) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGMutablePath.addLine(CGMutablePath,CGPoint,CGAffineTransform)", "Void", "{ $0.addLine(to: $1, transform: $2) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGAffineTransform) -> Void", { $0.addLine(to: $1, transform: $2) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGAffineTransform) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGMutablePath.addLines(CGMutablePath,[CGPoint],CGAffineTransform)", "Void", "{ $0.addLines(between: $1, transform: $2) } as @MainActor @Sendable (CGMutablePath, [CGPoint], CGAffineTransform) -> Void", { $0.addLines(between: $1, transform: $2) } as @MainActor @Sendable (CGMutablePath, [CGPoint], CGAffineTransform) -> Void, главныйАктор: true)
@@ -639,9 +655,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGMutablePath.addRoundedRect(CGMutablePath,CGRect,CGFloat,CGFloat,CGAffineTransform)", "Void", "{ $0.addRoundedRect(in: $1, cornerWidth: $2, cornerHeight: $3, transform: $4) } as @MainActor @Sendable (CGMutablePath, CGRect, CGFloat, CGFloat, CGAffineTransform) -> Void", { $0.addRoundedRect(in: $1, cornerWidth: $2, cornerHeight: $3, transform: $4) } as @MainActor @Sendable (CGMutablePath, CGRect, CGFloat, CGFloat, CGAffineTransform) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGMutablePath.closeSubpath(CGMutablePath)", "Void", "{ $0.closeSubpath() } as @MainActor @Sendable (CGMutablePath) -> Void", { $0.closeSubpath() } as @MainActor @Sendable (CGMutablePath) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGMutablePath.init()", "CGMutablePath", "{ CGMutablePath() } as @MainActor @Sendable () -> CGMutablePath", { CGMutablePath() } as @MainActor @Sendable () -> CGMutablePath, главныйАктор: true)
-    }
-
-    private mutating func часть576() {
         добавить("CoreGraphics.CGMutablePath.move(CGMutablePath,CGPoint,CGAffineTransform)", "Void", "{ $0.move(to: $1, transform: $2) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGAffineTransform) -> Void", { $0.move(to: $1, transform: $2) } as @MainActor @Sendable (CGMutablePath, CGPoint, CGAffineTransform) -> Void, главныйАктор: true)
         добавить("CoreGraphics.CGPDFAccessPermissions.!=(CGPDFAccessPermissions,CGPDFAccessPermissions)", "Bool", "{ $0 != $1 } as @Sendable (CGPDFAccessPermissions, CGPDFAccessPermissions) -> Bool", { $0 != $1 } as @Sendable (CGPDFAccessPermissions, CGPDFAccessPermissions) -> Bool)
         добавить("CoreGraphics.CGPDFAccessPermissions.allowsCommenting()", "CGPDFAccessPermissions", "{ CGPDFAccessPermissions.allowsCommenting } as @Sendable () -> CGPDFAccessPermissions", { CGPDFAccessPermissions.allowsCommenting } as @Sendable () -> CGPDFAccessPermissions)
@@ -679,6 +692,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGPDFBox.cropBox()", "CGPDFBox", "{ CGPDFBox.cropBox } as @Sendable () -> CGPDFBox", { CGPDFBox.cropBox } as @Sendable () -> CGPDFBox)
         добавить("CoreGraphics.CGPDFBox.hashValue(CGPDFBox)", "Int", "{ $0.hashValue } as @Sendable (CGPDFBox) -> Int", { $0.hashValue } as @Sendable (CGPDFBox) -> Int)
         добавить("CoreGraphics.CGPDFBox.init(rawValue:Int32)", "CGPDFBox?", "{ CGPDFBox(rawValue: $0) } as @Sendable (Int32) -> CGPDFBox?", { CGPDFBox(rawValue: $0) } as @Sendable (Int32) -> CGPDFBox?)
+    }
+
+    private mutating func часть624() {
         добавить("CoreGraphics.CGPDFBox.mediaBox()", "CGPDFBox", "{ CGPDFBox.mediaBox } as @Sendable () -> CGPDFBox", { CGPDFBox.mediaBox } as @Sendable () -> CGPDFBox)
         добавить("CoreGraphics.CGPDFBox.trimBox()", "CGPDFBox", "{ CGPDFBox.trimBox } as @Sendable () -> CGPDFBox", { CGPDFBox.trimBox } as @Sendable () -> CGPDFBox)
         добавить("CoreGraphics.CGPDFContextEndTag(CGContext)", "Void", "CoreGraphics.CGPDFContextEndTag as @MainActor @Sendable (CGContext) -> Void", CoreGraphics.CGPDFContextEndTag as @MainActor @Sendable (CGContext) -> Void, главныйАктор: true)
@@ -690,9 +706,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGPDFDataFormat.init(rawValue:Int32)", "CGPDFDataFormat?", "{ CGPDFDataFormat(rawValue: $0) } as @Sendable (Int32) -> CGPDFDataFormat?", { CGPDFDataFormat(rawValue: $0) } as @Sendable (Int32) -> CGPDFDataFormat?)
         добавить("CoreGraphics.CGPDFDataFormat.jpegEncoded()", "CGPDFDataFormat", "{ CGPDFDataFormat.jpegEncoded } as @Sendable () -> CGPDFDataFormat", { CGPDFDataFormat.jpegEncoded } as @Sendable () -> CGPDFDataFormat)
         добавить("CoreGraphics.CGPDFDataFormat.raw()", "CGPDFDataFormat", "{ CGPDFDataFormat.raw } as @Sendable () -> CGPDFDataFormat", { CGPDFDataFormat.raw } as @Sendable () -> CGPDFDataFormat)
-    }
-
-    private mutating func часть624() {
         добавить("CoreGraphics.CGPDFDictionaryGetCount(CGPDFDictionaryRef)", "Int", "CoreGraphics.CGPDFDictionaryGetCount as @Sendable (CGPDFDictionaryRef) -> Int", CoreGraphics.CGPDFDictionaryGetCount as @Sendable (CGPDFDictionaryRef) -> Int)
         добавить("CoreGraphics.CGPDFDictionaryRef.!=(CGPDFDictionaryRef,CGPDFDictionaryRef)", "Bool", "{ $0 != $1 } as @Sendable (CGPDFDictionaryRef, CGPDFDictionaryRef) -> Bool", { $0 != $1 } as @Sendable (CGPDFDictionaryRef, CGPDFDictionaryRef) -> Bool)
         добавить("CoreGraphics.CGPDFDictionaryRef.hashValue(CGPDFDictionaryRef)", "Int", "{ $0.hashValue } as @Sendable (CGPDFDictionaryRef) -> Int", { $0.hashValue } as @Sendable (CGPDFDictionaryRef) -> Int)
@@ -730,6 +743,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGPDFPage.dictionary(CGPDFPage)", "CGPDFDictionaryRef?", "{ $0.dictionary } as @MainActor @Sendable (CGPDFPage) -> CGPDFDictionaryRef?", { $0.dictionary } as @MainActor @Sendable (CGPDFPage) -> CGPDFDictionaryRef?, главныйАктор: true)
         добавить("CoreGraphics.CGPDFPage.document(CGPDFPage)", "CGPDFDocument?", "{ $0.document } as @MainActor @Sendable (CGPDFPage) -> CGPDFDocument?", { $0.document } as @MainActor @Sendable (CGPDFPage) -> CGPDFDocument?, главныйАктор: true)
         добавить("CoreGraphics.CGPDFPage.getBoxRect(CGPDFPage,CGPDFBox)", "CGRect", "{ $0.getBoxRect($1) } as @MainActor @Sendable (CGPDFPage, CGPDFBox) -> CGRect", { $0.getBoxRect($1) } as @MainActor @Sendable (CGPDFPage, CGPDFBox) -> CGRect, главныйАктор: true)
+    }
+
+    private mutating func часть672() {
         добавить("CoreGraphics.CGPDFPage.getDrawingTransform(CGPDFPage,CGPDFBox,CGRect,Int32,Bool)", "CGAffineTransform", "{ $0.getDrawingTransform($1, rect: $2, rotate: $3, preserveAspectRatio: $4) } as @MainActor @Sendable (CGPDFPage, CGPDFBox, CGRect, Int32, Bool) -> CGAffineTransform", { $0.getDrawingTransform($1, rect: $2, rotate: $3, preserveAspectRatio: $4) } as @MainActor @Sendable (CGPDFPage, CGPDFBox, CGRect, Int32, Bool) -> CGAffineTransform, главныйАктор: true)
         добавить("CoreGraphics.CGPDFPage.hashValue(CGPDFPage)", "Int", "{ $0.hashValue } as @MainActor @Sendable (CGPDFPage) -> Int", { $0.hashValue } as @MainActor @Sendable (CGPDFPage) -> Int, главныйАктор: true)
         добавить("CoreGraphics.CGPDFPage.pageNumber(CGPDFPage)", "Int", "{ $0.pageNumber } as @MainActor @Sendable (CGPDFPage) -> Int", { $0.pageNumber } as @MainActor @Sendable (CGPDFPage) -> Int, главныйАктор: true)
@@ -741,9 +757,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGPDFStringRef.!=(CGPDFStringRef,CGPDFStringRef)", "Bool", "{ $0 != $1 } as @Sendable (CGPDFStringRef, CGPDFStringRef) -> Bool", { $0 != $1 } as @Sendable (CGPDFStringRef, CGPDFStringRef) -> Bool)
         добавить("CoreGraphics.CGPDFStringRef.hashValue(CGPDFStringRef)", "Int", "{ $0.hashValue } as @Sendable (CGPDFStringRef) -> Int", { $0.hashValue } as @Sendable (CGPDFStringRef) -> Int)
         добавить("CoreGraphics.CGPDFTagProperty.!=(CGPDFTagProperty,CGPDFTagProperty)", "Bool", "{ $0 != $1 } as @Sendable (CGPDFTagProperty, CGPDFTagProperty) -> Bool", { $0 != $1 } as @Sendable (CGPDFTagProperty, CGPDFTagProperty) -> Bool)
-    }
-
-    private mutating func часть672() {
         добавить("CoreGraphics.CGPDFTagProperty.actualText()", "CGPDFTagProperty", "{ CGPDFTagProperty.actualText } as @Sendable () -> CGPDFTagProperty", { CGPDFTagProperty.actualText } as @Sendable () -> CGPDFTagProperty)
         добавить("CoreGraphics.CGPDFTagProperty.alternativeText()", "CGPDFTagProperty", "{ CGPDFTagProperty.alternativeText } as @Sendable () -> CGPDFTagProperty", { CGPDFTagProperty.alternativeText } as @Sendable () -> CGPDFTagProperty)
         добавить("CoreGraphics.CGPDFTagProperty.hashValue(CGPDFTagProperty)", "Int", "{ $0.hashValue } as @Sendable (CGPDFTagProperty) -> Int", { $0.hashValue } as @Sendable (CGPDFTagProperty) -> Int)
@@ -781,6 +794,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGPDFTagType.nonStructure()", "CGPDFTagType", "{ CGPDFTagType.nonStructure } as @Sendable () -> CGPDFTagType", { CGPDFTagType.nonStructure } as @Sendable () -> CGPDFTagType)
         добавить("CoreGraphics.CGPDFTagType.note()", "CGPDFTagType", "{ CGPDFTagType.note } as @Sendable () -> CGPDFTagType", { CGPDFTagType.note } as @Sendable () -> CGPDFTagType)
         добавить("CoreGraphics.CGPDFTagType.object()", "CGPDFTagType", "{ CGPDFTagType.object } as @Sendable () -> CGPDFTagType", { CGPDFTagType.object } as @Sendable () -> CGPDFTagType)
+    }
+
+    private mutating func часть720() {
         добавить("CoreGraphics.CGPDFTagType.paragraph()", "CGPDFTagType", "{ CGPDFTagType.paragraph } as @Sendable () -> CGPDFTagType", { CGPDFTagType.paragraph } as @Sendable () -> CGPDFTagType)
         добавить("CoreGraphics.CGPDFTagType.part()", "CGPDFTagType", "{ CGPDFTagType.part } as @Sendable () -> CGPDFTagType", { CGPDFTagType.part } as @Sendable () -> CGPDFTagType)
         добавить("CoreGraphics.CGPDFTagType.private()", "CGPDFTagType", "{ CGPDFTagType.`private` } as @Sendable () -> CGPDFTagType", { CGPDFTagType.`private` } as @Sendable () -> CGPDFTagType)
@@ -792,9 +808,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGPDFTagType.rubyPunctuation()", "CGPDFTagType", "{ CGPDFTagType.rubyPunctuation } as @Sendable () -> CGPDFTagType", { CGPDFTagType.rubyPunctuation } as @Sendable () -> CGPDFTagType)
         добавить("CoreGraphics.CGPDFTagType.section()", "CGPDFTagType", "{ CGPDFTagType.section } as @Sendable () -> CGPDFTagType", { CGPDFTagType.section } as @Sendable () -> CGPDFTagType)
         добавить("CoreGraphics.CGPDFTagType.span()", "CGPDFTagType", "{ CGPDFTagType.span } as @Sendable () -> CGPDFTagType", { CGPDFTagType.span } as @Sendable () -> CGPDFTagType)
-    }
-
-    private mutating func часть720() {
         добавить("CoreGraphics.CGPDFTagType.table()", "CGPDFTagType", "{ CGPDFTagType.table } as @Sendable () -> CGPDFTagType", { CGPDFTagType.table } as @Sendable () -> CGPDFTagType)
         добавить("CoreGraphics.CGPDFTagType.tableBody()", "CGPDFTagType", "{ CGPDFTagType.tableBody } as @Sendable () -> CGPDFTagType", { CGPDFTagType.tableBody } as @Sendable () -> CGPDFTagType)
         добавить("CoreGraphics.CGPDFTagType.tableDataCell()", "CGPDFTagType", "{ CGPDFTagType.tableDataCell } as @Sendable () -> CGPDFTagType", { CGPDFTagType.tableDataCell } as @Sendable () -> CGPDFTagType)
@@ -832,6 +845,9 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGPathDrawingMode.eoFillStroke()", "CGPathDrawingMode", "{ CGPathDrawingMode.eoFillStroke } as @Sendable () -> CGPathDrawingMode", { CGPathDrawingMode.eoFillStroke } as @Sendable () -> CGPathDrawingMode)
         добавить("CoreGraphics.CGPathDrawingMode.fill()", "CGPathDrawingMode", "{ CGPathDrawingMode.fill } as @Sendable () -> CGPathDrawingMode", { CGPathDrawingMode.fill } as @Sendable () -> CGPathDrawingMode)
         добавить("CoreGraphics.CGPathDrawingMode.fillStroke()", "CGPathDrawingMode", "{ CGPathDrawingMode.fillStroke } as @Sendable () -> CGPathDrawingMode", { CGPathDrawingMode.fillStroke } as @Sendable () -> CGPathDrawingMode)
+    }
+
+    private mutating func часть768() {
         добавить("CoreGraphics.CGPathDrawingMode.hashValue(CGPathDrawingMode)", "Int", "{ $0.hashValue } as @Sendable (CGPathDrawingMode) -> Int", { $0.hashValue } as @Sendable (CGPathDrawingMode) -> Int)
         добавить("CoreGraphics.CGPathDrawingMode.init(rawValue:Int32)", "CGPathDrawingMode?", "{ CGPathDrawingMode(rawValue: $0) } as @Sendable (Int32) -> CGPathDrawingMode?", { CGPathDrawingMode(rawValue: $0) } as @Sendable (Int32) -> CGPathDrawingMode?)
         добавить("CoreGraphics.CGPathDrawingMode.stroke()", "CGPathDrawingMode", "{ CGPathDrawingMode.stroke } as @Sendable () -> CGPathDrawingMode", { CGPathDrawingMode.stroke } as @Sendable () -> CGPathDrawingMode)
@@ -843,9 +859,6 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGPathElementType.closeSubpath()", "CGPathElementType", "{ CGPathElementType.closeSubpath } as @Sendable () -> CGPathElementType", { CGPathElementType.closeSubpath } as @Sendable () -> CGPathElementType)
         добавить("CoreGraphics.CGPathElementType.hashValue(CGPathElementType)", "Int", "{ $0.hashValue } as @Sendable (CGPathElementType) -> Int", { $0.hashValue } as @Sendable (CGPathElementType) -> Int)
         добавить("CoreGraphics.CGPathElementType.init(rawValue:Int32)", "CGPathElementType?", "{ CGPathElementType(rawValue: $0) } as @Sendable (Int32) -> CGPathElementType?", { CGPathElementType(rawValue: $0) } as @Sendable (Int32) -> CGPathElementType?)
-    }
-
-    private mutating func часть768() {
         добавить("CoreGraphics.CGPathElementType.moveToPoint()", "CGPathElementType", "{ CGPathElementType.moveToPoint } as @Sendable () -> CGPathElementType", { CGPathElementType.moveToPoint } as @Sendable () -> CGPathElementType)
         добавить("CoreGraphics.CGPathFillRule.!=(CGPathFillRule,CGPathFillRule)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (CGPathFillRule, CGPathFillRule) -> Bool", { $0 != $1 } as @MainActor @Sendable (CGPathFillRule, CGPathFillRule) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.CGPathFillRule.evenOdd()", "CGPathFillRule", "{ CGPathFillRule.evenOdd } as @MainActor @Sendable () -> CGPathFillRule", { CGPathFillRule.evenOdd } as @MainActor @Sendable () -> CGPathFillRule, главныйАктор: true)
@@ -866,18 +879,52 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGPatternTiling.noDistortion()", "CGPatternTiling", "{ CGPatternTiling.noDistortion } as @Sendable () -> CGPatternTiling", { CGPatternTiling.noDistortion } as @Sendable () -> CGPatternTiling)
         добавить("CoreGraphics.CGPoint.!=(CGPoint,CGPoint)", "Bool", "{ $0 != $1 } as @Sendable (CGPoint, CGPoint) -> Bool", { $0 != $1 } as @Sendable (CGPoint, CGPoint) -> Bool)
         добавить("CoreGraphics.CGPoint.==(CGPoint,CGPoint)", "Bool", "{ $0 == $1 } as @Sendable (CGPoint, CGPoint) -> Bool", { $0 == $1 } as @Sendable (CGPoint, CGPoint) -> Bool)
+        добавить("CoreGraphics.CGPoint.applying(CGPoint,CGAffineTransform)", "CGPoint", "{ $0.applying($1) } as @Sendable (CGPoint, CGAffineTransform) -> CGPoint", { $0.applying($1) } as @Sendable (CGPoint, CGAffineTransform) -> CGPoint)
         добавить("CoreGraphics.CGPoint.debugDescription(CGPoint)", "String", "{ $0.debugDescription } as @Sendable (CGPoint) -> String", { $0.debugDescription } as @Sendable (CGPoint) -> String)
+        добавить("CoreGraphics.CGPoint.equalTo(CGPoint,CGPoint)", "Bool", "{ $0.equalTo($1) } as @Sendable (CGPoint, CGPoint) -> Bool", { $0.equalTo($1) } as @Sendable (CGPoint, CGPoint) -> Bool)
         добавить("CoreGraphics.CGPoint.hashValue(CGPoint)", "Int", "{ $0.hashValue } as @Sendable (CGPoint) -> Int", { $0.hashValue } as @Sendable (CGPoint) -> Int)
+        добавить("CoreGraphics.CGPoint.init(x:Double,y:Double)", "CGPoint", "{ CGPoint(x: $0, y: $1) } as @Sendable (Double, Double) -> CGPoint", { CGPoint(x: $0, y: $1) } as @Sendable (Double, Double) -> CGPoint)
+        добавить("CoreGraphics.CGPoint.init(x:Int,y:Int)", "CGPoint", "{ CGPoint(x: $0, y: $1) } as @Sendable (Int, Int) -> CGPoint", { CGPoint(x: $0, y: $1) } as @Sendable (Int, Int) -> CGPoint)
+        добавить("CoreGraphics.CGPoint.zero()", "CGPoint", "{ CGPoint.zero } as @Sendable () -> CGPoint", { CGPoint.zero } as @Sendable () -> CGPoint)
         добавить("CoreGraphics.CGPointApplyAffineTransform(CGPoint,CGAffineTransform)", "CGPoint", "CoreGraphics.CGPointApplyAffineTransform as @Sendable (CGPoint, CGAffineTransform) -> CGPoint", CoreGraphics.CGPointApplyAffineTransform as @Sendable (CGPoint, CGAffineTransform) -> CGPoint)
         добавить("CoreGraphics.CGPointEqualToPoint(CGPoint,CGPoint)", "Bool", "CoreGraphics.CGPointEqualToPoint as @Sendable (CGPoint, CGPoint) -> Bool", CoreGraphics.CGPointEqualToPoint as @Sendable (CGPoint, CGPoint) -> Bool)
         добавить("CoreGraphics.CGPointMake(CGFloat,CGFloat)", "CGPoint", "CoreGraphics.CGPointMake as @Sendable (CGFloat, CGFloat) -> CGPoint", CoreGraphics.CGPointMake as @Sendable (CGFloat, CGFloat) -> CGPoint)
         добавить("CoreGraphics.CGPointZero() get", "CGPoint", "{ CoreGraphics.CGPointZero } as @Sendable () -> CGPoint", { CoreGraphics.CGPointZero } as @Sendable () -> CGPoint)
         добавить("CoreGraphics.CGRect.!=(CGRect,CGRect)", "Bool", "{ $0 != $1 } as @Sendable (CGRect, CGRect) -> Bool", { $0 != $1 } as @Sendable (CGRect, CGRect) -> Bool)
         добавить("CoreGraphics.CGRect.==(CGRect,CGRect)", "Bool", "{ $0 == $1 } as @Sendable (CGRect, CGRect) -> Bool", { $0 == $1 } as @Sendable (CGRect, CGRect) -> Bool)
+        добавить("CoreGraphics.CGRect.applying(CGRect,CGAffineTransform)", "CGRect", "{ $0.applying($1) } as @Sendable (CGRect, CGAffineTransform) -> CGRect", { $0.applying($1) } as @Sendable (CGRect, CGAffineTransform) -> CGRect)
+        добавить("CoreGraphics.CGRect.contains(CGRect,CGPoint)", "Bool", "{ $0.contains($1) } as @Sendable (CGRect, CGPoint) -> Bool", { $0.contains($1) } as @Sendable (CGRect, CGPoint) -> Bool)
+        добавить("CoreGraphics.CGRect.contains(CGRect,CGRect)", "Bool", "{ $0.contains($1) } as @Sendable (CGRect, CGRect) -> Bool", { $0.contains($1) } as @Sendable (CGRect, CGRect) -> Bool)
         добавить("CoreGraphics.CGRect.debugDescription(CGRect)", "String", "{ $0.debugDescription } as @Sendable (CGRect) -> String", { $0.debugDescription } as @Sendable (CGRect) -> String)
+    }
+
+    private mutating func часть816() {
+        добавить("CoreGraphics.CGRect.equalTo(CGRect,CGRect)", "Bool", "{ $0.equalTo($1) } as @Sendable (CGRect, CGRect) -> Bool", { $0.equalTo($1) } as @Sendable (CGRect, CGRect) -> Bool)
         добавить("CoreGraphics.CGRect.hashValue(CGRect)", "Int", "{ $0.hashValue } as @Sendable (CGRect) -> Int", { $0.hashValue } as @Sendable (CGRect) -> Int)
+        добавить("CoreGraphics.CGRect.height(CGRect)", "CGFloat", "{ $0.height } as @Sendable (CGRect) -> CGFloat", { $0.height } as @Sendable (CGRect) -> CGFloat)
         добавить("CoreGraphics.CGRect.infinite()", "CGRect", "{ CGRect.infinite } as @Sendable () -> CGRect", { CGRect.infinite } as @Sendable () -> CGRect)
+        добавить("CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)", "CGRect", "{ CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> CGRect", { CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> CGRect)
+        добавить("CoreGraphics.CGRect.init(x:Double,y:Double,width:Double,height:Double)", "CGRect", "{ CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (Double, Double, Double, Double) -> CGRect", { CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (Double, Double, Double, Double) -> CGRect)
+        добавить("CoreGraphics.CGRect.init(x:Int,y:Int,width:Int,height:Int)", "CGRect", "{ CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (Int, Int, Int, Int) -> CGRect", { CGRect(x: $0, y: $1, width: $2, height: $3) } as @Sendable (Int, Int, Int, Int) -> CGRect)
+        добавить("CoreGraphics.CGRect.insetBy(CGRect,CGFloat,CGFloat)", "CGRect", "{ $0.insetBy(dx: $1, dy: $2) } as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect", { $0.insetBy(dx: $1, dy: $2) } as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect)
+        добавить("CoreGraphics.CGRect.integral(CGRect)", "CGRect", "{ $0.integral } as @Sendable (CGRect) -> CGRect", { $0.integral } as @Sendable (CGRect) -> CGRect)
+        добавить("CoreGraphics.CGRect.intersection(CGRect,CGRect)", "CGRect", "{ $0.intersection($1) } as @Sendable (CGRect, CGRect) -> CGRect", { $0.intersection($1) } as @Sendable (CGRect, CGRect) -> CGRect)
+        добавить("CoreGraphics.CGRect.intersects(CGRect,CGRect)", "Bool", "{ $0.intersects($1) } as @Sendable (CGRect, CGRect) -> Bool", { $0.intersects($1) } as @Sendable (CGRect, CGRect) -> Bool)
+        добавить("CoreGraphics.CGRect.isEmpty(CGRect)", "Bool", "{ $0.isEmpty } as @Sendable (CGRect) -> Bool", { $0.isEmpty } as @Sendable (CGRect) -> Bool)
+        добавить("CoreGraphics.CGRect.isInfinite(CGRect)", "Bool", "{ $0.isInfinite } as @Sendable (CGRect) -> Bool", { $0.isInfinite } as @Sendable (CGRect) -> Bool)
+        добавить("CoreGraphics.CGRect.isNull(CGRect)", "Bool", "{ $0.isNull } as @Sendable (CGRect) -> Bool", { $0.isNull } as @Sendable (CGRect) -> Bool)
+        добавить("CoreGraphics.CGRect.maxX(CGRect)", "CGFloat", "{ $0.maxX } as @Sendable (CGRect) -> CGFloat", { $0.maxX } as @Sendable (CGRect) -> CGFloat)
+        добавить("CoreGraphics.CGRect.maxY(CGRect)", "CGFloat", "{ $0.maxY } as @Sendable (CGRect) -> CGFloat", { $0.maxY } as @Sendable (CGRect) -> CGFloat)
+        добавить("CoreGraphics.CGRect.midX(CGRect)", "CGFloat", "{ $0.midX } as @Sendable (CGRect) -> CGFloat", { $0.midX } as @Sendable (CGRect) -> CGFloat)
+        добавить("CoreGraphics.CGRect.midY(CGRect)", "CGFloat", "{ $0.midY } as @Sendable (CGRect) -> CGFloat", { $0.midY } as @Sendable (CGRect) -> CGFloat)
+        добавить("CoreGraphics.CGRect.minX(CGRect)", "CGFloat", "{ $0.minX } as @Sendable (CGRect) -> CGFloat", { $0.minX } as @Sendable (CGRect) -> CGFloat)
+        добавить("CoreGraphics.CGRect.minY(CGRect)", "CGFloat", "{ $0.minY } as @Sendable (CGRect) -> CGFloat", { $0.minY } as @Sendable (CGRect) -> CGFloat)
         добавить("CoreGraphics.CGRect.null()", "CGRect", "{ CGRect.null } as @Sendable () -> CGRect", { CGRect.null } as @Sendable () -> CGRect)
+        добавить("CoreGraphics.CGRect.offsetBy(CGRect,CGFloat,CGFloat)", "CGRect", "{ $0.offsetBy(dx: $1, dy: $2) } as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect", { $0.offsetBy(dx: $1, dy: $2) } as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect)
+        добавить("CoreGraphics.CGRect.standardized(CGRect)", "CGRect", "{ $0.standardized } as @Sendable (CGRect) -> CGRect", { $0.standardized } as @Sendable (CGRect) -> CGRect)
+        добавить("CoreGraphics.CGRect.union(CGRect,CGRect)", "CGRect", "{ $0.union($1) } as @Sendable (CGRect, CGRect) -> CGRect", { $0.union($1) } as @Sendable (CGRect, CGRect) -> CGRect)
+        добавить("CoreGraphics.CGRect.width(CGRect)", "CGFloat", "{ $0.width } as @Sendable (CGRect) -> CGFloat", { $0.width } as @Sendable (CGRect) -> CGFloat)
+        добавить("CoreGraphics.CGRect.zero()", "CGRect", "{ CGRect.zero } as @Sendable () -> CGRect", { CGRect.zero } as @Sendable () -> CGRect)
         добавить("CoreGraphics.CGRectApplyAffineTransform(CGRect,CGAffineTransform)", "CGRect", "CoreGraphics.CGRectApplyAffineTransform as @Sendable (CGRect, CGAffineTransform) -> CGRect", CoreGraphics.CGRectApplyAffineTransform as @Sendable (CGRect, CGAffineTransform) -> CGRect)
         добавить("CoreGraphics.CGRectContainsPoint(CGRect,CGPoint)", "Bool", "CoreGraphics.CGRectContainsPoint as @Sendable (CGRect, CGPoint) -> Bool", CoreGraphics.CGRectContainsPoint as @Sendable (CGRect, CGPoint) -> Bool)
         добавить("CoreGraphics.CGRectContainsRect(CGRect,CGRect)", "Bool", "CoreGraphics.CGRectContainsRect as @Sendable (CGRect, CGRect) -> Bool", CoreGraphics.CGRectContainsRect as @Sendable (CGRect, CGRect) -> Bool)
@@ -894,15 +941,15 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGRectInset(CGRect,CGFloat,CGFloat)", "CGRect", "CoreGraphics.CGRectInset as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect", CoreGraphics.CGRectInset as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect)
         добавить("CoreGraphics.CGRectIntegral(CGRect)", "CGRect", "CoreGraphics.CGRectIntegral as @Sendable (CGRect) -> CGRect", CoreGraphics.CGRectIntegral as @Sendable (CGRect) -> CGRect)
         добавить("CoreGraphics.CGRectIntersection(CGRect,CGRect)", "CGRect", "CoreGraphics.CGRectIntersection as @Sendable (CGRect, CGRect) -> CGRect", CoreGraphics.CGRectIntersection as @Sendable (CGRect, CGRect) -> CGRect)
-    }
-
-    private mutating func часть816() {
         добавить("CoreGraphics.CGRectIntersectsRect(CGRect,CGRect)", "Bool", "CoreGraphics.CGRectIntersectsRect as @Sendable (CGRect, CGRect) -> Bool", CoreGraphics.CGRectIntersectsRect as @Sendable (CGRect, CGRect) -> Bool)
         добавить("CoreGraphics.CGRectIsEmpty(CGRect)", "Bool", "CoreGraphics.CGRectIsEmpty as @Sendable (CGRect) -> Bool", CoreGraphics.CGRectIsEmpty as @Sendable (CGRect) -> Bool)
         добавить("CoreGraphics.CGRectIsInfinite(CGRect)", "Bool", "CoreGraphics.CGRectIsInfinite as @Sendable (CGRect) -> Bool", CoreGraphics.CGRectIsInfinite as @Sendable (CGRect) -> Bool)
         добавить("CoreGraphics.CGRectIsNull(CGRect)", "Bool", "CoreGraphics.CGRectIsNull as @Sendable (CGRect) -> Bool", CoreGraphics.CGRectIsNull as @Sendable (CGRect) -> Bool)
         добавить("CoreGraphics.CGRectMake(CGFloat,CGFloat,CGFloat,CGFloat)", "CGRect", "CoreGraphics.CGRectMake as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> CGRect", CoreGraphics.CGRectMake as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> CGRect)
         добавить("CoreGraphics.CGRectNull() get", "CGRect", "{ CoreGraphics.CGRectNull } as @Sendable () -> CGRect", { CoreGraphics.CGRectNull } as @Sendable () -> CGRect)
+    }
+
+    private mutating func часть864() {
         добавить("CoreGraphics.CGRectOffset(CGRect,CGFloat,CGFloat)", "CGRect", "CoreGraphics.CGRectOffset as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect", CoreGraphics.CGRectOffset as @Sendable (CGRect, CGFloat, CGFloat) -> CGRect)
         добавить("CoreGraphics.CGRectStandardize(CGRect)", "CGRect", "CoreGraphics.CGRectStandardize as @Sendable (CGRect) -> CGRect", CoreGraphics.CGRectStandardize as @Sendable (CGRect) -> CGRect)
         добавить("CoreGraphics.CGRectUnion(CGRect,CGRect)", "CGRect", "CoreGraphics.CGRectUnion as @Sendable (CGRect, CGRect) -> CGRect", CoreGraphics.CGRectUnion as @Sendable (CGRect, CGRect) -> CGRect)
@@ -920,8 +967,13 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGShading.init(radialSpace:CGColorSpace,start:CGPoint,startRadius:CGFloat,end:CGPoint,endRadius:CGFloat,function:CGFunction,extendStart:Bool,extendEnd:Bool)", "CGShading?", "{ CGShading(radialSpace: $0, start: $1, startRadius: $2, end: $3, endRadius: $4, function: $5, extendStart: $6, extendEnd: $7) } as @MainActor @Sendable (CGColorSpace, CGPoint, CGFloat, CGPoint, CGFloat, CGFunction, Bool, Bool) -> CGShading?", { CGShading(radialSpace: $0, start: $1, startRadius: $2, end: $3, endRadius: $4, function: $5, extendStart: $6, extendEnd: $7) } as @MainActor @Sendable (CGColorSpace, CGPoint, CGFloat, CGPoint, CGFloat, CGFunction, Bool, Bool) -> CGShading?, главныйАктор: true)
         добавить("CoreGraphics.CGSize.!=(CGSize,CGSize)", "Bool", "{ $0 != $1 } as @Sendable (CGSize, CGSize) -> Bool", { $0 != $1 } as @Sendable (CGSize, CGSize) -> Bool)
         добавить("CoreGraphics.CGSize.==(CGSize,CGSize)", "Bool", "{ $0 == $1 } as @Sendable (CGSize, CGSize) -> Bool", { $0 == $1 } as @Sendable (CGSize, CGSize) -> Bool)
+        добавить("CoreGraphics.CGSize.applying(CGSize,CGAffineTransform)", "CGSize", "{ $0.applying($1) } as @Sendable (CGSize, CGAffineTransform) -> CGSize", { $0.applying($1) } as @Sendable (CGSize, CGAffineTransform) -> CGSize)
         добавить("CoreGraphics.CGSize.debugDescription(CGSize)", "String", "{ $0.debugDescription } as @Sendable (CGSize) -> String", { $0.debugDescription } as @Sendable (CGSize) -> String)
+        добавить("CoreGraphics.CGSize.equalTo(CGSize,CGSize)", "Bool", "{ $0.equalTo($1) } as @Sendable (CGSize, CGSize) -> Bool", { $0.equalTo($1) } as @Sendable (CGSize, CGSize) -> Bool)
         добавить("CoreGraphics.CGSize.hashValue(CGSize)", "Int", "{ $0.hashValue } as @Sendable (CGSize) -> Int", { $0.hashValue } as @Sendable (CGSize) -> Int)
+        добавить("CoreGraphics.CGSize.init(width:Double,height:Double)", "CGSize", "{ CGSize(width: $0, height: $1) } as @Sendable (Double, Double) -> CGSize", { CGSize(width: $0, height: $1) } as @Sendable (Double, Double) -> CGSize)
+        добавить("CoreGraphics.CGSize.init(width:Int,height:Int)", "CGSize", "{ CGSize(width: $0, height: $1) } as @Sendable (Int, Int) -> CGSize", { CGSize(width: $0, height: $1) } as @Sendable (Int, Int) -> CGSize)
+        добавить("CoreGraphics.CGSize.zero()", "CGSize", "{ CGSize.zero } as @Sendable () -> CGSize", { CGSize.zero } as @Sendable () -> CGSize)
         добавить("CoreGraphics.CGSizeApplyAffineTransform(CGSize,CGAffineTransform)", "CGSize", "CoreGraphics.CGSizeApplyAffineTransform as @Sendable (CGSize, CGAffineTransform) -> CGSize", CoreGraphics.CGSizeApplyAffineTransform as @Sendable (CGSize, CGAffineTransform) -> CGSize)
         добавить("CoreGraphics.CGSizeEqualToSize(CGSize,CGSize)", "Bool", "CoreGraphics.CGSizeEqualToSize as @Sendable (CGSize, CGSize) -> Bool", CoreGraphics.CGSizeEqualToSize as @Sendable (CGSize, CGSize) -> Bool)
         добавить("CoreGraphics.CGSizeMake(CGFloat,CGFloat)", "CGSize", "CoreGraphics.CGSizeMake as @Sendable (CGFloat, CGFloat) -> CGSize", CoreGraphics.CGSizeMake as @Sendable (CGFloat, CGFloat) -> CGSize)
@@ -945,23 +997,69 @@ extension ПоставщикSDK {
         добавить("CoreGraphics.CGToneMapping.imageSpecificLumaScaling()", "CGToneMapping", "{ CGToneMapping.imageSpecificLumaScaling } as @Sendable () -> CGToneMapping", { CGToneMapping.imageSpecificLumaScaling } as @Sendable () -> CGToneMapping)
         добавить("CoreGraphics.CGToneMapping.init(rawValue:UInt32)", "CGToneMapping?", "{ CGToneMapping(rawValue: $0) } as @Sendable (UInt32) -> CGToneMapping?", { CGToneMapping(rawValue: $0) } as @Sendable (UInt32) -> CGToneMapping?)
         добавить("CoreGraphics.CGToneMapping.ituRecommended()", "CGToneMapping", "{ CGToneMapping.ituRecommended } as @Sendable () -> CGToneMapping", { CGToneMapping.ituRecommended } as @Sendable () -> CGToneMapping)
+        добавить("CoreGraphics.CGToneMapping.none()", "CGToneMapping", "{ CGToneMapping.none } as @Sendable () -> CGToneMapping", { CGToneMapping.none } as @Sendable () -> CGToneMapping)
     }
 
-    private mutating func часть864() {
-        добавить("CoreGraphics.CGToneMapping.none()", "CGToneMapping", "{ CGToneMapping.none } as @Sendable () -> CGToneMapping", { CGToneMapping.none } as @Sendable () -> CGToneMapping)
+    private mutating func часть912() {
         добавить("CoreGraphics.CGToneMapping.referenceWhiteBased()", "CGToneMapping", "{ CGToneMapping.referenceWhiteBased } as @Sendable () -> CGToneMapping", { CGToneMapping.referenceWhiteBased } as @Sendable () -> CGToneMapping)
         добавить("CoreGraphics.CGVector.!=(CGVector,CGVector)", "Bool", "{ $0 != $1 } as @Sendable (CGVector, CGVector) -> Bool", { $0 != $1 } as @Sendable (CGVector, CGVector) -> Bool)
         добавить("CoreGraphics.CGVector.==(CGVector,CGVector)", "Bool", "{ $0 == $1 } as @Sendable (CGVector, CGVector) -> Bool", { $0 == $1 } as @Sendable (CGVector, CGVector) -> Bool)
         добавить("CoreGraphics.CGVector.debugDescription(CGVector)", "String", "{ $0.debugDescription } as @Sendable (CGVector) -> String", { $0.debugDescription } as @Sendable (CGVector) -> String)
         добавить("CoreGraphics.CGVector.hashValue(CGVector)", "Int", "{ $0.hashValue } as @Sendable (CGVector) -> Int", { $0.hashValue } as @Sendable (CGVector) -> Int)
+        добавить("CoreGraphics.CGVector.init(dx:Double,dy:Double)", "CGVector", "{ CGVector(dx: $0, dy: $1) } as @Sendable (Double, Double) -> CGVector", { CGVector(dx: $0, dy: $1) } as @Sendable (Double, Double) -> CGVector)
+        добавить("CoreGraphics.CGVector.init(dx:Int,dy:Int)", "CGVector", "{ CGVector(dx: $0, dy: $1) } as @Sendable (Int, Int) -> CGVector", { CGVector(dx: $0, dy: $1) } as @Sendable (Int, Int) -> CGVector)
+        добавить("CoreGraphics.CGVector.zero()", "CGVector", "{ CGVector.zero } as @Sendable () -> CGVector", { CGVector.zero } as @Sendable () -> CGVector)
         добавить("CoreGraphics.CGVectorMake(CGFloat,CGFloat)", "CGVector", "CoreGraphics.CGVectorMake as @Sendable (CGFloat, CGFloat) -> CGVector", CoreGraphics.CGVectorMake as @Sendable (CGFloat, CGFloat) -> CGVector)
         добавить("CoreGraphics.CG_HDR_BT_2100() get", "Int32", "{ CoreGraphics.CG_HDR_BT_2100 } as @Sendable () -> Int32", { CoreGraphics.CG_HDR_BT_2100 } as @Sendable () -> Int32)
         добавить("CoreGraphics.IOSurfaceRef.!=(IOSurfaceRef,IOSurfaceRef)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (IOSurfaceRef, IOSurfaceRef) -> Bool", { $0 != $1 } as @MainActor @Sendable (IOSurfaceRef, IOSurfaceRef) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.IOSurfaceRef.==(IOSurfaceRef,IOSurfaceRef)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (IOSurfaceRef, IOSurfaceRef) -> Bool", { $0 == $1 } as @MainActor @Sendable (IOSurfaceRef, IOSurfaceRef) -> Bool, главныйАктор: true)
         добавить("CoreGraphics.IOSurfaceRef.hashValue(IOSurfaceRef)", "Int", "{ $0.hashValue } as @MainActor @Sendable (IOSurfaceRef) -> Int", { $0.hashValue } as @MainActor @Sendable (IOSurfaceRef) -> Int, главныйАктор: true)
+        добавить("CoreGraphics.acos(CGFloat)", "CGFloat", "CoreGraphics.acos as @Sendable (CGFloat) -> CGFloat", CoreGraphics.acos as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.acosh(CGFloat)", "CGFloat", "CoreGraphics.acosh as @Sendable (CGFloat) -> CGFloat", CoreGraphics.acosh as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.asin(CGFloat)", "CGFloat", "CoreGraphics.asin as @Sendable (CGFloat) -> CGFloat", CoreGraphics.asin as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.asinh(CGFloat)", "CGFloat", "CoreGraphics.asinh as @Sendable (CGFloat) -> CGFloat", CoreGraphics.asinh as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.atan(CGFloat)", "CGFloat", "CoreGraphics.atan as @Sendable (CGFloat) -> CGFloat", CoreGraphics.atan as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.atan2(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.atan2 as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.atan2 as @Sendable (CGFloat, CGFloat) -> CGFloat)
+        добавить("CoreGraphics.atanh(CGFloat)", "CGFloat", "CoreGraphics.atanh as @Sendable (CGFloat) -> CGFloat", CoreGraphics.atanh as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.cbrt(CGFloat)", "CGFloat", "CoreGraphics.cbrt as @Sendable (CGFloat) -> CGFloat", CoreGraphics.cbrt as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.copysign(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.copysign as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.copysign as @Sendable (CGFloat, CGFloat) -> CGFloat)
+        добавить("CoreGraphics.cos(CGFloat)", "CGFloat", "CoreGraphics.cos as @Sendable (CGFloat) -> CGFloat", CoreGraphics.cos as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.cosh(CGFloat)", "CGFloat", "CoreGraphics.cosh as @Sendable (CGFloat) -> CGFloat", CoreGraphics.cosh as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.erf(CGFloat)", "CGFloat", "CoreGraphics.erf as @Sendable (CGFloat) -> CGFloat", CoreGraphics.erf as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.erfc(CGFloat)", "CGFloat", "CoreGraphics.erfc as @Sendable (CGFloat) -> CGFloat", CoreGraphics.erfc as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.exp(CGFloat)", "CGFloat", "CoreGraphics.exp as @Sendable (CGFloat) -> CGFloat", CoreGraphics.exp as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.exp2(CGFloat)", "CGFloat", "CoreGraphics.exp2 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.exp2 as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.expm1(CGFloat)", "CGFloat", "CoreGraphics.expm1 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.expm1 as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.fdim(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.fdim as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.fdim as @Sendable (CGFloat, CGFloat) -> CGFloat)
+        добавить("CoreGraphics.fmax(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.fmax as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.fmax as @Sendable (CGFloat, CGFloat) -> CGFloat)
+        добавить("CoreGraphics.fmin(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.fmin as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.fmin as @Sendable (CGFloat, CGFloat) -> CGFloat)
+        добавить("CoreGraphics.hypot(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.hypot as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.hypot as @Sendable (CGFloat, CGFloat) -> CGFloat)
+        добавить("CoreGraphics.j0(CGFloat)", "CGFloat", "CoreGraphics.j0 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.j0 as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.j1(CGFloat)", "CGFloat", "CoreGraphics.j1 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.j1 as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.jn(Int,CGFloat)", "CGFloat", "CoreGraphics.jn as @Sendable (Int, CGFloat) -> CGFloat", CoreGraphics.jn as @Sendable (Int, CGFloat) -> CGFloat)
         добавить("CoreGraphics.kCGFontIndexInvalid() get", "CGFontIndex", "{ CoreGraphics.kCGFontIndexInvalid } as @Sendable () -> CGFontIndex", { CoreGraphics.kCGFontIndexInvalid } as @Sendable () -> CGFontIndex)
         добавить("CoreGraphics.kCGFontIndexMax() get", "CGFontIndex", "{ CoreGraphics.kCGFontIndexMax } as @Sendable () -> CGFontIndex", { CoreGraphics.kCGFontIndexMax } as @Sendable () -> CGFontIndex)
         добавить("CoreGraphics.kCGGlyphMax() get", "CGFontIndex", "{ CoreGraphics.kCGGlyphMax } as @Sendable () -> CGFontIndex", { CoreGraphics.kCGGlyphMax } as @Sendable () -> CGFontIndex)
+        добавить("CoreGraphics.log(CGFloat)", "CGFloat", "CoreGraphics.log as @Sendable (CGFloat) -> CGFloat", CoreGraphics.log as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.log10(CGFloat)", "CGFloat", "CoreGraphics.log10 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.log10 as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.log1p(CGFloat)", "CGFloat", "CoreGraphics.log1p as @Sendable (CGFloat) -> CGFloat", CoreGraphics.log1p as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.log2(CGFloat)", "CGFloat", "CoreGraphics.log2 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.log2 as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.logb(CGFloat)", "CGFloat", "CoreGraphics.logb as @Sendable (CGFloat) -> CGFloat", CoreGraphics.logb as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.nearbyint(CGFloat)", "CGFloat", "CoreGraphics.nearbyint as @Sendable (CGFloat) -> CGFloat", CoreGraphics.nearbyint as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.nextafter(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.nextafter as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.nextafter as @Sendable (CGFloat, CGFloat) -> CGFloat)
+        добавить("CoreGraphics.pow(CGFloat,CGFloat)", "CGFloat", "CoreGraphics.pow as @Sendable (CGFloat, CGFloat) -> CGFloat", CoreGraphics.pow as @Sendable (CGFloat, CGFloat) -> CGFloat)
+        добавить("CoreGraphics.rint(CGFloat)", "CGFloat", "CoreGraphics.rint as @Sendable (CGFloat) -> CGFloat", CoreGraphics.rint as @Sendable (CGFloat) -> CGFloat)
+    }
+
+    private mutating func часть960() {
+        добавить("CoreGraphics.sin(CGFloat)", "CGFloat", "CoreGraphics.sin as @Sendable (CGFloat) -> CGFloat", CoreGraphics.sin as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.sinh(CGFloat)", "CGFloat", "CoreGraphics.sinh as @Sendable (CGFloat) -> CGFloat", CoreGraphics.sinh as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.tan(CGFloat)", "CGFloat", "CoreGraphics.tan as @Sendable (CGFloat) -> CGFloat", CoreGraphics.tan as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.tanh(CGFloat)", "CGFloat", "CoreGraphics.tanh as @Sendable (CGFloat) -> CGFloat", CoreGraphics.tanh as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.tgamma(CGFloat)", "CGFloat", "CoreGraphics.tgamma as @Sendable (CGFloat) -> CGFloat", CoreGraphics.tgamma as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.y0(CGFloat)", "CGFloat", "CoreGraphics.y0 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.y0 as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.y1(CGFloat)", "CGFloat", "CoreGraphics.y1 as @Sendable (CGFloat) -> CGFloat", CoreGraphics.y1 as @Sendable (CGFloat) -> CGFloat)
+        добавить("CoreGraphics.yn(Int,CGFloat)", "CGFloat", "CoreGraphics.yn as @Sendable (Int, CGFloat) -> CGFloat", CoreGraphics.yn as @Sendable (Int, CGFloat) -> CGFloat)
     }
 }
 #endif

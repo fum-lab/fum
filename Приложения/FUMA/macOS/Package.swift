@@ -2,11 +2,6 @@
 
 import PackageDescription
 
-let группыSDK = ["A_C", "C_D", "D_G", "G_M", "M_S", "S_T", "T_z"].map { "FUMSDK_" + $0 }
-let библиотекиSDK: [Target] = группыSDK.map {
-    .target(name: $0, dependencies: ["БиблиотекаSDK"], plugins: [.plugin(name: "FUMBindings", package: "FUM")])
-}
-
 let package = Package(
     name: "FUMA",
     platforms: [
@@ -19,12 +14,12 @@ let package = Package(
         .executable(name: "fum-attention-loop", targets: ["FUMAttentionLoop"])
     ],
     dependencies: [
-        .package(name: "FUM", path: "../../.."),
+        .package(name: "FUMSDK", path: "../Выпуски/SwiftPM/arm64-apple-macos27.3/Modules"),
         .package(name: "FUMStructuringOperatorMemory", path: "../../../Прототипы/память-структурирующих-операторов"),
         .package(name: "КонтейнерНаблюдений", path: "../Packages/КонтейнерНаблюдений"),
         .package(name: "АрхивныйСнимокЗадачи", path: "../Packages/АрхивныйСнимокЗадачи")
     ],
-    targets: библиотекиSDK + [
+    targets: [
         .executableTarget(
             name: "FUMApp",
             dependencies: ["CMpvShim", "ПутиИсполнения", "ИсполнениеОператора", "FUMObservationJournal"],
@@ -44,14 +39,13 @@ let package = Package(
         ),
         .systemLibrary(name: "CMpvSystem", pkgConfig: "mpv", providers: [.brew(["mpv"])]),
         .target(name: "ПутиИсполнения"),
-        .target(name: "БиблиотекаSDK"),
         .target(name: "ИсполнениеОператора", dependencies: [
-            "БиблиотекаSDK",
+            .product(name: "FUMSDK", package: "FUMSDK"),
             "ПутиИсполнения",
             .product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory"),
             .product(name: "КонтейнерНаблюдений", package: "КонтейнерНаблюдений"),
             .product(name: "АрхивныйСнимокЗадачи", package: "АрхивныйСнимокЗадачи")
-        ] + группыSDK.map { .target(name: $0) }, swiftSettings: [.define("FUMA_MACOS"), .define("FUMA_CTLINE")]),
+        ], swiftSettings: [.define("FUMA_MACOS"), .define("FUMA_CTLINE")]),
         .target(name: "FUMObservationJournal"),
         .testTarget(name: "ИсполнениеОператораTests", dependencies: ["ИсполнениеОператора"]),
         .testTarget(name: "FUMObservationJournalTests", dependencies: ["FUMObservationJournal"]),

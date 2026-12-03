@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьCoreImage() {
         б125302d19c5823be05192173_0()
@@ -12,3 +13,4 @@ extension ПоставщикSDK {
         бefb5f7a508ac2ce367c0afa8_0()
     }
 }
+#endif

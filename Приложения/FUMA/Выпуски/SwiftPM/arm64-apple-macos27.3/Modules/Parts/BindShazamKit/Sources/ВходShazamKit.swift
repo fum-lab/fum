@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьShazamKit() {
         б00830c37d6b44c020301abd4_0()
@@ -11,3 +12,4 @@ extension ПоставщикSDK {
         бf51a41eec8188662a973b6e6_0()
     }
 }
+#endif

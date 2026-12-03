@@ -22,24 +22,6 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("Foundation.NSGrammaticalCase.elative()", "NSGrammaticalCase", "{ NSGrammaticalCase.elative } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.elative } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.essive()", "NSGrammaticalCase", "{ NSGrammaticalCase.essive } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.essive } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.genitive()", "NSGrammaticalCase", "{ NSGrammaticalCase.genitive } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.genitive } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.hashValue(NSGrammaticalCase)", "Int", "{ $0.hashValue } as @Sendable (NSGrammaticalCase) -> Int", { $0.hashValue } as @Sendable (NSGrammaticalCase) -> Int)
-        добавить("Foundation.NSGrammaticalCase.illative()", "NSGrammaticalCase", "{ NSGrammaticalCase.illative } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.illative } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.inessive()", "NSGrammaticalCase", "{ NSGrammaticalCase.inessive } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.inessive } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.init(rawValue:Int)", "NSGrammaticalCase?", "{ NSGrammaticalCase(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalCase?", { NSGrammaticalCase(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalCase?)
-        добавить("Foundation.NSGrammaticalCase.instrumental()", "NSGrammaticalCase", "{ NSGrammaticalCase.instrumental } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.instrumental } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.locative()", "NSGrammaticalCase", "{ NSGrammaticalCase.locative } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.locative } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.nominative()", "NSGrammaticalCase", "{ NSGrammaticalCase.nominative } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.nominative } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.notSet()", "NSGrammaticalCase", "{ NSGrammaticalCase.notSet } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.notSet } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.prepositional()", "NSGrammaticalCase", "{ NSGrammaticalCase.prepositional } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.prepositional } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.translative()", "NSGrammaticalCase", "{ NSGrammaticalCase.translative } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.translative } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalDefiniteness.!=(NSGrammaticalDefiniteness,NSGrammaticalDefiniteness)", "Bool", "{ $0 != $1 } as @Sendable (NSGrammaticalDefiniteness, NSGrammaticalDefiniteness) -> Bool", { $0 != $1 } as @Sendable (NSGrammaticalDefiniteness, NSGrammaticalDefiniteness) -> Bool)
-        добавить("Foundation.NSGrammaticalDefiniteness.definite()", "NSGrammaticalDefiniteness", "{ NSGrammaticalDefiniteness.definite } as @Sendable () -> NSGrammaticalDefiniteness", { NSGrammaticalDefiniteness.definite } as @Sendable () -> NSGrammaticalDefiniteness)
-        добавить("Foundation.NSGrammaticalDefiniteness.hashValue(NSGrammaticalDefiniteness)", "Int", "{ $0.hashValue } as @Sendable (NSGrammaticalDefiniteness) -> Int", { $0.hashValue } as @Sendable (NSGrammaticalDefiniteness) -> Int)
-        добавить("Foundation.NSGrammaticalDefiniteness.indefinite()", "NSGrammaticalDefiniteness", "{ NSGrammaticalDefiniteness.indefinite } as @Sendable () -> NSGrammaticalDefiniteness", { NSGrammaticalDefiniteness.indefinite } as @Sendable () -> NSGrammaticalDefiniteness)
-        добавить("Foundation.NSGrammaticalDefiniteness.init(rawValue:Int)", "NSGrammaticalDefiniteness?", "{ NSGrammaticalDefiniteness(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalDefiniteness?", { NSGrammaticalDefiniteness(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalDefiniteness?)
         добавить("Foundation.NSGrammaticalDefiniteness.notSet()", "NSGrammaticalDefiniteness", "{ NSGrammaticalDefiniteness.notSet } as @Sendable () -> NSGrammaticalDefiniteness", { NSGrammaticalDefiniteness.notSet } as @Sendable () -> NSGrammaticalDefiniteness)
         добавить("Foundation.NSGrammaticalDetermination.!=(NSGrammaticalDetermination,NSGrammaticalDetermination)", "Bool", "{ $0 != $1 } as @Sendable (NSGrammaticalDetermination, NSGrammaticalDetermination) -> Bool", { $0 != $1 } as @Sendable (NSGrammaticalDetermination, NSGrammaticalDetermination) -> Bool)
         добавить("Foundation.NSGrammaticalDetermination.dependent()", "NSGrammaticalDetermination", "{ NSGrammaticalDetermination.dependent } as @Sendable () -> NSGrammaticalDetermination", { NSGrammaticalDetermination.dependent } as @Sendable () -> NSGrammaticalDetermination)
@@ -70,9 +52,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSGrammaticalPartOfSpeech.adposition()", "NSGrammaticalPartOfSpeech", "{ NSGrammaticalPartOfSpeech.adposition } as @Sendable () -> NSGrammaticalPartOfSpeech", { NSGrammaticalPartOfSpeech.adposition } as @Sendable () -> NSGrammaticalPartOfSpeech)
         добавить("Foundation.NSGrammaticalPartOfSpeech.adverb()", "NSGrammaticalPartOfSpeech", "{ NSGrammaticalPartOfSpeech.adverb } as @Sendable () -> NSGrammaticalPartOfSpeech", { NSGrammaticalPartOfSpeech.adverb } as @Sendable () -> NSGrammaticalPartOfSpeech)
         добавить("Foundation.NSGrammaticalPartOfSpeech.conjunction()", "NSGrammaticalPartOfSpeech", "{ NSGrammaticalPartOfSpeech.conjunction } as @Sendable () -> NSGrammaticalPartOfSpeech", { NSGrammaticalPartOfSpeech.conjunction } as @Sendable () -> NSGrammaticalPartOfSpeech)
-    }
-
-    private mutating func часть48() {
         добавить("Foundation.NSGrammaticalPartOfSpeech.determiner()", "NSGrammaticalPartOfSpeech", "{ NSGrammaticalPartOfSpeech.determiner } as @Sendable () -> NSGrammaticalPartOfSpeech", { NSGrammaticalPartOfSpeech.determiner } as @Sendable () -> NSGrammaticalPartOfSpeech)
         добавить("Foundation.NSGrammaticalPartOfSpeech.hashValue(NSGrammaticalPartOfSpeech)", "Int", "{ $0.hashValue } as @Sendable (NSGrammaticalPartOfSpeech) -> Int", { $0.hashValue } as @Sendable (NSGrammaticalPartOfSpeech) -> Int)
         добавить("Foundation.NSGrammaticalPartOfSpeech.init(rawValue:Int)", "NSGrammaticalPartOfSpeech?", "{ NSGrammaticalPartOfSpeech(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalPartOfSpeech?", { NSGrammaticalPartOfSpeech(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalPartOfSpeech?)
@@ -91,6 +70,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSGrammaticalPerson.init(rawValue:Int)", "NSGrammaticalPerson?", "{ NSGrammaticalPerson(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalPerson?", { NSGrammaticalPerson(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalPerson?)
         добавить("Foundation.NSGrammaticalPerson.notSet()", "NSGrammaticalPerson", "{ NSGrammaticalPerson.notSet } as @Sendable () -> NSGrammaticalPerson", { NSGrammaticalPerson.notSet } as @Sendable () -> NSGrammaticalPerson)
         добавить("Foundation.NSGrammaticalPerson.second()", "NSGrammaticalPerson", "{ NSGrammaticalPerson.second } as @Sendable () -> NSGrammaticalPerson", { NSGrammaticalPerson.second } as @Sendable () -> NSGrammaticalPerson)
+    }
+
+    private mutating func часть48() {
         добавить("Foundation.NSGrammaticalPerson.third()", "NSGrammaticalPerson", "{ NSGrammaticalPerson.third } as @Sendable () -> NSGrammaticalPerson", { NSGrammaticalPerson.third } as @Sendable () -> NSGrammaticalPerson)
         добавить("Foundation.NSGrammaticalPronounType.!=(NSGrammaticalPronounType,NSGrammaticalPronounType)", "Bool", "{ $0 != $1 } as @Sendable (NSGrammaticalPronounType, NSGrammaticalPronounType) -> Bool", { $0 != $1 } as @Sendable (NSGrammaticalPronounType, NSGrammaticalPronounType) -> Bool)
         добавить("Foundation.NSGrammaticalPronounType.hashValue(NSGrammaticalPronounType)", "Int", "{ $0.hashValue } as @Sendable (NSGrammaticalPronounType) -> Int", { $0.hashValue } as @Sendable (NSGrammaticalPronounType) -> Int)
@@ -121,9 +103,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSIndexPath.length(NSIndexPath)", "Int", "{ $0.length } as @MainActor @Sendable (NSIndexPath) -> Int", { $0.length } as @MainActor @Sendable (NSIndexPath) -> Int, главныйАктор: true)
         добавить("Foundation.NSIndexPath.removingLastIndex(NSIndexPath)", "IndexPath", "{ $0.removingLastIndex() } as @MainActor @Sendable (NSIndexPath) -> IndexPath", { $0.removingLastIndex() } as @MainActor @Sendable (NSIndexPath) -> IndexPath, главныйАктор: true)
         добавить("Foundation.NSIndexSet.contains(NSIndexSet,IndexSet)", "Bool", "{ $0.contains($1) } as @MainActor @Sendable (NSIndexSet, IndexSet) -> Bool", { $0.contains($1) } as @MainActor @Sendable (NSIndexSet, IndexSet) -> Bool, главныйАктор: true)
-    }
-
-    private mutating func часть96() {
         добавить("Foundation.NSIndexSet.contains(NSIndexSet,Int)", "Bool", "{ $0.contains($1) } as @MainActor @Sendable (NSIndexSet, Int) -> Bool", { $0.contains($1) } as @MainActor @Sendable (NSIndexSet, Int) -> Bool, главныйАктор: true)
         добавить("Foundation.NSIndexSet.contains(NSIndexSet,NSRange)", "Bool", "{ $0.contains(in: $1) } as @MainActor @Sendable (NSIndexSet, NSRange) -> Bool", { $0.contains(in: $1) } as @MainActor @Sendable (NSIndexSet, NSRange) -> Bool, главныйАктор: true)
         добавить("Foundation.NSIndexSet.count(NSIndexSet)", "Int", "{ $0.count } as @MainActor @Sendable (NSIndexSet) -> Int", { $0.count } as @MainActor @Sendable (NSIndexSet) -> Int, главныйАктор: true)
@@ -142,6 +121,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSIndexSet.lastIndex(NSIndexSet)", "Int", "{ $0.lastIndex } as @MainActor @Sendable (NSIndexSet) -> Int", { $0.lastIndex } as @MainActor @Sendable (NSIndexSet) -> Int, главныйАктор: true)
         добавить("Foundation.NSIndexSet.makeIterator(NSIndexSet)", "NSIndexSetIterator", "{ $0.makeIterator() } as @MainActor @Sendable (NSIndexSet) -> NSIndexSetIterator", { $0.makeIterator() } as @MainActor @Sendable (NSIndexSet) -> NSIndexSetIterator, главныйАктор: true)
         добавить("Foundation.NSIndexSet.underestimatedCount(NSIndexSet)", "Int", "{ $0.underestimatedCount } as @MainActor @Sendable (NSIndexSet) -> Int", { $0.underestimatedCount } as @MainActor @Sendable (NSIndexSet) -> Int, главныйАктор: true)
+    }
+
+    private mutating func часть96() {
         добавитьИзменение("Foundation.NSIndexSetIterator.next(NSIndexSetIterator) mutating", "Int?", "{ $0.next() } as @MainActor @Sendable (inout NSIndexSetIterator) -> Int?", { $0.next() } as @MainActor @Sendable (inout NSIndexSetIterator) -> Int?, главныйАктор: true)
         добавить("Foundation.NSIntersectionRange(NSRange,NSRange)", "NSRange", "Foundation.NSIntersectionRange as @Sendable (NSRange, NSRange) -> NSRange", Foundation.NSIntersectionRange as @Sendable (NSRange, NSRange) -> NSRange)
         добавить("Foundation.NSItemProvider.ErrorCode.!=(NSItemProvider.ErrorCode,NSItemProvider.ErrorCode)", "Bool", "{ $0 != $1 } as @Sendable (NSItemProvider.ErrorCode, NSItemProvider.ErrorCode) -> Bool", { $0 != $1 } as @Sendable (NSItemProvider.ErrorCode, NSItemProvider.ErrorCode) -> Bool)
@@ -172,9 +154,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSItemProviderFileOptions.isSubset(NSItemProviderFileOptions,NSItemProviderFileOptions)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (NSItemProviderFileOptions, NSItemProviderFileOptions) -> Bool", { $0.isSubset(of: $1) } as @Sendable (NSItemProviderFileOptions, NSItemProviderFileOptions) -> Bool)
         добавить("Foundation.NSItemProviderFileOptions.isSuperset(NSItemProviderFileOptions,NSItemProviderFileOptions)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (NSItemProviderFileOptions, NSItemProviderFileOptions) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (NSItemProviderFileOptions, NSItemProviderFileOptions) -> Bool)
         добавить("Foundation.NSItemProviderFileOptions.openInPlace()", "NSItemProviderFileOptions", "{ NSItemProviderFileOptions.openInPlace } as @Sendable () -> NSItemProviderFileOptions", { NSItemProviderFileOptions.openInPlace } as @Sendable () -> NSItemProviderFileOptions)
-    }
-
-    private mutating func часть144() {
         добавитьИзменение("Foundation.NSItemProviderFileOptions.subtract(NSItemProviderFileOptions,NSItemProviderFileOptions) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout NSItemProviderFileOptions, NSItemProviderFileOptions) -> Void", { $0.subtract($1) } as @Sendable (inout NSItemProviderFileOptions, NSItemProviderFileOptions) -> Void)
         добавить("Foundation.NSItemProviderFileOptions.subtracting(NSItemProviderFileOptions,NSItemProviderFileOptions)", "NSItemProviderFileOptions", "{ $0.subtracting($1) } as @Sendable (NSItemProviderFileOptions, NSItemProviderFileOptions) -> NSItemProviderFileOptions", { $0.subtracting($1) } as @Sendable (NSItemProviderFileOptions, NSItemProviderFileOptions) -> NSItemProviderFileOptions)
         добавить("Foundation.NSItemProviderFileOptions.symmetricDifference(NSItemProviderFileOptions,NSItemProviderFileOptions)", "NSItemProviderFileOptions", "{ $0.symmetricDifference($1) } as @Sendable (NSItemProviderFileOptions, NSItemProviderFileOptions) -> NSItemProviderFileOptions", { $0.symmetricDifference($1) } as @Sendable (NSItemProviderFileOptions, NSItemProviderFileOptions) -> NSItemProviderFileOptions)
@@ -193,6 +172,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSKeyValueChange.removal()", "NSKeyValueChange", "{ NSKeyValueChange.removal } as @Sendable () -> NSKeyValueChange", { NSKeyValueChange.removal } as @Sendable () -> NSKeyValueChange)
         добавить("Foundation.NSKeyValueChange.replacement()", "NSKeyValueChange", "{ NSKeyValueChange.replacement } as @Sendable () -> NSKeyValueChange", { NSKeyValueChange.replacement } as @Sendable () -> NSKeyValueChange)
         добавить("Foundation.NSKeyValueChange.setting()", "NSKeyValueChange", "{ NSKeyValueChange.setting } as @Sendable () -> NSKeyValueChange", { NSKeyValueChange.setting } as @Sendable () -> NSKeyValueChange)
+    }
+
+    private mutating func часть144() {
         добавить("Foundation.NSKeyValueChangeKey.!=(NSKeyValueChangeKey,NSKeyValueChangeKey)", "Bool", "{ $0 != $1 } as @Sendable (NSKeyValueChangeKey, NSKeyValueChangeKey) -> Bool", { $0 != $1 } as @Sendable (NSKeyValueChangeKey, NSKeyValueChangeKey) -> Bool)
         добавить("Foundation.NSKeyValueChangeKey.hashValue(NSKeyValueChangeKey)", "Int", "{ $0.hashValue } as @Sendable (NSKeyValueChangeKey) -> Int", { $0.hashValue } as @Sendable (NSKeyValueChangeKey) -> Int)
         добавить("Foundation.NSKeyValueChangeKey.indexesKey()", "NSKeyValueChangeKey", "{ NSKeyValueChangeKey.indexesKey } as @Sendable () -> NSKeyValueChangeKey", { NSKeyValueChangeKey.indexesKey } as @Sendable () -> NSKeyValueChangeKey)
@@ -223,9 +205,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.NSKeyValueObservingOptions.subtract(NSKeyValueObservingOptions,NSKeyValueObservingOptions) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout NSKeyValueObservingOptions, NSKeyValueObservingOptions) -> Void", { $0.subtract($1) } as @Sendable (inout NSKeyValueObservingOptions, NSKeyValueObservingOptions) -> Void)
         добавить("Foundation.NSKeyValueObservingOptions.subtracting(NSKeyValueObservingOptions,NSKeyValueObservingOptions)", "NSKeyValueObservingOptions", "{ $0.subtracting($1) } as @Sendable (NSKeyValueObservingOptions, NSKeyValueObservingOptions) -> NSKeyValueObservingOptions", { $0.subtracting($1) } as @Sendable (NSKeyValueObservingOptions, NSKeyValueObservingOptions) -> NSKeyValueObservingOptions)
         добавить("Foundation.NSKeyValueObservingOptions.symmetricDifference(NSKeyValueObservingOptions,NSKeyValueObservingOptions)", "NSKeyValueObservingOptions", "{ $0.symmetricDifference($1) } as @Sendable (NSKeyValueObservingOptions, NSKeyValueObservingOptions) -> NSKeyValueObservingOptions", { $0.symmetricDifference($1) } as @Sendable (NSKeyValueObservingOptions, NSKeyValueObservingOptions) -> NSKeyValueObservingOptions)
-    }
-
-    private mutating func часть192() {
         добавить("Foundation.NSKeyValueObservingOptions.union(NSKeyValueObservingOptions,NSKeyValueObservingOptions)", "NSKeyValueObservingOptions", "{ $0.union($1) } as @Sendable (NSKeyValueObservingOptions, NSKeyValueObservingOptions) -> NSKeyValueObservingOptions", { $0.union($1) } as @Sendable (NSKeyValueObservingOptions, NSKeyValueObservingOptions) -> NSKeyValueObservingOptions)
         добавить("Foundation.NSKeyValueOperator.!=(NSKeyValueOperator,NSKeyValueOperator)", "Bool", "{ $0 != $1 } as @Sendable (NSKeyValueOperator, NSKeyValueOperator) -> Bool", { $0 != $1 } as @Sendable (NSKeyValueOperator, NSKeyValueOperator) -> Bool)
         добавить("Foundation.NSKeyValueOperator.averageKeyValueOperator()", "NSKeyValueOperator", "{ NSKeyValueOperator.averageKeyValueOperator } as @Sendable () -> NSKeyValueOperator", { NSKeyValueOperator.averageKeyValueOperator } as @Sendable () -> NSKeyValueOperator)
@@ -244,6 +223,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSKeyValueSetMutationKind.!=(NSKeyValueSetMutationKind,NSKeyValueSetMutationKind)", "Bool", "{ $0 != $1 } as @Sendable (NSKeyValueSetMutationKind, NSKeyValueSetMutationKind) -> Bool", { $0 != $1 } as @Sendable (NSKeyValueSetMutationKind, NSKeyValueSetMutationKind) -> Bool)
         добавить("Foundation.NSKeyValueSetMutationKind.hashValue(NSKeyValueSetMutationKind)", "Int", "{ $0.hashValue } as @Sendable (NSKeyValueSetMutationKind) -> Int", { $0.hashValue } as @Sendable (NSKeyValueSetMutationKind) -> Int)
         добавить("Foundation.NSKeyValueSetMutationKind.init(rawValue:UInt)", "NSKeyValueSetMutationKind?", "{ NSKeyValueSetMutationKind(rawValue: $0) } as @Sendable (UInt) -> NSKeyValueSetMutationKind?", { NSKeyValueSetMutationKind(rawValue: $0) } as @Sendable (UInt) -> NSKeyValueSetMutationKind?)
+    }
+
+    private mutating func часть192() {
         добавить("Foundation.NSKeyValueSetMutationKind.intersect()", "NSKeyValueSetMutationKind", "{ NSKeyValueSetMutationKind.intersect } as @Sendable () -> NSKeyValueSetMutationKind", { NSKeyValueSetMutationKind.intersect } as @Sendable () -> NSKeyValueSetMutationKind)
         добавить("Foundation.NSKeyValueSetMutationKind.minus()", "NSKeyValueSetMutationKind", "{ NSKeyValueSetMutationKind.minus } as @Sendable () -> NSKeyValueSetMutationKind", { NSKeyValueSetMutationKind.minus } as @Sendable () -> NSKeyValueSetMutationKind)
         добавить("Foundation.NSKeyValueSetMutationKind.set()", "NSKeyValueSetMutationKind", "{ NSKeyValueSetMutationKind.set } as @Sendable () -> NSKeyValueSetMutationKind", { NSKeyValueSetMutationKind.set } as @Sendable () -> NSKeyValueSetMutationKind)
@@ -274,9 +256,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSKeyedUnarchiver.finishDecoding(NSKeyedUnarchiver)", "Void", "{ $0.finishDecoding() } as @MainActor @Sendable (NSKeyedUnarchiver) -> Void", { $0.finishDecoding() } as @MainActor @Sendable (NSKeyedUnarchiver) -> Void, главныйАктор: true)
         добавить("Foundation.NSKeyedUnarchiver.init(forReadingFrom:Data) throws", "NSKeyedUnarchiver", "{ try NSKeyedUnarchiver(forReadingFrom: $0) } as @MainActor @Sendable (Data) throws -> NSKeyedUnarchiver", { try NSKeyedUnarchiver(forReadingFrom: $0) } as @MainActor @Sendable (Data) throws -> NSKeyedUnarchiver, главныйАктор: true)
         добавить("Foundation.NSKeyedUnarchiver.requiresSecureCoding(NSKeyedUnarchiver)", "Bool", "{ $0.requiresSecureCoding } as @MainActor @Sendable (NSKeyedUnarchiver) -> Bool", { $0.requiresSecureCoding } as @MainActor @Sendable (NSKeyedUnarchiver) -> Bool, главныйАктор: true)
-    }
-
-    private mutating func часть240() {
         добавитьИзменение("Foundation.NSKeyedUnarchiver.requiresSecureCoding(NSKeyedUnarchiver,Bool) set", "Void", "{ $0.requiresSecureCoding = $1 } as @MainActor @Sendable (inout NSKeyedUnarchiver, Bool) -> Void", { $0.requiresSecureCoding = $1 } as @MainActor @Sendable (inout NSKeyedUnarchiver, Bool) -> Void, главныйАктор: true)
         добавить("Foundation.NSLinguisticTag.!=(NSLinguisticTag,NSLinguisticTag)", "Bool", "{ $0 != $1 } as @Sendable (NSLinguisticTag, NSLinguisticTag) -> Bool", { $0 != $1 } as @Sendable (NSLinguisticTag, NSLinguisticTag) -> Bool)
         добавить("Foundation.NSLinguisticTag.hashValue(NSLinguisticTag)", "Int", "{ $0.hashValue } as @Sendable (NSLinguisticTag) -> Int", { $0.hashValue } as @Sendable (NSLinguisticTag) -> Int)
@@ -295,6 +274,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSLinguisticTaggerUnit.word()", "NSLinguisticTaggerUnit", "{ NSLinguisticTaggerUnit.word } as @Sendable () -> NSLinguisticTaggerUnit", { NSLinguisticTaggerUnit.word } as @Sendable () -> NSLinguisticTaggerUnit)
         добавить("Foundation.NSLoadedClasses() get", "String", "{ Foundation.NSLoadedClasses } as @Sendable () -> String", { Foundation.NSLoadedClasses } as @Sendable () -> String)
         добавить("Foundation.NSLocale.Key.!=(NSLocale.Key,NSLocale.Key)", "Bool", "{ $0 != $1 } as @Sendable (NSLocale.Key, NSLocale.Key) -> Bool", { $0 != $1 } as @Sendable (NSLocale.Key, NSLocale.Key) -> Bool)
+    }
+
+    private mutating func часть240() {
         добавить("Foundation.NSLocale.Key.alternateQuotationBeginDelimiterKey()", "NSLocale.Key", "{ NSLocale.Key.alternateQuotationBeginDelimiterKey } as @Sendable () -> NSLocale.Key", { NSLocale.Key.alternateQuotationBeginDelimiterKey } as @Sendable () -> NSLocale.Key)
         добавить("Foundation.NSLocale.Key.alternateQuotationEndDelimiterKey()", "NSLocale.Key", "{ NSLocale.Key.alternateQuotationEndDelimiterKey } as @Sendable () -> NSLocale.Key", { NSLocale.Key.alternateQuotationEndDelimiterKey } as @Sendable () -> NSLocale.Key)
         добавить("Foundation.NSLocale.Key.calendar()", "NSLocale.Key", "{ NSLocale.Key.calendar } as @Sendable () -> NSLocale.Key", { NSLocale.Key.calendar } as @Sendable () -> NSLocale.Key)
@@ -325,9 +307,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSLocale.LanguageDirection.topToBottom()", "NSLocale.LanguageDirection", "{ NSLocale.LanguageDirection.topToBottom } as @Sendable () -> NSLocale.LanguageDirection", { NSLocale.LanguageDirection.topToBottom } as @Sendable () -> NSLocale.LanguageDirection)
         добавить("Foundation.NSLocale.LanguageDirection.unknown()", "NSLocale.LanguageDirection", "{ NSLocale.LanguageDirection.unknown } as @Sendable () -> NSLocale.LanguageDirection", { NSLocale.LanguageDirection.unknown } as @Sendable () -> NSLocale.LanguageDirection)
         добавить("Foundation.NSLocale.alternateQuotationBeginDelimiter(NSLocale)", "String", "{ $0.alternateQuotationBeginDelimiter } as @Sendable (NSLocale) -> String", { $0.alternateQuotationBeginDelimiter } as @Sendable (NSLocale) -> String)
-    }
-
-    private mutating func часть288() {
         добавить("Foundation.NSLocale.alternateQuotationEndDelimiter(NSLocale)", "String", "{ $0.alternateQuotationEndDelimiter } as @Sendable (NSLocale) -> String", { $0.alternateQuotationEndDelimiter } as @Sendable (NSLocale) -> String)
         добавить("Foundation.NSLocale.autoupdatingCurrent()", "Locale", "{ NSLocale.autoupdatingCurrent } as @Sendable () -> Locale", { NSLocale.autoupdatingCurrent } as @Sendable () -> Locale)
         добавить("Foundation.NSLocale.availableLocaleIdentifiers()", "[String]", "{ NSLocale.availableLocaleIdentifiers } as @Sendable () -> [String]", { NSLocale.availableLocaleIdentifiers } as @Sendable () -> [String])
@@ -346,6 +325,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSLocale.decimalSeparator(NSLocale)", "String", "{ $0.decimalSeparator } as @Sendable (NSLocale) -> String", { $0.decimalSeparator } as @Sendable (NSLocale) -> String)
         добавить("Foundation.NSLocale.exemplarCharacterSet(NSLocale)", "CharacterSet", "{ $0.exemplarCharacterSet } as @Sendable (NSLocale) -> CharacterSet", { $0.exemplarCharacterSet } as @Sendable (NSLocale) -> CharacterSet)
         добавить("Foundation.NSLocale.groupingSeparator(NSLocale)", "String", "{ $0.groupingSeparator } as @Sendable (NSLocale) -> String", { $0.groupingSeparator } as @Sendable (NSLocale) -> String)
+    }
+
+    private mutating func часть288() {
         добавить("Foundation.NSLocale.init(coder:NSCoder)", "NSLocale?", "{ NSLocale(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSLocale?", { NSLocale(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSLocale?, главныйАктор: true)
         добавить("Foundation.NSLocale.init(localeIdentifier:String)", "NSLocale", "{ NSLocale(localeIdentifier: $0) } as @Sendable (String) -> NSLocale", { NSLocale(localeIdentifier: $0) } as @Sendable (String) -> NSLocale)
         добавить("Foundation.NSLocale.isoCountryCodes()", "[String]", "{ NSLocale.isoCountryCodes } as @Sendable () -> [String]", { NSLocale.isoCountryCodes } as @Sendable () -> [String])
@@ -376,9 +358,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSLocale.variantCode(NSLocale)", "String?", "{ $0.variantCode } as @Sendable (NSLocale) -> String?", { $0.variantCode } as @Sendable (NSLocale) -> String?)
         добавить("Foundation.NSLocale.windowsLocaleCode(fromLocaleIdentifier:String)", "UInt32", "{ NSLocale.windowsLocaleCode(fromLocaleIdentifier: $0) } as @Sendable (String) -> UInt32", { NSLocale.windowsLocaleCode(fromLocaleIdentifier: $0) } as @Sendable (String) -> UInt32)
         добавить("Foundation.NSLocalizedDescriptionKey() get", "String", "{ Foundation.NSLocalizedDescriptionKey } as @Sendable () -> String", { Foundation.NSLocalizedDescriptionKey } as @Sendable () -> String)
-    }
-
-    private mutating func часть336() {
         добавить("Foundation.NSLocalizedFailureErrorKey() get", "String", "{ Foundation.NSLocalizedFailureErrorKey } as @Sendable () -> String", { Foundation.NSLocalizedFailureErrorKey } as @Sendable () -> String)
         добавить("Foundation.NSLocalizedFailureReasonErrorKey() get", "String", "{ Foundation.NSLocalizedFailureReasonErrorKey } as @Sendable () -> String", { Foundation.NSLocalizedFailureReasonErrorKey } as @Sendable () -> String)
         добавить("Foundation.NSLocalizedRecoveryOptionsErrorKey() get", "String", "{ Foundation.NSLocalizedRecoveryOptionsErrorKey } as @Sendable () -> String", { Foundation.NSLocalizedRecoveryOptionsErrorKey } as @Sendable () -> String)
@@ -397,6 +376,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMachPort.Options.contains(NSMachPort.Options,NSMachPort.Options)", "Bool", "{ $0.contains($1) } as @Sendable (NSMachPort.Options, NSMachPort.Options) -> Bool", { $0.contains($1) } as @Sendable (NSMachPort.Options, NSMachPort.Options) -> Bool)
         добавить("Foundation.NSMachPort.Options.deallocateReceiveRight()", "NSMachPort.Options", "{ NSMachPort.Options.deallocateReceiveRight } as @Sendable () -> NSMachPort.Options", { NSMachPort.Options.deallocateReceiveRight } as @Sendable () -> NSMachPort.Options)
         добавить("Foundation.NSMachPort.Options.deallocateSendRight()", "NSMachPort.Options", "{ NSMachPort.Options.deallocateSendRight } as @Sendable () -> NSMachPort.Options", { NSMachPort.Options.deallocateSendRight } as @Sendable () -> NSMachPort.Options)
+    }
+
+    private mutating func часть336() {
         добавитьИзменение("Foundation.NSMachPort.Options.formIntersection(NSMachPort.Options,NSMachPort.Options) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout NSMachPort.Options, NSMachPort.Options) -> Void", { $0.formIntersection($1) } as @Sendable (inout NSMachPort.Options, NSMachPort.Options) -> Void)
         добавитьИзменение("Foundation.NSMachPort.Options.formSymmetricDifference(NSMachPort.Options,NSMachPort.Options) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout NSMachPort.Options, NSMachPort.Options) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout NSMachPort.Options, NSMachPort.Options) -> Void)
         добавитьИзменение("Foundation.NSMachPort.Options.formUnion(NSMachPort.Options,NSMachPort.Options) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout NSMachPort.Options, NSMachPort.Options) -> Void", { $0.formUnion($1) } as @Sendable (inout NSMachPort.Options, NSMachPort.Options) -> Void)
@@ -427,9 +409,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMapTableObjectPointerPersonality() get", "NSPointerFunctions.Options", "{ Foundation.NSMapTableObjectPointerPersonality } as @Sendable () -> NSPointerFunctions.Options", { Foundation.NSMapTableObjectPointerPersonality } as @Sendable () -> NSPointerFunctions.Options)
         добавить("Foundation.NSMapTableStrongMemory() get", "NSPointerFunctions.Options", "{ Foundation.NSMapTableStrongMemory } as @Sendable () -> NSPointerFunctions.Options", { Foundation.NSMapTableStrongMemory } as @Sendable () -> NSPointerFunctions.Options)
         добавить("Foundation.NSMapTableValueCallBacks.init()", "NSMapTableValueCallBacks", "{ NSMapTableValueCallBacks() } as @MainActor @Sendable () -> NSMapTableValueCallBacks", { NSMapTableValueCallBacks() } as @MainActor @Sendable () -> NSMapTableValueCallBacks, главныйАктор: true)
-    }
-
-    private mutating func часть384() {
         добавить("Foundation.NSMapTableWeakMemory() get", "NSPointerFunctions.Options", "{ Foundation.NSMapTableWeakMemory } as @Sendable () -> NSPointerFunctions.Options", { Foundation.NSMapTableWeakMemory } as @Sendable () -> NSPointerFunctions.Options)
         добавить("Foundation.NSMaxRange(NSRange)", "Int", "Foundation.NSMaxRange as @Sendable (NSRange) -> Int", Foundation.NSMaxRange as @Sendable (NSRange) -> Int)
         добавить("Foundation.NSMeasurement.canBeConverted(NSMeasurement,Unit)", "Bool", "{ $0.canBeConverted(to: $1) } as @MainActor @Sendable (NSMeasurement, Unit) -> Bool", { $0.canBeConverted(to: $1) } as @MainActor @Sendable (NSMeasurement, Unit) -> Bool, главныйАктор: true)
@@ -448,6 +427,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataItemIsUbiquitousKey() get", "String", "{ Foundation.NSMetadataItemIsUbiquitousKey } as @Sendable () -> String", { Foundation.NSMetadataItemIsUbiquitousKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemPathKey() get", "String", "{ Foundation.NSMetadataItemPathKey } as @Sendable () -> String", { Foundation.NSMetadataItemPathKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataItemURLKey() get", "String", "{ Foundation.NSMetadataItemURLKey } as @Sendable () -> String", { Foundation.NSMetadataItemURLKey } as @Sendable () -> String)
+    }
+
+    private mutating func часть384() {
         добавить("Foundation.NSMetadataQuery.DidFinishGatheringMessage.init()", "NSMetadataQuery.DidFinishGatheringMessage", "{ NSMetadataQuery.DidFinishGatheringMessage() } as @Sendable () -> NSMetadataQuery.DidFinishGatheringMessage", { NSMetadataQuery.DidFinishGatheringMessage() } as @Sendable () -> NSMetadataQuery.DidFinishGatheringMessage)
         добавить("Foundation.NSMetadataQuery.DidFinishGatheringMessage.makeMessage(Notification)", "NSMetadataQuery.DidFinishGatheringMessage?", "{ NSMetadataQuery.DidFinishGatheringMessage.makeMessage($0) } as @MainActor @Sendable (Notification) -> NSMetadataQuery.DidFinishGatheringMessage?", { NSMetadataQuery.DidFinishGatheringMessage.makeMessage($0) } as @MainActor @Sendable (Notification) -> NSMetadataQuery.DidFinishGatheringMessage?, главныйАктор: true)
         добавить("Foundation.NSMetadataQuery.DidFinishGatheringMessage.makeNotification(NSMetadataQuery.DidFinishGatheringMessage)", "Notification", "{ NSMetadataQuery.DidFinishGatheringMessage.makeNotification($0) } as @MainActor @Sendable (NSMetadataQuery.DidFinishGatheringMessage) -> Notification", { NSMetadataQuery.DidFinishGatheringMessage.makeNotification($0) } as @MainActor @Sendable (NSMetadataQuery.DidFinishGatheringMessage) -> Notification, главныйАктор: true)
@@ -478,9 +460,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataQuery.valueLists(NSMetadataQuery)", "[String : [NSMetadataQueryAttributeValueTuple]]", "{ $0.valueLists } as @MainActor @Sendable (NSMetadataQuery) -> [String : [NSMetadataQueryAttributeValueTuple]]", { $0.valueLists } as @MainActor @Sendable (NSMetadataQuery) -> [String : [NSMetadataQueryAttributeValueTuple]], главныйАктор: true)
         добавить("Foundation.NSMetadataQueryAccessibleUbiquitousExternalDocumentsScope() get", "String", "{ Foundation.NSMetadataQueryAccessibleUbiquitousExternalDocumentsScope } as @Sendable () -> String", { Foundation.NSMetadataQueryAccessibleUbiquitousExternalDocumentsScope } as @Sendable () -> String)
         добавить("Foundation.NSMetadataQueryAttributeValueTuple.attribute(NSMetadataQueryAttributeValueTuple)", "String", "{ $0.attribute } as @MainActor @Sendable (NSMetadataQueryAttributeValueTuple) -> String", { $0.attribute } as @MainActor @Sendable (NSMetadataQueryAttributeValueTuple) -> String, главныйАктор: true)
-    }
-
-    private mutating func часть432() {
         добавить("Foundation.NSMetadataQueryAttributeValueTuple.count(NSMetadataQueryAttributeValueTuple)", "Int", "{ $0.count } as @MainActor @Sendable (NSMetadataQueryAttributeValueTuple) -> Int", { $0.count } as @MainActor @Sendable (NSMetadataQueryAttributeValueTuple) -> Int, главныйАктор: true)
         добавить("Foundation.NSMetadataQueryResultContentRelevanceAttribute() get", "String", "{ Foundation.NSMetadataQueryResultContentRelevanceAttribute } as @Sendable () -> String", { Foundation.NSMetadataQueryResultContentRelevanceAttribute } as @Sendable () -> String)
         добавить("Foundation.NSMetadataQueryResultGroup.attribute(NSMetadataQueryResultGroup)", "String", "{ $0.attribute } as @MainActor @Sendable (NSMetadataQueryResultGroup) -> String", { $0.attribute } as @MainActor @Sendable (NSMetadataQueryResultGroup) -> String, главныйАктор: true)
@@ -499,6 +478,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMetadataUbiquitousItemDownloadingStatusKey() get", "String", "{ Foundation.NSMetadataUbiquitousItemDownloadingStatusKey } as @Sendable () -> String", { Foundation.NSMetadataUbiquitousItemDownloadingStatusKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataUbiquitousItemDownloadingStatusNotDownloaded() get", "String", "{ Foundation.NSMetadataUbiquitousItemDownloadingStatusNotDownloaded } as @Sendable () -> String", { Foundation.NSMetadataUbiquitousItemDownloadingStatusNotDownloaded } as @Sendable () -> String)
         добавить("Foundation.NSMetadataUbiquitousItemHasUnresolvedConflictsKey() get", "String", "{ Foundation.NSMetadataUbiquitousItemHasUnresolvedConflictsKey } as @Sendable () -> String", { Foundation.NSMetadataUbiquitousItemHasUnresolvedConflictsKey } as @Sendable () -> String)
+    }
+
+    private mutating func часть432() {
         добавить("Foundation.NSMetadataUbiquitousItemIsDownloadingKey() get", "String", "{ Foundation.NSMetadataUbiquitousItemIsDownloadingKey } as @Sendable () -> String", { Foundation.NSMetadataUbiquitousItemIsDownloadingKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataUbiquitousItemIsExternalDocumentKey() get", "String", "{ Foundation.NSMetadataUbiquitousItemIsExternalDocumentKey } as @Sendable () -> String", { Foundation.NSMetadataUbiquitousItemIsExternalDocumentKey } as @Sendable () -> String)
         добавить("Foundation.NSMetadataUbiquitousItemIsUploadedKey() get", "String", "{ Foundation.NSMetadataUbiquitousItemIsUploadedKey } as @Sendable () -> String", { Foundation.NSMetadataUbiquitousItemIsUploadedKey } as @Sendable () -> String)
@@ -529,9 +511,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMutableAttributedString.replaceCharacters(NSMutableAttributedString,NSRange,NSAttributedString)", "Void", "{ $0.replaceCharacters(in: $1, with: $2) } as @MainActor @Sendable (NSMutableAttributedString, NSRange, NSAttributedString) -> Void", { $0.replaceCharacters(in: $1, with: $2) } as @MainActor @Sendable (NSMutableAttributedString, NSRange, NSAttributedString) -> Void, главныйАктор: true)
         добавить("Foundation.NSMutableAttributedString.replaceCharacters(NSMutableAttributedString,NSRange,String)", "Void", "{ $0.replaceCharacters(in: $1, with: $2) } as @MainActor @Sendable (NSMutableAttributedString, NSRange, String) -> Void", { $0.replaceCharacters(in: $1, with: $2) } as @MainActor @Sendable (NSMutableAttributedString, NSRange, String) -> Void, главныйАктор: true)
         добавить("Foundation.NSMutableAttributedString.setAttributedString(NSMutableAttributedString,NSAttributedString)", "Void", "{ $0.setAttributedString($1) } as @MainActor @Sendable (NSMutableAttributedString, NSAttributedString) -> Void", { $0.setAttributedString($1) } as @MainActor @Sendable (NSMutableAttributedString, NSAttributedString) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть480() {
         добавить("Foundation.NSMutableCharacterSet.addCharacters(NSMutableCharacterSet,NSRange)", "Void", "{ $0.addCharacters(in: $1) } as @MainActor @Sendable (NSMutableCharacterSet, NSRange) -> Void", { $0.addCharacters(in: $1) } as @MainActor @Sendable (NSMutableCharacterSet, NSRange) -> Void, главныйАктор: true)
         добавить("Foundation.NSMutableCharacterSet.addCharacters(NSMutableCharacterSet,String)", "Void", "{ $0.addCharacters(in: $1) } as @MainActor @Sendable (NSMutableCharacterSet, String) -> Void", { $0.addCharacters(in: $1) } as @MainActor @Sendable (NSMutableCharacterSet, String) -> Void, главныйАктор: true)
         добавить("Foundation.NSMutableCharacterSet.alphanumeric()", "NSMutableCharacterSet", "{ NSMutableCharacterSet.alphanumeric() } as @MainActor @Sendable () -> NSMutableCharacterSet", { NSMutableCharacterSet.alphanumeric() } as @MainActor @Sendable () -> NSMutableCharacterSet, главныйАктор: true)
@@ -550,6 +529,9 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMutableCharacterSet.letter()", "NSMutableCharacterSet", "{ NSMutableCharacterSet.letter() } as @MainActor @Sendable () -> NSMutableCharacterSet", { NSMutableCharacterSet.letter() } as @MainActor @Sendable () -> NSMutableCharacterSet, главныйАктор: true)
         добавить("Foundation.NSMutableCharacterSet.lowercaseLetter()", "NSMutableCharacterSet", "{ NSMutableCharacterSet.lowercaseLetter() } as @MainActor @Sendable () -> NSMutableCharacterSet", { NSMutableCharacterSet.lowercaseLetter() } as @MainActor @Sendable () -> NSMutableCharacterSet, главныйАктор: true)
         добавить("Foundation.NSMutableCharacterSet.newline()", "NSMutableCharacterSet", "{ NSMutableCharacterSet.newline() } as @MainActor @Sendable () -> NSMutableCharacterSet", { NSMutableCharacterSet.newline() } as @MainActor @Sendable () -> NSMutableCharacterSet, главныйАктор: true)
+    }
+
+    private mutating func часть480() {
         добавить("Foundation.NSMutableCharacterSet.nonBase()", "NSMutableCharacterSet", "{ NSMutableCharacterSet.nonBase() } as @MainActor @Sendable () -> NSMutableCharacterSet", { NSMutableCharacterSet.nonBase() } as @MainActor @Sendable () -> NSMutableCharacterSet, главныйАктор: true)
         добавить("Foundation.NSMutableCharacterSet.punctuation()", "NSMutableCharacterSet", "{ NSMutableCharacterSet.punctuation() } as @MainActor @Sendable () -> NSMutableCharacterSet", { NSMutableCharacterSet.punctuation() } as @MainActor @Sendable () -> NSMutableCharacterSet, главныйАктор: true)
         добавить("Foundation.NSMutableCharacterSet.removeCharacters(NSMutableCharacterSet,NSRange)", "Void", "{ $0.removeCharacters(in: $1) } as @MainActor @Sendable (NSMutableCharacterSet, NSRange) -> Void", { $0.removeCharacters(in: $1) } as @MainActor @Sendable (NSMutableCharacterSet, NSRange) -> Void, главныйАктор: true)
@@ -580,14 +562,39 @@ extension ПоставщикSDK {
         добавить("Foundation.NSMutableIndexSet.remove(NSMutableIndexSet,NSRange)", "Void", "{ $0.remove(in: $1) } as @MainActor @Sendable (NSMutableIndexSet, NSRange) -> Void", { $0.remove(in: $1) } as @MainActor @Sendable (NSMutableIndexSet, NSRange) -> Void, главныйАктор: true)
         добавить("Foundation.NSMutableIndexSet.removeAllIndexes(NSMutableIndexSet)", "Void", "{ $0.removeAllIndexes() } as @MainActor @Sendable (NSMutableIndexSet) -> Void", { $0.removeAllIndexes() } as @MainActor @Sendable (NSMutableIndexSet) -> Void, главныйАктор: true)
         добавить("Foundation.NSMutableIndexSet.shiftIndexesStarting(NSMutableIndexSet,Int,Int)", "Void", "{ $0.shiftIndexesStarting(at: $1, by: $2) } as @MainActor @Sendable (NSMutableIndexSet, Int, Int) -> Void", { $0.shiftIndexesStarting(at: $1, by: $2) } as @MainActor @Sendable (NSMutableIndexSet, Int, Int) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть528() {
         добавить("Foundation.NSMutableOrderedSet.exchangeObject(NSMutableOrderedSet,Int,Int)", "Void", "{ $0.exchangeObject(at: $1, withObjectAt: $2) } as @MainActor @Sendable (NSMutableOrderedSet, Int, Int) -> Void", { $0.exchangeObject(at: $1, withObjectAt: $2) } as @MainActor @Sendable (NSMutableOrderedSet, Int, Int) -> Void, главныйАктор: true)
         добавить("Foundation.NSMutableOrderedSet.filter(NSMutableOrderedSet,NSPredicate)", "Void", "{ $0.filter(using: $1) } as @MainActor @Sendable (NSMutableOrderedSet, NSPredicate) -> Void", { $0.filter(using: $1) } as @MainActor @Sendable (NSMutableOrderedSet, NSPredicate) -> Void, главныйАктор: true)
         добавить("Foundation.NSMutableOrderedSet.init()", "NSMutableOrderedSet", "{ NSMutableOrderedSet() } as @MainActor @Sendable () -> NSMutableOrderedSet", { NSMutableOrderedSet() } as @MainActor @Sendable () -> NSMutableOrderedSet, главныйАктор: true)
         добавить("Foundation.NSMutableOrderedSet.init(capacity:Int)", "NSMutableOrderedSet", "{ NSMutableOrderedSet(capacity: $0) } as @MainActor @Sendable (Int) -> NSMutableOrderedSet", { NSMutableOrderedSet(capacity: $0) } as @MainActor @Sendable (Int) -> NSMutableOrderedSet, главныйАктор: true)
         добавить("Foundation.NSMutableOrderedSet.init(coder:NSCoder)", "NSMutableOrderedSet?", "{ NSMutableOrderedSet(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSMutableOrderedSet?", { NSMutableOrderedSet(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSMutableOrderedSet?, главныйАктор: true)
+        добавить("Foundation.NSMutableOrderedSet.intersect(NSMutableOrderedSet,NSOrderedSet)", "Void", "{ $0.intersect($1) } as @MainActor @Sendable (NSMutableOrderedSet, NSOrderedSet) -> Void", { $0.intersect($1) } as @MainActor @Sendable (NSMutableOrderedSet, NSOrderedSet) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableOrderedSet.minus(NSMutableOrderedSet,NSOrderedSet)", "Void", "{ $0.minus($1) } as @MainActor @Sendable (NSMutableOrderedSet, NSOrderedSet) -> Void", { $0.minus($1) } as @MainActor @Sendable (NSMutableOrderedSet, NSOrderedSet) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableOrderedSet.moveObjects(NSMutableOrderedSet,IndexSet,Int)", "Void", "{ $0.moveObjects(at: $1, to: $2) } as @MainActor @Sendable (NSMutableOrderedSet, IndexSet, Int) -> Void", { $0.moveObjects(at: $1, to: $2) } as @MainActor @Sendable (NSMutableOrderedSet, IndexSet, Int) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableOrderedSet.removeAllObjects(NSMutableOrderedSet)", "Void", "{ $0.removeAllObjects() } as @MainActor @Sendable (NSMutableOrderedSet) -> Void", { $0.removeAllObjects() } as @MainActor @Sendable (NSMutableOrderedSet) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableOrderedSet.removeObject(NSMutableOrderedSet,Int)", "Void", "{ $0.removeObject(at: $1) } as @MainActor @Sendable (NSMutableOrderedSet, Int) -> Void", { $0.removeObject(at: $1) } as @MainActor @Sendable (NSMutableOrderedSet, Int) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableOrderedSet.removeObjects(NSMutableOrderedSet,IndexSet)", "Void", "{ $0.removeObjects(at: $1) } as @MainActor @Sendable (NSMutableOrderedSet, IndexSet) -> Void", { $0.removeObjects(at: $1) } as @MainActor @Sendable (NSMutableOrderedSet, IndexSet) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableOrderedSet.removeObjects(NSMutableOrderedSet,NSRange)", "Void", "{ $0.removeObjects(in: $1) } as @MainActor @Sendable (NSMutableOrderedSet, NSRange) -> Void", { $0.removeObjects(in: $1) } as @MainActor @Sendable (NSMutableOrderedSet, NSRange) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableOrderedSet.sort(NSMutableOrderedSet,[NSSortDescriptor])", "Void", "{ $0.sort(using: $1) } as @MainActor @Sendable (NSMutableOrderedSet, [NSSortDescriptor]) -> Void", { $0.sort(using: $1) } as @MainActor @Sendable (NSMutableOrderedSet, [NSSortDescriptor]) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableOrderedSet.union(NSMutableOrderedSet,NSOrderedSet)", "Void", "{ $0.union($1) } as @MainActor @Sendable (NSMutableOrderedSet, NSOrderedSet) -> Void", { $0.union($1) } as @MainActor @Sendable (NSMutableOrderedSet, NSOrderedSet) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableSet.filter(NSMutableSet,NSPredicate)", "Void", "{ $0.filter(using: $1) } as @MainActor @Sendable (NSMutableSet, NSPredicate) -> Void", { $0.filter(using: $1) } as @MainActor @Sendable (NSMutableSet, NSPredicate) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableSet.init()", "NSMutableSet", "{ NSMutableSet() } as @MainActor @Sendable () -> NSMutableSet", { NSMutableSet() } as @MainActor @Sendable () -> NSMutableSet, главныйАктор: true)
+        добавить("Foundation.NSMutableSet.init(capacity:Int)", "NSMutableSet", "{ NSMutableSet(capacity: $0) } as @MainActor @Sendable (Int) -> NSMutableSet", { NSMutableSet(capacity: $0) } as @MainActor @Sendable (Int) -> NSMutableSet, главныйАктор: true)
+        добавить("Foundation.NSMutableSet.init(coder:NSCoder)", "NSMutableSet?", "{ NSMutableSet(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSMutableSet?", { NSMutableSet(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSMutableSet?, главныйАктор: true)
+    }
+
+    private mutating func часть528() {
+        добавить("Foundation.NSMutableSet.removeAllObjects(NSMutableSet)", "Void", "{ $0.removeAllObjects() } as @MainActor @Sendable (NSMutableSet) -> Void", { $0.removeAllObjects() } as @MainActor @Sendable (NSMutableSet) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableString.append(NSMutableString,String)", "Void", "{ $0.append($1) } as @MainActor @Sendable (NSMutableString, String) -> Void", { $0.append($1) } as @MainActor @Sendable (NSMutableString, String) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableString.deleteCharacters(NSMutableString,NSRange)", "Void", "{ $0.deleteCharacters(in: $1) } as @MainActor @Sendable (NSMutableString, NSRange) -> Void", { $0.deleteCharacters(in: $1) } as @MainActor @Sendable (NSMutableString, NSRange) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableString.init(capacity:Int)", "NSMutableString", "{ NSMutableString(capacity: $0) } as @MainActor @Sendable (Int) -> NSMutableString", { NSMutableString(capacity: $0) } as @MainActor @Sendable (Int) -> NSMutableString, главныйАктор: true)
+        добавить("Foundation.NSMutableString.insert(NSMutableString,String,Int)", "Void", "{ $0.insert($1, at: $2) } as @MainActor @Sendable (NSMutableString, String, Int) -> Void", { $0.insert($1, at: $2) } as @MainActor @Sendable (NSMutableString, String, Int) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableString.replaceCharacters(NSMutableString,NSRange,String)", "Void", "{ $0.replaceCharacters(in: $1, with: $2) } as @MainActor @Sendable (NSMutableString, NSRange, String) -> Void", { $0.replaceCharacters(in: $1, with: $2) } as @MainActor @Sendable (NSMutableString, NSRange, String) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableString.replaceOccurrences(NSMutableString,String,String,NSString.CompareOptions,NSRange)", "Int", "{ $0.replaceOccurrences(of: $1, with: $2, options: $3, range: $4) } as @MainActor @Sendable (NSMutableString, String, String, NSString.CompareOptions, NSRange) -> Int", { $0.replaceOccurrences(of: $1, with: $2, options: $3, range: $4) } as @MainActor @Sendable (NSMutableString, String, String, NSString.CompareOptions, NSRange) -> Int, главныйАктор: true)
+        добавить("Foundation.NSMutableString.setString(NSMutableString,String)", "Void", "{ $0.setString($1) } as @MainActor @Sendable (NSMutableString, String) -> Void", { $0.setString($1) } as @MainActor @Sendable (NSMutableString, String) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableURLRequest.addValue(NSMutableURLRequest,String,String)", "Void", "{ $0.addValue($1, forHTTPHeaderField: $2) } as @MainActor @Sendable (NSMutableURLRequest, String, String) -> Void", { $0.addValue($1, forHTTPHeaderField: $2) } as @MainActor @Sendable (NSMutableURLRequest, String, String) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableURLRequest.allHTTPHeaderFields(NSMutableURLRequest)", "[String : String]?", "{ $0.allHTTPHeaderFields } as @MainActor @Sendable (NSMutableURLRequest) -> [String : String]?", { $0.allHTTPHeaderFields } as @MainActor @Sendable (NSMutableURLRequest) -> [String : String]?, главныйАктор: true)
+        добавитьИзменение("Foundation.NSMutableURLRequest.allHTTPHeaderFields(NSMutableURLRequest,[String : String]?) set", "Void", "{ $0.allHTTPHeaderFields = $1 } as @MainActor @Sendable (inout NSMutableURLRequest, [String : String]?) -> Void", { $0.allHTTPHeaderFields = $1 } as @MainActor @Sendable (inout NSMutableURLRequest, [String : String]?) -> Void, главныйАктор: true)
+        добавить("Foundation.NSMutableURLRequest.allowsCellularAccess(NSMutableURLRequest)", "Bool", "{ $0.allowsCellularAccess } as @MainActor @Sendable (NSMutableURLRequest) -> Bool", { $0.allowsCellularAccess } as @MainActor @Sendable (NSMutableURLRequest) -> Bool, главныйАктор: true)
     }
 }
 #endif

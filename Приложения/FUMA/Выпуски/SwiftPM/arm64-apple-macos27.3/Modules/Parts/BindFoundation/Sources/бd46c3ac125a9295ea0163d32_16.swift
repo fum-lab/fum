@@ -22,6 +22,9 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("Foundation.URLSessionTaskMetrics.EarlyDataStatus.init(rawValue:Int)", "URLSessionTaskMetrics.EarlyDataStatus?", "{ URLSessionTaskMetrics.EarlyDataStatus(rawValue: $0) } as @Sendable (Int) -> URLSessionTaskMetrics.EarlyDataStatus?", { URLSessionTaskMetrics.EarlyDataStatus(rawValue: $0) } as @Sendable (Int) -> URLSessionTaskMetrics.EarlyDataStatus?)
+        добавить("Foundation.URLSessionTaskMetrics.EarlyDataStatus.notAttempted()", "URLSessionTaskMetrics.EarlyDataStatus", "{ URLSessionTaskMetrics.EarlyDataStatus.notAttempted } as @Sendable () -> URLSessionTaskMetrics.EarlyDataStatus", { URLSessionTaskMetrics.EarlyDataStatus.notAttempted } as @Sendable () -> URLSessionTaskMetrics.EarlyDataStatus)
+        добавить("Foundation.URLSessionTaskMetrics.ResourceFetchType.!=(URLSessionTaskMetrics.ResourceFetchType,URLSessionTaskMetrics.ResourceFetchType)", "Bool", "{ $0 != $1 } as @Sendable (URLSessionTaskMetrics.ResourceFetchType, URLSessionTaskMetrics.ResourceFetchType) -> Bool", { $0 != $1 } as @Sendable (URLSessionTaskMetrics.ResourceFetchType, URLSessionTaskMetrics.ResourceFetchType) -> Bool)
         добавить("Foundation.URLSessionTaskMetrics.ResourceFetchType.hashValue(URLSessionTaskMetrics.ResourceFetchType)", "Int", "{ $0.hashValue } as @Sendable (URLSessionTaskMetrics.ResourceFetchType) -> Int", { $0.hashValue } as @Sendable (URLSessionTaskMetrics.ResourceFetchType) -> Int)
         добавить("Foundation.URLSessionTaskMetrics.ResourceFetchType.init(rawValue:Int)", "URLSessionTaskMetrics.ResourceFetchType?", "{ URLSessionTaskMetrics.ResourceFetchType(rawValue: $0) } as @Sendable (Int) -> URLSessionTaskMetrics.ResourceFetchType?", { URLSessionTaskMetrics.ResourceFetchType(rawValue: $0) } as @Sendable (Int) -> URLSessionTaskMetrics.ResourceFetchType?)
         добавить("Foundation.URLSessionTaskMetrics.ResourceFetchType.localCache()", "URLSessionTaskMetrics.ResourceFetchType", "{ URLSessionTaskMetrics.ResourceFetchType.localCache } as @Sendable () -> URLSessionTaskMetrics.ResourceFetchType", { URLSessionTaskMetrics.ResourceFetchType.localCache } as @Sendable () -> URLSessionTaskMetrics.ResourceFetchType)
@@ -67,12 +70,12 @@ extension ПоставщикSDK {
         добавить("Foundation.URLSessionWebSocketTask.CloseCode.!=(URLSessionWebSocketTask.CloseCode,URLSessionWebSocketTask.CloseCode)", "Bool", "{ $0 != $1 } as @Sendable (URLSessionWebSocketTask.CloseCode, URLSessionWebSocketTask.CloseCode) -> Bool", { $0 != $1 } as @Sendable (URLSessionWebSocketTask.CloseCode, URLSessionWebSocketTask.CloseCode) -> Bool)
         добавить("Foundation.URLSessionWebSocketTask.CloseCode.abnormalClosure()", "URLSessionWebSocketTask.CloseCode", "{ URLSessionWebSocketTask.CloseCode.abnormalClosure } as @Sendable () -> URLSessionWebSocketTask.CloseCode", { URLSessionWebSocketTask.CloseCode.abnormalClosure } as @Sendable () -> URLSessionWebSocketTask.CloseCode)
         добавить("Foundation.URLSessionWebSocketTask.CloseCode.goingAway()", "URLSessionWebSocketTask.CloseCode", "{ URLSessionWebSocketTask.CloseCode.goingAway } as @Sendable () -> URLSessionWebSocketTask.CloseCode", { URLSessionWebSocketTask.CloseCode.goingAway } as @Sendable () -> URLSessionWebSocketTask.CloseCode)
-        добавить("Foundation.URLSessionWebSocketTask.CloseCode.hashValue(URLSessionWebSocketTask.CloseCode)", "Int", "{ $0.hashValue } as @Sendable (URLSessionWebSocketTask.CloseCode) -> Int", { $0.hashValue } as @Sendable (URLSessionWebSocketTask.CloseCode) -> Int)
-        добавить("Foundation.URLSessionWebSocketTask.CloseCode.init(rawValue:Int)", "URLSessionWebSocketTask.CloseCode?", "{ URLSessionWebSocketTask.CloseCode(rawValue: $0) } as @Sendable (Int) -> URLSessionWebSocketTask.CloseCode?", { URLSessionWebSocketTask.CloseCode(rawValue: $0) } as @Sendable (Int) -> URLSessionWebSocketTask.CloseCode?)
-        добавить("Foundation.URLSessionWebSocketTask.CloseCode.internalServerError()", "URLSessionWebSocketTask.CloseCode", "{ URLSessionWebSocketTask.CloseCode.internalServerError } as @Sendable () -> URLSessionWebSocketTask.CloseCode", { URLSessionWebSocketTask.CloseCode.internalServerError } as @Sendable () -> URLSessionWebSocketTask.CloseCode)
     }
 
     private mutating func часть48() {
+        добавить("Foundation.URLSessionWebSocketTask.CloseCode.hashValue(URLSessionWebSocketTask.CloseCode)", "Int", "{ $0.hashValue } as @Sendable (URLSessionWebSocketTask.CloseCode) -> Int", { $0.hashValue } as @Sendable (URLSessionWebSocketTask.CloseCode) -> Int)
+        добавить("Foundation.URLSessionWebSocketTask.CloseCode.init(rawValue:Int)", "URLSessionWebSocketTask.CloseCode?", "{ URLSessionWebSocketTask.CloseCode(rawValue: $0) } as @Sendable (Int) -> URLSessionWebSocketTask.CloseCode?", { URLSessionWebSocketTask.CloseCode(rawValue: $0) } as @Sendable (Int) -> URLSessionWebSocketTask.CloseCode?)
+        добавить("Foundation.URLSessionWebSocketTask.CloseCode.internalServerError()", "URLSessionWebSocketTask.CloseCode", "{ URLSessionWebSocketTask.CloseCode.internalServerError } as @Sendable () -> URLSessionWebSocketTask.CloseCode", { URLSessionWebSocketTask.CloseCode.internalServerError } as @Sendable () -> URLSessionWebSocketTask.CloseCode)
         добавить("Foundation.URLSessionWebSocketTask.CloseCode.invalid()", "URLSessionWebSocketTask.CloseCode", "{ URLSessionWebSocketTask.CloseCode.invalid } as @Sendable () -> URLSessionWebSocketTask.CloseCode", { URLSessionWebSocketTask.CloseCode.invalid } as @Sendable () -> URLSessionWebSocketTask.CloseCode)
         добавить("Foundation.URLSessionWebSocketTask.CloseCode.invalidFramePayloadData()", "URLSessionWebSocketTask.CloseCode", "{ URLSessionWebSocketTask.CloseCode.invalidFramePayloadData } as @Sendable () -> URLSessionWebSocketTask.CloseCode", { URLSessionWebSocketTask.CloseCode.invalidFramePayloadData } as @Sendable () -> URLSessionWebSocketTask.CloseCode)
         добавить("Foundation.URLSessionWebSocketTask.CloseCode.mandatoryExtensionMissing()", "URLSessionWebSocketTask.CloseCode", "{ URLSessionWebSocketTask.CloseCode.mandatoryExtensionMissing } as @Sendable () -> URLSessionWebSocketTask.CloseCode", { URLSessionWebSocketTask.CloseCode.mandatoryExtensionMissing } as @Sendable () -> URLSessionWebSocketTask.CloseCode)
@@ -114,16 +117,20 @@ extension ПоставщикSDK {
         добавить("Foundation.UUID.==(UUID,UUID)", "Bool", "{ $0 == $1 } as @Sendable (UUID, UUID) -> Bool", { $0 == $1 } as @Sendable (UUID, UUID) -> Bool)
         добавить("Foundation.UUID.>(UUID,UUID)", "Bool", "{ $0 > $1 } as @Sendable (UUID, UUID) -> Bool", { $0 > $1 } as @Sendable (UUID, UUID) -> Bool)
         добавить("Foundation.UUID.>=(UUID,UUID)", "Bool", "{ $0 >= $1 } as @Sendable (UUID, UUID) -> Bool", { $0 >= $1 } as @Sendable (UUID, UUID) -> Bool)
+        добавить("Foundation.UUID.debugDescription(UUID)", "String", "{ $0.debugDescription } as @Sendable (UUID) -> String", { $0.debugDescription } as @Sendable (UUID) -> String)
+        добавить("Foundation.UUID.description(UUID)", "String", "{ $0.description } as @Sendable (UUID) -> String", { $0.description } as @Sendable (UUID) -> String)
         добавить("Foundation.UUID.hashValue(UUID)", "Int", "{ $0.hashValue } as @Sendable (UUID) -> Int", { $0.hashValue } as @Sendable (UUID) -> Int)
         добавить("Foundation.UUID.init()", "UUID", "{ UUID() } as @Sendable () -> UUID", { UUID() } as @Sendable () -> UUID)
+    }
+
+    private mutating func часть96() {
+        добавить("Foundation.UUID.init(uuidString:String)", "UUID?", "{ UUID(uuidString: $0) } as @Sendable (String) -> UUID?", { UUID(uuidString: $0) } as @Sendable (String) -> UUID?)
+        добавить("Foundation.UUID.uuidString(UUID)", "String", "{ $0.uuidString } as @Sendable (UUID) -> String", { $0.uuidString } as @Sendable (UUID) -> String)
         добавить("Foundation.UndoManager.CheckpointMessage.init()", "UndoManager.CheckpointMessage", "{ UndoManager.CheckpointMessage() } as @Sendable () -> UndoManager.CheckpointMessage", { UndoManager.CheckpointMessage() } as @Sendable () -> UndoManager.CheckpointMessage)
         добавить("Foundation.UndoManager.CheckpointMessage.makeMessage(Notification)", "UndoManager.CheckpointMessage?", "{ UndoManager.CheckpointMessage.makeMessage($0) } as @MainActor @Sendable (Notification) -> UndoManager.CheckpointMessage?", { UndoManager.CheckpointMessage.makeMessage($0) } as @MainActor @Sendable (Notification) -> UndoManager.CheckpointMessage?, главныйАктор: true)
         добавить("Foundation.UndoManager.CheckpointMessage.makeNotification(UndoManager.CheckpointMessage)", "Notification", "{ UndoManager.CheckpointMessage.makeNotification($0) } as @MainActor @Sendable (UndoManager.CheckpointMessage) -> Notification", { UndoManager.CheckpointMessage.makeNotification($0) } as @MainActor @Sendable (UndoManager.CheckpointMessage) -> Notification, главныйАктор: true)
         добавить("Foundation.UndoManager.DidCloseUndoGroupMessage.groupIsDiscardable(UndoManager.DidCloseUndoGroupMessage)", "Bool", "{ $0.groupIsDiscardable } as @Sendable (UndoManager.DidCloseUndoGroupMessage) -> Bool", { $0.groupIsDiscardable } as @Sendable (UndoManager.DidCloseUndoGroupMessage) -> Bool)
         добавить("Foundation.UndoManager.DidCloseUndoGroupMessage.init(groupIsDiscardable:Bool)", "UndoManager.DidCloseUndoGroupMessage", "{ UndoManager.DidCloseUndoGroupMessage(groupIsDiscardable: $0) } as @Sendable (Bool) -> UndoManager.DidCloseUndoGroupMessage", { UndoManager.DidCloseUndoGroupMessage(groupIsDiscardable: $0) } as @Sendable (Bool) -> UndoManager.DidCloseUndoGroupMessage)
-    }
-
-    private mutating func часть96() {
         добавить("Foundation.UndoManager.DidCloseUndoGroupMessage.makeMessage(Notification)", "UndoManager.DidCloseUndoGroupMessage?", "{ UndoManager.DidCloseUndoGroupMessage.makeMessage($0) } as @MainActor @Sendable (Notification) -> UndoManager.DidCloseUndoGroupMessage?", { UndoManager.DidCloseUndoGroupMessage.makeMessage($0) } as @MainActor @Sendable (Notification) -> UndoManager.DidCloseUndoGroupMessage?, главныйАктор: true)
         добавить("Foundation.UndoManager.DidCloseUndoGroupMessage.makeNotification(UndoManager.DidCloseUndoGroupMessage)", "Notification", "{ UndoManager.DidCloseUndoGroupMessage.makeNotification($0) } as @MainActor @Sendable (UndoManager.DidCloseUndoGroupMessage) -> Notification", { UndoManager.DidCloseUndoGroupMessage.makeNotification($0) } as @MainActor @Sendable (UndoManager.DidCloseUndoGroupMessage) -> Notification, главныйАктор: true)
         добавить("Foundation.UndoManager.DidOpenUndoGroupMessage.init()", "UndoManager.DidOpenUndoGroupMessage", "{ UndoManager.DidOpenUndoGroupMessage() } as @Sendable () -> UndoManager.DidOpenUndoGroupMessage", { UndoManager.DidOpenUndoGroupMessage() } as @Sendable () -> UndoManager.DidOpenUndoGroupMessage)
@@ -165,6 +172,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UndoManager.levelsOfUndo(UndoManager)", "Int", "{ $0.levelsOfUndo } as @MainActor @Sendable (UndoManager) -> Int", { $0.levelsOfUndo } as @MainActor @Sendable (UndoManager) -> Int, главныйАктор: true)
         добавитьИзменение("Foundation.UndoManager.levelsOfUndo(UndoManager,Int) set", "Void", "{ $0.levelsOfUndo = $1 } as @MainActor @Sendable (inout UndoManager, Int) -> Void", { $0.levelsOfUndo = $1 } as @MainActor @Sendable (inout UndoManager, Int) -> Void, главныйАктор: true)
         добавить("Foundation.UndoManager.redo(UndoManager)", "Void", "{ $0.redo() } as @MainActor @Sendable (UndoManager) -> Void", { $0.redo() } as @MainActor @Sendable (UndoManager) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть144() {
         добавить("Foundation.UndoManager.redoActionIsDiscardable(UndoManager)", "Bool", "{ $0.redoActionIsDiscardable } as @MainActor @Sendable (UndoManager) -> Bool", { $0.redoActionIsDiscardable } as @MainActor @Sendable (UndoManager) -> Bool, главныйАктор: true)
         добавить("Foundation.UndoManager.redoActionName(UndoManager)", "String", "{ $0.redoActionName } as @MainActor @Sendable (UndoManager) -> String", { $0.redoActionName } as @MainActor @Sendable (UndoManager) -> String, главныйАктор: true)
         добавить("Foundation.UndoManager.redoCount(UndoManager)", "Int", "{ $0.redoCount } as @MainActor @Sendable (UndoManager) -> Int", { $0.redoCount } as @MainActor @Sendable (UndoManager) -> Int, главныйАктор: true)
@@ -172,9 +182,6 @@ extension ПоставщикSDK {
         добавить("Foundation.UndoManager.redoMenuTitle(UndoManager,String)", "String", "{ $0.redoMenuTitle(forUndoActionName: $1) } as @MainActor @Sendable (UndoManager, String) -> String", { $0.redoMenuTitle(forUndoActionName: $1) } as @MainActor @Sendable (UndoManager, String) -> String, главныйАктор: true)
         добавить("Foundation.UndoManager.removeAllActions(UndoManager)", "Void", "{ $0.removeAllActions() } as @MainActor @Sendable (UndoManager) -> Void", { $0.removeAllActions() } as @MainActor @Sendable (UndoManager) -> Void, главныйАктор: true)
         добавить("Foundation.UndoManager.runLoopModes(UndoManager)", "[RunLoop.Mode]", "{ $0.runLoopModes } as @MainActor @Sendable (UndoManager) -> [RunLoop.Mode]", { $0.runLoopModes } as @MainActor @Sendable (UndoManager) -> [RunLoop.Mode], главныйАктор: true)
-    }
-
-    private mutating func часть144() {
         добавитьИзменение("Foundation.UndoManager.runLoopModes(UndoManager,[RunLoop.Mode]) set", "Void", "{ $0.runLoopModes = $1 } as @MainActor @Sendable (inout UndoManager, [RunLoop.Mode]) -> Void", { $0.runLoopModes = $1 } as @MainActor @Sendable (inout UndoManager, [RunLoop.Mode]) -> Void, главныйАктор: true)
         добавить("Foundation.UndoManager.setActionIsDiscardable(UndoManager,Bool)", "Void", "{ $0.setActionIsDiscardable($1) } as @MainActor @Sendable (UndoManager, Bool) -> Void", { $0.setActionIsDiscardable($1) } as @MainActor @Sendable (UndoManager, Bool) -> Void, главныйАктор: true)
         добавить("Foundation.UndoManager.setActionName(UndoManager,LocalizedStringResource?)", "Void", "{ $0.setActionName($1) } as @MainActor @Sendable (UndoManager, LocalizedStringResource?) -> Void", { $0.setActionName($1) } as @MainActor @Sendable (UndoManager, LocalizedStringResource?) -> Void, главныйАктор: true)
@@ -216,6 +223,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UnitConcentrationMass.millimolesPerLiter(withGramsPerMole:Double)", "UnitConcentrationMass", "{ UnitConcentrationMass.millimolesPerLiter(withGramsPerMole: $0) } as @Sendable (Double) -> UnitConcentrationMass", { UnitConcentrationMass.millimolesPerLiter(withGramsPerMole: $0) } as @Sendable (Double) -> UnitConcentrationMass)
         добавить("Foundation.UnitConverter.baseUnitValue(UnitConverter,Double)", "Double", "{ $0.baseUnitValue(fromValue: $1) } as @MainActor @Sendable (UnitConverter, Double) -> Double", { $0.baseUnitValue(fromValue: $1) } as @MainActor @Sendable (UnitConverter, Double) -> Double, главныйАктор: true)
         добавить("Foundation.UnitConverter.value(UnitConverter,Double)", "Double", "{ $0.value(fromBaseUnitValue: $1) } as @MainActor @Sendable (UnitConverter, Double) -> Double", { $0.value(fromBaseUnitValue: $1) } as @MainActor @Sendable (UnitConverter, Double) -> Double, главныйАктор: true)
+    }
+
+    private mutating func часть192() {
         добавить("Foundation.UnitConverterLinear.coefficient(UnitConverterLinear)", "Double", "{ $0.coefficient } as @MainActor @Sendable (UnitConverterLinear) -> Double", { $0.coefficient } as @MainActor @Sendable (UnitConverterLinear) -> Double, главныйАктор: true)
         добавить("Foundation.UnitConverterLinear.constant(UnitConverterLinear)", "Double", "{ $0.constant } as @MainActor @Sendable (UnitConverterLinear) -> Double", { $0.constant } as @MainActor @Sendable (UnitConverterLinear) -> Double, главныйАктор: true)
         добавить("Foundation.UnitConverterLinear.init(coder:NSCoder)", "UnitConverterLinear?", "{ UnitConverterLinear(coder: $0) } as @MainActor @Sendable (NSCoder) -> UnitConverterLinear?", { UnitConverterLinear(coder: $0) } as @MainActor @Sendable (NSCoder) -> UnitConverterLinear?, главныйАктор: true)
@@ -223,9 +233,6 @@ extension ПоставщикSDK {
         добавить("Foundation.UnitConverterLinear.init(coefficient:Double,constant:Double)", "UnitConverterLinear", "{ UnitConverterLinear(coefficient: $0, constant: $1) } as @MainActor @Sendable (Double, Double) -> UnitConverterLinear", { UnitConverterLinear(coefficient: $0, constant: $1) } as @MainActor @Sendable (Double, Double) -> UnitConverterLinear, главныйАктор: true)
         добавить("Foundation.UnitDispersion.partsPerMillion()", "UnitDispersion", "{ UnitDispersion.partsPerMillion } as @Sendable () -> UnitDispersion", { UnitDispersion.partsPerMillion } as @Sendable () -> UnitDispersion)
         добавить("Foundation.UnitDuration.hours()", "UnitDuration", "{ UnitDuration.hours } as @Sendable () -> UnitDuration", { UnitDuration.hours } as @Sendable () -> UnitDuration)
-    }
-
-    private mutating func часть192() {
         добавить("Foundation.UnitDuration.microseconds()", "UnitDuration", "{ UnitDuration.microseconds } as @Sendable () -> UnitDuration", { UnitDuration.microseconds } as @Sendable () -> UnitDuration)
         добавить("Foundation.UnitDuration.milliseconds()", "UnitDuration", "{ UnitDuration.milliseconds } as @Sendable () -> UnitDuration", { UnitDuration.milliseconds } as @Sendable () -> UnitDuration)
         добавить("Foundation.UnitDuration.minutes()", "UnitDuration", "{ UnitDuration.minutes } as @Sendable () -> UnitDuration", { UnitDuration.minutes } as @Sendable () -> UnitDuration)
@@ -267,6 +274,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UnitFrequency.millihertz()", "UnitFrequency", "{ UnitFrequency.millihertz } as @Sendable () -> UnitFrequency", { UnitFrequency.millihertz } as @Sendable () -> UnitFrequency)
         добавить("Foundation.UnitFrequency.nanohertz()", "UnitFrequency", "{ UnitFrequency.nanohertz } as @Sendable () -> UnitFrequency", { UnitFrequency.nanohertz } as @Sendable () -> UnitFrequency)
         добавить("Foundation.UnitFrequency.terahertz()", "UnitFrequency", "{ UnitFrequency.terahertz } as @Sendable () -> UnitFrequency", { UnitFrequency.terahertz } as @Sendable () -> UnitFrequency)
+    }
+
+    private mutating func часть240() {
         добавить("Foundation.UnitFuelEfficiency.litersPer100Kilometers()", "UnitFuelEfficiency", "{ UnitFuelEfficiency.litersPer100Kilometers } as @Sendable () -> UnitFuelEfficiency", { UnitFuelEfficiency.litersPer100Kilometers } as @Sendable () -> UnitFuelEfficiency)
         добавить("Foundation.UnitFuelEfficiency.milesPerGallon()", "UnitFuelEfficiency", "{ UnitFuelEfficiency.milesPerGallon } as @Sendable () -> UnitFuelEfficiency", { UnitFuelEfficiency.milesPerGallon } as @Sendable () -> UnitFuelEfficiency)
         добавить("Foundation.UnitFuelEfficiency.milesPerImperialGallon()", "UnitFuelEfficiency", "{ UnitFuelEfficiency.milesPerImperialGallon } as @Sendable () -> UnitFuelEfficiency", { UnitFuelEfficiency.milesPerImperialGallon } as @Sendable () -> UnitFuelEfficiency)
@@ -274,9 +284,6 @@ extension ПоставщикSDK {
         добавить("Foundation.UnitInformationStorage.bits()", "UnitInformationStorage", "{ UnitInformationStorage.bits } as @Sendable () -> UnitInformationStorage", { UnitInformationStorage.bits } as @Sendable () -> UnitInformationStorage)
         добавить("Foundation.UnitInformationStorage.bytes()", "UnitInformationStorage", "{ UnitInformationStorage.bytes } as @Sendable () -> UnitInformationStorage", { UnitInformationStorage.bytes } as @Sendable () -> UnitInformationStorage)
         добавить("Foundation.UnitInformationStorage.exabits()", "UnitInformationStorage", "{ UnitInformationStorage.exabits } as @Sendable () -> UnitInformationStorage", { UnitInformationStorage.exabits } as @Sendable () -> UnitInformationStorage)
-    }
-
-    private mutating func часть240() {
         добавить("Foundation.UnitInformationStorage.exabytes()", "UnitInformationStorage", "{ UnitInformationStorage.exabytes } as @Sendable () -> UnitInformationStorage", { UnitInformationStorage.exabytes } as @Sendable () -> UnitInformationStorage)
         добавить("Foundation.UnitInformationStorage.exbibits()", "UnitInformationStorage", "{ UnitInformationStorage.exbibits } as @Sendable () -> UnitInformationStorage", { UnitInformationStorage.exbibits } as @Sendable () -> UnitInformationStorage)
         добавить("Foundation.UnitInformationStorage.exbibytes()", "UnitInformationStorage", "{ UnitInformationStorage.exbibytes } as @Sendable () -> UnitInformationStorage", { UnitInformationStorage.exbibytes } as @Sendable () -> UnitInformationStorage)
@@ -318,6 +325,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UnitLength.furlongs()", "UnitLength", "{ UnitLength.furlongs } as @Sendable () -> UnitLength", { UnitLength.furlongs } as @Sendable () -> UnitLength)
         добавить("Foundation.UnitLength.hectometers()", "UnitLength", "{ UnitLength.hectometers } as @Sendable () -> UnitLength", { UnitLength.hectometers } as @Sendable () -> UnitLength)
         добавить("Foundation.UnitLength.inches()", "UnitLength", "{ UnitLength.inches } as @Sendable () -> UnitLength", { UnitLength.inches } as @Sendable () -> UnitLength)
+    }
+
+    private mutating func часть288() {
         добавить("Foundation.UnitLength.kilometers()", "UnitLength", "{ UnitLength.kilometers } as @Sendable () -> UnitLength", { UnitLength.kilometers } as @Sendable () -> UnitLength)
         добавить("Foundation.UnitLength.lightyears()", "UnitLength", "{ UnitLength.lightyears } as @Sendable () -> UnitLength", { UnitLength.lightyears } as @Sendable () -> UnitLength)
         добавить("Foundation.UnitLength.megameters()", "UnitLength", "{ UnitLength.megameters } as @Sendable () -> UnitLength", { UnitLength.megameters } as @Sendable () -> UnitLength)
@@ -325,9 +335,6 @@ extension ПоставщикSDK {
         добавить("Foundation.UnitLength.micrometers()", "UnitLength", "{ UnitLength.micrometers } as @Sendable () -> UnitLength", { UnitLength.micrometers } as @Sendable () -> UnitLength)
         добавить("Foundation.UnitLength.miles()", "UnitLength", "{ UnitLength.miles } as @Sendable () -> UnitLength", { UnitLength.miles } as @Sendable () -> UnitLength)
         добавить("Foundation.UnitLength.millimeters()", "UnitLength", "{ UnitLength.millimeters } as @Sendable () -> UnitLength", { UnitLength.millimeters } as @Sendable () -> UnitLength)
-    }
-
-    private mutating func часть288() {
         добавить("Foundation.UnitLength.nanometers()", "UnitLength", "{ UnitLength.nanometers } as @Sendable () -> UnitLength", { UnitLength.nanometers } as @Sendable () -> UnitLength)
         добавить("Foundation.UnitLength.nauticalMiles()", "UnitLength", "{ UnitLength.nauticalMiles } as @Sendable () -> UnitLength", { UnitLength.nauticalMiles } as @Sendable () -> UnitLength)
         добавить("Foundation.UnitLength.parsecs()", "UnitLength", "{ UnitLength.parsecs } as @Sendable () -> UnitLength", { UnitLength.parsecs } as @Sendable () -> UnitLength)
@@ -369,6 +376,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UnitPressure.megapascals()", "UnitPressure", "{ UnitPressure.megapascals } as @Sendable () -> UnitPressure", { UnitPressure.megapascals } as @Sendable () -> UnitPressure)
         добавить("Foundation.UnitPressure.millibars()", "UnitPressure", "{ UnitPressure.millibars } as @Sendable () -> UnitPressure", { UnitPressure.millibars } as @Sendable () -> UnitPressure)
         добавить("Foundation.UnitPressure.millimetersOfMercury()", "UnitPressure", "{ UnitPressure.millimetersOfMercury } as @Sendable () -> UnitPressure", { UnitPressure.millimetersOfMercury } as @Sendable () -> UnitPressure)
+    }
+
+    private mutating func часть336() {
         добавить("Foundation.UnitPressure.newtonsPerMetersSquared()", "UnitPressure", "{ UnitPressure.newtonsPerMetersSquared } as @Sendable () -> UnitPressure", { UnitPressure.newtonsPerMetersSquared } as @Sendable () -> UnitPressure)
         добавить("Foundation.UnitPressure.poundsForcePerSquareInch()", "UnitPressure", "{ UnitPressure.poundsForcePerSquareInch } as @Sendable () -> UnitPressure", { UnitPressure.poundsForcePerSquareInch } as @Sendable () -> UnitPressure)
         добавить("Foundation.UnitSpeed.kilometersPerHour()", "UnitSpeed", "{ UnitSpeed.kilometersPerHour } as @Sendable () -> UnitSpeed", { UnitSpeed.kilometersPerHour } as @Sendable () -> UnitSpeed)
@@ -376,9 +386,6 @@ extension ПоставщикSDK {
         добавить("Foundation.UnitSpeed.metersPerSecond()", "UnitSpeed", "{ UnitSpeed.metersPerSecond } as @Sendable () -> UnitSpeed", { UnitSpeed.metersPerSecond } as @Sendable () -> UnitSpeed)
         добавить("Foundation.UnitSpeed.milesPerHour()", "UnitSpeed", "{ UnitSpeed.milesPerHour } as @Sendable () -> UnitSpeed", { UnitSpeed.milesPerHour } as @Sendable () -> UnitSpeed)
         добавить("Foundation.UnitTemperature.celsius()", "UnitTemperature", "{ UnitTemperature.celsius } as @Sendable () -> UnitTemperature", { UnitTemperature.celsius } as @Sendable () -> UnitTemperature)
-    }
-
-    private mutating func часть336() {
         добавить("Foundation.UnitTemperature.fahrenheit()", "UnitTemperature", "{ UnitTemperature.fahrenheit } as @Sendable () -> UnitTemperature", { UnitTemperature.fahrenheit } as @Sendable () -> UnitTemperature)
         добавить("Foundation.UnitTemperature.kelvin()", "UnitTemperature", "{ UnitTemperature.kelvin } as @Sendable () -> UnitTemperature", { UnitTemperature.kelvin } as @Sendable () -> UnitTemperature)
         добавить("Foundation.UnitVolume.acreFeet()", "UnitVolume", "{ UnitVolume.acreFeet } as @Sendable () -> UnitVolume", { UnitVolume.acreFeet } as @Sendable () -> UnitVolume)
@@ -420,6 +427,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UserDefaults.SizeLimitExceededMessage.makeNotification(UserDefaults.SizeLimitExceededMessage)", "Notification", "{ UserDefaults.SizeLimitExceededMessage.makeNotification($0) } as @MainActor @Sendable (UserDefaults.SizeLimitExceededMessage) -> Notification", { UserDefaults.SizeLimitExceededMessage.makeNotification($0) } as @MainActor @Sendable (UserDefaults.SizeLimitExceededMessage) -> Notification, главныйАктор: true)
         добавить("Foundation.UserDefaults.addSuite(UserDefaults,String)", "Void", "{ $0.addSuite(named: $1) } as @MainActor @Sendable (UserDefaults, String) -> Void", { $0.addSuite(named: $1) } as @MainActor @Sendable (UserDefaults, String) -> Void, главныйАктор: true)
         добавить("Foundation.UserDefaults.argumentDomain()", "String", "{ UserDefaults.argumentDomain } as @Sendable () -> String", { UserDefaults.argumentDomain } as @Sendable () -> String)
+    }
+
+    private mutating func часть384() {
         добавить("Foundation.UserDefaults.bool(UserDefaults,String)", "Bool", "{ $0.bool(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Bool", { $0.bool(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Bool, главныйАктор: true)
         добавить("Foundation.UserDefaults.data(UserDefaults,String)", "Data?", "{ $0.data(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Data?", { $0.data(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Data?, главныйАктор: true)
         добавить("Foundation.UserDefaults.didChangeNotification()", "NSNotification.Name", "{ UserDefaults.didChangeNotification } as @Sendable () -> NSNotification.Name", { UserDefaults.didChangeNotification } as @Sendable () -> NSNotification.Name)
@@ -427,9 +437,6 @@ extension ПоставщикSDK {
         добавить("Foundation.UserDefaults.float(UserDefaults,String)", "Float", "{ $0.float(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Float", { $0.float(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Float, главныйАктор: true)
         добавить("Foundation.UserDefaults.globalDomain()", "String", "{ UserDefaults.globalDomain } as @Sendable () -> String", { UserDefaults.globalDomain } as @Sendable () -> String)
         добавить("Foundation.UserDefaults.init()", "UserDefaults", "{ UserDefaults() } as @MainActor @Sendable () -> UserDefaults", { UserDefaults() } as @MainActor @Sendable () -> UserDefaults, главныйАктор: true)
-    }
-
-    private mutating func часть384() {
         добавить("Foundation.UserDefaults.init(suiteName:String?)", "UserDefaults?", "{ UserDefaults(suiteName: $0) } as @MainActor @Sendable (String?) -> UserDefaults?", { UserDefaults(suiteName: $0) } as @MainActor @Sendable (String?) -> UserDefaults?, главныйАктор: true)
         добавить("Foundation.UserDefaults.integer(UserDefaults,String)", "Int", "{ $0.integer(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Int", { $0.integer(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Int, главныйАктор: true)
         добавить("Foundation.UserDefaults.objectIsForced(UserDefaults,String)", "Bool", "{ $0.objectIsForced(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Bool", { $0.objectIsForced(forKey: $1) } as @MainActor @Sendable (UserDefaults, String) -> Bool, главныйАктор: true)
@@ -471,6 +478,9 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLParser.ErrorCode.commentNotFinishedError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.commentNotFinishedError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.commentNotFinishedError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.conditionalSectionNotFinishedError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.conditionalSectionNotFinishedError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.conditionalSectionNotFinishedError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.conditionalSectionNotStartedError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.conditionalSectionNotStartedError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.conditionalSectionNotStartedError } as @Sendable () -> XMLParser.ErrorCode)
+    }
+
+    private mutating func часть432() {
         добавить("Foundation.XMLParser.ErrorCode.delegateAbortedParseError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.delegateAbortedParseError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.delegateAbortedParseError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.doctypeDeclNotFinishedError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.doctypeDeclNotFinishedError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.doctypeDeclNotFinishedError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.documentStartError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.documentStartError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.documentStartError } as @Sendable () -> XMLParser.ErrorCode)
@@ -478,9 +488,6 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLParser.ErrorCode.elementContentDeclNotStartedError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.elementContentDeclNotStartedError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.elementContentDeclNotStartedError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.emptyDocumentError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.emptyDocumentError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.emptyDocumentError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.encodingNotSupportedError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.encodingNotSupportedError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.encodingNotSupportedError } as @Sendable () -> XMLParser.ErrorCode)
-    }
-
-    private mutating func часть432() {
         добавить("Foundation.XMLParser.ErrorCode.entityBoundaryError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.entityBoundaryError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.entityBoundaryError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.entityIsExternalError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.entityIsExternalError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.entityIsExternalError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.entityIsParameterError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.entityIsParameterError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.entityIsParameterError } as @Sendable () -> XMLParser.ErrorCode)
@@ -522,6 +529,9 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLParser.ErrorCode.mixedContentDeclNotStartedError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.mixedContentDeclNotStartedError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.mixedContentDeclNotStartedError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.nameRequiredError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.nameRequiredError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.nameRequiredError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.namespaceDeclarationError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.namespaceDeclarationError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.namespaceDeclarationError } as @Sendable () -> XMLParser.ErrorCode)
+    }
+
+    private mutating func часть480() {
         добавить("Foundation.XMLParser.ErrorCode.nmtokenRequiredError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.nmtokenRequiredError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.nmtokenRequiredError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.noDTDError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.noDTDError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.noDTDError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.notWellBalancedError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.notWellBalancedError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.notWellBalancedError } as @Sendable () -> XMLParser.ErrorCode)
@@ -529,9 +539,6 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLParser.ErrorCode.notationNotStartedError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.notationNotStartedError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.notationNotStartedError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.outOfMemoryError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.outOfMemoryError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.outOfMemoryError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.parsedEntityRefAtEOFError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.parsedEntityRefAtEOFError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.parsedEntityRefAtEOFError } as @Sendable () -> XMLParser.ErrorCode)
-    }
-
-    private mutating func часть480() {
         добавить("Foundation.XMLParser.ErrorCode.parsedEntityRefInEpilogError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.parsedEntityRefInEpilogError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.parsedEntityRefInEpilogError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.parsedEntityRefInInternalError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.parsedEntityRefInInternalError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.parsedEntityRefInInternalError } as @Sendable () -> XMLParser.ErrorCode)
         добавить("Foundation.XMLParser.ErrorCode.parsedEntityRefInInternalSubsetError()", "XMLParser.ErrorCode", "{ XMLParser.ErrorCode.parsedEntityRefInInternalSubsetError } as @Sendable () -> XMLParser.ErrorCode", { XMLParser.ErrorCode.parsedEntityRefInInternalSubsetError } as @Sendable () -> XMLParser.ErrorCode)
@@ -573,6 +580,9 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.XMLParser.externalEntityResolvingPolicy(XMLParser,XMLParser.ExternalEntityResolvingPolicy) set", "Void", "{ $0.externalEntityResolvingPolicy = $1 } as @MainActor @Sendable (inout XMLParser, XMLParser.ExternalEntityResolvingPolicy) -> Void", { $0.externalEntityResolvingPolicy = $1 } as @MainActor @Sendable (inout XMLParser, XMLParser.ExternalEntityResolvingPolicy) -> Void, главныйАктор: true)
         добавить("Foundation.XMLParser.init(contentsOf:URL)", "XMLParser?", "{ XMLParser(contentsOf: $0) } as @MainActor @Sendable (URL) -> XMLParser?", { XMLParser(contentsOf: $0) } as @MainActor @Sendable (URL) -> XMLParser?, главныйАктор: true)
         добавить("Foundation.XMLParser.init(data:Data)", "XMLParser", "{ XMLParser(data: $0) } as @MainActor @Sendable (Data) -> XMLParser", { XMLParser(data: $0) } as @MainActor @Sendable (Data) -> XMLParser, главныйАктор: true)
+    }
+
+    private mutating func часть528() {
         добавить("Foundation.XMLParser.init(stream:InputStream)", "XMLParser", "{ XMLParser(stream: $0) } as @MainActor @Sendable (InputStream) -> XMLParser", { XMLParser(stream: $0) } as @MainActor @Sendable (InputStream) -> XMLParser, главныйАктор: true)
         добавить("Foundation.XMLParser.lineNumber(XMLParser)", "Int", "{ $0.lineNumber } as @MainActor @Sendable (XMLParser) -> Int", { $0.lineNumber } as @MainActor @Sendable (XMLParser) -> Int, главныйАктор: true)
         добавить("Foundation.XMLParser.parse(XMLParser)", "Bool", "{ $0.parse() } as @MainActor @Sendable (XMLParser) -> Bool", { $0.parse() } as @MainActor @Sendable (XMLParser) -> Bool, главныйАктор: true)
@@ -580,9 +590,6 @@ extension ПоставщикSDK {
         добавить("Foundation.XMLParser.shouldProcessNamespaces(XMLParser)", "Bool", "{ $0.shouldProcessNamespaces } as @MainActor @Sendable (XMLParser) -> Bool", { $0.shouldProcessNamespaces } as @MainActor @Sendable (XMLParser) -> Bool, главныйАктор: true)
         добавитьИзменение("Foundation.XMLParser.shouldProcessNamespaces(XMLParser,Bool) set", "Void", "{ $0.shouldProcessNamespaces = $1 } as @MainActor @Sendable (inout XMLParser, Bool) -> Void", { $0.shouldProcessNamespaces = $1 } as @MainActor @Sendable (inout XMLParser, Bool) -> Void, главныйАктор: true)
         добавить("Foundation.XMLParser.shouldReportNamespacePrefixes(XMLParser)", "Bool", "{ $0.shouldReportNamespacePrefixes } as @MainActor @Sendable (XMLParser) -> Bool", { $0.shouldReportNamespacePrefixes } as @MainActor @Sendable (XMLParser) -> Bool, главныйАктор: true)
-    }
-
-    private mutating func часть528() {
         добавитьИзменение("Foundation.XMLParser.shouldReportNamespacePrefixes(XMLParser,Bool) set", "Void", "{ $0.shouldReportNamespacePrefixes = $1 } as @MainActor @Sendable (inout XMLParser, Bool) -> Void", { $0.shouldReportNamespacePrefixes = $1 } as @MainActor @Sendable (inout XMLParser, Bool) -> Void, главныйАктор: true)
         добавить("Foundation.XMLParser.shouldResolveExternalEntities(XMLParser)", "Bool", "{ $0.shouldResolveExternalEntities } as @MainActor @Sendable (XMLParser) -> Bool", { $0.shouldResolveExternalEntities } as @MainActor @Sendable (XMLParser) -> Bool, главныйАктор: true)
         добавитьИзменение("Foundation.XMLParser.shouldResolveExternalEntities(XMLParser,Bool) set", "Void", "{ $0.shouldResolveExternalEntities = $1 } as @MainActor @Sendable (inout XMLParser, Bool) -> Void", { $0.shouldResolveExternalEntities = $1 } as @MainActor @Sendable (inout XMLParser, Bool) -> Void, главныйАктор: true)

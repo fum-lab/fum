@@ -23,6 +23,11 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("AppKit.NSAccessibilityRulerMarkerType.tabStopCenter()", "NSAccessibilityRulerMarkerType", "{ NSAccessibilityRulerMarkerType.tabStopCenter } as @Sendable () -> NSAccessibilityRulerMarkerType", { NSAccessibilityRulerMarkerType.tabStopCenter } as @Sendable () -> NSAccessibilityRulerMarkerType)
+        добавить("AppKit.NSAccessibilityRulerMarkerType.tabStopDecimal()", "NSAccessibilityRulerMarkerType", "{ NSAccessibilityRulerMarkerType.tabStopDecimal } as @Sendable () -> NSAccessibilityRulerMarkerType", { NSAccessibilityRulerMarkerType.tabStopDecimal } as @Sendable () -> NSAccessibilityRulerMarkerType)
+        добавить("AppKit.NSAccessibilityRulerMarkerType.tabStopLeft()", "NSAccessibilityRulerMarkerType", "{ NSAccessibilityRulerMarkerType.tabStopLeft } as @Sendable () -> NSAccessibilityRulerMarkerType", { NSAccessibilityRulerMarkerType.tabStopLeft } as @Sendable () -> NSAccessibilityRulerMarkerType)
+        добавить("AppKit.NSAccessibilityRulerMarkerType.tabStopRight()", "NSAccessibilityRulerMarkerType", "{ NSAccessibilityRulerMarkerType.tabStopRight } as @Sendable () -> NSAccessibilityRulerMarkerType", { NSAccessibilityRulerMarkerType.tabStopRight } as @Sendable () -> NSAccessibilityRulerMarkerType)
+        добавить("AppKit.NSAccessibilityRulerMarkerType.unknown()", "NSAccessibilityRulerMarkerType", "{ NSAccessibilityRulerMarkerType.unknown } as @Sendable () -> NSAccessibilityRulerMarkerType", { NSAccessibilityRulerMarkerType.unknown } as @Sendable () -> NSAccessibilityRulerMarkerType)
         добавить("AppKit.NSAccessibilitySearchCurrentElementKey() get", "String", "{ AppKit.NSAccessibilitySearchCurrentElementKey } as @Sendable () -> String", { AppKit.NSAccessibilitySearchCurrentElementKey } as @Sendable () -> String)
         добавить("AppKit.NSAccessibilitySearchCurrentRangeKey() get", "String", "{ AppKit.NSAccessibilitySearchCurrentRangeKey } as @Sendable () -> String", { AppKit.NSAccessibilitySearchCurrentRangeKey } as @Sendable () -> String)
         добавить("AppKit.NSAccessibilitySearchDirectionKey() get", "String", "{ AppKit.NSAccessibilitySearchDirectionKey } as @Sendable () -> String", { AppKit.NSAccessibilitySearchDirectionKey } as @Sendable () -> String)
@@ -66,14 +71,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSAccessibilitySearchKey.sameTypeSearchKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.sameTypeSearchKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.sameTypeSearchKey } as @Sendable () -> NSAccessibilitySearchKey)
         добавить("AppKit.NSAccessibilitySearchKey.staticTextSearchKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.staticTextSearchKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.staticTextSearchKey } as @Sendable () -> NSAccessibilitySearchKey)
         добавить("AppKit.NSAccessibilitySearchKey.styleChangeSearchKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.styleChangeSearchKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.styleChangeSearchKey } as @Sendable () -> NSAccessibilitySearchKey)
+    }
+
+    private mutating func часть48() {
         добавить("AppKit.NSAccessibilitySearchKey.tableSameLevelSearchKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.tableSameLevelSearchKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.tableSameLevelSearchKey } as @Sendable () -> NSAccessibilitySearchKey)
         добавить("AppKit.NSAccessibilitySearchKey.tableSearchKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.tableSearchKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.tableSearchKey } as @Sendable () -> NSAccessibilitySearchKey)
         добавить("AppKit.NSAccessibilitySearchKey.textFieldSearchKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.textFieldSearchKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.textFieldSearchKey } as @Sendable () -> NSAccessibilitySearchKey)
         добавить("AppKit.NSAccessibilitySearchKey.textStateChangeTypeKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.textStateChangeTypeKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.textStateChangeTypeKey } as @Sendable () -> NSAccessibilitySearchKey)
         добавить("AppKit.NSAccessibilitySearchKey.textStateSyncKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.textStateSyncKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.textStateSyncKey } as @Sendable () -> NSAccessibilitySearchKey)
-    }
-
-    private mutating func часть48() {
         добавить("AppKit.NSAccessibilitySearchKey.underlineSearchKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.underlineSearchKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.underlineSearchKey } as @Sendable () -> NSAccessibilitySearchKey)
         добавить("AppKit.NSAccessibilitySearchKey.unvisitedLinkSearchKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.unvisitedLinkSearchKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.unvisitedLinkSearchKey } as @Sendable () -> NSAccessibilitySearchKey)
         добавить("AppKit.NSAccessibilitySearchKey.visitedLinkSearchKey()", "NSAccessibilitySearchKey", "{ NSAccessibilitySearchKey.visitedLinkSearchKey } as @Sendable () -> NSAccessibilitySearchKey", { NSAccessibilitySearchKey.visitedLinkSearchKey } as @Sendable () -> NSAccessibilitySearchKey)
@@ -117,14 +122,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSAlert.Style.warning()", "NSAlert.Style", "{ NSAlert.Style.warning } as @Sendable () -> NSAlert.Style", { NSAlert.Style.warning } as @Sendable () -> NSAlert.Style)
         добавить("AppKit.NSAlert.accessoryView(NSAlert)", "NSView?", "{ $0.accessoryView } as @MainActor @Sendable (NSAlert) -> NSView?", { $0.accessoryView } as @MainActor @Sendable (NSAlert) -> NSView?, главныйАктор: true)
         добавитьИзменение("AppKit.NSAlert.accessoryView(NSAlert,NSView?) set", "Void", "{ $0.accessoryView = $1 } as @MainActor @Sendable (inout NSAlert, NSView?) -> Void", { $0.accessoryView = $1 } as @MainActor @Sendable (inout NSAlert, NSView?) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть96() {
         добавить("AppKit.NSAlert.addButton(NSAlert,String)", "NSButton", "{ $0.addButton(withTitle: $1) } as @MainActor @Sendable (NSAlert, String) -> NSButton", { $0.addButton(withTitle: $1) } as @MainActor @Sendable (NSAlert, String) -> NSButton, главныйАктор: true)
         добавить("AppKit.NSAlert.alertStyle(NSAlert)", "NSAlert.Style", "{ $0.alertStyle } as @MainActor @Sendable (NSAlert) -> NSAlert.Style", { $0.alertStyle } as @MainActor @Sendable (NSAlert) -> NSAlert.Style, главныйАктор: true)
         добавитьИзменение("AppKit.NSAlert.alertStyle(NSAlert,NSAlert.Style) set", "Void", "{ $0.alertStyle = $1 } as @MainActor @Sendable (inout NSAlert, NSAlert.Style) -> Void", { $0.alertStyle = $1 } as @MainActor @Sendable (inout NSAlert, NSAlert.Style) -> Void, главныйАктор: true)
         добавитьОжидание("AppKit.NSAlert.beginSheetModal(NSAlert,NSWindow) async", "NSApplication.ModalResponse", "{ await $0.beginSheetModal(for: $1) } as @Sendable (NSAlert, NSWindow) async -> NSApplication.ModalResponse", { await $0.beginSheetModal(for: $1) } as @Sendable (NSAlert, NSWindow) async -> NSApplication.ModalResponse)
         добавить("AppKit.NSAlert.buttons(NSAlert)", "[NSButton]", "{ $0.buttons } as @MainActor @Sendable (NSAlert) -> [NSButton]", { $0.buttons } as @MainActor @Sendable (NSAlert) -> [NSButton], главныйАктор: true)
-    }
-
-    private mutating func часть96() {
         добавить("AppKit.NSAlert.helpAnchor(NSAlert)", "NSHelpManager.AnchorName?", "{ $0.helpAnchor } as @MainActor @Sendable (NSAlert) -> NSHelpManager.AnchorName?", { $0.helpAnchor } as @MainActor @Sendable (NSAlert) -> NSHelpManager.AnchorName?, главныйАктор: true)
         добавитьИзменение("AppKit.NSAlert.helpAnchor(NSAlert,NSHelpManager.AnchorName?) set", "Void", "{ $0.helpAnchor = $1 } as @MainActor @Sendable (inout NSAlert, NSHelpManager.AnchorName?) -> Void", { $0.helpAnchor = $1 } as @MainActor @Sendable (inout NSAlert, NSHelpManager.AnchorName?) -> Void, главныйАктор: true)
         добавить("AppKit.NSAlert.informativeText(NSAlert)", "String", "{ $0.informativeText } as @MainActor @Sendable (NSAlert) -> String", { $0.informativeText } as @MainActor @Sendable (NSAlert) -> String, главныйАктор: true)
@@ -168,14 +173,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSAnimation.currentValue(NSAnimation)", "Float", "{ $0.currentValue } as @MainActor @Sendable (NSAnimation) -> Float", { $0.currentValue } as @MainActor @Sendable (NSAnimation) -> Float, главныйАктор: true)
         добавить("AppKit.NSAnimation.frameRate(NSAnimation)", "Float", "{ $0.frameRate } as @MainActor @Sendable (NSAnimation) -> Float", { $0.frameRate } as @MainActor @Sendable (NSAnimation) -> Float, главныйАктор: true)
         добавитьИзменение("AppKit.NSAnimation.frameRate(NSAnimation,Float) set", "Void", "{ $0.frameRate = $1 } as @MainActor @Sendable (inout NSAnimation, Float) -> Void", { $0.frameRate = $1 } as @MainActor @Sendable (inout NSAnimation, Float) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть144() {
         добавить("AppKit.NSAnimation.init(coder:Foundation.NSCoder)", "NSAnimation?", "{ NSAnimation(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSAnimation?", { NSAnimation(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSAnimation?, главныйАктор: true)
         добавить("AppKit.NSAnimation.isAnimating(NSAnimation)", "Bool", "{ $0.isAnimating } as @MainActor @Sendable (NSAnimation) -> Bool", { $0.isAnimating } as @MainActor @Sendable (NSAnimation) -> Bool, главныйАктор: true)
         добавить("AppKit.NSAnimation.progressMarkUserInfoKey()", "String", "{ NSAnimation.progressMarkUserInfoKey } as @Sendable () -> String", { NSAnimation.progressMarkUserInfoKey } as @Sendable () -> String)
         добавить("AppKit.NSAnimation.progressMarks(NSAnimation)", "[Foundation.NSNumber]", "{ $0.progressMarks } as @MainActor @Sendable (NSAnimation) -> [Foundation.NSNumber]", { $0.progressMarks } as @MainActor @Sendable (NSAnimation) -> [Foundation.NSNumber], главныйАктор: true)
         добавитьИзменение("AppKit.NSAnimation.progressMarks(NSAnimation,[Foundation.NSNumber]) set", "Void", "{ $0.progressMarks = $1 } as @MainActor @Sendable (inout NSAnimation, [Foundation.NSNumber]) -> Void", { $0.progressMarks = $1 } as @MainActor @Sendable (inout NSAnimation, [Foundation.NSNumber]) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть144() {
         добавить("AppKit.NSAnimation.removeProgressMark(NSAnimation,NSAnimation.Progress)", "Void", "{ $0.removeProgressMark($1) } as @MainActor @Sendable (NSAnimation, NSAnimation.Progress) -> Void", { $0.removeProgressMark($1) } as @MainActor @Sendable (NSAnimation, NSAnimation.Progress) -> Void, главныйАктор: true)
         добавить("AppKit.NSAnimation.start(NSAnimation)", "Void", "{ $0.start() } as @MainActor @Sendable (NSAnimation) -> Void", { $0.start() } as @MainActor @Sendable (NSAnimation) -> Void, главныйАктор: true)
         добавить("AppKit.NSAnimation.start(NSAnimation,NSAnimation,NSAnimation.Progress)", "Void", "{ $0.start(when: $1, reachesProgress: $2) } as @MainActor @Sendable (NSAnimation, NSAnimation, NSAnimation.Progress) -> Void", { $0.start(when: $1, reachesProgress: $2) } as @MainActor @Sendable (NSAnimation, NSAnimation, NSAnimation.Progress) -> Void, главныйАктор: true)
@@ -219,14 +224,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSAppKitVersion.macOS10_14()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_14 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_14 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS10_14_1()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_14_1 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_14_1 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS10_14_2()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_14_2 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_14_2 } as @Sendable () -> NSAppKitVersion)
+    }
+
+    private mutating func часть192() {
         добавить("AppKit.NSAppKitVersion.macOS10_14_3()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_14_3 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_14_3 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS10_14_4()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_14_4 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_14_4 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS10_14_5()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_14_5 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_14_5 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS10_15()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_15 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_15 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS10_15_1()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_15_1 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_15_1 } as @Sendable () -> NSAppKitVersion)
-    }
-
-    private mutating func часть192() {
         добавить("AppKit.NSAppKitVersion.macOS10_15_2()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_15_2 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_15_2 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS10_15_3()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_15_3 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_15_3 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS10_15_4()", "NSAppKitVersion", "{ NSAppKitVersion.macOS10_15_4 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS10_15_4 } as @Sendable () -> NSAppKitVersion)
@@ -270,14 +275,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSAppKitVersion.macOS13_0()", "NSAppKitVersion", "{ NSAppKitVersion.macOS13_0 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS13_0 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS13_1()", "NSAppKitVersion", "{ NSAppKitVersion.macOS13_1 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS13_1 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS13_2()", "NSAppKitVersion", "{ NSAppKitVersion.macOS13_2 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS13_2 } as @Sendable () -> NSAppKitVersion)
+    }
+
+    private mutating func часть240() {
         добавить("AppKit.NSAppKitVersion.macOS13_3()", "NSAppKitVersion", "{ NSAppKitVersion.macOS13_3 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS13_3 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS13_4()", "NSAppKitVersion", "{ NSAppKitVersion.macOS13_4 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS13_4 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS13_5()", "NSAppKitVersion", "{ NSAppKitVersion.macOS13_5 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS13_5 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS13_6()", "NSAppKitVersion", "{ NSAppKitVersion.macOS13_6 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS13_6 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppKitVersion.macOS14_0()", "NSAppKitVersion", "{ NSAppKitVersion.macOS14_0 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS14_0 } as @Sendable () -> NSAppKitVersion)
-    }
-
-    private mutating func часть240() {
         добавить("AppKit.NSAppKitVersion.macOS14_1()", "NSAppKitVersion", "{ NSAppKitVersion.macOS14_1 } as @Sendable () -> NSAppKitVersion", { NSAppKitVersion.macOS14_1 } as @Sendable () -> NSAppKitVersion)
         добавить("AppKit.NSAppearance.Name.!=(NSAppearance.Name,NSAppearance.Name)", "Bool", "{ $0 != $1 } as @Sendable (NSAppearance.Name, NSAppearance.Name) -> Bool", { $0 != $1 } as @Sendable (NSAppearance.Name, NSAppearance.Name) -> Bool)
         добавить("AppKit.NSAppearance.Name.accessibilityHighContrastAqua()", "NSAppearance.Name", "{ NSAppearance.Name.accessibilityHighContrastAqua } as @Sendable () -> NSAppearance.Name", { NSAppearance.Name.accessibilityHighContrastAqua } as @Sendable () -> NSAppearance.Name)
@@ -321,14 +326,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSApplication.ActivationOptions.isStrictSuperset(NSApplication.ActivationOptions,NSApplication.ActivationOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> Bool)
         добавить("AppKit.NSApplication.ActivationOptions.isSubset(NSApplication.ActivationOptions,NSApplication.ActivationOptions)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> Bool", { $0.isSubset(of: $1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> Bool)
         добавить("AppKit.NSApplication.ActivationOptions.isSuperset(NSApplication.ActivationOptions,NSApplication.ActivationOptions)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> Bool)
+    }
+
+    private mutating func часть288() {
         добавитьИзменение("AppKit.NSApplication.ActivationOptions.subtract(NSApplication.ActivationOptions,NSApplication.ActivationOptions) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> Void", { $0.subtract($1) } as @Sendable (inout NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> Void)
         добавить("AppKit.NSApplication.ActivationOptions.subtracting(NSApplication.ActivationOptions,NSApplication.ActivationOptions)", "NSApplication.ActivationOptions", "{ $0.subtracting($1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> NSApplication.ActivationOptions", { $0.subtracting($1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> NSApplication.ActivationOptions)
         добавить("AppKit.NSApplication.ActivationOptions.symmetricDifference(NSApplication.ActivationOptions,NSApplication.ActivationOptions)", "NSApplication.ActivationOptions", "{ $0.symmetricDifference($1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> NSApplication.ActivationOptions", { $0.symmetricDifference($1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> NSApplication.ActivationOptions)
         добавить("AppKit.NSApplication.ActivationOptions.union(NSApplication.ActivationOptions,NSApplication.ActivationOptions)", "NSApplication.ActivationOptions", "{ $0.union($1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> NSApplication.ActivationOptions", { $0.union($1) } as @Sendable (NSApplication.ActivationOptions, NSApplication.ActivationOptions) -> NSApplication.ActivationOptions)
         добавить("AppKit.NSApplication.ActivationPolicy.!=(NSApplication.ActivationPolicy,NSApplication.ActivationPolicy)", "Bool", "{ $0 != $1 } as @Sendable (NSApplication.ActivationPolicy, NSApplication.ActivationPolicy) -> Bool", { $0 != $1 } as @Sendable (NSApplication.ActivationPolicy, NSApplication.ActivationPolicy) -> Bool)
-    }
-
-    private mutating func часть288() {
         добавить("AppKit.NSApplication.ActivationPolicy.accessory()", "NSApplication.ActivationPolicy", "{ NSApplication.ActivationPolicy.accessory } as @Sendable () -> NSApplication.ActivationPolicy", { NSApplication.ActivationPolicy.accessory } as @Sendable () -> NSApplication.ActivationPolicy)
         добавить("AppKit.NSApplication.ActivationPolicy.hashValue(NSApplication.ActivationPolicy)", "Int", "{ $0.hashValue } as @Sendable (NSApplication.ActivationPolicy) -> Int", { $0.hashValue } as @Sendable (NSApplication.ActivationPolicy) -> Int)
         добавить("AppKit.NSApplication.ActivationPolicy.init(rawValue:Int)", "NSApplication.ActivationPolicy?", "{ NSApplication.ActivationPolicy(rawValue: $0) } as @Sendable (Int) -> NSApplication.ActivationPolicy?", { NSApplication.ActivationPolicy(rawValue: $0) } as @Sendable (Int) -> NSApplication.ActivationPolicy?)
@@ -372,14 +377,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSApplication.OcclusionState.contains(NSApplication.OcclusionState,NSApplication.OcclusionState)", "Bool", "{ $0.contains($1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> Bool", { $0.contains($1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> Bool)
         добавитьИзменение("AppKit.NSApplication.OcclusionState.formIntersection(NSApplication.OcclusionState,NSApplication.OcclusionState) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout NSApplication.OcclusionState, NSApplication.OcclusionState) -> Void", { $0.formIntersection($1) } as @Sendable (inout NSApplication.OcclusionState, NSApplication.OcclusionState) -> Void)
         добавитьИзменение("AppKit.NSApplication.OcclusionState.formSymmetricDifference(NSApplication.OcclusionState,NSApplication.OcclusionState) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout NSApplication.OcclusionState, NSApplication.OcclusionState) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout NSApplication.OcclusionState, NSApplication.OcclusionState) -> Void)
+    }
+
+    private mutating func часть336() {
         добавитьИзменение("AppKit.NSApplication.OcclusionState.formUnion(NSApplication.OcclusionState,NSApplication.OcclusionState) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout NSApplication.OcclusionState, NSApplication.OcclusionState) -> Void", { $0.formUnion($1) } as @Sendable (inout NSApplication.OcclusionState, NSApplication.OcclusionState) -> Void)
         добавить("AppKit.NSApplication.OcclusionState.init()", "NSApplication.OcclusionState", "{ NSApplication.OcclusionState() } as @Sendable () -> NSApplication.OcclusionState", { NSApplication.OcclusionState() } as @Sendable () -> NSApplication.OcclusionState)
         добавить("AppKit.NSApplication.OcclusionState.init(rawValue:UInt)", "NSApplication.OcclusionState", "{ NSApplication.OcclusionState(rawValue: $0) } as @Sendable (UInt) -> NSApplication.OcclusionState", { NSApplication.OcclusionState(rawValue: $0) } as @Sendable (UInt) -> NSApplication.OcclusionState)
         добавить("AppKit.NSApplication.OcclusionState.intersection(NSApplication.OcclusionState,NSApplication.OcclusionState)", "NSApplication.OcclusionState", "{ $0.intersection($1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> NSApplication.OcclusionState", { $0.intersection($1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> NSApplication.OcclusionState)
         добавить("AppKit.NSApplication.OcclusionState.isDisjoint(NSApplication.OcclusionState,NSApplication.OcclusionState)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> Bool)
-    }
-
-    private mutating func часть336() {
         добавить("AppKit.NSApplication.OcclusionState.isEmpty(NSApplication.OcclusionState)", "Bool", "{ $0.isEmpty } as @Sendable (NSApplication.OcclusionState) -> Bool", { $0.isEmpty } as @Sendable (NSApplication.OcclusionState) -> Bool)
         добавить("AppKit.NSApplication.OcclusionState.isStrictSubset(NSApplication.OcclusionState,NSApplication.OcclusionState)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> Bool)
         добавить("AppKit.NSApplication.OcclusionState.isStrictSuperset(NSApplication.OcclusionState,NSApplication.OcclusionState)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSApplication.OcclusionState, NSApplication.OcclusionState) -> Bool)
@@ -423,14 +428,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSApplication.PresentationOptions.symmetricDifference(NSApplication.PresentationOptions,NSApplication.PresentationOptions)", "NSApplication.PresentationOptions", "{ $0.symmetricDifference($1) } as @Sendable (NSApplication.PresentationOptions, NSApplication.PresentationOptions) -> NSApplication.PresentationOptions", { $0.symmetricDifference($1) } as @Sendable (NSApplication.PresentationOptions, NSApplication.PresentationOptions) -> NSApplication.PresentationOptions)
         добавить("AppKit.NSApplication.PresentationOptions.union(NSApplication.PresentationOptions,NSApplication.PresentationOptions)", "NSApplication.PresentationOptions", "{ $0.union($1) } as @Sendable (NSApplication.PresentationOptions, NSApplication.PresentationOptions) -> NSApplication.PresentationOptions", { $0.union($1) } as @Sendable (NSApplication.PresentationOptions, NSApplication.PresentationOptions) -> NSApplication.PresentationOptions)
         добавить("AppKit.NSApplication.PrintReply.!=(NSApplication.PrintReply,NSApplication.PrintReply)", "Bool", "{ $0 != $1 } as @Sendable (NSApplication.PrintReply, NSApplication.PrintReply) -> Bool", { $0 != $1 } as @Sendable (NSApplication.PrintReply, NSApplication.PrintReply) -> Bool)
+    }
+
+    private mutating func часть384() {
         добавить("AppKit.NSApplication.PrintReply.hashValue(NSApplication.PrintReply)", "Int", "{ $0.hashValue } as @Sendable (NSApplication.PrintReply) -> Int", { $0.hashValue } as @Sendable (NSApplication.PrintReply) -> Int)
         добавить("AppKit.NSApplication.PrintReply.init(rawValue:UInt)", "NSApplication.PrintReply?", "{ NSApplication.PrintReply(rawValue: $0) } as @Sendable (UInt) -> NSApplication.PrintReply?", { NSApplication.PrintReply(rawValue: $0) } as @Sendable (UInt) -> NSApplication.PrintReply?)
         добавить("AppKit.NSApplication.PrintReply.printingCancelled()", "NSApplication.PrintReply", "{ NSApplication.PrintReply.printingCancelled } as @Sendable () -> NSApplication.PrintReply", { NSApplication.PrintReply.printingCancelled } as @Sendable () -> NSApplication.PrintReply)
         добавить("AppKit.NSApplication.PrintReply.printingFailure()", "NSApplication.PrintReply", "{ NSApplication.PrintReply.printingFailure } as @Sendable () -> NSApplication.PrintReply", { NSApplication.PrintReply.printingFailure } as @Sendable () -> NSApplication.PrintReply)
         добавить("AppKit.NSApplication.PrintReply.printingReplyLater()", "NSApplication.PrintReply", "{ NSApplication.PrintReply.printingReplyLater } as @Sendable () -> NSApplication.PrintReply", { NSApplication.PrintReply.printingReplyLater } as @Sendable () -> NSApplication.PrintReply)
-    }
-
-    private mutating func часть384() {
         добавить("AppKit.NSApplication.PrintReply.printingSuccess()", "NSApplication.PrintReply", "{ NSApplication.PrintReply.printingSuccess } as @Sendable () -> NSApplication.PrintReply", { NSApplication.PrintReply.printingSuccess } as @Sendable () -> NSApplication.PrintReply)
         добавить("AppKit.NSApplication.ProtectedDataDidBecomeAvailableMessage.init()", "NSApplication.ProtectedDataDidBecomeAvailableMessage", "{ NSApplication.ProtectedDataDidBecomeAvailableMessage() } as @MainActor @Sendable () -> NSApplication.ProtectedDataDidBecomeAvailableMessage", { NSApplication.ProtectedDataDidBecomeAvailableMessage() } as @MainActor @Sendable () -> NSApplication.ProtectedDataDidBecomeAvailableMessage, главныйАктор: true)
         добавить("AppKit.NSApplication.ProtectedDataDidBecomeAvailableMessage.makeNotification(NSApplication.ProtectedDataDidBecomeAvailableMessage)", "Foundation.Notification", "{ NSApplication.ProtectedDataDidBecomeAvailableMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.ProtectedDataDidBecomeAvailableMessage) -> Foundation.Notification", { NSApplication.ProtectedDataDidBecomeAvailableMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.ProtectedDataDidBecomeAvailableMessage) -> Foundation.Notification, главныйАктор: true)
@@ -474,14 +479,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSApplication.TerminateReply.terminateNow()", "NSApplication.TerminateReply", "{ NSApplication.TerminateReply.terminateNow } as @Sendable () -> NSApplication.TerminateReply", { NSApplication.TerminateReply.terminateNow } as @Sendable () -> NSApplication.TerminateReply)
         добавить("AppKit.NSApplication.WillBecomeActiveMessage.init()", "NSApplication.WillBecomeActiveMessage", "{ NSApplication.WillBecomeActiveMessage() } as @MainActor @Sendable () -> NSApplication.WillBecomeActiveMessage", { NSApplication.WillBecomeActiveMessage() } as @MainActor @Sendable () -> NSApplication.WillBecomeActiveMessage, главныйАктор: true)
         добавить("AppKit.NSApplication.WillBecomeActiveMessage.makeNotification(NSApplication.WillBecomeActiveMessage)", "Foundation.Notification", "{ NSApplication.WillBecomeActiveMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillBecomeActiveMessage) -> Foundation.Notification", { NSApplication.WillBecomeActiveMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillBecomeActiveMessage) -> Foundation.Notification, главныйАктор: true)
+    }
+
+    private mutating func часть432() {
         добавить("AppKit.NSApplication.WillFinishLaunchingMessage.init()", "NSApplication.WillFinishLaunchingMessage", "{ NSApplication.WillFinishLaunchingMessage() } as @MainActor @Sendable () -> NSApplication.WillFinishLaunchingMessage", { NSApplication.WillFinishLaunchingMessage() } as @MainActor @Sendable () -> NSApplication.WillFinishLaunchingMessage, главныйАктор: true)
         добавить("AppKit.NSApplication.WillFinishLaunchingMessage.makeNotification(NSApplication.WillFinishLaunchingMessage)", "Foundation.Notification", "{ NSApplication.WillFinishLaunchingMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillFinishLaunchingMessage) -> Foundation.Notification", { NSApplication.WillFinishLaunchingMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillFinishLaunchingMessage) -> Foundation.Notification, главныйАктор: true)
         добавить("AppKit.NSApplication.WillHideMessage.init()", "NSApplication.WillHideMessage", "{ NSApplication.WillHideMessage() } as @MainActor @Sendable () -> NSApplication.WillHideMessage", { NSApplication.WillHideMessage() } as @MainActor @Sendable () -> NSApplication.WillHideMessage, главныйАктор: true)
         добавить("AppKit.NSApplication.WillHideMessage.makeNotification(NSApplication.WillHideMessage)", "Foundation.Notification", "{ NSApplication.WillHideMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillHideMessage) -> Foundation.Notification", { NSApplication.WillHideMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillHideMessage) -> Foundation.Notification, главныйАктор: true)
         добавить("AppKit.NSApplication.WillResignActiveMessage.init()", "NSApplication.WillResignActiveMessage", "{ NSApplication.WillResignActiveMessage() } as @MainActor @Sendable () -> NSApplication.WillResignActiveMessage", { NSApplication.WillResignActiveMessage() } as @MainActor @Sendable () -> NSApplication.WillResignActiveMessage, главныйАктор: true)
-    }
-
-    private mutating func часть432() {
         добавить("AppKit.NSApplication.WillResignActiveMessage.makeNotification(NSApplication.WillResignActiveMessage)", "Foundation.Notification", "{ NSApplication.WillResignActiveMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillResignActiveMessage) -> Foundation.Notification", { NSApplication.WillResignActiveMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillResignActiveMessage) -> Foundation.Notification, главныйАктор: true)
         добавить("AppKit.NSApplication.WillTerminateMessage.init()", "NSApplication.WillTerminateMessage", "{ NSApplication.WillTerminateMessage() } as @MainActor @Sendable () -> NSApplication.WillTerminateMessage", { NSApplication.WillTerminateMessage() } as @MainActor @Sendable () -> NSApplication.WillTerminateMessage, главныйАктор: true)
         добавить("AppKit.NSApplication.WillTerminateMessage.makeNotification(NSApplication.WillTerminateMessage)", "Foundation.Notification", "{ NSApplication.WillTerminateMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillTerminateMessage) -> Foundation.Notification", { NSApplication.WillTerminateMessage.makeNotification($0) } as @MainActor @Sendable (NSApplication.WillTerminateMessage) -> Foundation.Notification, главныйАктор: true)
@@ -525,14 +530,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSApplication.discardEvents(NSApplication,NSEvent.EventTypeMask,NSEvent?)", "Void", "{ $0.discardEvents(matching: $1, before: $2) } as @MainActor @Sendable (NSApplication, NSEvent.EventTypeMask, NSEvent?) -> Void", { $0.discardEvents(matching: $1, before: $2) } as @MainActor @Sendable (NSApplication, NSEvent.EventTypeMask, NSEvent?) -> Void, главныйАктор: true)
         добавить("AppKit.NSApplication.displayWindowRunLoopOrdering()", "Int", "{ NSApplication.displayWindowRunLoopOrdering } as @Sendable () -> Int", { NSApplication.displayWindowRunLoopOrdering } as @Sendable () -> Int)
         добавить("AppKit.NSApplication.dockTile(NSApplication)", "NSDockTile", "{ $0.dockTile } as @MainActor @Sendable (NSApplication) -> NSDockTile", { $0.dockTile } as @MainActor @Sendable (NSApplication) -> NSDockTile, главныйАктор: true)
+    }
+
+    private mutating func часть480() {
         добавить("AppKit.NSApplication.effectiveAppearance(NSApplication)", "NSAppearance", "{ $0.effectiveAppearance } as @MainActor @Sendable (NSApplication) -> NSAppearance", { $0.effectiveAppearance } as @MainActor @Sendable (NSApplication) -> NSAppearance, главныйАктор: true)
         добавить("AppKit.NSApplication.enableRelaunchOnLogin(NSApplication)", "Void", "{ $0.enableRelaunchOnLogin() } as @MainActor @Sendable (NSApplication) -> Void", { $0.enableRelaunchOnLogin() } as @MainActor @Sendable (NSApplication) -> Void, главныйАктор: true)
         добавить("AppKit.NSApplication.enabledRemoteNotificationTypes(NSApplication)", "NSApplication.RemoteNotificationType", "{ $0.enabledRemoteNotificationTypes } as @MainActor @Sendable (NSApplication) -> NSApplication.RemoteNotificationType", { $0.enabledRemoteNotificationTypes } as @MainActor @Sendable (NSApplication) -> NSApplication.RemoteNotificationType, главныйАктор: true)
         добавить("AppKit.NSApplication.extendStateRestoration(NSApplication)", "Void", "{ $0.extendStateRestoration() } as @MainActor @Sendable (NSApplication) -> Void", { $0.extendStateRestoration() } as @MainActor @Sendable (NSApplication) -> Void, главныйАктор: true)
         добавить("AppKit.NSApplication.finishLaunching(NSApplication)", "Void", "{ $0.finishLaunching() } as @MainActor @Sendable (NSApplication) -> Void", { $0.finishLaunching() } as @MainActor @Sendable (NSApplication) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть480() {
         добавить("AppKit.NSApplication.helpMenu(NSApplication)", "NSMenu?", "{ $0.helpMenu } as @MainActor @Sendable (NSApplication) -> NSMenu?", { $0.helpMenu } as @MainActor @Sendable (NSApplication) -> NSMenu?, главныйАктор: true)
         добавитьИзменение("AppKit.NSApplication.helpMenu(NSApplication,NSMenu?) set", "Void", "{ $0.helpMenu = $1 } as @MainActor @Sendable (inout NSApplication, NSMenu?) -> Void", { $0.helpMenu = $1 } as @MainActor @Sendable (inout NSApplication, NSMenu?) -> Void, главныйАктор: true)
         добавить("AppKit.NSApplication.isActive(NSApplication)", "Bool", "{ $0.isActive } as @MainActor @Sendable (NSApplication) -> Bool", { $0.isActive } as @MainActor @Sendable (NSApplication) -> Bool, главныйАктор: true)
@@ -576,14 +581,14 @@ extension ПоставщикSDK {
         добавить("AppKit.NSApplication.setWindowsNeedUpdate(NSApplication,Bool)", "Void", "{ $0.setWindowsNeedUpdate($1) } as @MainActor @Sendable (NSApplication, Bool) -> Void", { $0.setWindowsNeedUpdate($1) } as @MainActor @Sendable (NSApplication, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSApplication.shared()", "NSApplication", "{ NSApplication.shared } as @MainActor @Sendable () -> NSApplication", { NSApplication.shared } as @MainActor @Sendable () -> NSApplication, главныйАктор: true)
         добавить("AppKit.NSApplication.stopModal(NSApplication)", "Void", "{ $0.stopModal() } as @MainActor @Sendable (NSApplication) -> Void", { $0.stopModal() } as @MainActor @Sendable (NSApplication) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть528() {
         добавить("AppKit.NSApplication.stopModal(NSApplication,NSApplication.ModalResponse)", "Void", "{ $0.stopModal(withCode: $1) } as @MainActor @Sendable (NSApplication, NSApplication.ModalResponse) -> Void", { $0.stopModal(withCode: $1) } as @MainActor @Sendable (NSApplication, NSApplication.ModalResponse) -> Void, главныйАктор: true)
         добавить("AppKit.NSApplication.unhideWithoutActivation(NSApplication)", "Void", "{ $0.unhideWithoutActivation() } as @MainActor @Sendable (NSApplication) -> Void", { $0.unhideWithoutActivation() } as @MainActor @Sendable (NSApplication) -> Void, главныйАктор: true)
         добавить("AppKit.NSApplication.unregisterForRemoteNotifications(NSApplication)", "Void", "{ $0.unregisterForRemoteNotifications() } as @MainActor @Sendable (NSApplication) -> Void", { $0.unregisterForRemoteNotifications() } as @MainActor @Sendable (NSApplication) -> Void, главныйАктор: true)
         добавить("AppKit.NSApplication.updateWindows(NSApplication)", "Void", "{ $0.updateWindows() } as @MainActor @Sendable (NSApplication) -> Void", { $0.updateWindows() } as @MainActor @Sendable (NSApplication) -> Void, главныйАктор: true)
         добавить("AppKit.NSApplication.updateWindowsItem(NSApplication,NSWindow)", "Void", "{ $0.updateWindowsItem($1) } as @MainActor @Sendable (NSApplication, NSWindow) -> Void", { $0.updateWindowsItem($1) } as @MainActor @Sendable (NSApplication, NSWindow) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть528() {
         добавить("AppKit.NSApplication.updateWindowsRunLoopOrdering()", "Int", "{ NSApplication.updateWindowsRunLoopOrdering } as @Sendable () -> Int", { NSApplication.updateWindowsRunLoopOrdering } as @Sendable () -> Int)
         добавить("AppKit.NSApplication.userInterfaceLayoutDirection(NSApplication)", "NSUserInterfaceLayoutDirection", "{ $0.userInterfaceLayoutDirection } as @MainActor @Sendable (NSApplication) -> NSUserInterfaceLayoutDirection", { $0.userInterfaceLayoutDirection } as @MainActor @Sendable (NSApplication) -> NSUserInterfaceLayoutDirection, главныйАктор: true)
         добавить("AppKit.NSApplication.window(NSApplication,Int)", "NSWindow?", "{ $0.window(withWindowNumber: $1) } as @MainActor @Sendable (NSApplication, Int) -> NSWindow?", { $0.window(withWindowNumber: $1) } as @MainActor @Sendable (NSApplication, Int) -> NSWindow?, главныйАктор: true)
@@ -601,10 +606,6 @@ extension ПоставщикSDK {
         добавить("AppKit.NSArrayController.avoidsEmptySelection(NSArrayController)", "Bool", "{ $0.avoidsEmptySelection } as @MainActor @Sendable (NSArrayController) -> Bool", { $0.avoidsEmptySelection } as @MainActor @Sendable (NSArrayController) -> Bool, главныйАктор: true)
         добавитьИзменение("AppKit.NSArrayController.avoidsEmptySelection(NSArrayController,Bool) set", "Void", "{ $0.avoidsEmptySelection = $1 } as @MainActor @Sendable (inout NSArrayController, Bool) -> Void", { $0.avoidsEmptySelection = $1 } as @MainActor @Sendable (inout NSArrayController, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSArrayController.canInsert(NSArrayController)", "Bool", "{ $0.canInsert } as @MainActor @Sendable (NSArrayController) -> Bool", { $0.canInsert } as @MainActor @Sendable (NSArrayController) -> Bool, главныйАктор: true)
-        добавить("AppKit.NSArrayController.canSelectNext(NSArrayController)", "Bool", "{ $0.canSelectNext } as @MainActor @Sendable (NSArrayController) -> Bool", { $0.canSelectNext } as @MainActor @Sendable (NSArrayController) -> Bool, главныйАктор: true)
-        добавить("AppKit.NSArrayController.canSelectPrevious(NSArrayController)", "Bool", "{ $0.canSelectPrevious } as @MainActor @Sendable (NSArrayController) -> Bool", { $0.canSelectPrevious } as @MainActor @Sendable (NSArrayController) -> Bool, главныйАктор: true)
-        добавить("AppKit.NSArrayController.clearsFilterPredicateOnInsertion(NSArrayController)", "Bool", "{ $0.clearsFilterPredicateOnInsertion } as @MainActor @Sendable (NSArrayController) -> Bool", { $0.clearsFilterPredicateOnInsertion } as @MainActor @Sendable (NSArrayController) -> Bool, главныйАктор: true)
-        добавитьИзменение("AppKit.NSArrayController.clearsFilterPredicateOnInsertion(NSArrayController,Bool) set", "Void", "{ $0.clearsFilterPredicateOnInsertion = $1 } as @MainActor @Sendable (inout NSArrayController, Bool) -> Void", { $0.clearsFilterPredicateOnInsertion = $1 } as @MainActor @Sendable (inout NSArrayController, Bool) -> Void, главныйАктор: true)
     }
 }
 #endif

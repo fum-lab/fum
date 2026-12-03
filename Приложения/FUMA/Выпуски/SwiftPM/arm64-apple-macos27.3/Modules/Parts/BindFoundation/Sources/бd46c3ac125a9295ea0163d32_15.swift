@@ -22,6 +22,15 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("Foundation.URLError.backgroundSessionInUseByAnotherProcess()", "URLError.Code", "{ URLError.backgroundSessionInUseByAnotherProcess } as @Sendable () -> URLError.Code", { URLError.backgroundSessionInUseByAnotherProcess } as @Sendable () -> URLError.Code)
+        добавить("Foundation.URLError.backgroundSessionRequiresSharedContainer()", "URLError.Code", "{ URLError.backgroundSessionRequiresSharedContainer } as @Sendable () -> URLError.Code", { URLError.backgroundSessionRequiresSharedContainer } as @Sendable () -> URLError.Code)
+        добавить("Foundation.URLError.backgroundSessionWasDisconnected()", "URLError.Code", "{ URLError.backgroundSessionWasDisconnected } as @Sendable () -> URLError.Code", { URLError.backgroundSessionWasDisconnected } as @Sendable () -> URLError.Code)
+        добавить("Foundation.URLError.backgroundTaskCancelledReason(URLError)", "URLError.BackgroundTaskCancelledReason?", "{ $0.backgroundTaskCancelledReason } as @Sendable (URLError) -> URLError.BackgroundTaskCancelledReason?", { $0.backgroundTaskCancelledReason } as @Sendable (URLError) -> URLError.BackgroundTaskCancelledReason?)
+        добавить("Foundation.URLError.badServerResponse()", "URLError.Code", "{ URLError.badServerResponse } as @Sendable () -> URLError.Code", { URLError.badServerResponse } as @Sendable () -> URLError.Code)
+        добавить("Foundation.URLError.badURL()", "URLError.Code", "{ URLError.badURL } as @Sendable () -> URLError.Code", { URLError.badURL } as @Sendable () -> URLError.Code)
+        добавить("Foundation.URLError.callIsActive()", "URLError.Code", "{ URLError.callIsActive } as @Sendable () -> URLError.Code", { URLError.callIsActive } as @Sendable () -> URLError.Code)
+        добавить("Foundation.URLError.cancelled()", "URLError.Code", "{ URLError.cancelled } as @Sendable () -> URLError.Code", { URLError.cancelled } as @Sendable () -> URLError.Code)
+        добавить("Foundation.URLError.cannotCloseFile()", "URLError.Code", "{ URLError.cannotCloseFile } as @Sendable () -> URLError.Code", { URLError.cannotCloseFile } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.cannotConnectToHost()", "URLError.Code", "{ URLError.cannotConnectToHost } as @Sendable () -> URLError.Code", { URLError.cannotConnectToHost } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.cannotCreateFile()", "URLError.Code", "{ URLError.cannotCreateFile } as @Sendable () -> URLError.Code", { URLError.cannotCreateFile } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.cannotDecodeContentData()", "URLError.Code", "{ URLError.cannotDecodeContentData } as @Sendable () -> URLError.Code", { URLError.cannotDecodeContentData } as @Sendable () -> URLError.Code)
@@ -61,6 +70,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLError.serverCertificateHasBadDate()", "URLError.Code", "{ URLError.serverCertificateHasBadDate } as @Sendable () -> URLError.Code", { URLError.serverCertificateHasBadDate } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.serverCertificateHasUnknownRoot()", "URLError.Code", "{ URLError.serverCertificateHasUnknownRoot } as @Sendable () -> URLError.Code", { URLError.serverCertificateHasUnknownRoot } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.serverCertificateNotYetValid()", "URLError.Code", "{ URLError.serverCertificateNotYetValid } as @Sendable () -> URLError.Code", { URLError.serverCertificateNotYetValid } as @Sendable () -> URLError.Code)
+    }
+
+    private mutating func часть48() {
         добавить("Foundation.URLError.serverCertificateUntrusted()", "URLError.Code", "{ URLError.serverCertificateUntrusted } as @Sendable () -> URLError.Code", { URLError.serverCertificateUntrusted } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.timedOut()", "URLError.Code", "{ URLError.timedOut } as @Sendable () -> URLError.Code", { URLError.timedOut } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.unknown()", "URLError.Code", "{ URLError.unknown } as @Sendable () -> URLError.Code", { URLError.unknown } as @Sendable () -> URLError.Code)
@@ -70,9 +82,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLError.userCancelledAuthentication()", "URLError.Code", "{ URLError.userCancelledAuthentication } as @Sendable () -> URLError.Code", { URLError.userCancelledAuthentication } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.zeroByteResource()", "URLError.Code", "{ URLError.zeroByteResource } as @Sendable () -> URLError.Code", { URLError.zeroByteResource } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLFileProtection.!=(URLFileProtection,URLFileProtection)", "Bool", "{ $0 != $1 } as @Sendable (URLFileProtection, URLFileProtection) -> Bool", { $0 != $1 } as @Sendable (URLFileProtection, URLFileProtection) -> Bool)
-    }
-
-    private mutating func часть48() {
         добавить("Foundation.URLFileProtection.complete()", "URLFileProtection", "{ URLFileProtection.complete } as @Sendable () -> URLFileProtection", { URLFileProtection.complete } as @Sendable () -> URLFileProtection)
         добавить("Foundation.URLFileProtection.completeUnlessOpen()", "URLFileProtection", "{ URLFileProtection.completeUnlessOpen } as @Sendable () -> URLFileProtection", { URLFileProtection.completeUnlessOpen } as @Sendable () -> URLFileProtection)
         добавить("Foundation.URLFileProtection.completeUntilFirstUserAuthentication()", "URLFileProtection", "{ URLFileProtection.completeUntilFirstUserAuthentication } as @Sendable () -> URLFileProtection", { URLFileProtection.completeUntilFirstUserAuthentication } as @Sendable () -> URLFileProtection)
@@ -112,18 +121,19 @@ extension ПоставщикSDK {
         добавить("Foundation.URLProtocol.startLoading(URLProtocol)", "Void", "{ $0.startLoading() } as @MainActor @Sendable (URLProtocol) -> Void", { $0.startLoading() } as @MainActor @Sendable (URLProtocol) -> Void, главныйАктор: true)
         добавить("Foundation.URLProtocol.stopLoading(URLProtocol)", "Void", "{ $0.stopLoading() } as @MainActor @Sendable (URLProtocol) -> Void", { $0.stopLoading() } as @MainActor @Sendable (URLProtocol) -> Void, главныйАктор: true)
         добавить("Foundation.URLProtocol.task(URLProtocol)", "URLSessionTask?", "{ $0.task } as @MainActor @Sendable (URLProtocol) -> URLSessionTask?", { $0.task } as @MainActor @Sendable (URLProtocol) -> URLSessionTask?, главныйАктор: true)
+    }
+
+    private mutating func часть96() {
         добавить("Foundation.URLQueryItem.!=(URLQueryItem,URLQueryItem)", "Bool", "{ $0 != $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", { $0 != $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool)
         добавить("Foundation.URLQueryItem.==(URLQueryItem,URLQueryItem)", "Bool", "{ $0 == $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", { $0 == $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool)
         добавить("Foundation.URLQueryItem.debugDescription(URLQueryItem)", "String", "{ $0.debugDescription } as @Sendable (URLQueryItem) -> String", { $0.debugDescription } as @Sendable (URLQueryItem) -> String)
         добавить("Foundation.URLQueryItem.description(URLQueryItem)", "String", "{ $0.description } as @Sendable (URLQueryItem) -> String", { $0.description } as @Sendable (URLQueryItem) -> String)
         добавить("Foundation.URLQueryItem.hashValue(URLQueryItem)", "Int", "{ $0.hashValue } as @Sendable (URLQueryItem) -> Int", { $0.hashValue } as @Sendable (URLQueryItem) -> Int)
+        добавить("Foundation.URLQueryItem.init(name:String,value:String?)", "URLQueryItem", "{ URLQueryItem(name: $0, value: $1) } as @Sendable (String, String?) -> URLQueryItem", { URLQueryItem(name: $0, value: $1) } as @Sendable (String, String?) -> URLQueryItem)
         добавить("Foundation.URLQueryItem.name(URLQueryItem)", "String", "{ $0.name } as @Sendable (URLQueryItem) -> String", { $0.name } as @Sendable (URLQueryItem) -> String)
         добавить("Foundation.URLQueryItem.value(URLQueryItem)", "String?", "{ $0.value } as @Sendable (URLQueryItem) -> String?", { $0.value } as @Sendable (URLQueryItem) -> String?)
         добавить("Foundation.URLRequest.!=(URLRequest,URLRequest)", "Bool", "{ $0 != $1 } as @Sendable (URLRequest, URLRequest) -> Bool", { $0 != $1 } as @Sendable (URLRequest, URLRequest) -> Bool)
         добавить("Foundation.URLRequest.==(URLRequest,URLRequest)", "Bool", "{ $0 == $1 } as @Sendable (URLRequest, URLRequest) -> Bool", { $0 == $1 } as @Sendable (URLRequest, URLRequest) -> Bool)
-    }
-
-    private mutating func часть96() {
         добавитьИзменение("Foundation.URLRequest.addValue(URLRequest,String,String) mutating", "Void", "{ $0.addValue($1, forHTTPHeaderField: $2) } as @Sendable (inout URLRequest, String, String) -> Void", { $0.addValue($1, forHTTPHeaderField: $2) } as @Sendable (inout URLRequest, String, String) -> Void)
         добавить("Foundation.URLRequest.allHTTPHeaderFields(URLRequest)", "[String : String]?", "{ $0.allHTTPHeaderFields } as @Sendable (URLRequest) -> [String : String]?", { $0.allHTTPHeaderFields } as @Sendable (URLRequest) -> [String : String]?)
         добавитьИзменение("Foundation.URLRequest.allHTTPHeaderFields(URLRequest,[String : String]?) set", "Void", "{ $0.allHTTPHeaderFields = $1 } as @Sendable (inout URLRequest, [String : String]?) -> Void", { $0.allHTTPHeaderFields = $1 } as @Sendable (inout URLRequest, [String : String]?) -> Void)
@@ -162,6 +172,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLRequest.url(URLRequest)", "URL?", "{ $0.url } as @Sendable (URLRequest) -> URL?", { $0.url } as @Sendable (URLRequest) -> URL?)
         добавитьИзменение("Foundation.URLRequest.url(URLRequest,URL?) set", "Void", "{ $0.url = $1 } as @Sendable (inout URLRequest, URL?) -> Void", { $0.url = $1 } as @Sendable (inout URLRequest, URL?) -> Void)
         добавить("Foundation.URLRequest.value(URLRequest,String)", "String?", "{ $0.value(forHTTPHeaderField: $1) } as @Sendable (URLRequest, String) -> String?", { $0.value(forHTTPHeaderField: $1) } as @Sendable (URLRequest, String) -> String?)
+    }
+
+    private mutating func часть144() {
         добавить("Foundation.URLResource.!=(URLResource,URLResource)", "Bool", "{ $0 != $1 } as @Sendable (URLResource, URLResource) -> Bool", { $0 != $1 } as @Sendable (URLResource, URLResource) -> Bool)
         добавить("Foundation.URLResource.==(URLResource,URLResource)", "Bool", "{ $0 == $1 } as @Sendable (URLResource, URLResource) -> Bool", { $0 == $1 } as @Sendable (URLResource, URLResource) -> Bool)
         добавить("Foundation.URLResource.bundle(URLResource)", "Bundle", "{ $0.bundle } as @Sendable (URLResource) -> Bundle", { $0.bundle } as @Sendable (URLResource) -> Bundle)
@@ -172,9 +185,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLResource.subdirectory(URLResource)", "String?", "{ $0.subdirectory } as @Sendable (URLResource) -> String?", { $0.subdirectory } as @Sendable (URLResource) -> String?)
         добавить("Foundation.URLResourceKey.!=(URLResourceKey,URLResourceKey)", "Bool", "{ $0 != $1 } as @Sendable (URLResourceKey, URLResourceKey) -> Bool", { $0 != $1 } as @Sendable (URLResourceKey, URLResourceKey) -> Bool)
         добавить("Foundation.URLResourceKey.addedToDirectoryDateKey()", "URLResourceKey", "{ URLResourceKey.addedToDirectoryDateKey } as @Sendable () -> URLResourceKey", { URLResourceKey.addedToDirectoryDateKey } as @Sendable () -> URLResourceKey)
-    }
-
-    private mutating func часть144() {
         добавить("Foundation.URLResourceKey.attributeModificationDateKey()", "URLResourceKey", "{ URLResourceKey.attributeModificationDateKey } as @Sendable () -> URLResourceKey", { URLResourceKey.attributeModificationDateKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.canonicalPathKey()", "URLResourceKey", "{ URLResourceKey.canonicalPathKey } as @Sendable () -> URLResourceKey", { URLResourceKey.canonicalPathKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.contentAccessDateKey()", "URLResourceKey", "{ URLResourceKey.contentAccessDateKey } as @Sendable () -> URLResourceKey", { URLResourceKey.contentAccessDateKey } as @Sendable () -> URLResourceKey)
@@ -213,6 +223,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLResourceKey.isSymbolicLinkKey()", "URLResourceKey", "{ URLResourceKey.isSymbolicLinkKey } as @Sendable () -> URLResourceKey", { URLResourceKey.isSymbolicLinkKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.isSystemImmutableKey()", "URLResourceKey", "{ URLResourceKey.isSystemImmutableKey } as @Sendable () -> URLResourceKey", { URLResourceKey.isSystemImmutableKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.isUbiquitousItemKey()", "URLResourceKey", "{ URLResourceKey.isUbiquitousItemKey } as @Sendable () -> URLResourceKey", { URLResourceKey.isUbiquitousItemKey } as @Sendable () -> URLResourceKey)
+    }
+
+    private mutating func часть192() {
         добавить("Foundation.URLResourceKey.isUserImmutableKey()", "URLResourceKey", "{ URLResourceKey.isUserImmutableKey } as @Sendable () -> URLResourceKey", { URLResourceKey.isUserImmutableKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.isVolumeKey()", "URLResourceKey", "{ URLResourceKey.isVolumeKey } as @Sendable () -> URLResourceKey", { URLResourceKey.isVolumeKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.isWritableKey()", "URLResourceKey", "{ URLResourceKey.isWritableKey } as @Sendable () -> URLResourceKey", { URLResourceKey.isWritableKey } as @Sendable () -> URLResourceKey)
@@ -223,9 +236,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLResourceKey.localizedLabelKey()", "URLResourceKey", "{ URLResourceKey.localizedLabelKey } as @Sendable () -> URLResourceKey", { URLResourceKey.localizedLabelKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.localizedNameKey()", "URLResourceKey", "{ URLResourceKey.localizedNameKey } as @Sendable () -> URLResourceKey", { URLResourceKey.localizedNameKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.localizedTypeDescriptionKey()", "URLResourceKey", "{ URLResourceKey.localizedTypeDescriptionKey } as @Sendable () -> URLResourceKey", { URLResourceKey.localizedTypeDescriptionKey } as @Sendable () -> URLResourceKey)
-    }
-
-    private mutating func часть192() {
         добавить("Foundation.URLResourceKey.mayHaveExtendedAttributesKey()", "URLResourceKey", "{ URLResourceKey.mayHaveExtendedAttributesKey } as @Sendable () -> URLResourceKey", { URLResourceKey.mayHaveExtendedAttributesKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.mayShareFileContentKey()", "URLResourceKey", "{ URLResourceKey.mayShareFileContentKey } as @Sendable () -> URLResourceKey", { URLResourceKey.mayShareFileContentKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.nameKey()", "URLResourceKey", "{ URLResourceKey.nameKey } as @Sendable () -> URLResourceKey", { URLResourceKey.nameKey } as @Sendable () -> URLResourceKey)
@@ -264,6 +274,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLResourceKey.volumeMaximumFileSizeKey()", "URLResourceKey", "{ URLResourceKey.volumeMaximumFileSizeKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeMaximumFileSizeKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.volumeMountFromLocationKey()", "URLResourceKey", "{ URLResourceKey.volumeMountFromLocationKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeMountFromLocationKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.volumeNameKey()", "URLResourceKey", "{ URLResourceKey.volumeNameKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeNameKey } as @Sendable () -> URLResourceKey)
+    }
+
+    private mutating func часть240() {
         добавить("Foundation.URLResourceKey.volumeResourceCountKey()", "URLResourceKey", "{ URLResourceKey.volumeResourceCountKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeResourceCountKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.volumeSubtypeKey()", "URLResourceKey", "{ URLResourceKey.volumeSubtypeKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeSubtypeKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.volumeSupportsAccessPermissionsKey()", "URLResourceKey", "{ URLResourceKey.volumeSupportsAccessPermissionsKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeSupportsAccessPermissionsKey } as @Sendable () -> URLResourceKey)
@@ -274,9 +287,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLResourceKey.volumeSupportsExclusiveRenamingKey()", "URLResourceKey", "{ URLResourceKey.volumeSupportsExclusiveRenamingKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeSupportsExclusiveRenamingKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.volumeSupportsExtendedSecurityKey()", "URLResourceKey", "{ URLResourceKey.volumeSupportsExtendedSecurityKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeSupportsExtendedSecurityKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.volumeSupportsFileCloningKey()", "URLResourceKey", "{ URLResourceKey.volumeSupportsFileCloningKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeSupportsFileCloningKey } as @Sendable () -> URLResourceKey)
-    }
-
-    private mutating func часть240() {
         добавить("Foundation.URLResourceKey.volumeSupportsFileProtectionKey()", "URLResourceKey", "{ URLResourceKey.volumeSupportsFileProtectionKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeSupportsFileProtectionKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.volumeSupportsHardLinksKey()", "URLResourceKey", "{ URLResourceKey.volumeSupportsHardLinksKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeSupportsHardLinksKey } as @Sendable () -> URLResourceKey)
         добавить("Foundation.URLResourceKey.volumeSupportsImmutableFilesKey()", "URLResourceKey", "{ URLResourceKey.volumeSupportsImmutableFilesKey } as @Sendable () -> URLResourceKey", { URLResourceKey.volumeSupportsImmutableFilesKey } as @Sendable () -> URLResourceKey)
@@ -315,6 +325,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLResourceValues.fileSize(URLResourceValues)", "Int?", "{ $0.fileSize } as @MainActor @Sendable (URLResourceValues) -> Int?", { $0.fileSize } as @MainActor @Sendable (URLResourceValues) -> Int?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.hasHiddenExtension(URLResourceValues)", "Bool?", "{ $0.hasHiddenExtension } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.hasHiddenExtension } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавитьИзменение("Foundation.URLResourceValues.hasHiddenExtension(URLResourceValues,Bool?) set", "Void", "{ $0.hasHiddenExtension = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void", { $0.hasHiddenExtension = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void, главныйАктор: true)
+    }
+
+    private mutating func часть288() {
         добавить("Foundation.URLResourceValues.init()", "URLResourceValues", "{ URLResourceValues() } as @MainActor @Sendable () -> URLResourceValues", { URLResourceValues() } as @MainActor @Sendable () -> URLResourceValues, главныйАктор: true)
         добавить("Foundation.URLResourceValues.isAliasFile(URLResourceValues)", "Bool?", "{ $0.isAliasFile } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.isAliasFile } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.isApplication(URLResourceValues)", "Bool?", "{ $0.isApplication } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.isApplication } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
@@ -325,9 +338,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLResourceValues.isHidden(URLResourceValues)", "Bool?", "{ $0.isHidden } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.isHidden } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавитьИзменение("Foundation.URLResourceValues.isHidden(URLResourceValues,Bool?) set", "Void", "{ $0.isHidden = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void", { $0.isHidden = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void, главныйАктор: true)
         добавить("Foundation.URLResourceValues.isMountTrigger(URLResourceValues)", "Bool?", "{ $0.isMountTrigger } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.isMountTrigger } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
-    }
-
-    private mutating func часть288() {
         добавить("Foundation.URLResourceValues.isPackage(URLResourceValues)", "Bool?", "{ $0.isPackage } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.isPackage } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавитьИзменение("Foundation.URLResourceValues.isPackage(URLResourceValues,Bool?) set", "Void", "{ $0.isPackage = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void", { $0.isPackage = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void, главныйАктор: true)
         добавить("Foundation.URLResourceValues.isPurgeable(URLResourceValues)", "Bool?", "{ $0.isPurgeable } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.isPurgeable } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
@@ -366,6 +376,9 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.URLResourceValues.ubiquitousItemIsExcludedFromSync(URLResourceValues,Bool?) set", "Void", "{ $0.ubiquitousItemIsExcludedFromSync = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void", { $0.ubiquitousItemIsExcludedFromSync = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void, главныйАктор: true)
         добавить("Foundation.URLResourceValues.ubiquitousItemIsSyncPaused(URLResourceValues)", "Bool?", "{ $0.ubiquitousItemIsSyncPaused } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.ubiquitousItemIsSyncPaused } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.ubiquitousItemIsUploaded(URLResourceValues)", "Bool?", "{ $0.ubiquitousItemIsUploaded } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.ubiquitousItemIsUploaded } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
+    }
+
+    private mutating func часть336() {
         добавить("Foundation.URLResourceValues.ubiquitousItemIsUploading(URLResourceValues)", "Bool?", "{ $0.ubiquitousItemIsUploading } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.ubiquitousItemIsUploading } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.ubiquitousItemSupportedSyncControls(URLResourceValues)", "NSFileManagerSupportedSyncControls?", "{ $0.ubiquitousItemSupportedSyncControls } as @MainActor @Sendable (URLResourceValues) -> NSFileManagerSupportedSyncControls?", { $0.ubiquitousItemSupportedSyncControls } as @MainActor @Sendable (URLResourceValues) -> NSFileManagerSupportedSyncControls?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.ubiquitousItemUploadingError(URLResourceValues)", "NSError?", "{ $0.ubiquitousItemUploadingError } as @MainActor @Sendable (URLResourceValues) -> NSError?", { $0.ubiquitousItemUploadingError } as @MainActor @Sendable (URLResourceValues) -> NSError?, главныйАктор: true)
@@ -376,9 +389,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLResourceValues.volumeIsBrowsable(URLResourceValues)", "Bool?", "{ $0.volumeIsBrowsable } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.volumeIsBrowsable } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.volumeIsEjectable(URLResourceValues)", "Bool?", "{ $0.volumeIsEjectable } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.volumeIsEjectable } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.volumeIsEncrypted(URLResourceValues)", "Bool?", "{ $0.volumeIsEncrypted } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.volumeIsEncrypted } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
-    }
-
-    private mutating func часть336() {
         добавить("Foundation.URLResourceValues.volumeIsInternal(URLResourceValues)", "Bool?", "{ $0.volumeIsInternal } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.volumeIsInternal } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.volumeIsJournaling(URLResourceValues)", "Bool?", "{ $0.volumeIsJournaling } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.volumeIsJournaling } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.volumeIsLocal(URLResourceValues)", "Bool?", "{ $0.volumeIsLocal } as @MainActor @Sendable (URLResourceValues) -> Bool?", { $0.volumeIsLocal } as @MainActor @Sendable (URLResourceValues) -> Bool?, главныйАктор: true)
@@ -417,6 +427,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLResourceValues.volumeURLForRemounting(URLResourceValues)", "URL?", "{ $0.volumeURLForRemounting } as @MainActor @Sendable (URLResourceValues) -> URL?", { $0.volumeURLForRemounting } as @MainActor @Sendable (URLResourceValues) -> URL?, главныйАктор: true)
         добавить("Foundation.URLResourceValues.volumeUUIDString(URLResourceValues)", "String?", "{ $0.volumeUUIDString } as @MainActor @Sendable (URLResourceValues) -> String?", { $0.volumeUUIDString } as @MainActor @Sendable (URLResourceValues) -> String?, главныйАктор: true)
         добавить("Foundation.URLResponse.expectedContentLength(URLResponse)", "Int64", "{ $0.expectedContentLength } as @Sendable (URLResponse) -> Int64", { $0.expectedContentLength } as @Sendable (URLResponse) -> Int64)
+    }
+
+    private mutating func часть384() {
         добавить("Foundation.URLResponse.init(coder:NSCoder)", "URLResponse?", "{ URLResponse(coder: $0) } as @MainActor @Sendable (NSCoder) -> URLResponse?", { URLResponse(coder: $0) } as @MainActor @Sendable (NSCoder) -> URLResponse?, главныйАктор: true)
         добавить("Foundation.URLResponse.init(url:URL,mimeType:String?,expectedContentLength:Int,textEncodingName:String?)", "URLResponse", "{ URLResponse(url: $0, mimeType: $1, expectedContentLength: $2, textEncodingName: $3) } as @Sendable (URL, String?, Int, String?) -> URLResponse", { URLResponse(url: $0, mimeType: $1, expectedContentLength: $2, textEncodingName: $3) } as @Sendable (URL, String?, Int, String?) -> URLResponse)
         добавить("Foundation.URLResponse.mimeType(URLResponse)", "String?", "{ $0.mimeType } as @Sendable (URLResponse) -> String?", { $0.mimeType } as @Sendable (URLResponse) -> String?)
@@ -427,9 +440,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLSession.AsyncBytes.task(URLSession.AsyncBytes)", "URLSessionDataTask", "{ $0.task } as @Sendable (URLSession.AsyncBytes) -> URLSessionDataTask", { $0.task } as @Sendable (URLSession.AsyncBytes) -> URLSessionDataTask)
         добавить("Foundation.URLSession.AuthChallengeDisposition.!=(URLSession.AuthChallengeDisposition,URLSession.AuthChallengeDisposition)", "Bool", "{ $0 != $1 } as @Sendable (URLSession.AuthChallengeDisposition, URLSession.AuthChallengeDisposition) -> Bool", { $0 != $1 } as @Sendable (URLSession.AuthChallengeDisposition, URLSession.AuthChallengeDisposition) -> Bool)
         добавить("Foundation.URLSession.AuthChallengeDisposition.cancelAuthenticationChallenge()", "URLSession.AuthChallengeDisposition", "{ URLSession.AuthChallengeDisposition.cancelAuthenticationChallenge } as @Sendable () -> URLSession.AuthChallengeDisposition", { URLSession.AuthChallengeDisposition.cancelAuthenticationChallenge } as @Sendable () -> URLSession.AuthChallengeDisposition)
-    }
-
-    private mutating func часть384() {
         добавить("Foundation.URLSession.AuthChallengeDisposition.hashValue(URLSession.AuthChallengeDisposition)", "Int", "{ $0.hashValue } as @Sendable (URLSession.AuthChallengeDisposition) -> Int", { $0.hashValue } as @Sendable (URLSession.AuthChallengeDisposition) -> Int)
         добавить("Foundation.URLSession.AuthChallengeDisposition.init(rawValue:Int)", "URLSession.AuthChallengeDisposition?", "{ URLSession.AuthChallengeDisposition(rawValue: $0) } as @Sendable (Int) -> URLSession.AuthChallengeDisposition?", { URLSession.AuthChallengeDisposition(rawValue: $0) } as @Sendable (Int) -> URLSession.AuthChallengeDisposition?)
         добавить("Foundation.URLSession.AuthChallengeDisposition.performDefaultHandling()", "URLSession.AuthChallengeDisposition", "{ URLSession.AuthChallengeDisposition.performDefaultHandling } as @Sendable () -> URLSession.AuthChallengeDisposition", { URLSession.AuthChallengeDisposition.performDefaultHandling } as @Sendable () -> URLSession.AuthChallengeDisposition)
@@ -468,6 +478,9 @@ extension ПоставщикSDK {
         добавитьОжидание("Foundation.URLSession.reset(URLSession) async", "Void", "{ await $0.reset() } as @Sendable (URLSession) async -> Void", { await $0.reset() } as @Sendable (URLSession) async -> Void)
         добавить("Foundation.URLSession.sessionDescription(URLSession)", "String?", "{ $0.sessionDescription } as @Sendable (URLSession) -> String?", { $0.sessionDescription } as @Sendable (URLSession) -> String?)
         добавитьИзменение("Foundation.URLSession.sessionDescription(URLSession,String?) set", "Void", "{ $0.sessionDescription = $1 } as @Sendable (inout URLSession, String?) -> Void", { $0.sessionDescription = $1 } as @Sendable (inout URLSession, String?) -> Void)
+    }
+
+    private mutating func часть432() {
         добавить("Foundation.URLSession.shared()", "URLSession", "{ URLSession.shared } as @Sendable () -> URLSession", { URLSession.shared } as @Sendable () -> URLSession)
         добавить("Foundation.URLSession.streamTask(URLSession,String,Int)", "URLSessionStreamTask", "{ $0.streamTask(withHostName: $1, port: $2) } as @Sendable (URLSession, String, Int) -> URLSessionStreamTask", { $0.streamTask(withHostName: $1, port: $2) } as @Sendable (URLSession, String, Int) -> URLSessionStreamTask)
         добавить("Foundation.URLSession.uploadTask(URLSession,Data)", "URLSessionUploadTask", "{ $0.uploadTask(withResumeData: $1) } as @Sendable (URLSession, Data) -> URLSessionUploadTask", { $0.uploadTask(withResumeData: $1) } as @Sendable (URLSession, Data) -> URLSessionUploadTask)
@@ -478,9 +491,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLSession.webSocketTask(URLSession,URL,[String])", "URLSessionWebSocketTask", "{ $0.webSocketTask(with: $1, protocols: $2) } as @Sendable (URLSession, URL, [String]) -> URLSessionWebSocketTask", { $0.webSocketTask(with: $1, protocols: $2) } as @Sendable (URLSession, URL, [String]) -> URLSessionWebSocketTask)
         добавить("Foundation.URLSession.webSocketTask(URLSession,URLRequest)", "URLSessionWebSocketTask", "{ $0.webSocketTask(with: $1) } as @Sendable (URLSession, URLRequest) -> URLSessionWebSocketTask", { $0.webSocketTask(with: $1) } as @Sendable (URLSession, URLRequest) -> URLSessionWebSocketTask)
         добавить("Foundation.URLSessionConfiguration.allowsCellularAccess(URLSessionConfiguration)", "Bool", "{ $0.allowsCellularAccess } as @Sendable (URLSessionConfiguration) -> Bool", { $0.allowsCellularAccess } as @Sendable (URLSessionConfiguration) -> Bool)
-    }
-
-    private mutating func часть432() {
         добавитьИзменение("Foundation.URLSessionConfiguration.allowsCellularAccess(URLSessionConfiguration,Bool) set", "Void", "{ $0.allowsCellularAccess = $1 } as @Sendable (inout URLSessionConfiguration, Bool) -> Void", { $0.allowsCellularAccess = $1 } as @Sendable (inout URLSessionConfiguration, Bool) -> Void)
         добавить("Foundation.URLSessionConfiguration.allowsConstrainedNetworkAccess(URLSessionConfiguration)", "Bool", "{ $0.allowsConstrainedNetworkAccess } as @Sendable (URLSessionConfiguration) -> Bool", { $0.allowsConstrainedNetworkAccess } as @Sendable (URLSessionConfiguration) -> Bool)
         добавитьИзменение("Foundation.URLSessionConfiguration.allowsConstrainedNetworkAccess(URLSessionConfiguration,Bool) set", "Void", "{ $0.allowsConstrainedNetworkAccess = $1 } as @Sendable (inout URLSessionConfiguration, Bool) -> Void", { $0.allowsConstrainedNetworkAccess = $1 } as @Sendable (inout URLSessionConfiguration, Bool) -> Void)
@@ -519,6 +529,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLSessionConfiguration.timeoutIntervalForResource(URLSessionConfiguration)", "TimeInterval", "{ $0.timeoutIntervalForResource } as @Sendable (URLSessionConfiguration) -> TimeInterval", { $0.timeoutIntervalForResource } as @Sendable (URLSessionConfiguration) -> TimeInterval)
         добавитьИзменение("Foundation.URLSessionConfiguration.timeoutIntervalForResource(URLSessionConfiguration,TimeInterval) set", "Void", "{ $0.timeoutIntervalForResource = $1 } as @Sendable (inout URLSessionConfiguration, TimeInterval) -> Void", { $0.timeoutIntervalForResource = $1 } as @Sendable (inout URLSessionConfiguration, TimeInterval) -> Void)
         добавить("Foundation.URLSessionConfiguration.urlCache(URLSessionConfiguration)", "URLCache?", "{ $0.urlCache } as @Sendable (URLSessionConfiguration) -> URLCache?", { $0.urlCache } as @Sendable (URLSessionConfiguration) -> URLCache?)
+    }
+
+    private mutating func часть480() {
         добавитьИзменение("Foundation.URLSessionConfiguration.urlCache(URLSessionConfiguration,URLCache?) set", "Void", "{ $0.urlCache = $1 } as @Sendable (inout URLSessionConfiguration, URLCache?) -> Void", { $0.urlCache = $1 } as @Sendable (inout URLSessionConfiguration, URLCache?) -> Void)
         добавить("Foundation.URLSessionConfiguration.urlCredentialStorage(URLSessionConfiguration)", "URLCredentialStorage?", "{ $0.urlCredentialStorage } as @Sendable (URLSessionConfiguration) -> URLCredentialStorage?", { $0.urlCredentialStorage } as @Sendable (URLSessionConfiguration) -> URLCredentialStorage?)
         добавитьИзменение("Foundation.URLSessionConfiguration.urlCredentialStorage(URLSessionConfiguration,URLCredentialStorage?) set", "Void", "{ $0.urlCredentialStorage = $1 } as @Sendable (inout URLSessionConfiguration, URLCredentialStorage?) -> Void", { $0.urlCredentialStorage = $1 } as @Sendable (inout URLSessionConfiguration, URLCredentialStorage?) -> Void)
@@ -529,9 +542,6 @@ extension ПоставщикSDK {
         добавитьОжидание("Foundation.URLSessionDownloadTask.cancelByProducingResumeData(URLSessionDownloadTask) async", "Data?", "{ await $0.cancelByProducingResumeData() } as @Sendable (URLSessionDownloadTask) async -> Data?", { await $0.cancelByProducingResumeData() } as @Sendable (URLSessionDownloadTask) async -> Data?)
         добавить("Foundation.URLSessionStreamTask.captureStreams(URLSessionStreamTask)", "Void", "{ $0.captureStreams() } as @Sendable (URLSessionStreamTask) -> Void", { $0.captureStreams() } as @Sendable (URLSessionStreamTask) -> Void)
         добавить("Foundation.URLSessionStreamTask.closeRead(URLSessionStreamTask)", "Void", "{ $0.closeRead() } as @Sendable (URLSessionStreamTask) -> Void", { $0.closeRead() } as @Sendable (URLSessionStreamTask) -> Void)
-    }
-
-    private mutating func часть480() {
         добавить("Foundation.URLSessionStreamTask.closeWrite(URLSessionStreamTask)", "Void", "{ $0.closeWrite() } as @Sendable (URLSessionStreamTask) -> Void", { $0.closeWrite() } as @Sendable (URLSessionStreamTask) -> Void)
         добавить("Foundation.URLSessionStreamTask.startSecureConnection(URLSessionStreamTask)", "Void", "{ $0.startSecureConnection() } as @Sendable (URLSessionStreamTask) -> Void", { $0.startSecureConnection() } as @Sendable (URLSessionStreamTask) -> Void)
         добавитьОжидание("Foundation.URLSessionStreamTask.write(URLSessionStreamTask,Data,TimeInterval) async throws", "Void", "{ try await $0.write($1, timeout: $2) } as @Sendable (URLSessionStreamTask, Data, TimeInterval) async throws -> Void", { try await $0.write($1, timeout: $2) } as @Sendable (URLSessionStreamTask, Data, TimeInterval) async throws -> Void)
@@ -570,6 +580,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLSessionTask.taskDescription(URLSessionTask)", "String?", "{ $0.taskDescription } as @Sendable (URLSessionTask) -> String?", { $0.taskDescription } as @Sendable (URLSessionTask) -> String?)
         добавитьИзменение("Foundation.URLSessionTask.taskDescription(URLSessionTask,String?) set", "Void", "{ $0.taskDescription = $1 } as @Sendable (inout URLSessionTask, String?) -> Void", { $0.taskDescription = $1 } as @Sendable (inout URLSessionTask, String?) -> Void)
         добавить("Foundation.URLSessionTask.taskIdentifier(URLSessionTask)", "Int", "{ $0.taskIdentifier } as @Sendable (URLSessionTask) -> Int", { $0.taskIdentifier } as @Sendable (URLSessionTask) -> Int)
+    }
+
+    private mutating func часть528() {
         добавить("Foundation.URLSessionTaskMetrics.DomainResolutionProtocol.!=(URLSessionTaskMetrics.DomainResolutionProtocol,URLSessionTaskMetrics.DomainResolutionProtocol)", "Bool", "{ $0 != $1 } as @Sendable (URLSessionTaskMetrics.DomainResolutionProtocol, URLSessionTaskMetrics.DomainResolutionProtocol) -> Bool", { $0 != $1 } as @Sendable (URLSessionTaskMetrics.DomainResolutionProtocol, URLSessionTaskMetrics.DomainResolutionProtocol) -> Bool)
         добавить("Foundation.URLSessionTaskMetrics.DomainResolutionProtocol.hashValue(URLSessionTaskMetrics.DomainResolutionProtocol)", "Int", "{ $0.hashValue } as @Sendable (URLSessionTaskMetrics.DomainResolutionProtocol) -> Int", { $0.hashValue } as @Sendable (URLSessionTaskMetrics.DomainResolutionProtocol) -> Int)
         добавить("Foundation.URLSessionTaskMetrics.DomainResolutionProtocol.https()", "URLSessionTaskMetrics.DomainResolutionProtocol", "{ URLSessionTaskMetrics.DomainResolutionProtocol.https } as @Sendable () -> URLSessionTaskMetrics.DomainResolutionProtocol", { URLSessionTaskMetrics.DomainResolutionProtocol.https } as @Sendable () -> URLSessionTaskMetrics.DomainResolutionProtocol)
@@ -580,14 +593,8 @@ extension ПоставщикSDK {
         добавить("Foundation.URLSessionTaskMetrics.DomainResolutionProtocol.unknown()", "URLSessionTaskMetrics.DomainResolutionProtocol", "{ URLSessionTaskMetrics.DomainResolutionProtocol.unknown } as @Sendable () -> URLSessionTaskMetrics.DomainResolutionProtocol", { URLSessionTaskMetrics.DomainResolutionProtocol.unknown } as @Sendable () -> URLSessionTaskMetrics.DomainResolutionProtocol)
         добавить("Foundation.URLSessionTaskMetrics.EarlyDataStatus.!=(URLSessionTaskMetrics.EarlyDataStatus,URLSessionTaskMetrics.EarlyDataStatus)", "Bool", "{ $0 != $1 } as @Sendable (URLSessionTaskMetrics.EarlyDataStatus, URLSessionTaskMetrics.EarlyDataStatus) -> Bool", { $0 != $1 } as @Sendable (URLSessionTaskMetrics.EarlyDataStatus, URLSessionTaskMetrics.EarlyDataStatus) -> Bool)
         добавить("Foundation.URLSessionTaskMetrics.EarlyDataStatus.attempted()", "URLSessionTaskMetrics.EarlyDataStatus", "{ URLSessionTaskMetrics.EarlyDataStatus.attempted } as @Sendable () -> URLSessionTaskMetrics.EarlyDataStatus", { URLSessionTaskMetrics.EarlyDataStatus.attempted } as @Sendable () -> URLSessionTaskMetrics.EarlyDataStatus)
-    }
-
-    private mutating func часть528() {
         добавить("Foundation.URLSessionTaskMetrics.EarlyDataStatus.attemptedAndAccepted()", "URLSessionTaskMetrics.EarlyDataStatus", "{ URLSessionTaskMetrics.EarlyDataStatus.attemptedAndAccepted } as @Sendable () -> URLSessionTaskMetrics.EarlyDataStatus", { URLSessionTaskMetrics.EarlyDataStatus.attemptedAndAccepted } as @Sendable () -> URLSessionTaskMetrics.EarlyDataStatus)
         добавить("Foundation.URLSessionTaskMetrics.EarlyDataStatus.hashValue(URLSessionTaskMetrics.EarlyDataStatus)", "Int", "{ $0.hashValue } as @Sendable (URLSessionTaskMetrics.EarlyDataStatus) -> Int", { $0.hashValue } as @Sendable (URLSessionTaskMetrics.EarlyDataStatus) -> Int)
-        добавить("Foundation.URLSessionTaskMetrics.EarlyDataStatus.init(rawValue:Int)", "URLSessionTaskMetrics.EarlyDataStatus?", "{ URLSessionTaskMetrics.EarlyDataStatus(rawValue: $0) } as @Sendable (Int) -> URLSessionTaskMetrics.EarlyDataStatus?", { URLSessionTaskMetrics.EarlyDataStatus(rawValue: $0) } as @Sendable (Int) -> URLSessionTaskMetrics.EarlyDataStatus?)
-        добавить("Foundation.URLSessionTaskMetrics.EarlyDataStatus.notAttempted()", "URLSessionTaskMetrics.EarlyDataStatus", "{ URLSessionTaskMetrics.EarlyDataStatus.notAttempted } as @Sendable () -> URLSessionTaskMetrics.EarlyDataStatus", { URLSessionTaskMetrics.EarlyDataStatus.notAttempted } as @Sendable () -> URLSessionTaskMetrics.EarlyDataStatus)
-        добавить("Foundation.URLSessionTaskMetrics.ResourceFetchType.!=(URLSessionTaskMetrics.ResourceFetchType,URLSessionTaskMetrics.ResourceFetchType)", "Bool", "{ $0 != $1 } as @Sendable (URLSessionTaskMetrics.ResourceFetchType, URLSessionTaskMetrics.ResourceFetchType) -> Bool", { $0 != $1 } as @Sendable (URLSessionTaskMetrics.ResourceFetchType, URLSessionTaskMetrics.ResourceFetchType) -> Bool)
     }
 }
 #endif

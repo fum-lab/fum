@@ -23,6 +23,10 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("AppKit.NSArrayController.canSelectNext(NSArrayController)", "Bool", "{ $0.canSelectNext } as @MainActor @Sendable (NSArrayController) -> Bool", { $0.canSelectNext } as @MainActor @Sendable (NSArrayController) -> Bool, главныйАктор: true)
+        добавить("AppKit.NSArrayController.canSelectPrevious(NSArrayController)", "Bool", "{ $0.canSelectPrevious } as @MainActor @Sendable (NSArrayController) -> Bool", { $0.canSelectPrevious } as @MainActor @Sendable (NSArrayController) -> Bool, главныйАктор: true)
+        добавить("AppKit.NSArrayController.clearsFilterPredicateOnInsertion(NSArrayController)", "Bool", "{ $0.clearsFilterPredicateOnInsertion } as @MainActor @Sendable (NSArrayController) -> Bool", { $0.clearsFilterPredicateOnInsertion } as @MainActor @Sendable (NSArrayController) -> Bool, главныйАктор: true)
+        добавитьИзменение("AppKit.NSArrayController.clearsFilterPredicateOnInsertion(NSArrayController,Bool) set", "Void", "{ $0.clearsFilterPredicateOnInsertion = $1 } as @MainActor @Sendable (inout NSArrayController, Bool) -> Void", { $0.clearsFilterPredicateOnInsertion = $1 } as @MainActor @Sendable (inout NSArrayController, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSArrayController.didChangeArrangementCriteria(NSArrayController)", "Void", "{ $0.didChangeArrangementCriteria() } as @MainActor @Sendable (NSArrayController) -> Void", { $0.didChangeArrangementCriteria() } as @MainActor @Sendable (NSArrayController) -> Void, главныйАктор: true)
         добавить("AppKit.NSArrayController.filterPredicate(NSArrayController)", "Foundation.NSPredicate?", "{ $0.filterPredicate } as @MainActor @Sendable (NSArrayController) -> Foundation.NSPredicate?", { $0.filterPredicate } as @MainActor @Sendable (NSArrayController) -> Foundation.NSPredicate?, главныйАктор: true)
         добавитьИзменение("AppKit.NSArrayController.filterPredicate(NSArrayController,Foundation.NSPredicate?) set", "Void", "{ $0.filterPredicate = $1 } as @MainActor @Sendable (inout NSArrayController, Foundation.NSPredicate?) -> Void", { $0.filterPredicate = $1 } as @MainActor @Sendable (inout NSArrayController, Foundation.NSPredicate?) -> Void, главныйАктор: true)
@@ -67,13 +71,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.keywords()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.keywords } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.keywords } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.leftMargin()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.leftMargin } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.leftMargin } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.manager()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.manager } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.manager } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
+    }
+
+    private mutating func часть48() {
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.modificationTime()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.modificationTime } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.modificationTime } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.paperMarginDocumentAttribute()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.paperMarginDocumentAttribute } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.paperMarginDocumentAttribute } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.paperSize()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.paperSize } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.paperSize } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.prefixSpaces()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.prefixSpaces } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.prefixSpaces } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
-    }
-
-    private mutating func часть48() {
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.readOnly()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.readOnly } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.readOnly } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.rightMargin()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.rightMargin } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.rightMargin } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
         добавить("AppKit.NSAttributedString.DocumentAttributeKey.sourceTextScaling()", "NSAttributedString.DocumentAttributeKey", "{ NSAttributedString.DocumentAttributeKey.sourceTextScaling } as @Sendable () -> NSAttributedString.DocumentAttributeKey", { NSAttributedString.DocumentAttributeKey.sourceTextScaling } as @Sendable () -> NSAttributedString.DocumentAttributeKey)
@@ -118,13 +122,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSAttributedString.DocumentType.webArchive()", "NSAttributedString.DocumentType", "{ NSAttributedString.DocumentType.webArchive } as @Sendable () -> NSAttributedString.DocumentType", { NSAttributedString.DocumentType.webArchive } as @Sendable () -> NSAttributedString.DocumentType)
         добавить("AppKit.NSAttributedString.DocumentType.wordML()", "NSAttributedString.DocumentType", "{ NSAttributedString.DocumentType.wordML } as @Sendable () -> NSAttributedString.DocumentType", { NSAttributedString.DocumentType.wordML } as @Sendable () -> NSAttributedString.DocumentType)
         добавить("AppKit.NSAttributedString.SpellingState.!=(NSAttributedString.SpellingState,NSAttributedString.SpellingState)", "Bool", "{ $0 != $1 } as @Sendable (NSAttributedString.SpellingState, NSAttributedString.SpellingState) -> Bool", { $0 != $1 } as @Sendable (NSAttributedString.SpellingState, NSAttributedString.SpellingState) -> Bool)
+    }
+
+    private mutating func часть96() {
         добавить("AppKit.NSAttributedString.SpellingState.grammar()", "NSAttributedString.SpellingState", "{ NSAttributedString.SpellingState.grammar } as @Sendable () -> NSAttributedString.SpellingState", { NSAttributedString.SpellingState.grammar } as @Sendable () -> NSAttributedString.SpellingState)
         добавить("AppKit.NSAttributedString.SpellingState.hashValue(NSAttributedString.SpellingState)", "Int", "{ $0.hashValue } as @Sendable (NSAttributedString.SpellingState) -> Int", { $0.hashValue } as @Sendable (NSAttributedString.SpellingState) -> Int)
         добавить("AppKit.NSAttributedString.SpellingState.init(rawValue:Int)", "NSAttributedString.SpellingState?", "{ NSAttributedString.SpellingState(rawValue: $0) } as @Sendable (Int) -> NSAttributedString.SpellingState?", { NSAttributedString.SpellingState(rawValue: $0) } as @Sendable (Int) -> NSAttributedString.SpellingState?)
         добавить("AppKit.NSAttributedString.SpellingState.spelling()", "NSAttributedString.SpellingState", "{ NSAttributedString.SpellingState.spelling } as @Sendable () -> NSAttributedString.SpellingState", { NSAttributedString.SpellingState.spelling } as @Sendable () -> NSAttributedString.SpellingState)
-    }
-
-    private mutating func часть96() {
         добавить("AppKit.NSAttributedString.TextEffectStyle.!=(NSAttributedString.TextEffectStyle,NSAttributedString.TextEffectStyle)", "Bool", "{ $0 != $1 } as @Sendable (NSAttributedString.TextEffectStyle, NSAttributedString.TextEffectStyle) -> Bool", { $0 != $1 } as @Sendable (NSAttributedString.TextEffectStyle, NSAttributedString.TextEffectStyle) -> Bool)
         добавить("AppKit.NSAttributedString.TextEffectStyle.hashValue(NSAttributedString.TextEffectStyle)", "Int", "{ $0.hashValue } as @Sendable (NSAttributedString.TextEffectStyle) -> Int", { $0.hashValue } as @Sendable (NSAttributedString.TextEffectStyle) -> Int)
         добавить("AppKit.NSAttributedString.TextEffectStyle.init(rawValue:String)", "NSAttributedString.TextEffectStyle", "{ NSAttributedString.TextEffectStyle(rawValue: $0) } as @Sendable (String) -> NSAttributedString.TextEffectStyle", { NSAttributedString.TextEffectStyle(rawValue: $0) } as @Sendable (String) -> NSAttributedString.TextEffectStyle)
@@ -169,13 +173,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBezierPath.ElementType.hashValue(NSBezierPath.ElementType)", "Int", "{ $0.hashValue } as @Sendable (NSBezierPath.ElementType) -> Int", { $0.hashValue } as @Sendable (NSBezierPath.ElementType) -> Int)
         добавить("AppKit.NSBezierPath.ElementType.init(rawValue:UInt)", "NSBezierPath.ElementType?", "{ NSBezierPath.ElementType(rawValue: $0) } as @Sendable (UInt) -> NSBezierPath.ElementType?", { NSBezierPath.ElementType(rawValue: $0) } as @Sendable (UInt) -> NSBezierPath.ElementType?)
         добавить("AppKit.NSBezierPath.ElementType.lineTo()", "NSBezierPath.ElementType", "{ NSBezierPath.ElementType.lineTo } as @Sendable () -> NSBezierPath.ElementType", { NSBezierPath.ElementType.lineTo } as @Sendable () -> NSBezierPath.ElementType)
+    }
+
+    private mutating func часть144() {
         добавить("AppKit.NSBezierPath.ElementType.moveTo()", "NSBezierPath.ElementType", "{ NSBezierPath.ElementType.moveTo } as @Sendable () -> NSBezierPath.ElementType", { NSBezierPath.ElementType.moveTo } as @Sendable () -> NSBezierPath.ElementType)
         добавить("AppKit.NSBezierPath.ElementType.quadraticCurveTo()", "NSBezierPath.ElementType", "{ NSBezierPath.ElementType.quadraticCurveTo } as @Sendable () -> NSBezierPath.ElementType", { NSBezierPath.ElementType.quadraticCurveTo } as @Sendable () -> NSBezierPath.ElementType)
         добавить("AppKit.NSBezierPath.LineCapStyle.!=(NSBezierPath.LineCapStyle,NSBezierPath.LineCapStyle)", "Bool", "{ $0 != $1 } as @Sendable (NSBezierPath.LineCapStyle, NSBezierPath.LineCapStyle) -> Bool", { $0 != $1 } as @Sendable (NSBezierPath.LineCapStyle, NSBezierPath.LineCapStyle) -> Bool)
         добавить("AppKit.NSBezierPath.LineCapStyle.butt()", "NSBezierPath.LineCapStyle", "{ NSBezierPath.LineCapStyle.butt } as @Sendable () -> NSBezierPath.LineCapStyle", { NSBezierPath.LineCapStyle.butt } as @Sendable () -> NSBezierPath.LineCapStyle)
-    }
-
-    private mutating func часть144() {
         добавить("AppKit.NSBezierPath.LineCapStyle.hashValue(NSBezierPath.LineCapStyle)", "Int", "{ $0.hashValue } as @Sendable (NSBezierPath.LineCapStyle) -> Int", { $0.hashValue } as @Sendable (NSBezierPath.LineCapStyle) -> Int)
         добавить("AppKit.NSBezierPath.LineCapStyle.init(rawValue:UInt)", "NSBezierPath.LineCapStyle?", "{ NSBezierPath.LineCapStyle(rawValue: $0) } as @Sendable (UInt) -> NSBezierPath.LineCapStyle?", { NSBezierPath.LineCapStyle(rawValue: $0) } as @Sendable (UInt) -> NSBezierPath.LineCapStyle?)
         добавить("AppKit.NSBezierPath.LineCapStyle.round()", "NSBezierPath.LineCapStyle", "{ NSBezierPath.LineCapStyle.round } as @Sendable () -> NSBezierPath.LineCapStyle", { NSBezierPath.LineCapStyle.round } as @Sendable () -> NSBezierPath.LineCapStyle)
@@ -220,13 +224,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBezierPath.defaultWindingRule()", "NSBezierPath.WindingRule", "{ NSBezierPath.defaultWindingRule } as @Sendable () -> NSBezierPath.WindingRule", { NSBezierPath.defaultWindingRule } as @Sendable () -> NSBezierPath.WindingRule)
         добавить("AppKit.NSBezierPath.defaultWindingRule(NSBezierPath.WindingRule) set", "Void", "{ NSBezierPath.defaultWindingRule = $0 } as @Sendable (NSBezierPath.WindingRule) -> Void", { NSBezierPath.defaultWindingRule = $0 } as @Sendable (NSBezierPath.WindingRule) -> Void)
         добавить("AppKit.NSBezierPath.element(NSBezierPath,Int)", "NSBezierPath.ElementType", "{ $0.element(at: $1) } as @MainActor @Sendable (NSBezierPath, Int) -> NSBezierPath.ElementType", { $0.element(at: $1) } as @MainActor @Sendable (NSBezierPath, Int) -> NSBezierPath.ElementType, главныйАктор: true)
+    }
+
+    private mutating func часть192() {
         добавить("AppKit.NSBezierPath.elementCount(NSBezierPath)", "Int", "{ $0.elementCount } as @MainActor @Sendable (NSBezierPath) -> Int", { $0.elementCount } as @MainActor @Sendable (NSBezierPath) -> Int, главныйАктор: true)
         добавить("AppKit.NSBezierPath.fill(Foundation.NSRect)", "Void", "{ NSBezierPath.fill($0) } as @Sendable (Foundation.NSRect) -> Void", { NSBezierPath.fill($0) } as @Sendable (Foundation.NSRect) -> Void)
         добавить("AppKit.NSBezierPath.fill(NSBezierPath)", "Void", "{ $0.fill() } as @MainActor @Sendable (NSBezierPath) -> Void", { $0.fill() } as @MainActor @Sendable (NSBezierPath) -> Void, главныйАктор: true)
         добавить("AppKit.NSBezierPath.flatness(NSBezierPath)", "CGFloat", "{ $0.flatness } as @MainActor @Sendable (NSBezierPath) -> CGFloat", { $0.flatness } as @MainActor @Sendable (NSBezierPath) -> CGFloat, главныйАктор: true)
-    }
-
-    private mutating func часть192() {
         добавитьИзменение("AppKit.NSBezierPath.flatness(NSBezierPath,CGFloat) set", "Void", "{ $0.flatness = $1 } as @MainActor @Sendable (inout NSBezierPath, CGFloat) -> Void", { $0.flatness = $1 } as @MainActor @Sendable (inout NSBezierPath, CGFloat) -> Void, главныйАктор: true)
         добавить("AppKit.NSBezierPath.flattened(NSBezierPath)", "NSBezierPath", "{ $0.flattened } as @MainActor @Sendable (NSBezierPath) -> NSBezierPath", { $0.flattened } as @MainActor @Sendable (NSBezierPath) -> NSBezierPath, главныйАктор: true)
         добавить("AppKit.NSBezierPath.init(coder:Foundation.NSCoder)", "NSBezierPath?", "{ NSBezierPath(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSBezierPath?", { NSBezierPath(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSBezierPath?, главныйАктор: true)
@@ -271,13 +275,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBindingName.animationDelay()", "NSBindingName", "{ NSBindingName.animationDelay } as @Sendable () -> NSBindingName", { NSBindingName.animationDelay } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.argument()", "NSBindingName", "{ NSBindingName.argument } as @Sendable () -> NSBindingName", { NSBindingName.argument } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.attributedString()", "NSBindingName", "{ NSBindingName.attributedString } as @Sendable () -> NSBindingName", { NSBindingName.attributedString } as @Sendable () -> NSBindingName)
+    }
+
+    private mutating func часть240() {
         добавить("AppKit.NSBindingName.content()", "NSBindingName", "{ NSBindingName.content } as @Sendable () -> NSBindingName", { NSBindingName.content } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.contentArray()", "NSBindingName", "{ NSBindingName.contentArray } as @Sendable () -> NSBindingName", { NSBindingName.contentArray } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.contentArrayForMultipleSelection()", "NSBindingName", "{ NSBindingName.contentArrayForMultipleSelection } as @Sendable () -> NSBindingName", { NSBindingName.contentArrayForMultipleSelection } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.contentDictionary()", "NSBindingName", "{ NSBindingName.contentDictionary } as @Sendable () -> NSBindingName", { NSBindingName.contentDictionary } as @Sendable () -> NSBindingName)
-    }
-
-    private mutating func часть240() {
         добавить("AppKit.NSBindingName.contentHeight()", "NSBindingName", "{ NSBindingName.contentHeight } as @Sendable () -> NSBindingName", { NSBindingName.contentHeight } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.contentObject()", "NSBindingName", "{ NSBindingName.contentObject } as @Sendable () -> NSBindingName", { NSBindingName.contentObject } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.contentObjects()", "NSBindingName", "{ NSBindingName.contentObjects } as @Sendable () -> NSBindingName", { NSBindingName.contentObjects } as @Sendable () -> NSBindingName)
@@ -322,13 +326,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBindingName.mixedStateImage()", "NSBindingName", "{ NSBindingName.mixedStateImage } as @Sendable () -> NSBindingName", { NSBindingName.mixedStateImage } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.offStateImage()", "NSBindingName", "{ NSBindingName.offStateImage } as @Sendable () -> NSBindingName", { NSBindingName.offStateImage } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.onStateImage()", "NSBindingName", "{ NSBindingName.onStateImage } as @Sendable () -> NSBindingName", { NSBindingName.onStateImage } as @Sendable () -> NSBindingName)
+    }
+
+    private mutating func часть288() {
         добавить("AppKit.NSBindingName.positioningRect()", "NSBindingName", "{ NSBindingName.positioningRect } as @Sendable () -> NSBindingName", { NSBindingName.positioningRect } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.predicate()", "NSBindingName", "{ NSBindingName.predicate } as @Sendable () -> NSBindingName", { NSBindingName.predicate } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.recentSearches()", "NSBindingName", "{ NSBindingName.recentSearches } as @Sendable () -> NSBindingName", { NSBindingName.recentSearches } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.representedFilename()", "NSBindingName", "{ NSBindingName.representedFilename } as @Sendable () -> NSBindingName", { NSBindingName.representedFilename } as @Sendable () -> NSBindingName)
-    }
-
-    private mutating func часть288() {
         добавить("AppKit.NSBindingName.rowHeight()", "NSBindingName", "{ NSBindingName.rowHeight } as @Sendable () -> NSBindingName", { NSBindingName.rowHeight } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.selectedIdentifier()", "NSBindingName", "{ NSBindingName.selectedIdentifier } as @Sendable () -> NSBindingName", { NSBindingName.selectedIdentifier } as @Sendable () -> NSBindingName)
         добавить("AppKit.NSBindingName.selectedIndex()", "NSBindingName", "{ NSBindingName.selectedIndex } as @Sendable () -> NSBindingName", { NSBindingName.selectedIndex } as @Sendable () -> NSBindingName)
@@ -373,13 +377,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBindingOption.multipleValuesPlaceholder()", "NSBindingOption", "{ NSBindingOption.multipleValuesPlaceholder } as @Sendable () -> NSBindingOption", { NSBindingOption.multipleValuesPlaceholder } as @Sendable () -> NSBindingOption)
         добавить("AppKit.NSBindingOption.noSelectionPlaceholder()", "NSBindingOption", "{ NSBindingOption.noSelectionPlaceholder } as @Sendable () -> NSBindingOption", { NSBindingOption.noSelectionPlaceholder } as @Sendable () -> NSBindingOption)
         добавить("AppKit.NSBindingOption.notApplicablePlaceholder()", "NSBindingOption", "{ NSBindingOption.notApplicablePlaceholder } as @Sendable () -> NSBindingOption", { NSBindingOption.notApplicablePlaceholder } as @Sendable () -> NSBindingOption)
+    }
+
+    private mutating func часть336() {
         добавить("AppKit.NSBindingOption.nullPlaceholder()", "NSBindingOption", "{ NSBindingOption.nullPlaceholder } as @Sendable () -> NSBindingOption", { NSBindingOption.nullPlaceholder } as @Sendable () -> NSBindingOption)
         добавить("AppKit.NSBindingOption.predicateFormat()", "NSBindingOption", "{ NSBindingOption.predicateFormat } as @Sendable () -> NSBindingOption", { NSBindingOption.predicateFormat } as @Sendable () -> NSBindingOption)
         добавить("AppKit.NSBindingOption.raisesForNotApplicableKeys()", "NSBindingOption", "{ NSBindingOption.raisesForNotApplicableKeys } as @Sendable () -> NSBindingOption", { NSBindingOption.raisesForNotApplicableKeys } as @Sendable () -> NSBindingOption)
         добавить("AppKit.NSBindingOption.selectorName()", "NSBindingOption", "{ NSBindingOption.selectorName } as @Sendable () -> NSBindingOption", { NSBindingOption.selectorName } as @Sendable () -> NSBindingOption)
-    }
-
-    private mutating func часть336() {
         добавить("AppKit.NSBindingOption.selectsAllWhenSettingContent()", "NSBindingOption", "{ NSBindingOption.selectsAllWhenSettingContent } as @Sendable () -> NSBindingOption", { NSBindingOption.selectsAllWhenSettingContent } as @Sendable () -> NSBindingOption)
         добавить("AppKit.NSBindingOption.validatesImmediately()", "NSBindingOption", "{ NSBindingOption.validatesImmediately } as @Sendable () -> NSBindingOption", { NSBindingOption.validatesImmediately } as @Sendable () -> NSBindingOption)
         добавить("AppKit.NSBindingOption.valueTransformer()", "NSBindingOption", "{ NSBindingOption.valueTransformer } as @Sendable () -> NSBindingOption", { NSBindingOption.valueTransformer } as @Sendable () -> NSBindingOption)
@@ -424,13 +428,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBitmapImageRep.LoadStatus.!=(NSBitmapImageRep.LoadStatus,NSBitmapImageRep.LoadStatus)", "Bool", "{ $0 != $1 } as @Sendable (NSBitmapImageRep.LoadStatus, NSBitmapImageRep.LoadStatus) -> Bool", { $0 != $1 } as @Sendable (NSBitmapImageRep.LoadStatus, NSBitmapImageRep.LoadStatus) -> Bool)
         добавить("AppKit.NSBitmapImageRep.LoadStatus.completed()", "NSBitmapImageRep.LoadStatus", "{ NSBitmapImageRep.LoadStatus.completed } as @Sendable () -> NSBitmapImageRep.LoadStatus", { NSBitmapImageRep.LoadStatus.completed } as @Sendable () -> NSBitmapImageRep.LoadStatus)
         добавить("AppKit.NSBitmapImageRep.LoadStatus.hashValue(NSBitmapImageRep.LoadStatus)", "Int", "{ $0.hashValue } as @Sendable (NSBitmapImageRep.LoadStatus) -> Int", { $0.hashValue } as @Sendable (NSBitmapImageRep.LoadStatus) -> Int)
+    }
+
+    private mutating func часть384() {
         добавить("AppKit.NSBitmapImageRep.LoadStatus.init(rawValue:Int)", "NSBitmapImageRep.LoadStatus?", "{ NSBitmapImageRep.LoadStatus(rawValue: $0) } as @Sendable (Int) -> NSBitmapImageRep.LoadStatus?", { NSBitmapImageRep.LoadStatus(rawValue: $0) } as @Sendable (Int) -> NSBitmapImageRep.LoadStatus?)
         добавить("AppKit.NSBitmapImageRep.LoadStatus.invalidData()", "NSBitmapImageRep.LoadStatus", "{ NSBitmapImageRep.LoadStatus.invalidData } as @Sendable () -> NSBitmapImageRep.LoadStatus", { NSBitmapImageRep.LoadStatus.invalidData } as @Sendable () -> NSBitmapImageRep.LoadStatus)
         добавить("AppKit.NSBitmapImageRep.LoadStatus.readingHeader()", "NSBitmapImageRep.LoadStatus", "{ NSBitmapImageRep.LoadStatus.readingHeader } as @Sendable () -> NSBitmapImageRep.LoadStatus", { NSBitmapImageRep.LoadStatus.readingHeader } as @Sendable () -> NSBitmapImageRep.LoadStatus)
         добавить("AppKit.NSBitmapImageRep.LoadStatus.unexpectedEOF()", "NSBitmapImageRep.LoadStatus", "{ NSBitmapImageRep.LoadStatus.unexpectedEOF } as @Sendable () -> NSBitmapImageRep.LoadStatus", { NSBitmapImageRep.LoadStatus.unexpectedEOF } as @Sendable () -> NSBitmapImageRep.LoadStatus)
-    }
-
-    private mutating func часть384() {
         добавить("AppKit.NSBitmapImageRep.LoadStatus.unknownType()", "NSBitmapImageRep.LoadStatus", "{ NSBitmapImageRep.LoadStatus.unknownType } as @Sendable () -> NSBitmapImageRep.LoadStatus", { NSBitmapImageRep.LoadStatus.unknownType } as @Sendable () -> NSBitmapImageRep.LoadStatus)
         добавить("AppKit.NSBitmapImageRep.LoadStatus.willNeedAllData()", "NSBitmapImageRep.LoadStatus", "{ NSBitmapImageRep.LoadStatus.willNeedAllData } as @Sendable () -> NSBitmapImageRep.LoadStatus", { NSBitmapImageRep.LoadStatus.willNeedAllData } as @Sendable () -> NSBitmapImageRep.LoadStatus)
         добавить("AppKit.NSBitmapImageRep.PropertyKey.!=(NSBitmapImageRep.PropertyKey,NSBitmapImageRep.PropertyKey)", "Bool", "{ $0 != $1 } as @Sendable (NSBitmapImageRep.PropertyKey, NSBitmapImageRep.PropertyKey) -> Bool", { $0 != $1 } as @Sendable (NSBitmapImageRep.PropertyKey, NSBitmapImageRep.PropertyKey) -> Bool)
@@ -475,13 +479,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBitmapImageRep.imageReps(with:Foundation.Data)", "[NSImageRep]", "{ NSBitmapImageRep.imageReps(with: $0) } as @MainActor @Sendable (Foundation.Data) -> [NSImageRep]", { NSBitmapImageRep.imageReps(with: $0) } as @MainActor @Sendable (Foundation.Data) -> [NSImageRep], главныйАктор: true)
         добавить("AppKit.NSBitmapImageRep.incrementalLoad(NSBitmapImageRep,Foundation.Data,Bool)", "Int", "{ $0.incrementalLoad(from: $1, complete: $2) } as @MainActor @Sendable (NSBitmapImageRep, Foundation.Data, Bool) -> Int", { $0.incrementalLoad(from: $1, complete: $2) } as @MainActor @Sendable (NSBitmapImageRep, Foundation.Data, Bool) -> Int, главныйАктор: true)
         добавить("AppKit.NSBitmapImageRep.init(data:Foundation.Data)", "NSBitmapImageRep?", "{ NSBitmapImageRep(data: $0) } as @MainActor @Sendable (Foundation.Data) -> NSBitmapImageRep?", { NSBitmapImageRep(data: $0) } as @MainActor @Sendable (Foundation.Data) -> NSBitmapImageRep?, главныйАктор: true)
+    }
+
+    private mutating func часть432() {
         добавить("AppKit.NSBitmapImageRep.isPlanar(NSBitmapImageRep)", "Bool", "{ $0.isPlanar } as @MainActor @Sendable (NSBitmapImageRep) -> Bool", { $0.isPlanar } as @MainActor @Sendable (NSBitmapImageRep) -> Bool, главныйАктор: true)
         добавить("AppKit.NSBitmapImageRep.localizedName(forTIFFCompressionType:NSBitmapImageRep.TIFFCompression)", "String?", "{ NSBitmapImageRep.localizedName(forTIFFCompressionType: $0) } as @Sendable (NSBitmapImageRep.TIFFCompression) -> String?", { NSBitmapImageRep.localizedName(forTIFFCompressionType: $0) } as @Sendable (NSBitmapImageRep.TIFFCompression) -> String?)
         добавить("AppKit.NSBitmapImageRep.numberOfPlanes(NSBitmapImageRep)", "Int", "{ $0.numberOfPlanes } as @MainActor @Sendable (NSBitmapImageRep) -> Int", { $0.numberOfPlanes } as @MainActor @Sendable (NSBitmapImageRep) -> Int, главныйАктор: true)
         добавить("AppKit.NSBitmapImageRep.retagging(NSBitmapImageRep,NSColorSpace)", "NSBitmapImageRep?", "{ $0.retagging(with: $1) } as @MainActor @Sendable (NSBitmapImageRep, NSColorSpace) -> NSBitmapImageRep?", { $0.retagging(with: $1) } as @MainActor @Sendable (NSBitmapImageRep, NSColorSpace) -> NSBitmapImageRep?, главныйАктор: true)
-    }
-
-    private mutating func часть432() {
         добавить("AppKit.NSBitmapImageRep.samplesPerPixel(NSBitmapImageRep)", "Int", "{ $0.samplesPerPixel } as @MainActor @Sendable (NSBitmapImageRep) -> Int", { $0.samplesPerPixel } as @MainActor @Sendable (NSBitmapImageRep) -> Int, главныйАктор: true)
         добавить("AppKit.NSBitmapImageRep.setColor(NSBitmapImageRep,NSColor,Int,Int)", "Void", "{ $0.setColor($1, atX: $2, y: $3) } as @MainActor @Sendable (NSBitmapImageRep, NSColor, Int, Int) -> Void", { $0.setColor($1, atX: $2, y: $3) } as @MainActor @Sendable (NSBitmapImageRep, NSColor, Int, Int) -> Void, главныйАктор: true)
         добавить("AppKit.NSBitmapImageRep.setCompression(NSBitmapImageRep,NSBitmapImageRep.TIFFCompression,Float)", "Void", "{ $0.setCompression($1, factor: $2) } as @MainActor @Sendable (NSBitmapImageRep, NSBitmapImageRep.TIFFCompression, Float) -> Void", { $0.setCompression($1, factor: $2) } as @MainActor @Sendable (NSBitmapImageRep, NSBitmapImageRep.TIFFCompression, Float) -> Void, главныйАктор: true)
@@ -526,13 +530,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBox.cornerRadius(NSBox)", "CGFloat", "{ $0.cornerRadius } as @MainActor @Sendable (NSBox) -> CGFloat", { $0.cornerRadius } as @MainActor @Sendable (NSBox) -> CGFloat, главныйАктор: true)
         добавитьИзменение("AppKit.NSBox.cornerRadius(NSBox,CGFloat) set", "Void", "{ $0.cornerRadius = $1 } as @MainActor @Sendable (inout NSBox, CGFloat) -> Void", { $0.cornerRadius = $1 } as @MainActor @Sendable (inout NSBox, CGFloat) -> Void, главныйАктор: true)
         добавить("AppKit.NSBox.fillColor(NSBox)", "NSColor", "{ $0.fillColor } as @MainActor @Sendable (NSBox) -> NSColor", { $0.fillColor } as @MainActor @Sendable (NSBox) -> NSColor, главныйАктор: true)
+    }
+
+    private mutating func часть480() {
         добавитьИзменение("AppKit.NSBox.fillColor(NSBox,NSColor) set", "Void", "{ $0.fillColor = $1 } as @MainActor @Sendable (inout NSBox, NSColor) -> Void", { $0.fillColor = $1 } as @MainActor @Sendable (inout NSBox, NSColor) -> Void, главныйАктор: true)
         добавить("AppKit.NSBox.isTransparent(NSBox)", "Bool", "{ $0.isTransparent } as @MainActor @Sendable (NSBox) -> Bool", { $0.isTransparent } as @MainActor @Sendable (NSBox) -> Bool, главныйАктор: true)
         добавитьИзменение("AppKit.NSBox.isTransparent(NSBox,Bool) set", "Void", "{ $0.isTransparent = $1 } as @MainActor @Sendable (inout NSBox, Bool) -> Void", { $0.isTransparent = $1 } as @MainActor @Sendable (inout NSBox, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSBox.setFrameFromContentFrame(NSBox,Foundation.NSRect)", "Void", "{ $0.setFrameFromContentFrame($1) } as @MainActor @Sendable (NSBox, Foundation.NSRect) -> Void", { $0.setFrameFromContentFrame($1) } as @MainActor @Sendable (NSBox, Foundation.NSRect) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть480() {
         добавить("AppKit.NSBox.sizeToFit(NSBox)", "Void", "{ $0.sizeToFit() } as @MainActor @Sendable (NSBox) -> Void", { $0.sizeToFit() } as @MainActor @Sendable (NSBox) -> Void, главныйАктор: true)
         добавить("AppKit.NSBox.title(NSBox)", "String", "{ $0.title } as @MainActor @Sendable (NSBox) -> String", { $0.title } as @MainActor @Sendable (NSBox) -> String, главныйАктор: true)
         добавитьИзменение("AppKit.NSBox.title(NSBox,String) set", "Void", "{ $0.title = $1 } as @MainActor @Sendable (inout NSBox, String) -> Void", { $0.title = $1 } as @MainActor @Sendable (inout NSBox, String) -> Void, главныйАктор: true)
@@ -577,13 +581,13 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBrowser.columnResizingType(NSBrowser)", "NSBrowser.ColumnResizingType", "{ $0.columnResizingType } as @MainActor @Sendable (NSBrowser) -> NSBrowser.ColumnResizingType", { $0.columnResizingType } as @MainActor @Sendable (NSBrowser) -> NSBrowser.ColumnResizingType, главныйАктор: true)
         добавитьИзменение("AppKit.NSBrowser.columnResizingType(NSBrowser,NSBrowser.ColumnResizingType) set", "Void", "{ $0.columnResizingType = $1 } as @MainActor @Sendable (inout NSBrowser, NSBrowser.ColumnResizingType) -> Void", { $0.columnResizingType = $1 } as @MainActor @Sendable (inout NSBrowser, NSBrowser.ColumnResizingType) -> Void, главныйАктор: true)
         добавить("AppKit.NSBrowser.columnWidth(NSBrowser,CGFloat)", "CGFloat", "{ $0.columnWidth(forColumnContentWidth: $1) } as @MainActor @Sendable (NSBrowser, CGFloat) -> CGFloat", { $0.columnWidth(forColumnContentWidth: $1) } as @MainActor @Sendable (NSBrowser, CGFloat) -> CGFloat, главныйАктор: true)
+    }
+
+    private mutating func часть528() {
         добавить("AppKit.NSBrowser.columnsAutosaveName(NSBrowser)", "NSBrowser.ColumnsAutosaveName", "{ $0.columnsAutosaveName } as @MainActor @Sendable (NSBrowser) -> NSBrowser.ColumnsAutosaveName", { $0.columnsAutosaveName } as @MainActor @Sendable (NSBrowser) -> NSBrowser.ColumnsAutosaveName, главныйАктор: true)
         добавитьИзменение("AppKit.NSBrowser.columnsAutosaveName(NSBrowser,NSBrowser.ColumnsAutosaveName) set", "Void", "{ $0.columnsAutosaveName = $1 } as @MainActor @Sendable (inout NSBrowser, NSBrowser.ColumnsAutosaveName) -> Void", { $0.columnsAutosaveName = $1 } as @MainActor @Sendable (inout NSBrowser, NSBrowser.ColumnsAutosaveName) -> Void, главныйАктор: true)
         добавить("AppKit.NSBrowser.defaultColumnWidth(NSBrowser)", "CGFloat", "{ $0.defaultColumnWidth() } as @MainActor @Sendable (NSBrowser) -> CGFloat", { $0.defaultColumnWidth() } as @MainActor @Sendable (NSBrowser) -> CGFloat, главныйАктор: true)
         добавить("AppKit.NSBrowser.drawTitle(NSBrowser,Int,Foundation.NSRect)", "Void", "{ $0.drawTitle(ofColumn: $1, in: $2) } as @MainActor @Sendable (NSBrowser, Int, Foundation.NSRect) -> Void", { $0.drawTitle(ofColumn: $1, in: $2) } as @MainActor @Sendable (NSBrowser, Int, Foundation.NSRect) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть528() {
         добавить("AppKit.NSBrowser.editItem(NSBrowser,Foundation.IndexPath,NSEvent?,Bool)", "Void", "{ $0.editItem(at: $1, with: $2, select: $3) } as @MainActor @Sendable (NSBrowser, Foundation.IndexPath, NSEvent?, Bool) -> Void", { $0.editItem(at: $1, with: $2, select: $3) } as @MainActor @Sendable (NSBrowser, Foundation.IndexPath, NSEvent?, Bool) -> Void, главныйАктор: true)
         добавить("AppKit.NSBrowser.firstVisibleColumn(NSBrowser)", "Int", "{ $0.firstVisibleColumn } as @MainActor @Sendable (NSBrowser) -> Int", { $0.firstVisibleColumn } as @MainActor @Sendable (NSBrowser) -> Int, главныйАктор: true)
         добавить("AppKit.NSBrowser.frame(NSBrowser,Int,Int)", "Foundation.NSRect", "{ $0.frame(ofRow: $1, inColumn: $2) } as @MainActor @Sendable (NSBrowser, Int, Int) -> Foundation.NSRect", { $0.frame(ofRow: $1, inColumn: $2) } as @MainActor @Sendable (NSBrowser, Int, Int) -> Foundation.NSRect, главныйАктор: true)
@@ -601,10 +605,6 @@ extension ПоставщикSDK {
         добавить("AppKit.NSBrowser.loadColumnZero(NSBrowser)", "Void", "{ $0.loadColumnZero() } as @MainActor @Sendable (NSBrowser) -> Void", { $0.loadColumnZero() } as @MainActor @Sendable (NSBrowser) -> Void, главныйАктор: true)
         добавить("AppKit.NSBrowser.maxVisibleColumns(NSBrowser)", "Int", "{ $0.maxVisibleColumns } as @MainActor @Sendable (NSBrowser) -> Int", { $0.maxVisibleColumns } as @MainActor @Sendable (NSBrowser) -> Int, главныйАктор: true)
         добавитьИзменение("AppKit.NSBrowser.maxVisibleColumns(NSBrowser,Int) set", "Void", "{ $0.maxVisibleColumns = $1 } as @MainActor @Sendable (inout NSBrowser, Int) -> Void", { $0.maxVisibleColumns = $1 } as @MainActor @Sendable (inout NSBrowser, Int) -> Void, главныйАктор: true)
-        добавить("AppKit.NSBrowser.minColumnWidth(NSBrowser)", "CGFloat", "{ $0.minColumnWidth } as @MainActor @Sendable (NSBrowser) -> CGFloat", { $0.minColumnWidth } as @MainActor @Sendable (NSBrowser) -> CGFloat, главныйАктор: true)
-        добавитьИзменение("AppKit.NSBrowser.minColumnWidth(NSBrowser,CGFloat) set", "Void", "{ $0.minColumnWidth = $1 } as @MainActor @Sendable (inout NSBrowser, CGFloat) -> Void", { $0.minColumnWidth = $1 } as @MainActor @Sendable (inout NSBrowser, CGFloat) -> Void, главныйАктор: true)
-        добавить("AppKit.NSBrowser.noteHeightOfRowsWithIndexesChanged(NSBrowser,Foundation.IndexSet,Int)", "Void", "{ $0.noteHeightOfRowsWithIndexesChanged($1, inColumn: $2) } as @MainActor @Sendable (NSBrowser, Foundation.IndexSet, Int) -> Void", { $0.noteHeightOfRowsWithIndexesChanged($1, inColumn: $2) } as @MainActor @Sendable (NSBrowser, Foundation.IndexSet, Int) -> Void, главныйАктор: true)
-        добавить("AppKit.NSBrowser.numberOfVisibleColumns(NSBrowser)", "Int", "{ $0.numberOfVisibleColumns } as @MainActor @Sendable (NSBrowser) -> Int", { $0.numberOfVisibleColumns } as @MainActor @Sendable (NSBrowser) -> Int, главныйАктор: true)
     }
 }
 #endif

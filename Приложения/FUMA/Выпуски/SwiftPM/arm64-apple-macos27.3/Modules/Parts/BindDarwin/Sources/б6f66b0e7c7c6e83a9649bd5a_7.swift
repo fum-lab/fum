@@ -598,6 +598,7 @@ extension ПоставщикSDK {
         добавить("Darwin.SYS_write_nocancel() get", "Int32", "{ Darwin.SYS_write_nocancel } as @Sendable () -> Int32", { Darwin.SYS_write_nocancel } as @Sendable () -> Int32)
         добавить("Darwin.SYS_writev() get", "Int32", "{ Darwin.SYS_writev } as @Sendable () -> Int32", { Darwin.SYS_writev } as @Sendable () -> Int32)
         добавить("Darwin.SYS_writev_nocancel() get", "Int32", "{ Darwin.SYS_writev_nocancel } as @Sendable () -> Int32", { Darwin.SYS_writev_nocancel } as @Sendable () -> Int32)
+        добавить("Darwin.SZOMB() get", "Int32", "{ Darwin.SZOMB } as @Sendable () -> Int32", { Darwin.SZOMB } as @Sendable () -> Int32)
     }
 }
 #endif

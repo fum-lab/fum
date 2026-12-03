@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьPassKit() {
         б2a96631cc53968bc2342754b_0()
@@ -13,3 +14,4 @@ extension ПоставщикSDK {
         бf16af30dab3586d023187e53_0()
     }
 }
+#endif

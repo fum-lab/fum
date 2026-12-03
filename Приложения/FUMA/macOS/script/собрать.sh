@@ -12,7 +12,9 @@ fum_report() {
 fum_recent_objects() {
   local dir=$1 start=$2 map name count seen=0
   # Учитываем только текущую карту. Время с точностью до секунды даёт кандидатов.
-  for map in "$dir"/*.build/Objects-normal/*/*-OutputFileMap.json; do
+  local base=${dir%/FUMA.build/*} config=${dir##*/}
+  for map in "$dir"/*.build/Objects-normal/*/*-OutputFileMap.json \
+             "$base/Modules.build/$config"/*.build/Objects-normal/*/*-OutputFileMap.json; do
     [[ -s $map ]] || continue
     name=${map##*/}
     count=$(jq -rj 'to_entries[] | select(.key!="") | .value.object, "\u0000"' "$map" |

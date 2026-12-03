@@ -34,7 +34,11 @@ import Testing
             try String(contentsOf: пакет.appendingPathComponent(путь), encoding: .utf8)
         }
         let имена = Б.группыSDK
-        #expect(try текст("Package.swift").contains("let группыSDK = " + String(describing: имена)))
+        let описание = try текст("Package.swift")
+        #expect(описание.contains(".product(name: \"FUMSDK\", package: \"FUMSDK\")"))
+        #expect(!описание.contains("let группыSDK = "))
+        #expect(!описание.contains("plugin(name: \"FUMBindings\""))
+        // Историческая схема остаётся воспроизводимой для сравнения.
         #expect(try текст("Sources/ИсполнениеОператора/СоставБиблиотек.swift") == Б.входБиблиотеки(nil))
         #expect(throws: Отказ.self) { try Б.входБиблиотеки("чужая") }
         let список = try текст("../Привязки/Библиотеки/цели/arm64-apple-macos27.3.txt")

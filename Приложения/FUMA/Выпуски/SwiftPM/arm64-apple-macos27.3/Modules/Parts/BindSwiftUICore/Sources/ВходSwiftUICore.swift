@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьSwiftUICore() {
         б3ad9daf37cead05ce2ee8945_0()
@@ -19,3 +20,4 @@ extension ПоставщикSDK {
         бe7bfdbbc5e7b18d2162ae602_0()
     }
 }
+#endif

@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьMetalPerformanceShaders() {
         б011e40b4f560be0441c51be4_0()
@@ -14,3 +15,4 @@ extension ПоставщикSDK {
         бf3fd67e02beedde6ce73581c_0()
     }
 }
+#endif

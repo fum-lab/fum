@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьPhotosUI() {
         б02435207413005188ae40daf_0()
@@ -20,3 +21,4 @@ extension ПоставщикSDK {
         бd3077715f016bff71a50fde1_0()
     }
 }
+#endif

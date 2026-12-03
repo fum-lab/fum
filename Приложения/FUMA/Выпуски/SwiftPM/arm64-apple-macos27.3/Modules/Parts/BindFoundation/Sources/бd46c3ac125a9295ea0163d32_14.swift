@@ -22,16 +22,6 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("Foundation.TimeZone.abbreviationDictionary()", "[String : String]", "{ TimeZone.abbreviationDictionary } as @Sendable () -> [String : String]", { TimeZone.abbreviationDictionary } as @Sendable () -> [String : String])
-        добавить("Foundation.TimeZone.abbreviationDictionary([String : String]) set", "Void", "{ TimeZone.abbreviationDictionary = $0 } as @Sendable ([String : String]) -> Void", { TimeZone.abbreviationDictionary = $0 } as @Sendable ([String : String]) -> Void)
-        добавить("Foundation.TimeZone.autoupdatingCurrent()", "TimeZone", "{ TimeZone.autoupdatingCurrent } as @Sendable () -> TimeZone", { TimeZone.autoupdatingCurrent } as @Sendable () -> TimeZone)
-        добавить("Foundation.TimeZone.current()", "TimeZone", "{ TimeZone.current } as @Sendable () -> TimeZone", { TimeZone.current } as @Sendable () -> TimeZone)
-        добавить("Foundation.TimeZone.daylightSavingTimeOffset(TimeZone,Date)", "TimeInterval", "{ $0.daylightSavingTimeOffset(for: $1) } as @Sendable (TimeZone, Date) -> TimeInterval", { $0.daylightSavingTimeOffset(for: $1) } as @Sendable (TimeZone, Date) -> TimeInterval)
-        добавить("Foundation.TimeZone.debugDescription(TimeZone)", "String", "{ $0.debugDescription } as @Sendable (TimeZone) -> String", { $0.debugDescription } as @Sendable (TimeZone) -> String)
-        добавить("Foundation.TimeZone.description(TimeZone)", "String", "{ $0.description } as @Sendable (TimeZone) -> String", { $0.description } as @Sendable (TimeZone) -> String)
-        добавить("Foundation.TimeZone.gmt()", "TimeZone", "{ TimeZone.gmt } as @Sendable () -> TimeZone", { TimeZone.gmt } as @Sendable () -> TimeZone)
-        добавить("Foundation.TimeZone.hashValue(TimeZone)", "Int", "{ $0.hashValue } as @Sendable (TimeZone) -> Int", { $0.hashValue } as @Sendable (TimeZone) -> Int)
-        добавить("Foundation.TimeZone.identifier(TimeZone)", "String", "{ $0.identifier } as @Sendable (TimeZone) -> String", { $0.identifier } as @Sendable (TimeZone) -> String)
         добавить("Foundation.TimeZone.init(abbreviation:String)", "TimeZone?", "{ TimeZone(abbreviation: $0) } as @Sendable (String) -> TimeZone?", { TimeZone(abbreviation: $0) } as @Sendable (String) -> TimeZone?)
         добавить("Foundation.TimeZone.init(identifier:String)", "TimeZone?", "{ TimeZone(identifier: $0) } as @Sendable (String) -> TimeZone?", { TimeZone(identifier: $0) } as @Sendable (String) -> TimeZone?)
         добавить("Foundation.TimeZone.init(secondsFromGMT:Int)", "TimeZone?", "{ TimeZone(secondsFromGMT: $0) } as @Sendable (Int) -> TimeZone?", { TimeZone(secondsFromGMT: $0) } as @Sendable (Int) -> TimeZone?)
@@ -70,9 +60,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.UInt.+=(UInt,UInt) mutating", "Void", "{ $0 += $1 } as @Sendable (inout UInt, UInt) -> Void", { $0 += $1 } as @Sendable (inout UInt, UInt) -> Void)
         добавитьИзменение("Foundation.UInt.-=(UInt,UInt) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout UInt, UInt) -> Void", { $0 -= $1 } as @Sendable (inout UInt, UInt) -> Void)
         добавить("Foundation.UInt.<(UInt,UInt)", "Bool", "{ $0 < $1 } as @Sendable (UInt, UInt) -> Bool", { $0 < $1 } as @Sendable (UInt, UInt) -> Bool)
-    }
-
-    private mutating func часть48() {
         добавить("Foundation.UInt.<=(UInt,UInt)", "Bool", "{ $0 <= $1 } as @Sendable (UInt, UInt) -> Bool", { $0 <= $1 } as @Sendable (UInt, UInt) -> Bool)
         добавить("Foundation.UInt.==(UInt,UInt)", "Bool", "{ $0 == $1 } as @Sendable (UInt, UInt) -> Bool", { $0 == $1 } as @Sendable (UInt, UInt) -> Bool)
         добавить("Foundation.UInt.>(UInt,UInt)", "Bool", "{ $0 > $1 } as @Sendable (UInt, UInt) -> Bool", { $0 > $1 } as @Sendable (UInt, UInt) -> Bool)
@@ -83,6 +70,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UInt.bitWidth(UInt)", "Int", "{ $0.bitWidth } as @Sendable (UInt) -> Int", { $0.bitWidth } as @Sendable (UInt) -> Int)
         добавить("Foundation.UInt.description(UInt)", "String", "{ $0.description } as @Sendable (UInt) -> String", { $0.description } as @Sendable (UInt) -> String)
         добавить("Foundation.UInt.distance(UInt,UInt)", "Int", "{ $0.distance(to: $1) } as @Sendable (UInt, UInt) -> Int", { $0.distance(to: $1) } as @Sendable (UInt, UInt) -> Int)
+    }
+
+    private mutating func часть48() {
         добавить("Foundation.UInt.formatted(UInt)", "String", "{ $0.formatted() } as @Sendable (UInt) -> String", { $0.formatted() } as @Sendable (UInt) -> String)
         добавить("Foundation.UInt.init()", "UInt", "{ UInt() } as @Sendable () -> UInt", { UInt() } as @Sendable () -> UInt)
         добавить("Foundation.UInt.init(String)", "UInt?", "{ UInt($0) } as @Sendable (String) -> UInt?", { UInt($0) } as @Sendable (String) -> UInt?)
@@ -121,9 +111,6 @@ extension ПоставщикSDK {
         добавить("Foundation.UInt16.bigEndian(UInt16)", "UInt16", "{ $0.bigEndian } as @Sendable (UInt16) -> UInt16", { $0.bigEndian } as @Sendable (UInt16) -> UInt16)
         добавить("Foundation.UInt16.bitWidth(UInt16)", "Int", "{ $0.bitWidth } as @Sendable (UInt16) -> Int", { $0.bitWidth } as @Sendable (UInt16) -> Int)
         добавить("Foundation.UInt16.description(UInt16)", "String", "{ $0.description } as @Sendable (UInt16) -> String", { $0.description } as @Sendable (UInt16) -> String)
-    }
-
-    private mutating func часть96() {
         добавить("Foundation.UInt16.distance(UInt16,UInt16)", "Int", "{ $0.distance(to: $1) } as @Sendable (UInt16, UInt16) -> Int", { $0.distance(to: $1) } as @Sendable (UInt16, UInt16) -> Int)
         добавить("Foundation.UInt16.formatted(UInt16)", "String", "{ $0.formatted() } as @Sendable (UInt16) -> String", { $0.formatted() } as @Sendable (UInt16) -> String)
         добавить("Foundation.UInt16.init()", "UInt16", "{ UInt16() } as @Sendable () -> UInt16", { UInt16() } as @Sendable () -> UInt16)
@@ -134,6 +121,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UInt16.isMultiple(UInt16,UInt16)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt16, UInt16) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt16, UInt16) -> Bool)
         добавить("Foundation.UInt16.isSigned()", "Bool", "{ UInt16.isSigned } as @Sendable () -> Bool", { UInt16.isSigned } as @Sendable () -> Bool)
         добавить("Foundation.UInt16.littleEndian(UInt16)", "UInt16", "{ $0.littleEndian } as @Sendable (UInt16) -> UInt16", { $0.littleEndian } as @Sendable (UInt16) -> UInt16)
+    }
+
+    private mutating func часть96() {
         добавить("Foundation.UInt16.magnitude(UInt16)", "UInt16", "{ $0.magnitude } as @Sendable (UInt16) -> UInt16", { $0.magnitude } as @Sendable (UInt16) -> UInt16)
         добавить("Foundation.UInt16.max()", "UInt16", "{ UInt16.max } as @Sendable () -> UInt16", { UInt16.max } as @Sendable () -> UInt16)
         добавить("Foundation.UInt16.min()", "UInt16", "{ UInt16.min } as @Sendable () -> UInt16", { UInt16.min } as @Sendable () -> UInt16)
@@ -172,9 +162,6 @@ extension ПоставщикSDK {
         добавить("Foundation.UInt32.init(littleEndian:UInt32)", "UInt32", "{ UInt32(littleEndian: $0) } as @Sendable (UInt32) -> UInt32", { UInt32(littleEndian: $0) } as @Sendable (UInt32) -> UInt32)
         добавить("Foundation.UInt32.isMultiple(UInt32,UInt32)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt32, UInt32) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt32, UInt32) -> Bool)
         добавить("Foundation.UInt32.isSigned()", "Bool", "{ UInt32.isSigned } as @Sendable () -> Bool", { UInt32.isSigned } as @Sendable () -> Bool)
-    }
-
-    private mutating func часть144() {
         добавить("Foundation.UInt32.littleEndian(UInt32)", "UInt32", "{ $0.littleEndian } as @Sendable (UInt32) -> UInt32", { $0.littleEndian } as @Sendable (UInt32) -> UInt32)
         добавить("Foundation.UInt32.magnitude(UInt32)", "UInt32", "{ $0.magnitude } as @Sendable (UInt32) -> UInt32", { $0.magnitude } as @Sendable (UInt32) -> UInt32)
         добавить("Foundation.UInt32.max()", "UInt32", "{ UInt32.max } as @Sendable () -> UInt32", { UInt32.max } as @Sendable () -> UInt32)
@@ -185,6 +172,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UInt64.!=(UInt64,UInt64)", "Bool", "{ $0 != $1 } as @Sendable (UInt64, UInt64) -> Bool", { $0 != $1 } as @Sendable (UInt64, UInt64) -> Bool)
         добавить("Foundation.UInt64.&(UInt64,UInt64)", "UInt64", "{ $0 & $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 & $1 } as @Sendable (UInt64, UInt64) -> UInt64)
         добавить("Foundation.UInt64.&*(UInt64,UInt64)", "UInt64", "{ $0 &* $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 &* $1 } as @Sendable (UInt64, UInt64) -> UInt64)
+    }
+
+    private mutating func часть144() {
         добавитьИзменение("Foundation.UInt64.&*=(UInt64,UInt64) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout UInt64, UInt64) -> Void", { $0 &*= $1 } as @Sendable (inout UInt64, UInt64) -> Void)
         добавить("Foundation.UInt64.&+(UInt64,UInt64)", "UInt64", "{ $0 &+ $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 &+ $1 } as @Sendable (UInt64, UInt64) -> UInt64)
         добавитьИзменение("Foundation.UInt64.&+=(UInt64,UInt64) mutating", "Void", "{ $0 &+= $1 } as @Sendable (inout UInt64, UInt64) -> Void", { $0 &+= $1 } as @Sendable (inout UInt64, UInt64) -> Void)
@@ -223,9 +213,6 @@ extension ПоставщикSDK {
         добавить("Foundation.UInt64.~(UInt64)", "UInt64", "{ ~$0 } as @Sendable (UInt64) -> UInt64", { ~$0 } as @Sendable (UInt64) -> UInt64)
         добавить("Foundation.UInt8.!=(UInt8,UInt8)", "Bool", "{ $0 != $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 != $1 } as @Sendable (UInt8, UInt8) -> Bool)
         добавить("Foundation.UInt8.&(UInt8,UInt8)", "UInt8", "{ $0 & $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 & $1 } as @Sendable (UInt8, UInt8) -> UInt8)
-    }
-
-    private mutating func часть192() {
         добавить("Foundation.UInt8.&*(UInt8,UInt8)", "UInt8", "{ $0 &* $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 &* $1 } as @Sendable (UInt8, UInt8) -> UInt8)
         добавитьИзменение("Foundation.UInt8.&*=(UInt8,UInt8) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 &*= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
         добавить("Foundation.UInt8.&+(UInt8,UInt8)", "UInt8", "{ $0 &+ $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 &+ $1 } as @Sendable (UInt8, UInt8) -> UInt8)
@@ -236,6 +223,9 @@ extension ПоставщикSDK {
         добавить("Foundation.UInt8.&>>(UInt8,UInt8)", "UInt8", "{ $0 &>> $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 &>> $1 } as @Sendable (UInt8, UInt8) -> UInt8)
         добавить("Foundation.UInt8.+(UInt8)", "UInt8", "{ +$0 } as @Sendable (UInt8) -> UInt8", { +$0 } as @Sendable (UInt8) -> UInt8)
         добавитьИзменение("Foundation.UInt8.+=(UInt8,UInt8) mutating", "Void", "{ $0 += $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 += $1 } as @Sendable (inout UInt8, UInt8) -> Void)
+    }
+
+    private mutating func часть192() {
         добавитьИзменение("Foundation.UInt8.-=(UInt8,UInt8) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 -= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
         добавить("Foundation.UInt8.<(UInt8,UInt8)", "Bool", "{ $0 < $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 < $1 } as @Sendable (UInt8, UInt8) -> Bool)
         добавить("Foundation.UInt8.<=(UInt8,UInt8)", "Bool", "{ $0 <= $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 <= $1 } as @Sendable (UInt8, UInt8) -> Bool)
@@ -274,9 +264,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URL.DirectoryHint.isDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.isDirectory } as @Sendable () -> URL.DirectoryHint", { URL.DirectoryHint.isDirectory } as @Sendable () -> URL.DirectoryHint)
         добавить("Foundation.URL.DirectoryHint.notDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.notDirectory } as @Sendable () -> URL.DirectoryHint", { URL.DirectoryHint.notDirectory } as @Sendable () -> URL.DirectoryHint)
         добавить("Foundation.URL.FormatStyle.!=(URL.FormatStyle,URL.FormatStyle)", "Bool", "{ $0 != $1 } as @Sendable (URL.FormatStyle, URL.FormatStyle) -> Bool", { $0 != $1 } as @Sendable (URL.FormatStyle, URL.FormatStyle) -> Bool)
-    }
-
-    private mutating func часть240() {
         добавить("Foundation.URL.FormatStyle.==(URL.FormatStyle,URL.FormatStyle)", "Bool", "{ $0 == $1 } as @Sendable (URL.FormatStyle, URL.FormatStyle) -> Bool", { $0 == $1 } as @Sendable (URL.FormatStyle, URL.FormatStyle) -> Bool)
         добавить("Foundation.URL.FormatStyle.Component.!=(URL.FormatStyle.Component,URL.FormatStyle.Component)", "Bool", "{ $0 != $1 } as @Sendable (URL.FormatStyle.Component, URL.FormatStyle.Component) -> Bool", { $0 != $1 } as @Sendable (URL.FormatStyle.Component, URL.FormatStyle.Component) -> Bool)
         добавить("Foundation.URL.FormatStyle.Component.description(URL.FormatStyle.Component)", "String", "{ $0.description } as @Sendable (URL.FormatStyle.Component) -> String", { $0.description } as @Sendable (URL.FormatStyle.Component) -> String)
@@ -287,6 +274,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URL.FormatStyle.Component.password()", "URL.FormatStyle.Component", "{ URL.FormatStyle.Component.password } as @Sendable () -> URL.FormatStyle.Component", { URL.FormatStyle.Component.password } as @Sendable () -> URL.FormatStyle.Component)
         добавить("Foundation.URL.FormatStyle.Component.path()", "URL.FormatStyle.Component", "{ URL.FormatStyle.Component.path } as @Sendable () -> URL.FormatStyle.Component", { URL.FormatStyle.Component.path } as @Sendable () -> URL.FormatStyle.Component)
         добавить("Foundation.URL.FormatStyle.Component.port()", "URL.FormatStyle.Component", "{ URL.FormatStyle.Component.port } as @Sendable () -> URL.FormatStyle.Component", { URL.FormatStyle.Component.port } as @Sendable () -> URL.FormatStyle.Component)
+    }
+
+    private mutating func часть240() {
         добавить("Foundation.URL.FormatStyle.Component.query()", "URL.FormatStyle.Component", "{ URL.FormatStyle.Component.query } as @Sendable () -> URL.FormatStyle.Component", { URL.FormatStyle.Component.query } as @Sendable () -> URL.FormatStyle.Component)
         добавить("Foundation.URL.FormatStyle.Component.rawValue(URL.FormatStyle.Component)", "Int", "{ $0.rawValue } as @Sendable (URL.FormatStyle.Component) -> Int", { $0.rawValue } as @Sendable (URL.FormatStyle.Component) -> Int)
         добавить("Foundation.URL.FormatStyle.Component.scheme()", "URL.FormatStyle.Component", "{ URL.FormatStyle.Component.scheme } as @Sendable () -> URL.FormatStyle.Component", { URL.FormatStyle.Component.scheme } as @Sendable () -> URL.FormatStyle.Component)
@@ -325,9 +315,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URL.FormatStyle.scheme(URL.FormatStyle,URL.FormatStyle.ComponentDisplayOption)", "URL.FormatStyle", "{ $0.scheme($1) } as @Sendable (URL.FormatStyle, URL.FormatStyle.ComponentDisplayOption) -> URL.FormatStyle", { $0.scheme($1) } as @Sendable (URL.FormatStyle, URL.FormatStyle.ComponentDisplayOption) -> URL.FormatStyle)
         добавить("Foundation.URL.FormatStyle.url()", "URL.FormatStyle", "{ URL.FormatStyle.url } as @Sendable () -> URL.FormatStyle", { URL.FormatStyle.url } as @Sendable () -> URL.FormatStyle)
         добавить("Foundation.URL.FormatStyle.user(URL.FormatStyle,URL.FormatStyle.ComponentDisplayOption)", "URL.FormatStyle", "{ $0.user($1) } as @Sendable (URL.FormatStyle, URL.FormatStyle.ComponentDisplayOption) -> URL.FormatStyle", { $0.user($1) } as @Sendable (URL.FormatStyle, URL.FormatStyle.ComponentDisplayOption) -> URL.FormatStyle)
-    }
-
-    private mutating func часть288() {
         добавить("Foundation.URL.ParseStrategy.!=(URL.ParseStrategy,URL.ParseStrategy)", "Bool", "{ $0 != $1 } as @Sendable (URL.ParseStrategy, URL.ParseStrategy) -> Bool", { $0 != $1 } as @Sendable (URL.ParseStrategy, URL.ParseStrategy) -> Bool)
         добавить("Foundation.URL.ParseStrategy.==(URL.ParseStrategy,URL.ParseStrategy)", "Bool", "{ $0 == $1 } as @Sendable (URL.ParseStrategy, URL.ParseStrategy) -> Bool", { $0 == $1 } as @Sendable (URL.ParseStrategy, URL.ParseStrategy) -> Bool)
         добавить("Foundation.URL.ParseStrategy.hashValue(URL.ParseStrategy)", "Int", "{ $0.hashValue } as @Sendable (URL.ParseStrategy) -> Int", { $0.hashValue } as @Sendable (URL.ParseStrategy) -> Int)
@@ -338,6 +325,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URL.Template.Value.!=(URL.Template.Value,URL.Template.Value)", "Bool", "{ $0 != $1 } as @Sendable (URL.Template.Value, URL.Template.Value) -> Bool", { $0 != $1 } as @Sendable (URL.Template.Value, URL.Template.Value) -> Bool)
         добавить("Foundation.URL.Template.Value.==(URL.Template.Value,URL.Template.Value)", "Bool", "{ $0 == $1 } as @Sendable (URL.Template.Value, URL.Template.Value) -> Bool", { $0 == $1 } as @Sendable (URL.Template.Value, URL.Template.Value) -> Bool)
         добавить("Foundation.URL.Template.Value.description(URL.Template.Value)", "String", "{ $0.description } as @Sendable (URL.Template.Value) -> String", { $0.description } as @Sendable (URL.Template.Value) -> String)
+    }
+
+    private mutating func часть288() {
         добавить("Foundation.URL.Template.Value.hashValue(URL.Template.Value)", "Int", "{ $0.hashValue } as @Sendable (URL.Template.Value) -> Int", { $0.hashValue } as @Sendable (URL.Template.Value) -> Int)
         добавить("Foundation.URL.Template.Value.init(stringLiteral:String)", "URL.Template.Value", "{ URL.Template.Value(stringLiteral: $0) } as @Sendable (String) -> URL.Template.Value", { URL.Template.Value(stringLiteral: $0) } as @Sendable (String) -> URL.Template.Value)
         добавить("Foundation.URL.Template.Value.text(String)", "URL.Template.Value", "{ URL.Template.Value.text($0) } as @Sendable (String) -> URL.Template.Value", { URL.Template.Value.text($0) } as @Sendable (String) -> URL.Template.Value)
@@ -349,41 +339,64 @@ extension ПоставщикSDK {
         добавить("Foundation.URL.Template.description(URL.Template)", "String", "{ $0.description } as @Sendable (URL.Template) -> String", { $0.description } as @Sendable (URL.Template) -> String)
         добавить("Foundation.URL.Template.hashValue(URL.Template)", "Int", "{ $0.hashValue } as @Sendable (URL.Template) -> Int", { $0.hashValue } as @Sendable (URL.Template) -> Int)
         добавить("Foundation.URL.Template.init(String)", "URL.Template?", "{ URL.Template($0) } as @Sendable (String) -> URL.Template?", { URL.Template($0) } as @Sendable (String) -> URL.Template?)
+        добавить("Foundation.URL.absoluteString(URL)", "String", "{ $0.absoluteString } as @Sendable (URL) -> String", { $0.absoluteString } as @Sendable (URL) -> String)
+        добавить("Foundation.URL.absoluteURL(URL)", "URL", "{ $0.absoluteURL } as @Sendable (URL) -> URL", { $0.absoluteURL } as @Sendable (URL) -> URL)
         добавитьИзменение("Foundation.URL.append(URL,[URLQueryItem]) mutating", "Void", "{ $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void", { $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void)
         добавитьИзменение("Foundation.URL.appendPathExtension(URL,String) mutating", "Void", "{ $0.appendPathExtension($1) } as @Sendable (inout URL, String) -> Void", { $0.appendPathExtension($1) } as @Sendable (inout URL, String) -> Void)
+        добавить("Foundation.URL.appending(URL,[URLQueryItem])", "URL", "{ $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL", { $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL)
+        добавить("Foundation.URL.appendingPathExtension(URL,String)", "URL", "{ $0.appendingPathExtension($1) } as @Sendable (URL, String) -> URL", { $0.appendingPathExtension($1) } as @Sendable (URL, String) -> URL)
         добавить("Foundation.URL.applicationDirectory()", "URL", "{ URL.applicationDirectory } as @Sendable () -> URL", { URL.applicationDirectory } as @Sendable () -> URL)
         добавить("Foundation.URL.applicationSupportDirectory()", "URL", "{ URL.applicationSupportDirectory } as @Sendable () -> URL", { URL.applicationSupportDirectory } as @Sendable () -> URL)
+        добавить("Foundation.URL.baseURL(URL)", "URL?", "{ $0.baseURL } as @Sendable (URL) -> URL?", { $0.baseURL } as @Sendable (URL) -> URL?)
         добавить("Foundation.URL.bookmarkData(withContentsOf:URL) throws", "Data", "{ try URL.bookmarkData(withContentsOf: $0) } as @Sendable (URL) throws -> Data", { try URL.bookmarkData(withContentsOf: $0) } as @Sendable (URL) throws -> Data)
         добавить("Foundation.URL.cachesDirectory()", "URL", "{ URL.cachesDirectory } as @Sendable () -> URL", { URL.cachesDirectory } as @Sendable () -> URL)
         добавить("Foundation.URL.checkPromisedItemIsReachable(URL) throws", "Bool", "{ try $0.checkPromisedItemIsReachable() } as @Sendable (URL) throws -> Bool", { try $0.checkPromisedItemIsReachable() } as @Sendable (URL) throws -> Bool)
         добавить("Foundation.URL.checkResourceIsReachable(URL) throws", "Bool", "{ try $0.checkResourceIsReachable() } as @Sendable (URL) throws -> Bool", { try $0.checkResourceIsReachable() } as @Sendable (URL) throws -> Bool)
         добавить("Foundation.URL.currentDirectory()", "URL", "{ URL.currentDirectory() } as @Sendable () -> URL", { URL.currentDirectory() } as @Sendable () -> URL)
+        добавить("Foundation.URL.dataRepresentation(URL)", "Data", "{ $0.dataRepresentation } as @Sendable (URL) -> Data", { $0.dataRepresentation } as @Sendable (URL) -> Data)
         добавить("Foundation.URL.debugDescription(URL)", "String", "{ $0.debugDescription } as @Sendable (URL) -> String", { $0.debugDescription } as @Sendable (URL) -> String)
         добавитьИзменение("Foundation.URL.deleteLastPathComponent(URL) mutating", "Void", "{ $0.deleteLastPathComponent() } as @Sendable (inout URL) -> Void", { $0.deleteLastPathComponent() } as @Sendable (inout URL) -> Void)
         добавитьИзменение("Foundation.URL.deletePathExtension(URL) mutating", "Void", "{ $0.deletePathExtension() } as @Sendable (inout URL) -> Void", { $0.deletePathExtension() } as @Sendable (inout URL) -> Void)
+        добавить("Foundation.URL.deletingLastPathComponent(URL)", "URL", "{ $0.deletingLastPathComponent() } as @Sendable (URL) -> URL", { $0.deletingLastPathComponent() } as @Sendable (URL) -> URL)
+        добавить("Foundation.URL.deletingPathExtension(URL)", "URL", "{ $0.deletingPathExtension() } as @Sendable (URL) -> URL", { $0.deletingPathExtension() } as @Sendable (URL) -> URL)
         добавить("Foundation.URL.description(URL)", "String", "{ $0.description } as @Sendable (URL) -> String", { $0.description } as @Sendable (URL) -> String)
         добавить("Foundation.URL.desktopDirectory()", "URL", "{ URL.desktopDirectory } as @Sendable () -> URL", { URL.desktopDirectory } as @Sendable () -> URL)
         добавить("Foundation.URL.documentsDirectory()", "URL", "{ URL.documentsDirectory } as @Sendable () -> URL", { URL.documentsDirectory } as @Sendable () -> URL)
         добавить("Foundation.URL.downloadsDirectory()", "URL", "{ URL.downloadsDirectory } as @Sendable () -> URL", { URL.downloadsDirectory } as @Sendable () -> URL)
         добавить("Foundation.URL.formatted(URL)", "String", "{ $0.formatted() } as @Sendable (URL) -> String", { $0.formatted() } as @Sendable (URL) -> String)
+        добавить("Foundation.URL.fragment(URL,Bool)", "String?", "{ $0.fragment(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", { $0.fragment(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?)
+        добавить("Foundation.URL.hasDirectoryPath(URL)", "Bool", "{ $0.hasDirectoryPath } as @Sendable (URL) -> Bool", { $0.hasDirectoryPath } as @Sendable (URL) -> Bool)
         добавить("Foundation.URL.hashValue(URL)", "Int", "{ $0.hashValue } as @Sendable (URL) -> Int", { $0.hashValue } as @Sendable (URL) -> Int)
         добавить("Foundation.URL.homeDirectory()", "URL", "{ URL.homeDirectory } as @Sendable () -> URL", { URL.homeDirectory } as @Sendable () -> URL)
         добавить("Foundation.URL.homeDirectory(forUser:String)", "URL?", "{ URL.homeDirectory(forUser: $0) } as @Sendable (String) -> URL?", { URL.homeDirectory(forUser: $0) } as @Sendable (String) -> URL?)
+        добавить("Foundation.URL.host(URL,Bool)", "String?", "{ $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", { $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?)
+        добавить("Foundation.URL.init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)", "URL?", "{ URL(dataRepresentation: $0, relativeTo: $1, isAbsolute: $2) } as @Sendable (Data, URL?, Bool) -> URL?", { URL(dataRepresentation: $0, relativeTo: $1, isAbsolute: $2) } as @Sendable (Data, URL?, Bool) -> URL?)
         добавить("Foundation.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)", "URL", "{ URL(filePath: $0, directoryHint: $1, relativeTo: $2) } as @Sendable (String, URL.DirectoryHint, URL?) -> URL", { URL(filePath: $0, directoryHint: $1, relativeTo: $2) } as @Sendable (String, URL.DirectoryHint, URL?) -> URL)
         добавить("Foundation.URL.init(fileReferenceLiteralResourceName:String)", "URL", "{ URL(fileReferenceLiteralResourceName: $0) } as @Sendable (String) -> URL", { URL(fileReferenceLiteralResourceName: $0) } as @Sendable (String) -> URL)
         добавить("Foundation.URL.init(for:FileManager.SearchPathDirectory,in:FileManager.SearchPathDomainMask,appropriateFor:URL?,create:Bool) throws", "URL", "{ try URL(for: $0, in: $1, appropriateFor: $2, create: $3) } as @Sendable (FileManager.SearchPathDirectory, FileManager.SearchPathDomainMask, URL?, Bool) throws -> URL", { try URL(for: $0, in: $1, appropriateFor: $2, create: $3) } as @Sendable (FileManager.SearchPathDirectory, FileManager.SearchPathDomainMask, URL?, Bool) throws -> URL)
         добавить("Foundation.URL.init(resource:URLResource)", "URL?", "{ URL(resource: $0) } as @Sendable (URLResource) -> URL?", { URL(resource: $0) } as @Sendable (URLResource) -> URL?)
-        добавить("Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])", "URL?", "{ URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?", { URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?)
-        добавить("Foundation.URL.libraryDirectory()", "URL", "{ URL.libraryDirectory } as @Sendable () -> URL", { URL.libraryDirectory } as @Sendable () -> URL)
-        добавить("Foundation.URL.moviesDirectory()", "URL", "{ URL.moviesDirectory } as @Sendable () -> URL", { URL.moviesDirectory } as @Sendable () -> URL)
+        добавить("Foundation.URL.init(string:String)", "URL?", "{ URL(string: $0) } as @Sendable (String) -> URL?", { URL(string: $0) } as @Sendable (String) -> URL?)
     }
 
     private mutating func часть336() {
+        добавить("Foundation.URL.init(string:String,encodingInvalidCharacters:Bool)", "URL?", "{ URL(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URL?", { URL(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URL?)
+        добавить("Foundation.URL.init(string:String,relativeTo:URL?)", "URL?", "{ URL(string: $0, relativeTo: $1) } as @Sendable (String, URL?) -> URL?", { URL(string: $0, relativeTo: $1) } as @Sendable (String, URL?) -> URL?)
+        добавить("Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])", "URL?", "{ URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?", { URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?)
+        добавить("Foundation.URL.isFileURL(URL)", "Bool", "{ $0.isFileURL } as @Sendable (URL) -> Bool", { $0.isFileURL } as @Sendable (URL) -> Bool)
+        добавить("Foundation.URL.lastPathComponent(URL)", "String", "{ $0.lastPathComponent } as @Sendable (URL) -> String", { $0.lastPathComponent } as @Sendable (URL) -> String)
+        добавить("Foundation.URL.libraryDirectory()", "URL", "{ URL.libraryDirectory } as @Sendable () -> URL", { URL.libraryDirectory } as @Sendable () -> URL)
+        добавить("Foundation.URL.moviesDirectory()", "URL", "{ URL.moviesDirectory } as @Sendable () -> URL", { URL.moviesDirectory } as @Sendable () -> URL)
         добавить("Foundation.URL.musicDirectory()", "URL", "{ URL.musicDirectory } as @Sendable () -> URL", { URL.musicDirectory } as @Sendable () -> URL)
         добавить("Foundation.URL.password(URL,Bool)", "String?", "{ $0.password(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", { $0.password(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?)
+        добавить("Foundation.URL.path(URL,Bool)", "String", "{ $0.path(percentEncoded: $1) } as @Sendable (URL, Bool) -> String", { $0.path(percentEncoded: $1) } as @Sendable (URL, Bool) -> String)
         добавить("Foundation.URL.pathComponents(URL)", "[String]", "{ $0.pathComponents } as @Sendable (URL) -> [String]", { $0.pathComponents } as @Sendable (URL) -> [String])
+        добавить("Foundation.URL.pathExtension(URL)", "String", "{ $0.pathExtension } as @Sendable (URL) -> String", { $0.pathExtension } as @Sendable (URL) -> String)
         добавить("Foundation.URL.picturesDirectory()", "URL", "{ URL.picturesDirectory } as @Sendable () -> URL", { URL.picturesDirectory } as @Sendable () -> URL)
+        добавить("Foundation.URL.port(URL)", "Int?", "{ $0.port } as @Sendable (URL) -> Int?", { $0.port } as @Sendable (URL) -> Int?)
         добавить("Foundation.URL.promisedItemResourceValues(URL,Set<URLResourceKey>) throws", "URLResourceValues", "{ try $0.promisedItemResourceValues(forKeys: $1) } as @MainActor @Sendable (URL, Set<URLResourceKey>) throws -> URLResourceValues", { try $0.promisedItemResourceValues(forKeys: $1) } as @MainActor @Sendable (URL, Set<URLResourceKey>) throws -> URLResourceValues, главныйАктор: true)
+        добавить("Foundation.URL.query(URL,Bool)", "String?", "{ $0.query(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", { $0.query(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?)
+        добавить("Foundation.URL.relativePath(URL)", "String", "{ $0.relativePath } as @Sendable (URL) -> String", { $0.relativePath } as @Sendable (URL) -> String)
+        добавить("Foundation.URL.relativeString(URL)", "String", "{ $0.relativeString } as @Sendable (URL) -> String", { $0.relativeString } as @Sendable (URL) -> String)
         добавитьИзменение("Foundation.URL.removeAllCachedResourceValues(URL) mutating", "Void", "{ $0.removeAllCachedResourceValues() } as @Sendable (inout URL) -> Void", { $0.removeAllCachedResourceValues() } as @Sendable (inout URL) -> Void)
         добавитьИзменение("Foundation.URL.removeCachedResourceValue(URL,URLResourceKey) mutating", "Void", "{ $0.removeCachedResourceValue(forKey: $1) } as @Sendable (inout URL, URLResourceKey) -> Void", { $0.removeCachedResourceValue(forKey: $1) } as @Sendable (inout URL, URLResourceKey) -> Void)
         добавитьИзменение("Foundation.URL.resolveSymlinksInPath(URL) mutating", "Void", "{ $0.resolveSymlinksInPath() } as @Sendable (inout URL) -> Void", { $0.resolveSymlinksInPath() } as @Sendable (inout URL) -> Void)
@@ -391,9 +404,11 @@ extension ПоставщикSDK {
         добавить("Foundation.URL.resourceBytes(URL)", "URL.AsyncBytes", "{ $0.resourceBytes } as @Sendable (URL) -> URL.AsyncBytes", { $0.resourceBytes } as @Sendable (URL) -> URL.AsyncBytes)
         добавить("Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws", "URLResourceValues", "{ try $0.resourceValues(forKeys: $1) } as @MainActor @Sendable (URL, Set<URLResourceKey>) throws -> URLResourceValues", { try $0.resourceValues(forKeys: $1) } as @MainActor @Sendable (URL, Set<URLResourceKey>) throws -> URLResourceValues, главныйАктор: true)
         добавить("Foundation.URL.resourceValues(forKeys:Set<URLResourceKey>,fromBookmarkData:Data)", "URLResourceValues?", "{ URL.resourceValues(forKeys: $0, fromBookmarkData: $1) } as @MainActor @Sendable (Set<URLResourceKey>, Data) -> URLResourceValues?", { URL.resourceValues(forKeys: $0, fromBookmarkData: $1) } as @MainActor @Sendable (Set<URLResourceKey>, Data) -> URLResourceValues?, главныйАктор: true)
+        добавить("Foundation.URL.scheme(URL)", "String?", "{ $0.scheme } as @Sendable (URL) -> String?", { $0.scheme } as @Sendable (URL) -> String?)
         добавитьИзменение("Foundation.URL.setResourceValues(URL,URLResourceValues) mutating throws", "Void", "{ try $0.setResourceValues($1) } as @MainActor @Sendable (inout URL, URLResourceValues) throws -> Void", { try $0.setResourceValues($1) } as @MainActor @Sendable (inout URL, URLResourceValues) throws -> Void, главныйАктор: true)
         добавить("Foundation.URL.sharedPublicDirectory()", "URL", "{ URL.sharedPublicDirectory } as @Sendable () -> URL", { URL.sharedPublicDirectory } as @Sendable () -> URL)
         добавитьИзменение("Foundation.URL.standardize(URL) mutating", "Void", "{ $0.standardize() } as @Sendable (inout URL) -> Void", { $0.standardize() } as @Sendable (inout URL) -> Void)
+        добавить("Foundation.URL.standardized(URL)", "URL", "{ $0.standardized } as @Sendable (URL) -> URL", { $0.standardized } as @Sendable (URL) -> URL)
         добавить("Foundation.URL.standardizedFileURL(URL)", "URL", "{ $0.standardizedFileURL } as @Sendable (URL) -> URL", { $0.standardizedFileURL } as @Sendable (URL) -> URL)
         добавить("Foundation.URL.startAccessingSecurityScopedResource(URL)", "Bool", "{ $0.startAccessingSecurityScopedResource() } as @Sendable (URL) -> Bool", { $0.startAccessingSecurityScopedResource() } as @Sendable (URL) -> Bool)
         добавить("Foundation.URL.stopAccessingSecurityScopedResource(URL)", "Void", "{ $0.stopAccessingSecurityScopedResource() } as @Sendable (URL) -> Void", { $0.stopAccessingSecurityScopedResource() } as @Sendable (URL) -> Void)
@@ -412,6 +427,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLCache.StoragePolicy.hashValue(URLCache.StoragePolicy)", "Int", "{ $0.hashValue } as @Sendable (URLCache.StoragePolicy) -> Int", { $0.hashValue } as @Sendable (URLCache.StoragePolicy) -> Int)
         добавить("Foundation.URLCache.StoragePolicy.init(rawValue:UInt)", "URLCache.StoragePolicy?", "{ URLCache.StoragePolicy(rawValue: $0) } as @Sendable (UInt) -> URLCache.StoragePolicy?", { URLCache.StoragePolicy(rawValue: $0) } as @Sendable (UInt) -> URLCache.StoragePolicy?)
         добавить("Foundation.URLCache.StoragePolicy.notAllowed()", "URLCache.StoragePolicy", "{ URLCache.StoragePolicy.notAllowed } as @Sendable () -> URLCache.StoragePolicy", { URLCache.StoragePolicy.notAllowed } as @Sendable () -> URLCache.StoragePolicy)
+    }
+
+    private mutating func часть384() {
         добавить("Foundation.URLCache.cachedResponse(URLCache,URLRequest)", "CachedURLResponse?", "{ $0.cachedResponse(for: $1) } as @Sendable (URLCache, URLRequest) -> CachedURLResponse?", { $0.cachedResponse(for: $1) } as @Sendable (URLCache, URLRequest) -> CachedURLResponse?)
         добавитьОжидание("Foundation.URLCache.cachedResponse(URLCache,URLSessionDataTask) async", "CachedURLResponse?", "{ await $0.cachedResponse(for: $1) } as @Sendable (URLCache, URLSessionDataTask) async -> CachedURLResponse?", { await $0.cachedResponse(for: $1) } as @Sendable (URLCache, URLSessionDataTask) async -> CachedURLResponse?)
         добавить("Foundation.URLCache.currentDiskUsage(URLCache)", "Int", "{ $0.currentDiskUsage } as @Sendable (URLCache) -> Int", { $0.currentDiskUsage } as @Sendable (URLCache) -> Int)
@@ -427,9 +445,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLCache.removeCachedResponses(URLCache,Date)", "Void", "{ $0.removeCachedResponses(since: $1) } as @Sendable (URLCache, Date) -> Void", { $0.removeCachedResponses(since: $1) } as @Sendable (URLCache, Date) -> Void)
         добавить("Foundation.URLCache.shared()", "URLCache", "{ URLCache.shared } as @Sendable () -> URLCache", { URLCache.shared } as @Sendable () -> URLCache)
         добавить("Foundation.URLCache.shared(URLCache) set", "Void", "{ URLCache.shared = $0 } as @Sendable (URLCache) -> Void", { URLCache.shared = $0 } as @Sendable (URLCache) -> Void)
-    }
-
-    private mutating func часть384() {
         добавить("Foundation.URLCache.storeCachedResponse(URLCache,CachedURLResponse,URLRequest)", "Void", "{ $0.storeCachedResponse($1, for: $2) } as @Sendable (URLCache, CachedURLResponse, URLRequest) -> Void", { $0.storeCachedResponse($1, for: $2) } as @Sendable (URLCache, CachedURLResponse, URLRequest) -> Void)
         добавить("Foundation.URLCache.storeCachedResponse(URLCache,CachedURLResponse,URLSessionDataTask)", "Void", "{ $0.storeCachedResponse($1, for: $2) } as @Sendable (URLCache, CachedURLResponse, URLSessionDataTask) -> Void", { $0.storeCachedResponse($1, for: $2) } as @Sendable (URLCache, CachedURLResponse, URLSessionDataTask) -> Void)
         добавить("Foundation.URLComponents.!=(URLComponents,URLComponents)", "Bool", "{ $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool", { $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool)
@@ -463,6 +478,9 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.URLComponents.percentEncodedQueryItems(URLComponents,[URLQueryItem]?) set", "Void", "{ $0.percentEncodedQueryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) -> Void", { $0.percentEncodedQueryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) -> Void)
         добавить("Foundation.URLComponents.percentEncodedUser(URLComponents)", "String?", "{ $0.percentEncodedUser } as @Sendable (URLComponents) -> String?", { $0.percentEncodedUser } as @Sendable (URLComponents) -> String?)
         добавитьИзменение("Foundation.URLComponents.percentEncodedUser(URLComponents,String?) set", "Void", "{ $0.percentEncodedUser = $1 } as @Sendable (inout URLComponents, String?) -> Void", { $0.percentEncodedUser = $1 } as @Sendable (inout URLComponents, String?) -> Void)
+    }
+
+    private mutating func часть432() {
         добавить("Foundation.URLComponents.port(URLComponents)", "Int?", "{ $0.port } as @Sendable (URLComponents) -> Int?", { $0.port } as @Sendable (URLComponents) -> Int?)
         добавитьИзменение("Foundation.URLComponents.port(URLComponents,Int?) set", "Void", "{ $0.port = $1 } as @Sendable (inout URLComponents, Int?) -> Void", { $0.port = $1 } as @Sendable (inout URLComponents, Int?) -> Void)
         добавить("Foundation.URLComponents.query(URLComponents)", "String?", "{ $0.query } as @Sendable (URLComponents) -> String?", { $0.query } as @Sendable (URLComponents) -> String?)
@@ -478,9 +496,6 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.URLComponents.user(URLComponents,String?) set", "Void", "{ $0.user = $1 } as @Sendable (inout URLComponents, String?) -> Void", { $0.user = $1 } as @Sendable (inout URLComponents, String?) -> Void)
         добавить("Foundation.URLCredential.Persistence.!=(URLCredential.Persistence,URLCredential.Persistence)", "Bool", "{ $0 != $1 } as @Sendable (URLCredential.Persistence, URLCredential.Persistence) -> Bool", { $0 != $1 } as @Sendable (URLCredential.Persistence, URLCredential.Persistence) -> Bool)
         добавить("Foundation.URLCredential.Persistence.forSession()", "URLCredential.Persistence", "{ URLCredential.Persistence.forSession } as @Sendable () -> URLCredential.Persistence", { URLCredential.Persistence.forSession } as @Sendable () -> URLCredential.Persistence)
-    }
-
-    private mutating func часть432() {
         добавить("Foundation.URLCredential.Persistence.hashValue(URLCredential.Persistence)", "Int", "{ $0.hashValue } as @Sendable (URLCredential.Persistence) -> Int", { $0.hashValue } as @Sendable (URLCredential.Persistence) -> Int)
         добавить("Foundation.URLCredential.Persistence.init(rawValue:UInt)", "URLCredential.Persistence?", "{ URLCredential.Persistence(rawValue: $0) } as @Sendable (UInt) -> URLCredential.Persistence?", { URLCredential.Persistence(rawValue: $0) } as @Sendable (UInt) -> URLCredential.Persistence?)
         добавить("Foundation.URLCredential.Persistence.none()", "URLCredential.Persistence", "{ URLCredential.Persistence.none } as @Sendable () -> URLCredential.Persistence", { URLCredential.Persistence.none } as @Sendable () -> URLCredential.Persistence)
@@ -514,6 +529,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLError.BackgroundTaskCancelledReason.userForceQuitApplication()", "URLError.BackgroundTaskCancelledReason", "{ URLError.BackgroundTaskCancelledReason.userForceQuitApplication } as @Sendable () -> URLError.BackgroundTaskCancelledReason", { URLError.BackgroundTaskCancelledReason.userForceQuitApplication } as @Sendable () -> URLError.BackgroundTaskCancelledReason)
         добавить("Foundation.URLError.Code.!=(URLError.Code,URLError.Code)", "Bool", "{ $0 != $1 } as @Sendable (URLError.Code, URLError.Code) -> Bool", { $0 != $1 } as @Sendable (URLError.Code, URLError.Code) -> Bool)
         добавить("Foundation.URLError.Code.appTransportSecurityRequiresSecureConnection()", "URLError.Code", "{ URLError.Code.appTransportSecurityRequiresSecureConnection } as @Sendable () -> URLError.Code", { URLError.Code.appTransportSecurityRequiresSecureConnection } as @Sendable () -> URLError.Code)
+    }
+
+    private mutating func часть480() {
         добавить("Foundation.URLError.Code.backgroundSessionInUseByAnotherProcess()", "URLError.Code", "{ URLError.Code.backgroundSessionInUseByAnotherProcess } as @Sendable () -> URLError.Code", { URLError.Code.backgroundSessionInUseByAnotherProcess } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.Code.backgroundSessionRequiresSharedContainer()", "URLError.Code", "{ URLError.Code.backgroundSessionRequiresSharedContainer } as @Sendable () -> URLError.Code", { URLError.Code.backgroundSessionRequiresSharedContainer } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.Code.backgroundSessionWasDisconnected()", "URLError.Code", "{ URLError.Code.backgroundSessionWasDisconnected } as @Sendable () -> URLError.Code", { URLError.Code.backgroundSessionWasDisconnected } as @Sendable () -> URLError.Code)
@@ -529,9 +547,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLError.Code.cannotFindHost()", "URLError.Code", "{ URLError.Code.cannotFindHost } as @Sendable () -> URLError.Code", { URLError.Code.cannotFindHost } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.Code.cannotLoadFromNetwork()", "URLError.Code", "{ URLError.Code.cannotLoadFromNetwork } as @Sendable () -> URLError.Code", { URLError.Code.cannotLoadFromNetwork } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.Code.cannotMoveFile()", "URLError.Code", "{ URLError.Code.cannotMoveFile } as @Sendable () -> URLError.Code", { URLError.Code.cannotMoveFile } as @Sendable () -> URLError.Code)
-    }
-
-    private mutating func часть480() {
         добавить("Foundation.URLError.Code.cannotOpenFile()", "URLError.Code", "{ URLError.Code.cannotOpenFile } as @Sendable () -> URLError.Code", { URLError.Code.cannotOpenFile } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.Code.cannotParseResponse()", "URLError.Code", "{ URLError.Code.cannotParseResponse } as @Sendable () -> URLError.Code", { URLError.Code.cannotParseResponse } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.Code.cannotRemoveFile()", "URLError.Code", "{ URLError.Code.cannotRemoveFile } as @Sendable () -> URLError.Code", { URLError.Code.cannotRemoveFile } as @Sendable () -> URLError.Code)
@@ -565,6 +580,9 @@ extension ПоставщикSDK {
         добавить("Foundation.URLError.Code.unknown()", "URLError.Code", "{ URLError.Code.unknown } as @Sendable () -> URLError.Code", { URLError.Code.unknown } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.Code.unsupportedURL()", "URLError.Code", "{ URLError.Code.unsupportedURL } as @Sendable () -> URLError.Code", { URLError.Code.unsupportedURL } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.Code.userAuthenticationRequired()", "URLError.Code", "{ URLError.Code.userAuthenticationRequired } as @Sendable () -> URLError.Code", { URLError.Code.userAuthenticationRequired } as @Sendable () -> URLError.Code)
+    }
+
+    private mutating func часть528() {
         добавить("Foundation.URLError.Code.userCancelledAuthentication()", "URLError.Code", "{ URLError.Code.userCancelledAuthentication } as @Sendable () -> URLError.Code", { URLError.Code.userCancelledAuthentication } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.Code.zeroByteResource()", "URLError.Code", "{ URLError.Code.zeroByteResource } as @Sendable () -> URLError.Code", { URLError.Code.zeroByteResource } as @Sendable () -> URLError.Code)
         добавить("Foundation.URLError.NetworkUnavailableReason.!=(URLError.NetworkUnavailableReason,URLError.NetworkUnavailableReason)", "Bool", "{ $0 != $1 } as @Sendable (URLError.NetworkUnavailableReason, URLError.NetworkUnavailableReason) -> Bool", { $0 != $1 } as @Sendable (URLError.NetworkUnavailableReason, URLError.NetworkUnavailableReason) -> Bool)
@@ -576,18 +594,6 @@ extension ПоставщикSDK {
         добавить("Foundation.URLError.NetworkUnavailableReason.rawValue(URLError.NetworkUnavailableReason)", "Int", "{ $0.rawValue } as @Sendable (URLError.NetworkUnavailableReason) -> Int", { $0.rawValue } as @Sendable (URLError.NetworkUnavailableReason) -> Int)
         добавить("Foundation.URLError.NetworkUnavailableReason.ultraConstrained()", "URLError.NetworkUnavailableReason", "{ URLError.NetworkUnavailableReason.ultraConstrained } as @Sendable () -> URLError.NetworkUnavailableReason", { URLError.NetworkUnavailableReason.ultraConstrained } as @Sendable () -> URLError.NetworkUnavailableReason)
         добавить("Foundation.URLError.appTransportSecurityRequiresSecureConnection()", "URLError.Code", "{ URLError.appTransportSecurityRequiresSecureConnection } as @Sendable () -> URLError.Code", { URLError.appTransportSecurityRequiresSecureConnection } as @Sendable () -> URLError.Code)
-        добавить("Foundation.URLError.backgroundSessionInUseByAnotherProcess()", "URLError.Code", "{ URLError.backgroundSessionInUseByAnotherProcess } as @Sendable () -> URLError.Code", { URLError.backgroundSessionInUseByAnotherProcess } as @Sendable () -> URLError.Code)
-        добавить("Foundation.URLError.backgroundSessionRequiresSharedContainer()", "URLError.Code", "{ URLError.backgroundSessionRequiresSharedContainer } as @Sendable () -> URLError.Code", { URLError.backgroundSessionRequiresSharedContainer } as @Sendable () -> URLError.Code)
-        добавить("Foundation.URLError.backgroundSessionWasDisconnected()", "URLError.Code", "{ URLError.backgroundSessionWasDisconnected } as @Sendable () -> URLError.Code", { URLError.backgroundSessionWasDisconnected } as @Sendable () -> URLError.Code)
-        добавить("Foundation.URLError.backgroundTaskCancelledReason(URLError)", "URLError.BackgroundTaskCancelledReason?", "{ $0.backgroundTaskCancelledReason } as @Sendable (URLError) -> URLError.BackgroundTaskCancelledReason?", { $0.backgroundTaskCancelledReason } as @Sendable (URLError) -> URLError.BackgroundTaskCancelledReason?)
-    }
-
-    private mutating func часть528() {
-        добавить("Foundation.URLError.badServerResponse()", "URLError.Code", "{ URLError.badServerResponse } as @Sendable () -> URLError.Code", { URLError.badServerResponse } as @Sendable () -> URLError.Code)
-        добавить("Foundation.URLError.badURL()", "URLError.Code", "{ URLError.badURL } as @Sendable () -> URLError.Code", { URLError.badURL } as @Sendable () -> URLError.Code)
-        добавить("Foundation.URLError.callIsActive()", "URLError.Code", "{ URLError.callIsActive } as @Sendable () -> URLError.Code", { URLError.callIsActive } as @Sendable () -> URLError.Code)
-        добавить("Foundation.URLError.cancelled()", "URLError.Code", "{ URLError.cancelled } as @Sendable () -> URLError.Code", { URLError.cancelled } as @Sendable () -> URLError.Code)
-        добавить("Foundation.URLError.cannotCloseFile()", "URLError.Code", "{ URLError.cannotCloseFile } as @Sendable () -> URLError.Code", { URLError.cannotCloseFile } as @Sendable () -> URLError.Code)
     }
 }
 #endif

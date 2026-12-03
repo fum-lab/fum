@@ -22,6 +22,7 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("SwiftUICore.Image.Scale.small()", "Image.Scale", "{ Image.Scale.small } as @Sendable () -> Image.Scale", { Image.Scale.small } as @Sendable () -> Image.Scale, импорт: "SwiftUI")
         добавить("SwiftUICore.Image.TemplateRenderingMode.!=(Image.TemplateRenderingMode,Image.TemplateRenderingMode)", "Bool", "{ $0 != $1 } as @Sendable (Image.TemplateRenderingMode, Image.TemplateRenderingMode) -> Bool", { $0 != $1 } as @Sendable (Image.TemplateRenderingMode, Image.TemplateRenderingMode) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Image.TemplateRenderingMode.==(Image.TemplateRenderingMode,Image.TemplateRenderingMode)", "Bool", "{ $0 == $1 } as @Sendable (Image.TemplateRenderingMode, Image.TemplateRenderingMode) -> Bool", { $0 == $1 } as @Sendable (Image.TemplateRenderingMode, Image.TemplateRenderingMode) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Image.TemplateRenderingMode.hashValue(Image.TemplateRenderingMode)", "Int", "{ $0.hashValue } as @Sendable (Image.TemplateRenderingMode) -> Int", { $0.hashValue } as @Sendable (Image.TemplateRenderingMode) -> Int, импорт: "SwiftUI")
@@ -69,10 +70,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.Int.init()", "Int", "{ Int() } as @Sendable () -> Int", { Int() } as @Sendable () -> Int, импорт: "SwiftUI")
         добавить("SwiftUICore.Int.init(String)", "Int?", "{ Int($0) } as @Sendable (String) -> Int?", { Int($0) } as @Sendable (String) -> Int?, импорт: "SwiftUI")
         добавить("SwiftUICore.Int.init(bigEndian:Int)", "Int", "{ Int(bigEndian: $0) } as @Sendable (Int) -> Int", { Int(bigEndian: $0) } as @Sendable (Int) -> Int, импорт: "SwiftUI")
-        добавить("SwiftUICore.Int.init(integerLiteral:Int)", "Int", "{ Int(integerLiteral: $0) } as @Sendable (Int) -> Int", { Int(integerLiteral: $0) } as @Sendable (Int) -> Int, импорт: "SwiftUI")
     }
 
     private mutating func часть48() {
+        добавить("SwiftUICore.Int.init(integerLiteral:Int)", "Int", "{ Int(integerLiteral: $0) } as @Sendable (Int) -> Int", { Int(integerLiteral: $0) } as @Sendable (Int) -> Int, импорт: "SwiftUI")
         добавить("SwiftUICore.Int.init(littleEndian:Int)", "Int", "{ Int(littleEndian: $0) } as @Sendable (Int) -> Int", { Int(littleEndian: $0) } as @Sendable (Int) -> Int, импорт: "SwiftUI")
         добавить("SwiftUICore.Int.isMultiple(Int,Int)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (Int, Int) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (Int, Int) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Int.isSigned()", "Bool", "{ Int.isSigned } as @Sendable () -> Bool", { Int.isSigned } as @Sendable () -> Bool, импорт: "SwiftUI")
@@ -120,10 +121,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.Int16.max()", "Int16", "{ Int16.max } as @Sendable () -> Int16", { Int16.max } as @Sendable () -> Int16, импорт: "SwiftUI")
         добавить("SwiftUICore.Int16.min()", "Int16", "{ Int16.min } as @Sendable () -> Int16", { Int16.min } as @Sendable () -> Int16, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.Int16.negate(Int16) mutating", "Void", "{ $0.negate() } as @Sendable (inout Int16) -> Void", { $0.negate() } as @Sendable (inout Int16) -> Void, импорт: "SwiftUI")
-        добавить("SwiftUICore.Int16.zero()", "Int16", "{ Int16.zero } as @Sendable () -> Int16", { Int16.zero } as @Sendable () -> Int16, импорт: "SwiftUI")
     }
 
     private mutating func часть96() {
+        добавить("SwiftUICore.Int16.zero()", "Int16", "{ Int16.zero } as @Sendable () -> Int16", { Int16.zero } as @Sendable () -> Int16, импорт: "SwiftUI")
         добавить("SwiftUICore.Int16.|(Int16,Int16)", "Int16", "{ $0 | $1 } as @Sendable (Int16, Int16) -> Int16", { $0 | $1 } as @Sendable (Int16, Int16) -> Int16, импорт: "SwiftUI")
         добавить("SwiftUICore.Int16.~(Int16)", "Int16", "{ ~$0 } as @Sendable (Int16) -> Int16", { ~$0 } as @Sendable (Int16) -> Int16, импорт: "SwiftUI")
         добавить("SwiftUICore.Int32.!=(Int32,Int32)", "Bool", "{ $0 != $1 } as @Sendable (Int32, Int32) -> Bool", { $0 != $1 } as @Sendable (Int32, Int32) -> Bool, импорт: "SwiftUI")
@@ -171,10 +172,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.Int64.&*(Int64,Int64)", "Int64", "{ $0 &* $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &* $1 } as @Sendable (Int64, Int64) -> Int64, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.Int64.&*=(Int64,Int64) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout Int64, Int64) -> Void", { $0 &*= $1 } as @Sendable (inout Int64, Int64) -> Void, импорт: "SwiftUI")
         добавить("SwiftUICore.Int64.&+(Int64,Int64)", "Int64", "{ $0 &+ $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &+ $1 } as @Sendable (Int64, Int64) -> Int64, импорт: "SwiftUI")
-        добавитьИзменение("SwiftUICore.Int64.&+=(Int64,Int64) mutating", "Void", "{ $0 &+= $1 } as @Sendable (inout Int64, Int64) -> Void", { $0 &+= $1 } as @Sendable (inout Int64, Int64) -> Void, импорт: "SwiftUI")
     }
 
     private mutating func часть144() {
+        добавитьИзменение("SwiftUICore.Int64.&+=(Int64,Int64) mutating", "Void", "{ $0 &+= $1 } as @Sendable (inout Int64, Int64) -> Void", { $0 &+= $1 } as @Sendable (inout Int64, Int64) -> Void, импорт: "SwiftUI")
         добавить("SwiftUICore.Int64.&-(Int64,Int64)", "Int64", "{ $0 &- $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &- $1 } as @Sendable (Int64, Int64) -> Int64, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.Int64.&-=(Int64,Int64) mutating", "Void", "{ $0 &-= $1 } as @Sendable (inout Int64, Int64) -> Void", { $0 &-= $1 } as @Sendable (inout Int64, Int64) -> Void, импорт: "SwiftUI")
         добавить("SwiftUICore.Int64.&<<(Int64,Int64)", "Int64", "{ $0 &<< $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &<< $1 } as @Sendable (Int64, Int64) -> Int64, импорт: "SwiftUI")
@@ -222,10 +223,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.Int8.+(Int8)", "Int8", "{ +$0 } as @Sendable (Int8) -> Int8", { +$0 } as @Sendable (Int8) -> Int8, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.Int8.+=(Int8,Int8) mutating", "Void", "{ $0 += $1 } as @Sendable (inout Int8, Int8) -> Void", { $0 += $1 } as @Sendable (inout Int8, Int8) -> Void, импорт: "SwiftUI")
         добавить("SwiftUICore.Int8.-(Int8)", "Int8", "{ -$0 } as @Sendable (Int8) -> Int8", { -$0 } as @Sendable (Int8) -> Int8, импорт: "SwiftUI")
-        добавитьИзменение("SwiftUICore.Int8.-=(Int8,Int8) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout Int8, Int8) -> Void", { $0 -= $1 } as @Sendable (inout Int8, Int8) -> Void, импорт: "SwiftUI")
     }
 
     private mutating func часть192() {
+        добавитьИзменение("SwiftUICore.Int8.-=(Int8,Int8) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout Int8, Int8) -> Void", { $0 -= $1 } as @Sendable (inout Int8, Int8) -> Void, импорт: "SwiftUI")
         добавить("SwiftUICore.Int8.<(Int8,Int8)", "Bool", "{ $0 < $1 } as @Sendable (Int8, Int8) -> Bool", { $0 < $1 } as @Sendable (Int8, Int8) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Int8.<=(Int8,Int8)", "Bool", "{ $0 <= $1 } as @Sendable (Int8, Int8) -> Bool", { $0 <= $1 } as @Sendable (Int8, Int8) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Int8.==(Int8,Int8)", "Bool", "{ $0 == $1 } as @Sendable (Int8, Int8) -> Bool", { $0 == $1 } as @Sendable (Int8, Int8) -> Bool, импорт: "SwiftUI")
@@ -273,10 +274,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.LayoutSubview.priority(LayoutSubview)", "Double", "{ $0.priority } as @MainActor @Sendable (LayoutSubview) -> Double", { $0.priority } as @MainActor @Sendable (LayoutSubview) -> Double, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.LayoutSubview.sizeThatFits(LayoutSubview,ProposedViewSize)", "CGSize", "{ $0.sizeThatFits($1) } as @MainActor @Sendable (LayoutSubview, ProposedViewSize) -> CGSize", { $0.sizeThatFits($1) } as @MainActor @Sendable (LayoutSubview, ProposedViewSize) -> CGSize, импорт: "SwiftUI", главныйАктор: true)
         добавить("SwiftUICore.LayoutSubview.spacing(LayoutSubview)", "ViewSpacing", "{ $0.spacing } as @MainActor @Sendable (LayoutSubview) -> ViewSpacing", { $0.spacing } as @MainActor @Sendable (LayoutSubview) -> ViewSpacing, импорт: "SwiftUI", главныйАктор: true)
-        добавить("SwiftUICore.LayoutSubviews.!=(LayoutSubviews,LayoutSubviews)", "Bool", "{ $0 != $1 } as @Sendable (LayoutSubviews, LayoutSubviews) -> Bool", { $0 != $1 } as @Sendable (LayoutSubviews, LayoutSubviews) -> Bool, импорт: "SwiftUI")
     }
 
     private mutating func часть240() {
+        добавить("SwiftUICore.LayoutSubviews.!=(LayoutSubviews,LayoutSubviews)", "Bool", "{ $0 != $1 } as @Sendable (LayoutSubviews, LayoutSubviews) -> Bool", { $0 != $1 } as @Sendable (LayoutSubviews, LayoutSubviews) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.LayoutSubviews.==(LayoutSubviews,LayoutSubviews)", "Bool", "{ $0 == $1 } as @Sendable (LayoutSubviews, LayoutSubviews) -> Bool", { $0 == $1 } as @Sendable (LayoutSubviews, LayoutSubviews) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.LayoutSubviews.count(LayoutSubviews)", "Int", "{ $0.count } as @Sendable (LayoutSubviews) -> Int", { $0.count } as @Sendable (LayoutSubviews) -> Int, импорт: "SwiftUI")
         добавить("SwiftUICore.LayoutSubviews.endIndex(LayoutSubviews)", "Int", "{ $0.endIndex } as @Sendable (LayoutSubviews) -> Int", { $0.endIndex } as @Sendable (LayoutSubviews) -> Int, импорт: "SwiftUI")
@@ -324,10 +325,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.MatchedGeometryProperties.frame()", "MatchedGeometryProperties", "{ MatchedGeometryProperties.frame } as @Sendable () -> MatchedGeometryProperties", { MatchedGeometryProperties.frame } as @Sendable () -> MatchedGeometryProperties, импорт: "SwiftUI")
         добавить("SwiftUICore.MatchedGeometryProperties.init()", "MatchedGeometryProperties", "{ MatchedGeometryProperties() } as @Sendable () -> MatchedGeometryProperties", { MatchedGeometryProperties() } as @Sendable () -> MatchedGeometryProperties, импорт: "SwiftUI")
         добавить("SwiftUICore.MatchedGeometryProperties.init(rawValue:UInt32)", "MatchedGeometryProperties", "{ MatchedGeometryProperties(rawValue: $0) } as @Sendable (UInt32) -> MatchedGeometryProperties", { MatchedGeometryProperties(rawValue: $0) } as @Sendable (UInt32) -> MatchedGeometryProperties, импорт: "SwiftUI")
-        добавить("SwiftUICore.MatchedGeometryProperties.intersection(MatchedGeometryProperties,MatchedGeometryProperties)", "MatchedGeometryProperties", "{ $0.intersection($1) } as @Sendable (MatchedGeometryProperties, MatchedGeometryProperties) -> MatchedGeometryProperties", { $0.intersection($1) } as @Sendable (MatchedGeometryProperties, MatchedGeometryProperties) -> MatchedGeometryProperties, импорт: "SwiftUI")
     }
 
     private mutating func часть288() {
+        добавить("SwiftUICore.MatchedGeometryProperties.intersection(MatchedGeometryProperties,MatchedGeometryProperties)", "MatchedGeometryProperties", "{ $0.intersection($1) } as @Sendable (MatchedGeometryProperties, MatchedGeometryProperties) -> MatchedGeometryProperties", { $0.intersection($1) } as @Sendable (MatchedGeometryProperties, MatchedGeometryProperties) -> MatchedGeometryProperties, импорт: "SwiftUI")
         добавить("SwiftUICore.MatchedGeometryProperties.isDisjoint(MatchedGeometryProperties,MatchedGeometryProperties)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (MatchedGeometryProperties, MatchedGeometryProperties) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (MatchedGeometryProperties, MatchedGeometryProperties) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.MatchedGeometryProperties.isEmpty(MatchedGeometryProperties)", "Bool", "{ $0.isEmpty } as @Sendable (MatchedGeometryProperties) -> Bool", { $0.isEmpty } as @Sendable (MatchedGeometryProperties) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.MatchedGeometryProperties.isStrictSubset(MatchedGeometryProperties,MatchedGeometryProperties)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (MatchedGeometryProperties, MatchedGeometryProperties) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (MatchedGeometryProperties, MatchedGeometryProperties) -> Bool, импорт: "SwiftUI")
@@ -375,10 +376,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.MeshGradient.Locations.==(MeshGradient.Locations,MeshGradient.Locations)", "Bool", "{ $0 == $1 } as @Sendable (MeshGradient.Locations, MeshGradient.Locations) -> Bool", { $0 == $1 } as @Sendable (MeshGradient.Locations, MeshGradient.Locations) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.MeshGradient.Locations.bezierPoints([MeshGradient.BezierPoint])", "MeshGradient.Locations", "{ MeshGradient.Locations.bezierPoints($0) } as @Sendable ([MeshGradient.BezierPoint]) -> MeshGradient.Locations", { MeshGradient.Locations.bezierPoints($0) } as @Sendable ([MeshGradient.BezierPoint]) -> MeshGradient.Locations, импорт: "SwiftUI")
         добавить("SwiftUICore.MeshGradient.Locations.points([SIMD2<Float>])", "MeshGradient.Locations", "{ MeshGradient.Locations.points($0) } as @Sendable ([SIMD2<Float>]) -> MeshGradient.Locations", { MeshGradient.Locations.points($0) } as @Sendable ([SIMD2<Float>]) -> MeshGradient.Locations, импорт: "SwiftUI")
-        добавить("SwiftUICore.MeshGradient.background(MeshGradient)", "Color", "{ $0.background } as @Sendable (MeshGradient) -> Color", { $0.background } as @Sendable (MeshGradient) -> Color, импорт: "SwiftUI")
     }
 
     private mutating func часть336() {
+        добавить("SwiftUICore.MeshGradient.background(MeshGradient)", "Color", "{ $0.background } as @Sendable (MeshGradient) -> Color", { $0.background } as @Sendable (MeshGradient) -> Color, импорт: "SwiftUI")
         добавить("SwiftUICore.MeshGradient.colorSpace(MeshGradient)", "Gradient.ColorSpace", "{ $0.colorSpace } as @Sendable (MeshGradient) -> Gradient.ColorSpace", { $0.colorSpace } as @Sendable (MeshGradient) -> Gradient.ColorSpace, импорт: "SwiftUI")
         добавить("SwiftUICore.MeshGradient.colors(MeshGradient)", "MeshGradient.Colors", "{ $0.colors } as @Sendable (MeshGradient) -> MeshGradient.Colors", { $0.colors } as @Sendable (MeshGradient) -> MeshGradient.Colors, импорт: "SwiftUI")
         добавить("SwiftUICore.MeshGradient.height(MeshGradient)", "Int", "{ $0.height } as @Sendable (MeshGradient) -> Int", { $0.height } as @Sendable (MeshGradient) -> Int, импорт: "SwiftUI")
@@ -426,10 +427,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.Path.!=(Path,Path)", "Bool", "{ $0 != $1 } as @Sendable (Path, Path) -> Bool", { $0 != $1 } as @Sendable (Path, Path) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Path.==(Path,Path)", "Bool", "{ $0 == $1 } as @Sendable (Path, Path) -> Bool", { $0 == $1 } as @Sendable (Path, Path) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Path.Element.!=(Path.Element,Path.Element)", "Bool", "{ $0 != $1 } as @Sendable (Path.Element, Path.Element) -> Bool", { $0 != $1 } as @Sendable (Path.Element, Path.Element) -> Bool, импорт: "SwiftUI")
-        добавить("SwiftUICore.Path.Element.==(Path.Element,Path.Element)", "Bool", "{ $0 == $1 } as @Sendable (Path.Element, Path.Element) -> Bool", { $0 == $1 } as @Sendable (Path.Element, Path.Element) -> Bool, импорт: "SwiftUI")
     }
 
     private mutating func часть384() {
+        добавить("SwiftUICore.Path.Element.==(Path.Element,Path.Element)", "Bool", "{ $0 == $1 } as @Sendable (Path.Element, Path.Element) -> Bool", { $0 == $1 } as @Sendable (Path.Element, Path.Element) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Path.Element.closeSubpath()", "Path.Element", "{ Path.Element.closeSubpath } as @Sendable () -> Path.Element", { Path.Element.closeSubpath } as @Sendable () -> Path.Element, импорт: "SwiftUI")
         добавить("SwiftUICore.Path.Element.curve(to:CGPoint,control1:CGPoint,control2:CGPoint)", "Path.Element", "{ Path.Element.curve(to: $0, control1: $1, control2: $2) } as @Sendable (CGPoint, CGPoint, CGPoint) -> Path.Element", { Path.Element.curve(to: $0, control1: $1, control2: $2) } as @Sendable (CGPoint, CGPoint, CGPoint) -> Path.Element, импорт: "SwiftUI")
         добавить("SwiftUICore.Path.Element.line(to:CGPoint)", "Path.Element", "{ Path.Element.line(to: $0) } as @Sendable (CGPoint) -> Path.Element", { Path.Element.line(to: $0) } as @Sendable (CGPoint) -> Path.Element, импорт: "SwiftUI")
@@ -477,10 +478,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.Path.strokedPath(Path,StrokeStyle)", "Path", "{ $0.strokedPath($1) } as @Sendable (Path, StrokeStyle) -> Path", { $0.strokedPath($1) } as @Sendable (Path, StrokeStyle) -> Path, импорт: "SwiftUI")
         добавить("SwiftUICore.Path.subtracting(Path,Path,Bool)", "Path", "{ $0.subtracting($1, eoFill: $2) } as @Sendable (Path, Path, Bool) -> Path", { $0.subtracting($1, eoFill: $2) } as @Sendable (Path, Path, Bool) -> Path, импорт: "SwiftUI")
         добавить("SwiftUICore.Path.symmetricDifference(Path,Path,Bool)", "Path", "{ $0.symmetricDifference($1, eoFill: $2) } as @Sendable (Path, Path, Bool) -> Path", { $0.symmetricDifference($1, eoFill: $2) } as @Sendable (Path, Path, Bool) -> Path, импорт: "SwiftUI")
-        добавить("SwiftUICore.Path.trimmedPath(Path,CGFloat,CGFloat)", "Path", "{ $0.trimmedPath(from: $1, to: $2) } as @Sendable (Path, CGFloat, CGFloat) -> Path", { $0.trimmedPath(from: $1, to: $2) } as @Sendable (Path, CGFloat, CGFloat) -> Path, импорт: "SwiftUI")
     }
 
     private mutating func часть432() {
+        добавить("SwiftUICore.Path.trimmedPath(Path,CGFloat,CGFloat)", "Path", "{ $0.trimmedPath(from: $1, to: $2) } as @Sendable (Path, CGFloat, CGFloat) -> Path", { $0.trimmedPath(from: $1, to: $2) } as @Sendable (Path, CGFloat, CGFloat) -> Path, импорт: "SwiftUI")
         добавить("SwiftUICore.Path.union(Path,Path,Bool)", "Path", "{ $0.union($1, eoFill: $2) } as @Sendable (Path, Path, Bool) -> Path", { $0.union($1, eoFill: $2) } as @Sendable (Path, Path, Bool) -> Path, импорт: "SwiftUI")
         добавить("SwiftUICore.PeriodicTimelineSchedule.Entries.makeIterator(PeriodicTimelineSchedule.Entries)", "PeriodicTimelineSchedule.Entries", "{ $0.makeIterator() } as @Sendable (PeriodicTimelineSchedule.Entries) -> PeriodicTimelineSchedule.Entries", { $0.makeIterator() } as @Sendable (PeriodicTimelineSchedule.Entries) -> PeriodicTimelineSchedule.Entries, импорт: "SwiftUI")
         добавитьИзменение("SwiftUICore.PeriodicTimelineSchedule.Entries.next(PeriodicTimelineSchedule.Entries) mutating", "Foundation.Date?", "{ $0.next() } as @Sendable (inout PeriodicTimelineSchedule.Entries) -> Foundation.Date?", { $0.next() } as @Sendable (inout PeriodicTimelineSchedule.Entries) -> Foundation.Date?, импорт: "SwiftUI")
@@ -528,11 +529,10 @@ extension ПоставщикSDK {
         добавить("SwiftUICore.Prominence.!=(Prominence,Prominence)", "Bool", "{ $0 != $1 } as @Sendable (Prominence, Prominence) -> Bool", { $0 != $1 } as @Sendable (Prominence, Prominence) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Prominence.==(Prominence,Prominence)", "Bool", "{ $0 == $1 } as @Sendable (Prominence, Prominence) -> Bool", { $0 == $1 } as @Sendable (Prominence, Prominence) -> Bool, импорт: "SwiftUI")
         добавить("SwiftUICore.Prominence.hashValue(Prominence)", "Int", "{ $0.hashValue } as @Sendable (Prominence) -> Int", { $0.hashValue } as @Sendable (Prominence) -> Int, импорт: "SwiftUI")
-        добавить("SwiftUICore.Prominence.increased()", "Prominence", "{ Prominence.increased } as @Sendable () -> Prominence", { Prominence.increased } as @Sendable () -> Prominence, импорт: "SwiftUI")
     }
 
     private mutating func часть480() {
-        добавить("SwiftUICore.Prominence.standard()", "Prominence", "{ Prominence.standard } as @Sendable () -> Prominence", { Prominence.standard } as @Sendable () -> Prominence, импорт: "SwiftUI")
+        добавить("SwiftUICore.Prominence.increased()", "Prominence", "{ Prominence.increased } as @Sendable () -> Prominence", { Prominence.increased } as @Sendable () -> Prominence, импорт: "SwiftUI")
     }
 }
 #endif

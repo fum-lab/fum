@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import БиблиотекаSDK
-
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+@available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьQuartzCore() {
         б00f51683eeacd9204c8e51ca_0()
@@ -12,3 +13,4 @@ extension ПоставщикSDK {
         бffaa1ad6191111edbf6537b2_0()
     }
 }
+#endif
