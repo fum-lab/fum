@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [4 декабря 2026. Событие указателя и кадр Metal](2026-12-04-указатель-и-Metal.md)
+
 - [4 декабря 2026. События сцены и замена обработчика](2026-12-04-события-сцены.md)
 
 - [4 декабря 2026. Полная проверка конкурентности Swift](2026-12-04-конкурентность-Swift.md)
@@ -73,6 +75,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 01:19:11 MSK -->
-<!-- content-sha256: sha256:1cc6a68e1ea0058288e0735d52deb15f2fb612c4b547a9349a27b4b873782399 -->
+<!-- last-content-edit: 2026-12-04 01:32:57 MSK -->
+<!-- content-sha256: sha256:bc25f622b7ee0001dd322529964967f9a69182c18d2ba382f31fd2829d325d67 -->
 <!-- FUM-MD-RECENCY:END -->

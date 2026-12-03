@@ -41,6 +41,12 @@ private typealias СостояниеВладенияAPI = БиблиотекаSD
 """
 
 let исходникПамяти = исходникВладельца + телоПамяти
+
+func памятьВМодуле(общий: Bool) -> String {
+    // Только сеанс рантайма читает сохранённые ссылки из другого файла модуля.
+    let владелец = общий ? общийВладелец : исходникВладельца
+    return владелец + телоПамяти.replacingOccurrences(of: "    fileprivate func прочитать<", with: "    func прочитать<")
+}
 let телоПамяти = "\n\n" + #"""
 private protocol СоставнаяСсылкаAPI {
     @MainActor static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self
@@ -111,7 +117,7 @@ extension Optional: СоставнаяСсылкаAPI {
         return String(decoding: данные, as: UTF8.self)
     }
 
-    func прочитать<T>(_ тип: T.Type, _ имя: String) throws -> T {
+    fileprivate func прочитать<T>(_ тип: T.Type, _ имя: String) throws -> T {
         guard let ячейка = ячейки[имя] else { throw Отказ.ссылка }
         guard let точная = ячейка as? Ячейка<T> else { throw Отказ.тип }
         return точная.значение

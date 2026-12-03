@@ -1361,14 +1361,15 @@ private extension Array where Element == ПлатформаApple {
 
 private func регистрацияТекста(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String],
                                импорт: String, изменяет: Bool = false, бросает: Bool = true,
-                               платформы: [ПлатформаApple] = []) -> String {
+                               платформы: [ПлатформаApple] = [], зависимости: [String] = []) -> String {
     let функция = изменяет ? "добавитьИзменение" : "добавить"
     let параметры = (изменяет ? "inout " : "") + входы.joined(separator: ", ")
     let выражение = "{ " + тело + " } as @MainActor @Sendable (\(параметры))\(бросает ? " throws" : "") -> \(выход)"
     let версии = платформы.first(where: { $0.домен == "macOS" }).map {
         ", начинаяСMacOS: \(String(reflecting: $0.текст)), условиеApple: \(String(reflecting: платформы.условиеДоступности))"
     } ?? ""
-    return "        \(функция)(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: выражение)), \(выражение), импорт: \(String(reflecting: импорт)), главныйАктор: true\(версии))"
+    let импорты = зависимости.isEmpty ? "" : ", зависимости: \(String(reflecting: зависимости))"
+    return "        \(функция)(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: выражение)), \(выражение), импорт: \(String(reflecting: импорт))\(импорты), главныйАктор: true\(версии))"
 }
 
 func правкиSwift(_ данные: Data) throws -> String {
@@ -2617,12 +2618,61 @@ private func операцииСценыAppKit() -> String {
         else { throw NSError(domain: "FUMA.Scene", code: 4) }
         return items[index]
         """),
-        ("items", ["NSToolbar"], "[String]", "$0.items.map { $0.itemIdentifier.rawValue }")
+        ("items", ["NSToolbar"], "[String]", "$0.items.map { $0.itemIdentifier.rawValue }"),
+        ("metalMount", ["NSWindow"], "NSView", """
+        window in
+        guard let content = window.contentView, content.subviews.isEmpty, !(content.layer is CAMetalLayer)
+        else { throw NSError(domain: "FUMA.Scene", code: 2) }
+        guard let device = MTLCreateSystemDefaultDevice()
+        else { throw NSError(domain: "FUMA.Scene", code: 5) }
+        let view = NSView(frame: content.bounds)
+        let layer = CAMetalLayer()
+        layer.device = device
+        layer.pixelFormat = .bgra8Unorm
+        layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+        view.layer = layer
+        view.wantsLayer = true
+        window.contentView = view
+        return view
+        """),
+        ("metalQueue", ["NSView"], "any MTLCommandQueue", """
+        view in
+        guard let layer = view.layer as? CAMetalLayer, let queue = layer.device?.makeCommandQueue()
+        else { throw NSError(domain: "FUMA.Scene", code: 5) }
+        return queue
+        """),
+        ("metalClear", ["NSView", "any MTLCommandQueue", "Double", "Double", "Double"], "[Int]", """
+        view, queue, red, green, blue in
+        guard [red, green, blue].allSatisfy({ (0...1).contains($0) }),
+              let window = view.window, let layer = view.layer as? CAMetalLayer,
+              layer.device === queue.device
+        else { throw NSError(domain: "FUMA.Scene", code: 1) }
+        let size = view.convertToBacking(view.bounds).integral.size
+        guard (1...8192).contains(size.width), (1...8192).contains(size.height)
+        else { throw NSError(domain: "FUMA.Scene", code: 1) }
+        layer.contentsScale = window.backingScaleFactor
+        layer.drawableSize = size
+        guard let drawable = layer.nextDrawable(), let buffer = queue.makeCommandBuffer()
+        else { throw NSError(domain: "FUMA.Scene", code: 5) }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = drawable.texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: red, green: green, blue: blue, alpha: 1)
+        guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass)
+        else { throw NSError(domain: "FUMA.Scene", code: 5) }
+        encoder.endEncoding()
+        buffer.present(drawable)
+        buffer.commit()
+        return [drawable.texture.width, drawable.texture.height]
+        """)
     ]
-    var строки = [меткаПривязок, "import AppKit", "extension КаталогAPI {", "    mutating func подключитьСцену() {"]
+    var строки = [меткаПривязок, "import AppKit", "import Metal", "import QuartzCore", "extension КаталогAPI {",
+                  "    mutating func подключитьСцену() {"]
     for (имя, входы, выход, тело) in операции {
         let ключ = "FUMA.Scene." + имя + "(" + входы.joined(separator: ",") + ")"
-        строки.append(регистрацияТекста(ключ, выход, тело, входы, импорт: "AppKit"))
+        let зависимости = имя.hasPrefix("metal") ? ["Metal", "QuartzCore"] : []
+        строки.append(регистрацияТекста(ключ, выход, тело, входы, импорт: "AppKit", зависимости: зависимости))
     }
     строки.append(contentsOf: ["    }", "}", ""])
     return строки.joined(separator: "\n")
@@ -3041,7 +3091,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     var строки = [меткаПривязок, "// Создано генератором фум-привязки из карточек API."]
     for модуль in Set(наборы.map { импортSDK($0.модуль) } + записи.flatMap(\.импортыКода) + ["Foundation"]).sorted() { строки.append("import " + модуль) }
     if номер == nil && !наследуемыеMacOS {
-        let память = наборы.contains(where: \.общийВладелецSDK) ? общийВладелец + телоПамяти : исходникПамяти
+        let память = памятьВМодуле(общий: наборы.contains(where: \.общийВладелецSDK))
         строки += ["", память, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#"]
     }
     let точка = наследуемыеMacOS ? "подключитьНаследуемыеSDK" : номер.map { "модуль\($0)" } ?? "заполнить"

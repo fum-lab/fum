@@ -1,0 +1,12 @@
+[
+  {
+    "операция": "FUMA.Scene.metalClear(NSView,any MTLCommandQueue,Double,Double,Double)",
+    "аргументы": {
+      "1": "@surface",
+      "2": "@queue",
+      "3": "$событие:xFraction",
+      "4": "$событие:yFraction",
+      "5": "0.1"
+    }
+  }
+]

@@ -1,0 +1,8 @@
+{"id":"app","операция":"AppKit.NSApplication.shared()","аргументы":{"сохранить":"app"}}
+{"id":"window","операция":"FUMA.Scene.window(CGRect)","аргументы":{"1":"[[300,285],[420,240]]","сохранить":"window"}}
+{"id":"caption","операция":"AppKit.NSWindow.title(NSWindow,String) set","аргументы":{"1":"@window","2":"\"FUMA · Указатель и Metal\""}}
+{"id":"surface","операция":"FUMA.Scene.metalMount(NSWindow)","аргументы":{"1":"@window","сохранить":"surface"}}
+{"id":"queue","операция":"FUMA.Scene.metalQueue(NSView)","аргументы":{"1":"@surface","сохранить":"queue"}}
+{"id":"activate","операция":"AppKit.NSApplication.activate(NSApplication)","аргументы":{"1":"@app"}}
+{"id":"show","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"fill","операция":"FUMA.Scene.metalClear(NSView,any MTLCommandQueue,Double,Double,Double)","аргументы":{"1":"@surface","2":"@queue","3":"0.1","4":"0.23","5":"0.36"}}
