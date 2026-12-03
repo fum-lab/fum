@@ -15,13 +15,28 @@ import ИсполнениеОператора
         let uuid = параметры.count == 3 ? UUID(uuidString: параметры[2]) : nil
         guard параметры.count == 2 || uuid != nil else { сообщить("Неверный UUID события.", код: 2) }
         do {
-            var данные = try ЖурналСобытийСцены.прочитать(каталог: каталог, событие: uuid)
-            данные.append(0x0A)
-            try FileHandle.standardOutput.write(contentsOf: данные)
-            exit(0)
+            try вывести(ЖурналСобытийСцены.прочитать(каталог: каталог, событие: uuid), код: 0)
         } catch {
             сообщить("История сцены недоступна: \(error)", код: 1)
         }
+    }
+
+    static func сверить(_ параметры: [String]) async -> Never {
+        guard параметры.count == 3, let каталог = каталог(параметры[1]), let uuid = UUID(uuidString: параметры[2])
+        else { сообщить("Ожидаются --сверить-событие-сцены, абсолютный каталог и UUID.", код: 2) }
+        do {
+            let результат = try await ЖурналСобытийСцены.сверить(каталог: каталог, событие: uuid)
+            try вывести(результат.данные, код: результат.код)
+        } catch {
+            сообщить("Сверка события недоступна: \(error)", код: 1)
+        }
+    }
+
+    private static func вывести(_ данные: Data, код: Int32) throws -> Never {
+        var строка = данные
+        строка.append(0x0A)
+        try FileHandle.standardOutput.write(contentsOf: строка)
+        exit(код)
     }
 
     static func сообщить(_ причина: String, код: Int32) -> Never {

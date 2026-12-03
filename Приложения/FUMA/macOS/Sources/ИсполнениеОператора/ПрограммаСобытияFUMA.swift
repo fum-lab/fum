@@ -12,7 +12,7 @@ public struct ШагСобытияFUMA: Codable, Sendable {
 }
 
 @MainActor struct ПрограммаСобытияFUMA {
-    private enum Аргумент {
+    enum Аргумент {
         case строка(String)
         case поле(String)
         case результат(Int)
@@ -32,7 +32,7 @@ public struct ШагСобытияFUMA: Codable, Sendable {
             }
         }
 
-        func подставить(поля: [String: String], результаты: [String]) throws -> String {
+        func подставить(поля: [String: String], ответ: (Int) throws -> String) throws -> String {
             switch self {
             case .строка(let текст):
                 return текст
@@ -40,7 +40,7 @@ public struct ШагСобытияFUMA: Codable, Sendable {
                 guard let текст = поля[имя] else { throw ПамятьAPI.Отказ.аргументы }
                 return текст
             case .результат(let индекс):
-                return результаты[индекс]
+                return try ответ(индекс)
             }
         }
     }
@@ -65,6 +65,14 @@ public struct ШагСобытияFUMA: Codable, Sendable {
         }
     }
 
+    static func кодОшибки(_ ошибка: any Error) -> String {
+        switch ошибка {
+        case let отказ as ПамятьAPI.Отказ: отказ.rawValue
+        case let сбой as ПамятьAPI.Сбой: сбой.домен + "/" + String(сбой.код)
+        default: "ошибка-вызова"
+        }
+    }
+
     func выполнить(_ вход: [String: String], каталог: КаталогAPI, память: ПамятьAPI,
                    приОтвете: (String) -> Void) async throws {
         // Имена результатов живут до конца события. Ссылки на объекты сцены
@@ -72,7 +80,9 @@ public struct ШагСобытияFUMA: Codable, Sendable {
         var состояние = память
         var результаты: [String] = []
         for шаг in шаги {
-            let аргументы = try шаг.аргументы.mapValues { try $0.подставить(поля: вход, результаты: результаты) }
+            let аргументы = try шаг.аргументы.mapValues { поле in
+                try поле.подставить(поля: вход) { результаты[$0] }
+            }
             let результат = try await каталог.вызвать(шаг.исходник.операция, аргументы: аргументы, память: &состояние)
             результаты.append(результат)
             приОтвете(результат)

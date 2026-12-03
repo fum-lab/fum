@@ -885,6 +885,8 @@ struct ToolFailure: Error {
 let параметры = Array(CommandLine.arguments.dropFirst())
 if параметры.first == "--история-сцены" {
     КоманднаяИсторияСцены.прочитать(параметры)
+} else if параметры.first == "--сверить-событие-сцены" {
+    await КоманднаяИсторияСцены.сверить(параметры)
 } else if параметры.isEmpty {
     await FUMMCPServer().run()
 } else {

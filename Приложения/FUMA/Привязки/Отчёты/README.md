@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [4 декабря 2026. Сверка вычислений по истории сцены](2026-12-04-сверка-событий-сцены.md)
+
 - [4 декабря 2026. Сохранение и восстановление событий сцены](2026-12-04-история-событий-сцены.md)
 
 - [4 декабря 2026. Событие указателя и кадр Metal](2026-12-04-указатель-и-Metal.md)
@@ -77,6 +79,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 01:41:02 MSK -->
-<!-- content-sha256: sha256:36efe0631a90c92c875e881444c327a6eb719fc5c5b7e8c9ef099cc439d3ff72 -->
+<!-- last-content-edit: 2026-12-04 01:49:36 MSK -->
+<!-- content-sha256: sha256:f57e32777f10807728bdae57c098180169fc900708c422516b6b6bb884c6fd6a -->
 <!-- FUM-MD-RECENCY:END -->
