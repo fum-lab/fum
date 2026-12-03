@@ -1,0 +1,5 @@
+{
+  "тип": "BarcodeSymbology",
+  "первое": "aztec",
+  "второе": "qr"
+}

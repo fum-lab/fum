@@ -1,0 +1,5 @@
+{
+  "тип": "ByteOrder",
+  "первое": "bigEndian",
+  "второе": "littleEndian"
+}

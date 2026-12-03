@@ -2207,6 +2207,23 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
+            if пути.first == "--сверка-значений-sdk" {
+                guard пути.count >= 5, ["вход", "ожидание"].contains(пути[2])
+                else { throw Отказ("Нужны библиотеки, вход или ожидание, модуль и типы") }
+                typealias Библиотеки = ПроверкаSDK.Библиотеки
+                var типы = Array(пути.dropFirst(4))
+                var различие: Библиотеки.Различие?
+                if типы.first == "--различие" {
+                    guard типы.count >= 3 else { throw Отказ("Нужны файл различия и типы") }
+                    let данные = try Data(contentsOf: URL(fileURLWithPath: типы[1]))
+                    различие = try JSONDecoder().decode(Библиотеки.Различие.self, from: данные)
+                    типы.removeFirst(2)
+                }
+                let пара = try Библиотеки.сверкаЗначений(
+                    URL(fileURLWithPath: пути[1]), пути[3], типы, различие: различие)
+                try FileHandle.standardOutput.write(contentsOf: пути[2] == "вход" ? пара.вход : пара.ожидание)
+                return
+            }
             if пути.first == "--проверки-констант-foundation" {
                 guard пути.count >= 4, ["вход", "ожидание"].contains(пути[2])
                 else { throw Отказ("Нужны каталог библиотек, вход или ожидание и типы Foundation") }

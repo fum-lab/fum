@@ -239,11 +239,17 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     private static func foundation(_ корень: URL, _ ключи: Set<String>?) throws -> [String: String] {
+        try регистрацииМодуля(корень, "Foundation", ключи)
+    }
+
+    private static func регистрацииМодуля(_ корень: URL, _ модуль: String, _ ключи: Set<String>?) throws -> [String: String] {
+        guard модуль.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil else { throw Отказ("Имя модуля") }
         let общий = try Манифест(корень)
         let пути = try общий.текст("цели/arm64-apple-macos27.3.txt").split(separator: "\n")
         var итог = [String: String]()
-        for путь in пути.map(String.init) where путь.hasPrefix("Foundation/") {
-            guard путь.wholeMatch(of: #/Foundation/б[0-9a-f]{24}\.swift/#) != nil else { throw Отказ("Имя части Foundation") }
+        for путь in пути.map(String.init) where путь.hasPrefix(модуль + "/") {
+            guard путь.dropFirst(модуль.count + 1).wholeMatch(of: /б[0-9a-f]{24}\.swift/) != nil
+            else { throw Отказ("Имя части " + модуль) }
             for запись in try ПроверкаSDK.регистрации(общий.текст(путь), путь, ключи) {
                 guard итог.updateValue(запись.строка, forKey: запись.ключ) == nil else { throw Отказ("Повтор " + запись.ключ) }
             }
@@ -342,47 +348,150 @@ extension ПроверкаSDK.Библиотеки {
         return try описание(набор)
     }
 
-    // Для явно выбранных типов с рефлексивным равенством строим пару потоков.
-    // Значения хеша между процессами несравнимы. Проверяем сохранение в ячейке.
-    static func проверкиКонстант(_ корень: URL, _ типы: [String]) throws -> (вход: Data, ожидание: Data) {
+    fileprivate struct ПотокПроверок {
         struct Вызов: Encodable { let id: String; let операция: String; let аргументы: [String: String] }
         struct Ответ: Encodable { let id: String; let результат: String }
-        let образец = try Regex(имяТипа)
-        guard !типы.isEmpty, Set(типы).count == типы.count, типы.allSatisfy({ $0.wholeMatch(of: образец) != nil })
-        else { throw Отказ("Нужны разные имена типов Foundation") }
-        let библиотека = try foundation(корень, nil)
-        let кодировщик = JSONEncoder()
-        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        var вход = Data(), ожидание = Data(), номер = 0
-        func вызов(_ ключ: String, _ аргументы: [String: String], _ ответ: String) throws {
-            guard библиотека[ключ] != nil else { throw Отказ("Нет операции " + ключ) }
+        let библиотека: [String: String]
+        private let кодировщик: JSONEncoder
+        private(set) var вход = Data(), ожидание = Data(), номер = 0
+
+        init(_ библиотека: [String: String]) {
+            self.библиотека = библиотека
+            кодировщик = JSONEncoder()
+            кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        }
+
+        mutating func вызов(_ ключ: String, _ аргументы: [String: String], _ ответ: String) throws {
+            guard ключ == "освободить-значение" || библиотека[ключ] != nil else { throw Отказ("Нет операции " + ключ) }
+            guard номер < 65536 else { throw Отказ("Разделите поток перевода по типам") }
             номер += 1
             let id = "constant\(номер)"
-            вход.append(try кодировщик.encode(Вызов(id: id, операция: ключ, аргументы: аргументы)))
+            let строка = try кодировщик.encode(Вызов(id: id, операция: ключ, аргументы: аргументы))
+            guard строка.count <= 4096 else { throw Отказ("Слишком длинный запрос " + ключ) }
+            вход.append(строка)
             вход.append(10)
             ожидание.append(try кодировщик.encode(Ответ(id: id, результат: ответ)))
             ожидание.append(10)
         }
-        for тип in типы.sorted() {
-            let начало = "Foundation." + тип + "."
-            var первая: String?
-            for ключ in библиотека.keys.filter({ $0.hasPrefix(начало) && $0.hasSuffix("()") }).sorted() {
-                let поле = ключ.dropFirst(начало.count).dropLast(2)
-                guard поле.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil,
-                      let строка = библиотека[ключ],
-                      строка.contains("добавить(\"\(ключ)\", \"\(тип)\", \"{ \(тип).\(поле) } as ") else { continue }
-                let имя = "constant\(номер + 1)"
-                try вызов(ключ, ["сохранить": имя], "\"@\(имя)\"")
-                if первая == nil { первая = "@" + имя }
-            }
-            guard let ссылка = первая else { throw Отказ("Нет значений собственного типа " + тип) }
-            let пара = ["1": ссылка, "2": ссылка]
-            try вызов(начало + "==(\(тип),\(тип))", пара, "true")
-            try вызов(начало + "!=(\(тип),\(тип))", пара, "false")
-            let хеш = "constant\(номер + 1)"
-            try вызов(начало + "hashValue(\(тип))", ["1": ссылка, "сохранить": хеш], "\"@\(хеш)\"")
+
+        mutating func сохранить(_ ключ: String, _ имя: String, _ аргументы: [String: String] = [:]) throws {
+            var вход = аргументы
+            вход["сохранить"] = имя
+            try вызов(ключ, вход, "\"@\(имя)\"")
         }
-        return (вход, ожидание)
+    }
+
+    private static func константы(_ библиотека: [String: String], _ модуль: String, _ типы: [String]) throws
+        -> [(тип: String, ключи: [String])] {
+        let образец = try Regex(имяТипа)
+        let выбор = Set(типы)
+        guard !типы.isEmpty, выбор.count == типы.count, типы.allSatisfy({ $0.wholeMatch(of: образец) != nil })
+        else { throw Отказ("Нужны разные имена типов " + модуль) }
+        var группы = [String: [String]]()
+        let начало = модуль + "."
+        for (ключ, строка) in библиотека where ключ.hasPrefix(начало) && ключ.hasSuffix("()") {
+            let имя = ключ.dropFirst(начало.count).dropLast(2)
+            guard let точка = имя.lastIndex(of: ".") else { continue }
+            let тип = String(имя[..<точка])
+            let поле = имя[имя.index(after: точка)...]
+            guard выбор.contains(тип), поле.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil,
+                  строка.contains("добавить(\"\(ключ)\", \"\(тип)\", \"{ \(тип).\(поле) } as ") else { continue }
+            группы[тип, default: []].append(ключ)
+        }
+        return try типы.sorted().map { тип in
+            guard let ключи = группы[тип] else { throw Отказ("Нет значений собственного типа " + тип) }
+            return (тип, ключи.sorted())
+        }
+    }
+
+    // Вложенный фрагмент прежнего потока дат оставляет ссылки для последующих команд.
+    static func проверкиКонстант(_ корень: URL, _ типы: [String]) throws -> (вход: Data, ожидание: Data) {
+        let библиотека = try foundation(корень, nil)
+        var поток = ПотокПроверок(библиотека)
+        for (тип, ключи) in try константы(библиотека, "Foundation", типы) {
+            let начало = "Foundation." + тип + "."
+            let ссылка = "@constant\(поток.номер + 1)"
+            for ключ in ключи {
+                try поток.сохранить(ключ, "constant\(поток.номер + 1)")
+            }
+            let пара = ["1": ссылка, "2": ссылка]
+            try поток.вызов(начало + "==(\(тип),\(тип))", пара, "true")
+            try поток.вызов(начало + "!=(\(тип),\(тип))", пара, "false")
+            try поток.сохранить(начало + "hashValue(\(тип))", "constant\(поток.номер + 1)", ["1": ссылка])
+        }
+        return (поток.вход, поток.ожидание)
+    }
+
+    struct Различие: Decodable {
+        let тип: String
+        let первое: String
+        let второе: String
+        let идентификаторы: [String]?
+
+        fileprivate func добавить(_ модуль: String, _ группы: [(тип: String, ключи: [String])],
+                      в поток: inout ПотокПроверок) throws {
+            let начало = модуль + "." + тип + "."
+            let а = начало + первое + "()"
+            let б = начало + второе + "()"
+            guard а != б, let ключи = группы.first(where: { $0.тип == тип })?.ключи,
+                  ключи.contains(а), ключи.contains(б) else { throw Отказ("Нужны два разных свойства выбранного типа") }
+            try поток.сохранить(а, "a")
+            try поток.сохранить(б, "b")
+            let пара = ["1": "@a", "2": "@b"]
+            try поток.вызов(начало + "==(\(тип),\(тип))", пара, "false")
+            try поток.вызов(начало + "!=(\(тип),\(тип))", пара, "true")
+            if let коды = идентификаторы {
+                guard коды.count == 2 else { throw Отказ("Нужны два ожидаемых идентификатора") }
+                let кодировщик = JSONEncoder()
+                кодировщик.outputFormatting = [.withoutEscapingSlashes]
+                for (имя, код) in zip(["a", "b"], коды) {
+                    let ответ = String(decoding: try кодировщик.encode(код), as: UTF8.self)
+                    try поток.вызов(начало + "identifier(\(тип))", ["1": "@" + имя], ответ)
+                }
+            }
+            for имя in ["b", "a"] { try поток.вызов("освободить-значение", ["имя": имя], "true") }
+        }
+    }
+
+    // Выбирать только стабильные свойства с рефлексивным равенством.
+    // Хеши равных значений сравниваются внутри одного исполнения.
+    static func сверкаЗначений(_ корень: URL, _ модуль: String, _ типы: [String],
+                               различие: Различие? = nil) throws -> (вход: Data, ожидание: Data) {
+        var библиотека = try регистрацииМодуля(корень, модуль, nil)
+        let равны = "Swift.Int.==(Int,Int)"
+        if модуль != "Swift" {
+            библиотека[равны] = try регистрацииМодуля(корень, "Swift", [равны])[равны]
+        }
+        var поток = ПотокПроверок(библиотека)
+        let группы = try константы(библиотека, модуль, типы)
+        for (тип, ключи) in группы {
+            let начало = модуль + "." + тип + "."
+            let получить = начало + "identifier(\(тип))"
+            let создать = начало + "init(String)"
+            let обратимо = библиотека[получить]?.contains("добавить(\"\(получить)\", \"String\",") == true
+                && библиотека[создать]?.contains("добавить(\"\(создать)\", \"\(тип)\",") == true
+            for ключ in ключи {
+                try поток.сохранить(ключ, "a")
+                if обратимо {
+                    try поток.сохранить(получить, "id", ["1": "@a"])
+                    try поток.сохранить(создать, "b", ["1": "@id"])
+                    try поток.вызов("освободить-значение", ["имя": "id"], "true")
+                } else {
+                    try поток.сохранить(ключ, "b")
+                }
+                let пара = ["1": "@a", "2": "@b"]
+                try поток.вызов(начало + "==(\(тип),\(тип))", пара, "true")
+                try поток.вызов(начало + "!=(\(тип),\(тип))", пара, "false")
+                try поток.сохранить(начало + "hashValue(\(тип))", "ha", ["1": "@a"])
+                try поток.сохранить(начало + "hashValue(\(тип))", "hb", ["1": "@b"])
+                try поток.вызов(равны, ["1": "@ha", "2": "@hb"], "true")
+                for имя in ["hb", "ha", "b", "a"] {
+                    try поток.вызов("освободить-значение", ["имя": имя], "true")
+                }
+            }
+        }
+        try различие?.добавить(модуль, группы, в: &поток)
+        return (поток.вход, поток.ожидание)
     }
 
     private static func описание<T: Encodable>(_ значение: T) throws -> Data {

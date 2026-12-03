@@ -54,6 +54,101 @@ import Testing
         }
     }
 
+    @Test func сохранённыеПотокиЗначенийSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        struct Вызов: Decodable { let id: String; let операция: String; let аргументы: [String: String] }
+        struct Ответ: Decodable { let id: String; let результат: String }
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let база = корень.appendingPathComponent("Приложения/FUMA/Привязки")
+        let декодер = JSONDecoder()
+        let охват = ["Swift": 197, "Foundation": 769, "UniformTypeIdentifiers": 150, "Spatial": 134,
+                     "Accelerate": 247, "CoreHID": 55, "Vision": 277]
+        for (модуль, число) in охват.sorted(by: { $0.key < $1.key }) {
+            let папка = база.appendingPathComponent(модуль + "/Values")
+            func файл(_ имя: String) throws -> Data { try Data(contentsOf: папка.appendingPathComponent(имя)) }
+            let типы = String(decoding: try файл("типы.txt"), as: UTF8.self).split(separator: "\n").map(String.init)
+            let различие = try декодер.decode(Б.Различие.self, from: файл("различие.json"))
+            let пара = try Б.сверкаЗначений(база.appendingPathComponent("Библиотеки"), модуль, типы, различие: различие)
+            guard пара.вход == (try файл("проверка.jsonl")), пара.ожидание == (try файл("ожидание.jsonl"))
+            else { throw Отказ("Изменился поток " + модуль) }
+            let вход = пара.вход.split(separator: 10), выход = пара.ожидание.split(separator: 10)
+            #expect(вход.count == выход.count)
+            var память = Set<String>(), вызваны = Set<String>(), максимум = 0
+            for (i, строки) in zip(вход, выход).enumerated() {
+                let запрос = try декодер.decode(Вызов.self, from: строки.0)
+                let ответ = try декодер.decode(Ответ.self, from: строки.1)
+                let ключ = запрос.операция, поля = запрос.аргументы
+                guard запрос.id == "constant\(i + 1)", ответ.id == запрос.id else { throw Отказ("Порядок " + модуль) }
+                for ссылка in поля.values where ссылка.hasPrefix("@") {
+                    guard память.contains(String(ссылка.dropFirst())) else { throw Отказ("Неизвестная ссылка " + ссылка) }
+                }
+                if ключ == "освободить-значение" {
+                    guard let имя = поля["имя"], память.remove(имя) != nil, ответ.результат == "true"
+                    else { throw Отказ("Освобождение " + запрос.id) }
+                } else if let имя = поля["сохранить"] {
+                    guard память.insert(имя).inserted, ответ.результат == "\"@\(имя)\""
+                    else { throw Отказ("Сохранение " + запрос.id) }
+                    максимум = max(максимум, память.count)
+                }
+                if ключ.hasPrefix(модуль + ".") { вызваны.insert(ключ) }
+            }
+            #expect(память.isEmpty && максимум == 4)
+            #expect(вызваны.count == число)
+        }
+    }
+
+    @Test func разныеЗначенияИзОдногоТипаSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let каталог = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let тип = "Locale.Region"
+        func поток(_ а: String, _ б: String, _ коды: [String]? = nil) throws -> (вход: Data, ожидание: Data) {
+            let пара = Б.Различие(тип: тип, первое: а, второе: б, идентификаторы: коды)
+            return try Б.сверкаЗначений(каталог, "Foundation", [тип], различие: пара)
+        }
+        let пара = try поток("canada", "unitedStates", ["CA", "US"])
+        let вход = String(decoding: пара.вход, as: UTF8.self).split(separator: "\n").suffix(8)
+        let выход = String(decoding: пара.ожидание, as: UTF8.self).split(separator: "\n").suffix(8)
+        #expect(вход.first?.contains("Region.canada()") == true)
+        #expect(вход.dropFirst().first?.contains("Region.unitedStates()") == true)
+        struct Ответ: Decodable { let результат: String }
+        let результаты = try выход.map { try JSONDecoder().decode(Ответ.self, from: Data($0.utf8)).результат }
+        #expect(результаты == ["\"@a\"", "\"@b\"", "false", "true", "\"CA\"", "\"US\"", "true", "true"])
+        #expect(throws: Отказ.self) { try поток("canada", "canada") }
+        #expect(throws: Отказ.self) { try поток("canada", "нет") }
+        #expect(throws: Отказ.self) { try поток("canada", "unitedStates", ["CA"]) }
+    }
+
+    @Test func сверкаЗначенийSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let каталог = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let типы = ["FloatingPointSign", "Unicode.NumericType"]
+        let пара = try Б.сверкаЗначений(каталог, "Swift", типы)
+        let обратно = try Б.сверкаЗначений(каталог, "Swift", Array(типы.reversed()))
+        #expect(пара.вход == обратно.вход && пара.ожидание == обратно.ожидание)
+        let строки = String(decoding: пара.вход, as: UTF8.self).split(separator: "\n")
+        let ответы = String(decoding: пара.ожидание, as: UTF8.self).split(separator: "\n")
+        #expect(строки.count == 55 && ответы.count == 55)
+        #expect(строки.filter { $0.contains("Swift.Int.==(Int,Int)") }.count == 5)
+        #expect(строки.filter { $0.contains("освободить-значение") }.count == 20)
+        #expect(ответы.filter { $0.contains("\"результат\":\"false\"") }.count == 5)
+        let регионы = try Б.сверкаЗначений(каталог, "Foundation", ["Locale.Region"])
+        let вход = String(decoding: регионы.вход, as: UTF8.self)
+        #expect(вход.contains("Region.identifier(Locale.Region)"))
+        #expect(вход.contains("Region.init(String)"))
+        #expect(!вход.contains("Region.Category."))
+        #expect(вход.split(separator: "\n").count == 250 * 13)
+        for (модуль, имена) in [("../Swift", типы), ("Swift", []), ("Swift", типы + типы),
+                                ("Foundation", ["Date.FormatStyle.Symbol"]), ("Нет", типы),
+                                ("Swift", ["Unicode..NumericType"]), ("Swift", ["Int", "Нет"])] {
+            #expect(throws: Отказ.self) { try Б.сверкаЗначений(каталог, модуль, имена) }
+        }
+    }
+
     @Test func потокКонстантFoundation() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         var корень = URL(fileURLWithPath: #filePath)

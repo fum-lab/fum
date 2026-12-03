@@ -1,0 +1,3 @@
+HIDDeviceLocalizationCode
+HIDElementCollection.CollectionType
+HIDReportType

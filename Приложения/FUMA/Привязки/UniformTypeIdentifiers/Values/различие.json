@@ -1,0 +1,9 @@
+{
+  "тип": "UTType",
+  "первое": "plainText",
+  "второе": "png",
+  "идентификаторы": [
+    "public.plain-text",
+    "public.png"
+  ]
+}
