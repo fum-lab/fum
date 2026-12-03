@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [4 декабря 2026. Наследуемые инициализаторы в AppKit, QuartzCore и SwiftUI](2026-12-04-наследуемые-инициализаторы.md)
+
 - [4 декабря 2026. Первый полный профиль как база сравнения](2026-12-04-первый-полный-профиль.md)
 
 - [4 декабря 2026. Сравнение трёх способов сборки через генератор пакетов](2026-12-04-пакеты-SwiftPM.md)
@@ -67,6 +69,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 23:44:43 MSK -->
-<!-- content-sha256: sha256:772e2e4686ba28df8d65769d890f59cae684b0444fdfa71c2cc99c1df0bb30ff -->
+<!-- last-content-edit: 2026-12-04 00:16:47 MSK -->
+<!-- content-sha256: sha256:239418da703a47ca861ac5300c737fac363b28e000f910484ea08b527b4021c9 -->
 <!-- FUM-MD-RECENCY:END -->
