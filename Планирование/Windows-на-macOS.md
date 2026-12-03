@@ -1,6 +1,6 @@
 # Автоматизировать Windows VM на macOS
 
-Текущий план — [Windows ARM64 через Apple Virtualization.framework](../Приложения/FUMA/Привязки/windows-vz-01.json). Parallels исключён. Сначала выясняем совместимость и требования к драйверам и загрузке. Установка Windows и изменение прежних машин в этот этап не входят.
+Текущий план — [Windows ARM64 через Apple Virtualization.framework](../Приложения/FUMA/Привязки/proveritj-zapusk-windows.json). Parallels исключён. Сначала выясняем совместимость и требования к драйверам и загрузке. Установка Windows и изменение прежних машин в этот этап не входят.
 
 ## История постановки
 
@@ -77,6 +77,6 @@ Parallels остаётся значимой альтернативой при в
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 15:46:53 MSK -->
-<!-- content-sha256: sha256:8b146e79571e2bdbae0f230cf3308516104b995c16203f34dfc8a0ecffc6c0ce -->
+<!-- last-content-edit: 2026-12-03 19:21:27 MSK -->
+<!-- content-sha256: sha256:d45609e412dbf5cbc26f66e9e11af65aef0c3ccc4db70066caac955344cc3bcb -->
 <!-- FUM-MD-RECENCY:END -->

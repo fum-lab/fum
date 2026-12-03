@@ -5,7 +5,7 @@ new=${2:?Передайте путь к новому диспетчеру}
 uuid=$(uuidgen)
 mkdir -p .fum-sdk
 base="$PWD/.fum-sdk/dispatch-$uuid"
-fixture=Инструменты/fum-dispetcher-processov/переход-на-FUMA.json
+fixture=Инструменты/fum-dispetcher-processov/perenesti-dispetcher-na-fuma.json
 step() {
     local expected=$1 input=$2 a b rc
     shift 2
