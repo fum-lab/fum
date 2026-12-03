@@ -155,6 +155,13 @@ import Testing
         #expect(throws: Отказ.self) { try ПроверкаЦелых.разбор("другое") }
     }
 
+    private func широкийТип(_ тип: String) -> String {
+        let версии = zip(["macOS", "iOS", "tvOS", "watchOS", "xrOS"], [15, 18, 18, 11, 2]).map {
+            #"{"domain":"\#($0)","introduced":{"major":\#($1)}}"#
+        }.joined(separator: ",")
+        return #"{"kind":{"identifier":"swift.struct"},"identifier":{"precise":"s:s\#(тип.count)\#(тип)V"},"pathComponents":["\#(тип)"],"availability":[\#(версии)]}"#
+    }
+
     @Test func точныеПреобразованияЦелых() throws {
         let версия = try ПлатформаApple("arm64-apple-macos15.0")
         func метод(_ глубина: Int) -> String {
@@ -183,7 +190,7 @@ import Testing
         }
         #expect(throws: Отказ.self) { try выбрать(граф([метод(0), метод(0)])) }
         let один = граф([метод(0)])
-        let другойТип = #"{"kind":{"identifier":"swift.struct"},"identifier":{"precise":"широкое"},"pathComponents":["UInt128"],"availability":[{"domain":"macOS","introduced":{"major":15}}]}"#
+        let другойТип = широкийТип("UInt128")
         let оба = [метод(0), метод(1)].map {
             $0.replacingOccurrences(of: "Int8", with: "UInt128")
                 .replacingOccurrences(of: "метод", with: "широкий")
@@ -198,6 +205,11 @@ import Testing
             "Swift.Int8.init(exactly:Int8)", "Swift.Int8.init(exactly:UInt128)",
             "Swift.UInt128.init(exactly:Int8)", "Swift.UInt128.init(exactly:UInt128)"
         ])
+        let код = try сгенерировать([матрица], номер: 1)
+        let условие = "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0"
+        #expect(код.components(separatedBy: "if #available(\(условие), *)").count == 4)
+        #expect(код.components(separatedBy: "условиеApple: \"\(условие)\"").count == 4)
+        #expect(код.components(separatedBy: "if #available(macOS 15.0, *)").count == 2)
         // В расширении clamping параметр называется Other, у собственного метода — T.
         func обычный(_ метка: String, _ глубина: Int) -> String {
             let ограничение = #"{"kind":"conformance","lhs":"Self","rhs":"FixedWidthInteger","rhsPrecise":"s:s17FixedWidthIntegerP"},"#
@@ -1634,14 +1646,22 @@ import Testing
         for тип in ["Int128.Magnitude", "Self.Magnitude"] {
             let граф = """
             {"module":{"name":"Swift"},"symbols":[
-              {"kind":{"identifier":"swift.struct"},"pathComponents":["Int128"],"identifier":{"precise":"int"}},
-              {"kind":{"identifier":"swift.struct"},"pathComponents":["UInt128"],"identifier":{"precise":"uint"}},
+              \(широкийТип("Int128")), \(широкийТип("UInt128")),
               {"kind":{"identifier":"swift.property"},"pathComponents":["Int128","magnitude"],
                "declarationFragments":[{"spelling":"var magnitude: \(тип) { get }"}]}]}
             """
             let набор = try СписокПривязок(карточка: карточка, граф: Data(граф.utf8))
             #expect(набор.привязки.map(\.выход) == ["UInt128"])
             #expect(набор.привязки.first?.начинаяСMacOS == "15.0")
+            let поздняя = карточка.replacingOccurrences(of: "15.0", with: "16.1")
+            let выбор = try СписокПривязок(карточка: поздняя, граф: Data(граф.utf8))
+            let код = try сгенерировать([выбор])
+            #expect(код.contains("if #available(macOS 16.1, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)"))
+            for (до, после) in [("xrOS", "другое"), ("s:s6Int128V", "иной"), (#""major":11"#, #""major":12"#)] {
+                let неверный = граф.replacingOccurrences(of: до, with: после)
+                #expect(неверный != граф)
+                #expect(throws: Отказ.self) { try СписокПривязок(карточка: карточка, граф: Data(неверный.utf8)) }
+            }
             // Общий выпуск и дополнение не должны регистрировать один ключ дважды.
             let общий = try охват(Data(граф.utf8))
             #expect(!общий.contains("Swift.Int128.magnitude(Int128)"))
@@ -2608,6 +2628,60 @@ import Testing
         #expect(совпало == 25)
     }
 
+    private func графДоступности() -> String {
+        func символ(_ путь: [String], _ вид: String, _ номер: String, _ версия: Int) -> String {
+            let версии = ["macOS", "iOS", "tvOS", "watchOS", "visionOS"].map {
+                #"{"domain":"\#($0)","introduced":{"major":\#(версия)}}"#
+            }.joined(separator: ",")
+            return #"{"kind":{"identifier":"\#(вид)"},"identifier":{"precise":"\#(номер)"},"pathComponents":\#(путь),"availability":[\#(версии)]}"#
+        }
+        let строки = [широкийТип("Int128"), широкийТип("UInt128"),
+            символ(["ByteOrder"], "swift.enum", "s:s9ByteOrderO", 27),
+            символ(["Mirror", "DisplayStyle", "foreignReference"], "swift.enum.case",
+                   "s:s6MirrorV12DisplayStyleO16foreignReferenceyA2DmF", 26)]
+        return #"{"module":{"name":"Swift"},"symbols":[\#(строки.joined(separator: ","))]}"#
+    }
+
+    @Test func версииТиповИВариантаПеречисленияИзГрафа() throws {
+        let граф = графДоступности()
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(граф.utf8)))
+        #expect(try профиль.условие("Swift.ByteOrder.native()", "ByteOrder") ==
+            "macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0")
+        #expect(try профиль.условие("Swift.Mirror.DisplayStyle.foreignReference()", "Mirror.DisplayStyle") ==
+            "macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0")
+        #expect(try профиль.условие("Swift.Mirror.DisplayStyle.class()", "Mirror.DisplayStyle") == nil)
+        #expect(try профиль.условие("Swift.x(Int128,ByteOrder)", "Int") ==
+            "macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0")
+        let иной = граф.replacingOccurrences(of: #""major":26"#, with: #""major":25,"minor":2"#)
+        let второй = try ДоступностьSwift(данные: профильSwift(Data(иной.utf8)))
+        #expect(try второй.условие("Swift.Mirror.DisplayStyle.foreignReference()", "Mirror.DisplayStyle")?.contains("watchOS 25.2") == true)
+        for (до, после) in [("s:s9ByteOrderO", "иной"), ("visionOS", "iOS"),
+                            ("swift.enum.case", "swift.enum"), (#""major":27"#, #""major":28"#)] {
+            let подмена = граф.replacingOccurrences(of: до, with: после)
+            #expect(throws: Отказ.self) { try профильSwift(Data(подмена.utf8)) }
+        }
+        let файл = String(decoding: try профильSwift(Data(граф.utf8)), as: UTF8.self)
+        for версия in ["27.0, *) {}", "0", "27.0-simulator", "28.0"] {
+            let подмена = файл.replacingOccurrences(of: "27.0", with: версия)
+            #expect(throws: Отказ.self) { try ДоступностьSwift(данные: Data(подмена.utf8)) }
+        }
+    }
+
+    @Test func общиеРегистрацииУчитываютТипВладельцаВходаИВыхода() throws {
+        let строки = [
+            #"        добавить("Swift.Int128.bitWidth()", "Int", "f", f)"#,
+            #"        добавить("Swift.Duration.attoseconds(Duration)", "Int128", "g", g)"#,
+            #"        добавитьИзменение("Swift.x([Swift.UInt128?]) mutating", "Void", "h", h)"#,
+            #"        добавить("Swift.Int128Box.x()", "UInt128Alias", "Int128", i)"#,
+            #"        добавить("Other.Int128.x()", "Int128", "j", j)"#
+        ]
+        let вход = try ПроверкаSDK.регистрации(строки.joined(separator: "\n"), "проверка")
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(графДоступности().utf8)))
+        let итог = try вход.map { try ПроверкаSDK.Библиотеки.доступная($0, профиль) }
+        let хвост = #", начинаяСMacOS: "27.3", условиеApple: "macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")"#
+        #expect(итог.map(\.строка) == строки.prefix(3).map { String($0.dropLast()) + хвост } + строки.suffix(2))
+    }
+
     @Test func штатныйНаборСохраняетСовместимость() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let строка = #"        добавить("Swift.x()", "Int", "x", x)"#
@@ -2616,6 +2690,12 @@ import Testing
         let записи = try ПроверкаSDK.регистрации("import Swift\n" + строка + "\n" + новый, "Swift")
         let фильтр = try Б.дополнение(записи, база: ["Swift.x()": прежняя])
         #expect(фильтр.map(\.ключ) == ["Swift.y()"])
+        let условие = #", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")"#
+        let полная = String(прежняя.dropLast()) + условие
+        #expect(try Б.дополнение(записи, база: ["Swift.x()": полная]).map(\.ключ) == ["Swift.y()"])
+        #expect(throws: (any Error).self) {
+            try Б.дополнение(записи, база: ["Swift.x()": полная.replacingOccurrences(of: "visionOS", with: "другое")])
+        }
         #expect(throws: (any Error).self) {
             try Б.дополнение(записи, база: ["Swift.x()": прежняя.replacingOccurrences(of: "Int", with: "Int8")])
         }

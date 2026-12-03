@@ -85,7 +85,7 @@ import CryptoKit
                 "1": #"["7f","xyz","0","7F"]"#, "2": "@parse\(тип)"
             ], память: &память)
             #expect(массив == "[127,0,127]")
-            var операции = [создать, применить, собрать]
+            var операции = [имя, создать, применить, собрать]
             for ключ in ["Int", "String"] {
                 let операция = "Swift.Dictionary.compactMapValues([\(ключ):String],String->\(тип)?)"
                 операции.append(операция)
@@ -119,6 +119,17 @@ import CryptoKit
             }
         }
     }
+}
+
+@Test @MainActor func доступностьШирокихЦелых() throws {
+    guard #available(macOS 15, *) else { return }
+    let каталог = КаталогAPI.общий
+    let условие = "if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)"
+    for ключ in ["Swift.Int128.bitWidth()", "Swift.UInt128.max()", "Swift.Int8.init(exactly:Int128)",
+                 "FUMA.Tuple.high((high: Int128, low: UInt128))"] {
+        #expect(try каталог.перевести([ключ]).contains(условие))
+    }
+    #expect(try !каталог.перевести(["Swift.Int8.init(exactly:Int8)"]).contains("visionOS 2.0"))
 }
 
 @Test @MainActor func ограничениеИОтсечениеЦелых() async throws {
@@ -326,6 +337,20 @@ private struct ОтветТеста: Decodable {
 }
 
 #if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)
+@Test @MainActor func доступностьОбщихЦелых() throws {
+    guard #available(macOS 27.3, *) else { return }
+    let каталог = КаталогAPI.общий
+    let условие = "if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)"
+    for (ключ, версия) in [("Swift.ByteOrder.native()", 27), ("Swift.Mirror.DisplayStyle.foreignReference()", 26)] {
+        let граница = "if #available(macOS 27.3, iOS \(версия).0, tvOS \(версия).0, watchOS \(версия).0, visionOS \(версия).0, *)"
+        #expect(try каталог.перевести([ключ]).contains(граница))
+    }
+    for ключ in ["Swift.Int128.==(Int128,Int128)", "Swift.UInt128.%=(UInt128,UInt128) mutating",
+                 "Swift.Duration.attoseconds(Duration)", "Swift.Duration.init(attoseconds:Int128)"] {
+        #expect(try каталог.перевести([ключ]).contains(условие))
+    }
+}
+
 @Test @MainActor func дополненияШтатногоКаталога() async throws {
     guard #available(macOS 27.3, *) else { return }
     struct Функция: Decodable { let операция: String; let начинаяСMacOS: String? }

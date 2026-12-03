@@ -931,89 +931,89 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.Int8.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:Int128)", { Int8(exactly: $0) } as @Sendable (Int128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:UInt128)", { Int8(exactly: $0) } as @Sendable (UInt128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:UInt128)", { Int8(exactly: $0) } as @Sendable (UInt128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:UInt128)", { Int8(exactly: $0) } as @Sendable (UInt128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:UInt128)", { Int8(exactly: $0) } as @Sendable (UInt128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть96(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:UInt128)", { Int8(exactly: $0) } as @Sendable (UInt128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int8.init(exactly:UInt128)", { Int8(exactly: $0) } as @Sendable (UInt128) -> Int8?)
     } else {
         try обработать("Swift.Int8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -1345,72 +1345,72 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.UInt8.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:Int128)", { UInt8(exactly: $0) } as @Sendable (Int128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:Int128)", { UInt8(exactly: $0) } as @Sendable (Int128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:Int128)", { UInt8(exactly: $0) } as @Sendable (Int128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:Int128)", { UInt8(exactly: $0) } as @Sendable (Int128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:Int128)", { UInt8(exactly: $0) } as @Sendable (Int128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:Int128)", { UInt8(exactly: $0) } as @Sendable (Int128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:Int128)", { UInt8(exactly: $0) } as @Sendable (Int128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:Int128)", { UInt8(exactly: $0) } as @Sendable (Int128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:UInt128)", { UInt8(exactly: $0) } as @Sendable (UInt128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:UInt128)", { UInt8(exactly: $0) } as @Sendable (UInt128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:UInt128)", { UInt8(exactly: $0) } as @Sendable (UInt128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:UInt128)", { UInt8(exactly: $0) } as @Sendable (UInt128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:UInt128)", { UInt8(exactly: $0) } as @Sendable (UInt128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt8.init(exactly:UInt128)", { UInt8(exactly: $0) } as @Sendable (UInt128) -> UInt8?)
     } else {
         try обработать("Swift.UInt8.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -1779,87 +1779,87 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.Int16.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:Int128)", { Int16(exactly: $0) } as @Sendable (Int128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:UInt128)", { Int16(exactly: $0) } as @Sendable (UInt128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:UInt128)", { Int16(exactly: $0) } as @Sendable (UInt128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:UInt128)", { Int16(exactly: $0) } as @Sendable (UInt128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:UInt128)", { Int16(exactly: $0) } as @Sendable (UInt128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:UInt128)", { Int16(exactly: $0) } as @Sendable (UInt128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int16.init(exactly:UInt128)", { Int16(exactly: $0) } as @Sendable (UInt128) -> Int16?)
     } else {
         try обработать("Swift.Int16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -2161,74 +2161,74 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.UInt16.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:Int128)", { UInt16(exactly: $0) } as @Sendable (Int128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:Int128)", { UInt16(exactly: $0) } as @Sendable (Int128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:Int128)", { UInt16(exactly: $0) } as @Sendable (Int128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:Int128)", { UInt16(exactly: $0) } as @Sendable (Int128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:Int128)", { UInt16(exactly: $0) } as @Sendable (Int128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:Int128)", { UInt16(exactly: $0) } as @Sendable (Int128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:Int128)", { UInt16(exactly: $0) } as @Sendable (Int128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:Int128)", { UInt16(exactly: $0) } as @Sendable (Int128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:UInt128)", { UInt16(exactly: $0) } as @Sendable (UInt128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:UInt128)", { UInt16(exactly: $0) } as @Sendable (UInt128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:UInt128)", { UInt16(exactly: $0) } as @Sendable (UInt128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть336(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:UInt128)", { UInt16(exactly: $0) } as @Sendable (UInt128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:UInt128)", { UInt16(exactly: $0) } as @Sendable (UInt128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt16.init(exactly:UInt128)", { UInt16(exactly: $0) } as @Sendable (UInt128) -> UInt16?)
     } else {
         try обработать("Swift.UInt16.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -2550,87 +2550,87 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.Int32.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:Int128)", { Int32(exactly: $0) } as @Sendable (Int128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:UInt128)", { Int32(exactly: $0) } as @Sendable (UInt128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:UInt128)", { Int32(exactly: $0) } as @Sendable (UInt128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:UInt128)", { Int32(exactly: $0) } as @Sendable (UInt128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:UInt128)", { Int32(exactly: $0) } as @Sendable (UInt128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:UInt128)", { Int32(exactly: $0) } as @Sendable (UInt128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int32.init(exactly:UInt128)", { Int32(exactly: $0) } as @Sendable (UInt128) -> Int32?)
     } else {
         try обработать("Swift.Int32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -2902,74 +2902,74 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.UInt32.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:Int128)", { UInt32(exactly: $0) } as @Sendable (Int128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:Int128)", { UInt32(exactly: $0) } as @Sendable (Int128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:Int128)", { UInt32(exactly: $0) } as @Sendable (Int128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:Int128)", { UInt32(exactly: $0) } as @Sendable (Int128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:Int128)", { UInt32(exactly: $0) } as @Sendable (Int128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:Int128)", { UInt32(exactly: $0) } as @Sendable (Int128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:Int128)", { UInt32(exactly: $0) } as @Sendable (Int128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:Int128)", { UInt32(exactly: $0) } as @Sendable (Int128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть480(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:UInt128)", { UInt32(exactly: $0) } as @Sendable (UInt128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:UInt128)", { UInt32(exactly: $0) } as @Sendable (UInt128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:UInt128)", { UInt32(exactly: $0) } as @Sendable (UInt128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:UInt128)", { UInt32(exactly: $0) } as @Sendable (UInt128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:UInt128)", { UInt32(exactly: $0) } as @Sendable (UInt128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt32.init(exactly:UInt128)", { UInt32(exactly: $0) } as @Sendable (UInt128) -> UInt32?)
     } else {
         try обработать("Swift.UInt32.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -3226,87 +3226,87 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.Int.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:Int128)", { Int(exactly: $0) } as @Sendable (Int128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:UInt128)", { Int(exactly: $0) } as @Sendable (UInt128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:UInt128)", { Int(exactly: $0) } as @Sendable (UInt128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:UInt128)", { Int(exactly: $0) } as @Sendable (UInt128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:UInt128)", { Int(exactly: $0) } as @Sendable (UInt128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:UInt128)", { Int(exactly: $0) } as @Sendable (UInt128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int.init(exactly:UInt128)", { Int(exactly: $0) } as @Sendable (UInt128) -> Int?)
     } else {
         try обработать("Swift.Int.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -3523,72 +3523,72 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.UInt.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:Int128)", { UInt(exactly: $0) } as @Sendable (Int128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:Int128)", { UInt(exactly: $0) } as @Sendable (Int128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:Int128)", { UInt(exactly: $0) } as @Sendable (Int128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:Int128)", { UInt(exactly: $0) } as @Sendable (Int128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:Int128)", { UInt(exactly: $0) } as @Sendable (Int128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:Int128)", { UInt(exactly: $0) } as @Sendable (Int128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:Int128)", { UInt(exactly: $0) } as @Sendable (Int128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:Int128)", { UInt(exactly: $0) } as @Sendable (Int128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:UInt128)", { UInt(exactly: $0) } as @Sendable (UInt128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:UInt128)", { UInt(exactly: $0) } as @Sendable (UInt128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:UInt128)", { UInt(exactly: $0) } as @Sendable (UInt128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:UInt128)", { UInt(exactly: $0) } as @Sendable (UInt128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:UInt128)", { UInt(exactly: $0) } as @Sendable (UInt128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt.init(exactly:UInt128)", { UInt(exactly: $0) } as @Sendable (UInt128) -> UInt?)
     } else {
         try обработать("Swift.UInt.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -3845,89 +3845,89 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.Int64.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:Int128)", { Int64(exactly: $0) } as @Sendable (Int128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:UInt128)", { Int64(exactly: $0) } as @Sendable (UInt128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:UInt128)", { Int64(exactly: $0) } as @Sendable (UInt128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть672(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:UInt128)", { Int64(exactly: $0) } as @Sendable (UInt128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:UInt128)", { Int64(exactly: $0) } as @Sendable (UInt128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:UInt128)", { Int64(exactly: $0) } as @Sendable (UInt128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int64.init(exactly:UInt128)", { Int64(exactly: $0) } as @Sendable (UInt128) -> Int64?)
     } else {
         try обработать("Swift.Int64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -4142,588 +4142,588 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.UInt64.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:Int128)", { UInt64(exactly: $0) } as @Sendable (Int128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:Int128)", { UInt64(exactly: $0) } as @Sendable (Int128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть720(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:Int128)", { UInt64(exactly: $0) } as @Sendable (Int128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:Int128)", { UInt64(exactly: $0) } as @Sendable (Int128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:Int128)", { UInt64(exactly: $0) } as @Sendable (Int128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:Int128)", { UInt64(exactly: $0) } as @Sendable (Int128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:Int128)", { UInt64(exactly: $0) } as @Sendable (Int128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:Int128)", { UInt64(exactly: $0) } as @Sendable (Int128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:UInt128)", { UInt64(exactly: $0) } as @Sendable (UInt128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:UInt128)", { UInt64(exactly: $0) } as @Sendable (UInt128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:UInt128)", { UInt64(exactly: $0) } as @Sendable (UInt128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:UInt128)", { UInt64(exactly: $0) } as @Sendable (UInt128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:UInt128)", { UInt64(exactly: $0) } as @Sendable (UInt128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt64.init(exactly:UInt128)", { UInt64(exactly: $0) } as @Sendable (UInt128) -> UInt64?)
     } else {
         try обработать("Swift.UInt64.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int8)", { Int128(exactly: $0) } as @Sendable (Int8) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int8)", { Int128(exactly: $0) } as @Sendable (Int8) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int8)", { Int128(exactly: $0) } as @Sendable (Int8) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int8)", { Int128(exactly: $0) } as @Sendable (Int8) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int8)", { Int128(exactly: $0) } as @Sendable (Int8) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt8)", { Int128(exactly: $0) } as @Sendable (UInt8) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt8)", { Int128(exactly: $0) } as @Sendable (UInt8) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt8)", { Int128(exactly: $0) } as @Sendable (UInt8) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int16)", { Int128(exactly: $0) } as @Sendable (Int16) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int16)", { Int128(exactly: $0) } as @Sendable (Int16) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int16)", { Int128(exactly: $0) } as @Sendable (Int16) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int16)", { Int128(exactly: $0) } as @Sendable (Int16) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int16)", { Int128(exactly: $0) } as @Sendable (Int16) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt16)", { Int128(exactly: $0) } as @Sendable (UInt16) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt16)", { Int128(exactly: $0) } as @Sendable (UInt16) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt16)", { Int128(exactly: $0) } as @Sendable (UInt16) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int32)", { Int128(exactly: $0) } as @Sendable (Int32) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int32)", { Int128(exactly: $0) } as @Sendable (Int32) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int32)", { Int128(exactly: $0) } as @Sendable (Int32) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int32)", { Int128(exactly: $0) } as @Sendable (Int32) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int32)", { Int128(exactly: $0) } as @Sendable (Int32) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt32)", { Int128(exactly: $0) } as @Sendable (UInt32) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt32)", { Int128(exactly: $0) } as @Sendable (UInt32) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt32)", { Int128(exactly: $0) } as @Sendable (UInt32) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int)", { Int128(exactly: $0) } as @Sendable (Int) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int)", { Int128(exactly: $0) } as @Sendable (Int) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int)", { Int128(exactly: $0) } as @Sendable (Int) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int)", { Int128(exactly: $0) } as @Sendable (Int) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int)", { Int128(exactly: $0) } as @Sendable (Int) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt)", { Int128(exactly: $0) } as @Sendable (UInt) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt)", { Int128(exactly: $0) } as @Sendable (UInt) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt)", { Int128(exactly: $0) } as @Sendable (UInt) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int64)", { Int128(exactly: $0) } as @Sendable (Int64) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int64)", { Int128(exactly: $0) } as @Sendable (Int64) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int64)", { Int128(exactly: $0) } as @Sendable (Int64) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int64)", { Int128(exactly: $0) } as @Sendable (Int64) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть768(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int64)", { Int128(exactly: $0) } as @Sendable (Int64) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt64)", { Int128(exactly: $0) } as @Sendable (UInt64) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt64)", { Int128(exactly: $0) } as @Sendable (UInt64) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt64)", { Int128(exactly: $0) } as @Sendable (UInt64) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int128)", { Int128(exactly: $0) } as @Sendable (Int128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int128)", { Int128(exactly: $0) } as @Sendable (Int128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int128)", { Int128(exactly: $0) } as @Sendable (Int128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int128)", { Int128(exactly: $0) } as @Sendable (Int128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int128)", { Int128(exactly: $0) } as @Sendable (Int128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int128)", { Int128(exactly: $0) } as @Sendable (Int128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:Int128)", { Int128(exactly: $0) } as @Sendable (Int128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt128)", { Int128(exactly: $0) } as @Sendable (UInt128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt128)", { Int128(exactly: $0) } as @Sendable (UInt128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt128)", { Int128(exactly: $0) } as @Sendable (UInt128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt128)", { Int128(exactly: $0) } as @Sendable (UInt128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt128)", { Int128(exactly: $0) } as @Sendable (UInt128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(exactly:UInt128)", { Int128(exactly: $0) } as @Sendable (UInt128) -> Int128?)
     } else {
         try обработать("Swift.Int128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int8)", { UInt128(exactly: $0) } as @Sendable (Int8) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int8)", { UInt128(exactly: $0) } as @Sendable (Int8) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int8)", { UInt128(exactly: $0) } as @Sendable (Int8) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int8)", { UInt128(exactly: $0) } as @Sendable (Int8) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int8)", { UInt128(exactly: $0) } as @Sendable (Int8) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt8)", { UInt128(exactly: $0) } as @Sendable (UInt8) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt8)", { UInt128(exactly: $0) } as @Sendable (UInt8) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt8)", { UInt128(exactly: $0) } as @Sendable (UInt8) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int16)", { UInt128(exactly: $0) } as @Sendable (Int16) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int16)", { UInt128(exactly: $0) } as @Sendable (Int16) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int16)", { UInt128(exactly: $0) } as @Sendable (Int16) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int16)", { UInt128(exactly: $0) } as @Sendable (Int16) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int16)", { UInt128(exactly: $0) } as @Sendable (Int16) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt16)", { UInt128(exactly: $0) } as @Sendable (UInt16) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt16)", { UInt128(exactly: $0) } as @Sendable (UInt16) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt16)", { UInt128(exactly: $0) } as @Sendable (UInt16) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int32)", { UInt128(exactly: $0) } as @Sendable (Int32) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int32)", { UInt128(exactly: $0) } as @Sendable (Int32) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int32)", { UInt128(exactly: $0) } as @Sendable (Int32) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int32)", { UInt128(exactly: $0) } as @Sendable (Int32) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int32)", { UInt128(exactly: $0) } as @Sendable (Int32) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt32)", { UInt128(exactly: $0) } as @Sendable (UInt32) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt32)", { UInt128(exactly: $0) } as @Sendable (UInt32) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt32)", { UInt128(exactly: $0) } as @Sendable (UInt32) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int)", { UInt128(exactly: $0) } as @Sendable (Int) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int)", { UInt128(exactly: $0) } as @Sendable (Int) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int)", { UInt128(exactly: $0) } as @Sendable (Int) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int)", { UInt128(exactly: $0) } as @Sendable (Int) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int)", { UInt128(exactly: $0) } as @Sendable (Int) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt)", { UInt128(exactly: $0) } as @Sendable (UInt) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt)", { UInt128(exactly: $0) } as @Sendable (UInt) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть816(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt)", { UInt128(exactly: $0) } as @Sendable (UInt) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int64)", { UInt128(exactly: $0) } as @Sendable (Int64) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int64)", { UInt128(exactly: $0) } as @Sendable (Int64) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int64)", { UInt128(exactly: $0) } as @Sendable (Int64) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int64)", { UInt128(exactly: $0) } as @Sendable (Int64) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int64)", { UInt128(exactly: $0) } as @Sendable (Int64) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt64)", { UInt128(exactly: $0) } as @Sendable (UInt64) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt64)", { UInt128(exactly: $0) } as @Sendable (UInt64) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt64)", { UInt128(exactly: $0) } as @Sendable (UInt64) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int128)", { UInt128(exactly: $0) } as @Sendable (Int128) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int128)", { UInt128(exactly: $0) } as @Sendable (Int128) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int128)", { UInt128(exactly: $0) } as @Sendable (Int128) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int128)", { UInt128(exactly: $0) } as @Sendable (Int128) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:Int128)", { UInt128(exactly: $0) } as @Sendable (Int128) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt128)", { UInt128(exactly: $0) } as @Sendable (UInt128) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt128)", { UInt128(exactly: $0) } as @Sendable (UInt128) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt128)", { UInt128(exactly: $0) } as @Sendable (UInt128) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(exactly:UInt128)", { UInt128(exactly: $0) } as @Sendable (UInt128) -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(exactly:UInt128)") { _ in throw ПамятьAPI.Отказ.имя }

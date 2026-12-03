@@ -524,32 +524,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try обработать("освободить-значение") { try память.освободить($0) }
 }
 @MainActor func часть0(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.bigEndian()", { ByteOrder.bigEndian } as @Sendable () -> ByteOrder)
     } else {
         try обработать("Swift.ByteOrder.bigEndian()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.bigEndian()", { ByteOrder.bigEndian } as @Sendable () -> ByteOrder)
     } else {
         try обработать("Swift.ByteOrder.bigEndian()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.==(ByteOrder,ByteOrder)", { $0 == $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool)
     } else {
         try обработать("Swift.ByteOrder.==(ByteOrder,ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.!=(ByteOrder,ByteOrder)", { $0 != $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool)
     } else {
         try обработать("Swift.ByteOrder.!=(ByteOrder,ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.hashValue(ByteOrder)", { $0.hashValue } as @Sendable (ByteOrder) -> Int)
     } else {
         try обработать("Swift.ByteOrder.hashValue(ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.hashValue(ByteOrder)", { $0.hashValue } as @Sendable (ByteOrder) -> Int)
     } else {
         try обработать("Swift.ByteOrder.hashValue(ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -559,32 +559,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.littleEndian()", { ByteOrder.littleEndian } as @Sendable () -> ByteOrder)
     } else {
         try обработать("Swift.ByteOrder.littleEndian()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.littleEndian()", { ByteOrder.littleEndian } as @Sendable () -> ByteOrder)
     } else {
         try обработать("Swift.ByteOrder.littleEndian()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.==(ByteOrder,ByteOrder)", { $0 == $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool)
     } else {
         try обработать("Swift.ByteOrder.==(ByteOrder,ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.!=(ByteOrder,ByteOrder)", { $0 != $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool)
     } else {
         try обработать("Swift.ByteOrder.!=(ByteOrder,ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.hashValue(ByteOrder)", { $0.hashValue } as @Sendable (ByteOrder) -> Int)
     } else {
         try обработать("Swift.ByteOrder.hashValue(ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.hashValue(ByteOrder)", { $0.hashValue } as @Sendable (ByteOrder) -> Int)
     } else {
         try обработать("Swift.ByteOrder.hashValue(ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -594,32 +594,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.native()", { ByteOrder.native } as @Sendable () -> ByteOrder)
     } else {
         try обработать("Swift.ByteOrder.native()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.native()", { ByteOrder.native } as @Sendable () -> ByteOrder)
     } else {
         try обработать("Swift.ByteOrder.native()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.==(ByteOrder,ByteOrder)", { $0 == $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool)
     } else {
         try обработать("Swift.ByteOrder.==(ByteOrder,ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.!=(ByteOrder,ByteOrder)", { $0 != $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool)
     } else {
         try обработать("Swift.ByteOrder.!=(ByteOrder,ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.hashValue(ByteOrder)", { $0.hashValue } as @Sendable (ByteOrder) -> Int)
     } else {
         try обработать("Swift.ByteOrder.hashValue(ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.hashValue(ByteOrder)", { $0.hashValue } as @Sendable (ByteOrder) -> Int)
     } else {
         try обработать("Swift.ByteOrder.hashValue(ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -1332,34 +1332,34 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.max()", { Int128.max } as @Sendable () -> Int128)
     } else {
         try обработать("Swift.Int128.max()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.max()", { Int128.max } as @Sendable () -> Int128)
     } else {
         try обработать("Swift.Int128.max()") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть288(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.==(Int128,Int128)", { $0 == $1 } as @Sendable (Int128, Int128) -> Bool)
     } else {
         try обработать("Swift.Int128.==(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.!=(Int128,Int128)", { $0 != $1 } as @Sendable (Int128, Int128) -> Bool)
     } else {
         try обработать("Swift.Int128.!=(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.hashValue(Int128)", { $0.hashValue } as @Sendable (Int128) -> Int)
     } else {
         try обработать("Swift.Int128.hashValue(Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.hashValue(Int128)", { $0.hashValue } as @Sendable (Int128) -> Int)
     } else {
         try обработать("Swift.Int128.hashValue(Int128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -1369,32 +1369,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.min()", { Int128.min } as @Sendable () -> Int128)
     } else {
         try обработать("Swift.Int128.min()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.min()", { Int128.min } as @Sendable () -> Int128)
     } else {
         try обработать("Swift.Int128.min()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.==(Int128,Int128)", { $0 == $1 } as @Sendable (Int128, Int128) -> Bool)
     } else {
         try обработать("Swift.Int128.==(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.!=(Int128,Int128)", { $0 != $1 } as @Sendable (Int128, Int128) -> Bool)
     } else {
         try обработать("Swift.Int128.!=(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.hashValue(Int128)", { $0.hashValue } as @Sendable (Int128) -> Int)
     } else {
         try обработать("Swift.Int128.hashValue(Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.hashValue(Int128)", { $0.hashValue } as @Sendable (Int128) -> Int)
     } else {
         try обработать("Swift.Int128.hashValue(Int128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -1404,32 +1404,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.zero()", { Int128.zero } as @Sendable () -> Int128)
     } else {
         try обработать("Swift.Int128.zero()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.zero()", { Int128.zero } as @Sendable () -> Int128)
     } else {
         try обработать("Swift.Int128.zero()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.==(Int128,Int128)", { $0 == $1 } as @Sendable (Int128, Int128) -> Bool)
     } else {
         try обработать("Swift.Int128.==(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.!=(Int128,Int128)", { $0 != $1 } as @Sendable (Int128, Int128) -> Bool)
     } else {
         try обработать("Swift.Int128.!=(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.hashValue(Int128)", { $0.hashValue } as @Sendable (Int128) -> Int)
     } else {
         try обработать("Swift.Int128.hashValue(Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.hashValue(Int128)", { $0.hashValue } as @Sendable (Int128) -> Int)
     } else {
         try обработать("Swift.Int128.hashValue(Int128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -1743,12 +1743,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
         try выполнить(&память, "Swift.Mirror.DisplayStyle.foreignReference()", { Mirror.DisplayStyle.foreignReference } as @Sendable () -> Mirror.DisplayStyle)
     } else {
         try обработать("Swift.Mirror.DisplayStyle.foreignReference()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
         try выполнить(&память, "Swift.Mirror.DisplayStyle.foreignReference()", { Mirror.DisplayStyle.foreignReference } as @Sendable () -> Mirror.DisplayStyle)
     } else {
         try обработать("Swift.Mirror.DisplayStyle.foreignReference()") { _ in throw ПамятьAPI.Отказ.имя }
@@ -2193,32 +2193,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.max()", { UInt128.max } as @Sendable () -> UInt128)
     } else {
         try обработать("Swift.UInt128.max()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.max()", { UInt128.max } as @Sendable () -> UInt128)
     } else {
         try обработать("Swift.UInt128.max()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.==(UInt128,UInt128)", { $0 == $1 } as @Sendable (UInt128, UInt128) -> Bool)
     } else {
         try обработать("Swift.UInt128.==(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.!=(UInt128,UInt128)", { $0 != $1 } as @Sendable (UInt128, UInt128) -> Bool)
     } else {
         try обработать("Swift.UInt128.!=(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.hashValue(UInt128)", { $0.hashValue } as @Sendable (UInt128) -> Int)
     } else {
         try обработать("Swift.UInt128.hashValue(UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.hashValue(UInt128)", { $0.hashValue } as @Sendable (UInt128) -> Int)
     } else {
         try обработать("Swift.UInt128.hashValue(UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -2228,32 +2228,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.min()", { UInt128.min } as @Sendable () -> UInt128)
     } else {
         try обработать("Swift.UInt128.min()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.min()", { UInt128.min } as @Sendable () -> UInt128)
     } else {
         try обработать("Swift.UInt128.min()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.==(UInt128,UInt128)", { $0 == $1 } as @Sendable (UInt128, UInt128) -> Bool)
     } else {
         try обработать("Swift.UInt128.==(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.!=(UInt128,UInt128)", { $0 != $1 } as @Sendable (UInt128, UInt128) -> Bool)
     } else {
         try обработать("Swift.UInt128.!=(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.hashValue(UInt128)", { $0.hashValue } as @Sendable (UInt128) -> Int)
     } else {
         try обработать("Swift.UInt128.hashValue(UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.hashValue(UInt128)", { $0.hashValue } as @Sendable (UInt128) -> Int)
     } else {
         try обработать("Swift.UInt128.hashValue(UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -2263,32 +2263,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.zero()", { UInt128.zero } as @Sendable () -> UInt128)
     } else {
         try обработать("Swift.UInt128.zero()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.zero()", { UInt128.zero } as @Sendable () -> UInt128)
     } else {
         try обработать("Swift.UInt128.zero()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.==(UInt128,UInt128)", { $0 == $1 } as @Sendable (UInt128, UInt128) -> Bool)
     } else {
         try обработать("Swift.UInt128.==(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.!=(UInt128,UInt128)", { $0 != $1 } as @Sendable (UInt128, UInt128) -> Bool)
     } else {
         try обработать("Swift.UInt128.!=(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.hashValue(UInt128)", { $0.hashValue } as @Sendable (UInt128) -> Int)
     } else {
         try обработать("Swift.UInt128.hashValue(UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.hashValue(UInt128)", { $0.hashValue } as @Sendable (UInt128) -> Int)
     } else {
         try обработать("Swift.UInt128.hashValue(UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -4411,22 +4411,22 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.bigEndian()", { ByteOrder.bigEndian } as @Sendable () -> ByteOrder)
     } else {
         try обработать("Swift.ByteOrder.bigEndian()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.littleEndian()", { ByteOrder.littleEndian } as @Sendable () -> ByteOrder)
     } else {
         try обработать("Swift.ByteOrder.littleEndian()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.==(ByteOrder,ByteOrder)", { $0 == $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool)
     } else {
         try обработать("Swift.ByteOrder.==(ByteOrder,ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
         try выполнить(&память, "Swift.ByteOrder.!=(ByteOrder,ByteOrder)", { $0 != $1 } as @Sendable (ByteOrder, ByteOrder) -> Bool)
     } else {
         try обработать("Swift.ByteOrder.!=(ByteOrder,ByteOrder)") { _ in throw ПамятьAPI.Отказ.имя }

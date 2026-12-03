@@ -5010,900 +5010,900 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.UInt64.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть912(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть960(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int128($0, radix: $1) } as @Sendable (String, Int) throws -> Int128?)
     } else {
         try обработать("Swift.Int128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть1008(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть1056(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.init(String,radix:Int)", { guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return UInt128($0, radix: $1) } as @Sendable (String, Int) throws -> UInt128?)
     } else {
         try обработать("Swift.UInt128.init(String,radix:Int)") { _ in throw ПамятьAPI.Отказ.имя }

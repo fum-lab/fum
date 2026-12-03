@@ -8,6 +8,8 @@ let группы = [
         "Инструменты/генератор-привязок/Sources/ВладельцыСсылок.swift",
         "Инструменты/генератор-привязок/Sources/ИмпортыТипов.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиAPI.swift",
+        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КортежиSwift.swift",
+        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Последовательности.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ДанныеBase64.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодировкиСтрок.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/СловариFoundation.swift",
@@ -37,6 +39,14 @@ let группы = [
         "Приложения/FUMA/Привязки/Foundation/Values/перевод.swift",
         "Приложения/FUMA/Привязки/Spatial/Values/перевод.swift",
         "Приложения/FUMA/Привязки/Swift/Values/перевод.swift",
+        "Приложения/FUMA/Привязки/Swift/перевод.swift",
+        "Приложения/FUMA/Привязки/Swift/Integers/перевод.swift",
+        "Приложения/FUMA/Привязки/Swift/FullWidth/перевод.swift",
+        "Приложения/FUMA/Привязки/Swift/FullWidth/все-128.swift",
+        "Приложения/FUMA/Привязки/Swift/Exact/перевод.swift",
+        "Приложения/FUMA/Привязки/Swift/Conversions/перевод.swift",
+        "Приложения/FUMA/Привязки/Swift/Radix/перевод.swift",
+        "Приложения/FUMA/Привязки/Swift/RadixFunctions/перевод.swift",
         "Приложения/FUMA/Привязки/UniformTypeIdentifiers/Values/перевод.swift",
         "Приложения/FUMA/Привязки/Vision/Values/перевод.swift",
         "Приложения/FUMA/Привязки/CoreGraphics/RawValue/перевод.swift",
@@ -250,7 +260,13 @@ for (папка, префикс, обязательный, номер) in [
 for (номер, группа) in группы.enumerated() {
     for путь in группа {
         let файл = корень.appendingPathComponent(путь)
-        _ = проверить(файл, номер, try прочитать(файл))
+        let данные: Data
+        do { данные = try прочитать(файл) }
+        catch {
+            print("Не удалось прочитать файл для проверки метки", путь)
+            exit(1)
+        }
+        _ = проверить(файл, номер, данные)
     }
 }
 let каталоги = try FileManager.default.contentsOfDirectory(atPath: выпуск.path).filter { $0.hasPrefix("arm64-apple-") }

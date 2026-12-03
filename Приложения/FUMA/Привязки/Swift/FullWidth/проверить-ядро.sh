@@ -4,7 +4,7 @@ set -euo pipefail
 devices=0
 simulators=0
 preview=0
-names=(FullWidth Exact Conversions Radix RadixFunctions)
+names=(Swift FullWidth Exact Conversions Radix RadixFunctions)
 if [[ ${1:-} == --до-выпуска ]]; then
   [[ $# == 2 && ${2:-} =~ ^[A-Za-z][A-Za-z0-9]*$ ]] || exit 2
   preview=1
@@ -45,6 +45,7 @@ check() {
   xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" -D FUMA_TUPLES -D FUMA_SEQUENCE "${files[@]}" -o "$out/fum"
   for suite in "${names[@]}"; do
     path="$dir/../$suite"
+    if [[ $suite == Swift ]]; then path="$dir/.."; fi
     input="$path/проверка.jsonl"
     expected="$path/ожидание.jsonl"
     count=$(jq -s 'length' "$input")
@@ -62,7 +63,6 @@ check() {
     fi
     if [[ -z $id ]]; then
       sources+=("$source")
-      if [[ $suite == RadixFunctions ]]; then factories=$source; fi
     fi
     printf '%s' "$source" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" - -o "$out/перевод-$suite"
     run "$out/перевод-$suite" < "$input" | compare "$label/$suite/перевод" "$input" "$expected"
@@ -87,35 +87,42 @@ check() {
 id=
 results=[]
 sil=[]
-earlier=[]
-factories=
+boundaries=[]
 check "$build" arm64-apple-macos14.0 macosx "${mac[@]}"
 if (( preview )); then exit 0; fi
 if (( devices )); then
-  for pair in ios:iphoneos tvos:appletvos xros:xros watchos:watchos; do
-    os=${pair%:*}
-    sdk=${pair#*:}
-    target="arm64-apple-${os}$(xcrun --sdk "$sdk" --show-sdk-version)"
-    device=(-target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)"
-            -module-cache-path "$build/$os-cache" -emit-sil -o /dev/null)
+  # Сборка при текущей версии SDK сама по себе пропустит потерю #available.
+  # Проверяем обе стороны границы и фактический перевод каждого потока.
+  compile() {
+    local sdk=$1 target=$2 extra=${3:-}
+    local device=(-target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)"
+                  -module-cache-path "$build/$sdk-cache" -emit-sil -o /dev/null)
+    local code path
     xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -D FUMA_TUPLES -D FUMA_SEQUENCE "${files[@]}"
     for code in "${sources[@]}"; do
       printf '%s' "$code" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -
     done
-    sil=$(jq -cn --argjson old "$sil" --arg target "$target" '$old + [$target]')
+    if [[ $extra == полная ]]; then
+      # Эти потоки используют также основную таблицу приложения.
+      for path in "$dir/../Integers" "$dir/../Values"; do
+        xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" "$path/перевод.swift"
+      done
+      xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" "$dir/все-128.swift"
+    fi
     echo "$target SIL OK" >&2
-    # При текущем минимуме SDK даже пропущенная проверка Int128 может скомпилироваться.
-    case "$os" in
-      ios|tvos) floor=17.0 ;;
-      xros) floor=1.0 ;;
-      watchos) floor=10.0 ;;
-    esac
-    lower="arm64-apple-$os$floor"
-    [[ -n $factories ]] || exit 1
-    printf '%s' "$factories" | xcrun --sdk "$sdk" swiftc "${flags[@]}" -target "$lower" \
-      -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$build/$os-cache" -emit-sil -o /dev/null -
-    earlier=$(jq -cn --argjson old "$earlier" --arg target "$lower" '$old + [$target]')
-    echo "$lower RadixFunctions SIL OK" >&2
+  }
+  for pair in macos:macosx:14:15 ios:iphoneos:17:18 tvos:appletvos:17:18 xros:xros:1:2 watchos:watchos:10:11; do
+    IFS=: read -r os sdk lower upper <<< "$pair"
+    if [[ $os != macos ]]; then
+      target="arm64-apple-${os}$(xcrun --sdk "$sdk" --show-sdk-version)"
+      compile "$sdk" "$target"
+      sil=$(jq -cn --argjson old "$sil" --arg target "$target" '$old + [$target]')
+    fi
+    for version in "$lower" "$upper"; do
+      target="arm64-apple-$os$version.0"
+      compile "$sdk" "$target" полная
+      boundaries=$(jq -cn --argjson old "$boundaries" --arg target "$target" '$old + [$target]')
+    done
   done
 fi
 if (( simulators )); then
@@ -133,5 +140,5 @@ if (( simulators )); then
       -module-cache-path "$build/$os/cache"
   done
 fi
-jq -n --argjson runs "$results" --argjson sil "$sil" --argjson earlier "$earlier" \
-  '{"исполнение":$runs,"проверкаSIL":$sil,"фабрикиДоПоявленияInt128SIL":$earlier}'
+jq -n --argjson runs "$results" --argjson sil "$sil" --argjson boundaries "$boundaries" \
+  '{"исполнение":$runs,"проверкаSIL":$sil,"границыInt128SIL":$boundaries}'

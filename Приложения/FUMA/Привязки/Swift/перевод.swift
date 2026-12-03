@@ -1128,154 +1128,154 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int64, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.addingReportingOverflow(Int128,Int128)", { $0.addingReportingOverflow($1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.addingReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.addingReportingOverflow(Int128,Int128)", { $0.addingReportingOverflow($1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.addingReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.subtractingReportingOverflow(Int128,Int128)", { $0.subtractingReportingOverflow($1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.subtractingReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.subtractingReportingOverflow(Int128,Int128)", { $0.subtractingReportingOverflow($1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.subtractingReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.multipliedReportingOverflow(Int128,Int128)", { $0.multipliedReportingOverflow(by: $1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.multipliedReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.multipliedReportingOverflow(Int128,Int128)", { $0.multipliedReportingOverflow(by: $1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.multipliedReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividedReportingOverflow(Int128,Int128)", { $0.dividedReportingOverflow(by: $1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.dividedReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividedReportingOverflow(Int128,Int128)", { $0.dividedReportingOverflow(by: $1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.dividedReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть144(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.remainderReportingOverflow(Int128,Int128)", { $0.remainderReportingOverflow(dividingBy: $1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.remainderReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.remainderReportingOverflow(Int128,Int128)", { $0.remainderReportingOverflow(dividingBy: $1) } as @Sendable (Int128, Int128) -> (partialValue: Int128, overflow: Bool))
     } else {
         try обработать("Swift.Int128.remainderReportingOverflow(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: Int128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
@@ -2036,152 +2036,152 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt64, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.addingReportingOverflow(UInt128,UInt128)", { $0.addingReportingOverflow($1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.addingReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.addingReportingOverflow(UInt128,UInt128)", { $0.addingReportingOverflow($1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.addingReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.subtractingReportingOverflow(UInt128,UInt128)", { $0.subtractingReportingOverflow($1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.subtractingReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.subtractingReportingOverflow(UInt128,UInt128)", { $0.subtractingReportingOverflow($1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.subtractingReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.multipliedReportingOverflow(UInt128,UInt128)", { $0.multipliedReportingOverflow(by: $1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.multipliedReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.multipliedReportingOverflow(UInt128,UInt128)", { $0.multipliedReportingOverflow(by: $1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.multipliedReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.dividedReportingOverflow(UInt128,UInt128)", { $0.dividedReportingOverflow(by: $1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.dividedReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.dividedReportingOverflow(UInt128,UInt128)", { $0.dividedReportingOverflow(by: $1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.dividedReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.remainderReportingOverflow(UInt128,UInt128)", { $0.remainderReportingOverflow(dividingBy: $1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.remainderReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.remainderReportingOverflow(UInt128,UInt128)", { $0.remainderReportingOverflow(dividingBy: $1) } as @Sendable (UInt128, UInt128) -> (partialValue: UInt128, overflow: Bool))
     } else {
         try обработать("Swift.UInt128.remainderReportingOverflow(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))", { $0.0 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))", { $0.1 } as @MainActor @Sendable ((partialValue: UInt128, overflow: Bool)) -> Bool)
     } else {
         try обработать("FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))") { _ in throw ПамятьAPI.Отказ.имя }

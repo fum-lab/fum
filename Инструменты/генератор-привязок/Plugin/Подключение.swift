@@ -14,7 +14,8 @@ struct Подключение: BuildToolPlugin {
         let прежние = пакет.appendingPathComponent("Sources/ИсполнениеОператора/ПривязкиAPI.swift")
         let части = try JSONDecoder().decode([String: Int].self, from: Data(contentsOf: профиль))
         let выход = context.pluginWorkDirectoryURL
-        var входы = [профиль, прежние, список, корень.appendingPathComponent("SHA256SUMS")]
+        var входы = [профиль, прежние, список, корень.appendingPathComponent("SHA256SUMS"),
+                      база.appendingPathComponent("доступность-Swift.json")]
         входы.append(прежние.deletingLastPathComponent().appendingPathComponent("ФайлыAPI.swift"))
         let дополнительные = ["ДанныеBase64.swift", "КодировкиСтрок.swift"].map {
             прежние.deletingLastPathComponent().appendingPathComponent($0)

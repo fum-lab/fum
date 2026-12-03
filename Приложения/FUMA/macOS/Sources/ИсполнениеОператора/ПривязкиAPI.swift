@@ -1636,68 +1636,68 @@ extension КаталогAPI {
         добавить("Swift.Int.|(Int,Int)", "Int", "{ $0 | $1 } as @Sendable (Int, Int) -> Int", { $0 | $1 } as @Sendable (Int, Int) -> Int)
         добавитьИзменение("Swift.Int.|=(Int,Int) mutating", "Void", "{ $0 |= $1 } as @Sendable (inout Int, Int) -> Void", { $0 |= $1 } as @Sendable (inout Int, Int) -> Void)
         добавить("Swift.Int.~(Int)", "Int", "{ ~$0 } as @Sendable (Int) -> Int", { ~$0 } as @Sendable (Int) -> Int)
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.bigEndian(Int128)", "Int128", "{ $0.bigEndian } as @Sendable (Int128) -> Int128", { $0.bigEndian } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.bigEndian(Int128)", "Int128", "{ $0.bigEndian } as @Sendable (Int128) -> Int128", { $0.bigEndian } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.bitWidth()", "Int", "{ Int128.bitWidth } as @Sendable () -> Int", { Int128.bitWidth } as @Sendable () -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.bitWidth()", "Int", "{ Int128.bitWidth } as @Sendable () -> Int", { Int128.bitWidth } as @Sendable () -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.bitWidth(Int128)", "Int", "{ $0.bitWidth } as @Sendable (Int128) -> Int", { $0.bitWidth } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.bitWidth(Int128)", "Int", "{ $0.bitWidth } as @Sendable (Int128) -> Int", { $0.bitWidth } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.byteSwapped(Int128)", "Int128", "{ $0.byteSwapped } as @Sendable (Int128) -> Int128", { $0.byteSwapped } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.byteSwapped(Int128)", "Int128", "{ $0.byteSwapped } as @Sendable (Int128) -> Int128", { $0.byteSwapped } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.description(Int128)", "String", "{ $0.description } as @Sendable (Int128) -> String", { $0.description } as @Sendable (Int128) -> String, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.description(Int128)", "String", "{ $0.description } as @Sendable (Int128) -> String", { $0.description } as @Sendable (Int128) -> String, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.init()", "Int128", "{ Int128() } as @Sendable () -> Int128", { Int128() } as @Sendable () -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.init()", "Int128", "{ Int128() } as @Sendable () -> Int128", { Int128() } as @Sendable () -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.init(String)", "Int128?", "{ Int128($0) } as @Sendable (String) -> Int128?", { Int128($0) } as @Sendable (String) -> Int128?, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.init(String)", "Int128?", "{ Int128($0) } as @Sendable (String) -> Int128?", { Int128($0) } as @Sendable (String) -> Int128?, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.init(bigEndian:Int128)", "Int128", "{ Int128(bigEndian: $0) } as @Sendable (Int128) -> Int128", { Int128(bigEndian: $0) } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.init(bigEndian:Int128)", "Int128", "{ Int128(bigEndian: $0) } as @Sendable (Int128) -> Int128", { Int128(bigEndian: $0) } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.init(bitPattern:UInt128)", "Int128", "{ Int128(bitPattern: $0) } as @Sendable (UInt128) -> Int128", { Int128(bitPattern: $0) } as @Sendable (UInt128) -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.init(bitPattern:UInt128)", "Int128", "{ Int128(bitPattern: $0) } as @Sendable (UInt128) -> Int128", { Int128(bitPattern: $0) } as @Sendable (UInt128) -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.init(integerLiteral:Int128)", "Int128", "{ Int128(integerLiteral: $0) } as @Sendable (Int128) -> Int128", { Int128(integerLiteral: $0) } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.init(integerLiteral:Int128)", "Int128", "{ Int128(integerLiteral: $0) } as @Sendable (Int128) -> Int128", { Int128(integerLiteral: $0) } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.init(littleEndian:Int128)", "Int128", "{ Int128(littleEndian: $0) } as @Sendable (Int128) -> Int128", { Int128(littleEndian: $0) } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.init(littleEndian:Int128)", "Int128", "{ Int128(littleEndian: $0) } as @Sendable (Int128) -> Int128", { Int128(littleEndian: $0) } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.isMultiple(Int128,Int128)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (Int128, Int128) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (Int128, Int128) -> Bool, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.isMultiple(Int128,Int128)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (Int128, Int128) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (Int128, Int128) -> Bool, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.isSigned()", "Bool", "{ Int128.isSigned } as @Sendable () -> Bool", { Int128.isSigned } as @Sendable () -> Bool, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.isSigned()", "Bool", "{ Int128.isSigned } as @Sendable () -> Bool", { Int128.isSigned } as @Sendable () -> Bool, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.leadingZeroBitCount(Int128)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (Int128) -> Int", { $0.leadingZeroBitCount } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.leadingZeroBitCount(Int128)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (Int128) -> Int", { $0.leadingZeroBitCount } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.littleEndian(Int128)", "Int128", "{ $0.littleEndian } as @Sendable (Int128) -> Int128", { $0.littleEndian } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.littleEndian(Int128)", "Int128", "{ $0.littleEndian } as @Sendable (Int128) -> Int128", { $0.littleEndian } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.max()", "Int128", "{ Int128.max } as @Sendable () -> Int128", { Int128.max } as @Sendable () -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.max()", "Int128", "{ Int128.max } as @Sendable () -> Int128", { Int128.max } as @Sendable () -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.min()", "Int128", "{ Int128.min } as @Sendable () -> Int128", { Int128.min } as @Sendable () -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.min()", "Int128", "{ Int128.min } as @Sendable () -> Int128", { Int128.min } as @Sendable () -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.nonzeroBitCount(Int128)", "Int", "{ $0.nonzeroBitCount } as @Sendable (Int128) -> Int", { $0.nonzeroBitCount } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.nonzeroBitCount(Int128)", "Int", "{ $0.nonzeroBitCount } as @Sendable (Int128) -> Int", { $0.nonzeroBitCount } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.signum(Int128)", "Int128", "{ $0.signum() } as @Sendable (Int128) -> Int128", { $0.signum() } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.signum(Int128)", "Int128", "{ $0.signum() } as @Sendable (Int128) -> Int128", { $0.signum() } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.trailingZeroBitCount(Int128)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (Int128) -> Int", { $0.trailingZeroBitCount } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.trailingZeroBitCount(Int128)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (Int128) -> Int", { $0.trailingZeroBitCount } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int128.zero()", "Int128", "{ Int128.zero } as @Sendable () -> Int128", { Int128.zero } as @Sendable () -> Int128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.Int128.zero()", "Int128", "{ Int128.zero } as @Sendable () -> Int128", { Int128.zero } as @Sendable () -> Int128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
         добавить("Swift.Int16.!=(Int16,Int16)", "Bool", "{ $0 != $1 } as @Sendable (Int16, Int16) -> Bool", { $0 != $1 } as @Sendable (Int16, Int16) -> Bool)
         добавить("Swift.Int16.%(Int16,Int16)", "Int16", "{ $0 % $1 } as @Sendable (Int16, Int16) -> Int16", { $0 % $1 } as @Sendable (Int16, Int16) -> Int16)
@@ -2057,71 +2057,71 @@ extension КаталогAPI {
         добавить("Swift.UInt.|(UInt,UInt)", "UInt", "{ $0 | $1 } as @Sendable (UInt, UInt) -> UInt", { $0 | $1 } as @Sendable (UInt, UInt) -> UInt)
         добавитьИзменение("Swift.UInt.|=(UInt,UInt) mutating", "Void", "{ $0 |= $1 } as @Sendable (inout UInt, UInt) -> Void", { $0 |= $1 } as @Sendable (inout UInt, UInt) -> Void)
         добавить("Swift.UInt.~(UInt)", "UInt", "{ ~$0 } as @Sendable (UInt) -> UInt", { ~$0 } as @Sendable (UInt) -> UInt)
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.bigEndian(UInt128)", "UInt128", "{ $0.bigEndian } as @Sendable (UInt128) -> UInt128", { $0.bigEndian } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.bigEndian(UInt128)", "UInt128", "{ $0.bigEndian } as @Sendable (UInt128) -> UInt128", { $0.bigEndian } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.bitWidth()", "Int", "{ UInt128.bitWidth } as @Sendable () -> Int", { UInt128.bitWidth } as @Sendable () -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.bitWidth()", "Int", "{ UInt128.bitWidth } as @Sendable () -> Int", { UInt128.bitWidth } as @Sendable () -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.bitWidth(UInt128)", "Int", "{ $0.bitWidth } as @Sendable (UInt128) -> Int", { $0.bitWidth } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.bitWidth(UInt128)", "Int", "{ $0.bitWidth } as @Sendable (UInt128) -> Int", { $0.bitWidth } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.byteSwapped(UInt128)", "UInt128", "{ $0.byteSwapped } as @Sendable (UInt128) -> UInt128", { $0.byteSwapped } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.byteSwapped(UInt128)", "UInt128", "{ $0.byteSwapped } as @Sendable (UInt128) -> UInt128", { $0.byteSwapped } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.description(UInt128)", "String", "{ $0.description } as @Sendable (UInt128) -> String", { $0.description } as @Sendable (UInt128) -> String, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.description(UInt128)", "String", "{ $0.description } as @Sendable (UInt128) -> String", { $0.description } as @Sendable (UInt128) -> String, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.init()", "UInt128", "{ UInt128() } as @Sendable () -> UInt128", { UInt128() } as @Sendable () -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.init()", "UInt128", "{ UInt128() } as @Sendable () -> UInt128", { UInt128() } as @Sendable () -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.init(String)", "UInt128?", "{ UInt128($0) } as @Sendable (String) -> UInt128?", { UInt128($0) } as @Sendable (String) -> UInt128?, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.init(String)", "UInt128?", "{ UInt128($0) } as @Sendable (String) -> UInt128?", { UInt128($0) } as @Sendable (String) -> UInt128?, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.init(bigEndian:UInt128)", "UInt128", "{ UInt128(bigEndian: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(bigEndian: $0) } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.init(bigEndian:UInt128)", "UInt128", "{ UInt128(bigEndian: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(bigEndian: $0) } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.init(bitPattern:Int128)", "UInt128", "{ UInt128(bitPattern: $0) } as @Sendable (Int128) -> UInt128", { UInt128(bitPattern: $0) } as @Sendable (Int128) -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.init(bitPattern:Int128)", "UInt128", "{ UInt128(bitPattern: $0) } as @Sendable (Int128) -> UInt128", { UInt128(bitPattern: $0) } as @Sendable (Int128) -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.init(integerLiteral:UInt128)", "UInt128", "{ UInt128(integerLiteral: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(integerLiteral: $0) } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.init(integerLiteral:UInt128)", "UInt128", "{ UInt128(integerLiteral: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(integerLiteral: $0) } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.init(littleEndian:UInt128)", "UInt128", "{ UInt128(littleEndian: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(littleEndian: $0) } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.init(littleEndian:UInt128)", "UInt128", "{ UInt128(littleEndian: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(littleEndian: $0) } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.isMultiple(UInt128,UInt128)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt128, UInt128) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt128, UInt128) -> Bool, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.isMultiple(UInt128,UInt128)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt128, UInt128) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt128, UInt128) -> Bool, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
     }
 
     private mutating func часть864() {
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.isSigned()", "Bool", "{ UInt128.isSigned } as @Sendable () -> Bool", { UInt128.isSigned } as @Sendable () -> Bool, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.isSigned()", "Bool", "{ UInt128.isSigned } as @Sendable () -> Bool", { UInt128.isSigned } as @Sendable () -> Bool, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.leadingZeroBitCount(UInt128)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (UInt128) -> Int", { $0.leadingZeroBitCount } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.leadingZeroBitCount(UInt128)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (UInt128) -> Int", { $0.leadingZeroBitCount } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.littleEndian(UInt128)", "UInt128", "{ $0.littleEndian } as @Sendable (UInt128) -> UInt128", { $0.littleEndian } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.littleEndian(UInt128)", "UInt128", "{ $0.littleEndian } as @Sendable (UInt128) -> UInt128", { $0.littleEndian } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.max()", "UInt128", "{ UInt128.max } as @Sendable () -> UInt128", { UInt128.max } as @Sendable () -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.max()", "UInt128", "{ UInt128.max } as @Sendable () -> UInt128", { UInt128.max } as @Sendable () -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.min()", "UInt128", "{ UInt128.min } as @Sendable () -> UInt128", { UInt128.min } as @Sendable () -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.min()", "UInt128", "{ UInt128.min } as @Sendable () -> UInt128", { UInt128.min } as @Sendable () -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.nonzeroBitCount(UInt128)", "Int", "{ $0.nonzeroBitCount } as @Sendable (UInt128) -> Int", { $0.nonzeroBitCount } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.nonzeroBitCount(UInt128)", "Int", "{ $0.nonzeroBitCount } as @Sendable (UInt128) -> Int", { $0.nonzeroBitCount } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.signum(UInt128)", "UInt128", "{ $0.signum() } as @Sendable (UInt128) -> UInt128", { $0.signum() } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.signum(UInt128)", "UInt128", "{ $0.signum() } as @Sendable (UInt128) -> UInt128", { $0.signum() } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.trailingZeroBitCount(UInt128)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (UInt128) -> Int", { $0.trailingZeroBitCount } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.trailingZeroBitCount(UInt128)", "Int", "{ $0.trailingZeroBitCount } as @Sendable (UInt128) -> Int", { $0.trailingZeroBitCount } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt128.zero()", "UInt128", "{ UInt128.zero } as @Sendable () -> UInt128", { UInt128.zero } as @Sendable () -> UInt128, начинаяСMacOS: "15.0")
+        if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
+        добавить("Swift.UInt128.zero()", "UInt128", "{ UInt128.zero } as @Sendable () -> UInt128", { UInt128.zero } as @Sendable () -> UInt128, начинаяСMacOS: "15.0", условиеApple: "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0")
         }
         добавить("Swift.UInt16.!=(UInt16,UInt16)", "Bool", "{ $0 != $1 } as @Sendable (UInt16, UInt16) -> Bool", { $0 != $1 } as @Sendable (UInt16, UInt16) -> Bool)
         добавить("Swift.UInt16.%(UInt16,UInt16)", "UInt16", "{ $0 % $1 } as @Sendable (UInt16, UInt16) -> UInt16", { $0 % $1 } as @Sendable (UInt16, UInt16) -> UInt16)

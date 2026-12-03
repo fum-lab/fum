@@ -580,6 +580,7 @@ struct Привязка: Hashable {
     var указыватьВыход = false
     var главныйАктор = false
     var начинаяСMacOS: String?
+    var условиеApple: String?
     // Дополнительный отказ адаптера не меняет публичную сигнатуру метода Swift.
     var адаптерМожетОтказать = false
     var ключ: String {
@@ -1333,23 +1334,111 @@ func правкиSwift(_ данные: Data) throws -> String {
     return строки.joined(separator: "\n")
 }
 
-private func платформыРазбора128(_ граф: Граф) throws -> [ПлатформаApple] {
-    let цели = try ["macos15.0", "ios18.0", "tvos18.0", "watchos11.0", "xros2.0"].map {
+// Графы SDK не нужны при сборке приложения. Плагин читает компактную
+// таблицу из выпуска. Тип действует во всей сигнатуре, вариант — по точному ключу.
+struct ДоступностьSwift {
+    static let символы = [
+        "Int128": ("swift.struct", "s:s6Int128V"),
+        "UInt128": ("swift.struct", "s:s7UInt128V"),
+        "ByteOrder": ("swift.enum", "s:s9ByteOrderO"),
+        "Swift.Mirror.DisplayStyle.foreignReference()":
+            ("swift.enum.case", "s:s6MirrorV12DisplayStyleO16foreignReferenceyA2DmF")
+    ]
+    static let системы = [("macOS", "macos"), ("iOS", "ios"), ("tvOS", "tvos"),
+                          ("watchOS", "watchos"), ("visionOS", "xros")]
+    private let версии: [String: [ПлатформаApple]]
+
+    init(данные: Data) throws {
+        let таблица = try JSONDecoder().decode([String: [String: String]].self, from: данные)
+        guard Set(таблица.keys) == Set(Self.символы.keys) else { throw Отказ("Состав профиля Swift") }
+        var итог = [String: [ПлатформаApple]]()
+        for (имя, значения) in таблица {
+            guard значения.count == Self.системы.count else { throw Отказ("Неполные версии " + имя) }
+            let цели = try Self.системы.map { домен, код in
+                guard let текст = значения[домен] else { throw Отказ("Нет версии " + домен) }
+                let цель = try ПлатформаApple("arm64-apple-" + код + текст)
+                guard цель.текст == текст, цель.номер <= (27, 3, 0) else { throw Отказ("Версия вне выпуска " + имя) }
+                return цель
+            }
+            if имя == "Int128" || имя == "UInt128" {
+                guard цели.условиеДоступности == (try целиЦелых128()).условиеДоступности else {
+                    throw Отказ("Разные версии целых " + имя)
+                }
+            }
+            итог[имя] = цели
+        }
+        версии = итог
+    }
+
+    func условие(_ ключ: String, _ выход: String) throws -> String? {
+        let слова = (ключ + " " + выход).split { !$0.isLetter && !$0.isNumber && $0 != "_" }
+        let имена = Set(слова.map(String.init)).union([ключ])
+        let наборы = имена.compactMap { версии[$0] }
+        guard var цели = наборы.first else { return nil }
+        for набор in наборы.dropFirst() {
+            for i in цели.indices where набор[i].номер > цели[i].номер { цели[i] = набор[i] }
+        }
+        цели[0] = try ПлатформаApple("arm64-apple-macos27.3")
+        return цели.условиеДоступности
+    }
+}
+
+func профильSwift(_ данные: Data) throws -> Data {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.module.name == "Swift" else { throw Отказ("Нужен граф Swift") }
+    let пути = Dictionary(grouping: граф.symbols, by: \.pathComponents)
+    var таблица = [String: [String: String]]()
+    for (имя, описание) in ДоступностьSwift.символы {
+        let путь = имя.hasPrefix("Swift.") ? String(имя.dropFirst(6).dropLast(2)).components(separatedBy: ".") : [имя]
+        guard let выбор = пути[путь], выбор.count == 1, let символ = выбор.first,
+              символ.kind.identifier == описание.0, символ.identifier?.precise == описание.1
+        else { throw Отказ("Неоднозначный или изменённый символ " + имя) }
+        for (домен, код) in ДоступностьSwift.системы {
+            let версии = (символ.availability ?? []).filter {
+                ($0.domain == "xrOS" ? "visionOS" : $0.domain) == домен
+            }
+            guard версии.count == 1, let начало = версии[0].introduced else {
+                throw Отказ("Нет однозначной версии \(имя) на \(домен)")
+            }
+            let номер = "\(начало.major).\(начало.minor ?? 0).\(начало.patch ?? 0)"
+            let цель = try ПлатформаApple("arm64-apple-" + код + номер)
+            guard символ.availability?.allSatisfy({ $0.доступна(цель) }) == true else {
+                throw Отказ("Недоступен \(имя) на \(домен)")
+            }
+            таблица[имя, default: [:]][домен] = цель.текст
+        }
+    }
+    let кодировщик = JSONEncoder()
+    кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    let файл = try кодировщик.encode(таблица) + Data([10])
+    _ = try ДоступностьSwift(данные: файл)
+    return файл
+}
+
+private func целиЦелых128() throws -> [ПлатформаApple] {
+    try ["macos15.0", "ios18.0", "tvos18.0", "watchos11.0", "xros2.0"].map {
         try ПлатформаApple("arm64-apple-" + $0)
     }
-    let типы = ["Int128", "UInt128"]
-    try СписокПривязок.проверитьРазбор(граф, типы: типы, версия: цели[0])
+}
+
+func условиеЦелых128(macOS: String) throws -> String {
+    var цели = try целиЦелых128()
+    let минимум = try ПлатформаApple("arm64-apple-macos" + macOS)
+    guard минимум.номер >= цели[0].номер else { throw Отказ("Слишком ранняя версия macOS для Int128") }
+    цели[0] = минимум
+    return цели.условиеДоступности
+}
+
+private func проверитьТипы128(_ граф: Граф, _ типы: Set<String>) throws -> [ПлатформаApple] {
+    let цели = try целиЦелых128()
     let пути = Dictionary(grouping: граф.symbols, by: \.pathComponents)
-    let общие = [["Optional", "flatMap(_:)"], ["Sequence", "compactMap(_:)"],
-                 ["Dictionary", "compactMapValues(_:)"], ["FixedWidthInteger", "init(_:radix:)"]]
     for цель in цели {
         let устарел = граф.фильтрУстаревших(цель)
-        for путь in общие + типы.flatMap({ [[$0], [$0, "init(_:radix:)"]] }) {
-            guard let выбор = пути[путь], выбор.count == 1, let символ = выбор.first,
-                  !устарел(символ), символ.availability?.allSatisfy({ $0.доступна(цель) }) != false
-            else { throw Отказ("Недоступно на \(цель.домен) \(путь)") }
-            guard путь.count == 1 else { continue }
-            let тип = путь[0]
+        for тип in типы.sorted() {
+            guard let выбор = пути[[тип]], выбор.count == 1, let символ = выбор.first,
+                  символ.kind.identifier == "swift.struct", !устарел(символ),
+                  символ.availability?.allSatisfy({ $0.доступна(цель) }) == true
+            else { throw Отказ("Недоступен тип \(тип) на \(цель.домен)") }
             let версии = (символ.availability ?? []).filter {
                 ($0.domain == "xrOS" ? "visionOS" : $0.domain) == цель.домен
             }
@@ -1357,6 +1446,54 @@ private func платформыРазбора128(_ граф: Граф) throws ->
                   версии.count == 1, let начало = версии[0].introduced,
                   (начало.major, начало.minor ?? 0, начало.patch ?? 0) == цель.номер
             else { throw Отказ("Изменились тип или доступность \(тип) на \(цель.домен)") }
+        }
+    }
+    return цели
+}
+
+func широкиеТипы(_ части: [String]) -> Set<String> {
+    var типы = Set<String>()
+    for часть in части {
+        let слова = часть.split { !$0.isLetter && !$0.isNumber && $0 != "_" }
+        for слово in слова where слово == "Int128" || слово == "UInt128" {
+            типы.insert(String(слово))
+        }
+    }
+    return типы
+}
+
+// У статического свойства вроде Int128.bitWidth тип есть только в имени владельца.
+// У проекций кортежа он может находиться внутри составного входа.
+private func доступностьЦелых(_ записи: [Привязка], _ граф: Граф) throws -> [Привязка] {
+    guard граф.module.name == "Swift" else { return записи }
+    var итог = записи, типы = Set<String>()
+    var условия = [String: String]()
+    for (индекс, запись) in записи.enumerated() {
+        guard let версия = запись.начинаяСMacOS else { continue }
+        let части = запись.входы + [запись.выход, запись.имя]
+        let широкие = широкиеТипы(части)
+        guard !широкие.isEmpty else { continue }
+        типы.formUnion(широкие)
+        if условия[версия] == nil { условия[версия] = try условиеЦелых128(macOS: версия) }
+        итог[индекс].условиеApple = условия[версия]
+    }
+    if !типы.isEmpty { _ = try проверитьТипы128(граф, типы) }
+    return итог
+}
+
+private func платформыРазбора128(_ граф: Граф) throws -> [ПлатформаApple] {
+    let типы = ["Int128", "UInt128"]
+    let цели = try проверитьТипы128(граф, Set(типы))
+    try СписокПривязок.проверитьРазбор(граф, типы: типы, версия: цели[0])
+    let пути = Dictionary(grouping: граф.symbols, by: \.pathComponents)
+    let общие = [["Optional", "flatMap(_:)"], ["Sequence", "compactMap(_:)"],
+                 ["Dictionary", "compactMapValues(_:)"], ["FixedWidthInteger", "init(_:radix:)"]]
+    for цель in цели {
+        let устарел = граф.фильтрУстаревших(цель)
+        for путь in общие + типы.map({ [$0, "init(_:radix:)"] }) {
+            guard let выбор = пути[путь], выбор.count == 1, let символ = выбор.first,
+                  !устарел(символ), символ.availability?.allSatisfy({ $0.доступна(цель) }) != false
+            else { throw Отказ("Недоступно на \(цель.домен) \(путь)") }
         }
     }
     return цели
@@ -2116,14 +2253,16 @@ extension СписокПривязок {
     }
 
     init(разборЦелых данные: Data, типы: [String] = целые, версия: ПлатформаApple) throws {
-        try Self.проверитьРазбор(JSONDecoder().decode(Граф.self, from: данные), типы: типы, версия: версия)
+        let граф = try JSONDecoder().decode(Граф.self, from: данные)
+        try Self.проверитьРазбор(граф, типы: типы, версия: версия)
         модуль = "Swift"
-        привязки = типы.map { тип in
+        let записи = типы.map { тип in
             let тело = "{ \(проверкаОснования("$1")); return \(тип)($0, radix: $1) }"
             return Привязка(имя: "Swift.\(тип).init", выражение: тело,
                             входы: ["String", "Int"], выход: тип + "?", метки: ["_", "radix"],
                             начинаяСMacOS: версия.текст, адаптерМожетОтказать: true)
         }
+        привязки = try доступностьЦелых(записи, граф)
     }
 
     /// Собственное объявление и расширение протокола могут описывать одну специализацию.
@@ -2133,7 +2272,8 @@ extension СписокПривязок {
         typealias Ограничение = Граф.Обобщение.Ограничение
         let носитель = Ограничение(kind: "conformance", lhs: "Self", rhs: "FixedWidthInteger",
                                     rhsPrecise: "s:s17FixedWidthIntegerP")
-        try Self.проверитьЦелые(JSONDecoder().decode(Граф.self, from: данные), типы: типы, версия: версия) { тип, поПути, доступен in
+        let граф = try JSONDecoder().decode(Граф.self, from: данные)
+        try Self.проверитьЦелые(граф, типы: типы, версия: версия) { тип, поПути, доступен in
             for метка in метки {
                 let имя = "init(\(метка):)"
                 let знак = метка == "exactly" ? "?" : ""
@@ -2169,7 +2309,7 @@ extension СписокПривязок {
             }
         }
         модуль = "Swift"
-        привязки = метки.flatMap { метка in
+        let записи = метки.flatMap { метка in
             типы.flatMap { цель in
                 let выход = цель + (метка == "exactly" ? "?" : "")
                 return типы.map { источник in
@@ -2178,6 +2318,7 @@ extension СписокПривязок {
                 }
             }
         }
+        привязки = try доступностьЦелых(записи, граф)
     }
 
     /// Отдельный выпуск сохраняет ключи и состав ранее проверенных библиотек.
@@ -2202,7 +2343,7 @@ extension СписокПривязок {
             }
         }
         guard остаток.isEmpty else { throw Отказ("Нет поддержанных кортежей для " + остаток.sorted().joined(separator: ", ")) }
-        привязки = записи.sorted { $0.ключ < $1.ключ }
+        привязки = try доступностьЦелых(записи.sorted { $0.ключ < $1.ключ }, граф)
     }
 }
 
@@ -2260,7 +2401,7 @@ struct СписокПривязок {
         guard пропуски.isEmpty else {
             throw Отказ("Нет поддержанных сигнатур для \(пропуски.sorted().joined(separator: ", "))")
         }
-        привязки = результат
+        привязки = try доступностьЦелых(результат, описание)
     }
 }
 
@@ -2294,7 +2435,10 @@ func сгенерировать(_ наборы: [СписокПривязок], 
         for запись in записи[начало..<min(начало + шаг, записи.count)] {
             if запись.половиннаяТочность { строки.append("        #if arch(arm64)") }
             let версия = запись.начинаяСMacOS
-            if let версия { строки.append("        if #available(macOS \(версия), *) {") }
+            if let версия {
+                let условие = запись.условиеApple ?? "macOS \(версия)"
+                строки.append("        if #available(\(условие), *) {")
+            }
             строки.append(регистрацияSDK(запись, ключ: запись.ключ))
             if версия != nil { строки.append("        }") }
             if запись.половиннаяТочность { строки.append("        #endif") }
@@ -2320,7 +2464,8 @@ private func регистрацияSDK(_ запись: Привязка, клю�
     let зависимости = запись.импортыКода.isEmpty ? "" : ", зависимости: \(запись.импортыКода)"
     let актор = запись.главныйАктор ? ", главныйАктор: true" : ""
     let версия = запись.начинаяСMacOS
-    let ограничение = версия.map { ", начинаяСMacOS: \"\($0)\"" } ?? ""
+    let ограничение = (версия.map { ", начинаяСMacOS: \"\($0)\"" } ?? "")
+        + (запись.условиеApple.map { ", условиеApple: \"\($0)\"" } ?? "")
     let регистрация = запись.ожидает ? "добавитьОжидание" : запись.изменяет ? "добавитьИзменение" : "добавить"
     return "        \(регистрация)(\"\(ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(зависимости)\(актор)\(ограничение))"
 }
@@ -2897,6 +3042,12 @@ func исходникBase64(_ данные: Data) throws -> String {
                     : Специализация(тип: пути[2], аргументы: аргументы)
                 let ответ = try охват(граф, версия: версия, специализация: запрос)
                 try FileHandle.standardOutput.write(contentsOf: Data(ответ.utf8))
+                return
+            }
+            if пути.first == "--доступность-swift" {
+                guard пути.count == 2 else { throw Отказ("--доступность-swift Swift.symbols.json") }
+                let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
+                try FileHandle.standardOutput.write(contentsOf: профильSwift(граф))
                 return
             }
             if пути.first == "--правки" {

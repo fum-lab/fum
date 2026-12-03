@@ -1250,182 +1250,182 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     }
 }
 @MainActor func часть144(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.multipliedFullWidth(Int128,Int128)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int128, Int128) -> (high: Int128, low: UInt128))
     } else {
         try обработать("Swift.Int128.multipliedFullWidth(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.high((high: Int128, low: UInt128))", { $0.0 } as @MainActor @Sendable ((high: Int128, low: UInt128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.high((high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.low((high: Int128, low: UInt128))", { $0.1 } as @MainActor @Sendable ((high: Int128, low: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.low((high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))", { $0.0 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))", { $0.1 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.multipliedFullWidth(Int128,Int128)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int128, Int128) -> (high: Int128, low: UInt128))
     } else {
         try обработать("Swift.Int128.multipliedFullWidth(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.high((high: Int128, low: UInt128))", { $0.0 } as @MainActor @Sendable ((high: Int128, low: UInt128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.high((high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.low((high: Int128, low: UInt128))", { $0.1 } as @MainActor @Sendable ((high: Int128, low: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.low((high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))", { $0.0 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))", { $0.1 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.quotientAndRemainder(Int128,Int128)", { guard $1 != 0 else { throw POSIXError(.EDOM) }; guard !$0.dividedReportingOverflow(by: $1).overflow else { throw POSIXError(.ERANGE) }; return $0.quotientAndRemainder(dividingBy: $1) } as @Sendable (Int128, Int128) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.quotientAndRemainder(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))", { $0.0 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))", { $0.1 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.quotientAndRemainder(Int128,Int128)", { guard $1 != 0 else { throw POSIXError(.EDOM) }; guard !$0.dividedReportingOverflow(by: $1).overflow else { throw POSIXError(.ERANGE) }; return $0.quotientAndRemainder(dividingBy: $1) } as @Sendable (Int128, Int128) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.quotientAndRemainder(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.multipliedFullWidth(Int128,Int128)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int128, Int128) -> (high: Int128, low: UInt128))
     } else {
         try обработать("Swift.Int128.multipliedFullWidth(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.high((high: Int128, low: UInt128))", { $0.0 } as @MainActor @Sendable ((high: Int128, low: UInt128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.high((high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.low((high: Int128, low: UInt128))", { $0.1 } as @MainActor @Sendable ((high: Int128, low: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.low((high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))", { $0.0 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))", { $0.1 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))", { $0.0 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))", { $0.1 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.multipliedFullWidth(Int128,Int128)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int128, Int128) -> (high: Int128, low: UInt128))
     } else {
         try обработать("Swift.Int128.multipliedFullWidth(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.high((high: Int128, low: UInt128))", { $0.0 } as @MainActor @Sendable ((high: Int128, low: UInt128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.high((high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.low((high: Int128, low: UInt128))", { $0.1 } as @MainActor @Sendable ((high: Int128, low: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.low((high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))", { $0.0 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))", { $0.1 } as @MainActor @Sendable ((quotient: Int128, remainder: Int128)) -> Int128)
     } else {
         try обработать("FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.Int128.quotientAndRemainder(Int128,Int128)", { guard $1 != 0 else { throw POSIXError(.EDOM) }; guard !$0.dividedReportingOverflow(by: $1).overflow else { throw POSIXError(.ERANGE) }; return $0.quotientAndRemainder(dividingBy: $1) } as @Sendable (Int128, Int128) throws -> (quotient: Int128, remainder: Int128))
     } else {
         try обработать("Swift.Int128.quotientAndRemainder(Int128,Int128)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -1976,92 +1976,92 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     }
 }
 @MainActor func часть288(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.multipliedFullWidth(UInt128,UInt128)", { $0.multipliedFullWidth(by: $1) } as @Sendable (UInt128, UInt128) -> (high: UInt128, low: UInt128))
     } else {
         try обработать("Swift.UInt128.multipliedFullWidth(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.high((high: UInt128, low: UInt128))", { $0.0 } as @MainActor @Sendable ((high: UInt128, low: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.high((high: UInt128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.low((high: UInt128, low: UInt128))", { $0.1 } as @MainActor @Sendable ((high: UInt128, low: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.low((high: UInt128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt128, (high: UInt128, low: UInt128)) throws -> (quotient: UInt128, remainder: UInt128))
     } else {
         try обработать("Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.quotient((quotient: UInt128, remainder: UInt128))", { $0.0 } as @MainActor @Sendable ((quotient: UInt128, remainder: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.quotient((quotient: UInt128, remainder: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.remainder((quotient: UInt128, remainder: UInt128))", { $0.1 } as @MainActor @Sendable ((quotient: UInt128, remainder: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.remainder((quotient: UInt128, remainder: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt128, (high: UInt128, low: UInt128)) throws -> (quotient: UInt128, remainder: UInt128))
     } else {
         try обработать("Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt128, (high: UInt128, low: UInt128)) throws -> (quotient: UInt128, remainder: UInt128))
     } else {
         try обработать("Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.multipliedFullWidth(UInt128,UInt128)", { $0.multipliedFullWidth(by: $1) } as @Sendable (UInt128, UInt128) -> (high: UInt128, low: UInt128))
     } else {
         try обработать("Swift.UInt128.multipliedFullWidth(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.high((high: UInt128, low: UInt128))", { $0.0 } as @MainActor @Sendable ((high: UInt128, low: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.high((high: UInt128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.low((high: UInt128, low: UInt128))", { $0.1 } as @MainActor @Sendable ((high: UInt128, low: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.low((high: UInt128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt128, (high: UInt128, low: UInt128)) throws -> (quotient: UInt128, remainder: UInt128))
     } else {
         try обработать("Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.quotient((quotient: UInt128, remainder: UInt128))", { $0.0 } as @MainActor @Sendable ((quotient: UInt128, remainder: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.quotient((quotient: UInt128, remainder: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.remainder((quotient: UInt128, remainder: UInt128))", { $0.1 } as @MainActor @Sendable ((quotient: UInt128, remainder: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.remainder((quotient: UInt128, remainder: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.quotientAndRemainder(UInt128,UInt128)", { guard $1 != 0 else { throw POSIXError(.EDOM) }; guard !$0.dividedReportingOverflow(by: $1).overflow else { throw POSIXError(.ERANGE) }; return $0.quotientAndRemainder(dividingBy: $1) } as @Sendable (UInt128, UInt128) throws -> (quotient: UInt128, remainder: UInt128))
     } else {
         try обработать("Swift.UInt128.quotientAndRemainder(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.quotient((quotient: UInt128, remainder: UInt128))", { $0.0 } as @MainActor @Sendable ((quotient: UInt128, remainder: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.quotient((quotient: UInt128, remainder: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "FUMA.Tuple.remainder((quotient: UInt128, remainder: UInt128))", { $0.1 } as @MainActor @Sendable ((quotient: UInt128, remainder: UInt128)) -> UInt128)
     } else {
         try обработать("FUMA.Tuple.remainder((quotient: UInt128, remainder: UInt128))") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 15.0, *) {
+    if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *) {
         try выполнить(&память, "Swift.UInt128.quotientAndRemainder(UInt128,UInt128)", { guard $1 != 0 else { throw POSIXError(.EDOM) }; guard !$0.dividedReportingOverflow(by: $1).overflow else { throw POSIXError(.ERANGE) }; return $0.quotientAndRemainder(dividingBy: $1) } as @Sendable (UInt128, UInt128) throws -> (quotient: UInt128, remainder: UInt128))
     } else {
         try обработать("Swift.UInt128.quotientAndRemainder(UInt128,UInt128)") { _ in throw ПамятьAPI.Отказ.имя }

@@ -1,6 +1,136 @@
 #!/bin/bash
 # Из корня FUM. Выводим только завершённую сводку без локальных путей к сборкам.
 set -euo pipefail
+# Одна и та же выборка для обновления файла и независимой сверки выпуска.
+cards=(
+  привязки-API.md:simd/simd
+  часы-Darwin.md:Darwin/Darwin
+  процесс-Darwin.md:unistd
+  числа-CoreGraphics.md:CoreGraphics/CoreGraphics
+  геометрия-CoreGraphics.md:CoreGraphics/CoreGraphics@CoreFoundation
+  значения-Swift.md:Swift/Swift
+  операторы-Swift.md:Swift/Swift
+  массив-Swift.md:Swift/Swift
+  варианты-Optional.md:Swift/Swift
+  словарь-Swift.md:Swift/Swift
+  значения-Foundation.md:Foundation/Foundation
+  коллекции-Foundation.md:Foundation/Foundation
+  состояние-Progress.md:Foundation/Foundation
+  ошибки-Swift.md:Foundation/Foundation
+  ссылка-PDFKit.md:PDFKit/PDFKit
+  память-вызовов.md:Swift/Swift
+  угол-SwiftUI.md:SwiftUICore/SwiftUICore
+  главный-актор-AppKit.md:AppKit/AppKit
+  индекс-коллекции-AppKit.md:AppKit/AppKit@Foundation
+  передача-строки.md:CoreTransferable/CoreTransferable@Swift
+  типы-передачи.md:UniformTypeIdentifiers/UniformTypeIdentifiers
+  флаги-SpriteKit.md:SpriteKit/_SpriteKit_SwiftUI@SpriteKit
+  целые-128-Swift.md:Swift/Swift
+  числа-Swift.md:Swift/Swift
+)
+header=.fum-sdk/проверка-деления/Darwin-include.symbols.json
+prepareHeader() {
+  local sdk
+  sdk=$(xcrun --show-sdk-path)
+  mkdir -p "${header%/*}"
+  # У графа из общего каталога unistd другое имя модуля. Карточке нужен Darwin.
+  xcrun clang -extract-api -x c-header -target arm64-apple-macos14.0 -isysroot "$sdk" \
+    --product-name=Darwin "$sdk/usr/include/unistd.h" -o "$header"
+}
+selection() {
+  local root=$1 pair card graph
+  local args=() paths=()
+  for pair in "${cards[@]}"; do
+    card=Приложения/FUMA/macOS/docs/${pair%:*}
+    graph=${pair#*:}
+    if [[ $graph == unistd ]]; then graph=$header; else graph=$root/$graph.symbols.json; fi
+    args+=("$card" "$graph")
+    paths+=("$card" "$graph")
+  done
+  if [[ $2 == код ]]; then
+    "$gen" "${args[@]}"
+  else
+    # Для отчёта сохраняем относительные имена, даже если корень графов задан абсолютно.
+    shasum -a 256 "${paths[@]}" | jq -Rn --arg root "$root/" '
+      [inputs | {key:(.[66:] | if startswith($root) then "graphs/" + ltrimstr($root) else . end),
+                 value:.[0:64]}] | from_entries'
+  fi
+}
+if [[ ${1:-} == --выборка ]]; then
+  [[ $# == 3 && -x $2 && -d $3 ]] || exit 2
+  gen=$2
+  prepareHeader
+  selection "$3" код
+  exit 0
+fi
+catalog() {
+  jq -cn --argjson n "$n" 'range(0;$n;32) | {id:tostring,"операция":"каталог-функций","аргументы":{"начало":tostring}}' |
+  "$fum" --поток-нативных-вызовов
+}
+wideKeys() {
+  catalog | jq -c --argjson n "$n" '
+    foreach (., inputs, null) as $page
+      ({offset:0};
+       if $page == null then
+         if .offset == $n then . + {rows:[]} else error("неполный каталог") end
+       else
+         ($page."результат" | fromjson) as $p |
+         if $p."всего" != $n or $page.id != (.offset|tostring) or
+            ($p."функции"|length) != ([32,$n-.offset]|min)
+         then error("разрыв страниц")
+         else .offset += ($p."функции"|length) | .rows = $p."функции" end
+       end;
+       .rows[] | select((."операция" + " " + ."возвращает") | contains("Int128")) |
+       select((."операция" + " " + ."возвращает") | test("(^|[^[:alnum:]_])U?Int128([^[:alnum:]_]|$)")) |
+       ."операция")' |
+    jq -cs 'if length == 0 or length != (unique|length) then error("нет ключей или есть повторы")
+            else sort | to_entries[] | {id:(.key|tostring),"операция":.value,"аргументы":{}} end'
+}
+base=Приложения/FUMA/Привязки
+swift=$base/Swift
+dir=$swift/FullWidth
+
+# Сверяем по порядку каждую регистрацию перевода с запрошенным ключом.
+# Простого числа условий недостаточно при пропуске или повторе.
+guardedKeys() {
+  awk -F '"' '
+    ready { print $2; ready=0 }
+    /^ +if #available\(macOS (15\.0|27\.3), iOS 18\.0, tvOS 18\.0, watchOS 11\.0, visionOS 2\.0, \*\) \{$/ { ready=1 }
+    END { if (ready) exit 1 }'
+}
+if [[ ${1:-} == --ключи-128 || ${1:-} == --обновить-переводы-128 ]]; then
+  [[ $# == 2 && -x $2 ]] || exit 2
+  fum=$2
+  n=$(printf '%s\n' '{"id":"0","операция":"каталог-функций","аргументы":{"начало":"0"}}' |
+    "$fum" --поток-нативных-вызовов | jq -er '."результат" | fromjson | ."всего" | select(.>0 and floor==.)')
+  if [[ $1 == --ключи-128 ]]; then wideKeys; exit 0; fi
+  # До записи получаем все исходники. Точка сохраняет завершающие переводы строк.
+  keys128=$(wideKeys)
+  all=$(printf '%s\n' "$keys128" | "$fum" --перевести-вызовы-в-swift && printf .)
+  expectedKeys=$(jq -r '."операция"' <<< "$keys128")
+  actualKeys=$(printf %s "${all%.}" | guardedKeys)
+  [[ $actualKeys == "$expectedKeys" ]] || { echo "Пропущено условие доступности или изменён порядок ключей" >&2; exit 1; }
+  paths=("$dir/ключи-128.jsonl" "$dir/все-128.swift")
+  bodies=("$keys128"$'\n' "${all%.}")
+  for suite in . Integers Values FullWidth Exact Conversions Radix RadixFunctions; do
+    source=$("$fum" --перевести-вызовы-в-swift < "$swift/$suite/проверка.jsonl" && printf .)
+    [[ $source == '// @generated FUMA --перевести-вызовы-в-swift '* ]] || exit 1
+    paths+=("$swift/$suite/перевод.swift")
+    bodies+=("${source%.}")
+  done
+  for path in "${paths[@]}"; do
+    [[ ! -L $path && ( ! -e $path || -f $path ) ]] || exit 1
+  done
+  # При ошибке записи уже обновлённые файлы остаются видны в Git.
+  for i in "${!paths[@]}"; do
+    path=${paths[i]}
+    if [[ ! -f $path ]] || ! printf %s "${bodies[i]}" | cmp -s "$path" -; then
+      printf %s "${bodies[i]}" > "$path"
+      echo "$path" >&2
+    fi
+  done
+  exit 0
+fi
 onlyGrowth=0
 if [[ ${1:-} == --прирост ]]; then
   [[ $# == 2 ]] || exit 2
@@ -14,22 +144,21 @@ else
   baseline=${4:-}
   if [[ $# == 5 ]]; then [[ -d $5 ]] || exit 2; fi
 fi
-base=Приложения/FUMA/Привязки
-swift=$base/Swift
-dir=$swift/FullWidth
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 sim=Приложения/FUMA/Симуляторы
 generator=Инструменты/генератор-привязок
 files=(
-  "$src"/{КаталогAPI,КортежиSwift,Последовательности,ПотокНативныхВызовов}.swift
+  "$src"/{КаталогAPI,ПривязкиAPI,КортежиSwift,Последовательности,ПотокНативныхВызовов}.swift
   "$sim"/{ПривязкиAPI,Минимум,main}.swift
-  "$generator"/Sources/{Генерация,ПроверкаЦелых}.swift
-  "$generator/Tests/ПроверкиПривязок.swift"
+  "$generator"/Sources/{Генерация,ПроверкаЦелых,БиблиотекиSDK}.swift
+  "$swift"/Values/{проверка.jsonl,ожидание.jsonl,перевод.swift}
+  "$generator/Tests/ПроверкиПривязок.swift" "$generator/Plugin/Подключение.swift"
+  "$base/доступность-Swift.json" Приложения/FUMA/macOS/проверки/метки.swift
   Приложения/FUMA/macOS/Tests/ИсполнениеОператораTests/НативныеВызовыTests.swift
   "$base"/{охват-рантайма.sh,охват-рантайма-macOS.tsv,недоступные-символы-macOS.json}
   "$base"/{проверить-перевод.sh,сверить-ответы.jq,проверить-сверку-эффектов.sh,сверить-эффекты.sh,сверить-страницы-эффектов.jq}
   "$swift"/{Simulator.diff,Integers/README.md,Integers/сверить.sh,Integers/покрытие.jq}
-  "$dir"/{собрать-отчёт.sh,проверить-ядро.sh,сверить-отказы.sh,отказы.jq,сопоставить-разбор.jq,прежние-записи.jq}
+  "$dir"/{ключи-128.jsonl,все-128.swift,собрать-отчёт.sh,проверить-ядро.sh,сверить-отказы.sh,отказы.jq,сопоставить-разбор.jq,прежние-записи.jq}
 )
 suites=("$swift" "$swift/Integers" "$dir" "$swift/Effects" "$swift/Exact" "$swift/Conversions" "$swift/Radix" "$swift/RadixFunctions" "$swift/Optional")
 for suite in "${suites[@]}"; do
@@ -104,7 +233,12 @@ if (( onlyGrowth )); then jq . <<< "$growth"; exit 0; fi
 # Пятый аргумент включает сверку всех девяти графов SDK выпуска 27.3.
 # Одного совпадения имени каталога недостаточно для определения платформы.
 graphs=null
+selectionHashes=null
 if [[ $# == 5 ]]; then
+  root="$5/arm64-apple-macos27.3/graphs"
+  prepareHeader
+  selectionHashes=$(selection "$root" суммы)
+  selection "$root" код | cmp "$src/ПривязкиAPI.swift" -
   graphs='{}'
   for suffix in macos27.3 {ios,tvos,xros,watchos}27.3{,-simulator}; do
     target="arm64-apple-$suffix"
@@ -120,7 +254,12 @@ if [[ $# == 5 ]]; then
         (.environment // "") == $variant and .operatingSystem.name == $os and
         (.operatingSystem.minimumVersion | .major == 27 and .minor == 3 and (.patch // 0) == 0))
     ' "$file" >/dev/null || { echo "Чужая платформа $target" >&2; exit 1; }
+    "$gen" --доступность-swift "$file" | cmp "$base/доступность-Swift.json" -
     "$gen" --последовательности "$file" | cmp "$src/Последовательности.swift" -
+    "$gen" --цель arm64-apple-macos15.0 --кортежи-sdk "$file" \
+      ReportingOverflow,FullWidth,quotientAndRemainder 10001 "$swift/Integers/README.md" --разбор-целых |
+      cmp "$src/КортежиSwift.swift" -
+    echo "$target профиль и обе таблицы совпали" >&2
     [[ $(digest "$file") == "$sha" ]] || exit 1
     graphs=$(jq -cn --argjson old "$graphs" --arg key "$target" --arg sha "$sha" '$old + {($key):$sha}')
   done
@@ -132,6 +271,7 @@ xcode=$(xcodebuild -version)
 "$gen" --цель arm64-apple-macos15.0 --кортежи-sdk "$graph" \
   ReportingOverflow,FullWidth,quotientAndRemainder 10001 "$swift/Integers/README.md" --разбор-целых |
   cmp "$src/КортежиSwift.swift" -
+"$gen" --доступность-swift "$graph" | cmp "$base/доступность-Swift.json" -
 "$gen" --последовательности "$graph" | cmp "$src/Последовательности.swift" -
 legacy=$("$gen" --последовательности-без-128 "$graph" | shasum -a 256 | cut -d' ' -f1)
 [[ "$legacy" == 508b7f36541adfa31e53084869b69fbafba0dc99f5a8c1d9e3431da2282a7f0b ]] || exit 1
@@ -152,6 +292,7 @@ bash "$base/охват-рантайма.sh" "$fum" --проверить-оста
 full=$(bash "$swift/Integers/сверить.sh" "$fum" "$gen")
 bash "$base/проверить-перевод.sh" "$fum" Swift Effects >&2
 bash "$base/проверить-перевод.sh" "$fum" Swift Optional >&2
+bash "$base/проверить-перевод.sh" "$fum" Swift Values >&2
 functions="$swift/RadixFunctions"
 "$gen" --проверка-фабрик-разбора входы | cmp "$functions/проверка.jsonl" -
 "$gen" --проверка-фабрик-разбора ожидания | cmp "$functions/ожидание.jsonl" -
@@ -160,14 +301,16 @@ bash "$base/проверить-перевод.sh" "$fum" Swift RadixFunctions >&
 pairs=$(jq -cn --slurpfile direct "$swift/Radix/проверка.jsonl" --slurpfile expected "$swift/Radix/ожидание.jsonl" \
   --slurpfile calls "$functions/проверка.jsonl" --slurpfile factory "$functions/ожидание.jsonl" \
   '{direct:$direct,expected:$expected,calls:$calls,factory:$factory}' | jq -e -f "$dir/сопоставить-разбор.jq")
-counts=$(for name in . Integers FullWidth Effects Exact Conversions Radix RadixFunctions Optional; do
+counts=$(for name in . Integers FullWidth Effects Exact Conversions Radix RadixFunctions Optional Values; do
   jq -s --arg name "$name" '{key: (if $name == "." then "Swift" else "Swift/" + $name end), value: length}' "$swift/$name/проверка.jsonl" || exit 1
 done | jq -s 'from_entries')
 n=$(jq -er '."всего"' <<< "$full")
-catalog() {
-  jq -cn --argjson n "$n" 'range(0;$n;32) | {id:tostring,"операция":"каталог-функций","аргументы":{"начало":tostring}}' |
-  "$fum" --поток-нативных-вызовов
-}
+wideKeys | cmp "$dir/ключи-128.jsonl" -
+"$fum" --перевести-вызовы-в-swift < "$dir/ключи-128.jsonl" | cmp "$dir/все-128.swift" -
+wideCount=$(jq -s length "$dir/ключи-128.jsonl")
+expectedKeys=$(jq -r '."операция"' "$dir/ключи-128.jsonl")
+actualKeys=$(guardedKeys < "$dir/все-128.swift")
+[[ $actualKeys == "$expectedKeys" ]] || { echo "Не совпали ключи под условиями доступности" >&2; exit 1; }
 pages=$(catalog | jq -er '."результат" // error("нет страницы")' | shasum -a 256 | cut -d' ' -f1)
 # Границы страниц сдвигаются при добавлении ключей. Сравниваем сами записи в порядке выдачи.
 entries=$(catalog | jq -cS '."результат" | fromjson | ."функции"[]' | shasum -a 256 | cut -d' ' -f1)
@@ -181,14 +324,21 @@ if [[ $growth != null ]]; then
     else . + {"совпалоСЗаданнымSHA256":true} end' <<< "$growth")
 fi
 small=$(bash "$dir/проверить-ядро.sh" --устройства --симуляторы)
+if [[ $# == 5 ]]; then
+  selectionAfter=$(selection "$root" суммы)
+  [[ "$selectionAfter" == "$selectionHashes" ]] || { echo "Изменились входы выборки" >&2; exit 1; }
+fi
 after=$(inputs)
 [[ "$before" == "$after" ]] || { echo 'За время сверки изменились входы' >&2; exit 1; }
 jq -en --arg os "$system" --arg swift "$compiler" --arg xcode "$xcode" \
   --argjson inputs "$before" --argjson full "$full" --argjson counts "$counts" --arg pages "$pages" --argjson growth "$growth" --arg entries "$entries" \
-  --argjson graphs "$graphs" --arg legacy "$legacy" --argjson pairs "$pairs" --argjson small "$small" --argjson preview "$preview" --argjson division "$division" '
+  --argjson wide "$wideCount" --argjson graphs "$graphs" --argjson selection "$selectionHashes" --arg legacy "$legacy" --argjson pairs "$pairs" --argjson small "$small" --argjson preview "$preview" --argjson division "$division" '
   if $full."деление" != $division or ($small."исполнение" | length) != 5
      or ($small."проверкаSIL" | length) != 4 or any($small."исполнение"[]; ."деление" != $division)
-     or $small."фабрикиДоПоявленияInt128SIL" != ["arm64-apple-ios17.0","arm64-apple-tvos17.0","arm64-apple-xros1.0","arm64-apple-watchos10.0"]
+     or $small."границыInt128SIL" != [
+       "arm64-apple-macos14.0","arm64-apple-macos15.0","arm64-apple-ios17.0","arm64-apple-ios18.0",
+       "arm64-apple-tvos17.0","arm64-apple-tvos18.0","arm64-apple-xros1.0","arm64-apple-xros2.0",
+       "arm64-apple-watchos10.0","arm64-apple-watchos11.0"]
   then error("различаются сведения о делении или неполон набор целей SIL и исполнения")
   elif $preview."схема" != "fuma.до-выпуска.1" or $preview."сверенСохранённыйПеревод" != false or
        $preview."цель" != $small."исполнение"[0]."цель" or
@@ -201,11 +351,12 @@ jq -en --arg os "$system" --arg swift "$compiler" --arg xcode "$xcode" \
        $full."точные"."сигнатуры" != 144 or
        ($full."точные"."числа" + $full."точные"."пустые") != $counts["Swift/Exact"] or
        any($small."исполнение"[]; . as $run |
-         any(["FullWidth","Exact","Conversions","Radix","RadixFunctions"][]; . as $name | $run."наборы"[$name] |
-           ."рантайм" != $counts["Swift/" + $name] or ."перевод" != ."рантайм" or
+         any(["Swift","FullWidth","Exact","Conversions","Radix","RadixFunctions"][]; . as $name |
+           (if $name == "Swift" then $name else "Swift/" + $name end) as $path |
+           $run."наборы"[$name] | ."рантайм" != $counts[$path] or ."перевод" != ."рантайм" or
            ."переводSHA256" != $small."исполнение"[0]."наборы"[$name]."переводSHA256"))
   then error("неполное покрытие целых или разные переводы") else
-    {"схема":"fuma.сверка-целых.6","графыПоследовательностей":$graphs,"последовательностиБез128SHA256":$legacy,"macOS":$os,"swift":$swift,"Xcode":$xcode,
+    {"схема":"fuma.сверка-целых.7","переведеноСInt128":$wide,"входыВыборки":$selection,"графыПоследовательностей":$graphs,"последовательностиБез128SHA256":$legacy,"macOS":$os,"swift":$swift,"Xcode":$xcode,
      "sha256":$inputs,"обычныйКаталогSHA256":$pages,"сверкаСтраниц":$full,
      "записиКаталогаSHA256":$entries,
      "прежнийКаталог":$growth,

@@ -1,0 +1,306 @@
+{"id":"0","операция":"FUMA.Function.parse<Int128>(radix:Int)","аргументы":{}}
+{"id":"1","операция":"FUMA.Function.parse<UInt128>(radix:Int)","аргументы":{}}
+{"id":"2","операция":"FUMA.Tuple.high((high: Int128, low: UInt128))","аргументы":{}}
+{"id":"3","операция":"FUMA.Tuple.high((high: UInt128, low: UInt128))","аргументы":{}}
+{"id":"4","операция":"FUMA.Tuple.low((high: Int128, low: UInt128))","аргументы":{}}
+{"id":"5","операция":"FUMA.Tuple.low((high: UInt128, low: UInt128))","аргументы":{}}
+{"id":"6","операция":"FUMA.Tuple.overflow((partialValue: Int128, overflow: Bool))","аргументы":{}}
+{"id":"7","операция":"FUMA.Tuple.overflow((partialValue: UInt128, overflow: Bool))","аргументы":{}}
+{"id":"8","операция":"FUMA.Tuple.partialValue((partialValue: Int128, overflow: Bool))","аргументы":{}}
+{"id":"9","операция":"FUMA.Tuple.partialValue((partialValue: UInt128, overflow: Bool))","аргументы":{}}
+{"id":"10","операция":"FUMA.Tuple.quotient((quotient: Int128, remainder: Int128))","аргументы":{}}
+{"id":"11","операция":"FUMA.Tuple.quotient((quotient: UInt128, remainder: UInt128))","аргументы":{}}
+{"id":"12","операция":"FUMA.Tuple.remainder((quotient: Int128, remainder: Int128))","аргументы":{}}
+{"id":"13","операция":"FUMA.Tuple.remainder((quotient: UInt128, remainder: UInt128))","аргументы":{}}
+{"id":"14","операция":"Swift.Dictionary.compactMapValues([Int:String],String->Int128?)","аргументы":{}}
+{"id":"15","операция":"Swift.Dictionary.compactMapValues([Int:String],String->UInt128?)","аргументы":{}}
+{"id":"16","операция":"Swift.Dictionary.compactMapValues([String:String],String->Int128?)","аргументы":{}}
+{"id":"17","операция":"Swift.Dictionary.compactMapValues([String:String],String->UInt128?)","аргументы":{}}
+{"id":"18","операция":"Swift.Duration.attoseconds(Duration)","аргументы":{}}
+{"id":"19","операция":"Swift.Duration.init(attoseconds:Int128)","аргументы":{}}
+{"id":"20","операция":"Swift.Int.init(clamping:Int128)","аргументы":{}}
+{"id":"21","операция":"Swift.Int.init(clamping:UInt128)","аргументы":{}}
+{"id":"22","операция":"Swift.Int.init(exactly:Int128)","аргументы":{}}
+{"id":"23","операция":"Swift.Int.init(exactly:UInt128)","аргументы":{}}
+{"id":"24","операция":"Swift.Int.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"25","операция":"Swift.Int.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"26","операция":"Swift.Int128.!=(Int128,Int128)","аргументы":{}}
+{"id":"27","операция":"Swift.Int128.%(Int128,Int128)","аргументы":{}}
+{"id":"28","операция":"Swift.Int128.%=(Int128,Int128) mutating","аргументы":{}}
+{"id":"29","операция":"Swift.Int128.&(Int128,Int128)","аргументы":{}}
+{"id":"30","операция":"Swift.Int128.&*(Int128,Int128)","аргументы":{}}
+{"id":"31","операция":"Swift.Int128.&*=(Int128,Int128) mutating","аргументы":{}}
+{"id":"32","операция":"Swift.Int128.&+(Int128,Int128)","аргументы":{}}
+{"id":"33","операция":"Swift.Int128.&+=(Int128,Int128) mutating","аргументы":{}}
+{"id":"34","операция":"Swift.Int128.&-(Int128,Int128)","аргументы":{}}
+{"id":"35","операция":"Swift.Int128.&-=(Int128,Int128) mutating","аргументы":{}}
+{"id":"36","операция":"Swift.Int128.&<<(Int128,Int128)","аргументы":{}}
+{"id":"37","операция":"Swift.Int128.&<<=(Int128,Int128) mutating","аргументы":{}}
+{"id":"38","операция":"Swift.Int128.&=(Int128,Int128) mutating","аргументы":{}}
+{"id":"39","операция":"Swift.Int128.&>>(Int128,Int128)","аргументы":{}}
+{"id":"40","операция":"Swift.Int128.&>>=(Int128,Int128) mutating","аргументы":{}}
+{"id":"41","операция":"Swift.Int128.*(Int128,Int128)","аргументы":{}}
+{"id":"42","операция":"Swift.Int128.*=(Int128,Int128) mutating","аргументы":{}}
+{"id":"43","операция":"Swift.Int128.+(Int128)","аргументы":{}}
+{"id":"44","операция":"Swift.Int128.+(Int128,Int128)","аргументы":{}}
+{"id":"45","операция":"Swift.Int128.+=(Int128,Int128) mutating","аргументы":{}}
+{"id":"46","операция":"Swift.Int128.-(Int128)","аргументы":{}}
+{"id":"47","операция":"Swift.Int128.-(Int128,Int128)","аргументы":{}}
+{"id":"48","операция":"Swift.Int128.-=(Int128,Int128) mutating","аргументы":{}}
+{"id":"49","операция":"Swift.Int128./(Int128,Int128)","аргументы":{}}
+{"id":"50","операция":"Swift.Int128./=(Int128,Int128) mutating","аргументы":{}}
+{"id":"51","операция":"Swift.Int128.<(Int128,Int128)","аргументы":{}}
+{"id":"52","операция":"Swift.Int128.<=(Int128,Int128)","аргументы":{}}
+{"id":"53","операция":"Swift.Int128.==(Int128,Int128)","аргументы":{}}
+{"id":"54","операция":"Swift.Int128.>(Int128,Int128)","аргументы":{}}
+{"id":"55","операция":"Swift.Int128.>=(Int128,Int128)","аргументы":{}}
+{"id":"56","операция":"Swift.Int128.^(Int128,Int128)","аргументы":{}}
+{"id":"57","операция":"Swift.Int128.^=(Int128,Int128) mutating","аргументы":{}}
+{"id":"58","операция":"Swift.Int128.addingReportingOverflow(Int128,Int128)","аргументы":{}}
+{"id":"59","операция":"Swift.Int128.advanced(Int128,Int)","аргументы":{}}
+{"id":"60","операция":"Swift.Int128.bigEndian(Int128)","аргументы":{}}
+{"id":"61","операция":"Swift.Int128.bitWidth()","аргументы":{}}
+{"id":"62","операция":"Swift.Int128.bitWidth(Int128)","аргументы":{}}
+{"id":"63","операция":"Swift.Int128.byteSwapped(Int128)","аргументы":{}}
+{"id":"64","операция":"Swift.Int128.customMirror(Int128)","аргументы":{}}
+{"id":"65","операция":"Swift.Int128.description(Int128)","аргументы":{}}
+{"id":"66","операция":"Swift.Int128.distance(Int128,Int128)","аргументы":{}}
+{"id":"67","операция":"Swift.Int128.dividedReportingOverflow(Int128,Int128)","аргументы":{}}
+{"id":"68","операция":"Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))","аргументы":{}}
+{"id":"69","операция":"Swift.Int128.hashValue(Int128)","аргументы":{}}
+{"id":"70","операция":"Swift.Int128.init()","аргументы":{}}
+{"id":"71","операция":"Swift.Int128.init(String)","аргументы":{}}
+{"id":"72","операция":"Swift.Int128.init(String,radix:Int)","аргументы":{}}
+{"id":"73","операция":"Swift.Int128.init(bigEndian:Int128)","аргументы":{}}
+{"id":"74","операция":"Swift.Int128.init(bitPattern:UInt128)","аргументы":{}}
+{"id":"75","операция":"Swift.Int128.init(clamping:Int)","аргументы":{}}
+{"id":"76","операция":"Swift.Int128.init(clamping:Int128)","аргументы":{}}
+{"id":"77","операция":"Swift.Int128.init(clamping:Int16)","аргументы":{}}
+{"id":"78","операция":"Swift.Int128.init(clamping:Int32)","аргументы":{}}
+{"id":"79","операция":"Swift.Int128.init(clamping:Int64)","аргументы":{}}
+{"id":"80","операция":"Swift.Int128.init(clamping:Int8)","аргументы":{}}
+{"id":"81","операция":"Swift.Int128.init(clamping:UInt)","аргументы":{}}
+{"id":"82","операция":"Swift.Int128.init(clamping:UInt128)","аргументы":{}}
+{"id":"83","операция":"Swift.Int128.init(clamping:UInt16)","аргументы":{}}
+{"id":"84","операция":"Swift.Int128.init(clamping:UInt32)","аргументы":{}}
+{"id":"85","операция":"Swift.Int128.init(clamping:UInt64)","аргументы":{}}
+{"id":"86","операция":"Swift.Int128.init(clamping:UInt8)","аргументы":{}}
+{"id":"87","операция":"Swift.Int128.init(exactly:Int)","аргументы":{}}
+{"id":"88","операция":"Swift.Int128.init(exactly:Int128)","аргументы":{}}
+{"id":"89","операция":"Swift.Int128.init(exactly:Int16)","аргументы":{}}
+{"id":"90","операция":"Swift.Int128.init(exactly:Int32)","аргументы":{}}
+{"id":"91","операция":"Swift.Int128.init(exactly:Int64)","аргументы":{}}
+{"id":"92","операция":"Swift.Int128.init(exactly:Int8)","аргументы":{}}
+{"id":"93","операция":"Swift.Int128.init(exactly:UInt)","аргументы":{}}
+{"id":"94","операция":"Swift.Int128.init(exactly:UInt128)","аргументы":{}}
+{"id":"95","операция":"Swift.Int128.init(exactly:UInt16)","аргументы":{}}
+{"id":"96","операция":"Swift.Int128.init(exactly:UInt32)","аргументы":{}}
+{"id":"97","операция":"Swift.Int128.init(exactly:UInt64)","аргументы":{}}
+{"id":"98","операция":"Swift.Int128.init(exactly:UInt8)","аргументы":{}}
+{"id":"99","операция":"Swift.Int128.init(integerLiteral:Int128)","аргументы":{}}
+{"id":"100","операция":"Swift.Int128.init(littleEndian:Int128)","аргументы":{}}
+{"id":"101","операция":"Swift.Int128.init(truncatingIfNeeded:Int)","аргументы":{}}
+{"id":"102","операция":"Swift.Int128.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"103","операция":"Swift.Int128.init(truncatingIfNeeded:Int16)","аргументы":{}}
+{"id":"104","операция":"Swift.Int128.init(truncatingIfNeeded:Int32)","аргументы":{}}
+{"id":"105","операция":"Swift.Int128.init(truncatingIfNeeded:Int64)","аргументы":{}}
+{"id":"106","операция":"Swift.Int128.init(truncatingIfNeeded:Int8)","аргументы":{}}
+{"id":"107","операция":"Swift.Int128.init(truncatingIfNeeded:UInt)","аргументы":{}}
+{"id":"108","операция":"Swift.Int128.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"109","операция":"Swift.Int128.init(truncatingIfNeeded:UInt16)","аргументы":{}}
+{"id":"110","операция":"Swift.Int128.init(truncatingIfNeeded:UInt32)","аргументы":{}}
+{"id":"111","операция":"Swift.Int128.init(truncatingIfNeeded:UInt64)","аргументы":{}}
+{"id":"112","операция":"Swift.Int128.init(truncatingIfNeeded:UInt8)","аргументы":{}}
+{"id":"113","операция":"Swift.Int128.isMultiple(Int128,Int128)","аргументы":{}}
+{"id":"114","операция":"Swift.Int128.isSigned()","аргументы":{}}
+{"id":"115","операция":"Swift.Int128.leadingZeroBitCount(Int128)","аргументы":{}}
+{"id":"116","операция":"Swift.Int128.littleEndian(Int128)","аргументы":{}}
+{"id":"117","операция":"Swift.Int128.magnitude(Int128)","аргументы":{}}
+{"id":"118","операция":"Swift.Int128.max()","аргументы":{}}
+{"id":"119","операция":"Swift.Int128.min()","аргументы":{}}
+{"id":"120","операция":"Swift.Int128.multipliedFullWidth(Int128,Int128)","аргументы":{}}
+{"id":"121","операция":"Swift.Int128.multipliedReportingOverflow(Int128,Int128)","аргументы":{}}
+{"id":"122","операция":"Swift.Int128.negate(Int128) mutating","аргументы":{}}
+{"id":"123","операция":"Swift.Int128.nonzeroBitCount(Int128)","аргументы":{}}
+{"id":"124","операция":"Swift.Int128.quotientAndRemainder(Int128,Int128)","аргументы":{}}
+{"id":"125","операция":"Swift.Int128.remainderReportingOverflow(Int128,Int128)","аргументы":{}}
+{"id":"126","операция":"Swift.Int128.signum(Int128)","аргументы":{}}
+{"id":"127","операция":"Swift.Int128.subtractingReportingOverflow(Int128,Int128)","аргументы":{}}
+{"id":"128","операция":"Swift.Int128.trailingZeroBitCount(Int128)","аргументы":{}}
+{"id":"129","операция":"Swift.Int128.words(Int128)","аргументы":{}}
+{"id":"130","операция":"Swift.Int128.zero()","аргументы":{}}
+{"id":"131","операция":"Swift.Int128.|(Int128,Int128)","аргументы":{}}
+{"id":"132","операция":"Swift.Int128.|=(Int128,Int128) mutating","аргументы":{}}
+{"id":"133","операция":"Swift.Int128.~(Int128)","аргументы":{}}
+{"id":"134","операция":"Swift.Int16.init(clamping:Int128)","аргументы":{}}
+{"id":"135","операция":"Swift.Int16.init(clamping:UInt128)","аргументы":{}}
+{"id":"136","операция":"Swift.Int16.init(exactly:Int128)","аргументы":{}}
+{"id":"137","операция":"Swift.Int16.init(exactly:UInt128)","аргументы":{}}
+{"id":"138","операция":"Swift.Int16.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"139","операция":"Swift.Int16.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"140","операция":"Swift.Int32.init(clamping:Int128)","аргументы":{}}
+{"id":"141","операция":"Swift.Int32.init(clamping:UInt128)","аргументы":{}}
+{"id":"142","операция":"Swift.Int32.init(exactly:Int128)","аргументы":{}}
+{"id":"143","операция":"Swift.Int32.init(exactly:UInt128)","аргументы":{}}
+{"id":"144","операция":"Swift.Int32.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"145","операция":"Swift.Int32.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"146","операция":"Swift.Int64.init(clamping:Int128)","аргументы":{}}
+{"id":"147","операция":"Swift.Int64.init(clamping:UInt128)","аргументы":{}}
+{"id":"148","операция":"Swift.Int64.init(exactly:Int128)","аргументы":{}}
+{"id":"149","операция":"Swift.Int64.init(exactly:UInt128)","аргументы":{}}
+{"id":"150","операция":"Swift.Int64.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"151","операция":"Swift.Int64.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"152","операция":"Swift.Int8.init(clamping:Int128)","аргументы":{}}
+{"id":"153","операция":"Swift.Int8.init(clamping:UInt128)","аргументы":{}}
+{"id":"154","операция":"Swift.Int8.init(exactly:Int128)","аргументы":{}}
+{"id":"155","операция":"Swift.Int8.init(exactly:UInt128)","аргументы":{}}
+{"id":"156","операция":"Swift.Int8.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"157","операция":"Swift.Int8.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"158","операция":"Swift.Optional.flatMap(String?,String->Int128?)","аргументы":{}}
+{"id":"159","операция":"Swift.Optional.flatMap(String?,String->UInt128?)","аргументы":{}}
+{"id":"160","операция":"Swift.Sequence.compactMap([String],String->Int128?)","аргументы":{}}
+{"id":"161","операция":"Swift.Sequence.compactMap([String],String->UInt128?)","аргументы":{}}
+{"id":"162","операция":"Swift.UInt.init(clamping:Int128)","аргументы":{}}
+{"id":"163","операция":"Swift.UInt.init(clamping:UInt128)","аргументы":{}}
+{"id":"164","операция":"Swift.UInt.init(exactly:Int128)","аргументы":{}}
+{"id":"165","операция":"Swift.UInt.init(exactly:UInt128)","аргументы":{}}
+{"id":"166","операция":"Swift.UInt.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"167","операция":"Swift.UInt.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"168","операция":"Swift.UInt128.!=(UInt128,UInt128)","аргументы":{}}
+{"id":"169","операция":"Swift.UInt128.%(UInt128,UInt128)","аргументы":{}}
+{"id":"170","операция":"Swift.UInt128.%=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"171","операция":"Swift.UInt128.&(UInt128,UInt128)","аргументы":{}}
+{"id":"172","операция":"Swift.UInt128.&*(UInt128,UInt128)","аргументы":{}}
+{"id":"173","операция":"Swift.UInt128.&*=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"174","операция":"Swift.UInt128.&+(UInt128,UInt128)","аргументы":{}}
+{"id":"175","операция":"Swift.UInt128.&+=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"176","операция":"Swift.UInt128.&-(UInt128,UInt128)","аргументы":{}}
+{"id":"177","операция":"Swift.UInt128.&-=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"178","операция":"Swift.UInt128.&<<(UInt128,UInt128)","аргументы":{}}
+{"id":"179","операция":"Swift.UInt128.&<<=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"180","операция":"Swift.UInt128.&=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"181","операция":"Swift.UInt128.&>>(UInt128,UInt128)","аргументы":{}}
+{"id":"182","операция":"Swift.UInt128.&>>=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"183","операция":"Swift.UInt128.*(UInt128,UInt128)","аргументы":{}}
+{"id":"184","операция":"Swift.UInt128.*=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"185","операция":"Swift.UInt128.+(UInt128)","аргументы":{}}
+{"id":"186","операция":"Swift.UInt128.+(UInt128,UInt128)","аргументы":{}}
+{"id":"187","операция":"Swift.UInt128.+=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"188","операция":"Swift.UInt128.-(UInt128,UInt128)","аргументы":{}}
+{"id":"189","операция":"Swift.UInt128.-=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"190","операция":"Swift.UInt128./(UInt128,UInt128)","аргументы":{}}
+{"id":"191","операция":"Swift.UInt128./=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"192","операция":"Swift.UInt128.<(UInt128,UInt128)","аргументы":{}}
+{"id":"193","операция":"Swift.UInt128.<=(UInt128,UInt128)","аргументы":{}}
+{"id":"194","операция":"Swift.UInt128.==(UInt128,UInt128)","аргументы":{}}
+{"id":"195","операция":"Swift.UInt128.>(UInt128,UInt128)","аргументы":{}}
+{"id":"196","операция":"Swift.UInt128.>=(UInt128,UInt128)","аргументы":{}}
+{"id":"197","операция":"Swift.UInt128.Words.count(UInt128.Words)","аргументы":{}}
+{"id":"198","операция":"Swift.UInt128.Words.endIndex(UInt128.Words)","аргументы":{}}
+{"id":"199","операция":"Swift.UInt128.Words.index(UInt128.Words,after:Int)","аргументы":{}}
+{"id":"200","операция":"Swift.UInt128.Words.index(UInt128.Words,before:Int)","аргументы":{}}
+{"id":"201","операция":"Swift.UInt128.Words.isEmpty(UInt128.Words)","аргументы":{}}
+{"id":"202","операция":"Swift.UInt128.Words.startIndex(UInt128.Words)","аргументы":{}}
+{"id":"203","операция":"Swift.UInt128.Words.subscript(UInt128.Words,Int)","аргументы":{}}
+{"id":"204","операция":"Swift.UInt128.Words.underestimatedCount(UInt128.Words)","аргументы":{}}
+{"id":"205","операция":"Swift.UInt128.^(UInt128,UInt128)","аргументы":{}}
+{"id":"206","операция":"Swift.UInt128.^=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"207","операция":"Swift.UInt128.addingReportingOverflow(UInt128,UInt128)","аргументы":{}}
+{"id":"208","операция":"Swift.UInt128.advanced(UInt128,Int)","аргументы":{}}
+{"id":"209","операция":"Swift.UInt128.bigEndian(UInt128)","аргументы":{}}
+{"id":"210","операция":"Swift.UInt128.bitWidth()","аргументы":{}}
+{"id":"211","операция":"Swift.UInt128.bitWidth(UInt128)","аргументы":{}}
+{"id":"212","операция":"Swift.UInt128.byteSwapped(UInt128)","аргументы":{}}
+{"id":"213","операция":"Swift.UInt128.customMirror(UInt128)","аргументы":{}}
+{"id":"214","операция":"Swift.UInt128.description(UInt128)","аргументы":{}}
+{"id":"215","операция":"Swift.UInt128.distance(UInt128,UInt128)","аргументы":{}}
+{"id":"216","операция":"Swift.UInt128.dividedReportingOverflow(UInt128,UInt128)","аргументы":{}}
+{"id":"217","операция":"Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))","аргументы":{}}
+{"id":"218","операция":"Swift.UInt128.hashValue(UInt128)","аргументы":{}}
+{"id":"219","операция":"Swift.UInt128.init()","аргументы":{}}
+{"id":"220","операция":"Swift.UInt128.init(String)","аргументы":{}}
+{"id":"221","операция":"Swift.UInt128.init(String,radix:Int)","аргументы":{}}
+{"id":"222","операция":"Swift.UInt128.init(bigEndian:UInt128)","аргументы":{}}
+{"id":"223","операция":"Swift.UInt128.init(bitPattern:Int128)","аргументы":{}}
+{"id":"224","операция":"Swift.UInt128.init(clamping:Int)","аргументы":{}}
+{"id":"225","операция":"Swift.UInt128.init(clamping:Int128)","аргументы":{}}
+{"id":"226","операция":"Swift.UInt128.init(clamping:Int16)","аргументы":{}}
+{"id":"227","операция":"Swift.UInt128.init(clamping:Int32)","аргументы":{}}
+{"id":"228","операция":"Swift.UInt128.init(clamping:Int64)","аргументы":{}}
+{"id":"229","операция":"Swift.UInt128.init(clamping:Int8)","аргументы":{}}
+{"id":"230","операция":"Swift.UInt128.init(clamping:UInt)","аргументы":{}}
+{"id":"231","операция":"Swift.UInt128.init(clamping:UInt128)","аргументы":{}}
+{"id":"232","операция":"Swift.UInt128.init(clamping:UInt16)","аргументы":{}}
+{"id":"233","операция":"Swift.UInt128.init(clamping:UInt32)","аргументы":{}}
+{"id":"234","операция":"Swift.UInt128.init(clamping:UInt64)","аргументы":{}}
+{"id":"235","операция":"Swift.UInt128.init(clamping:UInt8)","аргументы":{}}
+{"id":"236","операция":"Swift.UInt128.init(exactly:Int)","аргументы":{}}
+{"id":"237","операция":"Swift.UInt128.init(exactly:Int128)","аргументы":{}}
+{"id":"238","операция":"Swift.UInt128.init(exactly:Int16)","аргументы":{}}
+{"id":"239","операция":"Swift.UInt128.init(exactly:Int32)","аргументы":{}}
+{"id":"240","операция":"Swift.UInt128.init(exactly:Int64)","аргументы":{}}
+{"id":"241","операция":"Swift.UInt128.init(exactly:Int8)","аргументы":{}}
+{"id":"242","операция":"Swift.UInt128.init(exactly:UInt)","аргументы":{}}
+{"id":"243","операция":"Swift.UInt128.init(exactly:UInt128)","аргументы":{}}
+{"id":"244","операция":"Swift.UInt128.init(exactly:UInt16)","аргументы":{}}
+{"id":"245","операция":"Swift.UInt128.init(exactly:UInt32)","аргументы":{}}
+{"id":"246","операция":"Swift.UInt128.init(exactly:UInt64)","аргументы":{}}
+{"id":"247","операция":"Swift.UInt128.init(exactly:UInt8)","аргументы":{}}
+{"id":"248","операция":"Swift.UInt128.init(integerLiteral:UInt128)","аргументы":{}}
+{"id":"249","операция":"Swift.UInt128.init(littleEndian:UInt128)","аргументы":{}}
+{"id":"250","операция":"Swift.UInt128.init(truncatingIfNeeded:Int)","аргументы":{}}
+{"id":"251","операция":"Swift.UInt128.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"252","операция":"Swift.UInt128.init(truncatingIfNeeded:Int16)","аргументы":{}}
+{"id":"253","операция":"Swift.UInt128.init(truncatingIfNeeded:Int32)","аргументы":{}}
+{"id":"254","операция":"Swift.UInt128.init(truncatingIfNeeded:Int64)","аргументы":{}}
+{"id":"255","операция":"Swift.UInt128.init(truncatingIfNeeded:Int8)","аргументы":{}}
+{"id":"256","операция":"Swift.UInt128.init(truncatingIfNeeded:UInt)","аргументы":{}}
+{"id":"257","операция":"Swift.UInt128.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"258","операция":"Swift.UInt128.init(truncatingIfNeeded:UInt16)","аргументы":{}}
+{"id":"259","операция":"Swift.UInt128.init(truncatingIfNeeded:UInt32)","аргументы":{}}
+{"id":"260","операция":"Swift.UInt128.init(truncatingIfNeeded:UInt64)","аргументы":{}}
+{"id":"261","операция":"Swift.UInt128.init(truncatingIfNeeded:UInt8)","аргументы":{}}
+{"id":"262","операция":"Swift.UInt128.isMultiple(UInt128,UInt128)","аргументы":{}}
+{"id":"263","операция":"Swift.UInt128.isSigned()","аргументы":{}}
+{"id":"264","операция":"Swift.UInt128.leadingZeroBitCount(UInt128)","аргументы":{}}
+{"id":"265","операция":"Swift.UInt128.littleEndian(UInt128)","аргументы":{}}
+{"id":"266","операция":"Swift.UInt128.magnitude(UInt128)","аргументы":{}}
+{"id":"267","операция":"Swift.UInt128.max()","аргументы":{}}
+{"id":"268","операция":"Swift.UInt128.min()","аргументы":{}}
+{"id":"269","операция":"Swift.UInt128.multipliedFullWidth(UInt128,UInt128)","аргументы":{}}
+{"id":"270","операция":"Swift.UInt128.multipliedReportingOverflow(UInt128,UInt128)","аргументы":{}}
+{"id":"271","операция":"Swift.UInt128.nonzeroBitCount(UInt128)","аргументы":{}}
+{"id":"272","операция":"Swift.UInt128.quotientAndRemainder(UInt128,UInt128)","аргументы":{}}
+{"id":"273","операция":"Swift.UInt128.remainderReportingOverflow(UInt128,UInt128)","аргументы":{}}
+{"id":"274","операция":"Swift.UInt128.signum(UInt128)","аргументы":{}}
+{"id":"275","операция":"Swift.UInt128.subtractingReportingOverflow(UInt128,UInt128)","аргументы":{}}
+{"id":"276","операция":"Swift.UInt128.trailingZeroBitCount(UInt128)","аргументы":{}}
+{"id":"277","операция":"Swift.UInt128.words(UInt128)","аргументы":{}}
+{"id":"278","операция":"Swift.UInt128.zero()","аргументы":{}}
+{"id":"279","операция":"Swift.UInt128.|(UInt128,UInt128)","аргументы":{}}
+{"id":"280","операция":"Swift.UInt128.|=(UInt128,UInt128) mutating","аргументы":{}}
+{"id":"281","операция":"Swift.UInt128.~(UInt128)","аргументы":{}}
+{"id":"282","операция":"Swift.UInt16.init(clamping:Int128)","аргументы":{}}
+{"id":"283","операция":"Swift.UInt16.init(clamping:UInt128)","аргументы":{}}
+{"id":"284","операция":"Swift.UInt16.init(exactly:Int128)","аргументы":{}}
+{"id":"285","операция":"Swift.UInt16.init(exactly:UInt128)","аргументы":{}}
+{"id":"286","операция":"Swift.UInt16.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"287","операция":"Swift.UInt16.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"288","операция":"Swift.UInt32.init(clamping:Int128)","аргументы":{}}
+{"id":"289","операция":"Swift.UInt32.init(clamping:UInt128)","аргументы":{}}
+{"id":"290","операция":"Swift.UInt32.init(exactly:Int128)","аргументы":{}}
+{"id":"291","операция":"Swift.UInt32.init(exactly:UInt128)","аргументы":{}}
+{"id":"292","операция":"Swift.UInt32.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"293","операция":"Swift.UInt32.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"294","операция":"Swift.UInt64.init(clamping:Int128)","аргументы":{}}
+{"id":"295","операция":"Swift.UInt64.init(clamping:UInt128)","аргументы":{}}
+{"id":"296","операция":"Swift.UInt64.init(exactly:Int128)","аргументы":{}}
+{"id":"297","операция":"Swift.UInt64.init(exactly:UInt128)","аргументы":{}}
+{"id":"298","операция":"Swift.UInt64.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"299","операция":"Swift.UInt64.init(truncatingIfNeeded:UInt128)","аргументы":{}}
+{"id":"300","операция":"Swift.UInt8.init(clamping:Int128)","аргументы":{}}
+{"id":"301","операция":"Swift.UInt8.init(clamping:UInt128)","аргументы":{}}
+{"id":"302","операция":"Swift.UInt8.init(exactly:Int128)","аргументы":{}}
+{"id":"303","операция":"Swift.UInt8.init(exactly:UInt128)","аргументы":{}}
+{"id":"304","операция":"Swift.UInt8.init(truncatingIfNeeded:Int128)","аргументы":{}}
+{"id":"305","операция":"Swift.UInt8.init(truncatingIfNeeded:UInt128)","аргументы":{}}

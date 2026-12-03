@@ -70,14 +70,47 @@ extension ПроверкаSDK.Библиотеки {
     static func дополнение(_ записи: [Запись], база: [String: String]) throws -> [Запись] {
         try записи.filter { запись in
             guard let старая = база[запись.ключ] else { return true }
-            let чистая = старая.replacingOccurrences(of: #", начинаяСMacOS: "[0-9.]+"\)$"#,
-                                                      with: ")", options: .regularExpression)
+            var чистая = старая
+            if let начало = старая.range(of: #", начинаяСMacOS: "[0-9.]+""#, options: [.regularExpression, .backwards]) {
+                let версия = String(старая[начало].split(separator: "\"")[1])
+                let хвост = старая[начало.upperBound...]
+                if хвост != ")" {
+                    let условие = try условиеЦелых128(macOS: версия)
+                    guard хвост == ", условиеApple: \"\(условие)\")" else {
+                        throw Отказ("Неизвестное условие доступности " + запись.ключ)
+                    }
+                }
+                чистая = String(старая[..<начало.lowerBound]) + ")"
+            }
             let вызов = запись.строка.split(separator: "\n").first { $0.hasPrefix("        добавить") }
             guard let вызов, вызов.utf8.elementsEqual(чистая.utf8) else {
                 throw Отказ("Различаются реализации " + запись.ключ)
             }
             return false
         }
+    }
+
+    static func доступная(_ запись: Запись, _ профиль: ДоступностьSwift) throws -> Запись {
+        // Плагин подключает этот выпуск под общей границей macOS 27.3.
+        // У перевода отдельная цель. Учитываем ключ и возвращаемый тип,
+        // сохраняя выражение и возможные директивы #if без изменений.
+        guard запись.модуль == "Swift", ДоступностьSwift.символы.keys.contains(where: { запись.строка.contains($0) }) else { return запись }
+        var строки = запись.строка.components(separatedBy: "\n")
+        guard let i = строки.firstIndex(where: { $0.hasPrefix("        добавить") }) else {
+            throw Отказ("Нет регистрации " + запись.ключ)
+        }
+        let поля = строки[i].split(separator: "\"", maxSplits: 4, omittingEmptySubsequences: false)
+        guard поля.count == 5, поля[1] == запись.ключ, поля[2] == ", " else {
+            throw Отказ("Неизвестная сигнатура " + запись.ключ)
+        }
+        guard let условие = try профиль.условие(запись.ключ, String(поля[3])) else { return запись }
+        guard строки[i].hasSuffix(")"), !строки[i].contains(", начинаяСMacOS:"),
+              !строки[i].contains(", условиеApple:") else {
+            throw Отказ("Неизвестное условие " + запись.ключ)
+        }
+        строки[i].removeLast()
+        строки[i] += ", начинаяСMacOS: \"27.3\", условиеApple: \"\(условие)\")"
+        return Запись(ключ: запись.ключ, строка: строки.joined(separator: "\n"), импорты: запись.импорты)
     }
 
     static func проверитьИсключения(_ причины: [String: String], _ ключи: Set<String>,
@@ -132,6 +165,8 @@ extension ПроверкаSDK.Библиотеки {
 
     static func штатные(_ корень: URL, _ профиль: URL, _ прежние: URL, _ выход: URL,
                         дополнительные: [URL] = []) throws {
+        let файлВерсий = профиль.deletingLastPathComponent().appendingPathComponent("доступность-Swift.json")
+        let версииSwift = try ДоступностьSwift(данные: прочитать(файлВерсий))
         let файлПричин = профиль.deletingLastPathComponent().appendingPathComponent("недоступные-символы-macOS.json")
         let причины = try JSONDecoder().decode([String: String].self, from: прочитать(файлПричин))
         let части = try JSONDecoder().decode([String: Int].self, from: прочитать(профиль))
@@ -154,7 +189,7 @@ extension ПроверкаSDK.Библиотеки {
             guard let первая = записи.first, записи.allSatisfy({
                 $0.модуль == модуль && ключи.insert($0.ключ).inserted
             }) else { throw Отказ("Состав группы " + модуль) }
-            let новые = try дополнение(записи, база: база)
+            let новые = try дополнение(записи, база: база).map { try доступная($0, версииSwift) }
             let число = имена.count
             for (i, имя) in имена.enumerated() {
                 guard файлы[имя + ".swift"] == nil else { throw Отказ("Повтор части " + имя) }
