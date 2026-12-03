@@ -21,36 +21,45 @@ mac=(-target arm64-apple-macos14.0 -module-cache-path "$build/cache")
 # Сборка без кортежей должна остаться независимой от их таблицы правил.
 xcrun swiftc "${flags[@]}" "${mac[@]}" -emit-sil "${files[@]}" -o /dev/null
 files+=("$src/КортежиSwift.swift")
-input="$dir/проверка.jsonl"
-expected="$dir/ожидание.jsonl"
-test "$(wc -l < "$input")" -eq 324
-test "$(wc -l < "$expected")" -eq 324
-reference=$(patch -s -F0 -o - "$dir/перевод.swift" < "$dir/../Simulator.diff" | shasum -a 256)
+sources=()
 run() {
   if [[ -n $id ]]; then xcrun simctl spawn -s "$id" "$@"; else "$@"; fi
 }
 check() {
-  local out=$1 label=$2 sdk=$3 actual division
+  local out=$1 label=$2 sdk=$3 actual division suites='{}'
+  local suite path input expected count reference source
   shift 3
   mkdir -p "$out"
   xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" -D FUMA_TUPLES "${files[@]}" -o "$out/fum"
-  run "$out/fum" --поток-нативных-вызовов < "$input" | jq -cS 'del(."процесс")' | cmp "$expected" -
-  # Сохраняем конечные переводы строк. Компилируем именно фактический перевод.
-  source=$(run "$out/fum" --перевести-вызовы-в-swift < "$input" && printf '.')
-  source=${source%.}
-  actual=$(printf '%s' "$source" | shasum -a 256)
-  [[ "$actual" == "$reference" ]] || { echo "Перевод изменился $actual" >&2; exit 1; }
-  printf '%s' "$source" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" - -o "$out/перевод"
-  run "$out/перевод" < "$input" | jq -cS 'del(."процесс")' | cmp "$expected" -
+  for suite in FullWidth Exact; do
+    path="$dir/../$suite"
+    input="$path/проверка.jsonl"
+    expected="$path/ожидание.jsonl"
+    count=$(jq -s 'length' "$input")
+    test "$count" -gt 0
+    test "$(jq -s 'length' "$expected")" -eq "$count"
+    [[ $suite != FullWidth || $count == 324 ]] || exit 1
+    reference=$(patch -s -F0 -o - "$path/перевод.swift" < "$dir/../Simulator.diff" | shasum -a 256)
+    run "$out/fum" --поток-нативных-вызовов < "$input" | jq -cS 'del(."процесс")' | cmp "$expected" -
+    # Сохраняем конечные переводы строк. Компилируем именно фактический перевод.
+    source=$(run "$out/fum" --перевести-вызовы-в-swift < "$input" && printf '.')
+    source=${source%.}
+    actual=$(printf '%s' "$source" | shasum -a 256)
+    [[ "$actual" == "$reference" ]] || { echo "Перевод изменился $suite $actual" >&2; exit 1; }
+    if [[ -z $id ]]; then sources+=("$source"); fi
+    printf '%s' "$source" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" - -o "$out/перевод-$suite"
+    run "$out/перевод-$suite" < "$input" | jq -cS 'del(."процесс")' | cmp "$expected" -
+    suites=$(jq -cn --argjson old "$suites" --arg name "$suite" --arg sha "${actual%% *}" \
+      --argjson n "$count" '$old + {($name):{"рантайм":$n,"перевод":$n,"переводSHA256":$sha}}')
+    echo "$label $suite $count/$count у обоих исполнителей" >&2
+  done
   if [[ -n $id ]]; then
     division=$(bash "$dir/сверить-отказы.sh" --симулятор "$id" "$out/fum")
   else
     division=$(bash "$dir/сверить-отказы.sh" "$out/fum")
   fi
-  results=$(jq -cn --argjson old "$results" --arg target "$label" --arg sha "${actual%% *}" \
-    --argjson division "$division" '$old + [{"цель":$target,"рантайм":324,"перевод":324,
-      "переводSHA256":$sha,"деление":$division}]')
-  echo "$label 324/324 у обоих исполнителей" >&2
+  results=$(jq -cn --argjson old "$results" --arg target "$label" --argjson suites "$suites" \
+    --argjson division "$division" '$old + [{"цель":$target,"наборы":$suites,"деление":$division}]')
 }
 
 id=
@@ -65,7 +74,9 @@ if (( devices )); then
     device=(-target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)"
             -module-cache-path "$build/$os-cache" -emit-sil -o /dev/null)
     xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -D FUMA_TUPLES "${files[@]}"
-    printf '%s' "$source" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -
+    for code in "${sources[@]}"; do
+      printf '%s' "$code" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -
+    done
     sil=$(jq -cn --argjson old "$sil" --arg target "$target" '$old + [$target]')
     echo "$target SIL OK" >&2
   done

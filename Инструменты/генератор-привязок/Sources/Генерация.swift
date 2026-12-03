@@ -322,7 +322,11 @@ private struct Граф: Decodable {
 
     struct Обобщение: Decodable {
         struct ПараметрТипа: Decodable { let name: String; let depth: Int; let index: Int }
+        struct Ограничение: Decodable, Equatable {
+            let kind, lhs, rhs, rhsPrecise: String?
+        }
         let parameters: [ПараметрТипа]?
+        let constraints: [Ограничение]?
     }
     struct Символ: Decodable {
         let swiftGenerics: Обобщение?
@@ -1993,6 +1997,59 @@ private func поляКортежа(_ результат: String) -> [(имя: S
 }
 
 extension СписокПривязок {
+    static let целые = ["", "8", "16", "32", "64", "128"].flatMap { ["Int" + $0, "UInt" + $0] }
+
+    /// Специализируем только проверенный init?<T>(exactly:) для встроенных целых Swift.
+    /// У Int128 одно и то же объявление есть у типа и в расширении протокола.
+    init(точныеЦелые данные: Data, типы: [String] = целые, версия: ПлатформаApple) throws {
+        let граф = try JSONDecoder().decode(Граф.self, from: данные)
+        guard граф.module.name == "Swift", версия.домен == "macOS",
+              !типы.isEmpty, Set(типы).count == типы.count, Set(типы).isSubset(of: Self.целые)
+        else { throw Отказ("Ожидались граф Swift, цель macOS и различные встроенные целые") }
+        let устарел = граф.фильтрУстаревших(версия)
+        let поПути = Dictionary(grouping: граф.symbols, by: \.pathComponents)
+        typealias Ограничение = Граф.Обобщение.Ограничение
+        let вход = Ограничение(kind: "conformance", lhs: "T", rhs: "BinaryInteger", rhsPrecise: "s:Sz")
+        let носитель = Ограничение(kind: "conformance", lhs: "Self", rhs: "FixedWidthInteger",
+                                    rhsPrecise: "s:s17FixedWidthIntegerP")
+        func доступен(_ символ: Граф.Символ) -> Bool {
+            !устарел(символ) && символ.availability?.allSatisfy { $0.доступна(версия) } != false
+        }
+        for тип in типы {
+            let объявления = поПути[[тип]] ?? []
+            guard объявления.count == 1, let структура = объявления.first,
+                  структура.kind.identifier == "swift.struct", доступен(структура),
+                  структура.identifier?.precise.isEmpty == false else { throw Отказ("Недоступен тип " + тип) }
+            var глубины = Set<Int>()
+            for символ in поПути[[тип, "init(exactly:)"]] ?? [] {
+                guard let части = символ.declarationFragments,
+                      части.map(\.spelling).joined() == "init?<T>(exactly source: T) where T : BinaryInteger"
+                else { continue }
+                guard символ.kind.identifier == "swift.init", доступен(символ),
+                      символ.identifier?.precise.isEmpty == false,
+                      части.last?.kind == "typeIdentifier", части.last?.preciseIdentifier == "s:Sz",
+                      let параметры = символ.swiftGenerics?.parameters, параметры.count == 1,
+                      let параметр = параметры.first, параметр.name == "T", параметр.index == 0,
+                      [0, 1].contains(параметр.depth),
+                      let условия = символ.swiftGenerics?.constraints,
+                      условия.filter({ $0 != вход }) == (параметр.depth == 0 ? [] : [носитель]),
+                      условия.filter({ $0 == вход }).count == 1,
+                      let аргументы = символ.functionSignature?.parameters, аргументы.count == 1,
+                      аргументы[0].declarationFragments.map(\.spelling).joined() == "source: T",
+                      глубины.insert(параметр.depth).inserted
+                else { throw Отказ("Неоднозначная или неподдержанная сигнатура \(тип).init(exactly:)") }
+            }
+            guard !глубины.isEmpty else { throw Отказ("Нет \(тип).init(exactly:) из BinaryInteger") }
+        }
+        модуль = "Swift"
+        привязки = типы.flatMap { цель in
+            типы.map { источник in
+                Привязка(имя: "Swift.\(цель).init", выражение: "{ \(цель)(exactly: $0) }",
+                         входы: [источник], выход: цель + "?", метки: ["exactly"], начинаяСMacOS: версия.текст)
+            }
+        }
+    }
+
     /// Отдельный выпуск сохраняет ключи и состав ранее проверенных библиотек.
     init(кортежи данные: Data, окончание: String, версия: ПлатформаApple) throws {
         let граф = try JSONDecoder().decode(Граф.self, from: данные)
@@ -2298,6 +2355,11 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--проверка-точных-целых" {
+                guard пути.count == 2 else { throw Отказ("--проверка-точных-целых входы|ожидания") }
+                try FileHandle.standardOutput.write(contentsOf: ПроверкаЦелых.точные(пути[1]))
+                return
+            }
             if пути.first == "--проверка-целых" {
                 guard пути.count == 2 else { throw Отказ("--проверка-целых входы|ожидания") }
                 try FileHandle.standardOutput.write(contentsOf: ПроверкаЦелых.поток(пути[1]))
@@ -2727,13 +2789,18 @@ func исходникBase64(_ данные: Data) throws -> String {
                 return
             }
             if пути.first == "--кортежи-sdk" {
+                let точныеЦелые = пути.last == "--точные-целые"
+                if точныеЦелые { пути.removeLast() }
                 guard (4...5).contains(пути.count), let номер = Int(пути[3]), номер >= 0
-                else { throw Отказ("--кортежи-sdk граф окончание-имени номер-части [карточка.md]") }
+                else { throw Отказ("--кортежи-sdk граф окончание-имени номер-части [карточка.md] [--точные-целые]") }
                 let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
                 var наборы = [try СписокПривязок(кортежи: граф, окончание: пути[2], версия: версия)]
                 if пути.count == 5 {
                     let карточка = try String(contentsOfFile: пути[4], encoding: .utf8)
                     наборы.append(try СписокПривязок(карточка: карточка, граф: граф, версия: версия))
+                }
+                if точныеЦелые {
+                    наборы.append(try СписокПривязок(точныеЦелые: граф, версия: версия))
                 }
                 try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать(наборы, номер: номер).utf8))
                 return

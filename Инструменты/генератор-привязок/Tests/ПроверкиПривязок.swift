@@ -3,6 +3,90 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func точныеПреобразованияЦелых() throws {
+        let версия = try ПлатформаApple("arm64-apple-macos15.0")
+        func метод(_ глубина: Int) -> String {
+            let лишнее = глубина == 1 ? #"{"kind":"conformance","lhs":"Self","rhs":"FixedWidthInteger","rhsPrecise":"s:s17FixedWidthIntegerP"},"# : ""
+            return """
+            {"kind":{"identifier":"swift.init"},"pathComponents":["Int8","init(exactly:)"],
+             "identifier":{"precise":"метод\(глубина)"},
+             "declarationFragments":[{"spelling":"init?<T>(exactly source: T) where T : "},
+               {"kind":"typeIdentifier","spelling":"BinaryInteger","preciseIdentifier":"s:Sz"}],
+             "swiftGenerics":{"parameters":[{"name":"T","depth":\(глубина),"index":0}],
+               "constraints":[\(лишнее){"kind":"conformance","lhs":"T","rhs":"BinaryInteger","rhsPrecise":"s:Sz"}]},
+             "functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"source: T"}]}]}}
+            """
+        }
+        func граф(_ методы: [String]) -> String {
+            let тип = #"{"kind":{"identifier":"swift.struct"},"identifier":{"precise":"целое"},"pathComponents":["Int8"]}"#
+            return #"{"module":{"name":"Swift"},"symbols":["# + ([тип] + методы).joined(separator: ",") + "]}"
+        }
+        func выбрать(_ текст: String) throws -> [Привязка] {
+            try СписокПривязок(точныеЦелые: Data(текст.utf8), типы: ["Int8"], версия: версия).привязки
+        }
+        for методы in [[метод(0)], [метод(1)], [метод(0), метод(1)]] {
+            let записи = try выбрать(граф(методы))
+            #expect(записи.map(\.ключ) == ["Swift.Int8.init(exactly:Int8)"])
+            #expect(записи.first?.вызов == "{ Int8(exactly: $0) } as @Sendable (Int8) -> Int8?")
+        }
+        #expect(throws: Отказ.self) { try выбрать(граф([метод(0), метод(0)])) }
+        let один = граф([метод(0)])
+        let другойТип = #"{"kind":{"identifier":"swift.struct"},"identifier":{"precise":"широкое"},"pathComponents":["UInt128"],"availability":[{"domain":"macOS","introduced":{"major":15}}]}"#
+        let оба = [метод(0), метод(1)].map {
+            $0.replacingOccurrences(of: "Int8", with: "UInt128")
+                .replacingOccurrences(of: "метод", with: "широкий")
+        }
+        let вещественный = метод(0).replacingOccurrences(of: "BinaryInteger", with: "BinaryFloatingPoint")
+            .replacingOccurrences(of: "метод", with: "вещественный")
+        let два = Data(граф([метод(1), вещественный, другойТип] + оба).utf8)
+        let типы = ["Int8", "UInt128"]
+        let матрица = try СписокПривязок(точныеЦелые: два, типы: типы, версия: версия)
+        #expect(матрица.привязки.map(\.ключ) == [
+            "Swift.Int8.init(exactly:Int8)", "Swift.Int8.init(exactly:UInt128)",
+            "Swift.UInt128.init(exactly:Int8)", "Swift.UInt128.init(exactly:UInt128)"
+        ])
+        let раньше = try ПлатформаApple("arm64-apple-macos14.0")
+        #expect(throws: Отказ.self) { try СписокПривязок(точныеЦелые: два, типы: типы, версия: раньше) }
+        #expect(throws: Отказ.self) { try СписокПривязок(точныеЦелые: два, типы: типы + типы, версия: версия) }
+        for (было, стало) in [("s:Sz", "иной"), ("BinaryInteger", "BinaryFloatingPoint"),
+                              ("init?<", "init<"), ("source: T", "source: UInt"),
+                              ("Swift", "Другое"), ("conformance", "sameType"),
+                              (#""kind":{"identifier":"swift.init"}"#,
+                               #""kind":{"identifier":"swift.init"},"availability":[{"domain":"macOS","deprecated":{"major":27}}]"#),
+                              (#""kind":{"identifier":"swift.struct"}"#,
+                               #""kind":{"identifier":"swift.struct"},"availability":[{"domain":"macOS","introduced":{"major":16}}]"#)] {
+            let подмена = один.replacingOccurrences(of: было, with: стало)
+            #expect(throws: Отказ.self) { try выбрать(подмена) }
+        }
+    }
+
+    @Test func границыТочногоПреобразования() throws {
+        let вход = try ПроверкаЦелых.точные("входы")
+        let ответы = try ПроверкаЦелых.точные("ожидания")
+        #expect(throws: Отказ.self) { try ПроверкаЦелых.точные("иначе") }
+        let запросы = try вход.split(separator: 10).map { try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: Data($0)) }
+        let результаты = try ответы.split(separator: 10).map { try JSONDecoder().decode([String: String].self, from: Data($0)) }
+        #expect(запросы.map(\.id) == результаты.compactMap { $0["id"] })
+        #expect(Set(запросы.map(\.операция)).count == 144)
+        #expect(Set(запросы.map(\.id)).count == запросы.count)
+        func ответ(_ цель: String, _ источник: String, _ число: String) throws -> String {
+            let имя = "Swift.\(цель).init(exactly:\(источник))"
+            let номера = запросы.indices.filter { запросы[$0].операция == имя && запросы[$0].аргументы["1"] == число }
+            try #require(номера.count == 1)
+            return try #require(результаты[номера[0]]["результат"])
+        }
+        for (число, итог) in [("-129","null"), ("-128","-128"), ("-127","-127"), ("126","126"), ("127","127"), ("128","null")] {
+            #expect(try ответ("Int8", "Int16", число) == итог)
+        }
+        #expect(try ответ("UInt128", "Int8", "-1") == "null")
+        #expect(try ответ("UInt", "Int", "0") == "0")
+        #expect(try ответ("Int128", "UInt128", "170141183460469231731687303715884105728") == "null")
+        let максимум = "340282366920938463463374607431768211455"
+        #expect(try ответ("UInt128", "UInt128", максимум) == максимум)
+        let минимум = "-170141183460469231731687303715884105728"
+        #expect(try ответ("Int128", "Int128", минимум) == минимум)
+    }
+
     @Test func векторыЦелых() throws {
         let входы = try ПроверкаЦелых.поток("входы")
         let ответы = try ПроверкаЦелых.поток("ожидания")

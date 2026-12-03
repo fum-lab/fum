@@ -50,21 +50,29 @@ reject 'нарушены границы' '.[0]."результат"."функц�
 # Успех, ожидаемый отказ и деление. Успешные ключи входят в группу.
 # Проверяем обе стороны разности.
 coverage() {
+  local value=${1:-0}
   local requests='[{"id":"a","операция":"x"},{"id":"b","операция":"y"}]'
   local answers='[{"id":"a","результат":"1"},{"id":"b","ошибка":"пример"}]'
   jq -e --argjson scalar "$requests" --argjson scalarExpected "$answers" \
     --argjson overflow "$requests" --argjson overflowExpected "$answers" \
     --argjson wide '[{"id":"c","операция":"Swift.Int.quotientAndRemainder(Int,Int)"}]' \
+    --argjson exact '[{"id":"d","операция":"z"},{"id":"e","операция":"z"}]' \
+    --argjson exactExpected "[{\"id\":\"d\",\"результат\":\"$value\"},{\"id\":\"e\",\"результат\":\"null\"}]" \
     --argjson wideExpected '[{"id":"c","результат":"1"}]' \
     -f "$(dirname "$0")/Swift/Integers/покрытие.jq"
 }
-sample='{"операции":["Swift.Int.quotientAndRemainder(Int,Int)","x"],"группы":[{"основание":"целое-фиксированной-разрядности","чистота":"чистая","вводВывод":"нет","состояние":"нет","количество":2}]}'
-printf '%s\n' "$sample" | coverage | jq -e '."покрытоЧистыхЦелых" == 2' >/dev/null
+sample='{"операции":["Swift.Int.quotientAndRemainder(Int,Int)","x","z"],"группы":[{"основание":"целое-фиксированной-разрядности","чистота":"чистая","вводВывод":"нет","состояние":"нет","количество":3}]}'
+printf '%s\n' "$sample" | coverage | jq -e '."покрытоЧистыхЦелых" == 3 and ."точные" == {"сигнатуры":1,"числа":1,"пустые":1}' >/dev/null
 if message=$(printf '%s\n' "$sample" | jq '."операции"[1] = "y"' | coverage 2>&1); then
   echo 'Принята подмена ключа при прежнем числе примеров' >&2
   exit 1
 fi
 [[ "$message" == *'безПримера'*'"y"'* && "$message" == *'безПравила'*'"x"'* ]] || exit 1
+if message=$(printf '%s\n' "$sample" | coverage null 2>&1); then
+  echo 'Засчитано преобразование без числового примера' >&2
+  exit 1
+fi
+[[ "$message" == *'нет числового примера'* ]] || exit 1
 # Сопоставление объявленных отказов с проверенными ответами macOS.
 division() {
   jq -en --argjson requests '[{"id":"0","операция":"m"},{"id":"1","операция":"m"}]' \

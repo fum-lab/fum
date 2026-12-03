@@ -10,10 +10,18 @@ def successful($requests; $answers):
     else error("неоднозначный ответ") end
   end;
 
+# Пустое значение допустимо, но для каждой пары нужен и числовой ответ.
 . as $report |
+[successful($exact; $exactExpected)] as $converted |
+[range(0; $exact | length) as $i |
+  $exactExpected[$i]."результат" as $v |
+  if $v == "null" then empty
+  elif ($v | type) == "string" and ($v | test("^(0|-?[1-9][0-9]*)$")) then $exact[$i]."операция"
+  else error("некорректное точное преобразование") end] as $numbers |
+if ($numbers | unique) != ($converted | unique) then error("нет числового примера преобразования") else . end |
 [successful($scalar; $scalarExpected),
  successful($overflow; $overflowExpected),
- successful($wide; $wideExpected)]
+ successful($wide; $wideExpected), $converted[]]
 | unique as $examples |
 $report."операции" as $names |
 if ($names | type) != "array" or ($names | length) == 0 or $names != ($names | unique)
@@ -23,4 +31,6 @@ elif $names != $examples then
 elif ([$report."группы"[] | select(."основание" == "целое-фиксированной-разрядности")] !=
       [{"основание":"целое-фиксированной-разрядности", "чистота":"чистая", "вводВывод":"нет",
         "состояние":"нет", "количество":($names | length)}]) then error("не совпали признаки или число ключей")
-else $report | del(."операции") + {"покрытоЧистыхЦелых": ($names | length)} end
+else $report | del(."операции") + {"покрытоЧистыхЦелых": ($names | length),
+  "точные":{"сигнатуры":($converted | unique | length), "числа":($numbers | length),
+    "пустые":(($exact | length) - ($numbers | length))}} end

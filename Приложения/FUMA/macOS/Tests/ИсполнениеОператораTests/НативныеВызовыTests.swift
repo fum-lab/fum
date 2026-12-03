@@ -32,6 +32,23 @@ import CryptoKit
     #expect(Эффект.определить("Swift.Ключ.<(Ключ,Ключ)", "Bool", чужойТип, изменяет: false) == .неизвестен)
 }
 
+@Test @MainActor func точноеПреобразованиеЦелых() async throws {
+    guard #available(macOS 15, *) else { return }
+    let каталог = КаталогAPI.общий
+    var память = ПамятьAPI()
+    let имя = "Swift.Int8.init(exactly:Int16)"
+    for (вход, ожидается) in [("-129", "null"), ("-128", "-128"), ("127", "127"), ("128", "null")] {
+        let ответ = try await каталог.вызвать(имя, аргументы: ["1": вход], память: &память)
+        #expect(ответ == ожидается)
+    }
+    let описание = try await каталог.вызвать("каталог-функций",
+        аргументы: ["префикс": имя, "эффекты": "да"], память: &память)
+    #expect(описание.contains("Int8?"))
+    #expect(описание.contains("чистая"))
+    let прежний = try await каталог.вызвать("Swift.Int8.init(exactly:Double)", аргументы: ["1": "1.5"], память: &память)
+    #expect(прежний == "null")
+}
+
 @Test @MainActor func отказыДеленияВКаталоге() async throws {
     guard #available(macOS 15, *) else { return }
     struct Страница: Decodable {
