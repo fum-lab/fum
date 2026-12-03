@@ -1,0 +1,14 @@
+{"id":"probe1","операция":"AppKit.NSScrollView.drawsBackground(NSScrollView)","аргументы":{"1":"@scroll"}}
+{"id":"probe2","операция":"AppKit.NSView.bounds(NSView)","аргументы":{"1":"@!doc"}}
+{"id":"probe3","операция":"AppKit.NSTextView.backgroundColor(NSTextView)","аргументы":{"1":"@!doc","сохранить":"bg"}}
+{"id":"probe4","операция":"AppKit.NSTextView.backgroundColor(NSTextView,NSColor) set","аргументы":{"1":"@!doc","2":"@ink0"}}
+{"id":"probe5","операция":"AppKit.NSTextView.drawsBackground(NSTextView)","аргументы":{"1":"@!doc"}}
+{"id":"probe6","операция":"AppKit.NSView.setNeedsDisplay(NSView,Foundation.NSRect)","аргументы":{"1":"@!doc","2":"[[0,0],[400,300]]"}}
+{"id":"probe7","операция":"AppKit.NSView.needsDisplay(NSView)","аргументы":{"1":"@!doc"}}
+{"id":"probe8","операция":"AppKit.NSScrollView.backgroundColor(NSScrollView,NSColor) set","аргументы":{"1":"@scroll","2":"@ink0"}}
+{"id":"probe9","операция":"AppKit.NSScrollView.backgroundColor(NSScrollView)","аргументы":{"1":"@scroll","сохранить":"scrollColor"}}
+{"id":"probe10","операция":"AppKit.NSColor.redComponent(NSColor)","аргументы":{"1":"@scrollColor"}}
+{"id":"probe11","операция":"AppKit.NSView.FrameDidChangeMessage.init(view:NSView)","аргументы":{"1":"@!doc","сохранить":"frameEvent"}}
+{"id":"probe12","операция":"AppKit.NSView.FrameDidChangeMessage.view(NSView.FrameDidChangeMessage)","аргументы":{"1":"@frameEvent","сохранить":"plain"}}
+{"id":"probe13","операция":"AppKit.NSView.bounds(NSView)","аргументы":{"1":"@plain"}}
+{"id":"probe14","операция":"AppKit.NSTextView.backgroundColor(NSTextView,NSColor) set","аргументы":{"1":"@plain","2":"@ink0"}}
