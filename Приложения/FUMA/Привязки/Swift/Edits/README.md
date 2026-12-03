@@ -41,7 +41,7 @@
 
 ## Генерация и проверка на Mac
 
-[Генератор](../../../../../Инструменты/генератор-привязок/Sources/Генерация.swift) сверяет шесть объявлений Swift. [Общий исходник](../../../macOS/Sources/ИсполнениеОператора/Правки.swift) использует `Array.difference(from:)`, `Array.applying(_:)`, `CollectionDifference.inverse()`, `inferringMoves()`, `insertions` и `removals`. Рантайм и перевод используют одни и те же выражения и определение типа правки.
+[Генератор](../../../../../Инструменты/генератор-привязок/Sources/Генерация.swift) сверяет семь объявлений Swift. [Общий исходник](../../../macOS/Sources/ИсполнениеОператора/Правки.swift) использует `Array.difference(from:)`, `Array.applying(_:)`, `CollectionDifference.init(_:)`, `inverse()`, `inferringMoves()`, `insertions` и `removals`. Рантайм и перевод используют одни и те же выражения и определение типа правки.
 
 В Bash из корня FUM задайте путь к [полной сборке fum](../../WebKit/README.md#сборка-и-проверка) в переменной `fum`. Для нового выпуска сохраните вывод генератора в `Правки.swift`, пересоберите fum и сохраните вывод транслятора в `перевод.swift`. Для сверки готового выпуска нужны извлечённые графы Swift.
 
@@ -107,11 +107,11 @@ done
 ```bash
 set -euo pipefail
 limactl start --tty=false fuma-kernel
-bash Приложения/FUMA/Симуляторы/проверить.sh --исходники-linux | limactl shell fuma-kernel bash -c 'set -eu;umask 077;mkdir -p FUMA;mkdir FUMA/edits-18d31a270;tar -xf - -C FUMA/edits-18d31a270'
-limactl shell fuma-kernel bash -c 'set -e;cd FUMA/edits-18d31a270;bash проверить.sh "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc";bash гость.sh --edits'
-mkdir .fum-sdk/linux/Edits
-limactl shell fuma-kernel tar cf - -C FUMA/edits-18d31a270/образы-Edits fum.cpio.gz перевод.cpio.gz SHA256SUMS |tar -xkf - -C .fum-sdk/linux/Edits
-(cd .fum-sdk/linux/Edits; shasum -a 256 fum.cpio.gz перевод.cpio.gz |cmp SHA256SUMS -)
+bash Приложения/FUMA/Симуляторы/проверить.sh --исходники-linux | limactl shell fuma-kernel bash -c 'set -eu;umask 077;mkdir -p FUMA;mkdir FUMA/edits-74db93b89;tar -xf - -C FUMA/edits-74db93b89'
+limactl shell fuma-kernel bash -c 'set -e;cd FUMA/edits-74db93b89;bash проверить.sh "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc";bash гость.sh --edits'
+mkdir .fum-sdk/linux/Edits-v2
+limactl shell fuma-kernel tar cf - -C FUMA/edits-74db93b89/образы-Edits fum.cpio.gz перевод.cpio.gz SHA256SUMS |tar -xkf - -C .fum-sdk/linux/Edits-v2
+(cd .fum-sdk/linux/Edits-v2; shasum -a 256 fum.cpio.gz перевод.cpio.gz |cmp SHA256SUMS -)
 
 limactl stop fuma-kernel
 for backend in linux qemu; do
@@ -123,14 +123,30 @@ done
 
 ## Результаты
 
-До реализации тест не нашёл функцию генерации. После реализации прошли 67 выбранных тестов генератора и 55 тестов нативных вызовов. Проверены отмена и повтор нескольких шагов, отказ при изменении исходной версии и побайтное восстановление для 6 561 пары коротких текстов. Отдельный тест предельного размера на Mac занял 11,916 с.
+До реализации тест не нашёл функцию генерации. После реализации прошли 67 выбранных тестов генератора и 55 тестов нативных вызовов. Проверены отмена и повтор нескольких шагов, отказ при изменении исходной версии и побайтное восстановление для 6 561 пары коротких текстов. В первоначальном выпуске отдельный тест предельного размера на Mac занял 11,916 с.
 
 Семь графов Swift дали идентичный общий исходник. Проверена каждая из 91 операции. Получено 192 ожидаемых ответа, включая 16 ожидаемых отказов, в обоих режимах на Mac, четырёх симуляторах Apple 27.3, в Ubuntu ARM64 и минимальном Linux 6.12.120 и 7.3.7 через Virtualization.framework и QEMU. Три варианта строки замены на Mac проверены без пересборки. Для физических устройств Apple подтверждена компиляция до SIL. На физическом MacBook с Ubuntu новый набор не запускался. При сборке Mac сохраняется предупреждение о целевой версии mpv.
 
 В каталоге Mac 205 256 ключей. Добавлена 91 операция FUMA. В основном выпуске SDK по-прежнему 59 недоступных ключей. Разрешения MCP не изменились.
 
 
+## Время большой вставки
+
+После исключения общего начала и конца одна из двух частей может быть пустой. Тогда позиции вставок или удалений известны. Генератор передаёт изменения с этими позициями в проверяющий конструктор `CollectionDifference.init(_:)`. Для смешанных правок остаётся `difference(from:)`.
+
+В отладочной сборке Mac измерено создание правки для вставки 65 536 элементов UInt8 в пустой массив. До оптимизации один замер дал 11,834 с. После неё три замера дали 32,40, 33,02 и 32,29 мс. Медиана — 32,40 мс. Создание, применение, построение обратной правки и отмена вместе заняли около 95 мс. Время для других входных данных и машин может отличаться.
+
+Запустите тест с тем же каталогом сборки SwiftPM, который использовали для fum. Задайте путь в переменной `build`. Четыре интервала выводятся в указанном выше порядке. Время носит справочный характер. Тест также проверяет прямое удаление, отмену удаления и смещения в середине массива.
+
+```bash
+PKG_CONFIG_PATH=/opt/homebrew/lib/pkgconfig swift test --package-path Приложения/FUMA/macOS \
+    --scratch-path "$build" --jobs 3 -Xlinker -L/opt/homebrew/lib -Xcc -I/opt/homebrew/include \
+    --filter пределПравкиПрименим
+```
+
+До добавления проверки сигнатуры генератор принимал изменённое объявление конструктора. После исправления повторены тесты генератора, нативных вызовов и двух режимов исполнения на перечисленных платформах. Прежние образы Linux сохранены, текущие находятся в `.fum-sdk/linux/Edits-v2`.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 03:04:44 MSK -->
-<!-- content-sha256: sha256:ae8c07c5c24fc08e7c93e36ab647fcbeb41a5a0eed4c76d923d7dc1e7d85c5bb -->
+<!-- last-content-edit: 2026-12-03 03:21:10 MSK -->
+<!-- content-sha256: sha256:60db9ea7f5603ef94ff9c315901616f405421b1c762ac667aa4d2ab3cc8a07f6 -->
 <!-- FUM-MD-RECENCY:END -->

@@ -6,6 +6,8 @@ import Testing
     @Test func обратимыеПравкиТребуютТочныхСигнатур() throws {
         let граф = """
         {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.init"},"pathComponents":["CollectionDifference","init(_:)"],
+           "declarationFragments":[{"spelling":"init?<Changes>(_ changes: Changes) where Changes : Collection, Changes.Element == CollectionDifference<ChangeElement>.Change"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Array","applying(_:)"],
            "declarationFragments":[{"spelling":"func applying(_ difference: CollectionDifference<Self.Element>) -> Self?"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Array","difference(from:)"],
@@ -27,6 +29,7 @@ import Testing
         #expect(ключи.contains("FUMA.Edit.apply(String,Edit<String>) mutating"))
         #expect(ключи.contains("FUMA.Edit.inverse(Edit<[String]>)"))
         for (до, после) in [("Swift","Other"), ("Array","Set"), ("Self?","Self"),
+                            ("init?<Changes>", "init<Changes>"),
                             ("inferringMoves()", "inverse()"), ("swift.property","swift.method")] {
             let данные = Data(граф.replacingOccurrences(of: до, with: после).utf8)
             #expect(throws: Отказ.self) { _ = try правкиSwift(данные) }

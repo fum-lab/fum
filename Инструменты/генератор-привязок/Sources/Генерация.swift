@@ -1086,6 +1086,7 @@ func правкиSwift(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.module.name == "Swift" else { throw Отказ("Нужен граф Swift") }
     let сигнатуры = [
+        ("CollectionDifference", "init(_:)", "swift.init", "init?<Changes>(_ changes: Changes) where Changes : Collection, Changes.Element == CollectionDifference<ChangeElement>.Change"),
         ("Array", "applying(_:)", "swift.method", "func applying(_ difference: CollectionDifference<Self.Element>) -> Self?"),
         ("Array", "difference(from:)", "swift.method", "func difference<C>(from other: C) -> CollectionDifference<Self.Element> where C : BidirectionalCollection, Self.Element == C.Element"),
         ("CollectionDifference", "insertions", "swift.property", "let insertions: [CollectionDifference<ChangeElement>.Change]"),
@@ -1131,7 +1132,19 @@ func правкиSwift(_ данные: Data) throws -> String {
             while j < общая - i && до[до.count-1-j] == после[после.count-1-j] { j += 1 }
             let a = до[i..<(до.count-j)], b = после[i..<(после.count-j)]
             guard a.isEmpty || b.isEmpty || a.count + b.count <= 2048 else { throw POSIXError(.E2BIG) }
-            let разность = Array(b).difference(from: Array(a))
+            let разность: CollectionDifference<Элемент>
+            if a.isEmpty || b.isEmpty {
+                // Позиции относительно середины известны без поиска совпадающих элементов.
+                let вставка = a.isEmpty
+                let изменения = (вставка ? b : a).enumerated().map { k, элемент -> CollectionDifference<Элемент>.Change in
+                    вставка ? .insert(offset: k, element: элемент, associatedWith: nil)
+                            : .remove(offset: k, element: элемент, associatedWith: nil)
+                }
+                guard let готовая = CollectionDifference(изменения) else { throw POSIXError(.EINVAL) }
+                разность = готовая
+            } else {
+                разность = Array(b).difference(from: Array(a))
+            }
             self.init(до, i, j, разность)
         }
 
