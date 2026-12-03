@@ -25,6 +25,7 @@ struct ДиагностикаSDK {
     static let файл = "диагностика.json"
 
     static func признак(_ текст: String) -> String {
+        if текст.hasPrefix(ПроверкаSDK.меткаЛитерала) { return "точность-литерала" }
         if текст.hasPrefix("parameter of noncopyable type '"), текст.hasSuffix("' must specify ownership") {
             return "владение"
         }

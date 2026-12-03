@@ -2811,6 +2811,25 @@ import Testing
         #expect(try проверить(чужой).ключи == [ключ: ["generic"]])
         let свой = чужой.replacingOccurrences(of: "Double", with: "Int")
         #expect(try проверить(свой).ключи == [ключ: ["exact", "generic"]])
+        // Тот же отбор должен работать до дорогой компиляции SIL.
+        // При совпадении ключей отбрасываем только неподходящее объявление.
+        var сняты = [ОтсевСпециализации]()
+        func доКомпиляции(_ второй: String, модуль: String = "Swift") throws -> [String] {
+            сняты = []
+            let данные = Data(#"{"module":{"name":"\#(модуль)"},"symbols":[\#(тип),\#(метод),\#(второй)]}"#.utf8)
+            return try кандидатыГрафа(данные, количество: 3,
+                специализации: [Специализация(тип: "Box", аргументы: ["Int"])],
+                исключить: { сняты.append($0) }).map(\.ключ)
+        }
+        #expect(try доКомпиляции(чужой) == [ключ])
+        let причина = try #require(сняты.first)
+        #expect(сняты.count == 1 && причина.ключ == ключ && причина.объявление == "exact")
+        #expect(причина.слева == "Int" && причина.справа == "Double")
+        #expect(try доКомпиляции(свой) == [ключ, ключ])
+        #expect(сняты.isEmpty)
+        #expect(try доКомпиляции(чужой, модуль: "Other").count == 2)
+        #expect(try доКомпиляции(чужой.replacingOccurrences(of: "Double", with: "Alias")).count == 2)
+        #expect(try доКомпиляции(чужой.replacingOccurrences(of: "sameType", with: "conformance")).count == 2)
         #expect(throws: Отказ.self) { try проверить(метод) }
         let новый = String(точный.dropLast()) + #","availability":[{"domain":"tvOS","introduced":{"major":26}}]}"#
         #expect(throws: Отказ.self) { try проверить(новый) }

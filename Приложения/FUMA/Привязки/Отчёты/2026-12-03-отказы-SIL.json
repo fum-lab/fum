@@ -1,0 +1,90 @@
+{
+  "цель": "arm64-apple-macos27.3",
+  "повторноПроверены": [
+    "специализации Swift",
+    "OpenCL"
+  ],
+  "изПрежнегоОсновногоПрохода": 283,
+  "Swift": {
+    "было": 17877,
+    "стало": 16005,
+    "принято": 12921,
+    "снятоОбъявлений": 30768,
+    "затронутоКлючей": 4476,
+    "снятоКлючей": 1872,
+    "осталисьСДругимОбъявлением": 2604,
+    "отказыДо": [
+      {
+        "признак": "равенство типов",
+        "число": 1911,
+        "пример": "Swift.Array<Bool>.joined(Array<Bool>,String)"
+      },
+      {
+        "признак": "арифметика целых векторов",
+        "число": 1050,
+        "пример": "Swift.SIMD16<Int16>.*(Int16,SIMD16<Int16>)"
+      },
+      {
+        "признак": "операнды",
+        "число": 1036,
+        "пример": "Swift.SIMD16<Double>.%(Double,SIMD16<Double>)"
+      },
+      {
+        "признак": "соответствие протоколу",
+        "число": 944,
+        "пример": "Swift.Array<Bool>.max(Array<Bool>)"
+      },
+      {
+        "признак": "недоступность",
+        "число": 15,
+        "пример": "Swift.Slice<Array<Bool>>.subscript(Slice<Array<Bool>>,Range<Int>)->Slice<Slice<Array<Bool>>>"
+      }
+    ],
+    "отказыПосле": [
+      {
+        "признак": "арифметика целых векторов",
+        "число": 1050,
+        "пример": "Swift.SIMD16<Int16>.*(Int16,SIMD16<Int16>)"
+      },
+      {
+        "признак": "операнды",
+        "число": 1036,
+        "пример": "Swift.SIMD16<Double>.%(Double,SIMD16<Double>)"
+      },
+      {
+        "признак": "соответствие протоколу",
+        "число": 944,
+        "пример": "Swift.Array<Bool>.max(Array<Bool>)"
+      },
+      {
+        "признак": "равенство типов",
+        "число": 39,
+        "пример": "Swift.Array<Bool>.joined(Array<Bool>,String)"
+      },
+      {
+        "признак": "недоступность",
+        "число": 15,
+        "пример": "Swift.Slice<Array<Bool>>.subscript(Slice<Array<Bool>>,Range<Int>)->Slice<Slice<Array<Bool>>>"
+      }
+    ]
+  },
+  "OpenCL": {
+    "ключ": "OpenCL.CL_FLT_MIN() get",
+    "принято": 997,
+    "отклонено": 1,
+    "неизвестно": 0,
+    "диагностика": "Одиночная проба, чистый контроль и совпавший повтор. <unknown>:0: error: '1.17549435E-38' underflows and loses precision during conversion to 'Float'"
+  },
+  "ключиВыпускаSHA256": "247d944ee7c12055afe37664737af4762dd1fe8474679351e9d005a0438e4c9c",
+  "SHA256": {
+    "graphs/реестр.json": "424d7c84930b11dea395f4e02b56aba840380f6dd0495ea94ceb687cd4e7e625",
+    "graphs/Swift/Swift.symbols.json": "4db0e988fc6d2f529331ebdbd653c7c151927e9e50572edd3dbbe97696e87a45",
+    "graphs/OpenCL/OpenCL.symbols.json": "ea4af6a70784255336e608c52fc2f5122a1f843bbe35332e65395e815253884c",
+    "Приложения/FUMA/macOS/docs/специализации-Swift.json": "5d0a3977d126713f988507f9786dd347ca0718ef9754e64ad36acf4eccefc60e",
+    "reports/base/модуль-179.json": "6fa7b6ff617646f1489be4cc768028f5dcef2ea6812448d47f3cf038b61dfae6",
+    "reports/swift/модуль-0.json": "eec8b0aabfd8d6961e017396ae73f7c3fc7166b0179dd81b5dd921234136fcf0",
+    "повтор/opencl/модуль-0.json": "f89efaa65d028269ce1124038e034019cf302c23f7ecdcc78e05ec20b6e29b4d",
+    "повтор/swift/модуль-0.json": "af65657b259e329a692c9f9409e93ba45c6254a34779576e5ae28615882e7e23",
+    "повтор/swift/отсев-специализаций.json": "50443f1ee0dcfb704d2fa89f8d48b94514cda8706d404ab7c641022166ecbedc"
+  }
+}

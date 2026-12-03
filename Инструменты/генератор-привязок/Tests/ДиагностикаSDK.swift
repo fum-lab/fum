@@ -5,6 +5,48 @@ import Testing
 @Suite struct ПроверкиДиагностикиSDK {
     typealias Исход = ПроверкаSDK.Исход
 
+    @Test func одиночныйОтказТребуетЧистогоКонтроляИПовторения() throws {
+        let причина = "<unknown>:0: error: '1.17549435E-38' underflows and loses precision during conversion to 'Float'\n"
+        var шаги = [String]()
+        func проба(_ код: Int32, _ текст: String, число: Int = 1,
+                   контроль: (Int32, String) = (0, ""), повтор: (Int32, String)? = nil) -> String? {
+            шаги = []
+            return ПроверкаSDK.отказЛитерала(число, код, текст, контроль: {
+                шаги.append("контроль")
+                return контроль
+            }, повтор: {
+                шаги.append("повтор")
+                return повтор ?? (1, причина)
+            })
+        }
+        let ответ = проба(1, причина)
+        let итог = try #require(ответ)
+        #expect(шаги == ["контроль", "повтор"])
+        #expect(итог.contains(причина.dropLast()))
+        #expect(ДиагностикаSDK.признак(итог) == "точность-литерала")
+        for код: Int32 in [0, 2, -9] {
+            #expect(проба(код, причина) == nil)
+            #expect(шаги.isEmpty)
+        }
+        for число in [0, 2, 256] {
+            #expect(проба(1, причина, число: число) == nil)
+            #expect(шаги.isEmpty)
+        }
+        for текст in ["", "<unknown>:0: error: сбой\n", причина + причина, причина + "warning\n",
+                      причина.replacingOccurrences(of: "1.17549435E-38", with: "x")] {
+            #expect(проба(1, текст) == nil)
+            #expect(шаги.isEmpty)
+        }
+        for плохой: (Int32, String) in [(1, причина), (-9, ""), (0, "warning")] {
+            #expect(проба(1, причина, контроль: плохой) == nil)
+            #expect(шаги == ["контроль"])
+        }
+        for плохой: (Int32, String) in [(0, ""), (-9, причина), (1, причина + "\n")] {
+            #expect(проба(1, причина, повтор: плохой) == nil)
+            #expect(шаги == ["контроль", "повтор"])
+        }
+    }
+
     @Test func признакиКомпилятора() {
         let случаи = [
             "parameter of noncopyable type 'T' must specify ownership": "владение",

@@ -411,7 +411,8 @@ enum ПроверкаSDK {
     }
 
     private static func собрать(_ корень: URL, _ реестр: РеестрSDK, _ выбор: Set<String>, версия: ПлатформаApple,
-                                план: [String: [Специализация]]?, ключи: Set<String>?) throws -> [String: Кандидат] {
+                                план: [String: [Специализация]]?, ключи: Set<String>?,
+                                исключить: (ОтсевСпециализации) -> Void) throws -> [String: Кандидат] {
         var остаток = план ?? [:]
         var набор: [String: Кандидат] = [:]
         for модуль in реестр.модули where выбор.isEmpty || выбор.contains(модуль.имя) {
@@ -424,7 +425,8 @@ enum ПроверкаSDK {
                       адрес.pathComponents.count == корень.pathComponents.count + 2,
                       файл.hasSuffix(".symbols.json") else { throw Отказ("Путь графа") }
                 let записи = try autoreleasepool {
-                    try кандидатыГрафа(Data(contentsOf: адрес, options: .mappedIfSafe), количество: число, версия: версия, специализации: запросы)
+                    try кандидатыГрафа(Data(contentsOf: адрес, options: .mappedIfSafe), количество: число,
+                                       версия: версия, специализации: запросы, исключить: исключить)
                 }
                 for запись in записи {
                     let ключ = запись.ключ
@@ -908,30 +910,30 @@ enum ПроверкаSDK {
         guard итог.потери.isEmpty else { throw Отказ("Утрачены или изменены выражения SDK") }
     }
 
+    static let меткаЛитерала = "Одиночная проба, чистый контроль и совпавший повтор. "
+
+    // Относим отказ к выражению только при одной известной диагностике.
+    // Не меняем флаги компилятора и не допускаем ключ по результату контроля.
+    static func отказЛитерала(_ число: Int, _ код: Int32, _ текст: String,
+                              контроль: () throws -> (Int32, String),
+                              повтор: () throws -> (Int32, String)) rethrows -> String? {
+        guard число == 1, код == 1,
+              текст.wholeMatch(of: #/<unknown>:0: error: '[+-]?[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?' underflows and loses precision during conversion to '(?:Float16|Float|Double)'\n/#) != nil
+        else { return nil }
+        let (пустой, журнал) = try контроль()
+        guard пустой == 0, журнал.isEmpty else { return nil }
+        let (снова, сообщение) = try повтор()
+        guard снова == 1, сообщение.utf8.elementsEqual(текст.utf8) else { return nil }
+        return меткаЛитерала + текст.dropLast()
+    }
+
     private struct Компилятор {
         static let стадия = "-emit-sil"
         let sdk: URL
         let цель: String
         let выход: URL
 
-        func проверить(_ модуль: String, _ вызовы: [Кандидат], _ номер: Int, зависимости: [String] = [], изоляция: Bool = false) throws -> (Int32, [Int: String]) {
-            let файл = выход.appendingPathComponent("пакет-\(номер).swift")
-            let параметры = изоляция ? "each T, U" : "each T: Sendable, U: Sendable"
-            var строки = [меткаПривязок, "import Foundation", "import " + импортSDK(модуль),
-                          "func принять<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) throws -> U) {}"]
-            let первый = изоляция ? "V" : "V: Sendable"
-            строки.append("func принятьИзменение<\(первый), \(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (inout V, repeat each T) throws -> U) {}")
-            строки.append("func принятьОжидание<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) async throws -> U) {}")
-            if модуль == "Foundation", цель.contains("-apple-macos") { строки.append("import AppKit") }
-            строки += зависимости.map { "import " + $0 }
-            if вызовы.contains(where: { $0.вызов.contains("ВладелецAPI<") }) {
-                строки += исходникВладельца.components(separatedBy: "\n")
-            }
-            let первая = строки.count + 1
-            строки += вызовы.enumerated().map { индекс, кандидат in
-                let функция = кандидат.запись!.ожидает ? "принятьОжидание" : кандидат.запись!.изменяет ? "принятьИзменение" : "принять"
-                return "func проба\(индекс)() { \(функция)(\(кандидат.вызов)) }"
-            }
+        private func собрать(_ файл: URL, _ строки: [String]) throws -> (Int32, String) {
             try Data(строки.joined(separator: "\n").utf8).write(to: файл, options: .withoutOverwriting)
             let диагностика = файл.appendingPathExtension("log")
             try Data().write(to: диагностика, options: .withoutOverwriting)
@@ -952,9 +954,39 @@ enum ПроверкаSDK {
             try процесс.run()
             процесс.waitUntilExit()
             let код = процесс.terminationReason == .exit ? процесс.terminationStatus : -процесс.terminationStatus
+            return (код, try String(contentsOf: диагностика, encoding: .utf8))
+        }
+
+        func проверить(_ модуль: String, _ вызовы: [Кандидат], _ номер: Int, зависимости: [String] = [], изоляция: Bool = false) throws -> (Int32, [Int: String]) {
+            let файл = выход.appendingPathComponent("пакет-\(номер).swift")
+            let параметры = изоляция ? "each T, U" : "each T: Sendable, U: Sendable"
+            var строки = [меткаПривязок, "import Foundation", "import " + импортSDK(модуль),
+                          "func принять<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) throws -> U) {}"]
+            let первый = изоляция ? "V" : "V: Sendable"
+            строки.append("func принятьИзменение<\(первый), \(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (inout V, repeat each T) throws -> U) {}")
+            строки.append("func принятьОжидание<\(параметры)>(_ f: \(изоляция ? "@MainActor " : "")@Sendable (repeat each T) async throws -> U) {}")
+            if модуль == "Foundation", цель.contains("-apple-macos") { строки.append("import AppKit") }
+            строки += зависимости.map { "import " + $0 }
+            if вызовы.contains(where: { $0.вызов.contains("ВладелецAPI<") }) {
+                строки += исходникВладельца.components(separatedBy: "\n")
+            }
+            let первая = строки.count + 1
+            строки += вызовы.enumerated().map { индекс, кандидат in
+                let функция = кандидат.запись!.ожидает ? "принятьОжидание" : кандидат.запись!.изменяет ? "принятьИзменение" : "принять"
+                return "func проба\(индекс)() { \(функция)(\(кандидат.вызов)) }"
+            }
+            let (код, текст) = try собрать(файл, строки)
+            if let причина = try отказЛитерала(вызовы.count, код, текст, контроль: {
+                // Сохраняем импорты, вспомогательные типы, изоляцию и саму функцию.
+                let контроль = выход.appendingPathComponent("пакет-\(номер)-контроль.swift")
+                return try собрать(контроль, строки.dropLast() + ["func проба0() {}"])
+            }, повтор: {
+                try собрать(выход.appendingPathComponent("пакет-\(номер)-повтор.swift"), строки)
+            }) {
+                return (1, [0: причина])
+            }
             var ошибки: [Int: String] = [:]
             let префикс = файл.path + ":"
-            let текст = try String(contentsOf: диагностика, encoding: .utf8)
             for строка in текст.split(separator: "\n") where строка.hasPrefix(префикс) {
                 let поля = строка.dropFirst(префикс.count).split(separator: ":", maxSplits: 3)
                 guard поля.count == 4, let ряд = Int(поля[0]), [" error", " warning"].contains(поля[2]) else { continue }
@@ -1037,9 +1069,14 @@ enum ПроверкаSDK {
                 throw Отказ("Изменился реестр предыдущей проверки")
             }
         }
-        var набор = try собрать(корень, реестр, выбор, версия: система, план: план, ключи: ключи)
+        var отсев = [ОтсевСпециализации]()
+        var набор = try собрать(корень, реестр, выбор, версия: система, план: план, ключи: ключи) { отсев.append($0) }
+        if план != nil && набор.isEmpty { throw Отказ("Нет совместимых кандидатов для проверки SIL") }
         try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
         try данные.write(to: выход.appendingPathComponent("реестр.json"))
+        if план != nil {
+            try документJSON(отсев).write(to: выход.appendingPathComponent("отсев-специализаций.json"), options: .withoutOverwriting)
+        }
         var диагностика = ДиагностикаSDK(цель: реестр.цель, реестр: данные)
         let группы = Dictionary(grouping: набор.keys.sorted()) { String($0.prefix { $0 != "." }) }
         let компилятор = Компилятор(sdk: sdk, цель: реестр.цель, выход: выход)
