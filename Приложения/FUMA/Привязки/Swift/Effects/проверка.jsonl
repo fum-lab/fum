@@ -1,0 +1,8 @@
+{"id":"0","операция":"Swift.Int.+(Int,Int)","аргументы":{"1":"19","2":"23","сохранить":"sum"}}
+{"id":"1","операция":"Swift.Int.*(Int,Int)","аргументы":{"1":"@sum","2":"2"}}
+{"id":"2","операция":"Swift.Int.negate(Int) mutating","аргументы":{"1":"@sum"}}
+{"id":"3","операция":"Swift.Int.*(Int,Int)","аргументы":{"1":"@sum","2":"2"}}
+{"id":"4","операция":"Swift.UInt8.&*(UInt8,UInt8)","аргументы":{"1":"200","2":"2"}}
+{"id":"5","операция":"Foundation.FileManager.default()","аргументы":{"сохранить":"fs"}}
+{"id":"6","операция":"Foundation.FileManager.fileExists(FileManager,String)","аргументы":{"1":"@fs","2":"\"Приложения/FUMA/Привязки/Swift/Effects/проверка.jsonl\""}}
+{"id":"7","операция":"Foundation.FileManager.fileExists(FileManager,String)","аргументы":{"1":"@fs","2":"\"Приложения/FUMA/Привязки/Swift/Effects/проверка.jsonl/потомок\""}}
