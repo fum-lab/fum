@@ -119,6 +119,7 @@ case "${1:-}" in
   *) echo "linux | qemu | ios | tvos | visionos | watchos" >&2; exit 2;;
 esac
 v=$(xcrun --sdk "$sdk" --show-sdk-version)
+if [[ $os == ios && $v != 27.* ]]; then echo 'Для выпуска FUMA нужен SDK iOS 27.x' >&2; exit 2; fi
 id=$(xcrun simctl list devices available -j | jq -er --arg r "com.apple.CoreSimulator.SimRuntime.$runtime-${v//./-}" '.devices[$r][0].udid')
 dir="$PWD/.fum-sdk/sim-$os"
 mkdir -p "$dir"

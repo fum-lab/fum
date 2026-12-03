@@ -91,6 +91,7 @@ boundaries=[]
 identity=[]
 properties=[]
 translatedProperties='{}'
+translatedOverloads='{}'
 propertyDir="$dir/../Availability"
 check "$build" arm64-apple-macos14.0 macosx "${mac[@]}"
 if (( preview )); then exit 0; fi
@@ -125,23 +126,35 @@ if (( devices )); then
     fi
     echo "$target SIL OK" >&2
   }
-  for pair in macos:macosx:14:15 ios:iphoneos:17:18 tvos:appletvos:17:18 xros:xros:1:2 watchos:watchos:10:11; do
+  for pair in macos:macosx:14:15 ios:iphoneos:27:27 tvos:appletvos:17:18 xros:xros:1:2 watchos:watchos:10:11; do
     IFS=: read -r os sdk lower upper <<< "$pair"
     if [[ $os != macos ]]; then
       target="arm64-apple-${os}$(xcrun --sdk "$sdk" --show-sdk-version)"
+      if [[ $os == ios && $target != arm64-apple-ios27.* ]]; then exit 2; fi
       compile "$sdk" "$target"
       sil=$(jq -cn --argjson old "$sil" --arg target "$target" '$old + [$target]')
     fi
-    for version in "$lower" "$upper"; do
+    wideVersions=("$lower" "$upper")
+    propertyVersions=("$upper.0" 26.0 26.3 26.4)
+    if [[ $os == ios ]]; then
+      wideVersions=("$lower")
+      propertyVersions=("$lower.0")
+    fi
+    for version in "${wideVersions[@]}"; do
       target="arm64-apple-$os$version.0"
       compile "$sdk" "$target" полная
       boundaries=$(jq -cn --argjson old "$boundaries" --arg target "$target" '$old + [$target]')
     done
-    for version in "$upper.0" 26.0 26.3 26.4; do
+    for version in "${propertyVersions[@]}"; do
       target="arm64-apple-$os$version"
       compile "$sdk" "$target" свойства
       properties=$(jq -cn --argjson old "$properties" --arg target "$target" '$old + [$target]')
     done
+    if [[ $os == ios ]]; then
+      # Полная сборка на минимуме уже включает Identity.
+      identity=$(jq -cn --argjson old "$identity" --arg target "arm64-apple-ios$lower.0" '$old + [$target]')
+      continue
+    fi
     for version in 26 27; do
       target="arm64-apple-$os$version.0"
       compile "$sdk" "$target" сравнение
@@ -156,6 +169,7 @@ if (( simulators )); then
     sdk=${sdk%:*}
     runtime=${triple##*:}
     version=$(xcrun --sdk "$sdk" --show-sdk-version)
+    if [[ $os == ios && $version != 27.* ]]; then exit 2; fi
     id=$(xcrun simctl list devices available -j |
       jq -er --arg r "com.apple.CoreSimulator.SimRuntime.$runtime-${version//./-}" \
         '.devices[$r][0].udid // error("нет симулятора " + $r)')
@@ -163,16 +177,23 @@ if (( simulators )); then
     args=(-target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$build/$os/cache")
     check "$build/$os" "$target" "$sdk" "${args[@]}"
     # Малая сборка не содержит общих модулей. На симуляторе исполняем готовый перевод.
-    exe="$build/$os/перевод-Availability"
-    xcrun --sdk "$sdk" swiftc "${flags[@]}" "${args[@]}" "$propertyDir/перевод.swift" -o "$exe"
-    input="$propertyDir/проверка.jsonl"
-    run "$exe" < "$input" | compare "$target/Availability/перевод" "$input" "$propertyDir/ожидание.jsonl"
-    count=$(jq -es 'length | select(.>0)' "$input")
-    translatedProperties=$(jq -cn --argjson old "$translatedProperties" --arg target "$target" \
-      --argjson count "$count" '$old + {($target):$count}')
+    for suite in Availability Overloads; do
+      sample="$dir/../$suite"
+      exe="$build/$os/перевод-$suite"
+      xcrun --sdk "$sdk" swiftc "${flags[@]}" "${args[@]}" "$sample/перевод.swift" -o "$exe"
+      input="$sample/проверка.jsonl"
+      run "$exe" < "$input" | compare "$target/$suite/перевод" "$input" "$sample/ожидание.jsonl"
+      count=$(jq -es 'length | select(.>0)' "$input")
+      entry=$(jq -cn --arg target "$target" --argjson n "$count" '{($target):$n}')
+      if [[ $suite == Availability ]]; then
+        translatedProperties=$(jq -cs add <<< "$translatedProperties $entry")
+      else
+        translatedOverloads=$(jq -cs add <<< "$translatedOverloads $entry")
+      fi
+    done
   done
 fi
 jq -n --argjson runs "$results" --argjson sil "$sil" --argjson boundaries "$boundaries" --argjson identity "$identity" \
-  --argjson properties "$properties" --argjson translated "$translatedProperties" \
+  --argjson properties "$properties" --argjson translated "$translatedProperties" --argjson overloads "$translatedOverloads" \
   '{"исполнение":$runs,"проверкаSIL":$sil,"границыInt128SIL":$boundaries,"границыСравненияSIL":$identity,
-    "границыСвойствSIL":$properties,"переводСвойствНаСимуляторах":$translated}'
+    "границыСвойствSIL":$properties,"переводСвойствНаСимуляторах":$translated,"переводПерегрузокНаСимуляторах":$overloads}'

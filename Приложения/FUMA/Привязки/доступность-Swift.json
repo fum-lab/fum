@@ -97,6 +97,34 @@
     "visionOS" : "27.0",
     "watchOS" : "27.0"
   },
+  "Swift.UnownedTaskExecutor.hashValue(UnownedTaskExecutor)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
+  "Swift.UnsafeCurrentTask.escalatePriority(UnsafeCurrentTask,TaskPriority)" : {
+    "iOS" : "26.0",
+    "macOS" : "26.0",
+    "tvOS" : "26.0",
+    "visionOS" : "26.0",
+    "watchOS" : "26.0"
+  },
+  "Swift.UnsafeCurrentTask.hasActiveCancellationShield(UnsafeCurrentTask)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
+  "Swift.UnsafeCurrentTask.name(UnsafeCurrentTask)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
   "UInt128" : {
     "iOS" : "18.0",
     "macOS" : "15.0",
@@ -110,5 +138,12 @@
     "tvOS" : "26.0",
     "visionOS" : "26.0",
     "watchOS" : "26.0"
+  },
+  "UnownedTaskExecutor" : {
+    "iOS" : "18.0",
+    "macOS" : "15.0",
+    "tvOS" : "18.0",
+    "visionOS" : "2.0",
+    "watchOS" : "11.0"
   }
 }

@@ -1,0 +1,17 @@
+{"id":"0","операция":"Swift.UnownedJob.runSynchronously(UnownedJob,UnownedSerialExecutor)","аргументы":{"1":"@missing","2":"@missing"}}
+{"id":"1","операция":"Swift.UnownedJob.runSynchronously(UnownedJob,UnownedSerialExecutor,UnownedTaskExecutor)","аргументы":{"1":"@missing","2":"@missing","3":"@missing"}}
+{"id":"2","операция":"Swift.UnownedJob.runSynchronously(UnownedJob,UnownedTaskExecutor)","аргументы":{"1":"@missing","2":"@missing"}}
+{"id":"3","операция":"Swift.UnownedTaskExecutor.!=(UnownedTaskExecutor,UnownedTaskExecutor)","аргументы":{"1":"@missing","2":"@missing"}}
+{"id":"4","операция":"Swift.UnownedTaskExecutor.==(UnownedTaskExecutor,UnownedTaskExecutor)","аргументы":{"1":"@missing","2":"@missing"}}
+{"id":"5","операция":"Swift.UnownedTaskExecutor.hashValue(UnownedTaskExecutor)","аргументы":{"1":"@missing"}}
+{"id":"6","операция":"Swift.UnsafeCurrentTask.escalatePriority(UnsafeCurrentTask,TaskPriority)","аргументы":{"1":"@missing","2":"@missing"}}
+{"id":"7","операция":"Swift.UnsafeCurrentTask.hasActiveCancellationShield(UnsafeCurrentTask)","аргументы":{"1":"@missing"}}
+{"id":"8","операция":"Swift.UnsafeCurrentTask.name(UnsafeCurrentTask)","аргументы":{"1":"@missing"}}
+{"id":"9","операция":"Swift.UnsafeCurrentTask.unownedTaskExecutor(UnsafeCurrentTask)","аргументы":{"1":"@missing","сохранить":"unused"}}
+{"id":"10","операция":"Swift.SIMD8<Double>.init(repeating:Double)","аргументы":{"1":"1","сохранить":"a"}}
+{"id":"11","операция":"Swift.SIMD8<Double>.init(repeating:Double)","аргументы":{"1":"2","сохранить":"b"}}
+{"id":"12","операция":"Swift.SIMD16<Double>.init(lowHalf:SIMD8<Double>,highHalf:SIMD8<Double>)","аргументы":{"1":"@a","2":"@b","сохранить":"v"}}
+{"id":"13","операция":"Swift.SIMD16<Double>.lowHalf(SIMD16<Double>)","аргументы":{"1":"@v","сохранить":"l"}}
+{"id":"14","операция":"Swift.SIMD16<Double>.highHalf(SIMD16<Double>)","аргументы":{"1":"@v","сохранить":"h"}}
+{"id":"15","операция":"Swift.SIMD8<Double>.sum(SIMD8<Double>)","аргументы":{"1":"@l"}}
+{"id":"16","операция":"Swift.SIMD8<Double>.sum(SIMD8<Double>)","аргументы":{"1":"@h"}}

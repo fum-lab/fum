@@ -359,6 +359,24 @@ private struct ОтветТеста: Decodable {
     }
 }
 
+@Test @MainActor func доступностьИсполнителейЗадач() throws {
+    guard #available(macOS 27.3, *) else { return }
+    let каталог = КаталогAPI.общий
+    for (ключ, версия) in [
+        ("Swift.UnownedJob.runSynchronously(UnownedJob,UnownedTaskExecutor)", "18.0"),
+        ("Swift.UnsafeCurrentTask.unownedTaskExecutor(UnsafeCurrentTask)", "18.0"),
+        ("Swift.UnsafeCurrentTask.escalatePriority(UnsafeCurrentTask,TaskPriority)", "26.0"),
+        ("Swift.UnsafeCurrentTask.name(UnsafeCurrentTask)", "27.0"),
+        ("Swift.UnsafeCurrentTask.hasActiveCancellationShield(UnsafeCurrentTask)", "27.0"),
+        ("Swift.UnownedTaskExecutor.hashValue(UnownedTaskExecutor)", "27.0")
+    ] {
+        let код = try каталог.перевести([ключ])
+        #expect(код.contains("if #available(macOS 27.3, iOS \(версия),"), "\(ключ)")
+    }
+    let прежний = try каталог.перевести(["Swift.UnownedJob.runSynchronously(UnownedJob,UnownedSerialExecutor)"])
+    #expect(!прежний.contains("iOS 18.0"))
+}
+
 @Test @MainActor func доступностьСвойствОшибок() throws {
     guard #available(macOS 27.3, *) else { return }
     let каталог = КаталогAPI.общий

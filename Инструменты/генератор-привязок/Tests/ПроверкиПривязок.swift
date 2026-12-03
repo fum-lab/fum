@@ -2279,6 +2279,17 @@ import Testing
         let запись = try #require(кандидатыГрафа(граф(шаблон), количество: 1, специализации:[запрос]).first)
         #expect(запись.ключ == "Swift.min<Int>(Int,Int)")
         #expect(запись.вызов == "{ Swift.min($0, $1) } as @Sendable (Int, Int) -> Int")
+        let символ = шаблон.replacingOccurrences(of: #""swiftGenerics":"#, with: #""identifier":{"precise":"min"},"swiftGenerics":"#)
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(графДоступности().utf8)))
+        let строка = "        добавить(\"\(запись.ключ)\", \"Int\", \"\(запись.вызов)\", \(запись.вызов))"
+        let регистрации = try ПроверкаSDK.регистрации(строка, "тест")
+        let сверка = try сверитьМетодыSwift(граф(символ), профиль, регистрации, nil, специализации: [запрос])
+        #expect(сверка.ключи == ["Swift.min<Int>(Int,Int)": ["min"]])
+        #expect(сверка.объявлений == 1)
+        #expect(сверка.послеПодстановки == 1)
+        #expect(throws: Отказ.self) {
+            try сверитьМетодыSwift(граф(символ), профиль, регистрации, nil, специализации: [запрос, запрос])
+        }
         #expect(throws: (any Error).self) {
             try кандидатыГрафа(граф(шаблон + "," + шаблон), количество: 2, специализации:[запрос])
         }
@@ -2637,7 +2648,7 @@ import Testing
         }
         // Идентификаторы берём из единого реестра. Форму графа и ожидаемые
         // версии задаём здесь независимо от преобразования в ключ FUMA.
-        let методы = ДоступностьSwift.символы.values.filter { $0.вид == "swift.method" }.map { метод in
+        let методы = ДоступностьSwift.символы.values.filter { $0.путь.last == "isTriviallyIdentical(to:)" }.map { метод in
             let путь = метод.путь
             let тип = путь.dropLast().joined(separator: ".")
             let номер = метод.номер
@@ -2652,7 +2663,17 @@ import Testing
         }
         let дробная = символ(["Duration", "nanoseconds(_:)"], "swift.type.method", "s:s8DurationV11nanosecondsyABSdFZ", 26)
         let сигнатура = #","functionSignature":{"parameters":[{"name":"nanoseconds","declarationFragments":[{"spelling":"nanoseconds: "},{"spelling":"Double","preciseIdentifier":"s:Sd"}]}],"returns":[{"spelling":"Duration","preciseIdentifier":"s:s8DurationV"}]}}"#
-        let строки = методы + свойства + [
+        let приоритет = символ(["UnsafeCurrentTask", "escalatePriority(to:)"], "swift.method", "s:Sct16escalatePriority2toyScP_tF", 26)
+        let хеш = символ(["UnownedTaskExecutor", "hashValue"], "swift.property", "s:12_Concurrency19UnownedTaskExecutorV9hashValueSivp", 27)
+        let поля = [("name", "s:Sct4nameSSSgvp", "String", "s:SS", "?"),
+                    ("hasActiveCancellationShield", "s:Sct27hasActiveCancellationShieldSbvp", "Bool", "s:Sb", "")].map { поле, номер, тип, код, суффикс in
+            let основа = символ(["UnsafeCurrentTask", поле], "swift.property", номер, 27)
+            return String(основа.dropLast()) + #","declarationFragments":[{"spelling":"var \#(поле): "},{"kind":"typeIdentifier","spelling":"\#(тип)","preciseIdentifier":"\#(код)"},{"spelling":"\#(суффикс) { get }"}]}"#
+        }
+        let строки = методы + свойства + поля + [
+            символ(["UnownedTaskExecutor"], "swift.struct", "s:12_Concurrency19UnownedTaskExecutorV", 18),
+            String(хеш.dropLast()) + #","declarationFragments":[{"spelling":"var hashValue: "},{"kind":"typeIdentifier","spelling":"Int","preciseIdentifier":"s:Si"},{"spelling":" { get }"}]}"#,
+            String(приоритет.dropLast()) + #","functionSignature":{"parameters":[{"name":"to","declarationFragments":[{"spelling":"newPriority: "},{"kind":"typeIdentifier","spelling":"TaskPriority","preciseIdentifier":"s:ScP"}]}],"returns":[{"spelling":"()"}]}}"#,
             символ(["Duration", "nanoseconds(_:)"], "swift.type.method", "целая-перегрузка", 16),
             String(дробная.dropLast()) + сигнатура,
             широкийТип("Int128"), широкийТип("UInt128"),
@@ -2661,6 +2682,19 @@ import Testing
             символ(["Mirror", "DisplayStyle", "foreignReference"], "swift.enum.case",
                    "s:s6MirrorV12DisplayStyleO16foreignReferenceyA2DmF", 26)]
         return #"{"module":{"name":"Swift"},"symbols":[\#(строки.joined(separator: ","))]}"#
+    }
+
+    @Test func версииИсполнителяЗадач() throws {
+        let граф = графДоступности()
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(граф.utf8)))
+        #expect(try профиль.условие("Swift.UnsafeCurrentTask.unownedTaskExecutor(UnsafeCurrentTask)", "UnownedTaskExecutor?")?.contains("iOS 18.0") == true)
+        #expect(try профиль.условие("Swift.UnownedTaskExecutor.hashValue(UnownedTaskExecutor)", "Int")?.contains("iOS 27.0") == true)
+        #expect(try профиль.условие("Swift.UnsafeCurrentTask.escalatePriority(UnsafeCurrentTask,TaskPriority)", "Void")?.contains("iOS 26.0") == true)
+        #expect(try профиль.условие("Swift.UnownedJob.runSynchronously(UnownedJob,UnownedSerialExecutor)", "Void") == nil)
+        for номер in ["s:ScP", "s:Si", "s:Sb", "s:Sct4nameSSSgvp", "s:Sct16escalatePriority2toyScP_tF"] {
+            let иной = граф.replacingOccurrences(of: номер, with: "иной")
+            #expect(throws: Отказ.self) { try профильSwift(Data(иной.utf8)) }
+        }
     }
 
     @Test func версииТиповИВариантаПеречисленияИзГрафа() throws {
@@ -2734,7 +2768,9 @@ import Testing
         }
         let поле = #"{"kind":{"identifier":"swift.property"},"pathComponents":["Новый","поле"],"availability":[{"domain":"iOS","introduced":{"major":17}}]}"#
         #expect(try сверить(поле).совпало == 1)
-        let позднее = поле.replacingOccurrences(of: #""major":17"#, with: #""major":17,"minor":1"#)
+        let минимум = поле.replacingOccurrences(of: #""major":17"#, with: #""major":27"#)
+        #expect(try сверить(минимум).совпало == 1)
+        let позднее = минимум.replacingOccurrences(of: #""major":27"#, with: #""major":27,"minor":1"#)
         #expect(throws: Отказ.self) { try сверить(позднее) }
         let устарело = поле.replacingOccurrences(of: #""introduced""#, with: #""deprecated""#)
         #expect(throws: Отказ.self) { try сверить(устарело) }
@@ -2754,6 +2790,104 @@ import Testing
         #expect(throws: Отказ.self) { try сверить(общее + "," + общее) }
         #expect(throws: Отказ.self) { try сверить(своё + "," + сНомером(позднее, "s:default::SYNTHESIZED::s:owner")) }
         #expect(try сверить(позднее.replacingOccurrences(of: "Новый", with: "Другой")).совпало == 0)
+    }
+
+    @Test func совпадениеПослеПодстановкиСохраняетОбаОбъявления() throws {
+        let тип = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["Box"],"declarationFragments":[{"spelling":"struct Box<T>"}],"swiftGenerics":{"parameters":[{"name":"T","depth":0,"index":0}]}}"#
+        let метод = #"{"kind":{"identifier":"swift.init"},"identifier":{"precise":"generic"},"pathComponents":["Box","init(_:)"],"declarationFragments":[{"spelling":"init(_ value: T)"}],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"value: T"}]}]}}"#
+        let точный = метод.replacingOccurrences(of: ": T", with: ": Int").replacingOccurrences(of: "generic", with: "exact")
+        let ключ = "Swift.Box<Int>.init(Int)"
+        let вызов = "{ Box<Int>($0) } as @Sendable (Int) -> Box<Int>"
+        let строка = "        добавить(\"\(ключ)\", \"Box<Int>\", \"\(вызов)\", \(вызов))"
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(графДоступности().utf8)))
+        let записи = try ПроверкаSDK.регистрации(строка, "тест")
+        func проверить(_ второй: String) throws -> СверкаМетодовSwift {
+            let данные = Data(#"{"module":{"name":"Swift"},"symbols":[\#(тип),\#(метод),\#(второй)]}"#.utf8)
+            return try сверитьМетодыSwift(данные, профиль, записи, nil,
+                специализации: [Специализация(тип: "Box", аргументы: ["Int"])])
+        }
+        #expect(try проверить(точный).ключи == [ключ: ["exact", "generic"]])
+        let чужой = String(точный.dropLast()) + #","swiftGenerics":{"constraints":[{"kind":"sameType","lhs":"T","rhs":"Double"}]}}"#
+        #expect(try проверить(чужой).ключи == [ключ: ["generic"]])
+        let свой = чужой.replacingOccurrences(of: "Double", with: "Int")
+        #expect(try проверить(свой).ключи == [ключ: ["exact", "generic"]])
+        #expect(throws: Отказ.self) { try проверить(метод) }
+        let новый = String(точный.dropLast()) + #","availability":[{"domain":"tvOS","introduced":{"major":26}}]}"#
+        #expect(throws: Отказ.self) { try проверить(новый) }
+    }
+
+    @Test func сверкаПерегрузокПоСигнатуреИПереводу() throws {
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(графДоступности().utf8)))
+        let ключ = "Swift.Duration.init(ticks:Int)"
+        let вызов = "{ Duration(ticks: $0) } as @Sendable (Int) -> Duration"
+        let строка = "        добавить(\"\(ключ)\", \"Duration\", \"\(вызов)\", \(вызов))"
+        let тип = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["Duration"],"identifier":{"precise":"duration"}}"#
+        let свой = #"{"kind":{"identifier":"swift.init"},"pathComponents":["Duration","init(ticks:)"],"identifier":{"precise":"own"},"declarationFragments":[{"spelling":"init(ticks: Int)"}],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"ticks: Int"}]}]}}"#
+        let поздно = #","availability":[{"domain":"iOS","introduced":{"major":27,"minor":1}}]}"#
+        let новый = String(свой.dropLast()) + поздно
+        let другойТип = новый.replacingOccurrences(of: "own", with: "double").replacingOccurrences(of: "Int", with: "Double")
+        let другаяМетка = новый.replacingOccurrences(of: "own", with: "label").replacingOccurrences(of: "ticks", with: "seconds")
+        func сверить(_ объявления: [String], _ текст: String, _ перевод: String? = nil) throws -> СверкаМетодовSwift {
+            let граф = Data(#"{"module":{"name":"Swift"},"symbols":[\#(объявления.joined(separator: ","))]}"#.utf8)
+            return try сверитьМетодыSwift(граф, профиль, ПроверкаSDK.регистрации(текст, "тест"), перевод)
+        }
+        let символы = [тип, свой, другойТип, другаяМетка]
+        let план = try сверить(символы, строка)
+        #expect(план.ключи == [ключ: ["own"]])
+        #expect(план.безРегистрации == 2)
+        let основа = Data(#"{"module":{"name":"Swift"},"symbols":[]}"#.utf8)
+        let дополнение = Data(#"{"module":{"name":"Swift"},"symbols":[\#(тип),\#(свой)]}"#.utf8)
+        let записи = try ПроверкаSDK.регистрации(строка, "тест")
+        let вместе = try сверитьМетодыSwift(основа, профиль, записи, nil, дополнения: ["Other@Swift.symbols.json": дополнение])
+        #expect(вместе.ключи == план.ключи)
+        #expect(throws: Отказ.self) { try сверитьМетодыSwift(дополнение, профиль, записи, nil, дополнения: ["Other@Swift.symbols.json": дополнение]) }
+        #expect(план.безУсловия == nil)
+        let сАктором = строка.replacingOccurrences(of: "@Sendable", with: "@MainActor @Sendable")
+        #expect(throws: Отказ.self) { try сверить(символы, сАктором) }
+        let изоляция = String(сАктором.dropLast()) + ", главныйАктор: true)"
+        #expect(try сверить(символы, изоляция).ключи == план.ключи)
+        #expect(throws: Отказ.self) { try сверить([тип, новый], строка) }
+        #expect(throws: Отказ.self) { try сверить([тип, свой, свой], строка) }
+        #expect(throws: Отказ.self) { try сверить([тип, свой, свой.replacingOccurrences(of: "own", with: "ambiguous")], строка) }
+        #expect(throws: Отказ.self) { try сверить(символы, строка.replacingOccurrences(of: "ticks: $0", with: "seconds: $0")) }
+        #expect(throws: Отказ.self) { try сверить([String(тип.dropLast()) + поздно, свой], строка) }
+        let команда = "    try выполнить(&память, \"\(ключ)\", \(вызов))"
+        let исходник = """
+        @MainActor func часть0(_ память: inout ПамятьAPI) throws {
+        \(команда)
+        }
+        do {
+            var память = ПамятьAPI()
+            try часть0(&память)
+            guard getchar() == EOF else { throw Отказ.поток }
+        } catch {
+            exit(2)
+        }
+        """
+        #expect(try сверить(символы, строка, исходник).безУсловия == [ключ])
+        let блок = "    if #available(macOS 27.3, *) {\n    \(команда)\n    } else {\n        try обработать(\"\(ключ)\") { _ in throw ПамятьAPI.Отказ.имя }\n    }"
+        let защищённый = исходник.replacingOccurrences(of: команда, with: блок)
+        #expect(try сверить(символы, строка, защищённый).безУсловия == [])
+        // Встроенная регистрация может появиться раньше общей библиотеки.
+        func широкий(_ текст: String) -> String { текст.replacingOccurrences(of: "Duration", with: "Int128") }
+        let границы = "macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0"
+        let ранний = широкий(защищённый).replacingOccurrences(of: "macOS 27.3", with: границы)
+        let общая = ранний.replacingOccurrences(of: "macOS 15.0", with: "macOS 27.3")
+        let набор = [широкий(тип), широкий(свой)]
+        #expect(try сверить(набор, широкий(строка), общая).сУсловием == [широкий(ключ)])
+        #expect(try сверить(набор, широкий(строка), ранний).сУсловием == [широкий(ключ)])
+        for подмена in [широкий(исходник), ранний.replacingOccurrences(of: "15.0", with: "14.0"),
+                        ранний.replacingOccurrences(of: "iOS 18.0", with: "iOS 17.0")] {
+            #expect(throws: Отказ.self) { try сверить(набор, широкий(строка), подмена) }
+        }
+        let позднийМетод = широкий(новый).replacingOccurrences(of: "iOS", with: "macOS")
+        #expect(throws: Отказ.self) { try сверить([набор[0], позднийМетод], широкий(строка), ранний) }
+        #expect(try сверить([набор[0], позднийМетод], широкий(строка), общая).безУсловия == [])
+        for (до, после) in [(команда, ""), (команда, команда + "\n" + команда), ("ticks: $0", "seconds: $0"),
+                            ("macOS 27.3", "macOS 27.3, iOS 26.0"), ("throw ПамятьAPI.Отказ.имя", "return"),
+                            ("try часть0(&память)", "")] {
+            #expect(throws: Отказ.self) { try сверить(символы, строка, защищённый.replacingOccurrences(of: до, with: после)) }
+        }
     }
 
     @Test func версияСтатическойПерегрузкиПоИдентификатору() throws {
