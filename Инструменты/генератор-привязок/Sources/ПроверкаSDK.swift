@@ -583,6 +583,48 @@ enum ПроверкаSDK {
         return try дельтаРегистраций(старые, новые)
     }
 
+    static func охватМодуля(_ имя: String, _ данные: Data, принято: Int) throws -> Data {
+        let строки = String(decoding: данные, as: UTF8.self).split(separator: "\n")
+        let выбранные = строки.dropFirst().filter { $0.hasPrefix(имя + "\t") }
+        guard имя.wholeMatch(of: /[A-Za-z_][A-Za-z_0-9]*/) != nil,
+              принято > 0, let заголовок = строки.first, выбранные.count == 1,
+              let строка = выбранные.first, let число = строка.split(separator: "\t").dropFirst().first,
+              Int(число) == принято
+        else { throw Отказ("Нет согласованного охвата модуля " + имя) }
+        return Data((заголовок + "\n" + строка + "\n").utf8)
+    }
+
+    /// Дополнение сохраняет все принятые записи модуля из одного отчёта SIL.
+    /// Сначала воспроизводим карточки по графам тем же способом, что и для сверки.
+    static func выпуститьМодуль(_ пути: [String]) throws {
+        guard пути.count == 4 else { throw Отказ("Укажите графы, отчёт SIL и имя модуля") }
+        let имя = пути[3]
+        let отчёт = URL(fileURLWithPath: пути[2])
+        guard try Data(contentsOf: отчёт.appendingPathComponent("стадия.txt")) == Data((Компилятор.стадия + "\n").utf8)
+        else { throw Отказ("Для дополнения нужен отчёт Swift SIL") }
+        let данные = try Data(contentsOf: отчёт.appendingPathComponent("реестр.json"))
+        let цель = try JSONDecoder().decode(РеестрSDK.self, from: данные).цель
+        _ = try ПлатформаApple(цель)
+        let план = try подготовить(["--собрать-sdk", пути[1], пути[2], пути[2]])
+        let ключи = Set(план.записи.map(\.ключ).filter { $0.hasPrefix(имя + ".") })
+        let таблица = try охватМодуля(имя, план.таблица, принято: ключи.count)
+        let фм = FileManager.default
+        let корень = URL(fileURLWithPath: фм.currentDirectoryPath, isDirectory: true).resolvingSymlinksInPath()
+        let база = корень.appendingPathComponent("Приложения/FUMA/Привязки")
+        let каталог = база.appendingPathComponent(имя)
+        let выход = каталог.appendingPathComponent(цель)
+        guard фм.fileExists(atPath: корень.appendingPathComponent(".git").path),
+              выход.resolvingSymlinksInPath().path == выход.path
+        else { throw Отказ("Нужен постоянный каталог модуля в корне FUM") }
+        let часть = План(выход: выход, таблица: таблица, группы: план.выбрать(ключи))
+        let файлы = try часть.завершить(часть.группы)
+        if !фм.fileExists(atPath: каталог.path) {
+            try фм.createDirectory(at: каталог, withIntermediateDirectories: false)
+        }
+        try записатьВыпуск(выход, файлы)
+        print("\(имя)\t\(цель)\t\(ключи.count)")
+    }
+
     static func собратьКаталог(_ пути: [String]) throws {
         let план = try подготовить(пути)
         let файлы = try план.завершить(план.группы)

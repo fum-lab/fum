@@ -88,7 +88,7 @@ struct РеестрSDK: Codable {
     }
     var модули: [Модуль]
 
-    private static func найти(_ sdk: URL) throws -> [Модуль] {
+    static func найти(_ sdk: URL) throws -> [Модуль] {
         let файлы = FileManager.default
         var список: [String: Set<String>] = [:]
         func добавить(_ имя: String, _ путь: String) {
@@ -135,6 +135,10 @@ struct РеестрSDK: Codable {
             }
         }
         try просмотреть("System/Library/Frameworks")
+        let системные = sdk.appendingPathComponent("System/Library")
+        if try файлы.contentsOfDirectory(atPath: системные.path).contains("SubFrameworks") {
+            try просмотреть("System/Library/SubFrameworks")
+        }
         try просмотреть("usr/lib/swift")
         let заголовки = sdk.appendingPathComponent("usr/include")
         for путь in try файлы.subpathsOfDirectory(atPath: заголовки.path)
@@ -192,7 +196,7 @@ struct РеестрSDK: Codable {
                   реестр.выпускSDK == nil || реестр.выпускSDK == выпускSDK,
                   реестр.модули.map(\.имя) == список.map(\.имя),
                   реестр.модули.map(\.источники) == список.map(\.источники)
-            else { throw Отказ("Для другой версии SDK или цели нужен отдельный каталог") }
+            else { throw Отказ("Для другой версии SDK, цели или состава модулей нужен отдельный каталог") }
         } else { try сохранить() }
 
         for индекс in список.indices where выбранные.contains(список[индекс].имя) {

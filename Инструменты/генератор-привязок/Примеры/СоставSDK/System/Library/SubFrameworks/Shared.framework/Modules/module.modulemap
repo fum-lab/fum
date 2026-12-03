@@ -1,0 +1,1 @@
+framework module Shared { export_as Outer }
