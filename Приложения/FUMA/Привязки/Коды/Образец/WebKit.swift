@@ -1,0 +1,37 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+import Foundation
+import WebKit
+
+@MainActor func примерWebKit(_ числа: inout [String: String]) {
+    числа["WebKit.WKAudiovisualMediaTypes.init(rawValue:UInt)"] = String(WKAudiovisualMediaTypes.all.rawValue as UInt)
+    числа["WebKit.WKDialogResult.init(rawValue:Int)"] = String(WKDialogResult.askAgain.rawValue as Int)
+    числа["WebKit.WKDownload.PlaceholderPolicy.init(rawValue:Int)"] = String(WKDownload.PlaceholderPolicy.disable.rawValue as Int)
+    числа["WebKit.WKDownload.RedirectPolicy.init(rawValue:Int)"] = String(WKDownload.RedirectPolicy.allow.rawValue as Int)
+    числа["WebKit.WKError.Code.init(rawValue:Int)"] = String(WKError.Code.attributedStringContentFailedToLoad.rawValue as Int)
+    числа["WebKit.WKHTTPCookieStore.CookiePolicy.init(rawValue:Int)"] = String(WKHTTPCookieStore.CookiePolicy.allow.rawValue as Int)
+    числа["WebKit.WKMediaCaptureState.init(rawValue:Int)"] = String(WKMediaCaptureState.active.rawValue as Int)
+    числа["WebKit.WKMediaCaptureType.init(rawValue:Int)"] = String(WKMediaCaptureType.camera.rawValue as Int)
+    числа["WebKit.WKMediaPlaybackState.init(rawValue:Int)"] = String(WKMediaPlaybackState.none.rawValue as Int)
+    числа["WebKit.WKNavigationActionPolicy.init(rawValue:Int)"] = String(WKNavigationActionPolicy.allow.rawValue as Int)
+    числа["WebKit.WKNavigationResponsePolicy.init(rawValue:Int)"] = String(WKNavigationResponsePolicy.allow.rawValue as Int)
+    числа["WebKit.WKNavigationType.init(rawValue:Int)"] = String(WKNavigationType.backForward.rawValue as Int)
+    числа["WebKit.WKPermissionDecision.init(rawValue:Int)"] = String(WKPermissionDecision.deny.rawValue as Int)
+    числа["WebKit.WKPreferences.InactiveSchedulingPolicy.init(rawValue:Int)"] = String(WKPreferences.InactiveSchedulingPolicy.none.rawValue as Int)
+    числа["WebKit.WKSecurityRestrictionMode.init(rawValue:Int)"] = String(WKSecurityRestrictionMode.lockdown.rawValue as Int)
+    числа["WebKit.WKUserInterfaceDirectionPolicy.init(rawValue:Int)"] = String(WKUserInterfaceDirectionPolicy.content.rawValue as Int)
+    числа["WebKit.WKUserScriptInjectionTime.init(rawValue:Int)"] = String(WKUserScriptInjectionTime.atDocumentEnd.rawValue as Int)
+    числа["WebKit.WKWebExtension.DataRecord.Error.Code.init(rawValue:Int)"] = String(WKWebExtension.DataRecord.Error.Code.localStorageFailed.rawValue as Int)
+    числа["WebKit.WKWebExtension.Error.Code.init(rawValue:Int)"] = String(WKWebExtension.Error.Code.invalidArchive.rawValue as Int)
+    числа["WebKit.WKWebExtension.MatchPattern.Error.Code.init(rawValue:Int)"] = String(WKWebExtension.MatchPattern.Error.Code.invalidHost.rawValue as Int)
+    числа["WebKit.WKWebExtension.MatchPattern.Options.init(rawValue:UInt)"] = String(WKWebExtension.MatchPattern.Options.ignorePaths.rawValue as UInt)
+    числа["WebKit.WKWebExtension.MessagePort.Error.Code.init(rawValue:Int)"] = String(WKWebExtension.MessagePort.Error.Code.messageInvalid.rawValue as Int)
+    числа["WebKit.WKWebExtension.TabChangedProperties.init(rawValue:UInt)"] = String(WKWebExtension.TabChangedProperties.URL.rawValue as UInt)
+    числа["WebKit.WKWebExtension.WindowState.init(rawValue:Int)"] = String(WKWebExtension.WindowState.fullscreen.rawValue as Int)
+    числа["WebKit.WKWebExtension.WindowType.init(rawValue:Int)"] = String(WKWebExtension.WindowType.normal.rawValue as Int)
+    числа["WebKit.WKWebExtensionContext.Error.Code.init(rawValue:Int)"] = String(WKWebExtensionContext.Error.Code.alreadyLoaded.rawValue as Int)
+    числа["WebKit.WKWebExtensionContext.PermissionStatus.init(rawValue:Int)"] = String(WKWebExtensionContext.PermissionStatus.deniedExplicitly.rawValue as Int)
+    числа["WebKit.WKWebView.FullscreenState.init(rawValue:Int)"] = String(WKWebView.FullscreenState.enteringFullscreen.rawValue as Int)
+    числа["WebKit.WKWebViewDataType.init(rawValue:UInt)"] = String(WKWebViewDataType.sessionStorage.rawValue as UInt)
+    числа["WebKit.WKWebpagePreferences.ContentMode.init(rawValue:Int)"] = String(WKWebpagePreferences.ContentMode.desktop.rawValue as Int)
+    числа["WebKit.WKWebpagePreferences.UpgradeToHTTPSPolicy.init(rawValue:Int)"] = String(WKWebpagePreferences.UpgradeToHTTPSPolicy.automaticFallbackToHTTP.rawValue as Int)
+}

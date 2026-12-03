@@ -3,6 +3,63 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func эталоныЧтенийSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let база = корень.appendingPathComponent("Приложения/FUMA/Привязки")
+        let каталог = база.appendingPathComponent("Библиотеки")
+        let образец = try Б.образецКодов(каталог)
+        #expect(образец["Metal.swift"]?.contains("MTLPixelFormat.") == true)
+        #expect(образец.values.allSatisfy { $0.hasPrefix("// @generated ") && !$0.contains("КаталогAPI") })
+        func файл(_ имя: String) throws -> Data { try Data(contentsOf: база.appendingPathComponent("Коды/" + имя)) }
+        let числа = try JSONDecoder().decode([String: String].self, from: файл("числа.json"))
+        let поток = try Б.проверкаКодов(каталог, числа)
+        let вход = try файл("проверка.jsonl"), ожидание = try файл("ожидание.jsonl")
+        #expect(вход == поток.вход)
+        #expect(ожидание == поток.ожидание)
+        let строки = вход.split(separator: 10)
+        #expect(строки.count == ожидание.split(separator: 10).count)
+        var плохие = числа
+        плохие["Metal.MTLPixelFormat.init(rawValue:UInt)"] = "-1"
+        #expect(throws: Отказ.self) { try Б.проверкаКодов(каталог, плохие) }
+        #expect(throws: Отказ.self) { try Б.проверкаКодов(каталог, [:]) }
+    }
+
+    @Test func всеЧтенияSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let приложение = корень.appendingPathComponent("Приложения/FUMA")
+        let база = приложение.appendingPathComponent("Привязки")
+        let исходники = приложение.appendingPathComponent("macOS/Sources/ИсполнениеОператора")
+        let файлы = try Б.файлыКодов(база.appendingPathComponent("Библиотеки"))
+        let имена = try FileManager.default.contentsOfDirectory(atPath: исходники.path)
+            .filter { $0.hasPrefix("Коды") && $0.hasSuffix(".swift") }
+        #expect(Set(имена) == Set(файлы.keys))
+        let карта = try JSONDecoder().decode([String: String].self, from:
+            Data(contentsOf: база.appendingPathComponent("коды-исходного-выпуска.json")))
+        let ожидаются = Set(карта.filter { $0.value == "выводится" }.keys.map { ключ in
+            let имя = String(ключ.prefix { $0 != "(" }.dropLast(5))
+            return имя + ".rawValue(" + имя.drop { $0 != "." }.dropFirst() + ")"
+        })
+        var найдены = Set<String>()
+        let список = try #require(файлы["КодыSDK.swift"])
+        for (имя, текст) in файлы {
+            let байты = try Data(contentsOf: исходники.appendingPathComponent(имя))
+            #expect(байты.elementsEqual(текст.utf8), "\(имя)")
+            guard имя != "КодыSDK.swift" else { continue }
+            let метод = "подключить" + имя.dropLast(6) + "()"
+            #expect(список.components(separatedBy: метод).count == 2)
+            #expect(текст.contains("mutating func " + метод))
+            for строка in текст.split(separator: "\n") where строка.hasPrefix("        добавить(") {
+                let ключ = String(строка.split(separator: "\"")[1])
+                try #require(найдены.insert(ключ).inserted)
+            }
+        }
+        #expect(найдены == ожидаются)
+    }
+
     @Test func выпускКодовSDK() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         var корень = URL(fileURLWithPath: #filePath)

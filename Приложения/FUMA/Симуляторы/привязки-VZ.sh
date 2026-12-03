@@ -12,9 +12,15 @@ part() {
 publish() {
     if [[ -e $1 ]]; then cmp "$1" -; else (set -C; cat >"$1"); fi
 }
+# Пять общих операций регистрируются и на ранних системах.
+base='добавить.*\("Virtualization\.VZ(VirtualMachine\.(init\(configuration:|isSupported\(|(start|stop)\(VZVirtualMachine\))|VirtualMachineConfiguration.validate\()'
 for n in 792 793 794 795 796;do
  code=$(part "$n")
- if [[ $n == 792 ]]; then first=$code; fi
+ if [[ $n == 792 ]]; then
+   first=$(grep -E "$base" <<<"$code")
+   [[ $(grep -c '^' <<<"$first") == 5 ]]
+   code=$(grep -Ev "$base" <<<"$code")
+ fi
  {
  echo '// @generated привязки-VZ.sh | Правьте выпуск SDK или сценарий генерации.'
  echo '#if compiler(>=6.4) && canImport(AccessoryAccess)'
@@ -30,7 +36,7 @@ done
  echo 'import Virtualization'
  echo 'extension КаталогAPI {'
  echo '    mutating func основаVZ() {'
- grep -E 'добавить.*\("Virtualization\.VZ(VirtualMachine\.(init\(configuration:|isSupported\(|(start|stop)\(VZVirtualMachine\))|VirtualMachineConfiguration.validate\()' <<<"$first"
+ printf '%s\n' "$first"
  echo '    }'
  echo '}'
 } | publish "$dst/VZОснова.swift"

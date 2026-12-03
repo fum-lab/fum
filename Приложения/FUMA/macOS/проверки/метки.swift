@@ -12,13 +12,6 @@ let группы = [
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодировкиСтрок.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/СловариFoundation.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/МножестваFoundation.swift",
-        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодыCoreGraphics.swift",
-        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодыCoreText.swift",
-        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодыImageIO.swift",
-        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодыMetal.swift",
-        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодыModelIO.swift",
-        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодыQuartzCore.swift",
-        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодыSpriteKit.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиОкна.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиБраузера.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Metal513.swift",
@@ -231,6 +224,27 @@ for б in библиотеки {
         exit(1)
     }
     число += 2
+}
+
+// Точный состав и байты сверяет Коды/проверить.sh. Здесь проверяем метку
+// каждого файла. Новые наборы всегда создаёт генератор, миграция их не меняет.
+for (папка, префикс, обязательный, номер) in [
+    ("macOS/Sources/ИсполнениеОператора", "Коды", "КодыSDK.swift", 0),
+    ("Привязки/Коды/Образец", "", "main.swift", 0),
+    ("Привязки/Коды/Перевод", "", "main.swift", 1)
+] {
+    let путь = корень.appendingPathComponent("Приложения/FUMA/" + папка)
+    let имена = try FileManager.default.contentsOfDirectory(atPath: путь.path)
+        .filter { $0.hasPrefix(префикс) && $0.hasSuffix(".swift") }
+    guard имена.contains(обязательный) else { print("Нет", папка, обязательный); exit(1) }
+    let метка = Data((заголовки[номер] + "\n").utf8)
+    for имя in имена {
+        guard try прочитать(путь.appendingPathComponent(имя)).starts(with: метка) else {
+            print("Неверная метка", папка, имя)
+            exit(1)
+        }
+        число += 1
+    }
 }
 
 for (номер, группа) in группы.enumerated() {

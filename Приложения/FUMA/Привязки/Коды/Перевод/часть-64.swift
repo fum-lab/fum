@@ -1,0 +1,195 @@
+// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
+import Foundation
+import IOSurface
+@MainActor func часть6933(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentName.alpha()", { IOSurfaceComponentName.alpha } as @Sendable () -> IOSurfaceComponentName)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentName.alpha()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentName.rawValue(IOSurfaceComponentName)", { $0.rawValue } as @Sendable (IOSurfaceComponentName) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentName.rawValue(IOSurfaceComponentName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6936(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentName.init(rawValue:Int32)", { IOSurfaceComponentName(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceComponentName?)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentName.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentName.rawValue(IOSurfaceComponentName)", { $0.rawValue } as @Sendable (IOSurfaceComponentName) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentName.rawValue(IOSurfaceComponentName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6939(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentRange.fullRange()", { IOSurfaceComponentRange.fullRange } as @Sendable () -> IOSurfaceComponentRange)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentRange.fullRange()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentRange.rawValue(IOSurfaceComponentRange)", { $0.rawValue } as @Sendable (IOSurfaceComponentRange) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentRange.rawValue(IOSurfaceComponentRange)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6942(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentRange.init(rawValue:Int32)", { IOSurfaceComponentRange(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceComponentRange?)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentRange.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentRange.rawValue(IOSurfaceComponentRange)", { $0.rawValue } as @Sendable (IOSurfaceComponentRange) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentRange.rawValue(IOSurfaceComponentRange)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6945(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentType.float()", { IOSurfaceComponentType.float } as @Sendable () -> IOSurfaceComponentType)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentType.float()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentType.rawValue(IOSurfaceComponentType)", { $0.rawValue } as @Sendable (IOSurfaceComponentType) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentType.rawValue(IOSurfaceComponentType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6948(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentType.init(rawValue:Int32)", { IOSurfaceComponentType(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceComponentType?)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentType.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceComponentType.rawValue(IOSurfaceComponentType)", { $0.rawValue } as @Sendable (IOSurfaceComponentType) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceComponentType.rawValue(IOSurfaceComponentType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6951(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceLockOptions.avoidSync()", { IOSurfaceLockOptions.avoidSync } as @Sendable () -> IOSurfaceLockOptions)
+    } else {
+        try обработать("IOSurface.IOSurfaceLockOptions.avoidSync()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceLockOptions.rawValue(IOSurfaceLockOptions)", { $0.rawValue } as @Sendable (IOSurfaceLockOptions) -> UInt32)
+    } else {
+        try обработать("IOSurface.IOSurfaceLockOptions.rawValue(IOSurfaceLockOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6954(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceLockOptions.init(rawValue:UInt32)", { IOSurfaceLockOptions(rawValue: $0) } as @Sendable (UInt32) -> IOSurfaceLockOptions)
+    } else {
+        try обработать("IOSurface.IOSurfaceLockOptions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceLockOptions.rawValue(IOSurfaceLockOptions)", { $0.rawValue } as @Sendable (IOSurfaceLockOptions) -> UInt32)
+    } else {
+        try обработать("IOSurface.IOSurfaceLockOptions.rawValue(IOSurfaceLockOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6957(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerFlags.noFootprint()", { IOSurfaceMemoryLedgerFlags.noFootprint } as @Sendable () -> IOSurfaceMemoryLedgerFlags)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerFlags.noFootprint()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerFlags.rawValue(IOSurfaceMemoryLedgerFlags)", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerFlags) -> UInt32)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerFlags.rawValue(IOSurfaceMemoryLedgerFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6960(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerFlags.init(rawValue:UInt32)", { IOSurfaceMemoryLedgerFlags(rawValue: $0) } as @Sendable (UInt32) -> IOSurfaceMemoryLedgerFlags)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerFlags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerFlags.rawValue(IOSurfaceMemoryLedgerFlags)", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerFlags) -> UInt32)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerFlags.rawValue(IOSurfaceMemoryLedgerFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6963(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerTags.graphics()", { IOSurfaceMemoryLedgerTags.graphics } as @Sendable () -> IOSurfaceMemoryLedgerTags)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerTags.graphics()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerTags.rawValue(IOSurfaceMemoryLedgerTags)", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerTags) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerTags.rawValue(IOSurfaceMemoryLedgerTags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6966(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerTags.init(rawValue:Int32)", { IOSurfaceMemoryLedgerTags(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceMemoryLedgerTags?)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerTags.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerTags.rawValue(IOSurfaceMemoryLedgerTags)", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerTags) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerTags.rawValue(IOSurfaceMemoryLedgerTags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6969(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePurgeabilityState.purgeableEmpty()", { IOSurfacePurgeabilityState.purgeableEmpty } as @Sendable () -> IOSurfacePurgeabilityState)
+    } else {
+        try обработать("IOSurface.IOSurfacePurgeabilityState.purgeableEmpty()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePurgeabilityState.rawValue(IOSurfacePurgeabilityState)", { $0.rawValue } as @Sendable (IOSurfacePurgeabilityState) -> UInt32)
+    } else {
+        try обработать("IOSurface.IOSurfacePurgeabilityState.rawValue(IOSurfacePurgeabilityState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6972(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePurgeabilityState.init(rawValue:UInt32)", { IOSurfacePurgeabilityState(rawValue: $0) } as @Sendable (UInt32) -> IOSurfacePurgeabilityState)
+    } else {
+        try обработать("IOSurface.IOSurfacePurgeabilityState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePurgeabilityState.rawValue(IOSurfacePurgeabilityState)", { $0.rawValue } as @Sendable (IOSurfacePurgeabilityState) -> UInt32)
+    } else {
+        try обработать("IOSurface.IOSurfacePurgeabilityState.rawValue(IOSurfacePurgeabilityState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6975(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceSubsampling.subsampling411()", { IOSurfaceSubsampling.subsampling411 } as @Sendable () -> IOSurfaceSubsampling)
+    } else {
+        try обработать("IOSurface.IOSurfaceSubsampling.subsampling411()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceSubsampling.rawValue(IOSurfaceSubsampling)", { $0.rawValue } as @Sendable (IOSurfaceSubsampling) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceSubsampling.rawValue(IOSurfaceSubsampling)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6978(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceSubsampling.init(rawValue:Int32)", { IOSurfaceSubsampling(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceSubsampling?)
+    } else {
+        try обработать("IOSurface.IOSurfaceSubsampling.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceSubsampling.rawValue(IOSurfaceSubsampling)", { $0.rawValue } as @Sendable (IOSurfaceSubsampling) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceSubsampling.rawValue(IOSurfaceSubsampling)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}

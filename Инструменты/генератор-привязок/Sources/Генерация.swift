@@ -2214,6 +2214,25 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
+            if пути.first == "--проверка-кодов-sdk" {
+                guard пути.count == 4, ["вход", "ожидание"].contains(пути[2]) else {
+                    throw Отказ("Укажите библиотеки, вход/ожидание и файл чисел SDK")
+                }
+                let числа = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[3])))
+                let пара = try ПроверкаSDK.Библиотеки.проверкаКодов(URL(fileURLWithPath: пути[1]), числа)
+                try FileHandle.standardOutput.write(contentsOf: пути[2] == "вход" ? пара.вход : пара.ожидание)
+                return
+            }
+            if пути.first == "--файлы-кодов-sdk" || пути.first == "--образец-кодов-sdk" {
+                guard пути.count == 2 else { throw Отказ("Укажите каталог библиотек") }
+                let база = URL(fileURLWithPath: пути[1])
+                let файлы = try пути[0] == "--файлы-кодов-sdk"
+                    ? ПроверкаSDK.Библиотеки.файлыКодов(база) : ПроверкаSDK.Библиотеки.образецКодов(база)
+                let кодировщик = JSONEncoder()
+                кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+                try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(файлы) + Data([10]))
+                return
+            }
             if пути.first == "--остаток-кодов-sdk" {
                 guard пути.count == 2 else { throw Отказ("Укажите каталог библиотек") }
                 let данные = try ПроверкаSDK.Библиотеки.остатокКодов(URL(fileURLWithPath: пути[1]))

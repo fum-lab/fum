@@ -54,6 +54,24 @@ private struct ОтветТеста: Decodable {
 }
 
 #if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)
+@Test @MainActor func доступностьПереводаVirtualization() throws {
+    guard #available(macOS 27.3, *) else { return }
+    let каталог = КаталогAPI.общий
+    let поздний = "Virtualization.VZError.Code.deviceAlreadyAttached()"
+    let текст = try каталог.перевести([поздний])
+    #expect(текст.contains("if #available(macOS 27.3, *) {\n        try выполнить(&память, \"\(поздний)\""))
+    for ключ in [
+        "Virtualization.VZVirtualMachine.init(configuration:VZVirtualMachineConfiguration)",
+        "Virtualization.VZVirtualMachine.isSupported()",
+        "Virtualization.VZVirtualMachine.start(VZVirtualMachine) async throws",
+        "Virtualization.VZVirtualMachine.stop(VZVirtualMachine) async throws",
+        "Virtualization.VZVirtualMachineConfiguration.validate(VZVirtualMachineConfiguration) throws",
+    ] {
+        let основа = try каталог.перевести([ключ])
+        #expect(!основа.contains("if #available(macOS 27.3, *)"))
+    }
+}
+
 @Test @MainActor func доступностьПереводаMetal() throws {
     guard #available(macOS 27.3, *) else { return }
     let ключи = [

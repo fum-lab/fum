@@ -1,0 +1,14 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+import CoreMotion
+import Foundation
+
+@MainActor func примерCoreMotion(_ числа: inout [String: String]) {
+    числа["CoreMotion.CMAttitudeReferenceFrame.init(rawValue:UInt)"] = String(CMAttitudeReferenceFrame.xArbitraryCorrectedZVertical.rawValue as UInt)
+    числа["CoreMotion.CMAuthorizationStatus.init(rawValue:Int)"] = String(CMAuthorizationStatus.authorized.rawValue as Int)
+    числа["CoreMotion.CMDeviceMotion.SensorLocation.init(rawValue:Int)"] = String(CMDeviceMotion.SensorLocation.headphoneLeft.rawValue as Int)
+    числа["CoreMotion.CMHeadphoneActivityManager.Status.init(rawValue:Int)"] = String(CMHeadphoneActivityManager.Status.connected.rawValue as Int)
+    числа["CoreMotion.CMMagneticFieldCalibrationAccuracy.init(rawValue:Int32)"] = String(CMMagneticFieldCalibrationAccuracy.high.rawValue as Int32)
+    числа["CoreMotion.CMMotionActivityConfidence.init(rawValue:Int)"] = String(CMMotionActivityConfidence.high.rawValue as Int)
+    числа["CoreMotion.CMOdometerOriginDevice.init(rawValue:Int)"] = String(CMOdometerOriginDevice.local.rawValue as Int)
+    числа["CoreMotion.CMPedometerEventType.init(rawValue:Int)"] = String(CMPedometerEventType.pause.rawValue as Int)
+}

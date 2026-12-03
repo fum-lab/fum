@@ -544,13 +544,134 @@ extension ПроверкаSDK.Библиотеки {
         }
     }
 
-    static func остатокКодов(_ корень: URL) throws -> Data {
+    private static func каталогКодов(_ корень: URL) throws -> [String: Запись] {
         let цель = "цели/arm64-apple-macos27.3.txt"
         let пути = try Манифест(корень).текст(цель).split(separator: "\n")
         let модули = Set(пути.filter { $0.hasSuffix(".swift") && $0.contains("/") && !$0.hasPrefix("цели/") }
             .map { String($0.prefix { $0 != "/" }) })
         guard !модули.isEmpty else { throw Отказ("Нет модулей") }
-        return try описание(остатокКодов(выбранные(корень, модули, nil)))
+        return try выбранные(корень, модули, nil)
+    }
+
+    static func остатокКодов(_ корень: URL) throws -> Data {
+        try описание(остатокКодов(каталогКодов(корень)))
+    }
+
+    // Отказы остаются в карте выпуска. Только однозначно выведенные свойства
+    // входят в дополнение. Сохраняем собственный порядок конструкторов модуля.
+    private static func новыеКоды(_ каталог: [String: Запись]) throws -> [Код] {
+        try разборКодов(каталог).sorted { $0.key < $1.key }.compactMap { _, итог in
+            guard case .готов(let код) = итог, код.новое else { return nil }
+            return код
+        }
+    }
+
+    static func файлыКодов(_ корень: URL) throws -> [String: String] {
+        let группы = Dictionary(grouping: try новыеКоды(каталогКодов(корень)), by: { $0.чтение.модуль })
+        guard !группы.isEmpty else { throw Отказ("Нет чтений SDK") }
+        var файлы = [String: String]()
+        var имена: Set<String> = ["кодыsdk.swift"]
+        var вызовы = [меткаПривязок, "#if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)",
+                      "extension КаталогAPI {", "    @available(macOS 27.3, *)",
+                      "    mutating func подключитьКодыSDK() {"]
+        for модуль in группы.keys.sorted() {
+            let имя = "Коды" + модуль + ".swift"
+            let записи = группы[модуль]!.map(\.чтение)
+            let метод = "подключитьКоды" + модуль
+            guard имена.insert(имя.lowercased()).inserted,
+                  let импорты = записи.first?.импорты, записи.allSatisfy({ $0.импорты == импорты })
+            else { throw Отказ("Разделите группы чтений " + модуль) }
+            файлы[имя] = часть(метод, импорты.sorted(), записи, выпуск: true)
+            вызовы.append("        \(метод)()")
+        }
+        файлы["КодыSDK.swift"] = (вызовы + ["    }", "}", "#endif", ""]).joined(separator: "\n")
+        return файлы
+    }
+
+    private struct ПримерКода {
+        let код: Код
+        let свойство: String?
+        var результат: String { типыЧтения[код.создать] ?? код.число }
+    }
+
+    private static func примерыКодов(_ каталог: [String: Запись]) throws -> [ПримерКода] {
+        let группы = Dictionary(grouping: try новыеКоды(каталог), by: { $0.чтение.модуль })
+        let модули = Dictionary(grouping: каталог.values, by: \.модуль)
+        var итог = [ПримерКода]()
+        for модуль in группы.keys.sorted() {
+            let коды = группы[модуль]!
+            let строки = Dictionary(uniqueKeysWithValues: модули[модуль]!.map { ($0.ключ, $0.строка) })
+            let свойства = try группыКонстант(строки, модуль, коды.map(\.тип))
+            for код in коды {
+                итог.append(ПримерКода(код: код, свойство: свойства[код.тип]?.min()))
+            }
+        }
+        return итог
+    }
+
+    // Прямое обращение к SDK. У программы нет каталога, декодера запросов и переводчика FUMA.
+    static func образецКодов(_ корень: URL) throws -> [String: String] {
+        let группы = Dictionary(grouping: try примерыКодов(каталогКодов(корень)), by: { $0.код.чтение.модуль })
+        var файлы = [String: String]()
+        var основа = [меткаПривязок, """
+        import Foundation
+
+        func подобрать<T: FixedWidthInteger, U: FixedWidthInteger>(_ создать: (T) -> U?) -> String {
+            for n in [1, 0, 2, 3, -1, 4, 8, 16, 32, 64, 128, 256, 512, 1024] {
+                if let x = T(exactly: n), let y = создать(x), String(y) == String(x) { return String(y) }
+            }
+            return "?"
+        }
+
+        var числа = [String: String]()
+        """]
+        for модуль in группы.keys.sorted() {
+            let примеры = группы[модуль]!
+            let импорты = Set(примеры.flatMap { $0.код.чтение.импорты }).sorted()
+            var строки = [меткаПривязок] + импорты + ["", "@MainActor func пример\(модуль)(_ числа: inout [String: String]) {"]
+            for пример in примеры {
+                let код = пример.код
+                let слева = "    числа[\"\(код.создать)\"] = "
+                if let ключ = пример.свойство {
+                    let выражение = ключ.dropFirst(модуль.count + 1).dropLast(2)
+                    строки.append(слева + "String(\(выражение).rawValue as \(пример.результат))")
+                } else {
+                    let знак = код.необязательный ? "?" : ""
+                    строки.append(слева + "подобрать { (n: \(код.число)) -> \(пример.результат)? in \(код.тип)(rawValue: n)\(знак).rawValue }")
+                }
+            }
+            файлы[модуль + ".swift"] = (строки + ["}", ""]).joined(separator: "\n")
+            основа.append("пример\(модуль)(&числа)")
+        }
+        основа += ["let кодировщик = JSONEncoder()",
+                   "кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]",
+                   "try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(числа) + Data([10]))", ""]
+        guard файлы["main.swift"] == nil else { throw Отказ("Повтор main.swift") }
+        файлы["main.swift"] = основа.joined(separator: "\n")
+        return файлы
+    }
+
+    static func проверкаКодов(_ корень: URL, _ числа: [String: String]) throws -> (вход: Data, ожидание: Data) {
+        let каталог = try каталогКодов(корень)
+        let примеры = try примерыКодов(каталог)
+        guard числа.count == примеры.count else { throw Отказ("Неполный или избыточный набор чисел SDK") }
+        var библиотека = каталог.mapValues(\.строка)
+        for пример in примеры { библиотека[пример.код.чтение.ключ] = пример.код.чтение.строка }
+        var поток = ПотокПроверок(библиотека)
+        for пример in примеры {
+            let код = пример.код
+            guard let число = числа[код.создать], целое(число, код.число), целое(число, пример.результат)
+            else { throw Отказ("Нужен представимый код SDK " + код.создать) }
+            if let ключ = пример.свойство {
+                try поток.сохранить(ключ, "a")
+                try поток.вызов(код.чтение.ключ, ["1": "@a"], число)
+                try поток.вызов("освободить-значение", ["имя": "a"], "true")
+            }
+            try поток.сохранить(код.создать, "a", ["1": число])
+            try поток.вызов(код.чтение.ключ, ["1": код.необязательный ? "@!a" : "@a"], число)
+            try поток.вызов("освободить-значение", ["имя": "a"], "true")
+        }
+        return (поток.вход, поток.ожидание)
     }
 
     private static func целое(_ текст: String, _ тип: String) -> Bool {

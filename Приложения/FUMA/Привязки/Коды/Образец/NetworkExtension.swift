@@ -1,0 +1,38 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+import Foundation
+import NetworkExtension
+
+@MainActor func примерNetworkExtension(_ числа: inout [String: String]) {
+    числа["NetworkExtension.NEAppProxyFlowError.Code.init(rawValue:Int)"] = String(NEAppProxyFlowError.Code.aborted.rawValue as Int)
+    числа["NetworkExtension.NEDNSProtocol.init(rawValue:Int)"] = String(NEDNSProtocol.HTTPS.rawValue as Int)
+    числа["NetworkExtension.NEDNSProxyManagerError.init(rawValue:Int)"] = String(NEDNSProxyManagerError.configurationCannotBeRemoved.rawValue as Int)
+    числа["NetworkExtension.NEDNSSettingsManagerError.init(rawValue:Int)"] = String(NEDNSSettingsManagerError.configurationCannotBeRemoved.rawValue as Int)
+    числа["NetworkExtension.NEEvaluateConnectionRuleAction.init(rawValue:Int)"] = String(NEEvaluateConnectionRuleAction.connectIfNeeded.rawValue as Int)
+    числа["NetworkExtension.NEFilterAction.init(rawValue:Int)"] = String(NEFilterAction.allow.rawValue as Int)
+    числа["NetworkExtension.NEFilterDataAttribute.init(rawValue:Int)"] = String(NEFilterDataAttribute.hasIPHeader.rawValue as Int)
+    числа["NetworkExtension.NEFilterManager.Grade.init(rawValue:Int)"] = String(NEFilterManager.Grade.firewall.rawValue as Int)
+    числа["NetworkExtension.NEFilterManagerError.init(rawValue:Int)"] = String(NEFilterManagerError.configurationCannotBeRemoved.rawValue as Int)
+    числа["NetworkExtension.NEFilterPacketProvider.Verdict.init(rawValue:Int)"] = String(NEFilterPacketProvider.Verdict.allow.rawValue as Int)
+    числа["NetworkExtension.NEFilterReport.Event.init(rawValue:Int)"] = String(NEFilterReport.Event.dataDecision.rawValue as Int)
+    числа["NetworkExtension.NEFilterReport.Frequency.init(rawValue:Int)"] = String(NEFilterReport.Frequency.high.rawValue as Int)
+    числа["NetworkExtension.NEOnDemandRuleAction.init(rawValue:Int)"] = String(NEOnDemandRuleAction.connect.rawValue as Int)
+    числа["NetworkExtension.NEOnDemandRuleInterfaceType.init(rawValue:Int)"] = String(NEOnDemandRuleInterfaceType.any.rawValue as Int)
+    числа["NetworkExtension.NEProviderStopReason.init(rawValue:Int)"] = String(NEProviderStopReason.appUpdate.rawValue as Int)
+    числа["NetworkExtension.NERelayManagerClientError.init(rawValue:Int)"] = String(NERelayManagerClientError.certificateExpired.rawValue as Int)
+    числа["NetworkExtension.NERelayManagerError.init(rawValue:Int)"] = String(NERelayManagerError.configurationCannotBeRemoved.rawValue as Int)
+    числа["NetworkExtension.NETrafficDirection.init(rawValue:Int)"] = String(NETrafficDirection.any.rawValue as Int)
+    числа["NetworkExtension.NETunnelProviderError.Code.init(rawValue:Int)"] = String(NETunnelProviderError.Code.networkSettingsCanceled.rawValue as Int)
+    числа["NetworkExtension.NETunnelProviderRoutingMethod.init(rawValue:Int)"] = String(NETunnelProviderRoutingMethod.destinationIP.rawValue as Int)
+    числа["NetworkExtension.NEURLFilter.Verdict.init(rawValue:Int)"] = String(NEURLFilter.Verdict.allow.rawValue as Int)
+    числа["NetworkExtension.NEVPNConnectionError.init(rawValue:Int)"] = String(NEVPNConnectionError.authenticationFailed.rawValue as Int)
+    числа["NetworkExtension.NEVPNError.Code.init(rawValue:Int)"] = String(NEVPNError.Code.configurationDisabled.rawValue as Int)
+    числа["NetworkExtension.NEVPNIKEAuthenticationMethod.init(rawValue:Int)"] = String(NEVPNIKEAuthenticationMethod.certificate.rawValue as Int)
+    числа["NetworkExtension.NEVPNIKEv2CertificateType.init(rawValue:Int)"] = String(NEVPNIKEv2CertificateType.ECDSA256.rawValue as Int)
+    числа["NetworkExtension.NEVPNIKEv2DeadPeerDetectionRate.init(rawValue:Int)"] = String(NEVPNIKEv2DeadPeerDetectionRate.high.rawValue as Int)
+    числа["NetworkExtension.NEVPNIKEv2DiffieHellmanGroup.init(rawValue:Int)"] = String(NEVPNIKEv2DiffieHellmanGroup.group14.rawValue as Int)
+    числа["NetworkExtension.NEVPNIKEv2EncryptionAlgorithm.init(rawValue:Int)"] = String(NEVPNIKEv2EncryptionAlgorithm.algorithmAES256.rawValue as Int)
+    числа["NetworkExtension.NEVPNIKEv2IntegrityAlgorithm.init(rawValue:Int)"] = String(NEVPNIKEv2IntegrityAlgorithm.SHA256.rawValue as Int)
+    числа["NetworkExtension.NEVPNIKEv2PostQuantumKeyExchangeMethod.init(rawValue:Int)"] = String(NEVPNIKEv2PostQuantumKeyExchangeMethod.method36.rawValue as Int)
+    числа["NetworkExtension.NEVPNIKEv2TLSVersion.init(rawValue:Int)"] = String(NEVPNIKEv2TLSVersion.version1_0.rawValue as Int)
+    числа["NetworkExtension.NEVPNStatus.init(rawValue:Int)"] = String(NEVPNStatus.connected.rawValue as Int)
+}
