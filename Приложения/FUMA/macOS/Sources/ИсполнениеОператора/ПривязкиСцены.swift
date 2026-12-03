@@ -25,14 +25,15 @@ return editor } as @MainActor @Sendable (NSView) throws -> NSTextView, импо�
 guard window.toolbar == nil, !NSApplication.shared.windows.contains(where: { $0.toolbar === bar })
 else { throw NSError(domain: "FUMA.Scene", code: 2) }
 window.toolbar = bar } as @MainActor @Sendable (NSWindow, NSToolbar) throws -> Void, импорт: "AppKit", главныйАктор: true)
-        добавить("FUMA.Scene.append(NSToolbar,NSToolbarItem.Identifier)", "NSToolbarItem", "{ bar, id in\nguard id == .showFonts || id == .showColors else { throw NSError(domain: \"FUMA.Scene\", code: 1) }\nguard !bar.items.contains(where: { $0.itemIdentifier == id }) else { throw NSError(domain: \"FUMA.Scene\", code: 2) }\nlet index = bar.items.count\nbar.insertItem(withItemIdentifier: id, at: index)\nguard bar.items.count == index + 1, bar.items[index].itemIdentifier == id\nelse { throw NSError(domain: \"FUMA.Scene\", code: 4) }\nreturn bar.items[index] } as @MainActor @Sendable (NSToolbar, NSToolbarItem.Identifier) throws -> NSToolbarItem", { bar, id in
+        добавить("FUMA.Scene.append(NSToolbar,NSToolbarItem.Identifier)", "NSToolbarItem", "{ bar, id in\nguard id == .showFonts || id == .showColors else { throw NSError(domain: \"FUMA.Scene\", code: 1) }\nguard !bar.items.contains(where: { $0.itemIdentifier == id }) else { throw NSError(domain: \"FUMA.Scene\", code: 2) }\nlet index = bar.items.count\nbar.insertItem(withItemIdentifier: id, at: index)\nlet items = bar.items\nguard items.count == index + 1, items[index].itemIdentifier == id\nelse { throw NSError(domain: \"FUMA.Scene\", code: 4) }\nreturn items[index] } as @MainActor @Sendable (NSToolbar, NSToolbarItem.Identifier) throws -> NSToolbarItem", { bar, id in
 guard id == .showFonts || id == .showColors else { throw NSError(domain: "FUMA.Scene", code: 1) }
 guard !bar.items.contains(where: { $0.itemIdentifier == id }) else { throw NSError(domain: "FUMA.Scene", code: 2) }
 let index = bar.items.count
 bar.insertItem(withItemIdentifier: id, at: index)
-guard bar.items.count == index + 1, bar.items[index].itemIdentifier == id
+let items = bar.items
+guard items.count == index + 1, items[index].itemIdentifier == id
 else { throw NSError(domain: "FUMA.Scene", code: 4) }
-return bar.items[index] } as @MainActor @Sendable (NSToolbar, NSToolbarItem.Identifier) throws -> NSToolbarItem, импорт: "AppKit", главныйАктор: true)
+return items[index] } as @MainActor @Sendable (NSToolbar, NSToolbarItem.Identifier) throws -> NSToolbarItem, импорт: "AppKit", главныйАктор: true)
         добавить("FUMA.Scene.items(NSToolbar)", "[String]", "{ $0.items.map { $0.itemIdentifier.rawValue } } as @MainActor @Sendable (NSToolbar) throws -> [String]", { $0.items.map { $0.itemIdentifier.rawValue } } as @MainActor @Sendable (NSToolbar) throws -> [String], импорт: "AppKit", главныйАктор: true)
     }
 }

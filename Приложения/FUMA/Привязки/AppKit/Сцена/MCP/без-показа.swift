@@ -657,9 +657,10 @@ guard id == .showFonts || id == .showColors else { throw NSError(domain: "FUMA.S
 guard !bar.items.contains(where: { $0.itemIdentifier == id }) else { throw NSError(domain: "FUMA.Scene", code: 2) }
 let index = bar.items.count
 bar.insertItem(withItemIdentifier: id, at: index)
-guard bar.items.count == index + 1, bar.items[index].itemIdentifier == id
+let items = bar.items
+guard items.count == index + 1, items[index].itemIdentifier == id
 else { throw NSError(domain: "FUMA.Scene", code: 4) }
-return bar.items[index] } as @MainActor @Sendable (NSToolbar, NSToolbarItem.Identifier) throws -> NSToolbarItem)
+return items[index] } as @MainActor @Sendable (NSToolbar, NSToolbarItem.Identifier) throws -> NSToolbarItem)
     if #available(macOS 27.3, *) {
         try выполнитьИзменение(&память, "AppKit.NSToolbarItem.label(NSToolbarItem,String) set", { $0.label = $1 } as @MainActor @Sendable (inout NSToolbarItem, String) -> Void)
     } else {
@@ -696,9 +697,10 @@ guard id == .showFonts || id == .showColors else { throw NSError(domain: "FUMA.S
 guard !bar.items.contains(where: { $0.itemIdentifier == id }) else { throw NSError(domain: "FUMA.Scene", code: 2) }
 let index = bar.items.count
 bar.insertItem(withItemIdentifier: id, at: index)
-guard bar.items.count == index + 1, bar.items[index].itemIdentifier == id
+let items = bar.items
+guard items.count == index + 1, items[index].itemIdentifier == id
 else { throw NSError(domain: "FUMA.Scene", code: 4) }
-return bar.items[index] } as @MainActor @Sendable (NSToolbar, NSToolbarItem.Identifier) throws -> NSToolbarItem)
+return items[index] } as @MainActor @Sendable (NSToolbar, NSToolbarItem.Identifier) throws -> NSToolbarItem)
     if #available(macOS 27.3, *) {
         try выполнитьИзменение(&память, "AppKit.NSToolbarItem.label(NSToolbarItem,String) set", { $0.label = $1 } as @MainActor @Sendable (inout NSToolbarItem, String) -> Void)
     } else {

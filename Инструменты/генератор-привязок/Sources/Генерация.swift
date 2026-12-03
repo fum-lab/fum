@@ -2526,9 +2526,10 @@ private func операцииСценыAppKit() -> String {
         guard !bar.items.contains(where: { $0.itemIdentifier == id }) else { throw NSError(domain: "FUMA.Scene", code: 2) }
         let index = bar.items.count
         bar.insertItem(withItemIdentifier: id, at: index)
-        guard bar.items.count == index + 1, bar.items[index].itemIdentifier == id
+        let items = bar.items
+        guard items.count == index + 1, items[index].itemIdentifier == id
         else { throw NSError(domain: "FUMA.Scene", code: 4) }
-        return bar.items[index]
+        return items[index]
         """),
         ("items", ["NSToolbar"], "[String]", "$0.items.map { $0.itemIdentifier.rawValue }")
     ]
