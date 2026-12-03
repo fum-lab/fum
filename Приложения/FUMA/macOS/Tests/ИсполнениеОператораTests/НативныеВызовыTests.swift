@@ -52,6 +52,54 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func правкаИОбратнаяВосстанавливаютБайты() throws {
+        let части = ["", "ё", "е\u{308}", "👩", "\u{200d}💻", "\r", "\n", "🇺", "🇳"]
+        let тексты = части.flatMap { a in части.map { a + $0 } }
+        for до in тексты {
+            let a = try элементыПравки(до)
+            #expect(a.flatMap { $0 }.elementsEqual(до.utf8))
+            for после in тексты {
+                let b = try элементыПравки(после)
+                let шаг = try ПравкаAPI<String, [UInt8]>(a,b)
+                let итог = try шаг.применить(a)
+                let возврат = try шаг.обратная().применить(итог)
+                #expect(итог.flatMap { $0 }.elementsEqual(после.utf8))
+                #expect(возврат.flatMap { $0 }.elementsEqual(до.utf8))
+            }
+        }
+    }
+
+    @Test func отменаНесколькихПравокПроверяетПорядок() throws {
+        typealias Шаг = ПравкаAPI<[Int], Int>
+        let a = [1,2,3], b = [1,4,3], c = [1,4,5]
+        let ab = try Шаг(a,b), bc = try Шаг(b,c)
+        let итог = try bc.применить(ab.применить(a))
+        let ba = try ab.обратная(), cb = try bc.обратная()
+        #expect(throws: NSError.self) { try ba.применить(итог) }
+        let возврат = try ba.применить(cb.применить(итог))
+        #expect(возврат == a)
+        #expect(try bc.применить(ab.применить(возврат)) == c)
+        #expect(throws: NSError.self) { try bc.применить([1,4,6]) }
+    }
+
+    @Test func пределПравкиПрименимКРазличающейсяЧасти() throws {
+        typealias Шаг = ПравкаAPI<[UInt8], UInt8>
+        let исходник = [UInt8](repeating: 0, count: 65536)
+        var новый = исходник
+        новый[32768] = 1
+        let правка = try Шаг(исходник, новый)
+        #expect(правка.вставки == [32768])
+        #expect(try правка.обратная().применить(новый) == исходник)
+        #expect(throws: POSIXError.self) { try Шаг(исходник, новый + [0]) }
+        let вставка = try Шаг([], новый)
+        #expect(try вставка.применить([]) == новый)
+        #expect(try вставка.обратная().применить(новый).isEmpty)
+        let строка = String(repeating: "🙂", count: 16384)
+        #expect(try элементыПравки(строка).count == 16384)
+        #expect(throws: POSIXError.self) { try элементыПравки(строка + "x") }
+        #expect(throws: POSIXError.self) { try элементыПравки([строка, "x"]) }
+    }
+
     @Test func переводПоискаСодержитТипФункцииБезЕёКонструктора() throws {
         let каталог = КаталогAPI.общий
         for ключ in ["Swift.Collection.firstIndex([Int],where:Int->Bool)",

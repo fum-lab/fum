@@ -45,6 +45,9 @@ struct КаталогAPI: Sendable {
         подключитьВыделениеUIKit()
         #endif
         #endif
+        #if FUMA_MACOS || FUMA_EDITS
+        подключитьПравки()
+        #endif
         #if FUMA_MACOS || FUMA_SEQUENCE
         подключитьПоследовательности()
         #endif
@@ -203,6 +206,11 @@ struct КаталогAPI: Sendable {
         if let предыдущая { файлы[предыдущая, default: []].append("}") }
         var результат: [String: String] = [:]
         var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
+        #if FUMA_MACOS || FUMA_EDITS
+        if операции.contains(where: { $0.hasPrefix("FUMA.Edit.") }) {
+            строки.append(текстПравкиAPI)
+        }
+        #endif
         #if FUMA_MACOS || FUMA_SEQUENCE
         if операции.contains(where: {
             $0.hasPrefix("FUMA.Function.") || $0.hasPrefix("Swift.Sequence.") ||

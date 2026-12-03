@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 swiftc=${1:-"$HOME/.local/bin/swiftc"}
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
+"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
 input=данные/вход.jsonl
 ./fum --перевести-вызовы-в-swift <"$input" | cmp linux-перевод.swift -
 "$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
@@ -43,3 +43,4 @@ sha256sum linux-перевод.swift
 проверитьПоток Swift/UTF16 42 перевод-utf16
 проверитьПоток Swift/Sequence 864 перевод-sequence
 проверитьПоток Swift/Collection 354 перевод-collection
+проверитьПоток Swift/Edits 192 перевод-edits

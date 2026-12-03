@@ -3,6 +3,36 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func обратимыеПравкиТребуютТочныхСигнатур() throws {
+        let граф = """
+        {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Array","applying(_:)"],
+           "declarationFragments":[{"spelling":"func applying(_ difference: CollectionDifference<Self.Element>) -> Self?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Array","difference(from:)"],
+           "declarationFragments":[{"spelling":"func difference<C>(from other: C) -> CollectionDifference<Self.Element> where C : BidirectionalCollection, Self.Element == C.Element"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["CollectionDifference","insertions"],
+           "declarationFragments":[{"spelling":"let insertions: [CollectionDifference<ChangeElement>.Change]"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["CollectionDifference","removals"],
+           "declarationFragments":[{"spelling":"let removals: [CollectionDifference<ChangeElement>.Change]"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["CollectionDifference","inverse()"],
+           "declarationFragments":[{"spelling":"func inverse() -> CollectionDifference<ChangeElement>"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["CollectionDifference","inferringMoves()"],
+           "declarationFragments":[{"spelling":"func inferringMoves() -> CollectionDifference<ChangeElement>"}]}
+        ]}
+        """
+        let код = try правкиSwift(Data(граф.utf8))
+        let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить") }.map { String($0.split(separator: "\"")[1]) }
+        #expect(ключи.count == 91)
+        #expect(Set(ключи).count == ключи.count)
+        #expect(ключи.contains("FUMA.Edit.apply(String,Edit<String>) mutating"))
+        #expect(ключи.contains("FUMA.Edit.inverse(Edit<[String]>)"))
+        for (до, после) in [("Swift","Other"), ("Array","Set"), ("Self?","Self"),
+                            ("inferringMoves()", "inverse()"), ("swift.property","swift.method")] {
+            let данные = Data(граф.replacingOccurrences(of: до, with: после).utf8)
+            #expect(throws: Отказ.self) { _ = try правкиSwift(данные) }
+        }
+    }
+
     @Test func последовательностиТребуютТочныхСигнатур() throws {
         let граф = """
         {"module":{"name":"Swift"},"symbols":[

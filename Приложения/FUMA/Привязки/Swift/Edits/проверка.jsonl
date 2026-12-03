@@ -1,0 +1,192 @@
+{"id":"0","операция":"FUMA.Text.value(String)","аргументы":{"1":"\"Xё👩‍💻!\"","сохранить":"doc"}}
+{"id":"1","операция":"FUMA.Text.value(String)","аргументы":{"1":"@doc","сохранить":"before"}}
+{"id":"2","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@doc","2":"\"ё👩‍💻\"","3":"0","4":"true","сохранить":"hit"}}
+{"id":"3","операция":"Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating","аргументы":{"1":"@doc","2":"@hit","3":"\"🙂\""}}
+{"id":"4","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"@before","2":"@doc","сохранить":"redo"}}
+{"id":"5","операция":"FUMA.Edit.inverse(Edit<String>)","аргументы":{"1":"@redo","сохранить":"undo"}}
+{"id":"6","операция":"FUMA.Edit.removals(Edit<String>)","аргументы":{"1":"@redo"}}
+{"id":"7","операция":"FUMA.Edit.insertions(Edit<String>)","аргументы":{"1":"@redo"}}
+{"id":"8","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@doc","2":"@undo"}}
+{"id":"9","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@doc","2":"@redo"}}
+{"id":"10","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"\"!ё?\"","2":"\"!ё?\"","сохранить":"eText"}}
+{"id":"11","операция":"FUMA.Edit.inverse(Edit<String>)","аргументы":{"1":"@eText","сохранить":"iText"}}
+{"id":"12","операция":"FUMA.Edit.insertions(Edit<String>)","аргументы":{"1":"@eText"}}
+{"id":"13","операция":"FUMA.Edit.removals(Edit<String>)","аргументы":{"1":"@eText"}}
+{"id":"14","операция":"FUMA.Edit.moves(Edit<String>)","аргументы":{"1":"@eText"}}
+{"id":"15","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"!ё?\"","2":"@eText","сохранить":"dText"}}
+{"id":"16","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@dText","2":"@eText","сохранить":"badText"}}
+{"id":"17","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@dText","2":"@iText"}}
+{"id":"18","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@dText","2":"@eText"}}
+{"id":"19","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"@dText","2":"@iText","сохранить":"badText"}}
+{"id":"20","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"@badText","2":"@eText"}}
+{"id":"21","операция":"FUMA.Edit.between([Int],[Int])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eInt"}}
+{"id":"22","операция":"FUMA.Edit.inverse(Edit<[Int]>)","аргументы":{"1":"@eInt","сохранить":"iInt"}}
+{"id":"23","операция":"FUMA.Edit.insertions(Edit<[Int]>)","аргументы":{"1":"@eInt"}}
+{"id":"24","операция":"FUMA.Edit.removals(Edit<[Int]>)","аргументы":{"1":"@eInt"}}
+{"id":"25","операция":"FUMA.Edit.moves(Edit<[Int]>)","аргументы":{"1":"@eInt"}}
+{"id":"26","операция":"FUMA.Edit.applying([Int],Edit<[Int]>)","аргументы":{"1":"[0,1,0]","2":"@eInt","сохранить":"dInt"}}
+{"id":"27","операция":"FUMA.Edit.apply([Int],Edit<[Int]>) mutating","аргументы":{"1":"@dInt","2":"@eInt","сохранить":"badInt"}}
+{"id":"28","операция":"FUMA.Edit.apply([Int],Edit<[Int]>) mutating","аргументы":{"1":"@dInt","2":"@iInt"}}
+{"id":"29","операция":"FUMA.Edit.apply([Int],Edit<[Int]>) mutating","аргументы":{"1":"@dInt","2":"@eInt"}}
+{"id":"30","операция":"FUMA.Edit.applying([Int],Edit<[Int]>)","аргументы":{"1":"@dInt","2":"@iInt","сохранить":"badInt"}}
+{"id":"31","операция":"FUMA.Edit.applying([Int],Edit<[Int]>)","аргументы":{"1":"@badInt","2":"@eInt"}}
+{"id":"32","операция":"FUMA.Edit.between([Int8],[Int8])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eInt8"}}
+{"id":"33","операция":"FUMA.Edit.inverse(Edit<[Int8]>)","аргументы":{"1":"@eInt8","сохранить":"iInt8"}}
+{"id":"34","операция":"FUMA.Edit.insertions(Edit<[Int8]>)","аргументы":{"1":"@eInt8"}}
+{"id":"35","операция":"FUMA.Edit.removals(Edit<[Int8]>)","аргументы":{"1":"@eInt8"}}
+{"id":"36","операция":"FUMA.Edit.moves(Edit<[Int8]>)","аргументы":{"1":"@eInt8"}}
+{"id":"37","операция":"FUMA.Edit.applying([Int8],Edit<[Int8]>)","аргументы":{"1":"[0,1,0]","2":"@eInt8","сохранить":"dInt8"}}
+{"id":"38","операция":"FUMA.Edit.apply([Int8],Edit<[Int8]>) mutating","аргументы":{"1":"@dInt8","2":"@eInt8","сохранить":"badInt8"}}
+{"id":"39","операция":"FUMA.Edit.apply([Int8],Edit<[Int8]>) mutating","аргументы":{"1":"@dInt8","2":"@iInt8"}}
+{"id":"40","операция":"FUMA.Edit.apply([Int8],Edit<[Int8]>) mutating","аргументы":{"1":"@dInt8","2":"@eInt8"}}
+{"id":"41","операция":"FUMA.Edit.applying([Int8],Edit<[Int8]>)","аргументы":{"1":"@dInt8","2":"@iInt8","сохранить":"badInt8"}}
+{"id":"42","операция":"FUMA.Edit.applying([Int8],Edit<[Int8]>)","аргументы":{"1":"@badInt8","2":"@eInt8"}}
+{"id":"43","операция":"FUMA.Edit.between([Int16],[Int16])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eInt16"}}
+{"id":"44","операция":"FUMA.Edit.inverse(Edit<[Int16]>)","аргументы":{"1":"@eInt16","сохранить":"iInt16"}}
+{"id":"45","операция":"FUMA.Edit.insertions(Edit<[Int16]>)","аргументы":{"1":"@eInt16"}}
+{"id":"46","операция":"FUMA.Edit.removals(Edit<[Int16]>)","аргументы":{"1":"@eInt16"}}
+{"id":"47","операция":"FUMA.Edit.moves(Edit<[Int16]>)","аргументы":{"1":"@eInt16"}}
+{"id":"48","операция":"FUMA.Edit.applying([Int16],Edit<[Int16]>)","аргументы":{"1":"[0,1,0]","2":"@eInt16","сохранить":"dInt16"}}
+{"id":"49","операция":"FUMA.Edit.apply([Int16],Edit<[Int16]>) mutating","аргументы":{"1":"@dInt16","2":"@eInt16","сохранить":"badInt16"}}
+{"id":"50","операция":"FUMA.Edit.apply([Int16],Edit<[Int16]>) mutating","аргументы":{"1":"@dInt16","2":"@iInt16"}}
+{"id":"51","операция":"FUMA.Edit.apply([Int16],Edit<[Int16]>) mutating","аргументы":{"1":"@dInt16","2":"@eInt16"}}
+{"id":"52","операция":"FUMA.Edit.applying([Int16],Edit<[Int16]>)","аргументы":{"1":"@dInt16","2":"@iInt16","сохранить":"badInt16"}}
+{"id":"53","операция":"FUMA.Edit.applying([Int16],Edit<[Int16]>)","аргументы":{"1":"@badInt16","2":"@eInt16"}}
+{"id":"54","операция":"FUMA.Edit.between([Int32],[Int32])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eInt32"}}
+{"id":"55","операция":"FUMA.Edit.inverse(Edit<[Int32]>)","аргументы":{"1":"@eInt32","сохранить":"iInt32"}}
+{"id":"56","операция":"FUMA.Edit.insertions(Edit<[Int32]>)","аргументы":{"1":"@eInt32"}}
+{"id":"57","операция":"FUMA.Edit.removals(Edit<[Int32]>)","аргументы":{"1":"@eInt32"}}
+{"id":"58","операция":"FUMA.Edit.moves(Edit<[Int32]>)","аргументы":{"1":"@eInt32"}}
+{"id":"59","операция":"FUMA.Edit.applying([Int32],Edit<[Int32]>)","аргументы":{"1":"[0,1,0]","2":"@eInt32","сохранить":"dInt32"}}
+{"id":"60","операция":"FUMA.Edit.apply([Int32],Edit<[Int32]>) mutating","аргументы":{"1":"@dInt32","2":"@eInt32","сохранить":"badInt32"}}
+{"id":"61","операция":"FUMA.Edit.apply([Int32],Edit<[Int32]>) mutating","аргументы":{"1":"@dInt32","2":"@iInt32"}}
+{"id":"62","операция":"FUMA.Edit.apply([Int32],Edit<[Int32]>) mutating","аргументы":{"1":"@dInt32","2":"@eInt32"}}
+{"id":"63","операция":"FUMA.Edit.applying([Int32],Edit<[Int32]>)","аргументы":{"1":"@dInt32","2":"@iInt32","сохранить":"badInt32"}}
+{"id":"64","операция":"FUMA.Edit.applying([Int32],Edit<[Int32]>)","аргументы":{"1":"@badInt32","2":"@eInt32"}}
+{"id":"65","операция":"FUMA.Edit.between([Int64],[Int64])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eInt64"}}
+{"id":"66","операция":"FUMA.Edit.inverse(Edit<[Int64]>)","аргументы":{"1":"@eInt64","сохранить":"iInt64"}}
+{"id":"67","операция":"FUMA.Edit.insertions(Edit<[Int64]>)","аргументы":{"1":"@eInt64"}}
+{"id":"68","операция":"FUMA.Edit.removals(Edit<[Int64]>)","аргументы":{"1":"@eInt64"}}
+{"id":"69","операция":"FUMA.Edit.moves(Edit<[Int64]>)","аргументы":{"1":"@eInt64"}}
+{"id":"70","операция":"FUMA.Edit.applying([Int64],Edit<[Int64]>)","аргументы":{"1":"[0,1,0]","2":"@eInt64","сохранить":"dInt64"}}
+{"id":"71","операция":"FUMA.Edit.apply([Int64],Edit<[Int64]>) mutating","аргументы":{"1":"@dInt64","2":"@eInt64","сохранить":"badInt64"}}
+{"id":"72","операция":"FUMA.Edit.apply([Int64],Edit<[Int64]>) mutating","аргументы":{"1":"@dInt64","2":"@iInt64"}}
+{"id":"73","операция":"FUMA.Edit.apply([Int64],Edit<[Int64]>) mutating","аргументы":{"1":"@dInt64","2":"@eInt64"}}
+{"id":"74","операция":"FUMA.Edit.applying([Int64],Edit<[Int64]>)","аргументы":{"1":"@dInt64","2":"@iInt64","сохранить":"badInt64"}}
+{"id":"75","операция":"FUMA.Edit.applying([Int64],Edit<[Int64]>)","аргументы":{"1":"@badInt64","2":"@eInt64"}}
+{"id":"76","операция":"FUMA.Edit.between([UInt],[UInt])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eUInt"}}
+{"id":"77","операция":"FUMA.Edit.inverse(Edit<[UInt]>)","аргументы":{"1":"@eUInt","сохранить":"iUInt"}}
+{"id":"78","операция":"FUMA.Edit.insertions(Edit<[UInt]>)","аргументы":{"1":"@eUInt"}}
+{"id":"79","операция":"FUMA.Edit.removals(Edit<[UInt]>)","аргументы":{"1":"@eUInt"}}
+{"id":"80","операция":"FUMA.Edit.moves(Edit<[UInt]>)","аргументы":{"1":"@eUInt"}}
+{"id":"81","операция":"FUMA.Edit.applying([UInt],Edit<[UInt]>)","аргументы":{"1":"[0,1,0]","2":"@eUInt","сохранить":"dUInt"}}
+{"id":"82","операция":"FUMA.Edit.apply([UInt],Edit<[UInt]>) mutating","аргументы":{"1":"@dUInt","2":"@eUInt","сохранить":"badUInt"}}
+{"id":"83","операция":"FUMA.Edit.apply([UInt],Edit<[UInt]>) mutating","аргументы":{"1":"@dUInt","2":"@iUInt"}}
+{"id":"84","операция":"FUMA.Edit.apply([UInt],Edit<[UInt]>) mutating","аргументы":{"1":"@dUInt","2":"@eUInt"}}
+{"id":"85","операция":"FUMA.Edit.applying([UInt],Edit<[UInt]>)","аргументы":{"1":"@dUInt","2":"@iUInt","сохранить":"badUInt"}}
+{"id":"86","операция":"FUMA.Edit.applying([UInt],Edit<[UInt]>)","аргументы":{"1":"@badUInt","2":"@eUInt"}}
+{"id":"87","операция":"FUMA.Edit.between([UInt8],[UInt8])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eUInt8"}}
+{"id":"88","операция":"FUMA.Edit.inverse(Edit<[UInt8]>)","аргументы":{"1":"@eUInt8","сохранить":"iUInt8"}}
+{"id":"89","операция":"FUMA.Edit.insertions(Edit<[UInt8]>)","аргументы":{"1":"@eUInt8"}}
+{"id":"90","операция":"FUMA.Edit.removals(Edit<[UInt8]>)","аргументы":{"1":"@eUInt8"}}
+{"id":"91","операция":"FUMA.Edit.moves(Edit<[UInt8]>)","аргументы":{"1":"@eUInt8"}}
+{"id":"92","операция":"FUMA.Edit.applying([UInt8],Edit<[UInt8]>)","аргументы":{"1":"[0,1,0]","2":"@eUInt8","сохранить":"dUInt8"}}
+{"id":"93","операция":"FUMA.Edit.apply([UInt8],Edit<[UInt8]>) mutating","аргументы":{"1":"@dUInt8","2":"@eUInt8","сохранить":"badUInt8"}}
+{"id":"94","операция":"FUMA.Edit.apply([UInt8],Edit<[UInt8]>) mutating","аргументы":{"1":"@dUInt8","2":"@iUInt8"}}
+{"id":"95","операция":"FUMA.Edit.apply([UInt8],Edit<[UInt8]>) mutating","аргументы":{"1":"@dUInt8","2":"@eUInt8"}}
+{"id":"96","операция":"FUMA.Edit.applying([UInt8],Edit<[UInt8]>)","аргументы":{"1":"@dUInt8","2":"@iUInt8","сохранить":"badUInt8"}}
+{"id":"97","операция":"FUMA.Edit.applying([UInt8],Edit<[UInt8]>)","аргументы":{"1":"@badUInt8","2":"@eUInt8"}}
+{"id":"98","операция":"FUMA.Edit.between([UInt16],[UInt16])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eUInt16"}}
+{"id":"99","операция":"FUMA.Edit.inverse(Edit<[UInt16]>)","аргументы":{"1":"@eUInt16","сохранить":"iUInt16"}}
+{"id":"100","операция":"FUMA.Edit.insertions(Edit<[UInt16]>)","аргументы":{"1":"@eUInt16"}}
+{"id":"101","операция":"FUMA.Edit.removals(Edit<[UInt16]>)","аргументы":{"1":"@eUInt16"}}
+{"id":"102","операция":"FUMA.Edit.moves(Edit<[UInt16]>)","аргументы":{"1":"@eUInt16"}}
+{"id":"103","операция":"FUMA.Edit.applying([UInt16],Edit<[UInt16]>)","аргументы":{"1":"[0,1,0]","2":"@eUInt16","сохранить":"dUInt16"}}
+{"id":"104","операция":"FUMA.Edit.apply([UInt16],Edit<[UInt16]>) mutating","аргументы":{"1":"@dUInt16","2":"@eUInt16","сохранить":"badUInt16"}}
+{"id":"105","операция":"FUMA.Edit.apply([UInt16],Edit<[UInt16]>) mutating","аргументы":{"1":"@dUInt16","2":"@iUInt16"}}
+{"id":"106","операция":"FUMA.Edit.apply([UInt16],Edit<[UInt16]>) mutating","аргументы":{"1":"@dUInt16","2":"@eUInt16"}}
+{"id":"107","операция":"FUMA.Edit.applying([UInt16],Edit<[UInt16]>)","аргументы":{"1":"@dUInt16","2":"@iUInt16","сохранить":"badUInt16"}}
+{"id":"108","операция":"FUMA.Edit.applying([UInt16],Edit<[UInt16]>)","аргументы":{"1":"@badUInt16","2":"@eUInt16"}}
+{"id":"109","операция":"FUMA.Edit.between([UInt32],[UInt32])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eUInt32"}}
+{"id":"110","операция":"FUMA.Edit.inverse(Edit<[UInt32]>)","аргументы":{"1":"@eUInt32","сохранить":"iUInt32"}}
+{"id":"111","операция":"FUMA.Edit.insertions(Edit<[UInt32]>)","аргументы":{"1":"@eUInt32"}}
+{"id":"112","операция":"FUMA.Edit.removals(Edit<[UInt32]>)","аргументы":{"1":"@eUInt32"}}
+{"id":"113","операция":"FUMA.Edit.moves(Edit<[UInt32]>)","аргументы":{"1":"@eUInt32"}}
+{"id":"114","операция":"FUMA.Edit.applying([UInt32],Edit<[UInt32]>)","аргументы":{"1":"[0,1,0]","2":"@eUInt32","сохранить":"dUInt32"}}
+{"id":"115","операция":"FUMA.Edit.apply([UInt32],Edit<[UInt32]>) mutating","аргументы":{"1":"@dUInt32","2":"@eUInt32","сохранить":"badUInt32"}}
+{"id":"116","операция":"FUMA.Edit.apply([UInt32],Edit<[UInt32]>) mutating","аргументы":{"1":"@dUInt32","2":"@iUInt32"}}
+{"id":"117","операция":"FUMA.Edit.apply([UInt32],Edit<[UInt32]>) mutating","аргументы":{"1":"@dUInt32","2":"@eUInt32"}}
+{"id":"118","операция":"FUMA.Edit.applying([UInt32],Edit<[UInt32]>)","аргументы":{"1":"@dUInt32","2":"@iUInt32","сохранить":"badUInt32"}}
+{"id":"119","операция":"FUMA.Edit.applying([UInt32],Edit<[UInt32]>)","аргументы":{"1":"@badUInt32","2":"@eUInt32"}}
+{"id":"120","операция":"FUMA.Edit.between([UInt64],[UInt64])","аргументы":{"1":"[0,1,0]","2":"[0,2,0]","сохранить":"eUInt64"}}
+{"id":"121","операция":"FUMA.Edit.inverse(Edit<[UInt64]>)","аргументы":{"1":"@eUInt64","сохранить":"iUInt64"}}
+{"id":"122","операция":"FUMA.Edit.insertions(Edit<[UInt64]>)","аргументы":{"1":"@eUInt64"}}
+{"id":"123","операция":"FUMA.Edit.removals(Edit<[UInt64]>)","аргументы":{"1":"@eUInt64"}}
+{"id":"124","операция":"FUMA.Edit.moves(Edit<[UInt64]>)","аргументы":{"1":"@eUInt64"}}
+{"id":"125","операция":"FUMA.Edit.applying([UInt64],Edit<[UInt64]>)","аргументы":{"1":"[0,1,0]","2":"@eUInt64","сохранить":"dUInt64"}}
+{"id":"126","операция":"FUMA.Edit.apply([UInt64],Edit<[UInt64]>) mutating","аргументы":{"1":"@dUInt64","2":"@eUInt64","сохранить":"badUInt64"}}
+{"id":"127","операция":"FUMA.Edit.apply([UInt64],Edit<[UInt64]>) mutating","аргументы":{"1":"@dUInt64","2":"@iUInt64"}}
+{"id":"128","операция":"FUMA.Edit.apply([UInt64],Edit<[UInt64]>) mutating","аргументы":{"1":"@dUInt64","2":"@eUInt64"}}
+{"id":"129","операция":"FUMA.Edit.applying([UInt64],Edit<[UInt64]>)","аргументы":{"1":"@dUInt64","2":"@iUInt64","сохранить":"badUInt64"}}
+{"id":"130","операция":"FUMA.Edit.applying([UInt64],Edit<[UInt64]>)","аргументы":{"1":"@badUInt64","2":"@eUInt64"}}
+{"id":"131","операция":"FUMA.Edit.between([String],[String])","аргументы":{"1":"[\"\",\"ё\",\"!\"]","2":"[\"\",\"ё\",\"!\"]","сохранить":"eString"}}
+{"id":"132","операция":"FUMA.Edit.inverse(Edit<[String]>)","аргументы":{"1":"@eString","сохранить":"iString"}}
+{"id":"133","операция":"FUMA.Edit.insertions(Edit<[String]>)","аргументы":{"1":"@eString"}}
+{"id":"134","операция":"FUMA.Edit.removals(Edit<[String]>)","аргументы":{"1":"@eString"}}
+{"id":"135","операция":"FUMA.Edit.moves(Edit<[String]>)","аргументы":{"1":"@eString"}}
+{"id":"136","операция":"FUMA.Edit.applying([String],Edit<[String]>)","аргументы":{"1":"[\"\",\"ё\",\"!\"]","2":"@eString","сохранить":"dString"}}
+{"id":"137","операция":"FUMA.Edit.apply([String],Edit<[String]>) mutating","аргументы":{"1":"@dString","2":"@eString","сохранить":"badString"}}
+{"id":"138","операция":"FUMA.Edit.apply([String],Edit<[String]>) mutating","аргументы":{"1":"@dString","2":"@iString"}}
+{"id":"139","операция":"FUMA.Edit.apply([String],Edit<[String]>) mutating","аргументы":{"1":"@dString","2":"@eString"}}
+{"id":"140","операция":"FUMA.Edit.applying([String],Edit<[String]>)","аргументы":{"1":"@dString","2":"@iString","сохранить":"badString"}}
+{"id":"141","операция":"FUMA.Edit.applying([String],Edit<[String]>)","аргументы":{"1":"@badString","2":"@eString"}}
+{"id":"142","операция":"FUMA.Edit.between([Bool],[Bool])","аргументы":{"1":"[true,false,false]","2":"[true,true,false]","сохранить":"eBool"}}
+{"id":"143","операция":"FUMA.Edit.inverse(Edit<[Bool]>)","аргументы":{"1":"@eBool","сохранить":"iBool"}}
+{"id":"144","операция":"FUMA.Edit.insertions(Edit<[Bool]>)","аргументы":{"1":"@eBool"}}
+{"id":"145","операция":"FUMA.Edit.removals(Edit<[Bool]>)","аргументы":{"1":"@eBool"}}
+{"id":"146","операция":"FUMA.Edit.moves(Edit<[Bool]>)","аргументы":{"1":"@eBool"}}
+{"id":"147","операция":"FUMA.Edit.applying([Bool],Edit<[Bool]>)","аргументы":{"1":"[true,false,false]","2":"@eBool","сохранить":"dBool"}}
+{"id":"148","операция":"FUMA.Edit.apply([Bool],Edit<[Bool]>) mutating","аргументы":{"1":"@dBool","2":"@eBool","сохранить":"badBool"}}
+{"id":"149","операция":"FUMA.Edit.apply([Bool],Edit<[Bool]>) mutating","аргументы":{"1":"@dBool","2":"@iBool"}}
+{"id":"150","операция":"FUMA.Edit.apply([Bool],Edit<[Bool]>) mutating","аргументы":{"1":"@dBool","2":"@eBool"}}
+{"id":"151","операция":"FUMA.Edit.applying([Bool],Edit<[Bool]>)","аргументы":{"1":"@dBool","2":"@iBool","сохранить":"badBool"}}
+{"id":"152","операция":"FUMA.Edit.applying([Bool],Edit<[Bool]>)","аргументы":{"1":"@badBool","2":"@eBool"}}
+{"id":"153","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"\"^abcd$\"","2":"\"^bcda$\"","сохранить":"move"}}
+{"id":"154","операция":"FUMA.Edit.removals(Edit<String>)","аргументы":{"1":"@move"}}
+{"id":"155","операция":"FUMA.Edit.insertions(Edit<String>)","аргументы":{"1":"@move"}}
+{"id":"156","операция":"FUMA.Edit.moves(Edit<String>)","аргументы":{"1":"@move"}}
+{"id":"157","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"^abcd$\"","2":"@move"}}
+{"id":"158","операция":"FUMA.Edit.inverse(Edit<String>)","аргументы":{"1":"@move","сохранить":"moveBack"}}
+{"id":"159","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"^bcda$\"","2":"@moveBack"}}
+{"id":"160","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"\"\"","2":"\"🇺🇳\\r\\n\"","сохранить":"insert"}}
+{"id":"161","операция":"FUMA.Edit.removals(Edit<String>)","аргументы":{"1":"@insert"}}
+{"id":"162","операция":"FUMA.Edit.insertions(Edit<String>)","аргументы":{"1":"@insert"}}
+{"id":"163","операция":"FUMA.Edit.moves(Edit<String>)","аргументы":{"1":"@insert"}}
+{"id":"164","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"\"","2":"@insert"}}
+{"id":"165","операция":"FUMA.Edit.inverse(Edit<String>)","аргументы":{"1":"@insert","сохранить":"insertBack"}}
+{"id":"166","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"🇺🇳\\r\\n\"","2":"@insertBack"}}
+{"id":"167","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"\"ë👩‍💻\"","2":"\"\"","сохранить":"del"}}
+{"id":"168","операция":"FUMA.Edit.removals(Edit<String>)","аргументы":{"1":"@del"}}
+{"id":"169","операция":"FUMA.Edit.insertions(Edit<String>)","аргументы":{"1":"@del"}}
+{"id":"170","операция":"FUMA.Edit.moves(Edit<String>)","аргументы":{"1":"@del"}}
+{"id":"171","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"ë👩‍💻\"","2":"@del"}}
+{"id":"172","операция":"FUMA.Edit.inverse(Edit<String>)","аргументы":{"1":"@del","сохранить":"delBack"}}
+{"id":"173","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"\"","2":"@delBack"}}
+{"id":"174","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"\"ё\"","2":"\"ё\"","сохранить":"no"}}
+{"id":"175","операция":"FUMA.Edit.removals(Edit<String>)","аргументы":{"1":"@no"}}
+{"id":"176","операция":"FUMA.Edit.insertions(Edit<String>)","аргументы":{"1":"@no"}}
+{"id":"177","операция":"FUMA.Edit.moves(Edit<String>)","аргументы":{"1":"@no"}}
+{"id":"178","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"ё\"","2":"@no"}}
+{"id":"179","операция":"FUMA.Edit.inverse(Edit<String>)","аргументы":{"1":"@no","сохранить":"noBack"}}
+{"id":"180","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"ё\"","2":"@noBack"}}
+{"id":"181","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"\"👩💻\"","2":"\"👩‍💻\"","сохранить":"join"}}
+{"id":"182","операция":"FUMA.Edit.removals(Edit<String>)","аргументы":{"1":"@join"}}
+{"id":"183","операция":"FUMA.Edit.insertions(Edit<String>)","аргументы":{"1":"@join"}}
+{"id":"184","операция":"FUMA.Edit.moves(Edit<String>)","аргументы":{"1":"@join"}}
+{"id":"185","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"👩💻\"","2":"@join"}}
+{"id":"186","операция":"FUMA.Edit.inverse(Edit<String>)","аргументы":{"1":"@join","сохранить":"joinBack"}}
+{"id":"187","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"👩‍💻\"","2":"@joinBack"}}
+{"id":"188","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"!ё?\"","2":"@eString"}}
+{"id":"189","операция":"FUMA.Edit.applying(String,Edit<String>)","аргументы":{"1":"\"!ё.\"","2":"@eText"}}
+{"id":"190","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"","2":"\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"","сохранить":"big"}}
+{"id":"191","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"","2":"\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"","сохранить":"big"}}

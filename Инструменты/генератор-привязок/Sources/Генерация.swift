@@ -1082,6 +1082,126 @@ private func регистрацияТекста(_ ключ: String, _ выход
     return "        \(функция)(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: выражение)), \(выражение), импорт: \(String(reflecting: импорт)), главныйАктор: true)"
 }
 
+func правкиSwift(_ данные: Data) throws -> String {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.module.name == "Swift" else { throw Отказ("Нужен граф Swift") }
+    let сигнатуры = [
+        ("Array", "applying(_:)", "swift.method", "func applying(_ difference: CollectionDifference<Self.Element>) -> Self?"),
+        ("Array", "difference(from:)", "swift.method", "func difference<C>(from other: C) -> CollectionDifference<Self.Element> where C : BidirectionalCollection, Self.Element == C.Element"),
+        ("CollectionDifference", "insertions", "swift.property", "let insertions: [CollectionDifference<ChangeElement>.Change]"),
+        ("CollectionDifference", "removals", "swift.property", "let removals: [CollectionDifference<ChangeElement>.Change]"),
+        ("CollectionDifference", "inverse()", "swift.method", "func inverse() -> CollectionDifference<ChangeElement>"),
+        ("CollectionDifference", "inferringMoves()", "swift.method", "func inferringMoves() -> CollectionDifference<ChangeElement>")
+    ]
+    for (владелец, имя, вид, объявление) in сигнатуры {
+        let выбор = граф.symbols.filter { $0.pathComponents == [владелец, имя] }
+        guard выбор.count == 1, let символ = выбор.first, символ.kind.identifier == вид,
+              символ.availability?.allSatisfy({ $0.доступна(.исходная) }) != false,
+              символ.declarationFragments?.map(\.spelling).joined() == объявление
+        else { throw Отказ("Сигнатура \(владелец).\(имя)") }
+    }
+    let код = """
+    func элементыПравки(_ текст: String) throws -> [[UInt8]] {
+        guard текст.utf8.count <= 65536 else { throw POSIXError(.E2BIG) }
+        return текст.map { Array(String($0).utf8) }
+    }
+
+    func элементыПравки(_ строки: [String]) throws -> [[UInt8]] {
+        guard строки.count <= 65536 else { throw POSIXError(.E2BIG) }
+        var остаток = 65536
+        for строка in строки {
+            let размер = строка.utf8.count
+            guard размер <= остаток else { throw POSIXError(.E2BIG) }
+            остаток -= размер
+        }
+        return строки.map { Array($0.utf8) }
+    }
+
+    struct ПравкаAPI<Документ, Элемент: Hashable & Sendable>: Sendable {
+        private let исходник: [Элемент]
+        private let начало: Int
+        private let хвост: Int
+        private let разность: CollectionDifference<Элемент>
+
+        init(_ до: [Элемент], _ после: [Элемент]) throws {
+            guard до.count <= 65536, после.count <= 65536 else { throw POSIXError(.E2BIG) }
+            let общая = min(до.count, после.count)
+            var i = 0, j = 0
+            while i < общая && до[i] == после[i] { i += 1 }
+            while j < общая - i && до[до.count-1-j] == после[после.count-1-j] { j += 1 }
+            let a = до[i..<(до.count-j)], b = после[i..<(после.count-j)]
+            guard a.isEmpty || b.isEmpty || a.count + b.count <= 2048 else { throw POSIXError(.E2BIG) }
+            let разность = Array(b).difference(from: Array(a))
+            self.init(до, i, j, разность)
+        }
+
+        private init(_ до: [Элемент], _ i: Int, _ j: Int, _ разность: CollectionDifference<Элемент>) {
+            исходник = до
+            начало = i
+            хвост = j
+            self.разность = разность
+        }
+
+        func применить(_ текущее: [Элемент]) throws -> [Элемент] {
+            guard текущее == исходник else { throw NSError(domain: "FUMA.Edit", code: 1) }
+            let диапазон = начало..<(исходник.count-хвост)
+            guard let замена = Array(исходник[диапазон]).applying(разность) else { throw POSIXError(.EINVAL) }
+            var итог = исходник
+            итог.replaceSubrange(диапазон, with: замена)
+            return итог
+        }
+
+        func обратная() throws -> Self {
+            Self(try применить(исходник), начало, хвост, разность.inverse())
+        }
+
+        private func позиция(_ изменение: CollectionDifference<Элемент>.Change) -> Int {
+            switch изменение {
+            case .insert(let i, _, _), .remove(let i, _, _): return начало + i
+            }
+        }
+
+        var вставки: [Int] { разность.insertions.map(позиция) }
+        var удаления: [Int] { разность.removals.map(позиция) }
+        var перемещения: [[Int]] {
+            разность.inferringMoves().removals.compactMap {
+                guard case let .remove(i, _, j?) = $0 else { return nil }
+                return [начало + i, начало + j]
+            }
+        }
+    }
+    """
+    var строки = [меткаПривязок, "import Foundation", код, "extension КаталогAPI {",
+                  "    mutating func подключитьПравки() {"]
+    let типы = ["Int", "Int8", "Int16", "Int32", "Int64", "UInt", "UInt8", "UInt16", "UInt32", "UInt64", "Bool", "String"]
+    for документ in ["String"] + типы.map({ "[\($0)]" }) {
+        let текст = документ == "String" || документ == "[String]"
+        let элемент = текст ? "[UInt8]" : String(документ.dropFirst().dropLast())
+        let правка = "ПравкаAPI<\(документ), \(элемент)>", ключ = "Edit<\(документ)>"
+        func добавить(_ имя: String, _ выход: String, _ тело: String, _ входы: [String], меняет: Bool = false) {
+            строки.append(регистрацияТекста("FUMA.Edit." + имя, выход, тело, входы, импорт: "Swift", изменяет: меняет))
+        }
+        let до = текст ? "элементыПравки($0)" : "$0", после = текст ? "элементыПравки($1)" : "$1"
+        добавить("between(\(документ),\(документ))", правка, "try \(правка)(\(до), \(после))", [документ,документ])
+        добавить("inverse(\(ключ))", правка, "try $0.обратная()", [правка])
+        let итог: String
+        switch документ {
+        case "String": итог = "String(decoding: parts.flatMap { $0 }, as: UTF8.self)"
+        case "[String]": итог = "parts.map { String(decoding: $0, as: UTF8.self) }"
+        default: итог = "parts"
+        }
+        let применить = "let parts = try $1.применить(\(до)); "
+        добавить("applying(\(документ),\(ключ))", документ, применить + "return " + итог, [документ,правка])
+        добавить("apply(\(документ),\(ключ)) mutating", документ, применить + "$0 = " + итог + "; return $0",
+                 [документ,правка], меняет: true)
+        добавить("insertions(\(ключ))", "[Int]", "$0.вставки", [правка])
+        добавить("removals(\(ключ))", "[Int]", "$0.удаления", [правка])
+        добавить("moves(\(ключ))", "[[Int]]", "$0.перемещения", [правка])
+    }
+    строки += ["    }", "}", "let текстПравкиAPI = \(String(reflecting: код))", ""]
+    return строки.joined(separator: "\n")
+}
+
 func последовательностиSwift(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.module.name == "Swift" else { throw Отказ("Нужен граф Swift") }
@@ -1772,6 +1892,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
                     : Специализация(тип: пути[2], аргументы: аргументы)
                 let ответ = try охват(граф, версия: версия, специализация: запрос)
                 try FileHandle.standardOutput.write(contentsOf: Data(ответ.utf8))
+                return
+            }
+            if пути.first == "--правки" {
+                guard пути.count == 2 else { throw Отказ("--правки Swift.symbols.json") }
+                let код = try правкиSwift(Data(contentsOf: URL(fileURLWithPath: пути[1])))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
             if пути.first == "--последовательности" {
