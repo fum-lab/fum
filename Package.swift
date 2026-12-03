@@ -150,5 +150,6 @@ let package = Package(
             path: "Инструменты/fum-otchyotyi-o-zapuskakh-proverok/native-supervisor/Tests/FUMProcessProtocolTests",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
-    ]
+    ],
+    swiftLanguageModes: [.v6]
 )

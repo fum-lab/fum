@@ -52,7 +52,7 @@ extension ПроверкаSDK.Библиотеки {
             return [версияПакета, меткаПривязок, "import PackageDescription", "",
                     "let package = Package(", "    name: \"\(имя)\", platforms: [.macOS(.v14)],",
                     "    products: [\(продукты)],", "    dependencies: [\(пакеты)],",
-                    "    targets: [", "        " + цели.joined(separator: ",\n        "), "    ]", ")", ""]
+                    "    targets: [", "        " + цели.joined(separator: ",\n        "), "    ],", "    swiftLanguageModes: [.v6]", ")", ""]
                 .joined(separator: "\n")
         }
         func продукт(_ имя: String) -> String { ".product(name: \"\(имя)\", package: \"\(имя)\")" }

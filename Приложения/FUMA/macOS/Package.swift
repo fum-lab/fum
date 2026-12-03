@@ -53,5 +53,6 @@ let package = Package(
         .executableTarget(name: "FUMAXVisionSense", dependencies: ["ПутиИсполнения", "FUMObservationJournal"]),
         .executableTarget(name: "FUMAttentionLoop", dependencies: ["ПутиИсполнения", "FUMObservationJournal"]),
         .testTarget(name: "ПутиИсполненияTests", dependencies: ["ПутиИсполнения"])
-    ]
+    ],
+    swiftLanguageModes: [.v6]
 )

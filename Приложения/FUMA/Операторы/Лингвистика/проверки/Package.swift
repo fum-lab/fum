@@ -42,5 +42,5 @@ let package = Package(
   targets: [.executableTarget(
     name: "ПроверкаТранслитерации", dependencies: продукты,
     swiftSettings: естьЭталон ? [.define("LINGUISTICKIT_ORACLE")] : [])],
-  swiftLanguageModes: [.v5]
+  swiftLanguageModes: [.v6]
 )

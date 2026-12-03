@@ -5,6 +5,16 @@ import Testing
 @Suite struct ПроверкиПакетовSDK {
     typealias Б = ПроверкаSDK.Библиотеки
 
+    @Test func полнаяПроверкаКонкурентности() throws {
+        let режим = "swiftLanguageModes: [.v6]"
+        let выпуск = try Б.пакеты([("Alpha", "часть", "код")], сравнение: true)
+        let манифесты = выпуск.filter { $0.key.hasSuffix("Package.swift") }
+        #expect(манифесты["Modules/Package.swift"] != nil)
+        for (путь, текст) in манифесты {
+            #expect(текст.contains(режим), "Пакет \(путь) должен собираться в режиме Swift 6")
+        }
+    }
+
     @Test func совместимостьУжеПодключённыхОпераций() throws {
         var корень = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { корень.deleteLastPathComponent() }
