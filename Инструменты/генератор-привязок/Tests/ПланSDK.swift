@@ -33,6 +33,26 @@ import Testing
         }
     }
 
+    @Test func дваВыпускаНаДиске() throws {
+        let база = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Примеры/ОбновлениеSDK")
+        let до = база.appendingPathComponent("до").path
+        let после = база.appendingPathComponent("после").path
+        let отчёт = try ПланSDK.сравнить(до, после, [])
+        let м = try #require(отчёт.модули.first)
+        #expect(м.пересобрать)
+        #expect(м.отбор == ["доступно": 3, "deprecated": 1])
+        #expect(м.изменения["Sample.symbols.json"]?.map(\.ключ) == ["added", "old", "removed", "size"])
+        #expect(м.сводка == ["добавлено": 1, "удалено": 1, "изменено": 2, "сталоУстаревшим": 1])
+        let кратко = try ПланSDK.сравнить(до, после, [], подробно: false)
+        #expect(кратко.модули.first?.сводка == м.сводка)
+        #expect(кратко.модули.first?.изменения.isEmpty == true)
+        let повтор = try ПланSDK.сравнить(после, после, ["Sample"])
+        #expect(повтор.модули.first?.пересобрать == false)
+        #expect(повтор.модули.first?.сводка.isEmpty == true)
+        #expect(throws: Отказ.self) { try ПланSDK.сравнить(до, после, ["Missing"]) }
+    }
+
     @Test func ссылкаНаУстаревшийТип() throws {
         let данные = Data(#"""
         {"module":{"name":"Library"},"symbols":[
@@ -93,6 +113,15 @@ import Testing
         #expect(try ПланSDK.выбор(план) == ["A", "B"])
         план.безСравнения = ["B"]
         #expect(throws: Отказ.self) { try ПланSDK.выбор(план) }
+    }
+
+    @Test func порядокПересборки() throws {
+        let связи: [String: Set<String>] = ["B": ["A"], "C": ["B"], "D": ["X"]]
+        #expect(try ПланSDK.дляИзвлечения(["A"], связи) == ["A", "B", "C"])
+        #expect(try ПланSDK.дляИзвлечения(["NewModule"], связи) == ["NewModule"])
+        for неверно in [[], ["A", "A"], ["--все"], ["../A"], ["Новый"], [""]] {
+            #expect(throws: Отказ.self) { try ПланSDK.дляИзвлечения(неверно, связи) }
+        }
     }
 
     @Test func потребителиИзменений() {

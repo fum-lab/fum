@@ -1,0 +1,115 @@
+{
+  "module": {
+    "name": "Sample"
+  },
+  "symbols": [
+    {
+      "identifier": {
+        "precise": "size"
+      },
+      "kind": {
+        "identifier": "swift.func"
+      },
+      "pathComponents": [
+        "size()"
+      ],
+      "declarationFragments": [
+        {
+          "spelling": "func size() -> Double"
+        }
+      ],
+      "functionSignature": {
+        "returns": [
+          {
+            "spelling": "Double"
+          }
+        ]
+      },
+      "availability": []
+    },
+    {
+      "identifier": {
+        "precise": "old"
+      },
+      "kind": {
+        "identifier": "swift.func"
+      },
+      "pathComponents": [
+        "old()"
+      ],
+      "declarationFragments": [
+        {
+          "spelling": "func old() -> Int"
+        }
+      ],
+      "functionSignature": {
+        "returns": [
+          {
+            "spelling": "Int"
+          }
+        ]
+      },
+      "availability": [
+        {
+          "domain": "macOS",
+          "deprecated": {
+            "major": 16
+          }
+        }
+      ]
+    },
+    {
+      "identifier": {
+        "precise": "added"
+      },
+      "kind": {
+        "identifier": "swift.func"
+      },
+      "pathComponents": [
+        "added()"
+      ],
+      "declarationFragments": [
+        {
+          "spelling": "func added() -> Int"
+        }
+      ],
+      "functionSignature": {
+        "returns": [
+          {
+            "spelling": "Int"
+          }
+        ]
+      },
+      "availability": []
+    },
+    {
+      "identifier": {
+        "precise": "mobile"
+      },
+      "kind": {
+        "identifier": "swift.func"
+      },
+      "pathComponents": [
+        "mobile()"
+      ],
+      "declarationFragments": [
+        {
+          "spelling": "func mobile() -> Int"
+        }
+      ],
+      "functionSignature": {
+        "returns": [
+          {
+            "spelling": "Int"
+          }
+        ]
+      },
+      "availability": [
+        {
+          "domain": "iOS",
+          "isUnconditionallyDeprecated": true
+        }
+      ]
+    }
+  ]
+}

@@ -54,7 +54,22 @@ enum ПланSDK {
         var отбор = [String: Int]()
         var первыйСрез = false
         var пересобрать = false
+        var сводка = [String: Int]()
         var изменения = [String: [Изменение]]()
+
+        mutating func учесть(_ разница: [Изменение], файл: String, подробно: Bool) {
+            guard !разница.isEmpty else { return }
+            if подробно { изменения[файл] = разница }
+            for запись in разница {
+                guard let до = запись.до else { сводка["добавлено", default: 0] += 1; continue }
+                guard let после = запись.после else { сводка["удалено", default: 0] += 1; continue }
+                сводка["изменено", default: 0] += 1
+                if !до.contains(where: { $0.отбор == "deprecated" }),
+                   после.contains(where: { $0.отбор == "deprecated" }) {
+                    сводка["сталоУстаревшим", default: 0] += 1
+                }
+            }
+        }
     }
 
     struct Отчёт: Encodable {
@@ -90,9 +105,16 @@ enum ПланSDK {
         return итог.sorted()
     }
 
-    static func потребители(_ отчёт: inout Отчёт, _ каталог: URL) throws {
+    static func дляИзвлечения(_ имена: [String], _ связи: [String: Set<String>]) throws -> [String] {
+        guard !имена.isEmpty, Set(имена).count == имена.count,
+              имена.allSatisfy({ $0.wholeMatch(of: /[A-Za-z_][A-Za-z_0-9]*/) != nil })
+        else { throw Отказ("Укажите модули по именам без повторов") }
+        return замыкание(Set(имена), связи)
+    }
+
+    private static func импорты(_ цель: String, _ каталог: URL) throws -> [String: Set<String>] {
         let корень = каталог.resolvingSymlinksInPath()
-        let список = корень.appendingPathComponent("цели/" + отчёт.исходнаяЦель + ".txt")
+        let список = корень.appendingPathComponent("цели/" + цель + ".txt")
         let строки = try String(contentsOf: список, encoding: .utf8).split(separator: "\n")
         var связи = [String: Set<String>]()
         for строка in строки where строка != "Основа.swift" && !строка.hasPrefix("цели/") {
@@ -110,11 +132,57 @@ enum ПланSDK {
             })
         }
         guard !связи.isEmpty else { throw Отказ("Нет библиотек цели") }
+        return связи
+    }
+
+    static func потребители(_ отчёт: inout Отчёт, _ каталог: URL) throws {
+        let связи = try импорты(отчёт.исходнаяЦель, каталог)
         let изменены = Set(отчёт.модули.filter(\.пересобрать).map(\.имя))
         let сверены = Set(отчёт.модули.map(\.имя)).subtracting(отчёт.безСравнения)
         let все = Set(связи.keys).union(связи.values.joined())
         отчёт.затронутыеБиблиотеки = замыкание(изменены, связи).filter { связи[$0] != nil }
         отчёт.требуютСверки = замыкание(все.subtracting(сверены), связи).filter { связи[$0] != nil }
+    }
+
+    /// Для явной пересборки расширяем набор до извлечения. Это позволяет
+    /// получить свежие графы всех известных потребителей за один проход.
+    static func пересобрать(_ пути: [String]) throws {
+        guard пути.count >= 8 else {
+            throw Отказ("Укажите SDK, цель, прежние графы, новые графы, библиотеки, новый каталог SIL и имена модулей")
+        }
+        let sdk = пути[1], цель = пути[2], прежние = пути[3], новые = пути[4], отчёты = пути[6]
+        let библиотеки = URL(fileURLWithPath: пути[5])
+        let база = try Вход(прежние)
+        guard try ПлатформаApple(цель).sdk == база.версия.sdk,
+              цель.split(separator: "-").first == база.реестр.цель.split(separator: "-").first
+        else { throw Отказ("Сменились платформа, среда или архитектура") }
+        let папки = [новые, отчёты].map { URL(fileURLWithPath: $0).standardizedFileURL }
+        guard !папки[0].pathComponents.starts(with: папки[1].pathComponents),
+              !папки[1].pathComponents.starts(with: папки[0].pathComponents)
+        else { throw Отказ("Графам и отчётам нужны отдельные каталоги") }
+        for папка in папки {
+            let родитель = папка.deletingLastPathComponent()
+            guard родитель.path == родитель.resolvingSymlinksInPath().path,
+                  try !FileManager.default.contentsOfDirectory(atPath: родитель.path).contains(папка.lastPathComponent),
+                  !FileManager.default.fileExists(atPath: папка.path)
+            else { throw Отказ("Нужен новый каталог " + папка.lastPathComponent) }
+        }
+        let связи = try импорты(база.реестр.цель, библиотеки)
+        let выбор = try дляИзвлечения(Array(пути.dropFirst(7)), связи)
+        try РеестрSDK.выполнить(["--модули-sdk", sdk, цель, новые] + выбор)
+        let план = try сравнить(прежние, новые, выбор, подробно: false)
+        try FileHandle.standardError.write(contentsOf: документJSON(план))
+        guard план.безСравнения.isEmpty else { throw Отказ("Не получены все выбранные графы") }
+        try проверить(sdk, новые, отчёты, пути[5], база.реестр.цель, выбор)
+    }
+
+    static func проверить(_ sdk: String, _ графы: String, _ отчёты: String, _ библиотеки: String,
+                          _ цель: String, _ выбор: [String]) throws {
+        // В существующей команде пустой список означает проверку всего SDK.
+        guard !выбор.isEmpty else { return }
+        try ПроверкаSDK.выполнить(["--проверить-sdk", sdk, графы, отчёты] + выбор)
+        let итог = try ПроверкаSDK.сверитьСборку(графы, отчёты, библиотеки, цель, выбор)
+        try FileHandle.standardError.write(contentsOf: документJSON(итог))
     }
 
     private struct Вход {
@@ -146,7 +214,7 @@ enum ПланSDK {
         }
     }
 
-    static func сравнить(_ старый: String, _ новый: String, _ имена: [String]) throws -> Отчёт {
+    static func сравнить(_ старый: String, _ новый: String, _ имена: [String], подробно: Bool = true) throws -> Отчёт {
         let а = try Вход(старый), б = try Вход(новый)
         let первая = а.реестр.цель, вторая = б.реестр.цель
         guard а.версия.sdk == б.версия.sdk, первая.split(separator: "-").first == вторая.split(separator: "-").first
@@ -183,8 +251,7 @@ enum ПланSDK {
                     модуль.пересобрать = true
                     // При первом наблюдении нет основания считать каждое API новым.
                     if модуль.первыйСрез { continue }
-                    let разница = различия(было, стало)
-                    if !разница.isEmpty { модуль.изменения[файл] = разница }
+                    модуль.учесть(различия(было, стало), файл: файл, подробно: подробно)
                 }
             }
             отчёт.модули.append(модуль)
