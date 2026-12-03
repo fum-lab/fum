@@ -18,6 +18,15 @@ func повторПриСигнале<Значение>(_ действие: () t
     }
 }
 
+func заблокировать(_ дескриптор: Int32, запись: Bool) throws {
+    try повторПриСигнале {
+        guard flock(дескриптор, (запись ? LOCK_EX : LOCK_SH) | LOCK_NB) == 0 else {
+            if errno == EWOULDBLOCK { throw ОшибкаКонтейнера.занят }
+            throw ОшибкаКонтейнера.система(errno)
+        }
+    }
+}
+
 func открытьКорень(_ путь: URL) throws -> Int32 {
     guard путь.isFileURL, путь.path.hasPrefix("/"), !путь.path.utf8.contains(0),
           !(путь.absoluteString.removingPercentEncoding?.utf8.contains(0) ?? true),

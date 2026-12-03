@@ -26,11 +26,20 @@ public struct Квитанция: Codable, Equatable, Sendable {
     public let хэш: String
 }
 
+public struct КвитанцияКопииСегмента: Encodable, Equatable, Sendable {
+    public let схема = "fum.копия-сегмента.1"
+    public let записей: Int
+    public let байтКопии: Int
+    public let байтХвоста: Int
+    public let последнийХэшЦепочки: String
+}
+
 public enum ОшибкаКонтейнера: Error, Equatable {
     case система(Int32)
     case повреждение
     case предел
     case неполныйХвост
+    case копияНеПодтверждена
     case конфликтИдентификатора
     case нетЗаписи
     case закрыт

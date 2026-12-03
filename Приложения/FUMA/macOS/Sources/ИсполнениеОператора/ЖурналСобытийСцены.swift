@@ -254,6 +254,15 @@ extension ОтветШагаСцены {
             неполныйХвост: читатель.естьХвост, редакции: сводки))
     }
 
+    public static func копияИстории(из каталог: URL, в цель: URL) throws -> Data {
+        let читатель = try Сегмент(кореньДанных: каталог, запись: false)
+        defer { читатель.закрыть() }
+        let квитанция = try читатель.скопироватьПодтверждённое(в: цель)
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
+        return try кодировщик.encode(квитанция)
+    }
+
     public static func прочитать(каталог: URL, событие: UUID? = nil) throws -> Data {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
