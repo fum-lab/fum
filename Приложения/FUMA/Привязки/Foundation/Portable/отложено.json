@@ -1,7 +1,6 @@
 {
   "Foundation.URL.checkResourceIsReachable(URL) throws": "Нужен общий проверяемый путь в песочнице каждой цели и в минимальном госте.",
   "Foundation.URL.init(fileReferenceLiteralResourceName:String)": "Нужен действительный ресурс в комплекте каждой программы.",
-  "Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])": "Нужен вход со словарём, ключ которого имеет тип URL.Template.VariableName.",
   "Foundation.URL.removeCachedResourceValue(URL,URLResourceKey) mutating": "Нужна ячейка URLResourceKey и проверка изменения кэша.",
   "Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws": "Нужны набор ключей ресурса и контрольный файл.",
   "Foundation.URL.setResourceValues(URL,URLResourceValues) mutating throws": "Нужен выделенный изменяемый файл и проверка записи и возврата значений."

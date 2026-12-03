@@ -169,3 +169,28 @@
 {"id":"169","операция":"Foundation.URLQueryItem.hashValue(URLQueryItem)","аргументы":{"1":"@item","сохранить":"hash6"}}
 {"id":"170","операция":"Foundation.UUID.hashValue(UUID)","аргументы":{"1":"@!id","сохранить":"hash7"}}
 {"id":"171","операция":"Foundation.URL.removeAllCachedResourceValues(URL) mutating","аргументы":{"1":"@file"}}
+{"id":"172","операция":"FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws","аргументы":{"1":"@[\"name\"]","2":"@[\"value\"]","сохранить":"vars"}}
+{"id":"173","операция":"Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])","аргументы":{"1":"@!template","2":"@vars","сохранить":"filled"}}
+{"id":"174","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@!filled"}}
+{"id":"175","операция":"Foundation.URL.Template.VariableName.init(String)","аргументы":{"1":"\"q\"","сохранить":"queryName"}}
+{"id":"176","операция":"Foundation.URL.Template.VariableName.init(String)","аргументы":{"1":"\"name\"","сохранить":"sameName"}}
+{"id":"177","операция":"Foundation.URL.Template.Value.text(String)","аргументы":{"1":"\"a/b c\"","сохранить":"pathValue"}}
+{"id":"178","операция":"Foundation.URL.Template.Value.text(String)","аргументы":{"1":"\"a & b\"","сохранить":"queryValue"}}
+{"id":"179","операция":"Foundation.URL.Template.init(String)","аргументы":{"1":"\"https://example.org/{name}{?q}\"","сохранить":"two"}}
+{"id":"180","операция":"FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws","аргументы":{"1":"@[\"queryName\",\"name\"]","2":"@[\"queryValue\",\"pathValue\"]","сохранить":"pair"}}
+{"id":"181","операция":"Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])","аргументы":{"1":"@!two","2":"@pair","сохранить":"expanded"}}
+{"id":"182","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@!expanded"}}
+{"id":"183","операция":"Foundation.URL.Template.init(String)","аргументы":{"1":"\"https://example.org/{+name}{?q}\"","сохранить":"reserved"}}
+{"id":"184","операция":"Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])","аргументы":{"1":"@!reserved","2":"@pair","сохранить":"kept"}}
+{"id":"185","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@!kept"}}
+{"id":"186","операция":"FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws","аргументы":{"1":"@[]","2":"@[]","сохранить":"emptyVars"}}
+{"id":"187","операция":"Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])","аргументы":{"1":"@!two","2":"@emptyVars","сохранить":"omitted"}}
+{"id":"188","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@!omitted"}}
+{"id":"189","операция":"FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws","аргументы":{"1":"@[\"name\"]","2":"@[]","сохранить":"retryVars"}}
+{"id":"190","операция":"FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws","аргументы":{"1":"@[]","2":"@[\"value\"]","сохранить":"retryVars"}}
+{"id":"191","операция":"FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws","аргументы":{"1":"@[\"name\",\"sameName\"]","2":"@[\"value\",\"otherValue\"]","сохранить":"retryVars"}}
+{"id":"192","операция":"FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws","аргументы":{"1":"@[\"value\"]","2":"@[\"value\"]","сохранить":"retryVars"}}
+{"id":"193","операция":"FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws","аргументы":{"1":"@[\"name\"]","2":"@[\"missingValue\"]","сохранить":"retryVars"}}
+{"id":"194","операция":"FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws","аргументы":{"1":"@[\"name\"]","2":"@[\"otherValue\"]","сохранить":"retryVars"}}
+{"id":"195","операция":"Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])","аргументы":{"1":"@!two","2":"@retryVars","сохранить":"partial"}}
+{"id":"196","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@!partial"}}

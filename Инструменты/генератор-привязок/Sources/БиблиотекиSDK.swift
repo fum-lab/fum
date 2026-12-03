@@ -329,6 +329,35 @@ extension ПроверкаSDK.Библиотеки {
         return try кодировщик.encode(значение) + Data([10])
     }
 
+    // Для простых именованных типов строим словарь из двух массивов ячеек.
+    // Ключи берём только из проверенных регистраций, как и для остальных выражений Swift.
+    static func словари(_ ключи: [String]) throws -> String {
+        let имя = #"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*"#
+        let образец = try Regex(#"\[(\#(имя)) *: *(\#(имя))\]"#)
+        var строки = Set<String>()
+        for ключ in ключи {
+            for пара in ключ.matches(of: образец) {
+                guard let к = пара.output[1].substring, let з = пара.output[2].substring
+                else { throw Отказ("Нет типов словаря") }
+                let операция = "FUMA.Dictionary.fromArrays([\(к)],[\(з)]) throws"
+                let тип = "[\(к) : \(з)]"
+                // zip обрезает лишние элементы, а uniqueKeysWithValues аварийно завершает процесс при повторе.
+                let выражение = #"{ keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = \#(тип)(); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([\#(к)], [\#(з)]) throws -> \#(тип)"#
+                строки.insert("        добавить(\"\(операция)\", \"\(тип)\", \(String(reflecting: выражение)), \(выражение), импорт: \"Foundation\")")
+            }
+        }
+        guard !строки.isEmpty else { throw Отказ("В выборке нет словарей с именованными типами") }
+        return ([меткаПривязок, "import Foundation", "", "extension КаталогAPI {",
+                 "    @available(macOS 27.3, *)", "    mutating func подключитьСловариFoundation() {"]
+            + строки.sorted() + ["    }", "}", ""]).joined(separator: "\n")
+    }
+
+    static func словариТипов(_ корень: URL, _ файл: URL) throws -> Data {
+        let код = try восстановитьТипы(корень, файл)
+        let записи = try ПроверкаSDK.регистрации(String(decoding: код, as: UTF8.self), "Foundation")
+        return Data(try словари(записи.map(\.ключ)).utf8)
+    }
+
     static func восстановитьТипы(_ корень: URL, _ файл: URL) throws -> Data {
         let набор = try JSONDecoder().decode(ПереносимыйНабор.self, from: прочитать(файл))
         return Data(try набор.восстановить(foundation(корень, Set(набор.ключи))).utf8)

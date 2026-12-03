@@ -12,6 +12,9 @@ src=Приложения/FUMA/macOS/Sources/ИсполнениеОператор
   code=$(swift run --scratch-path .fum-sdk/dispatch-build фум-привязки \
     --восстановить-типы-foundation "$base/Библиотеки" "$keys" && printf '.') || return
   code=${code%.}
+  swift run --scratch-path .fum-sdk/dispatch-build фум-привязки \
+    --словари-foundation "$base/Библиотеки" "$keys" |
+    cmp "$src/СловариFoundation.swift" - >&2 || return
   [[ $(printf '%s' "$code" | shasum -a 256) == "$sha  -" ]] || return 1
   out=".fum-sdk/portable/$sha"
   mkdir -p "$out" || return
@@ -30,7 +33,7 @@ case "${1:-}" in
     portable=$(подготовитьFoundation)
     COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$portable" ПереносимыеТипы.swift \
       -C "$PWD/$b" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
-      -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift \
+      -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift \
       -C "$PWD/$b/Ubuntu-x86_64" установить.sh проверить.sh данные/вход.jsonl ожидание.jsonl \
       -C "$PWD/Приложения/FUMA/Привязки" UniformTypeIdentifiers/{проверка.jsonl,ожидание-linux.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Base64/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
@@ -115,11 +118,11 @@ if [[ "${2:-}" == --длинные-имена ]]; then
   exit
 fi
 portable=$(подготовитьFoundation)
-extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift")
+extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift" "$src/СловариFoundation.swift")
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
-  check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 171
+  check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 196
   if [[ ${2:-} == --переносимые-типы ]]; then exit; fi
 fi
 if [[ -z ${2:-} || ${2:-} == --base64 ]]; then

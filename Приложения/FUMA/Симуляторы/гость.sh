@@ -50,7 +50,7 @@ test "$#" = 0
 bash таблица.sh
 swiftc=./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift -D FUMA_PORTABLE ПереносимыеТипы.swift -o fum
+"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift -D FUMA_PORTABLE ПереносимыеТипы.swift -o fum
 ./fum --перевести-вызовы-в-swift <linux-вход >linux-перевод.swift
 "$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
 gcc -static -nostdlib init.S -o init

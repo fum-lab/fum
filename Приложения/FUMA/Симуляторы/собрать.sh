@@ -36,7 +36,7 @@ if test "${1:-}" = --проверить-ядро; then
 fi
 mkdir -p "$dir" .fum-sdk/bin
 portable=$(bash "$b/проверить.sh" --подготовить-foundation)
-COPYFILE_DISABLE=1 tar cf - -C "$PWD/$portable" ПереносимыеТипы.swift -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift | guest tar xf -
+COPYFILE_DISABLE=1 tar cf - -C "$PWD/$portable" ПереносимыеТипы.swift -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift | guest tar xf -
 COPYFILE_DISABLE=1 tar cf - -C "$b" . | guest tar xf -
 if ! guest test -d ядро;then
   kernel archive "$oid" | guest bash ядро.sh

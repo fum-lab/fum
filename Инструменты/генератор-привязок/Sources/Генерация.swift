@@ -2191,6 +2191,13 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--словари-foundation" {
+                guard пути.count == 3 else { throw Отказ("Нужны библиотеки и файл ключей Foundation") }
+                let данные = try ПроверкаSDK.Библиотеки.словариТипов(
+                    URL(fileURLWithPath: пути[1]), URL(fileURLWithPath: пути[2]))
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
             if пути.first == "--отказы-типов-foundation" {
                 guard пути.count == 3 else { throw Отказ("Нужны библиотеки, файл ключей и диагностика LLVM на стандартном входе") }
                 let данные = try ПроверкаSDK.Библиотеки.отказыТипов(

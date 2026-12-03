@@ -1180,6 +1180,113 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Foundation.URL.removeAllCachedResourceValues(URL) mutating") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", { keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = [URL.Template.VariableName : URL.Template.Value](); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([URL.Template.VariableName], [URL.Template.Value]) throws -> [URL.Template.VariableName : URL.Template.Value])
+    } else {
+        try обработать("FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])", { URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?)
+    } else {
+        try обработать("Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Foundation.URL.absoluteString(URL)", { $0.absoluteString } as @Sendable (URL) -> String)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.VariableName.init(String)", { URL.Template.VariableName($0) } as @Sendable (String) -> URL.Template.VariableName)
+    } else {
+        try обработать("Foundation.URL.Template.VariableName.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.VariableName.init(String)", { URL.Template.VariableName($0) } as @Sendable (String) -> URL.Template.VariableName)
+    } else {
+        try обработать("Foundation.URL.Template.VariableName.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.Value.text(String)", { URL.Template.Value.text($0) } as @Sendable (String) -> URL.Template.Value)
+    } else {
+        try обработать("Foundation.URL.Template.Value.text(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.Value.text(String)", { URL.Template.Value.text($0) } as @Sendable (String) -> URL.Template.Value)
+    } else {
+        try обработать("Foundation.URL.Template.Value.text(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.init(String)", { URL.Template($0) } as @Sendable (String) -> URL.Template?)
+    } else {
+        try обработать("Foundation.URL.Template.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", { keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = [URL.Template.VariableName : URL.Template.Value](); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([URL.Template.VariableName], [URL.Template.Value]) throws -> [URL.Template.VariableName : URL.Template.Value])
+    } else {
+        try обработать("FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])", { URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?)
+    } else {
+        try обработать("Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Foundation.URL.absoluteString(URL)", { $0.absoluteString } as @Sendable (URL) -> String)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.init(String)", { URL.Template($0) } as @Sendable (String) -> URL.Template?)
+    } else {
+        try обработать("Foundation.URL.Template.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])", { URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?)
+    } else {
+        try обработать("Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Foundation.URL.absoluteString(URL)", { $0.absoluteString } as @Sendable (URL) -> String)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", { keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = [URL.Template.VariableName : URL.Template.Value](); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([URL.Template.VariableName], [URL.Template.Value]) throws -> [URL.Template.VariableName : URL.Template.Value])
+    } else {
+        try обработать("FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])", { URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?)
+    } else {
+        try обработать("Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Foundation.URL.absoluteString(URL)", { $0.absoluteString } as @Sendable (URL) -> String)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", { keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = [URL.Template.VariableName : URL.Template.Value](); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([URL.Template.VariableName], [URL.Template.Value]) throws -> [URL.Template.VariableName : URL.Template.Value])
+    } else {
+        try обработать("FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", { keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = [URL.Template.VariableName : URL.Template.Value](); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([URL.Template.VariableName], [URL.Template.Value]) throws -> [URL.Template.VariableName : URL.Template.Value])
+    } else {
+        try обработать("FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", { keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = [URL.Template.VariableName : URL.Template.Value](); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([URL.Template.VariableName], [URL.Template.Value]) throws -> [URL.Template.VariableName : URL.Template.Value])
+    } else {
+        try обработать("FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", { keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = [URL.Template.VariableName : URL.Template.Value](); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([URL.Template.VariableName], [URL.Template.Value]) throws -> [URL.Template.VariableName : URL.Template.Value])
+    } else {
+        try обработать("FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть192(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", { keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = [URL.Template.VariableName : URL.Template.Value](); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([URL.Template.VariableName], [URL.Template.Value]) throws -> [URL.Template.VariableName : URL.Template.Value])
+    } else {
+        try обработать("FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", { keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = [URL.Template.VariableName : URL.Template.Value](); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([URL.Template.VariableName], [URL.Template.Value]) throws -> [URL.Template.VariableName : URL.Template.Value])
+    } else {
+        try обработать("FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])", { URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?)
+    } else {
+        try обработать("Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Foundation.URL.absoluteString(URL)", { $0.absoluteString } as @Sendable (URL) -> String)
 }
 do {
     var память = ПамятьAPI()
@@ -1187,6 +1294,7 @@ do {
     try часть48(&память)
     try часть96(&память)
     try часть144(&память)
+    try часть192(&память)
     guard getchar() == EOF else { throw Отказ.поток }
 } catch {
     exit(2)
