@@ -12,13 +12,21 @@ mkdir "$work"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors
        -target arm64-apple-macos14.0 -module-cache-path "$root/проверка-Foundation-Portable/cache")
 # Сначала сверяем перевод. Старые версии могли аварийно завершаться при поиске отсутствующего файла.
-for pair in чтение:. запись:Запись ресурс:Ресурс; do
+for pair in чтение:. запись:Запись ресурс:Ресурс время:Время; do
   folder="$d/${pair#*:}"
   bash "$d/восстановить-перевод.sh" "${pair%:*}" macOS | cmp "$folder/перевод.swift" -
   "$fum" --перевести-вызовы-в-swift < "$folder/проверка.jsonl" | cmp "$folder/перевод.swift" -
 done
 bash "$base/проверить-перевод.sh" "$fum" Foundation Portable
 bash "$d/проверить-файл.sh" "$fum" "$root/проверка-Foundation-Portable/перевод"
+
+clock="$d/Время"
+test "$(wc -l < "$clock/проверка.jsonl")" -eq 153
+test "$(wc -l < "$clock/ожидание.jsonl")" -eq 153
+xcrun swiftc "${flags[@]}" "$clock/перевод.swift" -o "$work/clock"
+"$fum" --поток-нативных-вызовов < "$clock/проверка.jsonl" | jq -cS 'del(."процесс")' | cmp "$clock/ожидание.jsonl" -
+"$work/clock" < "$clock/проверка.jsonl" | jq -cS 'del(."процесс")' | cmp "$clock/ожидание.jsonl" -
+echo "Foundation/Время 153 OK"
 
 write="$d/Запись"
 xcrun swiftc "${flags[@]}" "$write/перевод.swift" -o "$work/write"

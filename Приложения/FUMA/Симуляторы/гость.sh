@@ -15,6 +15,7 @@ if [[ $# == 1 ]]; then
     --set) dir=образы-Set; input=Swift/Set; compiled=перевод-set ;;
     --переносимые-типы) dir=образы-Portable; input=Foundation/Portable; compiled=перевод-типов ;;
     --запись-свойств) dir=образы-Запись; input=Foundation/Portable/Запись; compiled=перевод-записи ;;
+    --время) dir=образы-Время; input=Foundation/Portable/Время; compiled=перевод-времени ;;
     --ресурс) dir=образы-Ресурс; input=Foundation/Portable/Ресурс; compiled=перевод-ресурса ;;
     *) exit 2 ;;
   esac

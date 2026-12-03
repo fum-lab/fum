@@ -43,6 +43,7 @@ case "${1:-}" in
       Foundation/Encoding/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Portable/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-файл.sh} \
       Foundation/Portable/Запись/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,проверить-возврат.sh} \
+      Foundation/Portable/Время/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Ресурс/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,FUMA-resource-419c.txt} \
       Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
       Swift/{FullWidth,Text,UTF16,Sequence,Collection,Edits,Dictionary,Optional,Mutation,Set}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
@@ -129,6 +130,7 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
   check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 412
   bash "$values/проверить-файл.sh" "$dir/$program" "$dir/перевод-типов" xcrun simctl spawn -s "$id"
+  check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 153
   for pair in Запись:записи Ресурс:ресурса; do
     folder="$values/${pair%:*}"
     label=${pair#*:}

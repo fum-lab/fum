@@ -54,21 +54,27 @@ fi
         bash "$dir/проверить-возврат.sh" ./fum "./перевод-$2" "проверка-возврата-$suffix"
     fi
 }
-проверитьПереносимыеТипы() {
-    local dir=Foundation/Portable source=перевод-типов.swift sha input
+проверитьПереводFoundation() {
+    local dir=$1 exe=$2 object=$3 count=$4 sha input source
+    source="$exe.swift"
     input="$dir/проверка.jsonl"
-    test "$(wc -l <"$input")" -eq 412
-    test "$(wc -l <"$dir/ожидание.jsonl")" -eq 412
+    test "$(wc -l <"$input")" -eq "$count"
+    test "$(wc -l <"$dir/ожидание.jsonl")" -eq "$count"
     sha=$(jq -er '.Linux' "$dir/переводы.json")
     ./fum --перевести-вызовы-в-swift <"$input" > "$source"
     test "$(sha256sum < "$source" | cut -d' ' -f1)" = "$sha"
-    собратьПрограмму перевод-типов portable.o "$source"
+    собратьПрограмму "$exe" "$object" "$source"
     ./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
-    ./перевод-типов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
+    "./$exe" <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
+    echo "$dir $count/$count $sha"
+}
+проверитьПереносимыеТипы() {
+    local dir=Foundation/Portable
+    проверитьПереводFoundation "$dir" перевод-типов portable.o 412
+    проверитьПереводFoundation "$dir/Время" перевод-времени время.o 153
     bash "$dir/проверить-файл.sh" ./fum ./перевод-типов
     проверитьСФайлом Запись записи запись
     проверитьСФайлом Ресурс ресурса ресурс
-    echo "$dir 412/412 $sha"
 }
 if [[ ${2:-} == --переносимые-типы ]]; then
     проверитьПереносимыеТипы

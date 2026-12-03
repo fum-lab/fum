@@ -255,15 +255,34 @@ extension ПроверкаSDK.Библиотеки {
     // Для пробы компилятором берём все регистрации семейств из одного проверенного выпуска.
     static func типыВыпуска(_ корень: URL, _ типы: [String], исключения: Set<String>) throws -> ПереносимыйНабор {
         let имена = Set(типы)
-        guard !имена.isEmpty, имена.count == типы.count,
-              имена.allSatisfy({ $0.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil })
-        else { throw Отказ("Неверные имена типов Foundation") }
+        let точно = "точно:"
+        guard !имена.isEmpty, имена.count == типы.count else { throw Отказ("Пустой или повторный тип Foundation") }
+        for имя in имена {
+            if имя.hasPrefix(точно) {
+                let путь = имя.dropFirst(точно.count)
+                guard путь.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*/) != nil,
+                      !имена.contains(String(путь.prefix { $0 != "." }))
+                else { throw Отказ("Неверный или уже включённый владелец Foundation " + имя) }
+            } else if имя.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) == nil {
+                throw Отказ("Неверное имя типа Foundation " + имя)
+            }
+        }
         let основа = try foundation(корень, nil)
         var найдены = Set<String>()
         let все = Set(основа.keys.filter { ключ in
             let части = ключ.split(separator: ".", maxSplits: 2)
-            guard части.count == 3, части[0] == "Foundation", имена.contains(String(части[1])) else { return false }
-            найдены.insert(String(части[1]))
+            guard части.count == 3, части[0] == "Foundation" else { return false }
+            let семья = String(части[1])
+            if имена.contains(семья) {
+                найдены.insert(семья)
+                return true
+            }
+            // Точки в типах аргументов не меняют владельца операции.
+            let имя = ключ.dropFirst("Foundation.".count).prefix { $0 != "(" }
+            guard let граница = имя.lastIndex(of: ".") else { return false }
+            let владелец = точно + имя[..<граница]
+            guard имена.contains(владелец) else { return false }
+            найдены.insert(владелец)
             return true
         })
         guard найдены == имена, исключения.isSubset(of: все) else { throw Отказ("Неизвестный тип или исключение Foundation") }

@@ -6,6 +6,7 @@ base=$(cd "$(dirname "$0")" && pwd -P)
 case "$1" in
   чтение) d=$base; count=356 ;;
   запись) d=$base/Запись; count=13 ;;
+  время) d=$base/Время; count=136 ;;
   ресурс) d=$base/Ресурс; count=13 ;;
   *) exit 2 ;;
 esac
