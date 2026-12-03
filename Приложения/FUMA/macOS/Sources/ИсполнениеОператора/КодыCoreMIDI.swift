@@ -12,8 +12,13 @@ extension КаталогAPI {
 
     @available(macOS 27.3, *)
     private mutating func часть0() {
+        добавить("CoreMIDI.MIDICICategoryOptions.rawValue(MIDICICategoryOptions)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICICategoryOptions) -> UInt8", { $0.rawValue } as @Sendable (MIDICICategoryOptions) -> UInt8)
         добавить("CoreMIDI.MIDICIDeviceType.rawValue(MIDICIDeviceType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIDeviceType) -> UInt8", { $0.rawValue } as @Sendable (MIDICIDeviceType) -> UInt8)
+        добавить("CoreMIDI.MIDICIManagementMessageType.rawValue(MIDICIManagementMessageType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIManagementMessageType) -> UInt8", { $0.rawValue } as @Sendable (MIDICIManagementMessageType) -> UInt8)
+        добавить("CoreMIDI.MIDICIProcessInquiryMessageType.rawValue(MIDICIProcessInquiryMessageType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIProcessInquiryMessageType) -> UInt8", { $0.rawValue } as @Sendable (MIDICIProcessInquiryMessageType) -> UInt8)
+        добавить("CoreMIDI.MIDICIProfileMessageType.rawValue(MIDICIProfileMessageType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIProfileMessageType) -> UInt8", { $0.rawValue } as @Sendable (MIDICIProfileMessageType) -> UInt8)
         добавить("CoreMIDI.MIDICIProfileType.rawValue(MIDICIProfileType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIProfileType) -> UInt8", { $0.rawValue } as @Sendable (MIDICIProfileType) -> UInt8)
+        добавить("CoreMIDI.MIDICIPropertyExchangeMessageType.rawValue(MIDICIPropertyExchangeMessageType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIPropertyExchangeMessageType) -> UInt8", { $0.rawValue } as @Sendable (MIDICIPropertyExchangeMessageType) -> UInt8)
         добавить("CoreMIDI.MIDICIPropertyExchangeRequestID.rawValue(MIDICIPropertyExchangeRequestID)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIPropertyExchangeRequestID) -> UInt8", { $0.rawValue } as @Sendable (MIDICIPropertyExchangeRequestID) -> UInt8)
         добавить("CoreMIDI.MIDICVStatus.rawValue(MIDICVStatus)", "UInt32", "{ $0.rawValue } as @Sendable (MIDICVStatus) -> UInt32", { $0.rawValue } as @Sendable (MIDICVStatus) -> UInt32)
         добавить("CoreMIDI.MIDIMessageType.rawValue(MIDIMessageType)", "UInt32", "{ $0.rawValue } as @Sendable (MIDIMessageType) -> UInt32", { $0.rawValue } as @Sendable (MIDIMessageType) -> UInt32)
@@ -32,6 +37,7 @@ extension КаталогAPI {
         добавить("CoreMIDI.MIDIUMPFunctionBlockDirection.rawValue(MIDIUMPFunctionBlockDirection)", "Int32", "{ $0.rawValue } as @Sendable (MIDIUMPFunctionBlockDirection) -> Int32", { $0.rawValue } as @Sendable (MIDIUMPFunctionBlockDirection) -> Int32)
         добавить("CoreMIDI.MIDIUMPFunctionBlockMIDI1Info.rawValue(MIDIUMPFunctionBlockMIDI1Info)", "Int32", "{ $0.rawValue } as @Sendable (MIDIUMPFunctionBlockMIDI1Info) -> Int32", { $0.rawValue } as @Sendable (MIDIUMPFunctionBlockMIDI1Info) -> Int32)
         добавить("CoreMIDI.MIDIUMPFunctionBlockUIHint.rawValue(MIDIUMPFunctionBlockUIHint)", "Int32", "{ $0.rawValue } as @Sendable (MIDIUMPFunctionBlockUIHint) -> Int32", { $0.rawValue } as @Sendable (MIDIUMPFunctionBlockUIHint) -> Int32)
+        добавить("CoreMIDI.MIDIUMPProtocolOptions.rawValue(MIDIUMPProtocolOptions)", "UInt8", "{ $0.rawValue } as @Sendable (MIDIUMPProtocolOptions) -> UInt8", { $0.rawValue } as @Sendable (MIDIUMPProtocolOptions) -> UInt8)
         добавить("CoreMIDI.MIDIUtilityStatus.rawValue(MIDIUtilityStatus)", "UInt32", "{ $0.rawValue } as @Sendable (MIDIUtilityStatus) -> UInt32", { $0.rawValue } as @Sendable (MIDIUtilityStatus) -> UInt32)
         добавить("CoreMIDI.UMPStreamMessageFormat.rawValue(UMPStreamMessageFormat)", "UInt8", "{ $0.rawValue } as @Sendable (UMPStreamMessageFormat) -> UInt8", { $0.rawValue } as @Sendable (UMPStreamMessageFormat) -> UInt8)
         добавить("CoreMIDI.UMPStreamMessageStatus.rawValue(UMPStreamMessageStatus)", "UInt32", "{ $0.rawValue } as @Sendable (UMPStreamMessageStatus) -> UInt32", { $0.rawValue } as @Sendable (UMPStreamMessageStatus) -> UInt32)

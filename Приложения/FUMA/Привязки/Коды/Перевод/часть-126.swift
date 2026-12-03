@@ -1,27 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import kcdata
-@MainActor func часть13581(_ память: inout ПамятьAPI) throws {
+import MetalFX
+@MainActor func часть13146(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mte_info_cell_state_t.MTE_INFO_STATE_ACTIVATING()", { mte_info_cell_state_t.MTE_INFO_STATE_ACTIVATING } as @Sendable () -> mte_info_cell_state_t)
+        try выполнить(&память, "MetalFX.MTLFXSpatialScalerColorProcessingMode.hdr()", { MTLFXSpatialScalerColorProcessingMode.hdr } as @Sendable () -> MTLFXSpatialScalerColorProcessingMode)
     } else {
-        try обработать("kcdata.mte_info_cell_state_t.MTE_INFO_STATE_ACTIVATING()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetalFX.MTLFXSpatialScalerColorProcessingMode.hdr()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mte_info_cell_state_t.rawValue(mte_info_cell_state_t)", { $0.rawValue } as @Sendable (mte_info_cell_state_t) -> UInt8)
+        try выполнить(&память, "MetalFX.MTLFXSpatialScalerColorProcessingMode.rawValue(MTLFXSpatialScalerColorProcessingMode)", { $0.rawValue } as @Sendable (MTLFXSpatialScalerColorProcessingMode) -> Int)
     } else {
-        try обработать("kcdata.mte_info_cell_state_t.rawValue(mte_info_cell_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetalFX.MTLFXSpatialScalerColorProcessingMode.rawValue(MTLFXSpatialScalerColorProcessingMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13584(_ память: inout ПамятьAPI) throws {
+@MainActor func часть13149(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mte_info_cell_state_t.init(rawValue:UInt8)", { mte_info_cell_state_t(rawValue: $0) } as @Sendable (UInt8) -> mte_info_cell_state_t?)
+        try выполнить(&память, "MetalFX.MTLFXSpatialScalerColorProcessingMode.init(rawValue:Int)", { MTLFXSpatialScalerColorProcessingMode(rawValue: $0) } as @Sendable (Int) -> MTLFXSpatialScalerColorProcessingMode?)
     } else {
-        try обработать("kcdata.mte_info_cell_state_t.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetalFX.MTLFXSpatialScalerColorProcessingMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mte_info_cell_state_t.rawValue(mte_info_cell_state_t)", { $0.rawValue } as @Sendable (mte_info_cell_state_t) -> UInt8)
+        try выполнить(&память, "MetalFX.MTLFXSpatialScalerColorProcessingMode.rawValue(MTLFXSpatialScalerColorProcessingMode)", { $0.rawValue } as @Sendable (MTLFXSpatialScalerColorProcessingMode) -> Int)
     } else {
-        try обработать("kcdata.mte_info_cell_state_t.rawValue(mte_info_cell_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetalFX.MTLFXSpatialScalerColorProcessingMode.rawValue(MTLFXSpatialScalerColorProcessingMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

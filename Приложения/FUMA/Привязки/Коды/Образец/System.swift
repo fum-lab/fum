@@ -1,0 +1,8 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+import Foundation
+import System
+
+@MainActor func примерSystem(_ числа: inout [String: String]) {
+    let _: UInt32.Type = CInterop.FileFlags.self
+    числа["System.FileFlags.init(rawValue:CInterop.FileFlags)"] = String(FileFlags.archived.rawValue as UInt32)
+}

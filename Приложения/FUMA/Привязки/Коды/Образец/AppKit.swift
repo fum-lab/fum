@@ -3,6 +3,9 @@ import AppKit
 import Foundation
 
 @MainActor func примерAppKit(_ числа: inout [String: String]) {
+    let _: Int8.Type = NSCursor.FrameResizeDirection.Set.RawValue.self
+    let _: Int8.Type = NSHorizontalDirection.Set.RawValue.self
+    let _: Int8.Type = NSVerticalDirection.Set.RawValue.self
     числа["AppKit.NSAccessibilityAnnotationPosition.init(rawValue:Int)"] = String(NSAccessibilityAnnotationPosition.end.rawValue as Int)
     числа["AppKit.NSAccessibilityCustomRotor.RotorType.init(rawValue:Int)"] = String(NSAccessibilityCustomRotor.RotorType.annotation.rawValue as Int)
     числа["AppKit.NSAccessibilityCustomRotor.SearchDirection.init(rawValue:Int)"] = String(NSAccessibilityCustomRotor.SearchDirection.next.rawValue as Int)
@@ -68,6 +71,8 @@ import Foundation
     числа["AppKit.NSControl.ImagePosition.init(rawValue:UInt)"] = String(NSControl.ImagePosition.imageAbove.rawValue as UInt)
     числа["AppKit.NSControl.StateValue.init(rawValue:Int)"] = String(NSControl.StateValue.mixed.rawValue as Int)
     числа["AppKit.NSControlTint.init(rawValue:UInt)"] = String(NSControlTint.blueControlTint.rawValue as UInt)
+    числа["AppKit.NSCursor.FrameResizeDirection.Set.init(rawValue:NSCursor.FrameResizeDirection.Set.RawValue)"] = String(NSCursor.FrameResizeDirection.Set.all.rawValue as Int8)
+    числа["AppKit.NSCursor.FrameResizeDirection.init(rawValue:Int8)"] = String(NSCursor.FrameResizeDirection.inward.rawValue as Int8)
     числа["AppKit.NSCursor.FrameResizePosition.init(rawValue:UInt)"] = String(NSCursor.FrameResizePosition.bottom.rawValue as UInt)
     числа["AppKit.NSDatePicker.ElementFlags.init(rawValue:UInt)"] = String(NSDatePicker.ElementFlags.era.rawValue as UInt)
     числа["AppKit.NSDatePicker.Mode.init(rawValue:UInt)"] = String(NSDatePicker.Mode.range.rawValue as UInt)
@@ -89,6 +94,7 @@ import Foundation
     числа["AppKit.NSEvent.Phase.init(rawValue:UInt)"] = String(NSEvent.Phase.began.rawValue as UInt)
     числа["AppKit.NSEvent.PointingDeviceType.init(rawValue:UInt)"] = String(NSEvent.PointingDeviceType.cursor.rawValue as UInt)
     числа["AppKit.NSEvent.PressureBehavior.init(rawValue:Int)"] = String(NSEvent.PressureBehavior.primaryAccelerator.rawValue as Int)
+    числа["AppKit.NSEvent.SpecialKey.init(rawValue:Int)"] = String(NSEvent.SpecialKey.backTab.rawValue as Int)
     числа["AppKit.NSEvent.SwipeTrackingOptions.init(rawValue:UInt)"] = String(NSEvent.SwipeTrackingOptions.clampGestureAmount.rawValue as UInt)
     числа["AppKit.NSFindPanelAction.init(rawValue:UInt)"] = String(NSFindPanelAction.next.rawValue as UInt)
     числа["AppKit.NSFindPanelSubstringMatchType.init(rawValue:UInt)"] = String(NSFindPanelSubstringMatchType.contains.rawValue as UInt)
@@ -109,6 +115,8 @@ import Foundation
     числа["AppKit.NSGridRow.Alignment.init(rawValue:Int)"] = String(NSGridRow.Alignment.firstBaseline.rawValue as Int)
     числа["AppKit.NSHapticFeedbackManager.FeedbackPattern.init(rawValue:Int)"] = String(NSHapticFeedbackManager.FeedbackPattern.alignment.rawValue as Int)
     числа["AppKit.NSHapticFeedbackManager.PerformanceTime.init(rawValue:UInt)"] = String(NSHapticFeedbackManager.PerformanceTime.drawCompleted.rawValue as UInt)
+    числа["AppKit.NSHorizontalDirection.Set.init(rawValue:NSHorizontalDirection.Set.RawValue)"] = String(NSHorizontalDirection.Set.all.rawValue as Int8)
+    числа["AppKit.NSHorizontalDirection.init(rawValue:Int8)"] = String(NSHorizontalDirection.left.rawValue as Int8)
     числа["AppKit.NSImage.CacheMode.init(rawValue:UInt)"] = String(NSImage.CacheMode.always.rawValue as UInt)
     числа["AppKit.NSImage.DynamicRange.init(rawValue:Int)"] = String(NSImage.DynamicRange.constrainedHigh.rawValue as Int)
     числа["AppKit.NSImage.LayoutDirection.init(rawValue:Int)"] = String(NSImage.LayoutDirection.leftToRight.rawValue as Int)
@@ -259,6 +267,8 @@ import Foundation
     числа["AppKit.NSUnderlineStyle.init(rawValue:Int)"] = String(NSUnderlineStyle.byWord.rawValue as Int)
     числа["AppKit.NSUserInterfaceLayoutDirection.init(rawValue:Int)"] = String(NSUserInterfaceLayoutDirection.leftToRight.rawValue as Int)
     числа["AppKit.NSUserInterfaceLayoutOrientation.init(rawValue:Int)"] = String(NSUserInterfaceLayoutOrientation.horizontal.rawValue as Int)
+    числа["AppKit.NSVerticalDirection.Set.init(rawValue:NSVerticalDirection.Set.RawValue)"] = String(NSVerticalDirection.Set.all.rawValue as Int8)
+    числа["AppKit.NSVerticalDirection.init(rawValue:Int8)"] = String(NSVerticalDirection.down.rawValue as Int8)
     числа["AppKit.NSView.AutoresizingMask.init(rawValue:UInt)"] = String(NSView.AutoresizingMask.height.rawValue as UInt)
     числа["AppKit.NSView.BackgroundStyle.init(rawValue:Int)"] = String(NSView.BackgroundStyle.emphasized.rawValue as Int)
     числа["AppKit.NSView.ExclusiveGestureBehavior.init(rawValue:Int)"] = String(NSView.ExclusiveGestureBehavior.exclusive.rawValue as Int)

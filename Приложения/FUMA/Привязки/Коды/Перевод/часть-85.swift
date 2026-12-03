@@ -1,27 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
+import FamilyControls
 import Foundation
-import Network
-@MainActor func часть11214(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6903(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_attribution_t.developer()", { nw_parameters_attribution_t.developer } as @Sendable () -> nw_parameters_attribution_t)
+        try выполнить(&память, "FamilyControls.FamilyControlsError.authenticationMethodUnavailable()", { FamilyControlsError.authenticationMethodUnavailable } as @Sendable () -> FamilyControlsError)
     } else {
-        try обработать("Network.nw_parameters_attribution_t.developer()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("FamilyControls.FamilyControlsError.authenticationMethodUnavailable()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_attribution_t.rawValue(nw_parameters_attribution_t)", { $0.rawValue } as @Sendable (nw_parameters_attribution_t) -> UInt8)
+        try выполнить(&память, "FamilyControls.FamilyControlsError.rawValue(FamilyControlsError)", { $0.rawValue } as @Sendable (FamilyControlsError) -> Int)
     } else {
-        try обработать("Network.nw_parameters_attribution_t.rawValue(nw_parameters_attribution_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("FamilyControls.FamilyControlsError.rawValue(FamilyControlsError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11217(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6906(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_attribution_t.init(rawValue:UInt8)", { nw_parameters_attribution_t(rawValue: $0) } as @Sendable (UInt8) -> nw_parameters_attribution_t?)
+        try выполнить(&память, "FamilyControls.FamilyControlsError.init(rawValue:Int)", { FamilyControlsError(rawValue: $0) } as @Sendable (Int) -> FamilyControlsError?)
     } else {
-        try обработать("Network.nw_parameters_attribution_t.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("FamilyControls.FamilyControlsError.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_attribution_t.rawValue(nw_parameters_attribution_t)", { $0.rawValue } as @Sendable (nw_parameters_attribution_t) -> UInt8)
+        try выполнить(&память, "FamilyControls.FamilyControlsError.rawValue(FamilyControlsError)", { $0.rawValue } as @Sendable (FamilyControlsError) -> Int)
     } else {
-        try обработать("Network.nw_parameters_attribution_t.rawValue(nw_parameters_attribution_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("FamilyControls.FamilyControlsError.rawValue(FamilyControlsError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

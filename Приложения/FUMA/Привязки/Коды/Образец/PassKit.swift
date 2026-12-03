@@ -24,6 +24,7 @@ import PassKit
     числа["PassKit.PKPaymentButtonType.init(rawValue:Int)"] = String(PKPaymentButtonType.addMoney.rawValue as Int)
     числа["PassKit.PKPaymentError.Code.init(rawValue:Int)"] = String(PKPaymentError.Code.billingContactInvalidError.rawValue as Int)
     числа["PassKit.PKPaymentMethodType.init(rawValue:UInt)"] = String(PKPaymentMethodType.credit.rawValue as UInt)
+    числа["PassKit.PKPaymentRequest.MerchantCategoryCode.init(rawValue:Int16)"] = подобрать { (n: Int16) -> Int16? in PKPaymentRequest.MerchantCategoryCode(rawValue: n).rawValue }
     числа["PassKit.PKPaymentSummaryItemType.init(rawValue:UInt)"] = String(PKPaymentSummaryItemType.final.rawValue as UInt)
     числа["PassKit.PKRadioTechnology.init(rawValue:UInt)"] = String(PKRadioTechnology.NFC.rawValue as UInt)
     числа["PassKit.PKSecureElementPass.PassActivationState.init(rawValue:Int)"] = String(PKSecureElementPass.PassActivationState.activated.rawValue as Int)

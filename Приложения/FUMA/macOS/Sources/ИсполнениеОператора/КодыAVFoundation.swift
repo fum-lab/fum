@@ -2,6 +2,7 @@
 #if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)
 // Создано генератором фум-привязки из карточек API.
 import AVFoundation
+import CoreMedia
 import Foundation
 
 extension КаталогAPI {
@@ -20,6 +21,7 @@ extension КаталогAPI {
         добавить("AVFoundation.AVAssetSegmentType.rawValue(AVAssetSegmentType)", "Int", "{ $0.rawValue } as @Sendable (AVAssetSegmentType) -> Int", { $0.rawValue } as @Sendable (AVAssetSegmentType) -> Int)
         добавить("AVFoundation.AVAssetTrackGroupOutputHandling.rawValue(AVAssetTrackGroupOutputHandling)", "UInt", "{ $0.rawValue } as @Sendable (AVAssetTrackGroupOutputHandling) -> UInt", { $0.rawValue } as @Sendable (AVAssetTrackGroupOutputHandling) -> UInt)
         добавить("AVFoundation.AVAssetWriter.Status.rawValue(AVAssetWriter.Status)", "Int", "{ $0.rawValue } as @Sendable (AVAssetWriter.Status) -> Int", { $0.rawValue } as @Sendable (AVAssetWriter.Status) -> Int)
+        добавить("AVFoundation.AVAudioMixInputParametersTrackID.rawValue(AVAudioMixInputParametersTrackID)", "Int32", "{ $0.rawValue } as @Sendable (AVAudioMixInputParametersTrackID) -> Int32", { $0.rawValue } as @Sendable (AVAudioMixInputParametersTrackID) -> Int32)
         добавить("AVFoundation.AVAudioSpatializationFormats.rawValue(AVAudioSpatializationFormats)", "UInt", "{ $0.rawValue } as @Sendable (AVAudioSpatializationFormats) -> UInt", { $0.rawValue } as @Sendable (AVAudioSpatializationFormats) -> UInt)
         добавить("AVFoundation.AVAuthorizationStatus.rawValue(AVAuthorizationStatus)", "Int", "{ $0.rawValue } as @Sendable (AVAuthorizationStatus) -> Int", { $0.rawValue } as @Sendable (AVAuthorizationStatus) -> Int)
         добавить("AVFoundation.AVCaption.Animation.rawValue(AVCaption.Animation)", "Int", "{ $0.rawValue } as @Sendable (AVCaption.Animation) -> Int", { $0.rawValue } as @Sendable (AVCaption.Animation) -> Int)
@@ -60,11 +62,11 @@ extension КаталогAPI {
         добавить("AVFoundation.AVCaptureTimecodeGenerator.SynchronizationStatus.rawValue(AVCaptureTimecodeGenerator.SynchronizationStatus)", "Int", "{ $0.rawValue } as @Sendable (AVCaptureTimecodeGenerator.SynchronizationStatus) -> Int", { $0.rawValue } as @Sendable (AVCaptureTimecodeGenerator.SynchronizationStatus) -> Int)
         добавить("AVFoundation.AVContentAuthorizationStatus.rawValue(AVContentAuthorizationStatus)", "Int", "{ $0.rawValue } as @Sendable (AVContentAuthorizationStatus) -> Int", { $0.rawValue } as @Sendable (AVContentAuthorizationStatus) -> Int)
         добавить("AVFoundation.AVContentKeyRequest.Status.rawValue(AVContentKeyRequest.Status)", "Int", "{ $0.rawValue } as @Sendable (AVContentKeyRequest.Status) -> Int", { $0.rawValue } as @Sendable (AVContentKeyRequest.Status) -> Int)
-        добавить("AVFoundation.AVDelegatingPlaybackCoordinatorRateChangeOptions.rawValue(AVDelegatingPlaybackCoordinatorRateChangeOptions)", "UInt", "{ $0.rawValue } as @Sendable (AVDelegatingPlaybackCoordinatorRateChangeOptions) -> UInt", { $0.rawValue } as @Sendable (AVDelegatingPlaybackCoordinatorRateChangeOptions) -> UInt)
     }
 
     @available(macOS 27.3, *)
     private mutating func часть48() {
+        добавить("AVFoundation.AVDelegatingPlaybackCoordinatorRateChangeOptions.rawValue(AVDelegatingPlaybackCoordinatorRateChangeOptions)", "UInt", "{ $0.rawValue } as @Sendable (AVDelegatingPlaybackCoordinatorRateChangeOptions) -> UInt", { $0.rawValue } as @Sendable (AVDelegatingPlaybackCoordinatorRateChangeOptions) -> UInt)
         добавить("AVFoundation.AVDelegatingPlaybackCoordinatorSeekOptions.rawValue(AVDelegatingPlaybackCoordinatorSeekOptions)", "UInt", "{ $0.rawValue } as @Sendable (AVDelegatingPlaybackCoordinatorSeekOptions) -> UInt", { $0.rawValue } as @Sendable (AVDelegatingPlaybackCoordinatorSeekOptions) -> UInt)
         добавить("AVFoundation.AVDepthData.Accuracy.rawValue(AVDepthData.Accuracy)", "Int", "{ $0.rawValue } as @Sendable (AVDepthData.Accuracy) -> Int", { $0.rawValue } as @Sendable (AVDepthData.Accuracy) -> Int)
         добавить("AVFoundation.AVDepthData.Quality.rawValue(AVDepthData.Quality)", "Int", "{ $0.rawValue } as @Sendable (AVDepthData.Quality) -> Int", { $0.rawValue } as @Sendable (AVDepthData.Quality) -> Int)

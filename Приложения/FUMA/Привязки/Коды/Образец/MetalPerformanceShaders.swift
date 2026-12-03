@@ -15,14 +15,17 @@ import MetalPerformanceShaders
     числа["MetalPerformanceShaders.MPSCNNNeuronType.init(rawValue:Int32)"] = String(MPSCNNNeuronType.ELU.rawValue as Int32)
     числа["MetalPerformanceShaders.MPSCNNReductionType.init(rawValue:Int32)"] = String(MPSCNNReductionType.count.rawValue as Int32)
     числа["MetalPerformanceShaders.MPSCNNWeightsQuantizationType.init(rawValue:UInt32)"] = подобрать { (n: UInt32) -> UInt32? in MPSCNNWeightsQuantizationType(rawValue: n)?.rawValue }
+    числа["MetalPerformanceShaders.MPSCustomKernelIndex.init(rawValue:UInt32)"] = подобрать { (n: UInt32) -> UInt32? in MPSCustomKernelIndex(rawValue: n).rawValue }
     числа["MetalPerformanceShaders.MPSDataLayout.init(rawValue:UInt)"] = String(MPSDataLayout.HeightxWidthxFeatureChannels.rawValue as UInt)
     числа["MetalPerformanceShaders.MPSDataType.init(rawValue:UInt32)"] = String(MPSDataType.alternateEncodingBit.rawValue as UInt32)
+    числа["MetalPerformanceShaders.MPSDeviceCapsValues.init(rawValue:UInt32)"] = подобрать { (n: UInt32) -> UInt32? in MPSDeviceCapsValues(rawValue: n).rawValue }
     числа["MetalPerformanceShaders.MPSDeviceOptions.init(rawValue:UInt)"] = String(MPSDeviceOptions.Default.rawValue as UInt)
     числа["MetalPerformanceShaders.MPSFColorConversionOptions.init(rawValue:UInt64)"] = String(MPSFColorConversionOptions.colorConversionOptionsPrecisionMask.rawValue as UInt64)
     числа["MetalPerformanceShaders.MPSFloatDataTypeBit.init(rawValue:UInt32)"] = String(MPSFloatDataTypeBit.exponentBit.rawValue as UInt32)
     числа["MetalPerformanceShaders.MPSFloatDataTypeShift.init(rawValue:UInt32)"] = String(MPSFloatDataTypeShift.exponentShift.rawValue as UInt32)
     числа["MetalPerformanceShaders.MPSImageEdgeMode.init(rawValue:UInt)"] = String(MPSImageEdgeMode.clamp.rawValue as UInt)
     числа["MetalPerformanceShaders.MPSImageFeatureChannelFormat.init(rawValue:UInt)"] = String(MPSImageFeatureChannelFormat.count.rawValue as UInt)
+    числа["MetalPerformanceShaders.MPSImageType.init(rawValue:UInt32)"] = подобрать { (n: UInt32) -> UInt32? in MPSImageType(rawValue: n).rawValue }
     числа["MetalPerformanceShaders.MPSIntersectionDataType.init(rawValue:UInt)"] = String(MPSIntersectionDataType.distance.rawValue as UInt)
     числа["MetalPerformanceShaders.MPSIntersectionType.init(rawValue:UInt)"] = String(MPSIntersectionType.any.rawValue as UInt)
     числа["MetalPerformanceShaders.MPSKernelOptions.init(rawValue:UInt)"] = String(MPSKernelOptions.allowReducedPrecision.rawValue as UInt)

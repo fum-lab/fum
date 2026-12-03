@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 #if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)
 // Создано генератором фум-привязки из карточек API.
+import CoreFoundation
 import Foundation
 import Security
 
@@ -24,6 +25,7 @@ extension КаталогAPI {
         добавить("Security.SSLProtocolSide.rawValue(SSLProtocolSide)", "Int32", "{ $0.rawValue } as @Sendable (SSLProtocolSide) -> Int32", { $0.rawValue } as @Sendable (SSLProtocolSide) -> Int32)
         добавить("Security.SSLSessionOption.rawValue(SSLSessionOption)", "Int32", "{ $0.rawValue } as @Sendable (SSLSessionOption) -> Int32", { $0.rawValue } as @Sendable (SSLSessionOption) -> Int32)
         добавить("Security.SSLSessionState.rawValue(SSLSessionState)", "Int32", "{ $0.rawValue } as @Sendable (SSLSessionState) -> Int32", { $0.rawValue } as @Sendable (SSLSessionState) -> Int32)
+        добавить("Security.SecAccessControlCreateFlags.rawValue(SecAccessControlCreateFlags)", "UInt", "{ $0.rawValue } as @Sendable (SecAccessControlCreateFlags) -> UInt", { $0.rawValue } as @Sendable (SecAccessControlCreateFlags) -> UInt)
         добавить("Security.SecCSDigestAlgorithm.rawValue(SecCSDigestAlgorithm)", "UInt32", "{ $0.rawValue } as @Sendable (SecCSDigestAlgorithm) -> UInt32", { $0.rawValue } as @Sendable (SecCSDigestAlgorithm) -> UInt32)
         добавить("Security.SecCSFlags.rawValue(SecCSFlags)", "UInt32", "{ $0.rawValue } as @Sendable (SecCSFlags) -> UInt32", { $0.rawValue } as @Sendable (SecCSFlags) -> UInt32)
         добавить("Security.SecCodeSignatureFlags.rawValue(SecCodeSignatureFlags)", "UInt32", "{ $0.rawValue } as @Sendable (SecCodeSignatureFlags) -> UInt32", { $0.rawValue } as @Sendable (SecCodeSignatureFlags) -> UInt32)
@@ -32,10 +34,13 @@ extension КаталогAPI {
         добавить("Security.SecExternalItemType.rawValue(SecExternalItemType)", "UInt32", "{ $0.rawValue } as @Sendable (SecExternalItemType) -> UInt32", { $0.rawValue } as @Sendable (SecExternalItemType) -> UInt32)
         добавить("Security.SecItemImportExportFlags.rawValue(SecItemImportExportFlags)", "UInt32", "{ $0.rawValue } as @Sendable (SecItemImportExportFlags) -> UInt32", { $0.rawValue } as @Sendable (SecItemImportExportFlags) -> UInt32)
         добавить("Security.SecKeyImportExportFlags.rawValue(SecKeyImportExportFlags)", "UInt32", "{ $0.rawValue } as @Sendable (SecKeyImportExportFlags) -> UInt32", { $0.rawValue } as @Sendable (SecKeyImportExportFlags) -> UInt32)
+        добавить("Security.SecKeyOperationType.rawValue(SecKeyOperationType)", "Int", "{ $0.rawValue } as @Sendable (SecKeyOperationType) -> Int", { $0.rawValue } as @Sendable (SecKeyOperationType) -> Int)
         добавить("Security.SecKeyUsage.rawValue(SecKeyUsage)", "UInt32", "{ $0.rawValue } as @Sendable (SecKeyUsage) -> UInt32", { $0.rawValue } as @Sendable (SecKeyUsage) -> UInt32)
         добавить("Security.SecKeychainEvent.rawValue(SecKeychainEvent)", "UInt32", "{ $0.rawValue } as @Sendable (SecKeychainEvent) -> UInt32", { $0.rawValue } as @Sendable (SecKeychainEvent) -> UInt32)
         добавить("Security.SecKeychainEventMask.rawValue(SecKeychainEventMask)", "UInt32", "{ $0.rawValue } as @Sendable (SecKeychainEventMask) -> UInt32", { $0.rawValue } as @Sendable (SecKeychainEventMask) -> UInt32)
+        добавить("Security.SecKeychainPromptSelector.rawValue(SecKeychainPromptSelector)", "UInt16", "{ $0.rawValue } as @Sendable (SecKeychainPromptSelector) -> UInt16", { $0.rawValue } as @Sendable (SecKeychainPromptSelector) -> UInt16)
         добавить("Security.SecPreferencesDomain.rawValue(SecPreferencesDomain)", "Int32", "{ $0.rawValue } as @Sendable (SecPreferencesDomain) -> Int32", { $0.rawValue } as @Sendable (SecPreferencesDomain) -> Int32)
+        добавить("Security.SecQWACTLSBindingError.rawValue(SecQWACTLSBindingError)", "Int", "{ $0.rawValue } as @Sendable (SecQWACTLSBindingError) -> Int", { $0.rawValue } as @Sendable (SecQWACTLSBindingError) -> Int)
         добавить("Security.SecRequirementType.rawValue(SecRequirementType)", "UInt32", "{ $0.rawValue } as @Sendable (SecRequirementType) -> UInt32", { $0.rawValue } as @Sendable (SecRequirementType) -> UInt32)
         добавить("Security.SecTrustOptionFlags.rawValue(SecTrustOptionFlags)", "UInt32", "{ $0.rawValue } as @Sendable (SecTrustOptionFlags) -> UInt32", { $0.rawValue } as @Sendable (SecTrustOptionFlags) -> UInt32)
         добавить("Security.SecTrustResultType.rawValue(SecTrustResultType)", "UInt32", "{ $0.rawValue } as @Sendable (SecTrustResultType) -> UInt32", { $0.rawValue } as @Sendable (SecTrustResultType) -> UInt32)

@@ -295,6 +295,7 @@ extension ПроверкаSDK.Библиотеки {
             }
         }
         let записи = try ключи.sorted().map { ключ in
+            if let причина = недоступныеКонструкторы[ключ] { throw Отказ(ключ + " — " + причина) }
             guard let запись = каталог[ключ], запись.ключ.utf8.elementsEqual(ключ.utf8)
             else { throw Отказ("Нет точного ключа SDK " + ключ) }
             return запись
@@ -466,7 +467,42 @@ extension ПроверкаSDK.Библиотеки {
         "CoreMedia.CMFormatDescription.Extensions.Value.MPEG2VideoProfile.init(rawValue:Int32)": "UInt32"
     ]
 
+    // SDK 27.3 arm64. Учитываем модуль регистрации даже у короткого имени.
+    // Прямой образец проверяет каждое соответствие присваиванием метатипа.
+    private static let целыеИмена: [String: [String: String]] = [
+        "AVFAudio": ["Darwin.OSStatus": "Int32"],
+        "AVFoundation": ["CoreMedia.CMPersistentTrackID": "Int32"],
+        "Accelerate": ["vImage_Flags": "UInt32"],
+        "AppKit": ["NSCursor.FrameResizeDirection.Set.RawValue": "Int8",
+                   "NSHorizontalDirection.Set.RawValue": "Int8", "NSVerticalDirection.Set.RawValue": "Int8"],
+        "AppleArchive": ["ArchiveCompression.RawValue": "UInt32"],
+        "ApplicationServices": ["CoreFoundation.CFIndex": "Int"],
+        "CFNetwork": ["CoreFoundation.CFOptionFlags": "UInt"],
+        "CoreFoundation": ["CFIndex": "Int", "CFOptionFlags": "UInt", "CFStringEncoding": "UInt32"],
+        "CoreHID": ["HIDReportID.RawValue": "UInt8"],
+        "CoreMIDI": ["MIDIUInteger4": "UInt8", "MIDIUInteger7": "UInt8"],
+        "CoreMedia": ["CMAttachmentMode": "UInt32", "CMAudioFormatDescriptionMask": "UInt32", "CMTextDisplayFlags": "UInt32"],
+        "CoreText": ["CoreFoundation.CFIndex": "Int", "CoreFoundation.CFOptionFlags": "UInt"],
+        "CoreVideo": ["CVOptionFlags": "UInt64", "CVReturn": "Int32", "OSType": "UInt32"],
+        "DVDPlayback": ["Darwin.OSStatus": "Int32"],
+        "GLKit": ["OpenGL.GLenum": "UInt32", "OpenGL.GLint": "Int32", "OpenGL.GLuint": "UInt32"],
+        "GameController": ["CoreFoundation.CFIndex": "Int"],
+        "ImageIO": ["Darwin.OSStatus": "Int32"],
+        "MediaAccessibility": ["CoreFoundation.CFIndex": "Int"],
+        "Security": ["CoreFoundation.CFIndex": "Int", "CoreFoundation.CFOptionFlags": "UInt", "uint16": "UInt16"],
+        "Swift": ["JobPriority.RawValue": "UInt8"],
+        "SwiftUI": ["SubmitTriggers.RawValue": "Int"],
+        "SwiftUICore": ["AccessibilityDirectTouchOptions.RawValue": "UInt"],
+        "System": ["CInterop.FileFlags": "UInt32"]
+    ]
+
+    private static func целоеИмя(_ имя: String, _ модуль: String) -> String? {
+        if имя.wholeMatch(of: /U?Int(?:8|16|32|64)?/) != nil { return имя }
+        return целыеИмена[модуль]?[имя]
+    }
+
     private struct Код {
+        let вход: String
         let тип: String
         let число: String
         let создать: String
@@ -475,23 +511,34 @@ extension ПроверкаSDK.Библиотеки {
         let новое: Bool
     }
 
+    // В SDK 27.3 этот инициализатор объявлен и компилируется, но вызывает fatalError.
+    private static let недоступныеКонструкторы = [
+        "Accelerate.vImage.BufferType.init(rawValue:Int)": "SDK требует BufferType.init(bufferTypeCode:model:)"
+    ]
+
     private enum РазборКода {
         case другой
+        case недоступен(String)
         case отказ(String)
         case готов(Код)
     }
 
     private static func разборКодов(_ каталог: [String: Запись], нужны: Set<String>? = nil) throws -> [String: РазборКода] {
-        let форма = try Regex(#"([A-Za-z_][A-Za-z0-9_]*)\.(\#(имяТипа))\.init\(rawValue:(U?Int(?:8|16|32|64)?)\)"#)
+        let форма = try Regex(#"([A-Za-z_][A-Za-z0-9_]*)\.(\#(имяТипа))\.init\(rawValue:(\#(имяТипа))\)"#)
         var итог = [String: РазборКода]()
         var встречены = [String: String]()
         for ключ in каталог.keys.sorted() where ключ.contains(".init(rawValue:") {
+            if let причина = недоступныеКонструкторы[ключ] {
+                итог[ключ] = .недоступен(причина)
+                continue
+            }
             guard let запись = каталог[ключ], let поля = ключ.wholeMatch(of: форма)?.output,
-                  let м = поля[1].substring, let т = поля[2].substring, let ч = поля[3].substring else {
+                  let м = поля[1].substring, let т = поля[2].substring, let ч = поля[3].substring,
+                  let число = целоеИмя(String(ч), String(м)) else {
                 итог[ключ] = .другой
                 continue
             }
-            let тип = String(т), число = String(ч)
+            let тип = String(т), вход = String(ч)
             let имя = "\(м).\(тип).rawValue(\(тип))"
             if let нужны, !нужны.contains(имя) { continue }
             if let первый = встречены.updateValue(ключ, forKey: имя) {
@@ -501,17 +548,27 @@ extension ПроверкаSDK.Библиотеки {
             }
             let необязательный = запись.строка.contains("добавить(\"\(ключ)\", \"\(тип)?\",")
             if let прежняя = каталог[имя] {
-                guard прежняя.строка.contains("добавить(\"\(имя)\", \"\(число)\","),
+                let результаты = [число] + (целыеИмена[String(м)] ?? [:]).compactMap { $0.value == число ? $0.key : nil }
+                guard результаты.contains(where: { прежняя.строка.contains("добавить(\"\(имя)\", \"\($0)\",") }),
                       [тип, тип + "?"].contains(where: { запись.строка.contains("добавить(\"\(ключ)\", \"\($0)\",") })
                 else { итог[ключ] = .отказ("несовместимая пара " + имя); continue }
-                итог[ключ] = .готов(Код(тип: тип, число: число, создать: ключ, необязательный: необязательный, чтение: прежняя, новое: false))
+                итог[ключ] = .готов(Код(вход: вход, тип: тип, число: число, создать: ключ, необязательный: необязательный, чтение: прежняя, новое: false))
                 continue
             }
             let условие = запись.строка.hasPrefix("        #if arch(arm64)\n")
             let результат = [тип, тип + "?"].first { выход in
-                let вызов = "{ \(тип)(rawValue: $0) } as @Sendable (\(число)) -> \(выход)"
-                let текст = "        добавить(\"\(ключ)\", \"\(выход)\", \"\(вызов)\", \(вызов))"
-                return запись.строка == (условие ? "        #if arch(arm64)\n\(текст)\n        #endif" : текст)
+                let вызов = "{ \(тип)(rawValue: $0) } as @Sendable (\(вход)) -> \(выход)"
+                var окончания = [")"]
+                if let точка = вход.firstIndex(of: ".") {
+                    let зависимость = String(вход[..<точка])
+                    if ["Darwin", "CoreMedia", "CoreFoundation", "OpenGL"].contains(зависимость) {
+                        окончания.append(", зависимости: [\"\(зависимость)\"])")
+                    }
+                }
+                return окончания.contains { конец in
+                    let текст = "        добавить(\"\(ключ)\", \"\(выход)\", \"\(вызов)\", \(вызов)\(конец)"
+                    return запись.строка == (условие ? "        #if arch(arm64)\n\(текст)\n        #endif" : текст)
+                }
             }
             guard результат != nil else { итог[ключ] = .отказ("неизвестная сигнатура"); continue }
             let выход = типыЧтения[ключ] ?? число
@@ -519,7 +576,7 @@ extension ПроверкаSDK.Библиотеки {
             let строка = "        добавить(\"\(имя)\", \"\(выход)\", \"\(выражение)\", \(выражение))"
             let новая = Запись(ключ: имя, строка: условие ? "        #if arch(arm64)\n\(строка)\n        #endif" : строка,
                                импорты: запись.импорты)
-            итог[ключ] = .готов(Код(тип: тип, число: число, создать: ключ, необязательный: необязательный, чтение: новая, новое: true))
+            итог[ключ] = .готов(Код(вход: вход, тип: тип, число: число, создать: ключ, необязательный: необязательный, чтение: новая, новое: true))
         }
         return итог
     }
@@ -527,7 +584,7 @@ extension ПроверкаSDK.Библиотеки {
     private static func числовыеКоды(_ каталог: [String: Запись], нужны: Set<String>? = nil) throws -> [Код] {
         try разборКодов(каталог, нужны: нужны).sorted { $0.key < $1.key }.compactMap { ключ, итог in
             switch итог {
-            case .другой: return nil
+            case .другой, .недоступен: return nil
             case .отказ(let причина): throw Отказ(ключ + " — " + причина)
             case .готов(let код): return код
             }
@@ -538,6 +595,7 @@ extension ПроверкаSDK.Библиотеки {
         try разборКодов(каталог).mapValues { итог in
             switch итог {
             case .другой: return "другая сигнатура"
+            case .недоступен(let причина): return "недоступен — " + причина
             case .отказ(let причина): return "отказ — " + причина
             case .готов(let код): return код.новое ? "выводится" : "уже есть"
             }
@@ -578,9 +636,8 @@ extension ПроверкаSDK.Библиотеки {
             let имя = "Коды" + модуль + ".swift"
             let записи = группы[модуль]!.map(\.чтение)
             let метод = "подключитьКоды" + модуль
-            guard имена.insert(имя.lowercased()).inserted,
-                  let импорты = записи.first?.импорты, записи.allSatisfy({ $0.импорты == импорты })
-            else { throw Отказ("Разделите группы чтений " + модуль) }
+            guard имена.insert(имя.lowercased()).inserted else { throw Отказ("Повтор файла " + имя) }
+            let импорты = Set(записи.flatMap(\.импорты))
             файлы[имя] = часть(метод, импорты.sorted(), записи, выпуск: true)
             вызовы.append("        \(метод)()")
         }
@@ -595,7 +652,7 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     private static func примерыКодов(_ каталог: [String: Запись]) throws -> [ПримерКода] {
-        let группы = Dictionary(grouping: try новыеКоды(каталог), by: { $0.чтение.модуль })
+        let группы = Dictionary(grouping: try числовыеКоды(каталог), by: { $0.чтение.модуль })
         let модули = Dictionary(grouping: каталог.values, by: \.модуль)
         var итог = [ПримерКода]()
         for модуль in группы.keys.sorted() {
@@ -629,6 +686,9 @@ extension ПроверкаSDK.Библиотеки {
             let примеры = группы[модуль]!
             let импорты = Set(примеры.flatMap { $0.код.чтение.импорты }).sorted()
             var строки = [меткаПривязок] + импорты + ["", "@MainActor func пример\(модуль)(_ числа: inout [String: String]) {"]
+            for (имя, число) in (целыеИмена[модуль] ?? [:]).sorted(by: { $0.key < $1.key }) {
+                строки.append("    let _: \(число).Type = \(имя).self")
+            }
             for пример in примеры {
                 let код = пример.код
                 let слева = "    числа[\"\(код.создать)\"] = "
@@ -705,11 +765,14 @@ extension ПроверкаSDK.Библиотеки {
             let входКонструктора: String?
         }
         let каталог = try выбранные(корень, [модуль], nil)
-        let коды = try числовыеКоды(каталог)
+        let все = try числовыеКоды(каталог)
+        // Исходная серия с именованными значениями охватывает явные целые сигнатуры.
+        // Отдельный образец всего выпуска проверяет также псевдонимы.
+        let коды = все.filter { $0.вход == $0.число }
         if let иной = коды.first(where: { (типыЧтения[$0.создать] ?? $0.число) != $0.число }) {
             throw Отказ("Для обратного хода нужен конструктор с типом свойства " + иной.чтение.ключ)
         }
-        let новые = коды.filter(\.новое).map(\.чтение)
+        let новые = все.filter(\.новое).map(\.чтение)
         guard !новые.isEmpty else { throw Отказ("Нет новых числовых свойств " + модуль) }
         let код = часть("подключитьКоды" + модуль, Set(новые.flatMap(\.импорты)).sorted(), новые, выпуск: true)
         var библиотека = каталог.mapValues(\.строка)

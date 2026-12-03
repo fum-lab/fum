@@ -1,291 +1,207 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
+import CoreMotion
 import Foundation
-import GameController
-@MainActor func часть6225(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5625(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerElement.SystemGestureState.disabled()", { GCControllerElement.SystemGestureState.disabled } as @Sendable () -> GCControllerElement.SystemGestureState)
+        try выполнить(&память, "CoreMotion.CMAttitudeReferenceFrame.xArbitraryCorrectedZVertical()", { CMAttitudeReferenceFrame.xArbitraryCorrectedZVertical } as @Sendable () -> CMAttitudeReferenceFrame)
     } else {
-        try обработать("GameController.GCControllerElement.SystemGestureState.disabled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMAttitudeReferenceFrame.xArbitraryCorrectedZVertical()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerElement.SystemGestureState.rawValue(GCControllerElement.SystemGestureState)", { $0.rawValue } as @Sendable (GCControllerElement.SystemGestureState) -> Int)
+        try выполнить(&память, "CoreMotion.CMAttitudeReferenceFrame.rawValue(CMAttitudeReferenceFrame)", { $0.rawValue } as @Sendable (CMAttitudeReferenceFrame) -> UInt)
     } else {
-        try обработать("GameController.GCControllerElement.SystemGestureState.rawValue(GCControllerElement.SystemGestureState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6228(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerElement.SystemGestureState.init(rawValue:Int)", { GCControllerElement.SystemGestureState(rawValue: $0) } as @Sendable (Int) -> GCControllerElement.SystemGestureState?)
-    } else {
-        try обработать("GameController.GCControllerElement.SystemGestureState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerElement.SystemGestureState.rawValue(GCControllerElement.SystemGestureState)", { $0.rawValue } as @Sendable (GCControllerElement.SystemGestureState) -> Int)
-    } else {
-        try обработать("GameController.GCControllerElement.SystemGestureState.rawValue(GCControllerElement.SystemGestureState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMAttitudeReferenceFrame.rawValue(CMAttitudeReferenceFrame)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6231(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5628(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingCustomizationStatus.systemDefault()", { GCControllerHomeButtonSettingCustomizationStatus.systemDefault } as @Sendable () -> GCControllerHomeButtonSettingCustomizationStatus)
+        try выполнить(&память, "CoreMotion.CMAttitudeReferenceFrame.init(rawValue:UInt)", { CMAttitudeReferenceFrame(rawValue: $0) } as @Sendable (UInt) -> CMAttitudeReferenceFrame)
     } else {
-        try обработать("GameController.GCControllerHomeButtonSettingCustomizationStatus.systemDefault()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMAttitudeReferenceFrame.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingCustomizationStatus.rawValue(GCControllerHomeButtonSettingCustomizationStatus)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingCustomizationStatus) -> Int)
+        try выполнить(&память, "CoreMotion.CMAttitudeReferenceFrame.rawValue(CMAttitudeReferenceFrame)", { $0.rawValue } as @Sendable (CMAttitudeReferenceFrame) -> UInt)
     } else {
-        try обработать("GameController.GCControllerHomeButtonSettingCustomizationStatus.rawValue(GCControllerHomeButtonSettingCustomizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6234(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingCustomizationStatus.init(rawValue:Int)", { GCControllerHomeButtonSettingCustomizationStatus(rawValue: $0) } as @Sendable (Int) -> GCControllerHomeButtonSettingCustomizationStatus?)
-    } else {
-        try обработать("GameController.GCControllerHomeButtonSettingCustomizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingCustomizationStatus.rawValue(GCControllerHomeButtonSettingCustomizationStatus)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingCustomizationStatus) -> Int)
-    } else {
-        try обработать("GameController.GCControllerHomeButtonSettingCustomizationStatus.rawValue(GCControllerHomeButtonSettingCustomizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMAttitudeReferenceFrame.rawValue(CMAttitudeReferenceFrame)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6237(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5631(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingInAppAction.disabled()", { GCControllerHomeButtonSettingInAppAction.disabled } as @Sendable () -> GCControllerHomeButtonSettingInAppAction)
+        try выполнить(&память, "CoreMotion.CMAuthorizationStatus.authorized()", { CMAuthorizationStatus.authorized } as @Sendable () -> CMAuthorizationStatus)
     } else {
-        try обработать("GameController.GCControllerHomeButtonSettingInAppAction.disabled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMAuthorizationStatus.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingInAppAction.rawValue(GCControllerHomeButtonSettingInAppAction)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingInAppAction) -> Int)
+        try выполнить(&память, "CoreMotion.CMAuthorizationStatus.rawValue(CMAuthorizationStatus)", { $0.rawValue } as @Sendable (CMAuthorizationStatus) -> Int)
     } else {
-        try обработать("GameController.GCControllerHomeButtonSettingInAppAction.rawValue(GCControllerHomeButtonSettingInAppAction)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6240(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingInAppAction.init(rawValue:Int)", { GCControllerHomeButtonSettingInAppAction(rawValue: $0) } as @Sendable (Int) -> GCControllerHomeButtonSettingInAppAction?)
-    } else {
-        try обработать("GameController.GCControllerHomeButtonSettingInAppAction.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingInAppAction.rawValue(GCControllerHomeButtonSettingInAppAction)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingInAppAction) -> Int)
-    } else {
-        try обработать("GameController.GCControllerHomeButtonSettingInAppAction.rawValue(GCControllerHomeButtonSettingInAppAction)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMAuthorizationStatus.rawValue(CMAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6243(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5634(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingSystemAction.disabled()", { GCControllerHomeButtonSettingSystemAction.disabled } as @Sendable () -> GCControllerHomeButtonSettingSystemAction)
+        try выполнить(&память, "CoreMotion.CMAuthorizationStatus.init(rawValue:Int)", { CMAuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> CMAuthorizationStatus?)
     } else {
-        try обработать("GameController.GCControllerHomeButtonSettingSystemAction.disabled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMAuthorizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingSystemAction.rawValue(GCControllerHomeButtonSettingSystemAction)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingSystemAction) -> Int)
+        try выполнить(&память, "CoreMotion.CMAuthorizationStatus.rawValue(CMAuthorizationStatus)", { $0.rawValue } as @Sendable (CMAuthorizationStatus) -> Int)
     } else {
-        try обработать("GameController.GCControllerHomeButtonSettingSystemAction.rawValue(GCControllerHomeButtonSettingSystemAction)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6246(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingSystemAction.init(rawValue:Int)", { GCControllerHomeButtonSettingSystemAction(rawValue: $0) } as @Sendable (Int) -> GCControllerHomeButtonSettingSystemAction?)
-    } else {
-        try обработать("GameController.GCControllerHomeButtonSettingSystemAction.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingSystemAction.rawValue(GCControllerHomeButtonSettingSystemAction)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingSystemAction) -> Int)
-    } else {
-        try обработать("GameController.GCControllerHomeButtonSettingSystemAction.rawValue(GCControllerHomeButtonSettingSystemAction)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMAuthorizationStatus.rawValue(CMAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6249(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5637(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingsCustomizationActivity.customizeInAppAction()", { GCControllerHomeButtonSettingsCustomizationActivity.customizeInAppAction } as @Sendable () -> GCControllerHomeButtonSettingsCustomizationActivity)
+        try выполнить(&память, "CoreMotion.CMDeviceMotion.SensorLocation.headphoneLeft()", { CMDeviceMotion.SensorLocation.headphoneLeft } as @Sendable () -> CMDeviceMotion.SensorLocation)
     } else {
-        try обработать("GameController.GCControllerHomeButtonSettingsCustomizationActivity.customizeInAppAction()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMDeviceMotion.SensorLocation.headphoneLeft()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingsCustomizationActivity.rawValue(GCControllerHomeButtonSettingsCustomizationActivity)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingsCustomizationActivity) -> Int)
+        try выполнить(&память, "CoreMotion.CMDeviceMotion.SensorLocation.rawValue(CMDeviceMotion.SensorLocation)", { $0.rawValue } as @Sendable (CMDeviceMotion.SensorLocation) -> Int)
     } else {
-        try обработать("GameController.GCControllerHomeButtonSettingsCustomizationActivity.rawValue(GCControllerHomeButtonSettingsCustomizationActivity)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6252(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingsCustomizationActivity.init(rawValue:Int)", { GCControllerHomeButtonSettingsCustomizationActivity(rawValue: $0) } as @Sendable (Int) -> GCControllerHomeButtonSettingsCustomizationActivity?)
-    } else {
-        try обработать("GameController.GCControllerHomeButtonSettingsCustomizationActivity.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerHomeButtonSettingsCustomizationActivity.rawValue(GCControllerHomeButtonSettingsCustomizationActivity)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingsCustomizationActivity) -> Int)
-    } else {
-        try обработать("GameController.GCControllerHomeButtonSettingsCustomizationActivity.rawValue(GCControllerHomeButtonSettingsCustomizationActivity)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMDeviceMotion.SensorLocation.rawValue(CMDeviceMotion.SensorLocation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6255(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5640(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerPlayerIndex.index1()", { GCControllerPlayerIndex.index1 } as @Sendable () -> GCControllerPlayerIndex)
+        try выполнить(&память, "CoreMotion.CMDeviceMotion.SensorLocation.init(rawValue:Int)", { CMDeviceMotion.SensorLocation(rawValue: $0) } as @Sendable (Int) -> CMDeviceMotion.SensorLocation?)
     } else {
-        try обработать("GameController.GCControllerPlayerIndex.index1()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMDeviceMotion.SensorLocation.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerPlayerIndex.rawValue(GCControllerPlayerIndex)", { $0.rawValue } as @Sendable (GCControllerPlayerIndex) -> Int)
+        try выполнить(&память, "CoreMotion.CMDeviceMotion.SensorLocation.rawValue(CMDeviceMotion.SensorLocation)", { $0.rawValue } as @Sendable (CMDeviceMotion.SensorLocation) -> Int)
     } else {
-        try обработать("GameController.GCControllerPlayerIndex.rawValue(GCControllerPlayerIndex)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6258(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerPlayerIndex.init(rawValue:Int)", { GCControllerPlayerIndex(rawValue: $0) } as @Sendable (Int) -> GCControllerPlayerIndex?)
-    } else {
-        try обработать("GameController.GCControllerPlayerIndex.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerPlayerIndex.rawValue(GCControllerPlayerIndex)", { $0.rawValue } as @Sendable (GCControllerPlayerIndex) -> Int)
-    } else {
-        try обработать("GameController.GCControllerPlayerIndex.rawValue(GCControllerPlayerIndex)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMDeviceMotion.SensorLocation.rawValue(CMDeviceMotion.SensorLocation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6261(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5643(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerTouchpad.TouchState.down()", { GCControllerTouchpad.TouchState.down } as @Sendable () -> GCControllerTouchpad.TouchState)
+        try выполнить(&память, "CoreMotion.CMError.init(rawValue:UInt32)", { CMError(rawValue: $0) } as @Sendable (UInt32) -> CMError)
     } else {
-        try обработать("GameController.GCControllerTouchpad.TouchState.down()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMError.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerTouchpad.TouchState.rawValue(GCControllerTouchpad.TouchState)", { $0.rawValue } as @Sendable (GCControllerTouchpad.TouchState) -> Int)
+        try выполнить(&память, "CoreMotion.CMError.rawValue(CMError)", { $0.rawValue } as @Sendable (CMError) -> UInt32)
     } else {
-        try обработать("GameController.GCControllerTouchpad.TouchState.rawValue(GCControllerTouchpad.TouchState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6264(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerTouchpad.TouchState.init(rawValue:Int)", { GCControllerTouchpad.TouchState(rawValue: $0) } as @Sendable (Int) -> GCControllerTouchpad.TouchState?)
-    } else {
-        try обработать("GameController.GCControllerTouchpad.TouchState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCControllerTouchpad.TouchState.rawValue(GCControllerTouchpad.TouchState)", { $0.rawValue } as @Sendable (GCControllerTouchpad.TouchState) -> Int)
-    } else {
-        try обработать("GameController.GCControllerTouchpad.TouchState.rawValue(GCControllerTouchpad.TouchState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMError.rawValue(CMError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6267(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5646(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDeviceBattery.State.charging()", { GCDeviceBattery.State.charging } as @Sendable () -> GCDeviceBattery.State)
+        try выполнить(&память, "CoreMotion.CMHeadphoneActivityManager.Status.connected()", { CMHeadphoneActivityManager.Status.connected } as @Sendable () -> CMHeadphoneActivityManager.Status)
     } else {
-        try обработать("GameController.GCDeviceBattery.State.charging()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMHeadphoneActivityManager.Status.connected()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDeviceBattery.State.rawValue(GCDeviceBattery.State)", { $0.rawValue } as @Sendable (GCDeviceBattery.State) -> Int)
+        try выполнить(&память, "CoreMotion.CMHeadphoneActivityManager.Status.rawValue(CMHeadphoneActivityManager.Status)", { $0.rawValue } as @Sendable (CMHeadphoneActivityManager.Status) -> Int)
     } else {
-        try обработать("GameController.GCDeviceBattery.State.rawValue(GCDeviceBattery.State)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6270(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDeviceBattery.State.init(rawValue:Int)", { GCDeviceBattery.State(rawValue: $0) } as @Sendable (Int) -> GCDeviceBattery.State?)
-    } else {
-        try обработать("GameController.GCDeviceBattery.State.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDeviceBattery.State.rawValue(GCDeviceBattery.State)", { $0.rawValue } as @Sendable (GCDeviceBattery.State) -> Int)
-    } else {
-        try обработать("GameController.GCDeviceBattery.State.rawValue(GCDeviceBattery.State)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMHeadphoneActivityManager.Status.rawValue(CMHeadphoneActivityManager.Status)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6273(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5649(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDevicePhysicalInputElementChange.changed()", { GCDevicePhysicalInputElementChange.changed } as @Sendable () -> GCDevicePhysicalInputElementChange)
+        try выполнить(&память, "CoreMotion.CMHeadphoneActivityManager.Status.init(rawValue:Int)", { CMHeadphoneActivityManager.Status(rawValue: $0) } as @Sendable (Int) -> CMHeadphoneActivityManager.Status?)
     } else {
-        try обработать("GameController.GCDevicePhysicalInputElementChange.changed()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMHeadphoneActivityManager.Status.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDevicePhysicalInputElementChange.rawValue(GCDevicePhysicalInputElementChange)", { $0.rawValue } as @Sendable (GCDevicePhysicalInputElementChange) -> Int)
+        try выполнить(&память, "CoreMotion.CMHeadphoneActivityManager.Status.rawValue(CMHeadphoneActivityManager.Status)", { $0.rawValue } as @Sendable (CMHeadphoneActivityManager.Status) -> Int)
     } else {
-        try обработать("GameController.GCDevicePhysicalInputElementChange.rawValue(GCDevicePhysicalInputElementChange)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6276(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDevicePhysicalInputElementChange.init(rawValue:Int)", { GCDevicePhysicalInputElementChange(rawValue: $0) } as @Sendable (Int) -> GCDevicePhysicalInputElementChange?)
-    } else {
-        try обработать("GameController.GCDevicePhysicalInputElementChange.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDevicePhysicalInputElementChange.rawValue(GCDevicePhysicalInputElementChange)", { $0.rawValue } as @Sendable (GCDevicePhysicalInputElementChange) -> Int)
-    } else {
-        try обработать("GameController.GCDevicePhysicalInputElementChange.rawValue(GCDevicePhysicalInputElementChange)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMHeadphoneActivityManager.Status.rawValue(CMHeadphoneActivityManager.Status)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6279(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5652(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Mode.feedback()", { GCDualSenseAdaptiveTrigger.Mode.feedback } as @Sendable () -> GCDualSenseAdaptiveTrigger.Mode)
+        try выполнить(&память, "CoreMotion.CMMagneticFieldCalibrationAccuracy.high()", { CMMagneticFieldCalibrationAccuracy.high } as @Sendable () -> CMMagneticFieldCalibrationAccuracy)
     } else {
-        try обработать("GameController.GCDualSenseAdaptiveTrigger.Mode.feedback()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMMagneticFieldCalibrationAccuracy.high()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Mode.rawValue(GCDualSenseAdaptiveTrigger.Mode)", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Mode) -> Int)
+        try выполнить(&память, "CoreMotion.CMMagneticFieldCalibrationAccuracy.rawValue(CMMagneticFieldCalibrationAccuracy)", { $0.rawValue } as @Sendable (CMMagneticFieldCalibrationAccuracy) -> Int32)
     } else {
-        try обработать("GameController.GCDualSenseAdaptiveTrigger.Mode.rawValue(GCDualSenseAdaptiveTrigger.Mode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6282(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Mode.init(rawValue:Int)", { GCDualSenseAdaptiveTrigger.Mode(rawValue: $0) } as @Sendable (Int) -> GCDualSenseAdaptiveTrigger.Mode?)
-    } else {
-        try обработать("GameController.GCDualSenseAdaptiveTrigger.Mode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Mode.rawValue(GCDualSenseAdaptiveTrigger.Mode)", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Mode) -> Int)
-    } else {
-        try обработать("GameController.GCDualSenseAdaptiveTrigger.Mode.rawValue(GCDualSenseAdaptiveTrigger.Mode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMMagneticFieldCalibrationAccuracy.rawValue(CMMagneticFieldCalibrationAccuracy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6285(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5655(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Status.feedbackLoadApplied()", { GCDualSenseAdaptiveTrigger.Status.feedbackLoadApplied } as @Sendable () -> GCDualSenseAdaptiveTrigger.Status)
+        try выполнить(&память, "CoreMotion.CMMagneticFieldCalibrationAccuracy.init(rawValue:Int32)", { CMMagneticFieldCalibrationAccuracy(rawValue: $0) } as @Sendable (Int32) -> CMMagneticFieldCalibrationAccuracy?)
     } else {
-        try обработать("GameController.GCDualSenseAdaptiveTrigger.Status.feedbackLoadApplied()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMMagneticFieldCalibrationAccuracy.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Status.rawValue(GCDualSenseAdaptiveTrigger.Status)", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Status) -> Int)
+        try выполнить(&память, "CoreMotion.CMMagneticFieldCalibrationAccuracy.rawValue(CMMagneticFieldCalibrationAccuracy)", { $0.rawValue } as @Sendable (CMMagneticFieldCalibrationAccuracy) -> Int32)
     } else {
-        try обработать("GameController.GCDualSenseAdaptiveTrigger.Status.rawValue(GCDualSenseAdaptiveTrigger.Status)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6288(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Status.init(rawValue:Int)", { GCDualSenseAdaptiveTrigger.Status(rawValue: $0) } as @Sendable (Int) -> GCDualSenseAdaptiveTrigger.Status?)
-    } else {
-        try обработать("GameController.GCDualSenseAdaptiveTrigger.Status.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Status.rawValue(GCDualSenseAdaptiveTrigger.Status)", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Status) -> Int)
-    } else {
-        try обработать("GameController.GCDualSenseAdaptiveTrigger.Status.rawValue(GCDualSenseAdaptiveTrigger.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMMagneticFieldCalibrationAccuracy.rawValue(CMMagneticFieldCalibrationAccuracy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6291(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5658(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCPhysicalInputSourceDirection.down()", { GCPhysicalInputSourceDirection.down } as @Sendable () -> GCPhysicalInputSourceDirection)
+        try выполнить(&память, "CoreMotion.CMMotionActivityConfidence.high()", { CMMotionActivityConfidence.high } as @Sendable () -> CMMotionActivityConfidence)
     } else {
-        try обработать("GameController.GCPhysicalInputSourceDirection.down()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMMotionActivityConfidence.high()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCPhysicalInputSourceDirection.rawValue(GCPhysicalInputSourceDirection)", { $0.rawValue } as @Sendable (GCPhysicalInputSourceDirection) -> UInt)
+        try выполнить(&память, "CoreMotion.CMMotionActivityConfidence.rawValue(CMMotionActivityConfidence)", { $0.rawValue } as @Sendable (CMMotionActivityConfidence) -> Int)
     } else {
-        try обработать("GameController.GCPhysicalInputSourceDirection.rawValue(GCPhysicalInputSourceDirection)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMMotionActivityConfidence.rawValue(CMMotionActivityConfidence)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6294(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5661(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCPhysicalInputSourceDirection.init(rawValue:UInt)", { GCPhysicalInputSourceDirection(rawValue: $0) } as @Sendable (UInt) -> GCPhysicalInputSourceDirection)
+        try выполнить(&память, "CoreMotion.CMMotionActivityConfidence.init(rawValue:Int)", { CMMotionActivityConfidence(rawValue: $0) } as @Sendable (Int) -> CMMotionActivityConfidence?)
     } else {
-        try обработать("GameController.GCPhysicalInputSourceDirection.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMMotionActivityConfidence.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameController.GCPhysicalInputSourceDirection.rawValue(GCPhysicalInputSourceDirection)", { $0.rawValue } as @Sendable (GCPhysicalInputSourceDirection) -> UInt)
+        try выполнить(&память, "CoreMotion.CMMotionActivityConfidence.rawValue(CMMotionActivityConfidence)", { $0.rawValue } as @Sendable (CMMotionActivityConfidence) -> Int)
     } else {
-        try обработать("GameController.GCPhysicalInputSourceDirection.rawValue(GCPhysicalInputSourceDirection)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreMotion.CMMotionActivityConfidence.rawValue(CMMotionActivityConfidence)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5664(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMotion.CMOdometerOriginDevice.local()", { CMOdometerOriginDevice.local } as @Sendable () -> CMOdometerOriginDevice)
+    } else {
+        try обработать("CoreMotion.CMOdometerOriginDevice.local()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMotion.CMOdometerOriginDevice.rawValue(CMOdometerOriginDevice)", { $0.rawValue } as @Sendable (CMOdometerOriginDevice) -> Int)
+    } else {
+        try обработать("CoreMotion.CMOdometerOriginDevice.rawValue(CMOdometerOriginDevice)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5667(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMotion.CMOdometerOriginDevice.init(rawValue:Int)", { CMOdometerOriginDevice(rawValue: $0) } as @Sendable (Int) -> CMOdometerOriginDevice?)
+    } else {
+        try обработать("CoreMotion.CMOdometerOriginDevice.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMotion.CMOdometerOriginDevice.rawValue(CMOdometerOriginDevice)", { $0.rawValue } as @Sendable (CMOdometerOriginDevice) -> Int)
+    } else {
+        try обработать("CoreMotion.CMOdometerOriginDevice.rawValue(CMOdometerOriginDevice)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5670(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMotion.CMPedometerEventType.pause()", { CMPedometerEventType.pause } as @Sendable () -> CMPedometerEventType)
+    } else {
+        try обработать("CoreMotion.CMPedometerEventType.pause()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMotion.CMPedometerEventType.rawValue(CMPedometerEventType)", { $0.rawValue } as @Sendable (CMPedometerEventType) -> Int)
+    } else {
+        try обработать("CoreMotion.CMPedometerEventType.rawValue(CMPedometerEventType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5673(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMotion.CMPedometerEventType.init(rawValue:Int)", { CMPedometerEventType(rawValue: $0) } as @Sendable (Int) -> CMPedometerEventType?)
+    } else {
+        try обработать("CoreMotion.CMPedometerEventType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMotion.CMPedometerEventType.rawValue(CMPedometerEventType)", { $0.rawValue } as @Sendable (CMPedometerEventType) -> Int)
+    } else {
+        try обработать("CoreMotion.CMPedometerEventType.rawValue(CMPedometerEventType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

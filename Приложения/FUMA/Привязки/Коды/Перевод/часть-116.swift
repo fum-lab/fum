@@ -1,99 +1,171 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import SystemConfiguration
-@MainActor func часть12966(_ память: inout ПамятьAPI) throws {
+import MailKit
+@MainActor func часть9864(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkConnectionPPPStatus.authenticating()", { SCNetworkConnectionPPPStatus.authenticating } as @Sendable () -> SCNetworkConnectionPPPStatus)
+        try выполнить(&память, "MailKit.MEComposeSessionError.Code.invalidBody()", { MEComposeSessionError.Code.invalidBody } as @Sendable () -> MEComposeSessionError.Code)
     } else {
-        try обработать("SystemConfiguration.SCNetworkConnectionPPPStatus.authenticating()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEComposeSessionError.Code.invalidBody()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkConnectionPPPStatus.rawValue(SCNetworkConnectionPPPStatus)", { $0.rawValue } as @Sendable (SCNetworkConnectionPPPStatus) -> Int32)
+        try выполнить(&память, "MailKit.MEComposeSessionError.Code.rawValue(MEComposeSessionError.Code)", { $0.rawValue } as @Sendable (MEComposeSessionError.Code) -> Int)
     } else {
-        try обработать("SystemConfiguration.SCNetworkConnectionPPPStatus.rawValue(SCNetworkConnectionPPPStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12969(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkConnectionPPPStatus.init(rawValue:Int32)", { SCNetworkConnectionPPPStatus(rawValue: $0) } as @Sendable (Int32) -> SCNetworkConnectionPPPStatus?)
-    } else {
-        try обработать("SystemConfiguration.SCNetworkConnectionPPPStatus.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkConnectionPPPStatus.rawValue(SCNetworkConnectionPPPStatus)", { $0.rawValue } as @Sendable (SCNetworkConnectionPPPStatus) -> Int32)
-    } else {
-        try обработать("SystemConfiguration.SCNetworkConnectionPPPStatus.rawValue(SCNetworkConnectionPPPStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEComposeSessionError.Code.rawValue(MEComposeSessionError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12972(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9867(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkConnectionStatus.connected()", { SCNetworkConnectionStatus.connected } as @Sendable () -> SCNetworkConnectionStatus)
+        try выполнить(&память, "MailKit.MEComposeSessionError.Code.init(rawValue:Int)", { MEComposeSessionError.Code(rawValue: $0) } as @Sendable (Int) -> MEComposeSessionError.Code?)
     } else {
-        try обработать("SystemConfiguration.SCNetworkConnectionStatus.connected()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEComposeSessionError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkConnectionStatus.rawValue(SCNetworkConnectionStatus)", { $0.rawValue } as @Sendable (SCNetworkConnectionStatus) -> Int32)
+        try выполнить(&память, "MailKit.MEComposeSessionError.Code.rawValue(MEComposeSessionError.Code)", { $0.rawValue } as @Sendable (MEComposeSessionError.Code) -> Int)
     } else {
-        try обработать("SystemConfiguration.SCNetworkConnectionStatus.rawValue(SCNetworkConnectionStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12975(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkConnectionStatus.init(rawValue:Int32)", { SCNetworkConnectionStatus(rawValue: $0) } as @Sendable (Int32) -> SCNetworkConnectionStatus?)
-    } else {
-        try обработать("SystemConfiguration.SCNetworkConnectionStatus.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkConnectionStatus.rawValue(SCNetworkConnectionStatus)", { $0.rawValue } as @Sendable (SCNetworkConnectionStatus) -> Int32)
-    } else {
-        try обработать("SystemConfiguration.SCNetworkConnectionStatus.rawValue(SCNetworkConnectionStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEComposeSessionError.Code.rawValue(MEComposeSessionError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12978(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9870(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkReachabilityFlags.connectionAutomatic()", { SCNetworkReachabilityFlags.connectionAutomatic } as @Sendable () -> SCNetworkReachabilityFlags)
+        try выполнить(&память, "MailKit.MEComposeUserAction.forward()", { MEComposeUserAction.forward } as @Sendable () -> MEComposeUserAction)
     } else {
-        try обработать("SystemConfiguration.SCNetworkReachabilityFlags.connectionAutomatic()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEComposeUserAction.forward()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkReachabilityFlags.rawValue(SCNetworkReachabilityFlags)", { $0.rawValue } as @Sendable (SCNetworkReachabilityFlags) -> UInt32)
+        try выполнить(&память, "MailKit.MEComposeUserAction.rawValue(MEComposeUserAction)", { $0.rawValue } as @Sendable (MEComposeUserAction) -> Int)
     } else {
-        try обработать("SystemConfiguration.SCNetworkReachabilityFlags.rawValue(SCNetworkReachabilityFlags)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12981(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkReachabilityFlags.init(rawValue:UInt32)", { SCNetworkReachabilityFlags(rawValue: $0) } as @Sendable (UInt32) -> SCNetworkReachabilityFlags)
-    } else {
-        try обработать("SystemConfiguration.SCNetworkReachabilityFlags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCNetworkReachabilityFlags.rawValue(SCNetworkReachabilityFlags)", { $0.rawValue } as @Sendable (SCNetworkReachabilityFlags) -> UInt32)
-    } else {
-        try обработать("SystemConfiguration.SCNetworkReachabilityFlags.rawValue(SCNetworkReachabilityFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEComposeUserAction.rawValue(MEComposeUserAction)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12984(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9873(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCPreferencesNotification.apply()", { SCPreferencesNotification.apply } as @Sendable () -> SCPreferencesNotification)
+        try выполнить(&память, "MailKit.MEComposeUserAction.init(rawValue:Int)", { MEComposeUserAction(rawValue: $0) } as @Sendable (Int) -> MEComposeUserAction?)
     } else {
-        try обработать("SystemConfiguration.SCPreferencesNotification.apply()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEComposeUserAction.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCPreferencesNotification.rawValue(SCPreferencesNotification)", { $0.rawValue } as @Sendable (SCPreferencesNotification) -> UInt32)
+        try выполнить(&память, "MailKit.MEComposeUserAction.rawValue(MEComposeUserAction)", { $0.rawValue } as @Sendable (MEComposeUserAction) -> Int)
     } else {
-        try обработать("SystemConfiguration.SCPreferencesNotification.rawValue(SCPreferencesNotification)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEComposeUserAction.rawValue(MEComposeUserAction)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12987(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9876(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCPreferencesNotification.init(rawValue:UInt32)", { SCPreferencesNotification(rawValue: $0) } as @Sendable (UInt32) -> SCPreferencesNotification)
+        try выполнить(&память, "MailKit.MEMessageAction.Flag.blue()", { MEMessageAction.Flag.blue } as @Sendable () -> MEMessageAction.Flag)
     } else {
-        try обработать("SystemConfiguration.SCPreferencesNotification.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEMessageAction.Flag.blue()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SystemConfiguration.SCPreferencesNotification.rawValue(SCPreferencesNotification)", { $0.rawValue } as @Sendable (SCPreferencesNotification) -> UInt32)
+        try выполнить(&память, "MailKit.MEMessageAction.Flag.rawValue(MEMessageAction.Flag)", { $0.rawValue } as @Sendable (MEMessageAction.Flag) -> Int)
     } else {
-        try обработать("SystemConfiguration.SCPreferencesNotification.rawValue(SCPreferencesNotification)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MailKit.MEMessageAction.Flag.rawValue(MEMessageAction.Flag)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9879(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageAction.Flag.init(rawValue:Int)", { MEMessageAction.Flag(rawValue: $0) } as @Sendable (Int) -> MEMessageAction.Flag?)
+    } else {
+        try обработать("MailKit.MEMessageAction.Flag.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageAction.Flag.rawValue(MEMessageAction.Flag)", { $0.rawValue } as @Sendable (MEMessageAction.Flag) -> Int)
+    } else {
+        try обработать("MailKit.MEMessageAction.Flag.rawValue(MEMessageAction.Flag)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9882(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageAction.MessageColor.blue()", { MEMessageAction.MessageColor.blue } as @Sendable () -> MEMessageAction.MessageColor)
+    } else {
+        try обработать("MailKit.MEMessageAction.MessageColor.blue()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageAction.MessageColor.rawValue(MEMessageAction.MessageColor)", { $0.rawValue } as @Sendable (MEMessageAction.MessageColor) -> Int)
+    } else {
+        try обработать("MailKit.MEMessageAction.MessageColor.rawValue(MEMessageAction.MessageColor)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9885(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageAction.MessageColor.init(rawValue:Int)", { MEMessageAction.MessageColor(rawValue: $0) } as @Sendable (Int) -> MEMessageAction.MessageColor?)
+    } else {
+        try обработать("MailKit.MEMessageAction.MessageColor.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageAction.MessageColor.rawValue(MEMessageAction.MessageColor)", { $0.rawValue } as @Sendable (MEMessageAction.MessageColor) -> Int)
+    } else {
+        try обработать("MailKit.MEMessageAction.MessageColor.rawValue(MEMessageAction.MessageColor)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9888(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageEncryptionState.encrypted()", { MEMessageEncryptionState.encrypted } as @Sendable () -> MEMessageEncryptionState)
+    } else {
+        try обработать("MailKit.MEMessageEncryptionState.encrypted()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageEncryptionState.rawValue(MEMessageEncryptionState)", { $0.rawValue } as @Sendable (MEMessageEncryptionState) -> Int)
+    } else {
+        try обработать("MailKit.MEMessageEncryptionState.rawValue(MEMessageEncryptionState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9891(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageEncryptionState.init(rawValue:Int)", { MEMessageEncryptionState(rawValue: $0) } as @Sendable (Int) -> MEMessageEncryptionState?)
+    } else {
+        try обработать("MailKit.MEMessageEncryptionState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageEncryptionState.rawValue(MEMessageEncryptionState)", { $0.rawValue } as @Sendable (MEMessageEncryptionState) -> Int)
+    } else {
+        try обработать("MailKit.MEMessageEncryptionState.rawValue(MEMessageEncryptionState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9894(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageSecurityError.Code.decodingError()", { MEMessageSecurityError.Code.decodingError } as @Sendable () -> MEMessageSecurityError.Code)
+    } else {
+        try обработать("MailKit.MEMessageSecurityError.Code.decodingError()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageSecurityError.Code.rawValue(MEMessageSecurityError.Code)", { $0.rawValue } as @Sendable (MEMessageSecurityError.Code) -> Int)
+    } else {
+        try обработать("MailKit.MEMessageSecurityError.Code.rawValue(MEMessageSecurityError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9897(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageSecurityError.Code.init(rawValue:Int)", { MEMessageSecurityError.Code(rawValue: $0) } as @Sendable (Int) -> MEMessageSecurityError.Code?)
+    } else {
+        try обработать("MailKit.MEMessageSecurityError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageSecurityError.Code.rawValue(MEMessageSecurityError.Code)", { $0.rawValue } as @Sendable (MEMessageSecurityError.Code) -> Int)
+    } else {
+        try обработать("MailKit.MEMessageSecurityError.Code.rawValue(MEMessageSecurityError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9900(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageState.draft()", { MEMessageState.draft } as @Sendable () -> MEMessageState)
+    } else {
+        try обработать("MailKit.MEMessageState.draft()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageState.rawValue(MEMessageState)", { $0.rawValue } as @Sendable (MEMessageState) -> Int)
+    } else {
+        try обработать("MailKit.MEMessageState.rawValue(MEMessageState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9903(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageState.init(rawValue:Int)", { MEMessageState(rawValue: $0) } as @Sendable (Int) -> MEMessageState?)
+    } else {
+        try обработать("MailKit.MEMessageState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "MailKit.MEMessageState.rawValue(MEMessageState)", { $0.rawValue } as @Sendable (MEMessageState) -> Int)
+    } else {
+        try обработать("MailKit.MEMessageState.rawValue(MEMessageState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

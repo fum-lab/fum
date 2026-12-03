@@ -1,243 +1,303 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
+import Dispatch
 import Foundation
-import MediaPlayer
-@MainActor func часть9873(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6393(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPChangeLanguageOptionSetting.none()", { MPChangeLanguageOptionSetting.none } as @Sendable () -> MPChangeLanguageOptionSetting)
+        try выполнить(&память, "Dispatch.DispatchConcurrentQueue.Attributes.initiallyInactive()", { DispatchConcurrentQueue.Attributes.initiallyInactive } as @Sendable () -> DispatchConcurrentQueue.Attributes)
     } else {
-        try обработать("MediaPlayer.MPChangeLanguageOptionSetting.none()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchConcurrentQueue.Attributes.initiallyInactive()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPChangeLanguageOptionSetting.rawValue(MPChangeLanguageOptionSetting)", { $0.rawValue } as @Sendable (MPChangeLanguageOptionSetting) -> Int)
+        try выполнить(&память, "Dispatch.DispatchConcurrentQueue.Attributes.rawValue(DispatchConcurrentQueue.Attributes)", { $0.rawValue } as @Sendable (DispatchConcurrentQueue.Attributes) -> UInt64)
     } else {
-        try обработать("MediaPlayer.MPChangeLanguageOptionSetting.rawValue(MPChangeLanguageOptionSetting)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9876(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPChangeLanguageOptionSetting.init(rawValue:Int)", { MPChangeLanguageOptionSetting(rawValue: $0) } as @Sendable (Int) -> MPChangeLanguageOptionSetting?)
-    } else {
-        try обработать("MediaPlayer.MPChangeLanguageOptionSetting.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPChangeLanguageOptionSetting.rawValue(MPChangeLanguageOptionSetting)", { $0.rawValue } as @Sendable (MPChangeLanguageOptionSetting) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPChangeLanguageOptionSetting.rawValue(MPChangeLanguageOptionSetting)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchConcurrentQueue.Attributes.rawValue(DispatchConcurrentQueue.Attributes)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9879(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6396(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPError.Code.cancelled()", { MPError.Code.cancelled } as @Sendable () -> MPError.Code)
+        try выполнить(&память, "Dispatch.DispatchConcurrentQueue.Attributes.init(rawValue:UInt64)", { DispatchConcurrentQueue.Attributes(rawValue: $0) } as @Sendable (UInt64) -> DispatchConcurrentQueue.Attributes)
     } else {
-        try обработать("MediaPlayer.MPError.Code.cancelled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchConcurrentQueue.Attributes.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPError.Code.rawValue(MPError.Code)", { $0.rawValue } as @Sendable (MPError.Code) -> Int)
+        try выполнить(&память, "Dispatch.DispatchConcurrentQueue.Attributes.rawValue(DispatchConcurrentQueue.Attributes)", { $0.rawValue } as @Sendable (DispatchConcurrentQueue.Attributes) -> UInt64)
     } else {
-        try обработать("MediaPlayer.MPError.Code.rawValue(MPError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9882(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPError.Code.init(rawValue:Int)", { MPError.Code(rawValue: $0) } as @Sendable (Int) -> MPError.Code?)
-    } else {
-        try обработать("MediaPlayer.MPError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPError.Code.rawValue(MPError.Code)", { $0.rawValue } as @Sendable (MPError.Code) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPError.Code.rawValue(MPError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchConcurrentQueue.Attributes.rawValue(DispatchConcurrentQueue.Attributes)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9885(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6399(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPMediaType.any()", { MPMediaType.any } as @Sendable () -> MPMediaType)
+        try выполнить(&память, "Dispatch.DispatchIO.CloseFlags.stop()", { DispatchIO.CloseFlags.stop } as @Sendable () -> DispatchIO.CloseFlags)
     } else {
-        try обработать("MediaPlayer.MPMediaType.any()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.CloseFlags.stop()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPMediaType.rawValue(MPMediaType)", { $0.rawValue } as @Sendable (MPMediaType) -> UInt)
+        try выполнить(&память, "Dispatch.DispatchIO.CloseFlags.rawValue(DispatchIO.CloseFlags)", { $0.rawValue } as @Sendable (DispatchIO.CloseFlags) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPMediaType.rawValue(MPMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9888(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPMediaType.init(rawValue:UInt)", { MPMediaType(rawValue: $0) } as @Sendable (UInt) -> MPMediaType)
-    } else {
-        try обработать("MediaPlayer.MPMediaType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPMediaType.rawValue(MPMediaType)", { $0.rawValue } as @Sendable (MPMediaType) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPMediaType.rawValue(MPMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.CloseFlags.rawValue(DispatchIO.CloseFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9891(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6402(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoLanguageOptionType.audible()", { MPNowPlayingInfoLanguageOptionType.audible } as @Sendable () -> MPNowPlayingInfoLanguageOptionType)
+        try выполнить(&память, "Dispatch.DispatchIO.CloseFlags.init(rawValue:UInt)", { DispatchIO.CloseFlags(rawValue: $0) } as @Sendable (UInt) -> DispatchIO.CloseFlags)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoLanguageOptionType.audible()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.CloseFlags.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoLanguageOptionType.rawValue(MPNowPlayingInfoLanguageOptionType)", { $0.rawValue } as @Sendable (MPNowPlayingInfoLanguageOptionType) -> UInt)
+        try выполнить(&память, "Dispatch.DispatchIO.CloseFlags.rawValue(DispatchIO.CloseFlags)", { $0.rawValue } as @Sendable (DispatchIO.CloseFlags) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoLanguageOptionType.rawValue(MPNowPlayingInfoLanguageOptionType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9894(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoLanguageOptionType.init(rawValue:UInt)", { MPNowPlayingInfoLanguageOptionType(rawValue: $0) } as @Sendable (UInt) -> MPNowPlayingInfoLanguageOptionType?)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoLanguageOptionType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoLanguageOptionType.rawValue(MPNowPlayingInfoLanguageOptionType)", { $0.rawValue } as @Sendable (MPNowPlayingInfoLanguageOptionType) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoLanguageOptionType.rawValue(MPNowPlayingInfoLanguageOptionType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.CloseFlags.rawValue(DispatchIO.CloseFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9897(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6405(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoMediaType.audio()", { MPNowPlayingInfoMediaType.audio } as @Sendable () -> MPNowPlayingInfoMediaType)
+        try выполнить(&память, "Dispatch.DispatchIO.IntervalFlags.strictInterval()", { DispatchIO.IntervalFlags.strictInterval } as @Sendable () -> DispatchIO.IntervalFlags)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoMediaType.audio()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.IntervalFlags.strictInterval()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoMediaType.rawValue(MPNowPlayingInfoMediaType)", { $0.rawValue } as @Sendable (MPNowPlayingInfoMediaType) -> UInt)
+        try выполнить(&память, "Dispatch.DispatchIO.IntervalFlags.rawValue(DispatchIO.IntervalFlags)", { $0.rawValue } as @Sendable (DispatchIO.IntervalFlags) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoMediaType.rawValue(MPNowPlayingInfoMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9900(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoMediaType.init(rawValue:UInt)", { MPNowPlayingInfoMediaType(rawValue: $0) } as @Sendable (UInt) -> MPNowPlayingInfoMediaType?)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoMediaType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoMediaType.rawValue(MPNowPlayingInfoMediaType)", { $0.rawValue } as @Sendable (MPNowPlayingInfoMediaType) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoMediaType.rawValue(MPNowPlayingInfoMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.IntervalFlags.rawValue(DispatchIO.IntervalFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9903(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6408(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingPlaybackState.interrupted()", { MPNowPlayingPlaybackState.interrupted } as @Sendable () -> MPNowPlayingPlaybackState)
+        try выполнить(&память, "Dispatch.DispatchIO.IntervalFlags.init(rawValue:UInt)", { DispatchIO.IntervalFlags(rawValue: $0) } as @Sendable (UInt) -> DispatchIO.IntervalFlags)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingPlaybackState.interrupted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.IntervalFlags.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingPlaybackState.rawValue(MPNowPlayingPlaybackState)", { $0.rawValue } as @Sendable (MPNowPlayingPlaybackState) -> UInt)
+        try выполнить(&память, "Dispatch.DispatchIO.IntervalFlags.rawValue(DispatchIO.IntervalFlags)", { $0.rawValue } as @Sendable (DispatchIO.IntervalFlags) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingPlaybackState.rawValue(MPNowPlayingPlaybackState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9906(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingPlaybackState.init(rawValue:UInt)", { MPNowPlayingPlaybackState(rawValue: $0) } as @Sendable (UInt) -> MPNowPlayingPlaybackState?)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingPlaybackState.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingPlaybackState.rawValue(MPNowPlayingPlaybackState)", { $0.rawValue } as @Sendable (MPNowPlayingPlaybackState) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingPlaybackState.rawValue(MPNowPlayingPlaybackState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.IntervalFlags.rawValue(DispatchIO.IntervalFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9909(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6411(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRemoteCommandHandlerStatus.commandFailed()", { MPRemoteCommandHandlerStatus.commandFailed } as @Sendable () -> MPRemoteCommandHandlerStatus)
+        try выполнить(&память, "Dispatch.DispatchIO.StreamType.random()", { DispatchIO.StreamType.random } as @Sendable () -> DispatchIO.StreamType)
     } else {
-        try обработать("MediaPlayer.MPRemoteCommandHandlerStatus.commandFailed()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.StreamType.random()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRemoteCommandHandlerStatus.rawValue(MPRemoteCommandHandlerStatus)", { $0.rawValue } as @Sendable (MPRemoteCommandHandlerStatus) -> Int)
+        try выполнить(&память, "Dispatch.DispatchIO.StreamType.rawValue(DispatchIO.StreamType)", { $0.rawValue } as @Sendable (DispatchIO.StreamType) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPRemoteCommandHandlerStatus.rawValue(MPRemoteCommandHandlerStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9912(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRemoteCommandHandlerStatus.init(rawValue:Int)", { MPRemoteCommandHandlerStatus(rawValue: $0) } as @Sendable (Int) -> MPRemoteCommandHandlerStatus?)
-    } else {
-        try обработать("MediaPlayer.MPRemoteCommandHandlerStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRemoteCommandHandlerStatus.rawValue(MPRemoteCommandHandlerStatus)", { $0.rawValue } as @Sendable (MPRemoteCommandHandlerStatus) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPRemoteCommandHandlerStatus.rawValue(MPRemoteCommandHandlerStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.StreamType.rawValue(DispatchIO.StreamType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9915(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6414(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRepeatType.all()", { MPRepeatType.all } as @Sendable () -> MPRepeatType)
+        try выполнить(&память, "Dispatch.DispatchIO.StreamType.init(rawValue:UInt)", { DispatchIO.StreamType(rawValue: $0) } as @Sendable (UInt) -> DispatchIO.StreamType?)
     } else {
-        try обработать("MediaPlayer.MPRepeatType.all()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.StreamType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRepeatType.rawValue(MPRepeatType)", { $0.rawValue } as @Sendable (MPRepeatType) -> Int)
+        try выполнить(&память, "Dispatch.DispatchIO.StreamType.rawValue(DispatchIO.StreamType)", { $0.rawValue } as @Sendable (DispatchIO.StreamType) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPRepeatType.rawValue(MPRepeatType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9918(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRepeatType.init(rawValue:Int)", { MPRepeatType(rawValue: $0) } as @Sendable (Int) -> MPRepeatType?)
-    } else {
-        try обработать("MediaPlayer.MPRepeatType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRepeatType.rawValue(MPRepeatType)", { $0.rawValue } as @Sendable (MPRepeatType) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPRepeatType.rawValue(MPRepeatType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchIO.StreamType.rawValue(DispatchIO.StreamType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9921(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6417(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPSeekCommandEventType.beginSeeking()", { MPSeekCommandEventType.beginSeeking } as @Sendable () -> MPSeekCommandEventType)
+        try выполнить(&память, "Dispatch.DispatchQueue.Attributes.concurrent()", { DispatchQueue.Attributes.concurrent } as @Sendable () -> DispatchQueue.Attributes)
     } else {
-        try обработать("MediaPlayer.MPSeekCommandEventType.beginSeeking()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchQueue.Attributes.concurrent()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPSeekCommandEventType.rawValue(MPSeekCommandEventType)", { $0.rawValue } as @Sendable (MPSeekCommandEventType) -> UInt)
+        try выполнить(&память, "Dispatch.DispatchQueue.Attributes.rawValue(DispatchQueue.Attributes)", { $0.rawValue } as @Sendable (DispatchQueue.Attributes) -> UInt64)
     } else {
-        try обработать("MediaPlayer.MPSeekCommandEventType.rawValue(MPSeekCommandEventType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9924(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPSeekCommandEventType.init(rawValue:UInt)", { MPSeekCommandEventType(rawValue: $0) } as @Sendable (UInt) -> MPSeekCommandEventType?)
-    } else {
-        try обработать("MediaPlayer.MPSeekCommandEventType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPSeekCommandEventType.rawValue(MPSeekCommandEventType)", { $0.rawValue } as @Sendable (MPSeekCommandEventType) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPSeekCommandEventType.rawValue(MPSeekCommandEventType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchQueue.Attributes.rawValue(DispatchQueue.Attributes)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9927(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6420(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPShuffleType.collections()", { MPShuffleType.collections } as @Sendable () -> MPShuffleType)
+        try выполнить(&память, "Dispatch.DispatchQueue.Attributes.init(rawValue:UInt64)", { DispatchQueue.Attributes(rawValue: $0) } as @Sendable (UInt64) -> DispatchQueue.Attributes)
     } else {
-        try обработать("MediaPlayer.MPShuffleType.collections()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchQueue.Attributes.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPShuffleType.rawValue(MPShuffleType)", { $0.rawValue } as @Sendable (MPShuffleType) -> Int)
+        try выполнить(&память, "Dispatch.DispatchQueue.Attributes.rawValue(DispatchQueue.Attributes)", { $0.rawValue } as @Sendable (DispatchQueue.Attributes) -> UInt64)
     } else {
-        try обработать("MediaPlayer.MPShuffleType.rawValue(MPShuffleType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchQueue.Attributes.rawValue(DispatchQueue.Attributes)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9930(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6423(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPShuffleType.init(rawValue:Int)", { MPShuffleType(rawValue: $0) } as @Sendable (Int) -> MPShuffleType?)
+        try выполнить(&память, "Dispatch.DispatchSerialQueue.Attributes.initiallyInactive()", { DispatchSerialQueue.Attributes.initiallyInactive } as @Sendable () -> DispatchSerialQueue.Attributes)
     } else {
-        try обработать("MediaPlayer.MPShuffleType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchSerialQueue.Attributes.initiallyInactive()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPShuffleType.rawValue(MPShuffleType)", { $0.rawValue } as @Sendable (MPShuffleType) -> Int)
+        try выполнить(&память, "Dispatch.DispatchSerialQueue.Attributes.rawValue(DispatchSerialQueue.Attributes)", { $0.rawValue } as @Sendable (DispatchSerialQueue.Attributes) -> UInt64)
     } else {
-        try обработать("MediaPlayer.MPShuffleType.rawValue(MPShuffleType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Dispatch.DispatchSerialQueue.Attributes.rawValue(DispatchSerialQueue.Attributes)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6426(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSerialQueue.Attributes.init(rawValue:UInt64)", { DispatchSerialQueue.Attributes(rawValue: $0) } as @Sendable (UInt64) -> DispatchSerialQueue.Attributes)
+    } else {
+        try обработать("Dispatch.DispatchSerialQueue.Attributes.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSerialQueue.Attributes.rawValue(DispatchSerialQueue.Attributes)", { $0.rawValue } as @Sendable (DispatchSerialQueue.Attributes) -> UInt64)
+    } else {
+        try обработать("Dispatch.DispatchSerialQueue.Attributes.rawValue(DispatchSerialQueue.Attributes)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6429(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.FileSystemEvent.all()", { DispatchSource.FileSystemEvent.all } as @MainActor @Sendable () -> DispatchSource.FileSystemEvent)
+    } else {
+        try обработать("Dispatch.DispatchSource.FileSystemEvent.all()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.FileSystemEvent.rawValue(DispatchSource.FileSystemEvent)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.FileSystemEvent) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.FileSystemEvent.rawValue(DispatchSource.FileSystemEvent)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6432(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.FileSystemEvent.init(rawValue:UInt)", { DispatchSource.FileSystemEvent(rawValue: $0) } as @MainActor @Sendable (UInt) -> DispatchSource.FileSystemEvent)
+    } else {
+        try обработать("Dispatch.DispatchSource.FileSystemEvent.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.FileSystemEvent.rawValue(DispatchSource.FileSystemEvent)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.FileSystemEvent) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.FileSystemEvent.rawValue(DispatchSource.FileSystemEvent)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6435(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.MachSendEvent.dead()", { DispatchSource.MachSendEvent.dead } as @MainActor @Sendable () -> DispatchSource.MachSendEvent)
+    } else {
+        try обработать("Dispatch.DispatchSource.MachSendEvent.dead()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.MachSendEvent.rawValue(DispatchSource.MachSendEvent)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.MachSendEvent) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.MachSendEvent.rawValue(DispatchSource.MachSendEvent)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6438(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.MachSendEvent.init(rawValue:UInt)", { DispatchSource.MachSendEvent(rawValue: $0) } as @MainActor @Sendable (UInt) -> DispatchSource.MachSendEvent)
+    } else {
+        try обработать("Dispatch.DispatchSource.MachSendEvent.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.MachSendEvent.rawValue(DispatchSource.MachSendEvent)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.MachSendEvent) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.MachSendEvent.rawValue(DispatchSource.MachSendEvent)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6441(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.MemoryPressureEvent.all()", { DispatchSource.MemoryPressureEvent.all } as @MainActor @Sendable () -> DispatchSource.MemoryPressureEvent)
+    } else {
+        try обработать("Dispatch.DispatchSource.MemoryPressureEvent.all()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.MemoryPressureEvent.rawValue(DispatchSource.MemoryPressureEvent)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.MemoryPressureEvent) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.MemoryPressureEvent.rawValue(DispatchSource.MemoryPressureEvent)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6444(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.MemoryPressureEvent.init(rawValue:UInt)", { DispatchSource.MemoryPressureEvent(rawValue: $0) } as @MainActor @Sendable (UInt) -> DispatchSource.MemoryPressureEvent)
+    } else {
+        try обработать("Dispatch.DispatchSource.MemoryPressureEvent.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.MemoryPressureEvent.rawValue(DispatchSource.MemoryPressureEvent)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.MemoryPressureEvent) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.MemoryPressureEvent.rawValue(DispatchSource.MemoryPressureEvent)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6447(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.ProcessEvent.all()", { DispatchSource.ProcessEvent.all } as @MainActor @Sendable () -> DispatchSource.ProcessEvent)
+    } else {
+        try обработать("Dispatch.DispatchSource.ProcessEvent.all()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.ProcessEvent.rawValue(DispatchSource.ProcessEvent)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.ProcessEvent) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.ProcessEvent.rawValue(DispatchSource.ProcessEvent)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6450(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.ProcessEvent.init(rawValue:UInt)", { DispatchSource.ProcessEvent(rawValue: $0) } as @MainActor @Sendable (UInt) -> DispatchSource.ProcessEvent)
+    } else {
+        try обработать("Dispatch.DispatchSource.ProcessEvent.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.ProcessEvent.rawValue(DispatchSource.ProcessEvent)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.ProcessEvent) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.ProcessEvent.rawValue(DispatchSource.ProcessEvent)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6453(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.TimerFlags.strict()", { DispatchSource.TimerFlags.strict } as @MainActor @Sendable () -> DispatchSource.TimerFlags)
+    } else {
+        try обработать("Dispatch.DispatchSource.TimerFlags.strict()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.TimerFlags.rawValue(DispatchSource.TimerFlags)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.TimerFlags) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.TimerFlags.rawValue(DispatchSource.TimerFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6456(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.TimerFlags.init(rawValue:UInt)", { DispatchSource.TimerFlags(rawValue: $0) } as @MainActor @Sendable (UInt) -> DispatchSource.TimerFlags)
+    } else {
+        try обработать("Dispatch.DispatchSource.TimerFlags.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchSource.TimerFlags.rawValue(DispatchSource.TimerFlags)", { $0.rawValue } as @MainActor @Sendable (DispatchSource.TimerFlags) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchSource.TimerFlags.rawValue(DispatchSource.TimerFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6459(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchWorkItemFlags.assignCurrentContext()", { DispatchWorkItemFlags.assignCurrentContext } as @Sendable () -> DispatchWorkItemFlags)
+    } else {
+        try обработать("Dispatch.DispatchWorkItemFlags.assignCurrentContext()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchWorkItemFlags.rawValue(DispatchWorkItemFlags)", { $0.rawValue } as @Sendable (DispatchWorkItemFlags) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchWorkItemFlags.rawValue(DispatchWorkItemFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6462(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchWorkItemFlags.init(rawValue:UInt)", { DispatchWorkItemFlags(rawValue: $0) } as @Sendable (UInt) -> DispatchWorkItemFlags)
+    } else {
+        try обработать("Dispatch.DispatchWorkItemFlags.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchWorkItemFlags.rawValue(DispatchWorkItemFlags)", { $0.rawValue } as @Sendable (DispatchWorkItemFlags) -> UInt)
+    } else {
+        try обработать("Dispatch.DispatchWorkItemFlags.rawValue(DispatchWorkItemFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6465(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchWorkloop.Attributes.init(rawValue:UInt64)", { DispatchWorkloop.Attributes(rawValue: $0) } as @Sendable (UInt64) -> DispatchWorkloop.Attributes)
+    } else {
+        try обработать("Dispatch.DispatchWorkloop.Attributes.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Dispatch.DispatchWorkloop.Attributes.rawValue(DispatchWorkloop.Attributes)", { $0.rawValue } as @Sendable (DispatchWorkloop.Attributes) -> UInt64)
+    } else {
+        try обработать("Dispatch.DispatchWorkloop.Attributes.rawValue(DispatchWorkloop.Attributes)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

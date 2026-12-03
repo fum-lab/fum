@@ -1,75 +1,219 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import CoreMediaIO
+import Contacts
 import Foundation
-@MainActor func часть4425(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4155(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.ClockType.custom()", { CMIOExtensionStream.ClockType.custom } as @Sendable () -> CMIOExtensionStream.ClockType)
+        try выполнить(&память, "Contacts.CNAuthorizationStatus.authorized()", { CNAuthorizationStatus.authorized } as @Sendable () -> CNAuthorizationStatus)
     } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.ClockType.custom()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Contacts.CNAuthorizationStatus.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.ClockType.rawValue(CMIOExtensionStream.ClockType)", { $0.rawValue } as @Sendable (CMIOExtensionStream.ClockType) -> Int)
+        try выполнить(&память, "Contacts.CNAuthorizationStatus.rawValue(CNAuthorizationStatus)", { $0.rawValue } as @Sendable (CNAuthorizationStatus) -> Int)
     } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.ClockType.rawValue(CMIOExtensionStream.ClockType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4428(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.ClockType.init(rawValue:Int)", { CMIOExtensionStream.ClockType(rawValue: $0) } as @Sendable (Int) -> CMIOExtensionStream.ClockType?)
-    } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.ClockType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.ClockType.rawValue(CMIOExtensionStream.ClockType)", { $0.rawValue } as @Sendable (CMIOExtensionStream.ClockType) -> Int)
-    } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.ClockType.rawValue(CMIOExtensionStream.ClockType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Contacts.CNAuthorizationStatus.rawValue(CNAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4431(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4158(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.Direction.sink()", { CMIOExtensionStream.Direction.sink } as @Sendable () -> CMIOExtensionStream.Direction)
+        try выполнить(&память, "Contacts.CNAuthorizationStatus.init(rawValue:Int)", { CNAuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> CNAuthorizationStatus?)
     } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.Direction.sink()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Contacts.CNAuthorizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.Direction.rawValue(CMIOExtensionStream.Direction)", { $0.rawValue } as @Sendable (CMIOExtensionStream.Direction) -> Int)
+        try выполнить(&память, "Contacts.CNAuthorizationStatus.rawValue(CNAuthorizationStatus)", { $0.rawValue } as @Sendable (CNAuthorizationStatus) -> Int)
     } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.Direction.rawValue(CMIOExtensionStream.Direction)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4434(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.Direction.init(rawValue:Int)", { CMIOExtensionStream.Direction(rawValue: $0) } as @Sendable (Int) -> CMIOExtensionStream.Direction?)
-    } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.Direction.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.Direction.rawValue(CMIOExtensionStream.Direction)", { $0.rawValue } as @Sendable (CMIOExtensionStream.Direction) -> Int)
-    } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.Direction.rawValue(CMIOExtensionStream.Direction)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Contacts.CNAuthorizationStatus.rawValue(CNAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4437(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4161(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.DiscontinuityFlags.sampleDropped()", { CMIOExtensionStream.DiscontinuityFlags.sampleDropped } as @Sendable () -> CMIOExtensionStream.DiscontinuityFlags)
+        try выполнить(&память, "Contacts.CNContactDisplayNameOrder.familyNameFirst()", { CNContactDisplayNameOrder.familyNameFirst } as @Sendable () -> CNContactDisplayNameOrder)
     } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.DiscontinuityFlags.sampleDropped()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Contacts.CNContactDisplayNameOrder.familyNameFirst()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.DiscontinuityFlags.rawValue(CMIOExtensionStream.DiscontinuityFlags)", { $0.rawValue } as @Sendable (CMIOExtensionStream.DiscontinuityFlags) -> UInt32)
+        try выполнить(&память, "Contacts.CNContactDisplayNameOrder.rawValue(CNContactDisplayNameOrder)", { $0.rawValue } as @Sendable (CNContactDisplayNameOrder) -> Int)
     } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.DiscontinuityFlags.rawValue(CMIOExtensionStream.DiscontinuityFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Contacts.CNContactDisplayNameOrder.rawValue(CNContactDisplayNameOrder)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4440(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4164(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.DiscontinuityFlags.init(rawValue:UInt32)", { CMIOExtensionStream.DiscontinuityFlags(rawValue: $0) } as @Sendable (UInt32) -> CMIOExtensionStream.DiscontinuityFlags)
+        try выполнить(&память, "Contacts.CNContactDisplayNameOrder.init(rawValue:Int)", { CNContactDisplayNameOrder(rawValue: $0) } as @Sendable (Int) -> CNContactDisplayNameOrder?)
     } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.DiscontinuityFlags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Contacts.CNContactDisplayNameOrder.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreMediaIO.CMIOExtensionStream.DiscontinuityFlags.rawValue(CMIOExtensionStream.DiscontinuityFlags)", { $0.rawValue } as @Sendable (CMIOExtensionStream.DiscontinuityFlags) -> UInt32)
+        try выполнить(&память, "Contacts.CNContactDisplayNameOrder.rawValue(CNContactDisplayNameOrder)", { $0.rawValue } as @Sendable (CNContactDisplayNameOrder) -> Int)
     } else {
-        try обработать("CoreMediaIO.CMIOExtensionStream.DiscontinuityFlags.rawValue(CMIOExtensionStream.DiscontinuityFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Contacts.CNContactDisplayNameOrder.rawValue(CNContactDisplayNameOrder)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4167(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactFormatterStyle.fullName()", { CNContactFormatterStyle.fullName } as @Sendable () -> CNContactFormatterStyle)
+    } else {
+        try обработать("Contacts.CNContactFormatterStyle.fullName()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactFormatterStyle.rawValue(CNContactFormatterStyle)", { $0.rawValue } as @Sendable (CNContactFormatterStyle) -> Int)
+    } else {
+        try обработать("Contacts.CNContactFormatterStyle.rawValue(CNContactFormatterStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4170(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactFormatterStyle.init(rawValue:Int)", { CNContactFormatterStyle(rawValue: $0) } as @Sendable (Int) -> CNContactFormatterStyle?)
+    } else {
+        try обработать("Contacts.CNContactFormatterStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactFormatterStyle.rawValue(CNContactFormatterStyle)", { $0.rawValue } as @Sendable (CNContactFormatterStyle) -> Int)
+    } else {
+        try обработать("Contacts.CNContactFormatterStyle.rawValue(CNContactFormatterStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4173(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactSortOrder.familyName()", { CNContactSortOrder.familyName } as @Sendable () -> CNContactSortOrder)
+    } else {
+        try обработать("Contacts.CNContactSortOrder.familyName()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactSortOrder.rawValue(CNContactSortOrder)", { $0.rawValue } as @Sendable (CNContactSortOrder) -> Int)
+    } else {
+        try обработать("Contacts.CNContactSortOrder.rawValue(CNContactSortOrder)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4176(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactSortOrder.init(rawValue:Int)", { CNContactSortOrder(rawValue: $0) } as @Sendable (Int) -> CNContactSortOrder?)
+    } else {
+        try обработать("Contacts.CNContactSortOrder.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactSortOrder.rawValue(CNContactSortOrder)", { $0.rawValue } as @Sendable (CNContactSortOrder) -> Int)
+    } else {
+        try обработать("Contacts.CNContactSortOrder.rawValue(CNContactSortOrder)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4179(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactType.organization()", { CNContactType.organization } as @Sendable () -> CNContactType)
+    } else {
+        try обработать("Contacts.CNContactType.organization()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactType.rawValue(CNContactType)", { $0.rawValue } as @Sendable (CNContactType) -> Int)
+    } else {
+        try обработать("Contacts.CNContactType.rawValue(CNContactType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4182(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactType.init(rawValue:Int)", { CNContactType(rawValue: $0) } as @Sendable (Int) -> CNContactType?)
+    } else {
+        try обработать("Contacts.CNContactType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContactType.rawValue(CNContactType)", { $0.rawValue } as @Sendable (CNContactType) -> Int)
+    } else {
+        try обработать("Contacts.CNContactType.rawValue(CNContactType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4185(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContainerType.cardDAV()", { CNContainerType.cardDAV } as @Sendable () -> CNContainerType)
+    } else {
+        try обработать("Contacts.CNContainerType.cardDAV()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContainerType.rawValue(CNContainerType)", { $0.rawValue } as @Sendable (CNContainerType) -> Int)
+    } else {
+        try обработать("Contacts.CNContainerType.rawValue(CNContainerType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4188(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContainerType.init(rawValue:Int)", { CNContainerType(rawValue: $0) } as @Sendable (Int) -> CNContainerType?)
+    } else {
+        try обработать("Contacts.CNContainerType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNContainerType.rawValue(CNContainerType)", { $0.rawValue } as @Sendable (CNContainerType) -> Int)
+    } else {
+        try обработать("Contacts.CNContainerType.rawValue(CNContainerType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4191(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNEntityType.contacts()", { CNEntityType.contacts } as @Sendable () -> CNEntityType)
+    } else {
+        try обработать("Contacts.CNEntityType.contacts()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNEntityType.rawValue(CNEntityType)", { $0.rawValue } as @Sendable (CNEntityType) -> Int)
+    } else {
+        try обработать("Contacts.CNEntityType.rawValue(CNEntityType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4194(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNEntityType.init(rawValue:Int)", { CNEntityType(rawValue: $0) } as @Sendable (Int) -> CNEntityType?)
+    } else {
+        try обработать("Contacts.CNEntityType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNEntityType.rawValue(CNEntityType)", { $0.rawValue } as @Sendable (CNEntityType) -> Int)
+    } else {
+        try обработать("Contacts.CNEntityType.rawValue(CNEntityType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4197(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNError.Code.authorizationDenied()", { CNError.Code.authorizationDenied } as @Sendable () -> CNError.Code)
+    } else {
+        try обработать("Contacts.CNError.Code.authorizationDenied()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNError.Code.rawValue(CNError.Code)", { $0.rawValue } as @Sendable (CNError.Code) -> Int)
+    } else {
+        try обработать("Contacts.CNError.Code.rawValue(CNError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4200(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNError.Code.init(rawValue:Int)", { CNError.Code(rawValue: $0) } as @Sendable (Int) -> CNError.Code?)
+    } else {
+        try обработать("Contacts.CNError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNError.Code.rawValue(CNError.Code)", { $0.rawValue } as @Sendable (CNError.Code) -> Int)
+    } else {
+        try обработать("Contacts.CNError.Code.rawValue(CNError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4203(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNPostalAddressFormatterStyle.mailingAddress()", { CNPostalAddressFormatterStyle.mailingAddress } as @Sendable () -> CNPostalAddressFormatterStyle)
+    } else {
+        try обработать("Contacts.CNPostalAddressFormatterStyle.mailingAddress()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNPostalAddressFormatterStyle.rawValue(CNPostalAddressFormatterStyle)", { $0.rawValue } as @Sendable (CNPostalAddressFormatterStyle) -> Int)
+    } else {
+        try обработать("Contacts.CNPostalAddressFormatterStyle.rawValue(CNPostalAddressFormatterStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть4206(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNPostalAddressFormatterStyle.init(rawValue:Int)", { CNPostalAddressFormatterStyle(rawValue: $0) } as @Sendable (Int) -> CNPostalAddressFormatterStyle?)
+    } else {
+        try обработать("Contacts.CNPostalAddressFormatterStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Contacts.CNPostalAddressFormatterStyle.rawValue(CNPostalAddressFormatterStyle)", { $0.rawValue } as @Sendable (CNPostalAddressFormatterStyle) -> Int)
+    } else {
+        try обработать("Contacts.CNPostalAddressFormatterStyle.rawValue(CNPostalAddressFormatterStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

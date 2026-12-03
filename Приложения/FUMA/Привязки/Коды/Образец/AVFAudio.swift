@@ -1,8 +1,10 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import AVFAudio
+import Darwin
 import Foundation
 
 @MainActor func примерAVFAudio(_ числа: inout [String: String]) {
+    let _: Int32.Type = Darwin.OSStatus.self
     числа["AVFAudio.AVAudio3DMixingPointSourceInHeadMode.init(rawValue:Int)"] = String(AVAudio3DMixingPointSourceInHeadMode.bypass.rawValue as Int)
     числа["AVFAudio.AVAudio3DMixingRenderingAlgorithm.init(rawValue:Int)"] = String(AVAudio3DMixingRenderingAlgorithm.HRTF.rawValue as Int)
     числа["AVFAudio.AVAudio3DMixingSourceMode.init(rawValue:Int)"] = String(AVAudio3DMixingSourceMode.ambienceBed.rawValue as Int)
@@ -14,6 +16,7 @@ import Foundation
     числа["AVFAudio.AVAudioConverterOutputStatus.init(rawValue:Int)"] = String(AVAudioConverterOutputStatus.endOfStream.rawValue as Int)
     числа["AVFAudio.AVAudioConverterPrimeMethod.init(rawValue:Int)"] = String(AVAudioConverterPrimeMethod.none.rawValue as Int)
     числа["AVFAudio.AVAudioDynamicRangeControlConfiguration.init(rawValue:Int)"] = String(AVAudioDynamicRangeControlConfiguration.capture.rawValue as Int)
+    числа["AVFAudio.AVAudioEngineManualRenderingError.init(rawValue:Darwin.OSStatus)"] = String(AVAudioEngineManualRenderingError.initialized.rawValue as Int32)
     числа["AVFAudio.AVAudioEngineManualRenderingMode.init(rawValue:Int)"] = String(AVAudioEngineManualRenderingMode.offline.rawValue as Int)
     числа["AVFAudio.AVAudioEngineManualRenderingStatus.init(rawValue:Int)"] = String(AVAudioEngineManualRenderingStatus.cannotDoInCurrentContext.rawValue as Int)
     числа["AVFAudio.AVAudioEnvironmentDistanceAttenuationModel.init(rawValue:Int)"] = String(AVAudioEnvironmentDistanceAttenuationModel.exponential.rawValue as Int)

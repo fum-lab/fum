@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import Foundation
 import SceneKit
+import SwiftUI
 
 @MainActor func примерSceneKit(_ числа: inout [String: String]) {
     числа["SceneKit.SCNActionTimingMode.init(rawValue:Int)"] = String(SCNActionTimingMode.easeIn.rawValue as Int)
@@ -43,4 +44,5 @@ import SceneKit
     числа["SceneKit.SCNTessellationSmoothingMode.init(rawValue:Int)"] = String(SCNTessellationSmoothingMode.none.rawValue as Int)
     числа["SceneKit.SCNTransparencyMode.init(rawValue:Int)"] = String(SCNTransparencyMode.aOne.rawValue as Int)
     числа["SceneKit.SCNWrapMode.init(rawValue:Int)"] = String(SCNWrapMode.clamp.rawValue as Int)
+    числа["SceneKit.SceneView.Options.init(rawValue:Int)"] = String(SceneView.Options.allowsCameraControl.rawValue as Int)
 }

@@ -2,6 +2,7 @@
 #if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)
 // Создано генератором фум-привязки из карточек API.
 import AVFAudio
+import Darwin
 import Foundation
 
 extension КаталогAPI {
@@ -23,6 +24,7 @@ extension КаталогAPI {
         добавить("AVFAudio.AVAudioConverterOutputStatus.rawValue(AVAudioConverterOutputStatus)", "Int", "{ $0.rawValue } as @Sendable (AVAudioConverterOutputStatus) -> Int", { $0.rawValue } as @Sendable (AVAudioConverterOutputStatus) -> Int)
         добавить("AVFAudio.AVAudioConverterPrimeMethod.rawValue(AVAudioConverterPrimeMethod)", "Int", "{ $0.rawValue } as @Sendable (AVAudioConverterPrimeMethod) -> Int", { $0.rawValue } as @Sendable (AVAudioConverterPrimeMethod) -> Int)
         добавить("AVFAudio.AVAudioDynamicRangeControlConfiguration.rawValue(AVAudioDynamicRangeControlConfiguration)", "Int", "{ $0.rawValue } as @Sendable (AVAudioDynamicRangeControlConfiguration) -> Int", { $0.rawValue } as @Sendable (AVAudioDynamicRangeControlConfiguration) -> Int)
+        добавить("AVFAudio.AVAudioEngineManualRenderingError.rawValue(AVAudioEngineManualRenderingError)", "Int32", "{ $0.rawValue } as @Sendable (AVAudioEngineManualRenderingError) -> Int32", { $0.rawValue } as @Sendable (AVAudioEngineManualRenderingError) -> Int32)
         добавить("AVFAudio.AVAudioEngineManualRenderingMode.rawValue(AVAudioEngineManualRenderingMode)", "Int", "{ $0.rawValue } as @Sendable (AVAudioEngineManualRenderingMode) -> Int", { $0.rawValue } as @Sendable (AVAudioEngineManualRenderingMode) -> Int)
         добавить("AVFAudio.AVAudioEngineManualRenderingStatus.rawValue(AVAudioEngineManualRenderingStatus)", "Int", "{ $0.rawValue } as @Sendable (AVAudioEngineManualRenderingStatus) -> Int", { $0.rawValue } as @Sendable (AVAudioEngineManualRenderingStatus) -> Int)
         добавить("AVFAudio.AVAudioEnvironmentDistanceAttenuationModel.rawValue(AVAudioEnvironmentDistanceAttenuationModel)", "Int", "{ $0.rawValue } as @Sendable (AVAudioEnvironmentDistanceAttenuationModel) -> Int", { $0.rawValue } as @Sendable (AVAudioEnvironmentDistanceAttenuationModel) -> Int)

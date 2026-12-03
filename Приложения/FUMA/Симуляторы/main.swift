@@ -17,5 +17,12 @@ if аргументы.first == "--mcp" {
     try await ПотокНативныхВызовов.обслужить(аргументы: аргументы)
 }
 #else
-try await ПотокНативныхВызовов.обслужить(аргументы: аргументы)
+import Foundation
+do {
+    try await ПотокНативныхВызовов.обслужить(аргументы: аргументы)
+} catch {
+    let сообщение = "FUMA: отказ потока нативных вызовов: \(error)\n"
+    try? FileHandle.standardError.write(contentsOf: Data(сообщение.utf8))
+    exit(2)
+}
 #endif

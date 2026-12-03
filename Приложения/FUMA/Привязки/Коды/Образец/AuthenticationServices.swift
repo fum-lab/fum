@@ -25,6 +25,7 @@ import Foundation
     числа["AuthenticationServices.ASCredentialIdentityStoreError.Code.init(rawValue:Int)"] = String(ASCredentialIdentityStoreError.Code.internalError.rawValue as Int)
     числа["AuthenticationServices.ASCredentialRequestType.init(rawValue:Int)"] = String(ASCredentialRequestType.oneTimeCode.rawValue as Int)
     числа["AuthenticationServices.ASCredentialServiceIdentifier.IdentifierType.init(rawValue:Int)"] = String(ASCredentialServiceIdentifier.IdentifierType.URL.rawValue as Int)
+    числа["AuthenticationServices.ASDeliveredVerificationCodesManager.VerificationError.Code.init(rawValue:Int)"] = String(ASDeliveredVerificationCodesManager.VerificationError.Code.appIsNotEnabledCredentialProvider.rawValue as Int)
     числа["AuthenticationServices.ASExtensionError.Code.init(rawValue:Int)"] = String(ASExtensionError.Code.credentialIdentityNotFound.rawValue as Int)
     числа["AuthenticationServices.ASPublicKeyCredentialClientDataCrossOriginValue.init(rawValue:Int)"] = String(ASPublicKeyCredentialClientDataCrossOriginValue.crossOrigin.rawValue as Int)
     числа["AuthenticationServices.ASUserAgeRange.init(rawValue:Int)"] = String(ASUserAgeRange.child.rawValue as Int)

@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import Foundation
 import MapKit
+import SwiftUI
 
 @MainActor func примерMapKit(_ числа: inout [String: String]) {
     числа["MapKit.MKAddressFilter.Options.init(rawValue:UInt)"] = String(MKAddressFilter.Options.administrativeArea.rawValue as UInt)
@@ -23,4 +24,5 @@ import MapKit
     числа["MapKit.MKSelectionAccessory.MapItemDetailPresentationStyle.CalloutStyle.init(rawValue:Int)"] = String(MKSelectionAccessory.MapItemDetailPresentationStyle.CalloutStyle.automatic.rawValue as Int)
     числа["MapKit.MKStandardMapConfiguration.EmphasisStyle.init(rawValue:Int)"] = String(MKStandardMapConfiguration.EmphasisStyle.muted.rawValue as Int)
     числа["MapKit.MKUserTrackingMode.init(rawValue:Int)"] = String(MKUserTrackingMode.follow.rawValue as Int)
+    числа["MapKit.MapInteractionModes.init(rawValue:Int)"] = String(MapInteractionModes.all.rawValue as Int)
 }

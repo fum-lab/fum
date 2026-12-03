@@ -1,99 +1,99 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import ExternalAccessory
+import CoreImage
 import Foundation
-@MainActor func часть5103(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5223(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EABluetoothAccessoryPickerError.Code.alreadyConnected()", { EABluetoothAccessoryPickerError.Code.alreadyConnected } as @Sendable () -> EABluetoothAccessoryPickerError.Code)
+        try выполнить(&память, "CoreImage.CIDataMatrixCodeDescriptor.ECCVersion.v000()", { CIDataMatrixCodeDescriptor.ECCVersion.v000 } as @Sendable () -> CIDataMatrixCodeDescriptor.ECCVersion)
     } else {
-        try обработать("ExternalAccessory.EABluetoothAccessoryPickerError.Code.alreadyConnected()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIDataMatrixCodeDescriptor.ECCVersion.v000()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EABluetoothAccessoryPickerError.Code.rawValue(EABluetoothAccessoryPickerError.Code)", { $0.rawValue } as @Sendable (EABluetoothAccessoryPickerError.Code) -> Int)
+        try выполнить(&память, "CoreImage.CIDataMatrixCodeDescriptor.ECCVersion.rawValue(CIDataMatrixCodeDescriptor.ECCVersion)", { $0.rawValue } as @Sendable (CIDataMatrixCodeDescriptor.ECCVersion) -> Int)
     } else {
-        try обработать("ExternalAccessory.EABluetoothAccessoryPickerError.Code.rawValue(EABluetoothAccessoryPickerError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5106(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EABluetoothAccessoryPickerError.Code.init(rawValue:Int)", { EABluetoothAccessoryPickerError.Code(rawValue: $0) } as @Sendable (Int) -> EABluetoothAccessoryPickerError.Code?)
-    } else {
-        try обработать("ExternalAccessory.EABluetoothAccessoryPickerError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EABluetoothAccessoryPickerError.Code.rawValue(EABluetoothAccessoryPickerError.Code)", { $0.rawValue } as @Sendable (EABluetoothAccessoryPickerError.Code) -> Int)
-    } else {
-        try обработать("ExternalAccessory.EABluetoothAccessoryPickerError.Code.rawValue(EABluetoothAccessoryPickerError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIDataMatrixCodeDescriptor.ECCVersion.rawValue(CIDataMatrixCodeDescriptor.ECCVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5109(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5226(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.configuring()", { EAWiFiUnconfiguredAccessoryBrowserState.configuring } as @Sendable () -> EAWiFiUnconfiguredAccessoryBrowserState)
+        try выполнить(&память, "CoreImage.CIDataMatrixCodeDescriptor.ECCVersion.init(rawValue:Int)", { CIDataMatrixCodeDescriptor.ECCVersion(rawValue: $0) } as @Sendable (Int) -> CIDataMatrixCodeDescriptor.ECCVersion?)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.configuring()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIDataMatrixCodeDescriptor.ECCVersion.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.rawValue(EAWiFiUnconfiguredAccessoryBrowserState)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryBrowserState) -> Int)
+        try выполнить(&память, "CoreImage.CIDataMatrixCodeDescriptor.ECCVersion.rawValue(CIDataMatrixCodeDescriptor.ECCVersion)", { $0.rawValue } as @Sendable (CIDataMatrixCodeDescriptor.ECCVersion) -> Int)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.rawValue(EAWiFiUnconfiguredAccessoryBrowserState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5112(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.init(rawValue:Int)", { EAWiFiUnconfiguredAccessoryBrowserState(rawValue: $0) } as @Sendable (Int) -> EAWiFiUnconfiguredAccessoryBrowserState?)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.rawValue(EAWiFiUnconfiguredAccessoryBrowserState)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryBrowserState) -> Int)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.rawValue(EAWiFiUnconfiguredAccessoryBrowserState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIDataMatrixCodeDescriptor.ECCVersion.rawValue(CIDataMatrixCodeDescriptor.ECCVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5115(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5229(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.failed()", { EAWiFiUnconfiguredAccessoryConfigurationStatus.failed } as @Sendable () -> EAWiFiUnconfiguredAccessoryConfigurationStatus)
+        try выполнить(&память, "CoreImage.CIFormat.A16()", { CIFormat.A16 } as @Sendable () -> CIFormat)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.failed()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIFormat.A16()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.rawValue(EAWiFiUnconfiguredAccessoryConfigurationStatus)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryConfigurationStatus) -> Int)
+        try выполнить(&память, "CoreImage.CIFormat.rawValue(CIFormat)", { $0.rawValue } as @Sendable (CIFormat) -> Int32)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.rawValue(EAWiFiUnconfiguredAccessoryConfigurationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5118(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.init(rawValue:Int)", { EAWiFiUnconfiguredAccessoryConfigurationStatus(rawValue: $0) } as @Sendable (Int) -> EAWiFiUnconfiguredAccessoryConfigurationStatus?)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.rawValue(EAWiFiUnconfiguredAccessoryConfigurationStatus)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryConfigurationStatus) -> Int)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.rawValue(EAWiFiUnconfiguredAccessoryConfigurationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIFormat.rawValue(CIFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5121(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5232(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.propertySupportsAirPlay()", { EAWiFiUnconfiguredAccessoryProperties.propertySupportsAirPlay } as @Sendable () -> EAWiFiUnconfiguredAccessoryProperties)
+        try выполнить(&память, "CoreImage.CIFormat.init(rawValue:Int32)", { CIFormat(rawValue: $0) } as @Sendable (Int32) -> CIFormat)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.propertySupportsAirPlay()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIFormat.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.rawValue(EAWiFiUnconfiguredAccessoryProperties)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryProperties) -> UInt)
+        try выполнить(&память, "CoreImage.CIFormat.rawValue(CIFormat)", { $0.rawValue } as @Sendable (CIFormat) -> Int32)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.rawValue(EAWiFiUnconfiguredAccessoryProperties)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIFormat.rawValue(CIFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5124(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5235(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.init(rawValue:UInt)", { EAWiFiUnconfiguredAccessoryProperties(rawValue: $0) } as @Sendable (UInt) -> EAWiFiUnconfiguredAccessoryProperties)
+        try выполнить(&память, "CoreImage.CIQRCodeDescriptor.ErrorCorrectionLevel.levelH()", { CIQRCodeDescriptor.ErrorCorrectionLevel.levelH } as @Sendable () -> CIQRCodeDescriptor.ErrorCorrectionLevel)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIQRCodeDescriptor.ErrorCorrectionLevel.levelH()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.rawValue(EAWiFiUnconfiguredAccessoryProperties)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryProperties) -> UInt)
+        try выполнить(&память, "CoreImage.CIQRCodeDescriptor.ErrorCorrectionLevel.rawValue(CIQRCodeDescriptor.ErrorCorrectionLevel)", { $0.rawValue } as @Sendable (CIQRCodeDescriptor.ErrorCorrectionLevel) -> Int)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.rawValue(EAWiFiUnconfiguredAccessoryProperties)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreImage.CIQRCodeDescriptor.ErrorCorrectionLevel.rawValue(CIQRCodeDescriptor.ErrorCorrectionLevel)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5238(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreImage.CIQRCodeDescriptor.ErrorCorrectionLevel.init(rawValue:Int)", { CIQRCodeDescriptor.ErrorCorrectionLevel(rawValue: $0) } as @Sendable (Int) -> CIQRCodeDescriptor.ErrorCorrectionLevel?)
+    } else {
+        try обработать("CoreImage.CIQRCodeDescriptor.ErrorCorrectionLevel.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreImage.CIQRCodeDescriptor.ErrorCorrectionLevel.rawValue(CIQRCodeDescriptor.ErrorCorrectionLevel)", { $0.rawValue } as @Sendable (CIQRCodeDescriptor.ErrorCorrectionLevel) -> Int)
+    } else {
+        try обработать("CoreImage.CIQRCodeDescriptor.ErrorCorrectionLevel.rawValue(CIQRCodeDescriptor.ErrorCorrectionLevel)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5241(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreImage.CIRenderDestinationAlphaMode.none()", { CIRenderDestinationAlphaMode.none } as @Sendable () -> CIRenderDestinationAlphaMode)
+    } else {
+        try обработать("CoreImage.CIRenderDestinationAlphaMode.none()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreImage.CIRenderDestinationAlphaMode.rawValue(CIRenderDestinationAlphaMode)", { $0.rawValue } as @Sendable (CIRenderDestinationAlphaMode) -> UInt)
+    } else {
+        try обработать("CoreImage.CIRenderDestinationAlphaMode.rawValue(CIRenderDestinationAlphaMode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5244(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreImage.CIRenderDestinationAlphaMode.init(rawValue:UInt)", { CIRenderDestinationAlphaMode(rawValue: $0) } as @Sendable (UInt) -> CIRenderDestinationAlphaMode?)
+    } else {
+        try обработать("CoreImage.CIRenderDestinationAlphaMode.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreImage.CIRenderDestinationAlphaMode.rawValue(CIRenderDestinationAlphaMode)", { $0.rawValue } as @Sendable (CIRenderDestinationAlphaMode) -> UInt)
+    } else {
+        try обработать("CoreImage.CIRenderDestinationAlphaMode.rawValue(CIRenderDestinationAlphaMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

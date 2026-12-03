@@ -1,27 +1,15 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import QuickLookUI
-@MainActor func часть12228(_ память: inout ПамятьAPI) throws {
+import IOBluetoothUI
+@MainActor func часть9207(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuickLookUI.QLPreviewViewStyle.compact()", { QLPreviewViewStyle.compact } as @Sendable () -> QLPreviewViewStyle)
+        try выполнить(&память, "IOBluetoothUI.BluetoothKeyboardReturnType.init(rawValue:UInt32)", { BluetoothKeyboardReturnType(rawValue: $0) } as @Sendable (UInt32) -> BluetoothKeyboardReturnType)
     } else {
-        try обработать("QuickLookUI.QLPreviewViewStyle.compact()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOBluetoothUI.BluetoothKeyboardReturnType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuickLookUI.QLPreviewViewStyle.rawValue(QLPreviewViewStyle)", { $0.rawValue } as @Sendable (QLPreviewViewStyle) -> UInt)
+        try выполнить(&память, "IOBluetoothUI.BluetoothKeyboardReturnType.rawValue(BluetoothKeyboardReturnType)", { $0.rawValue } as @Sendable (BluetoothKeyboardReturnType) -> UInt32)
     } else {
-        try обработать("QuickLookUI.QLPreviewViewStyle.rawValue(QLPreviewViewStyle)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12231(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuickLookUI.QLPreviewViewStyle.init(rawValue:UInt)", { QLPreviewViewStyle(rawValue: $0) } as @Sendable (UInt) -> QLPreviewViewStyle?)
-    } else {
-        try обработать("QuickLookUI.QLPreviewViewStyle.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuickLookUI.QLPreviewViewStyle.rawValue(QLPreviewViewStyle)", { $0.rawValue } as @Sendable (QLPreviewViewStyle) -> UInt)
-    } else {
-        try обработать("QuickLookUI.QLPreviewViewStyle.rawValue(QLPreviewViewStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOBluetoothUI.BluetoothKeyboardReturnType.rawValue(BluetoothKeyboardReturnType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

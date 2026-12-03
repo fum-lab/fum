@@ -1,135 +1,99 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
+import CreateML
 import Foundation
-import IOUSBHost
-@MainActor func часть6981(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6030(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostAbortOption.asynchronous()", { IOUSBHostAbortOption.asynchronous } as @Sendable () -> IOUSBHostAbortOption)
+        try выполнить(&память, "CreateML.MLActionClassifier.VideoAugmentationOptions.horizontalFlip()", { MLActionClassifier.VideoAugmentationOptions.horizontalFlip } as @Sendable () -> MLActionClassifier.VideoAugmentationOptions)
     } else {
-        try обработать("IOUSBHost.IOUSBHostAbortOption.asynchronous()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLActionClassifier.VideoAugmentationOptions.horizontalFlip()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostAbortOption.rawValue(IOUSBHostAbortOption)", { $0.rawValue } as @Sendable (IOUSBHostAbortOption) -> UInt)
+        try выполнить(&память, "CreateML.MLActionClassifier.VideoAugmentationOptions.rawValue(MLActionClassifier.VideoAugmentationOptions)", { $0.rawValue } as @Sendable (MLActionClassifier.VideoAugmentationOptions) -> Int)
     } else {
-        try обработать("IOUSBHost.IOUSBHostAbortOption.rawValue(IOUSBHostAbortOption)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6984(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostAbortOption.init(rawValue:UInt)", { IOUSBHostAbortOption(rawValue: $0) } as @Sendable (UInt) -> IOUSBHostAbortOption?)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostAbortOption.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostAbortOption.rawValue(IOUSBHostAbortOption)", { $0.rawValue } as @Sendable (IOUSBHostAbortOption) -> UInt)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostAbortOption.rawValue(IOUSBHostAbortOption)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLActionClassifier.VideoAugmentationOptions.rawValue(MLActionClassifier.VideoAugmentationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6987(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6033(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransactionOptions.wrap()", { IOUSBHostIsochronousTransactionOptions.wrap } as @Sendable () -> IOUSBHostIsochronousTransactionOptions)
+        try выполнить(&память, "CreateML.MLActionClassifier.VideoAugmentationOptions.init(rawValue:Int)", { MLActionClassifier.VideoAugmentationOptions(rawValue: $0) } as @Sendable (Int) -> MLActionClassifier.VideoAugmentationOptions)
     } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransactionOptions.wrap()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLActionClassifier.VideoAugmentationOptions.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransactionOptions.rawValue(IOUSBHostIsochronousTransactionOptions)", { $0.rawValue } as @Sendable (IOUSBHostIsochronousTransactionOptions) -> UInt32)
+        try выполнить(&память, "CreateML.MLActionClassifier.VideoAugmentationOptions.rawValue(MLActionClassifier.VideoAugmentationOptions)", { $0.rawValue } as @Sendable (MLActionClassifier.VideoAugmentationOptions) -> Int)
     } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransactionOptions.rawValue(IOUSBHostIsochronousTransactionOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6990(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransactionOptions.init(rawValue:UInt32)", { IOUSBHostIsochronousTransactionOptions(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostIsochronousTransactionOptions)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransactionOptions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransactionOptions.rawValue(IOUSBHostIsochronousTransactionOptions)", { $0.rawValue } as @Sendable (IOUSBHostIsochronousTransactionOptions) -> UInt32)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransactionOptions.rawValue(IOUSBHostIsochronousTransactionOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLActionClassifier.VideoAugmentationOptions.rawValue(MLActionClassifier.VideoAugmentationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6993(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6036(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransferOptions.init(rawValue:UInt32)", { IOUSBHostIsochronousTransferOptions(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostIsochronousTransferOptions)
+        try выполнить(&память, "CreateML.MLHandActionClassifier.VideoAugmentationOptions.dropFrames()", { MLHandActionClassifier.VideoAugmentationOptions.dropFrames } as @Sendable () -> MLHandActionClassifier.VideoAugmentationOptions)
     } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransferOptions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLHandActionClassifier.VideoAugmentationOptions.dropFrames()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransferOptions.rawValue(IOUSBHostIsochronousTransferOptions)", { $0.rawValue } as @Sendable (IOUSBHostIsochronousTransferOptions) -> UInt32)
+        try выполнить(&память, "CreateML.MLHandActionClassifier.VideoAugmentationOptions.rawValue(MLHandActionClassifier.VideoAugmentationOptions)", { $0.rawValue } as @Sendable (MLHandActionClassifier.VideoAugmentationOptions) -> Int)
     } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransferOptions.rawValue(IOUSBHostIsochronousTransferOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6996(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDataOptions.kernelUserShared()", { IOUSBHostObjectDataOptions.kernelUserShared } as @Sendable () -> IOUSBHostObjectDataOptions)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDataOptions.kernelUserShared()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDataOptions.rawValue(IOUSBHostObjectDataOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectDataOptions) -> UInt)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDataOptions.rawValue(IOUSBHostObjectDataOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLHandActionClassifier.VideoAugmentationOptions.rawValue(MLHandActionClassifier.VideoAugmentationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6999(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6039(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDataOptions.init(rawValue:UInt)", { IOUSBHostObjectDataOptions(rawValue: $0) } as @Sendable (UInt) -> IOUSBHostObjectDataOptions)
+        try выполнить(&память, "CreateML.MLHandActionClassifier.VideoAugmentationOptions.init(rawValue:Int)", { MLHandActionClassifier.VideoAugmentationOptions(rawValue: $0) } as @Sendable (Int) -> MLHandActionClassifier.VideoAugmentationOptions)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDataOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLHandActionClassifier.VideoAugmentationOptions.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDataOptions.rawValue(IOUSBHostObjectDataOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectDataOptions) -> UInt)
+        try выполнить(&память, "CreateML.MLHandActionClassifier.VideoAugmentationOptions.rawValue(MLHandActionClassifier.VideoAugmentationOptions)", { $0.rawValue } as @Sendable (MLHandActionClassifier.VideoAugmentationOptions) -> Int)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDataOptions.rawValue(IOUSBHostObjectDataOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть7002(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDestroyOptions.deviceSurrender()", { IOUSBHostObjectDestroyOptions.deviceSurrender } as @Sendable () -> IOUSBHostObjectDestroyOptions)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDestroyOptions.deviceSurrender()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDestroyOptions.rawValue(IOUSBHostObjectDestroyOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectDestroyOptions) -> UInt)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDestroyOptions.rawValue(IOUSBHostObjectDestroyOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLHandActionClassifier.VideoAugmentationOptions.rawValue(MLHandActionClassifier.VideoAugmentationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть7005(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6042(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDestroyOptions.init(rawValue:UInt)", { IOUSBHostObjectDestroyOptions(rawValue: $0) } as @Sendable (UInt) -> IOUSBHostObjectDestroyOptions)
+        try выполнить(&память, "CreateML.MLHandPoseClassifier.ImageAugmentationOptions.horizontallyFlip()", { MLHandPoseClassifier.ImageAugmentationOptions.horizontallyFlip } as @Sendable () -> MLHandPoseClassifier.ImageAugmentationOptions)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDestroyOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLHandPoseClassifier.ImageAugmentationOptions.horizontallyFlip()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDestroyOptions.rawValue(IOUSBHostObjectDestroyOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectDestroyOptions) -> UInt)
+        try выполнить(&память, "CreateML.MLHandPoseClassifier.ImageAugmentationOptions.rawValue(MLHandPoseClassifier.ImageAugmentationOptions)", { $0.rawValue } as @Sendable (MLHandPoseClassifier.ImageAugmentationOptions) -> Int)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDestroyOptions.rawValue(IOUSBHostObjectDestroyOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть7008(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectInitOptions.deviceCapture()", { IOUSBHostObjectInitOptions.deviceCapture } as @Sendable () -> IOUSBHostObjectInitOptions)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectInitOptions.deviceCapture()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectInitOptions.rawValue(IOUSBHostObjectInitOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectInitOptions) -> UInt)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectInitOptions.rawValue(IOUSBHostObjectInitOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLHandPoseClassifier.ImageAugmentationOptions.rawValue(MLHandPoseClassifier.ImageAugmentationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть7011(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6045(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectInitOptions.init(rawValue:UInt)", { IOUSBHostObjectInitOptions(rawValue: $0) } as @Sendable (UInt) -> IOUSBHostObjectInitOptions)
+        try выполнить(&память, "CreateML.MLHandPoseClassifier.ImageAugmentationOptions.init(rawValue:Int)", { MLHandPoseClassifier.ImageAugmentationOptions(rawValue: $0) } as @Sendable (Int) -> MLHandPoseClassifier.ImageAugmentationOptions)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectInitOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLHandPoseClassifier.ImageAugmentationOptions.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectInitOptions.rawValue(IOUSBHostObjectInitOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectInitOptions) -> UInt)
+        try выполнить(&память, "CreateML.MLHandPoseClassifier.ImageAugmentationOptions.rawValue(MLHandPoseClassifier.ImageAugmentationOptions)", { $0.rawValue } as @Sendable (MLHandPoseClassifier.ImageAugmentationOptions) -> Int)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectInitOptions.rawValue(IOUSBHostObjectInitOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CreateML.MLHandPoseClassifier.ImageAugmentationOptions.rawValue(MLHandPoseClassifier.ImageAugmentationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6048(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CreateML.MLImageClassifier.ImageAugmentationOptions.blur()", { MLImageClassifier.ImageAugmentationOptions.blur } as @Sendable () -> MLImageClassifier.ImageAugmentationOptions)
+    } else {
+        try обработать("CreateML.MLImageClassifier.ImageAugmentationOptions.blur()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CreateML.MLImageClassifier.ImageAugmentationOptions.rawValue(MLImageClassifier.ImageAugmentationOptions)", { $0.rawValue } as @Sendable (MLImageClassifier.ImageAugmentationOptions) -> Int)
+    } else {
+        try обработать("CreateML.MLImageClassifier.ImageAugmentationOptions.rawValue(MLImageClassifier.ImageAugmentationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6051(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CreateML.MLImageClassifier.ImageAugmentationOptions.init(rawValue:Int)", { MLImageClassifier.ImageAugmentationOptions(rawValue: $0) } as @Sendable (Int) -> MLImageClassifier.ImageAugmentationOptions)
+    } else {
+        try обработать("CreateML.MLImageClassifier.ImageAugmentationOptions.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CreateML.MLImageClassifier.ImageAugmentationOptions.rawValue(MLImageClassifier.ImageAugmentationOptions)", { $0.rawValue } as @Sendable (MLImageClassifier.ImageAugmentationOptions) -> Int)
+    } else {
+        try обработать("CreateML.MLImageClassifier.ImageAugmentationOptions.rawValue(MLImageClassifier.ImageAugmentationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

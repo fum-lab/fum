@@ -1,1287 +1,219 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import CoreGraphics
+import Cinematic
 import Foundation
-@MainActor func часть3798(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBitmapInfo.init(rawValue:UInt32)", { CGBitmapInfo(rawValue: $0) } as @Sendable (UInt32) -> CGBitmapInfo)
-    } else {
-        try обработать("CoreGraphics.CGBitmapInfo.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBitmapInfo.rawValue(CGBitmapInfo)", { $0.rawValue } as @Sendable (CGBitmapInfo) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGBitmapInfo.rawValue(CGBitmapInfo)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3801(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBitmapLayout.abgr()", { CGBitmapLayout.abgr } as @Sendable () -> CGBitmapLayout)
-    } else {
-        try обработать("CoreGraphics.CGBitmapLayout.abgr()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBitmapLayout.rawValue(CGBitmapLayout)", { $0.rawValue } as @Sendable (CGBitmapLayout) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGBitmapLayout.rawValue(CGBitmapLayout)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3804(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBitmapLayout.init(rawValue:UInt32)", { CGBitmapLayout(rawValue: $0) } as @Sendable (UInt32) -> CGBitmapLayout?)
-    } else {
-        try обработать("CoreGraphics.CGBitmapLayout.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBitmapLayout.rawValue(CGBitmapLayout)", { $0.rawValue } as @Sendable (CGBitmapLayout) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGBitmapLayout.rawValue(CGBitmapLayout)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3807(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBlendMode.clear()", { CGBlendMode.clear } as @Sendable () -> CGBlendMode)
-    } else {
-        try обработать("CoreGraphics.CGBlendMode.clear()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBlendMode.rawValue(CGBlendMode)", { $0.rawValue } as @Sendable (CGBlendMode) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGBlendMode.rawValue(CGBlendMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3810(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBlendMode.init(rawValue:Int32)", { CGBlendMode(rawValue: $0) } as @Sendable (Int32) -> CGBlendMode?)
-    } else {
-        try обработать("CoreGraphics.CGBlendMode.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGBlendMode.rawValue(CGBlendMode)", { $0.rawValue } as @Sendable (CGBlendMode) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGBlendMode.rawValue(CGBlendMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3813(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGCaptureOptions.init(rawValue:UInt32)", { CGCaptureOptions(rawValue: $0) } as @Sendable (UInt32) -> CGCaptureOptions)
-    } else {
-        try обработать("CoreGraphics.CGCaptureOptions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGCaptureOptions.rawValue(CGCaptureOptions)", { $0.rawValue } as @Sendable (CGCaptureOptions) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGCaptureOptions.rawValue(CGCaptureOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3816(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorConversionInfoTransformType.transformApplySpace()", { CGColorConversionInfoTransformType.transformApplySpace } as @Sendable () -> CGColorConversionInfoTransformType)
-    } else {
-        try обработать("CoreGraphics.CGColorConversionInfoTransformType.transformApplySpace()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorConversionInfoTransformType.rawValue(CGColorConversionInfoTransformType)", { $0.rawValue } as @Sendable (CGColorConversionInfoTransformType) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGColorConversionInfoTransformType.rawValue(CGColorConversionInfoTransformType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3819(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorConversionInfoTransformType.init(rawValue:UInt32)", { CGColorConversionInfoTransformType(rawValue: $0) } as @Sendable (UInt32) -> CGColorConversionInfoTransformType?)
-    } else {
-        try обработать("CoreGraphics.CGColorConversionInfoTransformType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorConversionInfoTransformType.rawValue(CGColorConversionInfoTransformType)", { $0.rawValue } as @Sendable (CGColorConversionInfoTransformType) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGColorConversionInfoTransformType.rawValue(CGColorConversionInfoTransformType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3822(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorModel.cmyk()", { CGColorModel.cmyk } as @Sendable () -> CGColorModel)
-    } else {
-        try обработать("CoreGraphics.CGColorModel.cmyk()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorModel.rawValue(CGColorModel)", { $0.rawValue } as @Sendable (CGColorModel) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGColorModel.rawValue(CGColorModel)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3825(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorModel.init(rawValue:UInt32)", { CGColorModel(rawValue: $0) } as @Sendable (UInt32) -> CGColorModel)
-    } else {
-        try обработать("CoreGraphics.CGColorModel.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorModel.rawValue(CGColorModel)", { $0.rawValue } as @Sendable (CGColorModel) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGColorModel.rawValue(CGColorModel)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3828(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorRenderingIntent.absoluteColorimetric()", { CGColorRenderingIntent.absoluteColorimetric } as @Sendable () -> CGColorRenderingIntent)
-    } else {
-        try обработать("CoreGraphics.CGColorRenderingIntent.absoluteColorimetric()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorRenderingIntent.rawValue(CGColorRenderingIntent)", { $0.rawValue } as @Sendable (CGColorRenderingIntent) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGColorRenderingIntent.rawValue(CGColorRenderingIntent)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3831(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorRenderingIntent.init(rawValue:Int32)", { CGColorRenderingIntent(rawValue: $0) } as @Sendable (Int32) -> CGColorRenderingIntent?)
-    } else {
-        try обработать("CoreGraphics.CGColorRenderingIntent.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorRenderingIntent.rawValue(CGColorRenderingIntent)", { $0.rawValue } as @Sendable (CGColorRenderingIntent) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGColorRenderingIntent.rawValue(CGColorRenderingIntent)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3834(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorSpaceModel.XYZ()", { CGColorSpaceModel.XYZ } as @Sendable () -> CGColorSpaceModel)
-    } else {
-        try обработать("CoreGraphics.CGColorSpaceModel.XYZ()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorSpaceModel.rawValue(CGColorSpaceModel)", { $0.rawValue } as @Sendable (CGColorSpaceModel) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGColorSpaceModel.rawValue(CGColorSpaceModel)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3837(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorSpaceModel.init(rawValue:Int32)", { CGColorSpaceModel(rawValue: $0) } as @Sendable (Int32) -> CGColorSpaceModel?)
-    } else {
-        try обработать("CoreGraphics.CGColorSpaceModel.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGColorSpaceModel.rawValue(CGColorSpaceModel)", { $0.rawValue } as @Sendable (CGColorSpaceModel) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGColorSpaceModel.rawValue(CGColorSpaceModel)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
 @MainActor func часть3840(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGComponent.float16Bit()", { CGComponent.float16Bit } as @Sendable () -> CGComponent)
+        try выполнить(&память, "Cinematic.CNCinematicCapability.needsPreprocessing()", { CNCinematicCapability.needsPreprocessing } as @Sendable () -> CNCinematicCapability)
     } else {
-        try обработать("CoreGraphics.CGComponent.float16Bit()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicCapability.needsPreprocessing()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGComponent.rawValue(CGComponent)", { $0.rawValue } as @Sendable (CGComponent) -> UInt32)
+        try выполнить(&память, "Cinematic.CNCinematicCapability.rawValue(CNCinematicCapability)", { $0.rawValue } as @Sendable (CNCinematicCapability) -> Int)
     } else {
-        try обработать("CoreGraphics.CGComponent.rawValue(CGComponent)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicCapability.rawValue(CNCinematicCapability)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3843(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGComponent.init(rawValue:UInt32)", { CGComponent(rawValue: $0) } as @Sendable (UInt32) -> CGComponent?)
+        try выполнить(&память, "Cinematic.CNCinematicCapability.init(rawValue:Int)", { CNCinematicCapability(rawValue: $0) } as @Sendable (Int) -> CNCinematicCapability?)
     } else {
-        try обработать("CoreGraphics.CGComponent.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicCapability.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGComponent.rawValue(CGComponent)", { $0.rawValue } as @Sendable (CGComponent) -> UInt32)
+        try выполнить(&память, "Cinematic.CNCinematicCapability.rawValue(CNCinematicCapability)", { $0.rawValue } as @Sendable (CNCinematicCapability) -> Int)
     } else {
-        try обработать("CoreGraphics.CGComponent.rawValue(CGComponent)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicCapability.rawValue(CNCinematicCapability)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3846(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGConfigureOption.forAppOnly()", { CGConfigureOption.forAppOnly } as @Sendable () -> CGConfigureOption)
+        try выполнить(&память, "Cinematic.CNCinematicError.Code.cancelled()", { CNCinematicError.Code.cancelled } as @Sendable () -> CNCinematicError.Code)
     } else {
-        try обработать("CoreGraphics.CGConfigureOption.forAppOnly()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicError.Code.cancelled()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGConfigureOption.rawValue(CGConfigureOption)", { $0.rawValue } as @Sendable (CGConfigureOption) -> UInt32)
+        try выполнить(&память, "Cinematic.CNCinematicError.Code.rawValue(CNCinematicError.Code)", { $0.rawValue } as @Sendable (CNCinematicError.Code) -> Int)
     } else {
-        try обработать("CoreGraphics.CGConfigureOption.rawValue(CGConfigureOption)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicError.Code.rawValue(CNCinematicError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3849(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGConfigureOption.init(rawValue:UInt32)", { CGConfigureOption(rawValue: $0) } as @Sendable (UInt32) -> CGConfigureOption)
+        try выполнить(&память, "Cinematic.CNCinematicError.Code.init(rawValue:Int)", { CNCinematicError.Code(rawValue: $0) } as @Sendable (Int) -> CNCinematicError.Code?)
     } else {
-        try обработать("CoreGraphics.CGConfigureOption.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGConfigureOption.rawValue(CGConfigureOption)", { $0.rawValue } as @Sendable (CGConfigureOption) -> UInt32)
+        try выполнить(&память, "Cinematic.CNCinematicError.Code.rawValue(CNCinematicError.Code)", { $0.rawValue } as @Sendable (CNCinematicError.Code) -> Int)
     } else {
-        try обработать("CoreGraphics.CGConfigureOption.rawValue(CGConfigureOption)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicError.Code.rawValue(CNCinematicError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3852(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayChangeSummaryFlags.addFlag()", { CGDisplayChangeSummaryFlags.addFlag } as @Sendable () -> CGDisplayChangeSummaryFlags)
+        try выполнить(&память, "Cinematic.CNCinematicResourceVersion.version1()", { CNCinematicResourceVersion.version1 } as @Sendable () -> CNCinematicResourceVersion)
     } else {
-        try обработать("CoreGraphics.CGDisplayChangeSummaryFlags.addFlag()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicResourceVersion.version1()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayChangeSummaryFlags.rawValue(CGDisplayChangeSummaryFlags)", { $0.rawValue } as @Sendable (CGDisplayChangeSummaryFlags) -> UInt32)
+        try выполнить(&память, "Cinematic.CNCinematicResourceVersion.rawValue(CNCinematicResourceVersion)", { $0.rawValue } as @Sendable (CNCinematicResourceVersion) -> Int)
     } else {
-        try обработать("CoreGraphics.CGDisplayChangeSummaryFlags.rawValue(CGDisplayChangeSummaryFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicResourceVersion.rawValue(CNCinematicResourceVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3855(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayChangeSummaryFlags.init(rawValue:UInt32)", { CGDisplayChangeSummaryFlags(rawValue: $0) } as @Sendable (UInt32) -> CGDisplayChangeSummaryFlags)
+        try выполнить(&память, "Cinematic.CNCinematicResourceVersion.init(rawValue:Int)", { CNCinematicResourceVersion(rawValue: $0) } as @Sendable (Int) -> CNCinematicResourceVersion?)
     } else {
-        try обработать("CoreGraphics.CGDisplayChangeSummaryFlags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicResourceVersion.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayChangeSummaryFlags.rawValue(CGDisplayChangeSummaryFlags)", { $0.rawValue } as @Sendable (CGDisplayChangeSummaryFlags) -> UInt32)
+        try выполнить(&память, "Cinematic.CNCinematicResourceVersion.rawValue(CNCinematicResourceVersion)", { $0.rawValue } as @Sendable (CNCinematicResourceVersion) -> Int)
     } else {
-        try обработать("CoreGraphics.CGDisplayChangeSummaryFlags.rawValue(CGDisplayChangeSummaryFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNCinematicResourceVersion.rawValue(CNCinematicResourceVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3858(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayStreamFrameStatus.frameBlank()", { CGDisplayStreamFrameStatus.frameBlank } as @Sendable () -> CGDisplayStreamFrameStatus)
+        try выполнить(&память, "Cinematic.CNDetectionGroupID.init(rawValue:Int64)", { CNDetectionGroupID(rawValue: $0) } as @Sendable (Int64) -> CNDetectionGroupID)
     } else {
-        try обработать("CoreGraphics.CGDisplayStreamFrameStatus.frameBlank()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNDetectionGroupID.init(rawValue:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayStreamFrameStatus.rawValue(CGDisplayStreamFrameStatus)", { $0.rawValue } as @Sendable (CGDisplayStreamFrameStatus) -> Int32)
+        try выполнить(&память, "Cinematic.CNDetectionGroupID.rawValue(CNDetectionGroupID)", { $0.rawValue } as @Sendable (CNDetectionGroupID) -> Int64)
     } else {
-        try обработать("CoreGraphics.CGDisplayStreamFrameStatus.rawValue(CGDisplayStreamFrameStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNDetectionGroupID.rawValue(CNDetectionGroupID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3861(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayStreamFrameStatus.init(rawValue:Int32)", { CGDisplayStreamFrameStatus(rawValue: $0) } as @Sendable (Int32) -> CGDisplayStreamFrameStatus?)
+        try выполнить(&память, "Cinematic.CNDetectionID.init(rawValue:Int64)", { CNDetectionID(rawValue: $0) } as @Sendable (Int64) -> CNDetectionID)
     } else {
-        try обработать("CoreGraphics.CGDisplayStreamFrameStatus.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNDetectionID.init(rawValue:Int64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayStreamFrameStatus.rawValue(CGDisplayStreamFrameStatus)", { $0.rawValue } as @Sendable (CGDisplayStreamFrameStatus) -> Int32)
+        try выполнить(&память, "Cinematic.CNDetectionID.rawValue(CNDetectionID)", { $0.rawValue } as @Sendable (CNDetectionID) -> Int64)
     } else {
-        try обработать("CoreGraphics.CGDisplayStreamFrameStatus.rawValue(CGDisplayStreamFrameStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNDetectionID.rawValue(CNDetectionID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3864(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayStreamUpdateRectType.dirtyRects()", { CGDisplayStreamUpdateRectType.dirtyRects } as @Sendable () -> CGDisplayStreamUpdateRectType)
+        try выполнить(&память, "Cinematic.CNDetectionType.autoFocus()", { CNDetectionType.autoFocus } as @Sendable () -> CNDetectionType)
     } else {
-        try обработать("CoreGraphics.CGDisplayStreamUpdateRectType.dirtyRects()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNDetectionType.autoFocus()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayStreamUpdateRectType.rawValue(CGDisplayStreamUpdateRectType)", { $0.rawValue } as @Sendable (CGDisplayStreamUpdateRectType) -> Int32)
+        try выполнить(&память, "Cinematic.CNDetectionType.rawValue(CNDetectionType)", { $0.rawValue } as @Sendable (CNDetectionType) -> Int)
     } else {
-        try обработать("CoreGraphics.CGDisplayStreamUpdateRectType.rawValue(CGDisplayStreamUpdateRectType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNDetectionType.rawValue(CNDetectionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3867(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayStreamUpdateRectType.init(rawValue:Int32)", { CGDisplayStreamUpdateRectType(rawValue: $0) } as @Sendable (Int32) -> CGDisplayStreamUpdateRectType?)
+        try выполнить(&память, "Cinematic.CNDetectionType.init(rawValue:Int)", { CNDetectionType(rawValue: $0) } as @Sendable (Int) -> CNDetectionType?)
     } else {
-        try обработать("CoreGraphics.CGDisplayStreamUpdateRectType.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNDetectionType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGDisplayStreamUpdateRectType.rawValue(CGDisplayStreamUpdateRectType)", { $0.rawValue } as @Sendable (CGDisplayStreamUpdateRectType) -> Int32)
+        try выполнить(&память, "Cinematic.CNDetectionType.rawValue(CNDetectionType)", { $0.rawValue } as @Sendable (CNDetectionType) -> Int)
     } else {
-        try обработать("CoreGraphics.CGDisplayStreamUpdateRectType.rawValue(CGDisplayStreamUpdateRectType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNDetectionType.rawValue(CNDetectionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3870(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGError.cannotComplete()", { CGError.cannotComplete } as @Sendable () -> CGError)
+        try выполнить(&память, "Cinematic.CNRenderingQuality.export()", { CNRenderingQuality.export } as @Sendable () -> CNRenderingQuality)
     } else {
-        try обработать("CoreGraphics.CGError.cannotComplete()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNRenderingQuality.export()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGError.rawValue(CGError)", { $0.rawValue } as @Sendable (CGError) -> Int32)
+        try выполнить(&память, "Cinematic.CNRenderingQuality.rawValue(CNRenderingQuality)", { $0.rawValue } as @Sendable (CNRenderingQuality) -> Int)
     } else {
-        try обработать("CoreGraphics.CGError.rawValue(CGError)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNRenderingQuality.rawValue(CNRenderingQuality)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3873(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGError.init(rawValue:Int32)", { CGError(rawValue: $0) } as @Sendable (Int32) -> CGError?)
+        try выполнить(&память, "Cinematic.CNRenderingQuality.init(rawValue:Int)", { CNRenderingQuality(rawValue: $0) } as @Sendable (Int) -> CNRenderingQuality?)
     } else {
-        try обработать("CoreGraphics.CGError.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNRenderingQuality.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGError.rawValue(CGError)", { $0.rawValue } as @Sendable (CGError) -> Int32)
+        try выполнить(&память, "Cinematic.CNRenderingQuality.rawValue(CNRenderingQuality)", { $0.rawValue } as @Sendable (CNRenderingQuality) -> Int)
     } else {
-        try обработать("CoreGraphics.CGError.rawValue(CGError)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNRenderingQuality.rawValue(CNRenderingQuality)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3876(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventField.eventSourceGroupID()", { CGEventField.eventSourceGroupID } as @Sendable () -> CGEventField)
+        try выполнить(&память, "Cinematic.CNResourceStatus.needsDownloading()", { CNResourceStatus.needsDownloading } as @Sendable () -> CNResourceStatus)
     } else {
-        try обработать("CoreGraphics.CGEventField.eventSourceGroupID()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNResourceStatus.needsDownloading()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventField.rawValue(CGEventField)", { $0.rawValue } as @Sendable (CGEventField) -> UInt32)
+        try выполнить(&память, "Cinematic.CNResourceStatus.rawValue(CNResourceStatus)", { $0.rawValue } as @Sendable (CNResourceStatus) -> Int)
     } else {
-        try обработать("CoreGraphics.CGEventField.rawValue(CGEventField)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNResourceStatus.rawValue(CNResourceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3879(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventField.init(rawValue:UInt32)", { CGEventField(rawValue: $0) } as @Sendable (UInt32) -> CGEventField?)
+        try выполнить(&память, "Cinematic.CNResourceStatus.init(rawValue:Int)", { CNResourceStatus(rawValue: $0) } as @Sendable (Int) -> CNResourceStatus?)
     } else {
-        try обработать("CoreGraphics.CGEventField.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNResourceStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventField.rawValue(CGEventField)", { $0.rawValue } as @Sendable (CGEventField) -> UInt32)
+        try выполнить(&память, "Cinematic.CNResourceStatus.rawValue(CNResourceStatus)", { $0.rawValue } as @Sendable (CNResourceStatus) -> Int)
     } else {
-        try обработать("CoreGraphics.CGEventField.rawValue(CGEventField)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNResourceStatus.rawValue(CNResourceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3882(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventFilterMask.permitLocalKeyboardEvents()", { CGEventFilterMask.permitLocalKeyboardEvents } as @Sendable () -> CGEventFilterMask)
+        try выполнить(&память, "Cinematic.CNSpatialAudioContentType.spatial()", { CNSpatialAudioContentType.spatial } as @Sendable () -> CNSpatialAudioContentType)
     } else {
-        try обработать("CoreGraphics.CGEventFilterMask.permitLocalKeyboardEvents()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNSpatialAudioContentType.spatial()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventFilterMask.rawValue(CGEventFilterMask)", { $0.rawValue } as @Sendable (CGEventFilterMask) -> UInt32)
+        try выполнить(&память, "Cinematic.CNSpatialAudioContentType.rawValue(CNSpatialAudioContentType)", { $0.rawValue } as @Sendable (CNSpatialAudioContentType) -> Int)
     } else {
-        try обработать("CoreGraphics.CGEventFilterMask.rawValue(CGEventFilterMask)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNSpatialAudioContentType.rawValue(CNSpatialAudioContentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3885(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventFilterMask.init(rawValue:UInt32)", { CGEventFilterMask(rawValue: $0) } as @Sendable (UInt32) -> CGEventFilterMask)
+        try выполнить(&память, "Cinematic.CNSpatialAudioContentType.init(rawValue:Int)", { CNSpatialAudioContentType(rawValue: $0) } as @Sendable (Int) -> CNSpatialAudioContentType?)
     } else {
-        try обработать("CoreGraphics.CGEventFilterMask.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNSpatialAudioContentType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventFilterMask.rawValue(CGEventFilterMask)", { $0.rawValue } as @Sendable (CGEventFilterMask) -> UInt32)
+        try выполнить(&память, "Cinematic.CNSpatialAudioContentType.rawValue(CNSpatialAudioContentType)", { $0.rawValue } as @Sendable (CNSpatialAudioContentType) -> Int)
     } else {
-        try обработать("CoreGraphics.CGEventFilterMask.rawValue(CGEventFilterMask)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNSpatialAudioContentType.rawValue(CNSpatialAudioContentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3888(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventFlags.maskAlphaShift()", { CGEventFlags.maskAlphaShift } as @Sendable () -> CGEventFlags)
+        try выполнить(&память, "Cinematic.CNSpatialAudioRenderingStyle.cinematic()", { CNSpatialAudioRenderingStyle.cinematic } as @Sendable () -> CNSpatialAudioRenderingStyle)
     } else {
-        try обработать("CoreGraphics.CGEventFlags.maskAlphaShift()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNSpatialAudioRenderingStyle.cinematic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventFlags.rawValue(CGEventFlags)", { $0.rawValue } as @Sendable (CGEventFlags) -> UInt64)
+        try выполнить(&память, "Cinematic.CNSpatialAudioRenderingStyle.rawValue(CNSpatialAudioRenderingStyle)", { $0.rawValue } as @Sendable (CNSpatialAudioRenderingStyle) -> Int)
     } else {
-        try обработать("CoreGraphics.CGEventFlags.rawValue(CGEventFlags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNSpatialAudioRenderingStyle.rawValue(CNSpatialAudioRenderingStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3891(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventFlags.init(rawValue:UInt64)", { CGEventFlags(rawValue: $0) } as @Sendable (UInt64) -> CGEventFlags)
+        try выполнить(&память, "Cinematic.CNSpatialAudioRenderingStyle.init(rawValue:Int)", { CNSpatialAudioRenderingStyle(rawValue: $0) } as @Sendable (Int) -> CNSpatialAudioRenderingStyle?)
     } else {
-        try обработать("CoreGraphics.CGEventFlags.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNSpatialAudioRenderingStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventFlags.rawValue(CGEventFlags)", { $0.rawValue } as @Sendable (CGEventFlags) -> UInt64)
+        try выполнить(&память, "Cinematic.CNSpatialAudioRenderingStyle.rawValue(CNSpatialAudioRenderingStyle)", { $0.rawValue } as @Sendable (CNSpatialAudioRenderingStyle) -> Int)
     } else {
-        try обработать("CoreGraphics.CGEventFlags.rawValue(CGEventFlags)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3894(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventMouseSubtype.defaultType()", { CGEventMouseSubtype.defaultType } as @Sendable () -> CGEventMouseSubtype)
-    } else {
-        try обработать("CoreGraphics.CGEventMouseSubtype.defaultType()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventMouseSubtype.rawValue(CGEventMouseSubtype)", { $0.rawValue } as @Sendable (CGEventMouseSubtype) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventMouseSubtype.rawValue(CGEventMouseSubtype)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3897(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventMouseSubtype.init(rawValue:UInt32)", { CGEventMouseSubtype(rawValue: $0) } as @Sendable (UInt32) -> CGEventMouseSubtype?)
-    } else {
-        try обработать("CoreGraphics.CGEventMouseSubtype.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventMouseSubtype.rawValue(CGEventMouseSubtype)", { $0.rawValue } as @Sendable (CGEventMouseSubtype) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventMouseSubtype.rawValue(CGEventMouseSubtype)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3900(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventSourceStateID.combinedSessionState()", { CGEventSourceStateID.combinedSessionState } as @Sendable () -> CGEventSourceStateID)
-    } else {
-        try обработать("CoreGraphics.CGEventSourceStateID.combinedSessionState()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventSourceStateID.rawValue(CGEventSourceStateID)", { $0.rawValue } as @Sendable (CGEventSourceStateID) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGEventSourceStateID.rawValue(CGEventSourceStateID)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3903(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventSourceStateID.init(rawValue:Int32)", { CGEventSourceStateID(rawValue: $0) } as @Sendable (Int32) -> CGEventSourceStateID?)
-    } else {
-        try обработать("CoreGraphics.CGEventSourceStateID.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventSourceStateID.rawValue(CGEventSourceStateID)", { $0.rawValue } as @Sendable (CGEventSourceStateID) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGEventSourceStateID.rawValue(CGEventSourceStateID)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3906(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventSuppressionState.eventSuppressionStateRemoteMouseDrag()", { CGEventSuppressionState.eventSuppressionStateRemoteMouseDrag } as @Sendable () -> CGEventSuppressionState)
-    } else {
-        try обработать("CoreGraphics.CGEventSuppressionState.eventSuppressionStateRemoteMouseDrag()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventSuppressionState.rawValue(CGEventSuppressionState)", { $0.rawValue } as @Sendable (CGEventSuppressionState) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventSuppressionState.rawValue(CGEventSuppressionState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3909(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventSuppressionState.init(rawValue:UInt32)", { CGEventSuppressionState(rawValue: $0) } as @Sendable (UInt32) -> CGEventSuppressionState?)
-    } else {
-        try обработать("CoreGraphics.CGEventSuppressionState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventSuppressionState.rawValue(CGEventSuppressionState)", { $0.rawValue } as @Sendable (CGEventSuppressionState) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventSuppressionState.rawValue(CGEventSuppressionState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3912(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapLocation.cgAnnotatedSessionEventTap()", { CGEventTapLocation.cgAnnotatedSessionEventTap } as @Sendable () -> CGEventTapLocation)
-    } else {
-        try обработать("CoreGraphics.CGEventTapLocation.cgAnnotatedSessionEventTap()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapLocation.rawValue(CGEventTapLocation)", { $0.rawValue } as @Sendable (CGEventTapLocation) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventTapLocation.rawValue(CGEventTapLocation)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3915(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapLocation.init(rawValue:UInt32)", { CGEventTapLocation(rawValue: $0) } as @Sendable (UInt32) -> CGEventTapLocation?)
-    } else {
-        try обработать("CoreGraphics.CGEventTapLocation.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapLocation.rawValue(CGEventTapLocation)", { $0.rawValue } as @Sendable (CGEventTapLocation) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventTapLocation.rawValue(CGEventTapLocation)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3918(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapOptions.defaultTap()", { CGEventTapOptions.defaultTap } as @Sendable () -> CGEventTapOptions)
-    } else {
-        try обработать("CoreGraphics.CGEventTapOptions.defaultTap()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapOptions.rawValue(CGEventTapOptions)", { $0.rawValue } as @Sendable (CGEventTapOptions) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventTapOptions.rawValue(CGEventTapOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3921(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapOptions.init(rawValue:UInt32)", { CGEventTapOptions(rawValue: $0) } as @Sendable (UInt32) -> CGEventTapOptions?)
-    } else {
-        try обработать("CoreGraphics.CGEventTapOptions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapOptions.rawValue(CGEventTapOptions)", { $0.rawValue } as @Sendable (CGEventTapOptions) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventTapOptions.rawValue(CGEventTapOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3924(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapPlacement.headInsertEventTap()", { CGEventTapPlacement.headInsertEventTap } as @Sendable () -> CGEventTapPlacement)
-    } else {
-        try обработать("CoreGraphics.CGEventTapPlacement.headInsertEventTap()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapPlacement.rawValue(CGEventTapPlacement)", { $0.rawValue } as @Sendable (CGEventTapPlacement) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventTapPlacement.rawValue(CGEventTapPlacement)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3927(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapPlacement.init(rawValue:UInt32)", { CGEventTapPlacement(rawValue: $0) } as @Sendable (UInt32) -> CGEventTapPlacement?)
-    } else {
-        try обработать("CoreGraphics.CGEventTapPlacement.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventTapPlacement.rawValue(CGEventTapPlacement)", { $0.rawValue } as @Sendable (CGEventTapPlacement) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventTapPlacement.rawValue(CGEventTapPlacement)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3930(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventType.flagsChanged()", { CGEventType.flagsChanged } as @Sendable () -> CGEventType)
-    } else {
-        try обработать("CoreGraphics.CGEventType.flagsChanged()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventType.rawValue(CGEventType)", { $0.rawValue } as @Sendable (CGEventType) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventType.rawValue(CGEventType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3933(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventType.init(rawValue:UInt32)", { CGEventType(rawValue: $0) } as @Sendable (UInt32) -> CGEventType?)
-    } else {
-        try обработать("CoreGraphics.CGEventType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGEventType.rawValue(CGEventType)", { $0.rawValue } as @Sendable (CGEventType) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGEventType.rawValue(CGEventType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3936(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGFontPostScriptFormat.type1()", { CGFontPostScriptFormat.type1 } as @Sendable () -> CGFontPostScriptFormat)
-    } else {
-        try обработать("CoreGraphics.CGFontPostScriptFormat.type1()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGFontPostScriptFormat.rawValue(CGFontPostScriptFormat)", { $0.rawValue } as @Sendable (CGFontPostScriptFormat) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGFontPostScriptFormat.rawValue(CGFontPostScriptFormat)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3939(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGFontPostScriptFormat.init(rawValue:Int32)", { CGFontPostScriptFormat(rawValue: $0) } as @Sendable (Int32) -> CGFontPostScriptFormat?)
-    } else {
-        try обработать("CoreGraphics.CGFontPostScriptFormat.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGFontPostScriptFormat.rawValue(CGFontPostScriptFormat)", { $0.rawValue } as @Sendable (CGFontPostScriptFormat) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGFontPostScriptFormat.rawValue(CGFontPostScriptFormat)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3942(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGesturePhase.began()", { CGGesturePhase.began } as @Sendable () -> CGGesturePhase)
-    } else {
-        try обработать("CoreGraphics.CGGesturePhase.began()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGesturePhase.rawValue(CGGesturePhase)", { $0.rawValue } as @Sendable (CGGesturePhase) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGGesturePhase.rawValue(CGGesturePhase)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3945(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGesturePhase.init(rawValue:UInt32)", { CGGesturePhase(rawValue: $0) } as @Sendable (UInt32) -> CGGesturePhase?)
-    } else {
-        try обработать("CoreGraphics.CGGesturePhase.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGesturePhase.rawValue(CGGesturePhase)", { $0.rawValue } as @Sendable (CGGesturePhase) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGGesturePhase.rawValue(CGGesturePhase)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3948(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGlyphDeprecatedEnum.init(rawValue:Int32)", { CGGlyphDeprecatedEnum(rawValue: $0) } as @Sendable (Int32) -> CGGlyphDeprecatedEnum?)
-    } else {
-        try обработать("CoreGraphics.CGGlyphDeprecatedEnum.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGlyphDeprecatedEnum.rawValue(CGGlyphDeprecatedEnum)", { $0.rawValue } as @Sendable (CGGlyphDeprecatedEnum) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGGlyphDeprecatedEnum.rawValue(CGGlyphDeprecatedEnum)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3951(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGradientDrawingOptions.drawsAfterEndLocation()", { CGGradientDrawingOptions.drawsAfterEndLocation } as @Sendable () -> CGGradientDrawingOptions)
-    } else {
-        try обработать("CoreGraphics.CGGradientDrawingOptions.drawsAfterEndLocation()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGradientDrawingOptions.rawValue(CGGradientDrawingOptions)", { $0.rawValue } as @Sendable (CGGradientDrawingOptions) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGGradientDrawingOptions.rawValue(CGGradientDrawingOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3954(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGradientDrawingOptions.init(rawValue:UInt32)", { CGGradientDrawingOptions(rawValue: $0) } as @Sendable (UInt32) -> CGGradientDrawingOptions)
-    } else {
-        try обработать("CoreGraphics.CGGradientDrawingOptions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGGradientDrawingOptions.rawValue(CGGradientDrawingOptions)", { $0.rawValue } as @Sendable (CGGradientDrawingOptions) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGGradientDrawingOptions.rawValue(CGGradientDrawingOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3957(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageAlphaInfo.alphaOnly()", { CGImageAlphaInfo.alphaOnly } as @Sendable () -> CGImageAlphaInfo)
-    } else {
-        try обработать("CoreGraphics.CGImageAlphaInfo.alphaOnly()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageAlphaInfo.rawValue(CGImageAlphaInfo)", { $0.rawValue } as @Sendable (CGImageAlphaInfo) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGImageAlphaInfo.rawValue(CGImageAlphaInfo)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3960(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageAlphaInfo.init(rawValue:UInt32)", { CGImageAlphaInfo(rawValue: $0) } as @Sendable (UInt32) -> CGImageAlphaInfo?)
-    } else {
-        try обработать("CoreGraphics.CGImageAlphaInfo.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageAlphaInfo.rawValue(CGImageAlphaInfo)", { $0.rawValue } as @Sendable (CGImageAlphaInfo) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGImageAlphaInfo.rawValue(CGImageAlphaInfo)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3963(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageByteOrderInfo.order16Big()", { CGImageByteOrderInfo.order16Big } as @Sendable () -> CGImageByteOrderInfo)
-    } else {
-        try обработать("CoreGraphics.CGImageByteOrderInfo.order16Big()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageByteOrderInfo.rawValue(CGImageByteOrderInfo)", { $0.rawValue } as @Sendable (CGImageByteOrderInfo) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGImageByteOrderInfo.rawValue(CGImageByteOrderInfo)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3966(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageByteOrderInfo.init(rawValue:UInt32)", { CGImageByteOrderInfo(rawValue: $0) } as @Sendable (UInt32) -> CGImageByteOrderInfo?)
-    } else {
-        try обработать("CoreGraphics.CGImageByteOrderInfo.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageByteOrderInfo.rawValue(CGImageByteOrderInfo)", { $0.rawValue } as @Sendable (CGImageByteOrderInfo) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGImageByteOrderInfo.rawValue(CGImageByteOrderInfo)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3969(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageComponentInfo.float()", { CGImageComponentInfo.float } as @Sendable () -> CGImageComponentInfo)
-    } else {
-        try обработать("CoreGraphics.CGImageComponentInfo.float()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageComponentInfo.rawValue(CGImageComponentInfo)", { $0.rawValue } as @Sendable (CGImageComponentInfo) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGImageComponentInfo.rawValue(CGImageComponentInfo)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3972(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageComponentInfo.init(rawValue:UInt32)", { CGImageComponentInfo(rawValue: $0) } as @Sendable (UInt32) -> CGImageComponentInfo?)
-    } else {
-        try обработать("CoreGraphics.CGImageComponentInfo.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImageComponentInfo.rawValue(CGImageComponentInfo)", { $0.rawValue } as @Sendable (CGImageComponentInfo) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGImageComponentInfo.rawValue(CGImageComponentInfo)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3975(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImagePixelFormatInfo.RGB101010()", { CGImagePixelFormatInfo.RGB101010 } as @Sendable () -> CGImagePixelFormatInfo)
-    } else {
-        try обработать("CoreGraphics.CGImagePixelFormatInfo.RGB101010()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImagePixelFormatInfo.rawValue(CGImagePixelFormatInfo)", { $0.rawValue } as @Sendable (CGImagePixelFormatInfo) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGImagePixelFormatInfo.rawValue(CGImagePixelFormatInfo)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3978(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImagePixelFormatInfo.init(rawValue:UInt32)", { CGImagePixelFormatInfo(rawValue: $0) } as @Sendable (UInt32) -> CGImagePixelFormatInfo?)
-    } else {
-        try обработать("CoreGraphics.CGImagePixelFormatInfo.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGImagePixelFormatInfo.rawValue(CGImagePixelFormatInfo)", { $0.rawValue } as @Sendable (CGImagePixelFormatInfo) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGImagePixelFormatInfo.rawValue(CGImagePixelFormatInfo)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3981(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGInterpolationQuality.high()", { CGInterpolationQuality.high } as @Sendable () -> CGInterpolationQuality)
-    } else {
-        try обработать("CoreGraphics.CGInterpolationQuality.high()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGInterpolationQuality.rawValue(CGInterpolationQuality)", { $0.rawValue } as @Sendable (CGInterpolationQuality) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGInterpolationQuality.rawValue(CGInterpolationQuality)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3984(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGInterpolationQuality.init(rawValue:Int32)", { CGInterpolationQuality(rawValue: $0) } as @Sendable (Int32) -> CGInterpolationQuality?)
-    } else {
-        try обработать("CoreGraphics.CGInterpolationQuality.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGInterpolationQuality.rawValue(CGInterpolationQuality)", { $0.rawValue } as @Sendable (CGInterpolationQuality) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGInterpolationQuality.rawValue(CGInterpolationQuality)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3987(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGLineCap.butt()", { CGLineCap.butt } as @Sendable () -> CGLineCap)
-    } else {
-        try обработать("CoreGraphics.CGLineCap.butt()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGLineCap.rawValue(CGLineCap)", { $0.rawValue } as @Sendable (CGLineCap) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGLineCap.rawValue(CGLineCap)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3990(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGLineCap.init(rawValue:Int32)", { CGLineCap(rawValue: $0) } as @Sendable (Int32) -> CGLineCap?)
-    } else {
-        try обработать("CoreGraphics.CGLineCap.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGLineCap.rawValue(CGLineCap)", { $0.rawValue } as @Sendable (CGLineCap) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGLineCap.rawValue(CGLineCap)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3993(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGLineJoin.bevel()", { CGLineJoin.bevel } as @Sendable () -> CGLineJoin)
-    } else {
-        try обработать("CoreGraphics.CGLineJoin.bevel()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGLineJoin.rawValue(CGLineJoin)", { $0.rawValue } as @Sendable (CGLineJoin) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGLineJoin.rawValue(CGLineJoin)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3996(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGLineJoin.init(rawValue:Int32)", { CGLineJoin(rawValue: $0) } as @Sendable (Int32) -> CGLineJoin?)
-    } else {
-        try обработать("CoreGraphics.CGLineJoin.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGLineJoin.rawValue(CGLineJoin)", { $0.rawValue } as @Sendable (CGLineJoin) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGLineJoin.rawValue(CGLineJoin)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3999(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGMomentumScrollPhase.begin()", { CGMomentumScrollPhase.begin } as @Sendable () -> CGMomentumScrollPhase)
-    } else {
-        try обработать("CoreGraphics.CGMomentumScrollPhase.begin()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGMomentumScrollPhase.rawValue(CGMomentumScrollPhase)", { $0.rawValue } as @Sendable (CGMomentumScrollPhase) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGMomentumScrollPhase.rawValue(CGMomentumScrollPhase)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4002(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGMomentumScrollPhase.init(rawValue:UInt32)", { CGMomentumScrollPhase(rawValue: $0) } as @Sendable (UInt32) -> CGMomentumScrollPhase?)
-    } else {
-        try обработать("CoreGraphics.CGMomentumScrollPhase.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGMomentumScrollPhase.rawValue(CGMomentumScrollPhase)", { $0.rawValue } as @Sendable (CGMomentumScrollPhase) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGMomentumScrollPhase.rawValue(CGMomentumScrollPhase)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4005(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGMouseButton.center()", { CGMouseButton.center } as @Sendable () -> CGMouseButton)
-    } else {
-        try обработать("CoreGraphics.CGMouseButton.center()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGMouseButton.rawValue(CGMouseButton)", { $0.rawValue } as @Sendable (CGMouseButton) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGMouseButton.rawValue(CGMouseButton)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4008(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGMouseButton.init(rawValue:UInt32)", { CGMouseButton(rawValue: $0) } as @Sendable (UInt32) -> CGMouseButton?)
-    } else {
-        try обработать("CoreGraphics.CGMouseButton.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGMouseButton.rawValue(CGMouseButton)", { $0.rawValue } as @Sendable (CGMouseButton) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGMouseButton.rawValue(CGMouseButton)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4011(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFAccessPermissions.allowsCommenting()", { CGPDFAccessPermissions.allowsCommenting } as @Sendable () -> CGPDFAccessPermissions)
-    } else {
-        try обработать("CoreGraphics.CGPDFAccessPermissions.allowsCommenting()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFAccessPermissions.rawValue(CGPDFAccessPermissions)", { $0.rawValue } as @Sendable (CGPDFAccessPermissions) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGPDFAccessPermissions.rawValue(CGPDFAccessPermissions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4014(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFAccessPermissions.init(rawValue:UInt32)", { CGPDFAccessPermissions(rawValue: $0) } as @Sendable (UInt32) -> CGPDFAccessPermissions)
-    } else {
-        try обработать("CoreGraphics.CGPDFAccessPermissions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFAccessPermissions.rawValue(CGPDFAccessPermissions)", { $0.rawValue } as @Sendable (CGPDFAccessPermissions) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGPDFAccessPermissions.rawValue(CGPDFAccessPermissions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4017(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFBox.artBox()", { CGPDFBox.artBox } as @Sendable () -> CGPDFBox)
-    } else {
-        try обработать("CoreGraphics.CGPDFBox.artBox()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFBox.rawValue(CGPDFBox)", { $0.rawValue } as @Sendable (CGPDFBox) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPDFBox.rawValue(CGPDFBox)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4020(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFBox.init(rawValue:Int32)", { CGPDFBox(rawValue: $0) } as @Sendable (Int32) -> CGPDFBox?)
-    } else {
-        try обработать("CoreGraphics.CGPDFBox.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFBox.rawValue(CGPDFBox)", { $0.rawValue } as @Sendable (CGPDFBox) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPDFBox.rawValue(CGPDFBox)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4023(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFDataFormat.JPEG2000()", { CGPDFDataFormat.JPEG2000 } as @Sendable () -> CGPDFDataFormat)
-    } else {
-        try обработать("CoreGraphics.CGPDFDataFormat.JPEG2000()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFDataFormat.rawValue(CGPDFDataFormat)", { $0.rawValue } as @Sendable (CGPDFDataFormat) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPDFDataFormat.rawValue(CGPDFDataFormat)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4026(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFDataFormat.init(rawValue:Int32)", { CGPDFDataFormat(rawValue: $0) } as @Sendable (Int32) -> CGPDFDataFormat?)
-    } else {
-        try обработать("CoreGraphics.CGPDFDataFormat.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFDataFormat.rawValue(CGPDFDataFormat)", { $0.rawValue } as @Sendable (CGPDFDataFormat) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPDFDataFormat.rawValue(CGPDFDataFormat)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4029(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFObjectType.array()", { CGPDFObjectType.array } as @Sendable () -> CGPDFObjectType)
-    } else {
-        try обработать("CoreGraphics.CGPDFObjectType.array()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFObjectType.rawValue(CGPDFObjectType)", { $0.rawValue } as @Sendable (CGPDFObjectType) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPDFObjectType.rawValue(CGPDFObjectType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4032(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFObjectType.init(rawValue:Int32)", { CGPDFObjectType(rawValue: $0) } as @Sendable (Int32) -> CGPDFObjectType?)
-    } else {
-        try обработать("CoreGraphics.CGPDFObjectType.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFObjectType.rawValue(CGPDFObjectType)", { $0.rawValue } as @Sendable (CGPDFObjectType) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPDFObjectType.rawValue(CGPDFObjectType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4035(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFTagType.TOC()", { CGPDFTagType.TOC } as @Sendable () -> CGPDFTagType)
-    } else {
-        try обработать("CoreGraphics.CGPDFTagType.TOC()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFTagType.rawValue(CGPDFTagType)", { $0.rawValue } as @Sendable (CGPDFTagType) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPDFTagType.rawValue(CGPDFTagType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4038(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFTagType.init(rawValue:Int32)", { CGPDFTagType(rawValue: $0) } as @Sendable (Int32) -> CGPDFTagType?)
-    } else {
-        try обработать("CoreGraphics.CGPDFTagType.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPDFTagType.rawValue(CGPDFTagType)", { $0.rawValue } as @Sendable (CGPDFTagType) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPDFTagType.rawValue(CGPDFTagType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4041(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPathDrawingMode.eoFill()", { CGPathDrawingMode.eoFill } as @Sendable () -> CGPathDrawingMode)
-    } else {
-        try обработать("CoreGraphics.CGPathDrawingMode.eoFill()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPathDrawingMode.rawValue(CGPathDrawingMode)", { $0.rawValue } as @Sendable (CGPathDrawingMode) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPathDrawingMode.rawValue(CGPathDrawingMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4044(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPathDrawingMode.init(rawValue:Int32)", { CGPathDrawingMode(rawValue: $0) } as @Sendable (Int32) -> CGPathDrawingMode?)
-    } else {
-        try обработать("CoreGraphics.CGPathDrawingMode.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPathDrawingMode.rawValue(CGPathDrawingMode)", { $0.rawValue } as @Sendable (CGPathDrawingMode) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPathDrawingMode.rawValue(CGPathDrawingMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4047(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPathElementType.addCurveToPoint()", { CGPathElementType.addCurveToPoint } as @Sendable () -> CGPathElementType)
-    } else {
-        try обработать("CoreGraphics.CGPathElementType.addCurveToPoint()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPathElementType.rawValue(CGPathElementType)", { $0.rawValue } as @Sendable (CGPathElementType) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPathElementType.rawValue(CGPathElementType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4050(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPathElementType.init(rawValue:Int32)", { CGPathElementType(rawValue: $0) } as @Sendable (Int32) -> CGPathElementType?)
-    } else {
-        try обработать("CoreGraphics.CGPathElementType.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPathElementType.rawValue(CGPathElementType)", { $0.rawValue } as @Sendable (CGPathElementType) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPathElementType.rawValue(CGPathElementType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4053(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPatternTiling.constantSpacing()", { CGPatternTiling.constantSpacing } as @Sendable () -> CGPatternTiling)
-    } else {
-        try обработать("CoreGraphics.CGPatternTiling.constantSpacing()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPatternTiling.rawValue(CGPatternTiling)", { $0.rawValue } as @Sendable (CGPatternTiling) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPatternTiling.rawValue(CGPatternTiling)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4056(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPatternTiling.init(rawValue:Int32)", { CGPatternTiling(rawValue: $0) } as @Sendable (Int32) -> CGPatternTiling?)
-    } else {
-        try обработать("CoreGraphics.CGPatternTiling.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGPatternTiling.rawValue(CGPatternTiling)", { $0.rawValue } as @Sendable (CGPatternTiling) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGPatternTiling.rawValue(CGPatternTiling)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4059(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScreenUpdateOperation.move()", { CGScreenUpdateOperation.move } as @Sendable () -> CGScreenUpdateOperation)
-    } else {
-        try обработать("CoreGraphics.CGScreenUpdateOperation.move()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScreenUpdateOperation.rawValue(CGScreenUpdateOperation)", { $0.rawValue } as @Sendable (CGScreenUpdateOperation) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGScreenUpdateOperation.rawValue(CGScreenUpdateOperation)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4062(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScreenUpdateOperation.init(rawValue:UInt32)", { CGScreenUpdateOperation(rawValue: $0) } as @Sendable (UInt32) -> CGScreenUpdateOperation)
-    } else {
-        try обработать("CoreGraphics.CGScreenUpdateOperation.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScreenUpdateOperation.rawValue(CGScreenUpdateOperation)", { $0.rawValue } as @Sendable (CGScreenUpdateOperation) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGScreenUpdateOperation.rawValue(CGScreenUpdateOperation)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4065(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScrollEventUnit.line()", { CGScrollEventUnit.line } as @Sendable () -> CGScrollEventUnit)
-    } else {
-        try обработать("CoreGraphics.CGScrollEventUnit.line()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScrollEventUnit.rawValue(CGScrollEventUnit)", { $0.rawValue } as @Sendable (CGScrollEventUnit) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGScrollEventUnit.rawValue(CGScrollEventUnit)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4068(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScrollEventUnit.init(rawValue:UInt32)", { CGScrollEventUnit(rawValue: $0) } as @Sendable (UInt32) -> CGScrollEventUnit?)
-    } else {
-        try обработать("CoreGraphics.CGScrollEventUnit.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScrollEventUnit.rawValue(CGScrollEventUnit)", { $0.rawValue } as @Sendable (CGScrollEventUnit) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGScrollEventUnit.rawValue(CGScrollEventUnit)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4071(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScrollPhase.began()", { CGScrollPhase.began } as @Sendable () -> CGScrollPhase)
-    } else {
-        try обработать("CoreGraphics.CGScrollPhase.began()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScrollPhase.rawValue(CGScrollPhase)", { $0.rawValue } as @Sendable (CGScrollPhase) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGScrollPhase.rawValue(CGScrollPhase)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4074(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScrollPhase.init(rawValue:UInt32)", { CGScrollPhase(rawValue: $0) } as @Sendable (UInt32) -> CGScrollPhase?)
-    } else {
-        try обработать("CoreGraphics.CGScrollPhase.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGScrollPhase.rawValue(CGScrollPhase)", { $0.rawValue } as @Sendable (CGScrollPhase) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGScrollPhase.rawValue(CGScrollPhase)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4077(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGTextDrawingMode.clip()", { CGTextDrawingMode.clip } as @Sendable () -> CGTextDrawingMode)
-    } else {
-        try обработать("CoreGraphics.CGTextDrawingMode.clip()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGTextDrawingMode.rawValue(CGTextDrawingMode)", { $0.rawValue } as @Sendable (CGTextDrawingMode) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGTextDrawingMode.rawValue(CGTextDrawingMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4080(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGTextDrawingMode.init(rawValue:Int32)", { CGTextDrawingMode(rawValue: $0) } as @Sendable (Int32) -> CGTextDrawingMode?)
-    } else {
-        try обработать("CoreGraphics.CGTextDrawingMode.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGTextDrawingMode.rawValue(CGTextDrawingMode)", { $0.rawValue } as @Sendable (CGTextDrawingMode) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGTextDrawingMode.rawValue(CGTextDrawingMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4083(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGToneMapping.exrGamma()", { CGToneMapping.exrGamma } as @Sendable () -> CGToneMapping)
-    } else {
-        try обработать("CoreGraphics.CGToneMapping.exrGamma()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGToneMapping.rawValue(CGToneMapping)", { $0.rawValue } as @Sendable (CGToneMapping) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGToneMapping.rawValue(CGToneMapping)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4086(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGToneMapping.init(rawValue:UInt32)", { CGToneMapping(rawValue: $0) } as @Sendable (UInt32) -> CGToneMapping?)
-    } else {
-        try обработать("CoreGraphics.CGToneMapping.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGToneMapping.rawValue(CGToneMapping)", { $0.rawValue } as @Sendable (CGToneMapping) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGToneMapping.rawValue(CGToneMapping)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4089(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowBackingType.backingStoreBuffered()", { CGWindowBackingType.backingStoreBuffered } as @Sendable () -> CGWindowBackingType)
-    } else {
-        try обработать("CoreGraphics.CGWindowBackingType.backingStoreBuffered()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowBackingType.rawValue(CGWindowBackingType)", { $0.rawValue } as @Sendable (CGWindowBackingType) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGWindowBackingType.rawValue(CGWindowBackingType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4092(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowBackingType.init(rawValue:UInt32)", { CGWindowBackingType(rawValue: $0) } as @Sendable (UInt32) -> CGWindowBackingType?)
-    } else {
-        try обработать("CoreGraphics.CGWindowBackingType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowBackingType.rawValue(CGWindowBackingType)", { $0.rawValue } as @Sendable (CGWindowBackingType) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGWindowBackingType.rawValue(CGWindowBackingType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4095(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowImageOption.bestResolution()", { CGWindowImageOption.bestResolution } as @Sendable () -> CGWindowImageOption)
-    } else {
-        try обработать("CoreGraphics.CGWindowImageOption.bestResolution()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowImageOption.rawValue(CGWindowImageOption)", { $0.rawValue } as @Sendable (CGWindowImageOption) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGWindowImageOption.rawValue(CGWindowImageOption)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4098(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowImageOption.init(rawValue:UInt32)", { CGWindowImageOption(rawValue: $0) } as @Sendable (UInt32) -> CGWindowImageOption)
-    } else {
-        try обработать("CoreGraphics.CGWindowImageOption.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowImageOption.rawValue(CGWindowImageOption)", { $0.rawValue } as @Sendable (CGWindowImageOption) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGWindowImageOption.rawValue(CGWindowImageOption)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4101(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowLevelKey.assistiveTechHighWindow()", { CGWindowLevelKey.assistiveTechHighWindow } as @Sendable () -> CGWindowLevelKey)
-    } else {
-        try обработать("CoreGraphics.CGWindowLevelKey.assistiveTechHighWindow()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowLevelKey.rawValue(CGWindowLevelKey)", { $0.rawValue } as @Sendable (CGWindowLevelKey) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGWindowLevelKey.rawValue(CGWindowLevelKey)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4104(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowLevelKey.init(rawValue:Int32)", { CGWindowLevelKey(rawValue: $0) } as @Sendable (Int32) -> CGWindowLevelKey?)
-    } else {
-        try обработать("CoreGraphics.CGWindowLevelKey.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowLevelKey.rawValue(CGWindowLevelKey)", { $0.rawValue } as @Sendable (CGWindowLevelKey) -> Int32)
-    } else {
-        try обработать("CoreGraphics.CGWindowLevelKey.rawValue(CGWindowLevelKey)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4107(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowListOption.excludeDesktopElements()", { CGWindowListOption.excludeDesktopElements } as @Sendable () -> CGWindowListOption)
-    } else {
-        try обработать("CoreGraphics.CGWindowListOption.excludeDesktopElements()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowListOption.rawValue(CGWindowListOption)", { $0.rawValue } as @Sendable (CGWindowListOption) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGWindowListOption.rawValue(CGWindowListOption)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4110(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowListOption.init(rawValue:UInt32)", { CGWindowListOption(rawValue: $0) } as @Sendable (UInt32) -> CGWindowListOption)
-    } else {
-        try обработать("CoreGraphics.CGWindowListOption.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowListOption.rawValue(CGWindowListOption)", { $0.rawValue } as @Sendable (CGWindowListOption) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGWindowListOption.rawValue(CGWindowListOption)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4113(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowSharingType.none()", { CGWindowSharingType.none } as @Sendable () -> CGWindowSharingType)
-    } else {
-        try обработать("CoreGraphics.CGWindowSharingType.none()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowSharingType.rawValue(CGWindowSharingType)", { $0.rawValue } as @Sendable (CGWindowSharingType) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGWindowSharingType.rawValue(CGWindowSharingType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4116(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowSharingType.init(rawValue:UInt32)", { CGWindowSharingType(rawValue: $0) } as @Sendable (UInt32) -> CGWindowSharingType?)
-    } else {
-        try обработать("CoreGraphics.CGWindowSharingType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreGraphics.CGWindowSharingType.rawValue(CGWindowSharingType)", { $0.rawValue } as @Sendable (CGWindowSharingType) -> UInt32)
-    } else {
-        try обработать("CoreGraphics.CGWindowSharingType.rawValue(CGWindowSharingType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Cinematic.CNSpatialAudioRenderingStyle.rawValue(CNSpatialAudioRenderingStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

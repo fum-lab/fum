@@ -1,27 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import PencilKit
-@MainActor func часть11886(_ память: inout ПамятьAPI) throws {
+import GameSave
+@MainActor func часть8271(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PencilKit.PKContentVersion.latest()", { PKContentVersion.latest } as @Sendable () -> PKContentVersion)
+        try выполнить(&память, "GameSave.GSSyncState.closed()", { GSSyncState.closed } as @Sendable () -> GSSyncState)
     } else {
-        try обработать("PencilKit.PKContentVersion.latest()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameSave.GSSyncState.closed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PencilKit.PKContentVersion.rawValue(PKContentVersion)", { $0.rawValue } as @Sendable (PKContentVersion) -> Int)
+        try выполнить(&память, "GameSave.GSSyncState.rawValue(GSSyncState)", { $0.rawValue } as @Sendable (GSSyncState) -> Int)
     } else {
-        try обработать("PencilKit.PKContentVersion.rawValue(PKContentVersion)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameSave.GSSyncState.rawValue(GSSyncState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11889(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8274(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PencilKit.PKContentVersion.init(rawValue:Int)", { PKContentVersion(rawValue: $0) } as @Sendable (Int) -> PKContentVersion?)
+        try выполнить(&память, "GameSave.GSSyncState.init(rawValue:Int)", { GSSyncState(rawValue: $0) } as @Sendable (Int) -> GSSyncState?)
     } else {
-        try обработать("PencilKit.PKContentVersion.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameSave.GSSyncState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PencilKit.PKContentVersion.rawValue(PKContentVersion)", { $0.rawValue } as @Sendable (PKContentVersion) -> Int)
+        try выполнить(&память, "GameSave.GSSyncState.rawValue(GSSyncState)", { $0.rawValue } as @Sendable (GSSyncState) -> Int)
     } else {
-        try обработать("PencilKit.PKContentVersion.rawValue(PKContentVersion)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameSave.GSSyncState.rawValue(GSSyncState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

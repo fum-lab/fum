@@ -24,6 +24,8 @@ import NetworkExtension
     числа["NetworkExtension.NETunnelProviderError.Code.init(rawValue:Int)"] = String(NETunnelProviderError.Code.networkSettingsCanceled.rawValue as Int)
     числа["NetworkExtension.NETunnelProviderRoutingMethod.init(rawValue:Int)"] = String(NETunnelProviderRoutingMethod.destinationIP.rawValue as Int)
     числа["NetworkExtension.NEURLFilter.Verdict.init(rawValue:Int)"] = String(NEURLFilter.Verdict.allow.rawValue as Int)
+    числа["NetworkExtension.NEURLFilterManager.Error.init(rawValue:Int)"] = String(NEURLFilterManager.Error.configurationCannotBeRemoved.rawValue as Int)
+    числа["NetworkExtension.NEURLFilterManager.Status.init(rawValue:Int)"] = String(NEURLFilterManager.Status.invalid.rawValue as Int)
     числа["NetworkExtension.NEVPNConnectionError.init(rawValue:Int)"] = String(NEVPNConnectionError.authenticationFailed.rawValue as Int)
     числа["NetworkExtension.NEVPNError.Code.init(rawValue:Int)"] = String(NEVPNError.Code.configurationDisabled.rawValue as Int)
     числа["NetworkExtension.NEVPNIKEAuthenticationMethod.init(rawValue:Int)"] = String(NEVPNIKEAuthenticationMethod.certificate.rawValue as Int)

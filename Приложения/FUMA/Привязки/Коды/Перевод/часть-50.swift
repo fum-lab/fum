@@ -1,459 +1,735 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import EventKit
+import CoreHID
 import Foundation
-@MainActor func часть4977(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmProximity.enter()", { EKAlarmProximity.enter } as @Sendable () -> EKAlarmProximity)
-    } else {
-        try обработать("EventKit.EKAlarmProximity.enter()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmProximity.rawValue(EKAlarmProximity)", { $0.rawValue } as @Sendable (EKAlarmProximity) -> Int)
-    } else {
-        try обработать("EventKit.EKAlarmProximity.rawValue(EKAlarmProximity)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4980(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmProximity.init(rawValue:Int)", { EKAlarmProximity(rawValue: $0) } as @Sendable (Int) -> EKAlarmProximity?)
-    } else {
-        try обработать("EventKit.EKAlarmProximity.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmProximity.rawValue(EKAlarmProximity)", { $0.rawValue } as @Sendable (EKAlarmProximity) -> Int)
-    } else {
-        try обработать("EventKit.EKAlarmProximity.rawValue(EKAlarmProximity)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4983(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmType.audio()", { EKAlarmType.audio } as @Sendable () -> EKAlarmType)
-    } else {
-        try обработать("EventKit.EKAlarmType.audio()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmType.rawValue(EKAlarmType)", { $0.rawValue } as @Sendable (EKAlarmType) -> Int)
-    } else {
-        try обработать("EventKit.EKAlarmType.rawValue(EKAlarmType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4986(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmType.init(rawValue:Int)", { EKAlarmType(rawValue: $0) } as @Sendable (Int) -> EKAlarmType?)
-    } else {
-        try обработать("EventKit.EKAlarmType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmType.rawValue(EKAlarmType)", { $0.rawValue } as @Sendable (EKAlarmType) -> Int)
-    } else {
-        try обработать("EventKit.EKAlarmType.rawValue(EKAlarmType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4989(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAuthorizationStatus.denied()", { EKAuthorizationStatus.denied } as @Sendable () -> EKAuthorizationStatus)
-    } else {
-        try обработать("EventKit.EKAuthorizationStatus.denied()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAuthorizationStatus.rawValue(EKAuthorizationStatus)", { $0.rawValue } as @Sendable (EKAuthorizationStatus) -> Int)
-    } else {
-        try обработать("EventKit.EKAuthorizationStatus.rawValue(EKAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4992(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAuthorizationStatus.init(rawValue:Int)", { EKAuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> EKAuthorizationStatus?)
-    } else {
-        try обработать("EventKit.EKAuthorizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAuthorizationStatus.rawValue(EKAuthorizationStatus)", { $0.rawValue } as @Sendable (EKAuthorizationStatus) -> Int)
-    } else {
-        try обработать("EventKit.EKAuthorizationStatus.rawValue(EKAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4995(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarEventAvailabilityMask.busy()", { EKCalendarEventAvailabilityMask.busy } as @Sendable () -> EKCalendarEventAvailabilityMask)
-    } else {
-        try обработать("EventKit.EKCalendarEventAvailabilityMask.busy()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarEventAvailabilityMask.rawValue(EKCalendarEventAvailabilityMask)", { $0.rawValue } as @Sendable (EKCalendarEventAvailabilityMask) -> UInt)
-    } else {
-        try обработать("EventKit.EKCalendarEventAvailabilityMask.rawValue(EKCalendarEventAvailabilityMask)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть4998(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarEventAvailabilityMask.init(rawValue:UInt)", { EKCalendarEventAvailabilityMask(rawValue: $0) } as @Sendable (UInt) -> EKCalendarEventAvailabilityMask)
-    } else {
-        try обработать("EventKit.EKCalendarEventAvailabilityMask.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarEventAvailabilityMask.rawValue(EKCalendarEventAvailabilityMask)", { $0.rawValue } as @Sendable (EKCalendarEventAvailabilityMask) -> UInt)
-    } else {
-        try обработать("EventKit.EKCalendarEventAvailabilityMask.rawValue(EKCalendarEventAvailabilityMask)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5001(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarType.birthday()", { EKCalendarType.birthday } as @Sendable () -> EKCalendarType)
-    } else {
-        try обработать("EventKit.EKCalendarType.birthday()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarType.rawValue(EKCalendarType)", { $0.rawValue } as @Sendable (EKCalendarType) -> Int)
-    } else {
-        try обработать("EventKit.EKCalendarType.rawValue(EKCalendarType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5004(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarType.init(rawValue:Int)", { EKCalendarType(rawValue: $0) } as @Sendable (Int) -> EKCalendarType?)
-    } else {
-        try обработать("EventKit.EKCalendarType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarType.rawValue(EKCalendarType)", { $0.rawValue } as @Sendable (EKCalendarType) -> Int)
-    } else {
-        try обработать("EventKit.EKCalendarType.rawValue(EKCalendarType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5007(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityMask.event()", { EKEntityMask.event } as @Sendable () -> EKEntityMask)
-    } else {
-        try обработать("EventKit.EKEntityMask.event()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityMask.rawValue(EKEntityMask)", { $0.rawValue } as @Sendable (EKEntityMask) -> UInt)
-    } else {
-        try обработать("EventKit.EKEntityMask.rawValue(EKEntityMask)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5010(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityMask.init(rawValue:UInt)", { EKEntityMask(rawValue: $0) } as @Sendable (UInt) -> EKEntityMask)
-    } else {
-        try обработать("EventKit.EKEntityMask.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityMask.rawValue(EKEntityMask)", { $0.rawValue } as @Sendable (EKEntityMask) -> UInt)
-    } else {
-        try обработать("EventKit.EKEntityMask.rawValue(EKEntityMask)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5013(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityType.event()", { EKEntityType.event } as @Sendable () -> EKEntityType)
-    } else {
-        try обработать("EventKit.EKEntityType.event()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityType.rawValue(EKEntityType)", { $0.rawValue } as @Sendable (EKEntityType) -> UInt)
-    } else {
-        try обработать("EventKit.EKEntityType.rawValue(EKEntityType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5016(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityType.init(rawValue:UInt)", { EKEntityType(rawValue: $0) } as @Sendable (UInt) -> EKEntityType?)
-    } else {
-        try обработать("EventKit.EKEntityType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityType.rawValue(EKEntityType)", { $0.rawValue } as @Sendable (EKEntityType) -> UInt)
-    } else {
-        try обработать("EventKit.EKEntityType.rawValue(EKEntityType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть5019(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKError.Code.alarmGreaterThanRecurrence()", { EKError.Code.alarmGreaterThanRecurrence } as @Sendable () -> EKError.Code)
-    } else {
-        try обработать("EventKit.EKError.Code.alarmGreaterThanRecurrence()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKError.Code.rawValue(EKError.Code)", { $0.rawValue } as @Sendable (EKError.Code) -> Int)
-    } else {
-        try обработать("EventKit.EKError.Code.rawValue(EKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
 @MainActor func часть5022(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKError.Code.init(rawValue:Int)", { EKError.Code(rawValue: $0) } as @Sendable (Int) -> EKError.Code?)
+        try выполнить(&память, "CoreHID.HIDReportID.init(rawValue:UInt8)", { HIDReportID(rawValue: $0) } as @Sendable (UInt8) -> HIDReportID?)
     } else {
-        try обработать("EventKit.EKError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDReportID.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKError.Code.rawValue(EKError.Code)", { $0.rawValue } as @Sendable (EKError.Code) -> Int)
+        try выполнить(&память, "CoreHID.HIDReportID.rawValue(HIDReportID)", { $0.rawValue } as @Sendable (HIDReportID) -> HIDReportID.RawValue)
     } else {
-        try обработать("EventKit.EKError.Code.rawValue(EKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDReportID.rawValue(HIDReportID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5025(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventAvailability.busy()", { EKEventAvailability.busy } as @Sendable () -> EKEventAvailability)
+        try выполнить(&память, "CoreHID.HIDUsage.ArcadeUsage.alarmInput()", { HIDUsage.ArcadeUsage.alarmInput } as @Sendable () -> HIDUsage.ArcadeUsage)
     } else {
-        try обработать("EventKit.EKEventAvailability.busy()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.ArcadeUsage.alarmInput()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventAvailability.rawValue(EKEventAvailability)", { $0.rawValue } as @Sendable (EKEventAvailability) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.ArcadeUsage.rawValue(HIDUsage.ArcadeUsage)", { $0.rawValue } as @Sendable (HIDUsage.ArcadeUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKEventAvailability.rawValue(EKEventAvailability)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.ArcadeUsage.rawValue(HIDUsage.ArcadeUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5028(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventAvailability.init(rawValue:Int)", { EKEventAvailability(rawValue: $0) } as @Sendable (Int) -> EKEventAvailability?)
+        try выполнить(&память, "CoreHID.HIDUsage.ArcadeUsage.init(rawValue:UInt16)", { HIDUsage.ArcadeUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.ArcadeUsage?)
     } else {
-        try обработать("EventKit.EKEventAvailability.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.ArcadeUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventAvailability.rawValue(EKEventAvailability)", { $0.rawValue } as @Sendable (EKEventAvailability) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.ArcadeUsage.rawValue(HIDUsage.ArcadeUsage)", { $0.rawValue } as @Sendable (HIDUsage.ArcadeUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKEventAvailability.rawValue(EKEventAvailability)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.ArcadeUsage.rawValue(HIDUsage.ArcadeUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5031(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventStatus.canceled()", { EKEventStatus.canceled } as @Sendable () -> EKEventStatus)
+        try выполнить(&память, "CoreHID.HIDUsage.AuxiliaryDisplayUsage.alphanumericDisplay()", { HIDUsage.AuxiliaryDisplayUsage.alphanumericDisplay } as @Sendable () -> HIDUsage.AuxiliaryDisplayUsage)
     } else {
-        try обработать("EventKit.EKEventStatus.canceled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.AuxiliaryDisplayUsage.alphanumericDisplay()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventStatus.rawValue(EKEventStatus)", { $0.rawValue } as @Sendable (EKEventStatus) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.AuxiliaryDisplayUsage.rawValue(HIDUsage.AuxiliaryDisplayUsage)", { $0.rawValue } as @Sendable (HIDUsage.AuxiliaryDisplayUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKEventStatus.rawValue(EKEventStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.AuxiliaryDisplayUsage.rawValue(HIDUsage.AuxiliaryDisplayUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5034(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventStatus.init(rawValue:Int)", { EKEventStatus(rawValue: $0) } as @Sendable (Int) -> EKEventStatus?)
+        try выполнить(&память, "CoreHID.HIDUsage.AuxiliaryDisplayUsage.init(rawValue:UInt16)", { HIDUsage.AuxiliaryDisplayUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.AuxiliaryDisplayUsage?)
     } else {
-        try обработать("EventKit.EKEventStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.AuxiliaryDisplayUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventStatus.rawValue(EKEventStatus)", { $0.rawValue } as @Sendable (EKEventStatus) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.AuxiliaryDisplayUsage.rawValue(HIDUsage.AuxiliaryDisplayUsage)", { $0.rawValue } as @Sendable (HIDUsage.AuxiliaryDisplayUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKEventStatus.rawValue(EKEventStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.AuxiliaryDisplayUsage.rawValue(HIDUsage.AuxiliaryDisplayUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5037(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantRole.chair()", { EKParticipantRole.chair } as @Sendable () -> EKParticipantRole)
+        try выполнить(&память, "CoreHID.HIDUsage.BarcodeScannerUsage.activeTime()", { HIDUsage.BarcodeScannerUsage.activeTime } as @Sendable () -> HIDUsage.BarcodeScannerUsage)
     } else {
-        try обработать("EventKit.EKParticipantRole.chair()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BarcodeScannerUsage.activeTime()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantRole.rawValue(EKParticipantRole)", { $0.rawValue } as @Sendable (EKParticipantRole) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.BarcodeScannerUsage.rawValue(HIDUsage.BarcodeScannerUsage)", { $0.rawValue } as @Sendable (HIDUsage.BarcodeScannerUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKParticipantRole.rawValue(EKParticipantRole)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BarcodeScannerUsage.rawValue(HIDUsage.BarcodeScannerUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5040(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantRole.init(rawValue:Int)", { EKParticipantRole(rawValue: $0) } as @Sendable (Int) -> EKParticipantRole?)
+        try выполнить(&память, "CoreHID.HIDUsage.BarcodeScannerUsage.init(rawValue:UInt16)", { HIDUsage.BarcodeScannerUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.BarcodeScannerUsage?)
     } else {
-        try обработать("EventKit.EKParticipantRole.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BarcodeScannerUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantRole.rawValue(EKParticipantRole)", { $0.rawValue } as @Sendable (EKParticipantRole) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.BarcodeScannerUsage.rawValue(HIDUsage.BarcodeScannerUsage)", { $0.rawValue } as @Sendable (HIDUsage.BarcodeScannerUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKParticipantRole.rawValue(EKParticipantRole)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BarcodeScannerUsage.rawValue(HIDUsage.BarcodeScannerUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5043(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantScheduleStatus.cannotDeliver()", { EKParticipantScheduleStatus.cannotDeliver } as @Sendable () -> EKParticipantScheduleStatus)
+        try выполнить(&память, "CoreHID.HIDUsage.BatterySystemUsage.absoluteStateOfCharge()", { HIDUsage.BatterySystemUsage.absoluteStateOfCharge } as @Sendable () -> HIDUsage.BatterySystemUsage)
     } else {
-        try обработать("EventKit.EKParticipantScheduleStatus.cannotDeliver()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BatterySystemUsage.absoluteStateOfCharge()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantScheduleStatus.rawValue(EKParticipantScheduleStatus)", { $0.rawValue } as @Sendable (EKParticipantScheduleStatus) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.BatterySystemUsage.rawValue(HIDUsage.BatterySystemUsage)", { $0.rawValue } as @Sendable (HIDUsage.BatterySystemUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKParticipantScheduleStatus.rawValue(EKParticipantScheduleStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BatterySystemUsage.rawValue(HIDUsage.BatterySystemUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5046(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantScheduleStatus.init(rawValue:Int)", { EKParticipantScheduleStatus(rawValue: $0) } as @Sendable (Int) -> EKParticipantScheduleStatus?)
+        try выполнить(&память, "CoreHID.HIDUsage.BatterySystemUsage.init(rawValue:UInt16)", { HIDUsage.BatterySystemUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.BatterySystemUsage?)
     } else {
-        try обработать("EventKit.EKParticipantScheduleStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BatterySystemUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantScheduleStatus.rawValue(EKParticipantScheduleStatus)", { $0.rawValue } as @Sendable (EKParticipantScheduleStatus) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.BatterySystemUsage.rawValue(HIDUsage.BatterySystemUsage)", { $0.rawValue } as @Sendable (HIDUsage.BatterySystemUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKParticipantScheduleStatus.rawValue(EKParticipantScheduleStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BatterySystemUsage.rawValue(HIDUsage.BatterySystemUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5049(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantStatus.accepted()", { EKParticipantStatus.accepted } as @Sendable () -> EKParticipantStatus)
+        try выполнить(&память, "CoreHID.HIDUsage.BrailleDisplayUsage.brailleButtons()", { HIDUsage.BrailleDisplayUsage.brailleButtons } as @Sendable () -> HIDUsage.BrailleDisplayUsage)
     } else {
-        try обработать("EventKit.EKParticipantStatus.accepted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BrailleDisplayUsage.brailleButtons()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantStatus.rawValue(EKParticipantStatus)", { $0.rawValue } as @Sendable (EKParticipantStatus) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.BrailleDisplayUsage.rawValue(HIDUsage.BrailleDisplayUsage)", { $0.rawValue } as @Sendable (HIDUsage.BrailleDisplayUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKParticipantStatus.rawValue(EKParticipantStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BrailleDisplayUsage.rawValue(HIDUsage.BrailleDisplayUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5052(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantStatus.init(rawValue:Int)", { EKParticipantStatus(rawValue: $0) } as @Sendable (Int) -> EKParticipantStatus?)
+        try выполнить(&память, "CoreHID.HIDUsage.BrailleDisplayUsage.init(rawValue:UInt16)", { HIDUsage.BrailleDisplayUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.BrailleDisplayUsage?)
     } else {
-        try обработать("EventKit.EKParticipantStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BrailleDisplayUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantStatus.rawValue(EKParticipantStatus)", { $0.rawValue } as @Sendable (EKParticipantStatus) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.BrailleDisplayUsage.rawValue(HIDUsage.BrailleDisplayUsage)", { $0.rawValue } as @Sendable (HIDUsage.BrailleDisplayUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKParticipantStatus.rawValue(EKParticipantStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.BrailleDisplayUsage.rawValue(HIDUsage.BrailleDisplayUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5055(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantType.group()", { EKParticipantType.group } as @Sendable () -> EKParticipantType)
+        try выполнить(&память, "CoreHID.HIDUsage.CameraControlUsage.cameraAutoFocus()", { HIDUsage.CameraControlUsage.cameraAutoFocus } as @Sendable () -> HIDUsage.CameraControlUsage)
     } else {
-        try обработать("EventKit.EKParticipantType.group()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.CameraControlUsage.cameraAutoFocus()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantType.rawValue(EKParticipantType)", { $0.rawValue } as @Sendable (EKParticipantType) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.CameraControlUsage.rawValue(HIDUsage.CameraControlUsage)", { $0.rawValue } as @Sendable (HIDUsage.CameraControlUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKParticipantType.rawValue(EKParticipantType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.CameraControlUsage.rawValue(HIDUsage.CameraControlUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5058(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantType.init(rawValue:Int)", { EKParticipantType(rawValue: $0) } as @Sendable (Int) -> EKParticipantType?)
+        try выполнить(&память, "CoreHID.HIDUsage.CameraControlUsage.init(rawValue:UInt16)", { HIDUsage.CameraControlUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.CameraControlUsage?)
     } else {
-        try обработать("EventKit.EKParticipantType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.CameraControlUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantType.rawValue(EKParticipantType)", { $0.rawValue } as @Sendable (EKParticipantType) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.CameraControlUsage.rawValue(HIDUsage.CameraControlUsage)", { $0.rawValue } as @Sendable (HIDUsage.CameraControlUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKParticipantType.rawValue(EKParticipantType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.CameraControlUsage.rawValue(HIDUsage.CameraControlUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5061(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKRecurrenceFrequency.daily()", { EKRecurrenceFrequency.daily } as @Sendable () -> EKRecurrenceFrequency)
+        try выполнить(&память, "CoreHID.HIDUsage.ConsumerUsage.acAddToCart()", { HIDUsage.ConsumerUsage.acAddToCart } as @Sendable () -> HIDUsage.ConsumerUsage)
     } else {
-        try обработать("EventKit.EKRecurrenceFrequency.daily()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.ConsumerUsage.acAddToCart()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKRecurrenceFrequency.rawValue(EKRecurrenceFrequency)", { $0.rawValue } as @Sendable (EKRecurrenceFrequency) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.ConsumerUsage.rawValue(HIDUsage.ConsumerUsage)", { $0.rawValue } as @Sendable (HIDUsage.ConsumerUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKRecurrenceFrequency.rawValue(EKRecurrenceFrequency)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.ConsumerUsage.rawValue(HIDUsage.ConsumerUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5064(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKRecurrenceFrequency.init(rawValue:Int)", { EKRecurrenceFrequency(rawValue: $0) } as @Sendable (Int) -> EKRecurrenceFrequency?)
+        try выполнить(&память, "CoreHID.HIDUsage.ConsumerUsage.init(rawValue:UInt16)", { HIDUsage.ConsumerUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.ConsumerUsage?)
     } else {
-        try обработать("EventKit.EKRecurrenceFrequency.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.ConsumerUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKRecurrenceFrequency.rawValue(EKRecurrenceFrequency)", { $0.rawValue } as @Sendable (EKRecurrenceFrequency) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.ConsumerUsage.rawValue(HIDUsage.ConsumerUsage)", { $0.rawValue } as @Sendable (HIDUsage.ConsumerUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKRecurrenceFrequency.rawValue(EKRecurrenceFrequency)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.ConsumerUsage.rawValue(HIDUsage.ConsumerUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5067(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKReminderPriority.high()", { EKReminderPriority.high } as @Sendable () -> EKReminderPriority)
+        try выполнить(&память, "CoreHID.HIDUsage.DigitizersUsage.altitude()", { HIDUsage.DigitizersUsage.altitude } as @Sendable () -> HIDUsage.DigitizersUsage)
     } else {
-        try обработать("EventKit.EKReminderPriority.high()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.DigitizersUsage.altitude()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKReminderPriority.rawValue(EKReminderPriority)", { $0.rawValue } as @Sendable (EKReminderPriority) -> UInt)
+        try выполнить(&память, "CoreHID.HIDUsage.DigitizersUsage.rawValue(HIDUsage.DigitizersUsage)", { $0.rawValue } as @Sendable (HIDUsage.DigitizersUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKReminderPriority.rawValue(EKReminderPriority)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.DigitizersUsage.rawValue(HIDUsage.DigitizersUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5070(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKReminderPriority.init(rawValue:UInt)", { EKReminderPriority(rawValue: $0) } as @Sendable (UInt) -> EKReminderPriority?)
+        try выполнить(&память, "CoreHID.HIDUsage.DigitizersUsage.init(rawValue:UInt16)", { HIDUsage.DigitizersUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.DigitizersUsage?)
     } else {
-        try обработать("EventKit.EKReminderPriority.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.DigitizersUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKReminderPriority.rawValue(EKReminderPriority)", { $0.rawValue } as @Sendable (EKReminderPriority) -> UInt)
+        try выполнить(&память, "CoreHID.HIDUsage.DigitizersUsage.rawValue(HIDUsage.DigitizersUsage)", { $0.rawValue } as @Sendable (HIDUsage.DigitizersUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKReminderPriority.rawValue(EKReminderPriority)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.DigitizersUsage.rawValue(HIDUsage.DigitizersUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5073(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSourceType.birthdays()", { EKSourceType.birthdays } as @Sendable () -> EKSourceType)
+        try выполнить(&память, "CoreHID.HIDUsage.EyeAndHeadTrackersUsage.calibratedScreenHeight()", { HIDUsage.EyeAndHeadTrackersUsage.calibratedScreenHeight } as @Sendable () -> HIDUsage.EyeAndHeadTrackersUsage)
     } else {
-        try обработать("EventKit.EKSourceType.birthdays()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.EyeAndHeadTrackersUsage.calibratedScreenHeight()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSourceType.rawValue(EKSourceType)", { $0.rawValue } as @Sendable (EKSourceType) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.EyeAndHeadTrackersUsage.rawValue(HIDUsage.EyeAndHeadTrackersUsage)", { $0.rawValue } as @Sendable (HIDUsage.EyeAndHeadTrackersUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKSourceType.rawValue(EKSourceType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.EyeAndHeadTrackersUsage.rawValue(HIDUsage.EyeAndHeadTrackersUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5076(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSourceType.init(rawValue:Int)", { EKSourceType(rawValue: $0) } as @Sendable (Int) -> EKSourceType?)
+        try выполнить(&память, "CoreHID.HIDUsage.EyeAndHeadTrackersUsage.init(rawValue:UInt16)", { HIDUsage.EyeAndHeadTrackersUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.EyeAndHeadTrackersUsage?)
     } else {
-        try обработать("EventKit.EKSourceType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.EyeAndHeadTrackersUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSourceType.rawValue(EKSourceType)", { $0.rawValue } as @Sendable (EKSourceType) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.EyeAndHeadTrackersUsage.rawValue(HIDUsage.EyeAndHeadTrackersUsage)", { $0.rawValue } as @Sendable (HIDUsage.EyeAndHeadTrackersUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKSourceType.rawValue(EKSourceType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.EyeAndHeadTrackersUsage.rawValue(HIDUsage.EyeAndHeadTrackersUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5079(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSpan.futureEvents()", { EKSpan.futureEvents } as @Sendable () -> EKSpan)
+        try выполнить(&память, "CoreHID.HIDUsage.FIDOAllianceUsage.inputReportData()", { HIDUsage.FIDOAllianceUsage.inputReportData } as @Sendable () -> HIDUsage.FIDOAllianceUsage)
     } else {
-        try обработать("EventKit.EKSpan.futureEvents()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.FIDOAllianceUsage.inputReportData()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSpan.rawValue(EKSpan)", { $0.rawValue } as @Sendable (EKSpan) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.FIDOAllianceUsage.rawValue(HIDUsage.FIDOAllianceUsage)", { $0.rawValue } as @Sendable (HIDUsage.FIDOAllianceUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKSpan.rawValue(EKSpan)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.FIDOAllianceUsage.rawValue(HIDUsage.FIDOAllianceUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5082(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSpan.init(rawValue:Int)", { EKSpan(rawValue: $0) } as @Sendable (Int) -> EKSpan?)
+        try выполнить(&память, "CoreHID.HIDUsage.FIDOAllianceUsage.init(rawValue:UInt16)", { HIDUsage.FIDOAllianceUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.FIDOAllianceUsage?)
     } else {
-        try обработать("EventKit.EKSpan.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.FIDOAllianceUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSpan.rawValue(EKSpan)", { $0.rawValue } as @Sendable (EKSpan) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.FIDOAllianceUsage.rawValue(HIDUsage.FIDOAllianceUsage)", { $0.rawValue } as @Sendable (HIDUsage.FIDOAllianceUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKSpan.rawValue(EKSpan)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.FIDOAllianceUsage.rawValue(HIDUsage.FIDOAllianceUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5085(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKWeekday.friday()", { EKWeekday.friday } as @Sendable () -> EKWeekday)
+        try выполнить(&память, "CoreHID.HIDUsage.GameControlsUsage.bump()", { HIDUsage.GameControlsUsage.bump } as @Sendable () -> HIDUsage.GameControlsUsage)
     } else {
-        try обработать("EventKit.EKWeekday.friday()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.GameControlsUsage.bump()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKWeekday.rawValue(EKWeekday)", { $0.rawValue } as @Sendable (EKWeekday) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.GameControlsUsage.rawValue(HIDUsage.GameControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.GameControlsUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKWeekday.rawValue(EKWeekday)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.GameControlsUsage.rawValue(HIDUsage.GameControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть5088(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKWeekday.init(rawValue:Int)", { EKWeekday(rawValue: $0) } as @Sendable (Int) -> EKWeekday?)
+        try выполнить(&память, "CoreHID.HIDUsage.GameControlsUsage.init(rawValue:UInt16)", { HIDUsage.GameControlsUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.GameControlsUsage?)
     } else {
-        try обработать("EventKit.EKWeekday.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.GameControlsUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKWeekday.rawValue(EKWeekday)", { $0.rawValue } as @Sendable (EKWeekday) -> Int)
+        try выполнить(&память, "CoreHID.HIDUsage.GameControlsUsage.rawValue(HIDUsage.GameControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.GameControlsUsage) -> UInt16)
     } else {
-        try обработать("EventKit.EKWeekday.rawValue(EKWeekday)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CoreHID.HIDUsage.GameControlsUsage.rawValue(HIDUsage.GameControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5091(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.GenericDesktopUsage.applicationBreak()", { HIDUsage.GenericDesktopUsage.applicationBreak } as @Sendable () -> HIDUsage.GenericDesktopUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.GenericDesktopUsage.applicationBreak()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.GenericDesktopUsage.rawValue(HIDUsage.GenericDesktopUsage)", { $0.rawValue } as @Sendable (HIDUsage.GenericDesktopUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.GenericDesktopUsage.rawValue(HIDUsage.GenericDesktopUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5094(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.GenericDesktopUsage.init(rawValue:UInt16)", { HIDUsage.GenericDesktopUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.GenericDesktopUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.GenericDesktopUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.GenericDesktopUsage.rawValue(HIDUsage.GenericDesktopUsage)", { $0.rawValue } as @Sendable (HIDUsage.GenericDesktopUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.GenericDesktopUsage.rawValue(HIDUsage.GenericDesktopUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5097(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.GenericDeviceControlsUsage.backgroundOrNonuserControls()", { HIDUsage.GenericDeviceControlsUsage.backgroundOrNonuserControls } as @Sendable () -> HIDUsage.GenericDeviceControlsUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.GenericDeviceControlsUsage.backgroundOrNonuserControls()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.GenericDeviceControlsUsage.rawValue(HIDUsage.GenericDeviceControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.GenericDeviceControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.GenericDeviceControlsUsage.rawValue(HIDUsage.GenericDeviceControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5100(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.GenericDeviceControlsUsage.init(rawValue:UInt16)", { HIDUsage.GenericDeviceControlsUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.GenericDeviceControlsUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.GenericDeviceControlsUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.GenericDeviceControlsUsage.rawValue(HIDUsage.GenericDeviceControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.GenericDeviceControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.GenericDeviceControlsUsage.rawValue(HIDUsage.GenericDeviceControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5103(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.HapticsUsage.autoTrigger()", { HIDUsage.HapticsUsage.autoTrigger } as @Sendable () -> HIDUsage.HapticsUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.HapticsUsage.autoTrigger()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.HapticsUsage.rawValue(HIDUsage.HapticsUsage)", { $0.rawValue } as @Sendable (HIDUsage.HapticsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.HapticsUsage.rawValue(HIDUsage.HapticsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5106(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.HapticsUsage.init(rawValue:UInt16)", { HIDUsage.HapticsUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.HapticsUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.HapticsUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.HapticsUsage.rawValue(HIDUsage.HapticsUsage)", { $0.rawValue } as @Sendable (HIDUsage.HapticsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.HapticsUsage.rawValue(HIDUsage.HapticsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5109(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.KeyboardOrKeypadUsage.currencySubUnit()", { HIDUsage.KeyboardOrKeypadUsage.currencySubUnit } as @Sendable () -> HIDUsage.KeyboardOrKeypadUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.KeyboardOrKeypadUsage.currencySubUnit()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.KeyboardOrKeypadUsage.rawValue(HIDUsage.KeyboardOrKeypadUsage)", { $0.rawValue } as @Sendable (HIDUsage.KeyboardOrKeypadUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.KeyboardOrKeypadUsage.rawValue(HIDUsage.KeyboardOrKeypadUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5112(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.KeyboardOrKeypadUsage.init(rawValue:UInt16)", { HIDUsage.KeyboardOrKeypadUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.KeyboardOrKeypadUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.KeyboardOrKeypadUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.KeyboardOrKeypadUsage.rawValue(HIDUsage.KeyboardOrKeypadUsage)", { $0.rawValue } as @Sendable (HIDUsage.KeyboardOrKeypadUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.KeyboardOrKeypadUsage.rawValue(HIDUsage.KeyboardOrKeypadUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5115(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.LEDUsage.batteryLow()", { HIDUsage.LEDUsage.batteryLow } as @Sendable () -> HIDUsage.LEDUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.LEDUsage.batteryLow()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.LEDUsage.rawValue(HIDUsage.LEDUsage)", { $0.rawValue } as @Sendable (HIDUsage.LEDUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.LEDUsage.rawValue(HIDUsage.LEDUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5118(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.LEDUsage.init(rawValue:UInt16)", { HIDUsage.LEDUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.LEDUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.LEDUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.LEDUsage.rawValue(HIDUsage.LEDUsage)", { $0.rawValue } as @Sendable (HIDUsage.LEDUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.LEDUsage.rawValue(HIDUsage.LEDUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5121(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.LightingAndIlluminationUsage.autonomousMode()", { HIDUsage.LightingAndIlluminationUsage.autonomousMode } as @Sendable () -> HIDUsage.LightingAndIlluminationUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.LightingAndIlluminationUsage.autonomousMode()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.LightingAndIlluminationUsage.rawValue(HIDUsage.LightingAndIlluminationUsage)", { $0.rawValue } as @Sendable (HIDUsage.LightingAndIlluminationUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.LightingAndIlluminationUsage.rawValue(HIDUsage.LightingAndIlluminationUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5124(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.LightingAndIlluminationUsage.init(rawValue:UInt16)", { HIDUsage.LightingAndIlluminationUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.LightingAndIlluminationUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.LightingAndIlluminationUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.LightingAndIlluminationUsage.rawValue(HIDUsage.LightingAndIlluminationUsage)", { $0.rawValue } as @Sendable (HIDUsage.LightingAndIlluminationUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.LightingAndIlluminationUsage.rawValue(HIDUsage.LightingAndIlluminationUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5127(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MagneticStripeReaderUsage.msrDeviceReadOnly()", { HIDUsage.MagneticStripeReaderUsage.msrDeviceReadOnly } as @Sendable () -> HIDUsage.MagneticStripeReaderUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.MagneticStripeReaderUsage.msrDeviceReadOnly()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MagneticStripeReaderUsage.rawValue(HIDUsage.MagneticStripeReaderUsage)", { $0.rawValue } as @Sendable (HIDUsage.MagneticStripeReaderUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.MagneticStripeReaderUsage.rawValue(HIDUsage.MagneticStripeReaderUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5130(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MagneticStripeReaderUsage.init(rawValue:UInt16)", { HIDUsage.MagneticStripeReaderUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.MagneticStripeReaderUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.MagneticStripeReaderUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MagneticStripeReaderUsage.rawValue(HIDUsage.MagneticStripeReaderUsage)", { $0.rawValue } as @Sendable (HIDUsage.MagneticStripeReaderUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.MagneticStripeReaderUsage.rawValue(HIDUsage.MagneticStripeReaderUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5133(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MedicalInstrumentUsage.cine()", { HIDUsage.MedicalInstrumentUsage.cine } as @Sendable () -> HIDUsage.MedicalInstrumentUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.MedicalInstrumentUsage.cine()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MedicalInstrumentUsage.rawValue(HIDUsage.MedicalInstrumentUsage)", { $0.rawValue } as @Sendable (HIDUsage.MedicalInstrumentUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.MedicalInstrumentUsage.rawValue(HIDUsage.MedicalInstrumentUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5136(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MedicalInstrumentUsage.init(rawValue:UInt16)", { HIDUsage.MedicalInstrumentUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.MedicalInstrumentUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.MedicalInstrumentUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MedicalInstrumentUsage.rawValue(HIDUsage.MedicalInstrumentUsage)", { $0.rawValue } as @Sendable (HIDUsage.MedicalInstrumentUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.MedicalInstrumentUsage.rawValue(HIDUsage.MedicalInstrumentUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5139(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MonitorUsage.edidInformation()", { HIDUsage.MonitorUsage.edidInformation } as @Sendable () -> HIDUsage.MonitorUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.MonitorUsage.edidInformation()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MonitorUsage.rawValue(HIDUsage.MonitorUsage)", { $0.rawValue } as @Sendable (HIDUsage.MonitorUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.MonitorUsage.rawValue(HIDUsage.MonitorUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5142(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MonitorUsage.init(rawValue:UInt16)", { HIDUsage.MonitorUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.MonitorUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.MonitorUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.MonitorUsage.rawValue(HIDUsage.MonitorUsage)", { $0.rawValue } as @Sendable (HIDUsage.MonitorUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.MonitorUsage.rawValue(HIDUsage.MonitorUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5145(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.PhysicalInputDeviceUsage.actuatorOverrideSwitch()", { HIDUsage.PhysicalInputDeviceUsage.actuatorOverrideSwitch } as @Sendable () -> HIDUsage.PhysicalInputDeviceUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.PhysicalInputDeviceUsage.actuatorOverrideSwitch()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.PhysicalInputDeviceUsage.rawValue(HIDUsage.PhysicalInputDeviceUsage)", { $0.rawValue } as @Sendable (HIDUsage.PhysicalInputDeviceUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.PhysicalInputDeviceUsage.rawValue(HIDUsage.PhysicalInputDeviceUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5148(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.PhysicalInputDeviceUsage.init(rawValue:UInt16)", { HIDUsage.PhysicalInputDeviceUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.PhysicalInputDeviceUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.PhysicalInputDeviceUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.PhysicalInputDeviceUsage.rawValue(HIDUsage.PhysicalInputDeviceUsage)", { $0.rawValue } as @Sendable (HIDUsage.PhysicalInputDeviceUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.PhysicalInputDeviceUsage.rawValue(HIDUsage.PhysicalInputDeviceUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5151(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.PowerUsage.activePower()", { HIDUsage.PowerUsage.activePower } as @Sendable () -> HIDUsage.PowerUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.PowerUsage.activePower()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.PowerUsage.rawValue(HIDUsage.PowerUsage)", { $0.rawValue } as @Sendable (HIDUsage.PowerUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.PowerUsage.rawValue(HIDUsage.PowerUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5154(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.PowerUsage.init(rawValue:UInt16)", { HIDUsage.PowerUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.PowerUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.PowerUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.PowerUsage.rawValue(HIDUsage.PowerUsage)", { $0.rawValue } as @Sendable (HIDUsage.PowerUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.PowerUsage.rawValue(HIDUsage.PowerUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5157(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SOCUsage.fileOffsetInBytes()", { HIDUsage.SOCUsage.fileOffsetInBytes } as @Sendable () -> HIDUsage.SOCUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.SOCUsage.fileOffsetInBytes()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SOCUsage.rawValue(HIDUsage.SOCUsage)", { $0.rawValue } as @Sendable (HIDUsage.SOCUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.SOCUsage.rawValue(HIDUsage.SOCUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5160(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SOCUsage.init(rawValue:UInt16)", { HIDUsage.SOCUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.SOCUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.SOCUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SOCUsage.rawValue(HIDUsage.SOCUsage)", { $0.rawValue } as @Sendable (HIDUsage.SOCUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.SOCUsage.rawValue(HIDUsage.SOCUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5163(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.ScalesUsage.calibrationCount()", { HIDUsage.ScalesUsage.calibrationCount } as @Sendable () -> HIDUsage.ScalesUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.ScalesUsage.calibrationCount()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.ScalesUsage.rawValue(HIDUsage.ScalesUsage)", { $0.rawValue } as @Sendable (HIDUsage.ScalesUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.ScalesUsage.rawValue(HIDUsage.ScalesUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5166(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.ScalesUsage.init(rawValue:UInt16)", { HIDUsage.ScalesUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.ScalesUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.ScalesUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.ScalesUsage.rawValue(HIDUsage.ScalesUsage)", { $0.rawValue } as @Sendable (HIDUsage.ScalesUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.ScalesUsage.rawValue(HIDUsage.ScalesUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5169(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SensorsUsage.accuracyDefault()", { HIDUsage.SensorsUsage.accuracyDefault } as @Sendable () -> HIDUsage.SensorsUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.SensorsUsage.accuracyDefault()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SensorsUsage.rawValue(HIDUsage.SensorsUsage)", { $0.rawValue } as @Sendable (HIDUsage.SensorsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.SensorsUsage.rawValue(HIDUsage.SensorsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5172(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SensorsUsage.init(rawValue:UInt16)", { HIDUsage.SensorsUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.SensorsUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.SensorsUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SensorsUsage.rawValue(HIDUsage.SensorsUsage)", { $0.rawValue } as @Sendable (HIDUsage.SensorsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.SensorsUsage.rawValue(HIDUsage.SensorsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5175(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SimulationControlsUsage.accelerator()", { HIDUsage.SimulationControlsUsage.accelerator } as @Sendable () -> HIDUsage.SimulationControlsUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.SimulationControlsUsage.accelerator()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SimulationControlsUsage.rawValue(HIDUsage.SimulationControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.SimulationControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.SimulationControlsUsage.rawValue(HIDUsage.SimulationControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5178(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SimulationControlsUsage.init(rawValue:UInt16)", { HIDUsage.SimulationControlsUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.SimulationControlsUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.SimulationControlsUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SimulationControlsUsage.rawValue(HIDUsage.SimulationControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.SimulationControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.SimulationControlsUsage.rawValue(HIDUsage.SimulationControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5181(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SportControlsUsage.baseballBat()", { HIDUsage.SportControlsUsage.baseballBat } as @Sendable () -> HIDUsage.SportControlsUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.SportControlsUsage.baseballBat()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SportControlsUsage.rawValue(HIDUsage.SportControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.SportControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.SportControlsUsage.rawValue(HIDUsage.SportControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5184(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SportControlsUsage.init(rawValue:UInt16)", { HIDUsage.SportControlsUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.SportControlsUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.SportControlsUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.SportControlsUsage.rawValue(HIDUsage.SportControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.SportControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.SportControlsUsage.rawValue(HIDUsage.SportControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5187(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.TelephonyDeviceUsage.activateHandsetAudio()", { HIDUsage.TelephonyDeviceUsage.activateHandsetAudio } as @Sendable () -> HIDUsage.TelephonyDeviceUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.TelephonyDeviceUsage.activateHandsetAudio()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.TelephonyDeviceUsage.rawValue(HIDUsage.TelephonyDeviceUsage)", { $0.rawValue } as @Sendable (HIDUsage.TelephonyDeviceUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.TelephonyDeviceUsage.rawValue(HIDUsage.TelephonyDeviceUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5190(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.TelephonyDeviceUsage.init(rawValue:UInt16)", { HIDUsage.TelephonyDeviceUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.TelephonyDeviceUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.TelephonyDeviceUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.TelephonyDeviceUsage.rawValue(HIDUsage.TelephonyDeviceUsage)", { $0.rawValue } as @Sendable (HIDUsage.TelephonyDeviceUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.TelephonyDeviceUsage.rawValue(HIDUsage.TelephonyDeviceUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5193(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.VESAVirtualControlsUsage.autoSizeCenter()", { HIDUsage.VESAVirtualControlsUsage.autoSizeCenter } as @Sendable () -> HIDUsage.VESAVirtualControlsUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.VESAVirtualControlsUsage.autoSizeCenter()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.VESAVirtualControlsUsage.rawValue(HIDUsage.VESAVirtualControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.VESAVirtualControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.VESAVirtualControlsUsage.rawValue(HIDUsage.VESAVirtualControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5196(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.VESAVirtualControlsUsage.init(rawValue:UInt16)", { HIDUsage.VESAVirtualControlsUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.VESAVirtualControlsUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.VESAVirtualControlsUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.VESAVirtualControlsUsage.rawValue(HIDUsage.VESAVirtualControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.VESAVirtualControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.VESAVirtualControlsUsage.rawValue(HIDUsage.VESAVirtualControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5199(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.VRControlsUsage.animatronicDevice()", { HIDUsage.VRControlsUsage.animatronicDevice } as @Sendable () -> HIDUsage.VRControlsUsage)
+    } else {
+        try обработать("CoreHID.HIDUsage.VRControlsUsage.animatronicDevice()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.VRControlsUsage.rawValue(HIDUsage.VRControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.VRControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.VRControlsUsage.rawValue(HIDUsage.VRControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5202(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.VRControlsUsage.init(rawValue:UInt16)", { HIDUsage.VRControlsUsage(rawValue: $0) } as @Sendable (UInt16) -> HIDUsage.VRControlsUsage?)
+    } else {
+        try обработать("CoreHID.HIDUsage.VRControlsUsage.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreHID.HIDUsage.VRControlsUsage.rawValue(HIDUsage.VRControlsUsage)", { $0.rawValue } as @Sendable (HIDUsage.VRControlsUsage) -> UInt16)
+    } else {
+        try обработать("CoreHID.HIDUsage.VRControlsUsage.rawValue(HIDUsage.VRControlsUsage)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

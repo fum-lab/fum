@@ -20,6 +20,7 @@ import Photos
     числа["Photos.PHAssetResourceUploadJob.State.init(rawValue:Int)"] = String(PHAssetResourceUploadJob.State.cancelled.rawValue as Int)
     числа["Photos.PHAssetSourceType.init(rawValue:UInt)"] = String(PHAssetSourceType.typeCloudShared.rawValue as UInt)
     числа["Photos.PHAuthorizationStatus.init(rawValue:Int)"] = String(PHAuthorizationStatus.authorized.rawValue as Int)
+    числа["Photos.PHBackgroundResourceUploadProcessingResult.init(rawValue:Int)"] = String(PHBackgroundResourceUploadProcessingResult.completed.rawValue as Int)
     числа["Photos.PHCollectionEditOperation.init(rawValue:Int)"] = String(PHCollectionEditOperation.addContent.rawValue as Int)
     числа["Photos.PHCollectionListSubtype.init(rawValue:Int)"] = String(PHCollectionListSubtype.any.rawValue as Int)
     числа["Photos.PHCollectionListType.init(rawValue:Int)"] = String(PHCollectionListType.folder.rawValue as Int)

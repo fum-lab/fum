@@ -3,6 +3,34 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func псевдонимыЧиселSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        func пара(_ модуль: String, _ тип: String, _ вход: String, _ выход: String) throws -> String? {
+            let ключ = "\(модуль).\(тип).init(rawValue:\(вход))"
+            let чтение = "\(модуль).\(тип).rawValue(\(тип))"
+            let вызов = "{ \(тип)(rawValue: $0) } as @Sendable (\(вход)) -> \(тип)"
+            let запись = Б.Запись(ключ: ключ, строка: "        добавить(\"\(ключ)\", \"\(тип)\", \"\(вызов)\", \(вызов))", импорты: ["import \(модуль)"])
+            let свойство = Б.Запись(ключ: чтение, строка: "        добавить(\"\(чтение)\", \"\(выход)\", \"...\", ...)", импорты: запись.импорты)
+            return try Б.остатокКодов(выход.isEmpty ? [ключ: запись] : [ключ: запись, чтение: свойство])[ключ]
+        }
+        #expect(try пара("AppleArchive", "ArchiveCompression", "UInt32", "ArchiveCompression.RawValue") == "уже есть")
+        #expect(try пара("CoreHID", "HIDReportID", "UInt8", "HIDReportID.RawValue") == "уже есть")
+        #expect(try пара("CoreHID", "HIDReportID", "UInt16", "HIDReportID.RawValue")?.hasPrefix("отказ") == true)
+        #expect(try пара("Other", "HIDReportID", "UInt8", "HIDReportID.RawValue")?.hasPrefix("отказ") == true)
+        #expect(try пара("CoreFoundation", "CFCalendarUnit", "CFOptionFlags", "") == "выводится")
+        #expect(try пара("Other", "X", "CFOptionFlags", "") == "другая сигнатура")
+        #expect(try пара("Other", "X", "X.RawValue", "X.RawValue") == "другая сигнатура")
+        let ключ = "AVFAudio.X.init(rawValue:Darwin.OSStatus)"
+        let вызов = "{ X(rawValue: $0) } as @Sendable (Darwin.OSStatus) -> X?"
+        func состояние(_ зависимость: String) throws -> String? {
+            let строка = "        добавить(\"\(ключ)\", \"X?\", \"\(вызов)\", \(вызов), зависимости: [\"\(зависимость)\"])"
+            let запись = Б.Запись(ключ: ключ, строка: строка, импорты: ["import AVFAudio", "import Darwin"])
+            return try Б.остатокКодов([ключ: запись])[ключ]
+        }
+        #expect(try состояние("Darwin") == "выводится")
+        #expect(try состояние("Other")?.hasPrefix("отказ") == true)
+    }
+
     @Test func эталоныЧтенийSDK() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         var корень = URL(fileURLWithPath: #filePath)
@@ -11,9 +39,17 @@ import Testing
         let каталог = база.appendingPathComponent("Библиотеки")
         let образец = try Б.образецКодов(каталог)
         #expect(образец["Metal.swift"]?.contains("MTLPixelFormat.") == true)
+        #expect(образец["AppleArchive.swift"]?.contains("let _: UInt32.Type = ArchiveCompression.RawValue.self") == true)
+        #expect(образец["CoreHID.swift"]?.contains("let _: UInt8.Type = HIDReportID.RawValue.self") == true)
+        #expect(образец["CoreFoundation.swift"]?.contains("let _: UInt.Type = CFOptionFlags.self") == true)
         #expect(образец.values.allSatisfy { $0.hasPrefix("// @generated ") && !$0.contains("КаталогAPI") })
         func файл(_ имя: String) throws -> Data { try Data(contentsOf: база.appendingPathComponent("Коды/" + имя)) }
         let числа = try JSONDecoder().decode([String: String].self, from: файл("числа.json"))
+        let карта = try JSONDecoder().decode([String: String].self, from: Б.остатокКодов(каталог))
+        let недоступен = "Accelerate.vImage.BufferType.init(rawValue:Int)"
+        #expect(карта[недоступен] == "недоступен — SDK требует BufferType.init(bufferTypeCode:model:)")
+        #expect(образец["Accelerate.swift"]?.contains(недоступен) == false)
+        #expect(Set(числа.keys) == Set(карта.filter { ["выводится", "уже есть"].contains($0.value) }.keys))
         let поток = try Б.проверкаКодов(каталог, числа)
         let вход = try файл("проверка.jsonl"), ожидание = try файл("ожидание.jsonl")
         #expect(вход == поток.вход)

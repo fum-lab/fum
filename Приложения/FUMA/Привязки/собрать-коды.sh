@@ -15,7 +15,7 @@ mkdir "$out"
 mkdir "$out/рантайм" "$out/перевод"
 set -C
 jq -ceS 'to_entries | map(select(.value=="выводится") |
-  .key | capture("^(?<m>[^.]+)\\.(?<t>.+)\\.init\\(rawValue:[A-Za-z0-9]+\\)$") |
+.key | capture("^(?<m>[^.]+)\\.(?<t>.+)\\.init\\(rawValue:[A-Za-z0-9_.]+\\)$") |
   "\(.m).\(.t).rawValue(\(.t))") |
   if length==0 or (unique|length)!=length then error("ключи") else sort[] end |
   {id:., "операция":., "аргументы":{}}' "$map" > "$out/вход.jsonl"

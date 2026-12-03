@@ -47,6 +47,7 @@ import Foundation
     числа["CoreGraphics.CGPDFTagType.init(rawValue:Int32)"] = String(CGPDFTagType.TOC.rawValue as Int32)
     числа["CoreGraphics.CGPathDrawingMode.init(rawValue:Int32)"] = String(CGPathDrawingMode.eoFill.rawValue as Int32)
     числа["CoreGraphics.CGPathElementType.init(rawValue:Int32)"] = String(CGPathElementType.addCurveToPoint.rawValue as Int32)
+    числа["CoreGraphics.CGPathFillRule.init(rawValue:Int)"] = String(CGPathFillRule.evenOdd.rawValue as Int)
     числа["CoreGraphics.CGPatternTiling.init(rawValue:Int32)"] = String(CGPatternTiling.constantSpacing.rawValue as Int32)
     числа["CoreGraphics.CGScreenUpdateOperation.init(rawValue:UInt32)"] = String(CGScreenUpdateOperation.move.rawValue as UInt32)
     числа["CoreGraphics.CGScrollEventUnit.init(rawValue:UInt32)"] = String(CGScrollEventUnit.line.rawValue as UInt32)

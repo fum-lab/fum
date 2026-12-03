@@ -7,4 +7,5 @@ import Foundation
     числа["Accessibility.AXCustomContent.Importance.init(rawValue:UInt)"] = String(AXCustomContent.Importance.high.rawValue as UInt)
     числа["Accessibility.AXNumericDataAxisDescriptor.ScaleType.init(rawValue:Int)"] = String(AXNumericDataAxisDescriptor.ScaleType.linear.rawValue as Int)
     числа["Accessibility.AccessibilitySettings.Feature.init(rawValue:Int)"] = String(AccessibilitySettings.Feature.allowAppsToAddAudioToCalls.rawValue as Int)
+    числа["Accessibility.AttributeScopes.AccessibilityAttributes.HeadingLevelAttribute.HeadingLevel.init(rawValue:Int)"] = String(AttributeScopes.AccessibilityAttributes.HeadingLevelAttribute.HeadingLevel.h1.rawValue as Int)
 }

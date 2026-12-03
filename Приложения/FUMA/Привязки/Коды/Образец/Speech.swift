@@ -7,4 +7,5 @@ import Speech
     числа["Speech.SFSpeechRecognitionTaskHint.init(rawValue:Int)"] = String(SFSpeechRecognitionTaskHint.confirmation.rawValue as Int)
     числа["Speech.SFSpeechRecognitionTaskState.init(rawValue:Int)"] = String(SFSpeechRecognitionTaskState.canceling.rawValue as Int)
     числа["Speech.SFSpeechRecognizerAuthorizationStatus.init(rawValue:Int)"] = String(SFSpeechRecognizerAuthorizationStatus.authorized.rawValue as Int)
+    числа["Speech.SpeechDetector.SensitivityLevel.init(rawValue:Int)"] = String(SpeechDetector.SensitivityLevel.high.rawValue as Int)
 }

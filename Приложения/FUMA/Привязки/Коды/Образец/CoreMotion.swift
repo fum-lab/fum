@@ -6,6 +6,7 @@ import Foundation
     числа["CoreMotion.CMAttitudeReferenceFrame.init(rawValue:UInt)"] = String(CMAttitudeReferenceFrame.xArbitraryCorrectedZVertical.rawValue as UInt)
     числа["CoreMotion.CMAuthorizationStatus.init(rawValue:Int)"] = String(CMAuthorizationStatus.authorized.rawValue as Int)
     числа["CoreMotion.CMDeviceMotion.SensorLocation.init(rawValue:Int)"] = String(CMDeviceMotion.SensorLocation.headphoneLeft.rawValue as Int)
+    числа["CoreMotion.CMError.init(rawValue:UInt32)"] = подобрать { (n: UInt32) -> UInt32? in CMError(rawValue: n).rawValue }
     числа["CoreMotion.CMHeadphoneActivityManager.Status.init(rawValue:Int)"] = String(CMHeadphoneActivityManager.Status.connected.rawValue as Int)
     числа["CoreMotion.CMMagneticFieldCalibrationAccuracy.init(rawValue:Int32)"] = String(CMMagneticFieldCalibrationAccuracy.high.rawValue as Int32)
     числа["CoreMotion.CMMotionActivityConfidence.init(rawValue:Int)"] = String(CMMotionActivityConfidence.high.rawValue as Int)

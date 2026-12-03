@@ -1,8 +1,10 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import AVFoundation
+import CoreMedia
 import Foundation
 
 @MainActor func примерAVFoundation(_ числа: inout [String: String]) {
+    let _: Int32.Type = CoreMedia.CMPersistentTrackID.self
     числа["AVFoundation.AVAssetExportSession.Status.init(rawValue:Int)"] = String(AVAssetExportSession.Status.cancelled.rawValue as Int)
     числа["AVFoundation.AVAssetImageGenerator.Result.init(rawValue:Int)"] = String(AVAssetImageGenerator.Result.cancelled.rawValue as Int)
     числа["AVFoundation.AVAssetReader.Status.init(rawValue:Int)"] = String(AVAssetReader.Status.cancelled.rawValue as Int)
@@ -10,6 +12,7 @@ import Foundation
     числа["AVFoundation.AVAssetSegmentType.init(rawValue:Int)"] = String(AVAssetSegmentType.initialization.rawValue as Int)
     числа["AVFoundation.AVAssetTrackGroupOutputHandling.init(rawValue:UInt)"] = String(AVAssetTrackGroupOutputHandling.preserveAlternateTracks.rawValue as UInt)
     числа["AVFoundation.AVAssetWriter.Status.init(rawValue:Int)"] = String(AVAssetWriter.Status.cancelled.rawValue as Int)
+    числа["AVFoundation.AVAudioMixInputParametersTrackID.init(rawValue:CoreMedia.CMPersistentTrackID)"] = String(AVAudioMixInputParametersTrackID.mixID.rawValue as Int32)
     числа["AVFoundation.AVAudioSpatializationFormats.init(rawValue:UInt)"] = String(AVAudioSpatializationFormats.monoAndStereo.rawValue as UInt)
     числа["AVFoundation.AVAuthorizationStatus.init(rawValue:Int)"] = String(AVAuthorizationStatus.authorized.rawValue as Int)
     числа["AVFoundation.AVCaption.Animation.init(rawValue:Int)"] = String(AVCaption.Animation.characterReveal.rawValue as Int)

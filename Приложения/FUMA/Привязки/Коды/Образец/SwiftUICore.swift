@@ -1,0 +1,40 @@
+// @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+import Foundation
+import SwiftUI
+
+@MainActor func примерSwiftUICore(_ числа: inout [String: String]) {
+    let _: UInt.Type = AccessibilityDirectTouchOptions.RawValue.self
+    числа["SwiftUICore.AccessibilityDirectTouchOptions.init(rawValue:AccessibilityDirectTouchOptions.RawValue)"] = String(AccessibilityDirectTouchOptions.requiresActivation.rawValue as UInt)
+    числа["SwiftUICore.AccessibilityHeadingLevel.init(rawValue:UInt)"] = String(AccessibilityHeadingLevel.h1.rawValue as UInt)
+    числа["SwiftUICore.Axis.Set.init(rawValue:Int8)"] = String(Axis.Set.horizontal.rawValue as Int8)
+    числа["SwiftUICore.Axis.init(rawValue:Int8)"] = String(Axis.horizontal.rawValue as Int8)
+    числа["SwiftUICore.ContentShapeKinds.init(rawValue:Int)"] = String(ContentShapeKinds.accessibility.rawValue as Int)
+    числа["SwiftUICore.Edge.Corner.Set.init(rawValue:Int8)"] = String(Edge.Corner.Set.all.rawValue as Int8)
+    числа["SwiftUICore.Edge.Corner.init(rawValue:Int8)"] = String(Edge.Corner.bottomLeading.rawValue as Int8)
+    числа["SwiftUICore.Edge.Set.init(rawValue:Int8)"] = String(Edge.Set.all.rawValue as Int8)
+    числа["SwiftUICore.Edge.init(rawValue:Int8)"] = String(Edge.bottom.rawValue as Int8)
+    числа["SwiftUICore.EventModifiers.init(rawValue:Int)"] = String(EventModifiers.all.rawValue as Int)
+    числа["SwiftUICore.GestureInputKinds.init(rawValue:Int8)"] = String(GestureInputKinds.all.rawValue as Int8)
+    числа["SwiftUICore.GestureMask.init(rawValue:UInt32)"] = String(GestureMask.all.rawValue as UInt32)
+    числа["SwiftUICore.GraphicsContext.BlendMode.init(rawValue:Int32)"] = String(GraphicsContext.BlendMode.clear.rawValue as Int32)
+    числа["SwiftUICore.GraphicsContext.BlurOptions.init(rawValue:UInt32)"] = String(GraphicsContext.BlurOptions.dithersResult.rawValue as UInt32)
+    числа["SwiftUICore.GraphicsContext.ClipOptions.init(rawValue:UInt32)"] = String(GraphicsContext.ClipOptions.inverse.rawValue as UInt32)
+    числа["SwiftUICore.GraphicsContext.FilterOptions.init(rawValue:UInt32)"] = String(GraphicsContext.FilterOptions.linearColor.rawValue as UInt32)
+    числа["SwiftUICore.GraphicsContext.GradientOptions.init(rawValue:UInt32)"] = String(GraphicsContext.GradientOptions.linearColor.rawValue as UInt32)
+    числа["SwiftUICore.GraphicsContext.ShadowOptions.init(rawValue:UInt32)"] = String(GraphicsContext.ShadowOptions.disablesGroup.rawValue as UInt32)
+    числа["SwiftUICore.HorizontalDirection.Set.init(rawValue:Int8)"] = String(HorizontalDirection.Set.all.rawValue as Int8)
+    числа["SwiftUICore.HorizontalDirection.init(rawValue:Int8)"] = String(HorizontalDirection.leading.rawValue as Int8)
+    числа["SwiftUICore.HorizontalEdge.Set.init(rawValue:Int8)"] = String(HorizontalEdge.Set.all.rawValue as Int8)
+    числа["SwiftUICore.HorizontalEdge.init(rawValue:Int8)"] = String(HorizontalEdge.leading.rawValue as Int8)
+    числа["SwiftUICore.Image.Orientation.init(rawValue:UInt8)"] = String(Image.Orientation.down.rawValue as UInt8)
+    числа["SwiftUICore.MatchedGeometryProperties.init(rawValue:UInt32)"] = String(MatchedGeometryProperties.frame.rawValue as UInt32)
+    числа["SwiftUICore.PinnedScrollableViews.init(rawValue:UInt32)"] = String(PinnedScrollableViews.sectionFooters.rawValue as UInt32)
+    числа["SwiftUICore.RedactionReasons.init(rawValue:Int)"] = String(RedactionReasons.invalidated.rawValue as Int)
+    числа["SwiftUICore.ReservedRegion.QueryOptions.init(rawValue:Int)"] = String(ReservedRegion.QueryOptions.includeInactive.rawValue as Int)
+    числа["SwiftUICore.SafeAreaRegions.init(rawValue:UInt)"] = String(SafeAreaRegions.all.rawValue as UInt)
+    числа["SwiftUICore.Text.Layout.DrawingOptions.init(rawValue:UInt32)"] = String(Text.Layout.DrawingOptions.disablesSubpixelQuantization.rawValue as UInt32)
+    числа["SwiftUICore.VerticalDirection.Set.init(rawValue:Int8)"] = String(VerticalDirection.Set.all.rawValue as Int8)
+    числа["SwiftUICore.VerticalDirection.init(rawValue:Int8)"] = String(VerticalDirection.down.rawValue as Int8)
+    числа["SwiftUICore.VerticalEdge.Set.init(rawValue:Int8)"] = String(VerticalEdge.Set.all.rawValue as Int8)
+    числа["SwiftUICore.VerticalEdge.init(rawValue:Int8)"] = String(VerticalEdge.bottom.rawValue as Int8)
+}

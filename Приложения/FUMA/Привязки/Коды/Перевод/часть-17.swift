@@ -1,123 +1,63 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import BackgroundAssets
+import AppleTextureEncoder
 import Foundation
-@MainActor func часть3132(_ память: inout ПамятьAPI) throws {
+@MainActor func часть2931(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BAContentRequest.install()", { BAContentRequest.install } as @Sendable () -> BAContentRequest)
+        try выполнить(&память, "AppleTextureEncoder.at_alpha_t.init(rawValue:UInt32)", { at_alpha_t(rawValue: $0) } as @Sendable (UInt32) -> at_alpha_t)
     } else {
-        try обработать("BackgroundAssets.BAContentRequest.install()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_alpha_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BAContentRequest.rawValue(BAContentRequest)", { $0.rawValue } as @Sendable (BAContentRequest) -> Int)
+        try выполнить(&память, "AppleTextureEncoder.at_alpha_t.rawValue(at_alpha_t)", { $0.rawValue } as @Sendable (at_alpha_t) -> UInt32)
     } else {
-        try обработать("BackgroundAssets.BAContentRequest.rawValue(BAContentRequest)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3135(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BAContentRequest.init(rawValue:Int)", { BAContentRequest(rawValue: $0) } as @Sendable (Int) -> BAContentRequest?)
-    } else {
-        try обработать("BackgroundAssets.BAContentRequest.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BAContentRequest.rawValue(BAContentRequest)", { $0.rawValue } as @Sendable (BAContentRequest) -> Int)
-    } else {
-        try обработать("BackgroundAssets.BAContentRequest.rawValue(BAContentRequest)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_alpha_t.rawValue(at_alpha_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3138(_ память: inout ПамятьAPI) throws {
+@MainActor func часть2934(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BADownload.Priority.default()", { BADownload.Priority.default } as @Sendable () -> BADownload.Priority)
+        try выполнить(&память, "AppleTextureEncoder.at_block_format_t.init(rawValue:UInt)", { at_block_format_t(rawValue: $0) } as @Sendable (UInt) -> at_block_format_t)
     } else {
-        try обработать("BackgroundAssets.BADownload.Priority.default()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_block_format_t.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BADownload.Priority.rawValue(BADownload.Priority)", { $0.rawValue } as @Sendable (BADownload.Priority) -> Int)
+        try выполнить(&память, "AppleTextureEncoder.at_block_format_t.rawValue(at_block_format_t)", { $0.rawValue } as @Sendable (at_block_format_t) -> UInt)
     } else {
-        try обработать("BackgroundAssets.BADownload.Priority.rawValue(BADownload.Priority)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3141(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BADownload.Priority.init(rawValue:Int)", { BADownload.Priority(rawValue: $0) } as @Sendable (Int) -> BADownload.Priority)
-    } else {
-        try обработать("BackgroundAssets.BADownload.Priority.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BADownload.Priority.rawValue(BADownload.Priority)", { $0.rawValue } as @Sendable (BADownload.Priority) -> Int)
-    } else {
-        try обработать("BackgroundAssets.BADownload.Priority.rawValue(BADownload.Priority)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_block_format_t.rawValue(at_block_format_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3144(_ память: inout ПамятьAPI) throws {
+@MainActor func часть2937(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BADownload.State.created()", { BADownload.State.created } as @Sendable () -> BADownload.State)
+        try выполнить(&память, "AppleTextureEncoder.at_error_t.init(rawValue:Int)", { at_error_t(rawValue: $0) } as @Sendable (Int) -> at_error_t)
     } else {
-        try обработать("BackgroundAssets.BADownload.State.created()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_error_t.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BADownload.State.rawValue(BADownload.State)", { $0.rawValue } as @Sendable (BADownload.State) -> Int)
+        try выполнить(&память, "AppleTextureEncoder.at_error_t.rawValue(at_error_t)", { $0.rawValue } as @Sendable (at_error_t) -> Int)
     } else {
-        try обработать("BackgroundAssets.BADownload.State.rawValue(BADownload.State)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3147(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BADownload.State.init(rawValue:Int)", { BADownload.State(rawValue: $0) } as @Sendable (Int) -> BADownload.State?)
-    } else {
-        try обработать("BackgroundAssets.BADownload.State.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BADownload.State.rawValue(BADownload.State)", { $0.rawValue } as @Sendable (BADownload.State) -> Int)
-    } else {
-        try обработать("BackgroundAssets.BADownload.State.rawValue(BADownload.State)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_error_t.rawValue(at_error_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3150(_ память: inout ПамятьAPI) throws {
+@MainActor func часть2940(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BAErrorCode.callFromExtensionNotAllowed()", { BAErrorCode.callFromExtensionNotAllowed } as @Sendable () -> BAErrorCode)
+        try выполнить(&память, "AppleTextureEncoder.at_flags_t.init(rawValue:UInt64)", { at_flags_t(rawValue: $0) } as @Sendable (UInt64) -> at_flags_t)
     } else {
-        try обработать("BackgroundAssets.BAErrorCode.callFromExtensionNotAllowed()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_flags_t.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BAErrorCode.rawValue(BAErrorCode)", { $0.rawValue } as @Sendable (BAErrorCode) -> Int)
+        try выполнить(&память, "AppleTextureEncoder.at_flags_t.rawValue(at_flags_t)", { $0.rawValue } as @Sendable (at_flags_t) -> UInt64)
     } else {
-        try обработать("BackgroundAssets.BAErrorCode.rawValue(BAErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3153(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BAErrorCode.init(rawValue:Int)", { BAErrorCode(rawValue: $0) } as @Sendable (Int) -> BAErrorCode?)
-    } else {
-        try обработать("BackgroundAssets.BAErrorCode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.BAErrorCode.rawValue(BAErrorCode)", { $0.rawValue } as @Sendable (BAErrorCode) -> Int)
-    } else {
-        try обработать("BackgroundAssets.BAErrorCode.rawValue(BAErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_flags_t.rawValue(at_flags_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3156(_ память: inout ПамятьAPI) throws {
+@MainActor func часть2943(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.SizeCalculationMethod.allocated()", { SizeCalculationMethod.allocated } as @Sendable () -> SizeCalculationMethod)
+        try выполнить(&память, "AppleTextureEncoder.at_texel_format_t.init(rawValue:UInt)", { at_texel_format_t(rawValue: $0) } as @Sendable (UInt) -> at_texel_format_t)
     } else {
-        try обработать("BackgroundAssets.SizeCalculationMethod.allocated()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_texel_format_t.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.SizeCalculationMethod.rawValue(SizeCalculationMethod)", { $0.rawValue } as @Sendable (SizeCalculationMethod) -> Int)
+        try выполнить(&память, "AppleTextureEncoder.at_texel_format_t.rawValue(at_texel_format_t)", { $0.rawValue } as @Sendable (at_texel_format_t) -> UInt)
     } else {
-        try обработать("BackgroundAssets.SizeCalculationMethod.rawValue(SizeCalculationMethod)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3159(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.SizeCalculationMethod.init(rawValue:Int)", { SizeCalculationMethod(rawValue: $0) } as @Sendable (Int) -> SizeCalculationMethod?)
-    } else {
-        try обработать("BackgroundAssets.SizeCalculationMethod.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "BackgroundAssets.SizeCalculationMethod.rawValue(SizeCalculationMethod)", { $0.rawValue } as @Sendable (SizeCalculationMethod) -> Int)
-    } else {
-        try обработать("BackgroundAssets.SizeCalculationMethod.rawValue(SizeCalculationMethod)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AppleTextureEncoder.at_texel_format_t.rawValue(at_texel_format_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

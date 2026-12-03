@@ -1,27 +1,75 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import ServiceManagement
-@MainActor func часть12780(_ память: inout ПамятьAPI) throws {
+import ImagePlayground
+@MainActor func часть9510(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ServiceManagement.SMAppService.Status.enabled()", { SMAppService.Status.enabled } as @Sendable () -> SMAppService.Status)
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationStrategy.automatic()", { ImagePlaygroundOptions.CreationStrategy.automatic } as @Sendable () -> ImagePlaygroundOptions.CreationStrategy)
     } else {
-        try обработать("ServiceManagement.SMAppService.Status.enabled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationStrategy.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ServiceManagement.SMAppService.Status.rawValue(SMAppService.Status)", { $0.rawValue } as @Sendable (SMAppService.Status) -> Int)
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationStrategy.rawValue(ImagePlaygroundOptions.CreationStrategy)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.CreationStrategy) -> Int)
     } else {
-        try обработать("ServiceManagement.SMAppService.Status.rawValue(SMAppService.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationStrategy.rawValue(ImagePlaygroundOptions.CreationStrategy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12783(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9513(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ServiceManagement.SMAppService.Status.init(rawValue:Int)", { SMAppService.Status(rawValue: $0) } as @Sendable (Int) -> SMAppService.Status?)
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationStrategy.init(rawValue:Int)", { ImagePlaygroundOptions.CreationStrategy(rawValue: $0) } as @Sendable (Int) -> ImagePlaygroundOptions.CreationStrategy?)
     } else {
-        try обработать("ServiceManagement.SMAppService.Status.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationStrategy.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ServiceManagement.SMAppService.Status.rawValue(SMAppService.Status)", { $0.rawValue } as @Sendable (SMAppService.Status) -> Int)
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationStrategy.rawValue(ImagePlaygroundOptions.CreationStrategy)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.CreationStrategy) -> Int)
     } else {
-        try обработать("ServiceManagement.SMAppService.Status.rawValue(SMAppService.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationStrategy.rawValue(ImagePlaygroundOptions.CreationStrategy)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9516(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationVariety.automatic()", { ImagePlaygroundOptions.CreationVariety.automatic } as @Sendable () -> ImagePlaygroundOptions.CreationVariety)
+    } else {
+        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationVariety.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationVariety.rawValue(ImagePlaygroundOptions.CreationVariety)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.CreationVariety) -> Int)
+    } else {
+        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationVariety.rawValue(ImagePlaygroundOptions.CreationVariety)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9519(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationVariety.init(rawValue:Int)", { ImagePlaygroundOptions.CreationVariety(rawValue: $0) } as @Sendable (Int) -> ImagePlaygroundOptions.CreationVariety?)
+    } else {
+        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationVariety.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationVariety.rawValue(ImagePlaygroundOptions.CreationVariety)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.CreationVariety) -> Int)
+    } else {
+        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationVariety.rawValue(ImagePlaygroundOptions.CreationVariety)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9522(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.Personalization.automatic()", { ImagePlaygroundOptions.Personalization.automatic } as @Sendable () -> ImagePlaygroundOptions.Personalization)
+    } else {
+        try обработать("ImagePlayground.ImagePlaygroundOptions.Personalization.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.Personalization.rawValue(ImagePlaygroundOptions.Personalization)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.Personalization) -> Int)
+    } else {
+        try обработать("ImagePlayground.ImagePlaygroundOptions.Personalization.rawValue(ImagePlaygroundOptions.Personalization)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9525(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.Personalization.init(rawValue:Int)", { ImagePlaygroundOptions.Personalization(rawValue: $0) } as @Sendable (Int) -> ImagePlaygroundOptions.Personalization?)
+    } else {
+        try обработать("ImagePlayground.ImagePlaygroundOptions.Personalization.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.Personalization.rawValue(ImagePlaygroundOptions.Personalization)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.Personalization) -> Int)
+    } else {
+        try обработать("ImagePlayground.ImagePlaygroundOptions.Personalization.rawValue(ImagePlaygroundOptions.Personalization)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

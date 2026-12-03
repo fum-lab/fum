@@ -1,27 +1,25 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import DeviceCheck
+import CoreFoundation
 import Foundation
-@MainActor func часть4929(_ память: inout ПамятьAPI) throws {
+import Security
+@MainActor func часть15486(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "DeviceCheck.DCError.Code.featureUnsupported()", { DCError.Code.featureUnsupported } as @Sendable () -> DCError.Code)
+        try выполнить(&память, "Security.SecAccessControlCreateFlags.init(rawValue:CoreFoundation.CFOptionFlags)", { SecAccessControlCreateFlags(rawValue: $0) } as @Sendable (CoreFoundation.CFOptionFlags) -> SecAccessControlCreateFlags)
     } else {
-        try обработать("DeviceCheck.DCError.Code.featureUnsupported()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "DeviceCheck.DCError.Code.rawValue(DCError.Code)", { $0.rawValue } as @Sendable (DCError.Code) -> Int)
-    } else {
-        try обработать("DeviceCheck.DCError.Code.rawValue(DCError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Security.SecAccessControlCreateFlags.init(rawValue:CoreFoundation.CFOptionFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4932(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15540(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "DeviceCheck.DCError.Code.init(rawValue:Int)", { DCError.Code(rawValue: $0) } as @Sendable (Int) -> DCError.Code?)
+        try выполнить(&память, "Security.SecKeyOperationType.init(rawValue:CoreFoundation.CFIndex)", { SecKeyOperationType(rawValue: $0) } as @Sendable (CoreFoundation.CFIndex) -> SecKeyOperationType?)
     } else {
-        try обработать("DeviceCheck.DCError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Security.SecKeyOperationType.init(rawValue:CoreFoundation.CFIndex)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть15576(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "DeviceCheck.DCError.Code.rawValue(DCError.Code)", { $0.rawValue } as @Sendable (DCError.Code) -> Int)
+        try выполнить(&память, "Security.SecQWACTLSBindingError.init(rawValue:CoreFoundation.CFIndex)", { SecQWACTLSBindingError(rawValue: $0) } as @Sendable (CoreFoundation.CFIndex) -> SecQWACTLSBindingError?)
     } else {
-        try обработать("DeviceCheck.DCError.Code.rawValue(DCError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Security.SecQWACTLSBindingError.init(rawValue:CoreFoundation.CFIndex)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

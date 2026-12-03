@@ -72,6 +72,25 @@ private struct ОтветТеста: Decodable {
     }
 }
 
+@Test @MainActor func отказАварийногоКонструктораAccelerate() async throws {
+    guard #available(macOS 27.3, *) else { return }
+    var каталог = КаталогAPI.общий
+    let ключ = "Accelerate.vImage.BufferType.init(rawValue:Int)"
+    #expect(throws: КаталогAPI.Отказ.имя) { try каталог.перевести([ключ]) }
+    // Восстановленная старая часть может вновь предложить этот ключ.
+    // Проверяем границу регистрации на безвредной функции.
+    каталог.добавить(ключ, "Int", "{ $0 } as @MainActor @Sendable (Int) -> Int",
+                     { $0 } as @MainActor @Sendable (Int) -> Int, главныйАктор: true)
+    #expect(throws: КаталогAPI.Отказ.имя) { try каталог.перевести([ключ]) }
+    var память = ПамятьAPI()
+    do {
+        _ = try await каталог.вызвать(ключ, аргументы: [:], память: &память)
+        Issue.record("Аварийный конструктор остался доступен")
+    } catch КаталогAPI.Отказ.имя {}
+    // Сохраняем безопасное чтение существующего значения.
+    _ = try каталог.перевести(["Accelerate.vImage.BufferType.rawValue(vImage.BufferType)"])
+}
+
 @Test @MainActor func доступностьПереводаMetal() throws {
     guard #available(macOS 27.3, *) else { return }
     let ключи = [

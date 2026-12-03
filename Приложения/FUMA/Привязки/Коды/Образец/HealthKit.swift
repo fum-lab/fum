@@ -54,6 +54,7 @@ import HealthKit
     числа["HealthKit.HKPhysicalEffortEstimationType.init(rawValue:Int)"] = String(HKPhysicalEffortEstimationType.activityLookup.rawValue as Int)
     числа["HealthKit.HKPrismBase.init(rawValue:Int)"] = String(HKPrismBase.down.rawValue as Int)
     числа["HealthKit.HKQuantityAggregationStyle.init(rawValue:Int)"] = String(HKQuantityAggregationStyle.cumulative.rawValue as Int)
+    числа["HealthKit.HKQuantitySeriesSampleQueryDescriptor.Options.init(rawValue:Int)"] = String(HKQuantitySeriesSampleQueryDescriptor.Options.includeSample.rawValue as Int)
     числа["HealthKit.HKQueryOptions.init(rawValue:UInt)"] = String(HKQueryOptions.strictEndDate.rawValue as UInt)
     числа["HealthKit.HKReferenceSex.init(rawValue:Int)"] = String(HKReferenceSex.female.rawValue as Int)
     числа["HealthKit.HKStateOfMind.Association.init(rawValue:Int)"] = String(HKStateOfMind.Association.community.rawValue as Int)

@@ -1,27 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import ShazamKit
-@MainActor func часть12828(_ память: inout ПамятьAPI) throws {
+import IntentsUI
+@MainActor func часть9738(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ShazamKit.SHError.Code.audioDiscontinuity()", { SHError.Code.audioDiscontinuity } as @Sendable () -> SHError.Code)
+        try выполнить(&память, "IntentsUI.INUIAddVoiceShortcutButtonStyle.automatic()", { INUIAddVoiceShortcutButtonStyle.automatic } as @Sendable () -> INUIAddVoiceShortcutButtonStyle)
     } else {
-        try обработать("ShazamKit.SHError.Code.audioDiscontinuity()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IntentsUI.INUIAddVoiceShortcutButtonStyle.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ShazamKit.SHError.Code.rawValue(SHError.Code)", { $0.rawValue } as @Sendable (SHError.Code) -> Int)
+        try выполнить(&память, "IntentsUI.INUIAddVoiceShortcutButtonStyle.rawValue(INUIAddVoiceShortcutButtonStyle)", { $0.rawValue } as @Sendable (INUIAddVoiceShortcutButtonStyle) -> UInt)
     } else {
-        try обработать("ShazamKit.SHError.Code.rawValue(SHError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IntentsUI.INUIAddVoiceShortcutButtonStyle.rawValue(INUIAddVoiceShortcutButtonStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12831(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9741(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ShazamKit.SHError.Code.init(rawValue:Int)", { SHError.Code(rawValue: $0) } as @Sendable (Int) -> SHError.Code?)
+        try выполнить(&память, "IntentsUI.INUIAddVoiceShortcutButtonStyle.init(rawValue:UInt)", { INUIAddVoiceShortcutButtonStyle(rawValue: $0) } as @Sendable (UInt) -> INUIAddVoiceShortcutButtonStyle?)
     } else {
-        try обработать("ShazamKit.SHError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IntentsUI.INUIAddVoiceShortcutButtonStyle.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ShazamKit.SHError.Code.rawValue(SHError.Code)", { $0.rawValue } as @Sendable (SHError.Code) -> Int)
+        try выполнить(&память, "IntentsUI.INUIAddVoiceShortcutButtonStyle.rawValue(INUIAddVoiceShortcutButtonStyle)", { $0.rawValue } as @Sendable (INUIAddVoiceShortcutButtonStyle) -> UInt)
     } else {
-        try обработать("ShazamKit.SHError.Code.rawValue(SHError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IntentsUI.INUIAddVoiceShortcutButtonStyle.rawValue(INUIAddVoiceShortcutButtonStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

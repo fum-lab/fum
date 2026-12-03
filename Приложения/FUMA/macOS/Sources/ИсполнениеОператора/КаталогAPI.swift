@@ -149,6 +149,9 @@ struct КаталогAPI: Sendable {
         _ функция: @escaping @MainActor @Sendable (repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [], главныйАктор: Bool,
         начинаяСMacOS: String? = nil
     ) {
+        // Старые полные выпуски SDK могут содержать этот конструктор.
+        // Он вызывает fatalError и требует также цветовую модель.
+        guard имя != "Accelerate.vImage.BufferType.init(rawValue:Int)" else { return }
         var ссылки: [Int] = []
         var номер = 0
         for типВхода in repeat (each Вход).self {

@@ -1,435 +1,507 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import CoreData
+import CUPS
 import Foundation
-@MainActor func часть3678(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSAttributeType.URIAttributeType()", { NSAttributeType.URIAttributeType } as @Sendable () -> NSAttributeType)
-    } else {
-        try обработать("CoreData.NSAttributeType.URIAttributeType()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSAttributeType.rawValue(NSAttributeType)", { $0.rawValue } as @Sendable (NSAttributeType) -> UInt)
-    } else {
-        try обработать("CoreData.NSAttributeType.rawValue(NSAttributeType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3681(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSAttributeType.init(rawValue:UInt)", { NSAttributeType(rawValue: $0) } as @Sendable (UInt) -> NSAttributeType?)
-    } else {
-        try обработать("CoreData.NSAttributeType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSAttributeType.rawValue(NSAttributeType)", { $0.rawValue } as @Sendable (NSAttributeType) -> UInt)
-    } else {
-        try обработать("CoreData.NSAttributeType.rawValue(NSAttributeType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3684(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchDeleteRequestResultType.resultTypeCount()", { NSBatchDeleteRequestResultType.resultTypeCount } as @Sendable () -> NSBatchDeleteRequestResultType)
-    } else {
-        try обработать("CoreData.NSBatchDeleteRequestResultType.resultTypeCount()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchDeleteRequestResultType.rawValue(NSBatchDeleteRequestResultType)", { $0.rawValue } as @Sendable (NSBatchDeleteRequestResultType) -> UInt)
-    } else {
-        try обработать("CoreData.NSBatchDeleteRequestResultType.rawValue(NSBatchDeleteRequestResultType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3687(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchDeleteRequestResultType.init(rawValue:UInt)", { NSBatchDeleteRequestResultType(rawValue: $0) } as @Sendable (UInt) -> NSBatchDeleteRequestResultType?)
-    } else {
-        try обработать("CoreData.NSBatchDeleteRequestResultType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchDeleteRequestResultType.rawValue(NSBatchDeleteRequestResultType)", { $0.rawValue } as @Sendable (NSBatchDeleteRequestResultType) -> UInt)
-    } else {
-        try обработать("CoreData.NSBatchDeleteRequestResultType.rawValue(NSBatchDeleteRequestResultType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3690(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchInsertRequestResultType.count()", { NSBatchInsertRequestResultType.count } as @Sendable () -> NSBatchInsertRequestResultType)
-    } else {
-        try обработать("CoreData.NSBatchInsertRequestResultType.count()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchInsertRequestResultType.rawValue(NSBatchInsertRequestResultType)", { $0.rawValue } as @Sendable (NSBatchInsertRequestResultType) -> UInt)
-    } else {
-        try обработать("CoreData.NSBatchInsertRequestResultType.rawValue(NSBatchInsertRequestResultType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3693(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchInsertRequestResultType.init(rawValue:UInt)", { NSBatchInsertRequestResultType(rawValue: $0) } as @Sendable (UInt) -> NSBatchInsertRequestResultType?)
-    } else {
-        try обработать("CoreData.NSBatchInsertRequestResultType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchInsertRequestResultType.rawValue(NSBatchInsertRequestResultType)", { $0.rawValue } as @Sendable (NSBatchInsertRequestResultType) -> UInt)
-    } else {
-        try обработать("CoreData.NSBatchInsertRequestResultType.rawValue(NSBatchInsertRequestResultType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3696(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchUpdateRequestResultType.statusOnlyResultType()", { NSBatchUpdateRequestResultType.statusOnlyResultType } as @Sendable () -> NSBatchUpdateRequestResultType)
-    } else {
-        try обработать("CoreData.NSBatchUpdateRequestResultType.statusOnlyResultType()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchUpdateRequestResultType.rawValue(NSBatchUpdateRequestResultType)", { $0.rawValue } as @Sendable (NSBatchUpdateRequestResultType) -> UInt)
-    } else {
-        try обработать("CoreData.NSBatchUpdateRequestResultType.rawValue(NSBatchUpdateRequestResultType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3699(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchUpdateRequestResultType.init(rawValue:UInt)", { NSBatchUpdateRequestResultType(rawValue: $0) } as @Sendable (UInt) -> NSBatchUpdateRequestResultType?)
-    } else {
-        try обработать("CoreData.NSBatchUpdateRequestResultType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSBatchUpdateRequestResultType.rawValue(NSBatchUpdateRequestResultType)", { $0.rawValue } as @Sendable (NSBatchUpdateRequestResultType) -> UInt)
-    } else {
-        try обработать("CoreData.NSBatchUpdateRequestResultType.rawValue(NSBatchUpdateRequestResultType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
 @MainActor func часть3702(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSDeleteRule.cascadeDeleteRule()", { NSDeleteRule.cascadeDeleteRule } as @Sendable () -> NSDeleteRule)
+        try выполнить(&память, "CUPS.cups_adv_e.init(rawValue:UInt32)", { cups_adv_e(rawValue: $0) } as @Sendable (UInt32) -> cups_adv_e)
     } else {
-        try обработать("CoreData.NSDeleteRule.cascadeDeleteRule()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_adv_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSDeleteRule.rawValue(NSDeleteRule)", { $0.rawValue } as @Sendable (NSDeleteRule) -> UInt)
+        try выполнить(&память, "CUPS.cups_adv_e.rawValue(cups_adv_e)", { $0.rawValue } as @Sendable (cups_adv_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSDeleteRule.rawValue(NSDeleteRule)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_adv_e.rawValue(cups_adv_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3705(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSDeleteRule.init(rawValue:UInt)", { NSDeleteRule(rawValue: $0) } as @Sendable (UInt) -> NSDeleteRule?)
+        try выполнить(&память, "CUPS.cups_backend_e.init(rawValue:UInt32)", { cups_backend_e(rawValue: $0) } as @Sendable (UInt32) -> cups_backend_e)
     } else {
-        try обработать("CoreData.NSDeleteRule.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_backend_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSDeleteRule.rawValue(NSDeleteRule)", { $0.rawValue } as @Sendable (NSDeleteRule) -> UInt)
+        try выполнить(&память, "CUPS.cups_backend_e.rawValue(cups_backend_e)", { $0.rawValue } as @Sendable (cups_backend_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSDeleteRule.rawValue(NSDeleteRule)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_backend_e.rawValue(cups_backend_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3708(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSEntityMappingType.addEntityMappingType()", { NSEntityMappingType.addEntityMappingType } as @Sendable () -> NSEntityMappingType)
+        try выполнить(&память, "CUPS.cups_bool_e.init(rawValue:UInt32)", { cups_bool_e(rawValue: $0) } as @Sendable (UInt32) -> cups_bool_e)
     } else {
-        try обработать("CoreData.NSEntityMappingType.addEntityMappingType()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_bool_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSEntityMappingType.rawValue(NSEntityMappingType)", { $0.rawValue } as @Sendable (NSEntityMappingType) -> UInt)
+        try выполнить(&память, "CUPS.cups_bool_e.rawValue(cups_bool_e)", { $0.rawValue } as @Sendable (cups_bool_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSEntityMappingType.rawValue(NSEntityMappingType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_bool_e.rawValue(cups_bool_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3711(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSEntityMappingType.init(rawValue:UInt)", { NSEntityMappingType(rawValue: $0) } as @Sendable (UInt) -> NSEntityMappingType?)
+        try выполнить(&память, "CUPS.cups_cspace_e.init(rawValue:UInt32)", { cups_cspace_e(rawValue: $0) } as @Sendable (UInt32) -> cups_cspace_e)
     } else {
-        try обработать("CoreData.NSEntityMappingType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_cspace_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSEntityMappingType.rawValue(NSEntityMappingType)", { $0.rawValue } as @Sendable (NSEntityMappingType) -> UInt)
+        try выполнить(&память, "CUPS.cups_cspace_e.rawValue(cups_cspace_e)", { $0.rawValue } as @Sendable (cups_cspace_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSEntityMappingType.rawValue(NSEntityMappingType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_cspace_e.rawValue(cups_cspace_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3714(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchIndexElementType.binary()", { NSFetchIndexElementType.binary } as @Sendable () -> NSFetchIndexElementType)
+        try выполнить(&память, "CUPS.cups_cut_e.init(rawValue:UInt32)", { cups_cut_e(rawValue: $0) } as @Sendable (UInt32) -> cups_cut_e)
     } else {
-        try обработать("CoreData.NSFetchIndexElementType.binary()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_cut_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchIndexElementType.rawValue(NSFetchIndexElementType)", { $0.rawValue } as @Sendable (NSFetchIndexElementType) -> UInt)
+        try выполнить(&память, "CUPS.cups_cut_e.rawValue(cups_cut_e)", { $0.rawValue } as @Sendable (cups_cut_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSFetchIndexElementType.rawValue(NSFetchIndexElementType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_cut_e.rawValue(cups_cut_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3717(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchIndexElementType.init(rawValue:UInt)", { NSFetchIndexElementType(rawValue: $0) } as @Sendable (UInt) -> NSFetchIndexElementType?)
+        try выполнить(&память, "CUPS.cups_edge_e.init(rawValue:UInt32)", { cups_edge_e(rawValue: $0) } as @Sendable (UInt32) -> cups_edge_e)
     } else {
-        try обработать("CoreData.NSFetchIndexElementType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_edge_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchIndexElementType.rawValue(NSFetchIndexElementType)", { $0.rawValue } as @Sendable (NSFetchIndexElementType) -> UInt)
+        try выполнить(&память, "CUPS.cups_edge_e.rawValue(cups_edge_e)", { $0.rawValue } as @Sendable (cups_edge_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSFetchIndexElementType.rawValue(NSFetchIndexElementType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_edge_e.rawValue(cups_edge_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3720(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchRequestResultType.countResultType()", { NSFetchRequestResultType.countResultType } as @Sendable () -> NSFetchRequestResultType)
+        try выполнить(&память, "CUPS.cups_encoding_e.init(rawValue:Int32)", { cups_encoding_e(rawValue: $0) } as @Sendable (Int32) -> cups_encoding_e)
     } else {
-        try обработать("CoreData.NSFetchRequestResultType.countResultType()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_encoding_e.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchRequestResultType.rawValue(NSFetchRequestResultType)", { $0.rawValue } as @Sendable (NSFetchRequestResultType) -> UInt)
+        try выполнить(&память, "CUPS.cups_encoding_e.rawValue(cups_encoding_e)", { $0.rawValue } as @Sendable (cups_encoding_e) -> Int32)
     } else {
-        try обработать("CoreData.NSFetchRequestResultType.rawValue(NSFetchRequestResultType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_encoding_e.rawValue(cups_encoding_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3723(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchRequestResultType.init(rawValue:UInt)", { NSFetchRequestResultType(rawValue: $0) } as @Sendable (UInt) -> NSFetchRequestResultType)
+        try выполнить(&память, "CUPS.cups_jog_e.init(rawValue:UInt32)", { cups_jog_e(rawValue: $0) } as @Sendable (UInt32) -> cups_jog_e)
     } else {
-        try обработать("CoreData.NSFetchRequestResultType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_jog_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchRequestResultType.rawValue(NSFetchRequestResultType)", { $0.rawValue } as @Sendable (NSFetchRequestResultType) -> UInt)
+        try выполнить(&память, "CUPS.cups_jog_e.rawValue(cups_jog_e)", { $0.rawValue } as @Sendable (cups_jog_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSFetchRequestResultType.rawValue(NSFetchRequestResultType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_jog_e.rawValue(cups_jog_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3726(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchedResultsChangeType.delete()", { NSFetchedResultsChangeType.delete } as @Sendable () -> NSFetchedResultsChangeType)
+        try выполнить(&память, "CUPS.cups_mode_e.init(rawValue:UInt32)", { cups_mode_e(rawValue: $0) } as @Sendable (UInt32) -> cups_mode_e)
     } else {
-        try обработать("CoreData.NSFetchedResultsChangeType.delete()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_mode_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchedResultsChangeType.rawValue(NSFetchedResultsChangeType)", { $0.rawValue } as @Sendable (NSFetchedResultsChangeType) -> UInt)
+        try выполнить(&память, "CUPS.cups_mode_e.rawValue(cups_mode_e)", { $0.rawValue } as @Sendable (cups_mode_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSFetchedResultsChangeType.rawValue(NSFetchedResultsChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_mode_e.rawValue(cups_mode_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3729(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchedResultsChangeType.init(rawValue:UInt)", { NSFetchedResultsChangeType(rawValue: $0) } as @Sendable (UInt) -> NSFetchedResultsChangeType?)
+        try выполнить(&память, "CUPS.cups_order_e.init(rawValue:UInt32)", { cups_order_e(rawValue: $0) } as @Sendable (UInt32) -> cups_order_e)
     } else {
-        try обработать("CoreData.NSFetchedResultsChangeType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_order_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSFetchedResultsChangeType.rawValue(NSFetchedResultsChangeType)", { $0.rawValue } as @Sendable (NSFetchedResultsChangeType) -> UInt)
+        try выполнить(&память, "CUPS.cups_order_e.rawValue(cups_order_e)", { $0.rawValue } as @Sendable (cups_order_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSFetchedResultsChangeType.rawValue(NSFetchedResultsChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_order_e.rawValue(cups_order_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3732(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSManagedObjectContextConcurrencyType.mainQueueConcurrencyType()", { NSManagedObjectContextConcurrencyType.mainQueueConcurrencyType } as @Sendable () -> NSManagedObjectContextConcurrencyType)
+        try выполнить(&память, "CUPS.cups_orient_e.init(rawValue:UInt32)", { cups_orient_e(rawValue: $0) } as @Sendable (UInt32) -> cups_orient_e)
     } else {
-        try обработать("CoreData.NSManagedObjectContextConcurrencyType.mainQueueConcurrencyType()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_orient_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSManagedObjectContextConcurrencyType.rawValue(NSManagedObjectContextConcurrencyType)", { $0.rawValue } as @Sendable (NSManagedObjectContextConcurrencyType) -> UInt)
+        try выполнить(&память, "CUPS.cups_orient_e.rawValue(cups_orient_e)", { $0.rawValue } as @Sendable (cups_orient_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSManagedObjectContextConcurrencyType.rawValue(NSManagedObjectContextConcurrencyType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_orient_e.rawValue(cups_orient_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3735(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSManagedObjectContextConcurrencyType.init(rawValue:UInt)", { NSManagedObjectContextConcurrencyType(rawValue: $0) } as @Sendable (UInt) -> NSManagedObjectContextConcurrencyType?)
+        try выполнить(&память, "CUPS.cups_ptype_e.init(rawValue:UInt32)", { cups_ptype_e(rawValue: $0) } as @Sendable (UInt32) -> cups_ptype_e)
     } else {
-        try обработать("CoreData.NSManagedObjectContextConcurrencyType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_ptype_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSManagedObjectContextConcurrencyType.rawValue(NSManagedObjectContextConcurrencyType)", { $0.rawValue } as @Sendable (NSManagedObjectContextConcurrencyType) -> UInt)
+        try выполнить(&память, "CUPS.cups_ptype_e.rawValue(cups_ptype_e)", { $0.rawValue } as @Sendable (cups_ptype_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSManagedObjectContextConcurrencyType.rawValue(NSManagedObjectContextConcurrencyType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_ptype_e.rawValue(cups_ptype_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3738(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSMergePolicyType.errorMergePolicyType()", { NSMergePolicyType.errorMergePolicyType } as @Sendable () -> NSMergePolicyType)
+        try выполнить(&память, "CUPS.cups_sc_bidi_e.init(rawValue:UInt32)", { cups_sc_bidi_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_bidi_e)
     } else {
-        try обработать("CoreData.NSMergePolicyType.errorMergePolicyType()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_bidi_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSMergePolicyType.rawValue(NSMergePolicyType)", { $0.rawValue } as @Sendable (NSMergePolicyType) -> UInt)
+        try выполнить(&память, "CUPS.cups_sc_bidi_e.rawValue(cups_sc_bidi_e)", { $0.rawValue } as @Sendable (cups_sc_bidi_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSMergePolicyType.rawValue(NSMergePolicyType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_bidi_e.rawValue(cups_sc_bidi_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3741(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSMergePolicyType.init(rawValue:UInt)", { NSMergePolicyType(rawValue: $0) } as @Sendable (UInt) -> NSMergePolicyType?)
+        try выполнить(&память, "CUPS.cups_sc_command_e.init(rawValue:UInt32)", { cups_sc_command_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_command_e)
     } else {
-        try обработать("CoreData.NSMergePolicyType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_command_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSMergePolicyType.rawValue(NSMergePolicyType)", { $0.rawValue } as @Sendable (NSMergePolicyType) -> UInt)
+        try выполнить(&память, "CUPS.cups_sc_command_e.rawValue(cups_sc_command_e)", { $0.rawValue } as @Sendable (cups_sc_command_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSMergePolicyType.rawValue(NSMergePolicyType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_command_e.rawValue(cups_sc_command_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3744(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainer.EventType.export()", { NSPersistentCloudKitContainer.EventType.export } as @Sendable () -> NSPersistentCloudKitContainer.EventType)
+        try выполнить(&память, "CUPS.cups_sc_connected_e.init(rawValue:UInt32)", { cups_sc_connected_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_connected_e)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainer.EventType.export()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_connected_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainer.EventType.rawValue(NSPersistentCloudKitContainer.EventType)", { $0.rawValue } as @Sendable (NSPersistentCloudKitContainer.EventType) -> Int)
+        try выполнить(&память, "CUPS.cups_sc_connected_e.rawValue(cups_sc_connected_e)", { $0.rawValue } as @Sendable (cups_sc_connected_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainer.EventType.rawValue(NSPersistentCloudKitContainer.EventType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_connected_e.rawValue(cups_sc_connected_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3747(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainer.EventType.init(rawValue:Int)", { NSPersistentCloudKitContainer.EventType(rawValue: $0) } as @Sendable (Int) -> NSPersistentCloudKitContainer.EventType?)
+        try выполнить(&память, "CUPS.cups_sc_state_e.init(rawValue:UInt32)", { cups_sc_state_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_state_e)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainer.EventType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_state_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainer.EventType.rawValue(NSPersistentCloudKitContainer.EventType)", { $0.rawValue } as @Sendable (NSPersistentCloudKitContainer.EventType) -> Int)
+        try выполнить(&память, "CUPS.cups_sc_state_e.rawValue(cups_sc_state_e)", { $0.rawValue } as @Sendable (cups_sc_state_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainer.EventType.rawValue(NSPersistentCloudKitContainer.EventType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_state_e.rawValue(cups_sc_state_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3750(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainerEventResult.ResultType.countEvents()", { NSPersistentCloudKitContainerEventResult.ResultType.countEvents } as @Sendable () -> NSPersistentCloudKitContainerEventResult.ResultType)
+        try выполнить(&память, "CUPS.cups_sc_status_e.init(rawValue:UInt32)", { cups_sc_status_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_status_e)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainerEventResult.ResultType.countEvents()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_status_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainerEventResult.ResultType.rawValue(NSPersistentCloudKitContainerEventResult.ResultType)", { $0.rawValue } as @Sendable (NSPersistentCloudKitContainerEventResult.ResultType) -> Int)
+        try выполнить(&память, "CUPS.cups_sc_status_e.rawValue(cups_sc_status_e)", { $0.rawValue } as @Sendable (cups_sc_status_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainerEventResult.ResultType.rawValue(NSPersistentCloudKitContainerEventResult.ResultType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.cups_sc_status_e.rawValue(cups_sc_status_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3753(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainerEventResult.ResultType.init(rawValue:Int)", { NSPersistentCloudKitContainerEventResult.ResultType(rawValue: $0) } as @Sendable (Int) -> NSPersistentCloudKitContainerEventResult.ResultType?)
+        try выполнить(&память, "CUPS.http_auth_e.init(rawValue:UInt32)", { http_auth_e(rawValue: $0) } as @Sendable (UInt32) -> http_auth_e)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainerEventResult.ResultType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_auth_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainerEventResult.ResultType.rawValue(NSPersistentCloudKitContainerEventResult.ResultType)", { $0.rawValue } as @Sendable (NSPersistentCloudKitContainerEventResult.ResultType) -> Int)
+        try выполнить(&память, "CUPS.http_auth_e.rawValue(http_auth_e)", { $0.rawValue } as @Sendable (http_auth_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainerEventResult.ResultType.rawValue(NSPersistentCloudKitContainerEventResult.ResultType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_auth_e.rawValue(http_auth_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3756(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainerSchemaInitializationOptions.dryRun()", { NSPersistentCloudKitContainerSchemaInitializationOptions.dryRun } as @Sendable () -> NSPersistentCloudKitContainerSchemaInitializationOptions)
+        try выполнить(&память, "CUPS.http_encoding_e.init(rawValue:UInt32)", { http_encoding_e(rawValue: $0) } as @Sendable (UInt32) -> http_encoding_e)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainerSchemaInitializationOptions.dryRun()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_encoding_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainerSchemaInitializationOptions.rawValue(NSPersistentCloudKitContainerSchemaInitializationOptions)", { $0.rawValue } as @Sendable (NSPersistentCloudKitContainerSchemaInitializationOptions) -> UInt)
+        try выполнить(&память, "CUPS.http_encoding_e.rawValue(http_encoding_e)", { $0.rawValue } as @Sendable (http_encoding_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainerSchemaInitializationOptions.rawValue(NSPersistentCloudKitContainerSchemaInitializationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_encoding_e.rawValue(http_encoding_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3759(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainerSchemaInitializationOptions.init(rawValue:UInt)", { NSPersistentCloudKitContainerSchemaInitializationOptions(rawValue: $0) } as @Sendable (UInt) -> NSPersistentCloudKitContainerSchemaInitializationOptions)
+        try выполнить(&память, "CUPS.http_encryption_e.init(rawValue:UInt32)", { http_encryption_e(rawValue: $0) } as @Sendable (UInt32) -> http_encryption_e)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainerSchemaInitializationOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_encryption_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentCloudKitContainerSchemaInitializationOptions.rawValue(NSPersistentCloudKitContainerSchemaInitializationOptions)", { $0.rawValue } as @Sendable (NSPersistentCloudKitContainerSchemaInitializationOptions) -> UInt)
+        try выполнить(&память, "CUPS.http_encryption_e.rawValue(http_encryption_e)", { $0.rawValue } as @Sendable (http_encryption_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSPersistentCloudKitContainerSchemaInitializationOptions.rawValue(NSPersistentCloudKitContainerSchemaInitializationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_encryption_e.rawValue(http_encryption_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3762(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentHistoryChangeType.delete()", { NSPersistentHistoryChangeType.delete } as @Sendable () -> NSPersistentHistoryChangeType)
+        try выполнить(&память, "CUPS.http_field_e.init(rawValue:Int32)", { http_field_e(rawValue: $0) } as @Sendable (Int32) -> http_field_e)
     } else {
-        try обработать("CoreData.NSPersistentHistoryChangeType.delete()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_field_e.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentHistoryChangeType.rawValue(NSPersistentHistoryChangeType)", { $0.rawValue } as @Sendable (NSPersistentHistoryChangeType) -> Int)
+        try выполнить(&память, "CUPS.http_field_e.rawValue(http_field_e)", { $0.rawValue } as @Sendable (http_field_e) -> Int32)
     } else {
-        try обработать("CoreData.NSPersistentHistoryChangeType.rawValue(NSPersistentHistoryChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_field_e.rawValue(http_field_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3765(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentHistoryChangeType.init(rawValue:Int)", { NSPersistentHistoryChangeType(rawValue: $0) } as @Sendable (Int) -> NSPersistentHistoryChangeType?)
+        try выполнить(&память, "CUPS.http_keepalive_e.init(rawValue:UInt32)", { http_keepalive_e(rawValue: $0) } as @Sendable (UInt32) -> http_keepalive_e)
     } else {
-        try обработать("CoreData.NSPersistentHistoryChangeType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_keepalive_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentHistoryChangeType.rawValue(NSPersistentHistoryChangeType)", { $0.rawValue } as @Sendable (NSPersistentHistoryChangeType) -> Int)
+        try выполнить(&память, "CUPS.http_keepalive_e.rawValue(http_keepalive_e)", { $0.rawValue } as @Sendable (http_keepalive_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSPersistentHistoryChangeType.rawValue(NSPersistentHistoryChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_keepalive_e.rawValue(http_keepalive_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3768(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentHistoryResultType.changesOnly()", { NSPersistentHistoryResultType.changesOnly } as @Sendable () -> NSPersistentHistoryResultType)
+        try выполнить(&память, "CUPS.http_state_e.init(rawValue:Int32)", { http_state_e(rawValue: $0) } as @Sendable (Int32) -> http_state_e)
     } else {
-        try обработать("CoreData.NSPersistentHistoryResultType.changesOnly()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_state_e.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentHistoryResultType.rawValue(NSPersistentHistoryResultType)", { $0.rawValue } as @Sendable (NSPersistentHistoryResultType) -> Int)
+        try выполнить(&память, "CUPS.http_state_e.rawValue(http_state_e)", { $0.rawValue } as @Sendable (http_state_e) -> Int32)
     } else {
-        try обработать("CoreData.NSPersistentHistoryResultType.rawValue(NSPersistentHistoryResultType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_state_e.rawValue(http_state_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3771(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentHistoryResultType.init(rawValue:Int)", { NSPersistentHistoryResultType(rawValue: $0) } as @Sendable (Int) -> NSPersistentHistoryResultType?)
+        try выполнить(&память, "CUPS.http_status_e.init(rawValue:Int32)", { http_status_e(rawValue: $0) } as @Sendable (Int32) -> http_status_e)
     } else {
-        try обработать("CoreData.NSPersistentHistoryResultType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_status_e.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentHistoryResultType.rawValue(NSPersistentHistoryResultType)", { $0.rawValue } as @Sendable (NSPersistentHistoryResultType) -> Int)
+        try выполнить(&память, "CUPS.http_status_e.rawValue(http_status_e)", { $0.rawValue } as @Sendable (http_status_e) -> Int32)
     } else {
-        try обработать("CoreData.NSPersistentHistoryResultType.rawValue(NSPersistentHistoryResultType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_status_e.rawValue(http_status_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3774(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentStoreRequestType.batchDeleteRequestType()", { NSPersistentStoreRequestType.batchDeleteRequestType } as @Sendable () -> NSPersistentStoreRequestType)
+        try выполнить(&память, "CUPS.http_trust_e.init(rawValue:UInt32)", { http_trust_e(rawValue: $0) } as @Sendable (UInt32) -> http_trust_e)
     } else {
-        try обработать("CoreData.NSPersistentStoreRequestType.batchDeleteRequestType()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_trust_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentStoreRequestType.rawValue(NSPersistentStoreRequestType)", { $0.rawValue } as @Sendable (NSPersistentStoreRequestType) -> UInt)
+        try выполнить(&память, "CUPS.http_trust_e.rawValue(http_trust_e)", { $0.rawValue } as @Sendable (http_trust_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSPersistentStoreRequestType.rawValue(NSPersistentStoreRequestType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_trust_e.rawValue(http_trust_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3777(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentStoreRequestType.init(rawValue:UInt)", { NSPersistentStoreRequestType(rawValue: $0) } as @Sendable (UInt) -> NSPersistentStoreRequestType?)
+        try выполнить(&память, "CUPS.http_uri_coding_e.init(rawValue:UInt32)", { http_uri_coding_e(rawValue: $0) } as @Sendable (UInt32) -> http_uri_coding_e)
     } else {
-        try обработать("CoreData.NSPersistentStoreRequestType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_uri_coding_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSPersistentStoreRequestType.rawValue(NSPersistentStoreRequestType)", { $0.rawValue } as @Sendable (NSPersistentStoreRequestType) -> UInt)
+        try выполнить(&память, "CUPS.http_uri_coding_e.rawValue(http_uri_coding_e)", { $0.rawValue } as @Sendable (http_uri_coding_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSPersistentStoreRequestType.rawValue(NSPersistentStoreRequestType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_uri_coding_e.rawValue(http_uri_coding_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3780(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSSnapshotEventType.mergePolicy()", { NSSnapshotEventType.mergePolicy } as @Sendable () -> NSSnapshotEventType)
+        try выполнить(&память, "CUPS.http_uri_status_e.init(rawValue:Int32)", { http_uri_status_e(rawValue: $0) } as @Sendable (Int32) -> http_uri_status_e)
     } else {
-        try обработать("CoreData.NSSnapshotEventType.mergePolicy()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_uri_status_e.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSSnapshotEventType.rawValue(NSSnapshotEventType)", { $0.rawValue } as @Sendable (NSSnapshotEventType) -> UInt)
+        try выполнить(&память, "CUPS.http_uri_status_e.rawValue(http_uri_status_e)", { $0.rawValue } as @Sendable (http_uri_status_e) -> Int32)
     } else {
-        try обработать("CoreData.NSSnapshotEventType.rawValue(NSSnapshotEventType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_uri_status_e.rawValue(http_uri_status_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3783(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSSnapshotEventType.init(rawValue:UInt)", { NSSnapshotEventType(rawValue: $0) } as @Sendable (UInt) -> NSSnapshotEventType)
+        try выполнить(&память, "CUPS.http_version_e.init(rawValue:UInt32)", { http_version_e(rawValue: $0) } as @Sendable (UInt32) -> http_version_e)
     } else {
-        try обработать("CoreData.NSSnapshotEventType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_version_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CoreData.NSSnapshotEventType.rawValue(NSSnapshotEventType)", { $0.rawValue } as @Sendable (NSSnapshotEventType) -> UInt)
+        try выполнить(&память, "CUPS.http_version_e.rawValue(http_version_e)", { $0.rawValue } as @Sendable (http_version_e) -> UInt32)
     } else {
-        try обработать("CoreData.NSSnapshotEventType.rawValue(NSSnapshotEventType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("CUPS.http_version_e.rawValue(http_version_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3786(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_dstate_e.init(rawValue:UInt32)", { ipp_dstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_dstate_e)
+    } else {
+        try обработать("CUPS.ipp_dstate_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_dstate_e.rawValue(ipp_dstate_e)", { $0.rawValue } as @Sendable (ipp_dstate_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_dstate_e.rawValue(ipp_dstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3789(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_finishings_e.init(rawValue:UInt32)", { ipp_finishings_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_finishings_e)
+    } else {
+        try обработать("CUPS.ipp_finishings_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_finishings_e.rawValue(ipp_finishings_e)", { $0.rawValue } as @Sendable (ipp_finishings_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_finishings_e.rawValue(ipp_finishings_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3792(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_jcollate_e.init(rawValue:UInt32)", { ipp_jcollate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_jcollate_e)
+    } else {
+        try обработать("CUPS.ipp_jcollate_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_jcollate_e.rawValue(ipp_jcollate_e)", { $0.rawValue } as @Sendable (ipp_jcollate_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_jcollate_e.rawValue(ipp_jcollate_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3795(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_jstate_e.init(rawValue:UInt32)", { ipp_jstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_jstate_e)
+    } else {
+        try обработать("CUPS.ipp_jstate_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_jstate_e.rawValue(ipp_jstate_e)", { $0.rawValue } as @Sendable (ipp_jstate_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_jstate_e.rawValue(ipp_jstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3798(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_op_e.init(rawValue:Int32)", { ipp_op_e(rawValue: $0) } as @Sendable (Int32) -> ipp_op_e)
+    } else {
+        try обработать("CUPS.ipp_op_e.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_op_e.rawValue(ipp_op_e)", { $0.rawValue } as @Sendable (ipp_op_e) -> Int32)
+    } else {
+        try обработать("CUPS.ipp_op_e.rawValue(ipp_op_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3801(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_orient_e.init(rawValue:UInt32)", { ipp_orient_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_orient_e)
+    } else {
+        try обработать("CUPS.ipp_orient_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_orient_e.rawValue(ipp_orient_e)", { $0.rawValue } as @Sendable (ipp_orient_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_orient_e.rawValue(ipp_orient_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3804(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_pstate_e.init(rawValue:UInt32)", { ipp_pstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_pstate_e)
+    } else {
+        try обработать("CUPS.ipp_pstate_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_pstate_e.rawValue(ipp_pstate_e)", { $0.rawValue } as @Sendable (ipp_pstate_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_pstate_e.rawValue(ipp_pstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3807(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_quality_e.init(rawValue:UInt32)", { ipp_quality_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_quality_e)
+    } else {
+        try обработать("CUPS.ipp_quality_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_quality_e.rawValue(ipp_quality_e)", { $0.rawValue } as @Sendable (ipp_quality_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_quality_e.rawValue(ipp_quality_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3810(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_res_e.init(rawValue:UInt32)", { ipp_res_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_res_e)
+    } else {
+        try обработать("CUPS.ipp_res_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_res_e.rawValue(ipp_res_e)", { $0.rawValue } as @Sendable (ipp_res_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_res_e.rawValue(ipp_res_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3813(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_rstate_e.init(rawValue:UInt32)", { ipp_rstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_rstate_e)
+    } else {
+        try обработать("CUPS.ipp_rstate_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_rstate_e.rawValue(ipp_rstate_e)", { $0.rawValue } as @Sendable (ipp_rstate_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_rstate_e.rawValue(ipp_rstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3816(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_sstate_e.init(rawValue:UInt32)", { ipp_sstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_sstate_e)
+    } else {
+        try обработать("CUPS.ipp_sstate_e.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_sstate_e.rawValue(ipp_sstate_e)", { $0.rawValue } as @Sendable (ipp_sstate_e) -> UInt32)
+    } else {
+        try обработать("CUPS.ipp_sstate_e.rawValue(ipp_sstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3819(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_state_e.init(rawValue:Int32)", { ipp_state_e(rawValue: $0) } as @Sendable (Int32) -> ipp_state_e)
+    } else {
+        try обработать("CUPS.ipp_state_e.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_state_e.rawValue(ipp_state_e)", { $0.rawValue } as @Sendable (ipp_state_e) -> Int32)
+    } else {
+        try обработать("CUPS.ipp_state_e.rawValue(ipp_state_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3822(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_status_e.init(rawValue:Int32)", { ipp_status_e(rawValue: $0) } as @Sendable (Int32) -> ipp_status_e)
+    } else {
+        try обработать("CUPS.ipp_status_e.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_status_e.rawValue(ipp_status_e)", { $0.rawValue } as @Sendable (ipp_status_e) -> Int32)
+    } else {
+        try обработать("CUPS.ipp_status_e.rawValue(ipp_status_e)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3825(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_tag_e.init(rawValue:Int32)", { ipp_tag_e(rawValue: $0) } as @Sendable (Int32) -> ipp_tag_e)
+    } else {
+        try обработать("CUPS.ipp_tag_e.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CUPS.ipp_tag_e.rawValue(ipp_tag_e)", { $0.rawValue } as @Sendable (ipp_tag_e) -> Int32)
+    } else {
+        try обработать("CUPS.ipp_tag_e.rawValue(ipp_tag_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

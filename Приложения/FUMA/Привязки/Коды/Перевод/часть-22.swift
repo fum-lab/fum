@@ -1,567 +1,675 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import CloudKit
+import AuthenticationServices
 import Foundation
-@MainActor func часть3312(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKAccountStatus.available()", { CKAccountStatus.available } as @Sendable () -> CKAccountStatus)
-    } else {
-        try обработать("CloudKit.CKAccountStatus.available()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKAccountStatus.rawValue(CKAccountStatus)", { $0.rawValue } as @Sendable (CKAccountStatus) -> Int)
-    } else {
-        try обработать("CloudKit.CKAccountStatus.rawValue(CKAccountStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3315(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKAccountStatus.init(rawValue:Int)", { CKAccountStatus(rawValue: $0) } as @Sendable (Int) -> CKAccountStatus?)
-    } else {
-        try обработать("CloudKit.CKAccountStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKAccountStatus.rawValue(CKAccountStatus)", { $0.rawValue } as @Sendable (CKAccountStatus) -> Int)
-    } else {
-        try обработать("CloudKit.CKAccountStatus.rawValue(CKAccountStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3318(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKContainer.ApplicationPermissions.init(rawValue:UInt)", { CKContainer.ApplicationPermissions(rawValue: $0) } as @Sendable (UInt) -> CKContainer.ApplicationPermissions)
-    } else {
-        try обработать("CloudKit.CKContainer.ApplicationPermissions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKContainer.ApplicationPermissions.rawValue(CKContainer.ApplicationPermissions)", { $0.rawValue } as @Sendable (CKContainer.ApplicationPermissions) -> UInt)
-    } else {
-        try обработать("CloudKit.CKContainer.ApplicationPermissions.rawValue(CKContainer.ApplicationPermissions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3321(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKDatabase.Scope.shared()", { CKDatabase.Scope.shared } as @Sendable () -> CKDatabase.Scope)
-    } else {
-        try обработать("CloudKit.CKDatabase.Scope.shared()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKDatabase.Scope.rawValue(CKDatabase.Scope)", { $0.rawValue } as @Sendable (CKDatabase.Scope) -> Int)
-    } else {
-        try обработать("CloudKit.CKDatabase.Scope.rawValue(CKDatabase.Scope)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3324(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKDatabase.Scope.init(rawValue:Int)", { CKDatabase.Scope(rawValue: $0) } as @Sendable (Int) -> CKDatabase.Scope?)
-    } else {
-        try обработать("CloudKit.CKDatabase.Scope.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKDatabase.Scope.rawValue(CKDatabase.Scope)", { $0.rawValue } as @Sendable (CKDatabase.Scope) -> Int)
-    } else {
-        try обработать("CloudKit.CKDatabase.Scope.rawValue(CKDatabase.Scope)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3327(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKError.Code.accountTemporarilyUnavailable()", { CKError.Code.accountTemporarilyUnavailable } as @Sendable () -> CKError.Code)
-    } else {
-        try обработать("CloudKit.CKError.Code.accountTemporarilyUnavailable()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKError.Code.rawValue(CKError.Code)", { $0.rawValue } as @Sendable (CKError.Code) -> Int)
-    } else {
-        try обработать("CloudKit.CKError.Code.rawValue(CKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3330(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKError.Code.init(rawValue:Int)", { CKError.Code(rawValue: $0) } as @Sendable (Int) -> CKError.Code?)
-    } else {
-        try обработать("CloudKit.CKError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKError.Code.rawValue(CKError.Code)", { $0.rawValue } as @Sendable (CKError.Code) -> Int)
-    } else {
-        try обработать("CloudKit.CKError.Code.rawValue(CKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3333(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKModifyRecordsOperation.RecordSavePolicy.allKeys()", { CKModifyRecordsOperation.RecordSavePolicy.allKeys } as @Sendable () -> CKModifyRecordsOperation.RecordSavePolicy)
-    } else {
-        try обработать("CloudKit.CKModifyRecordsOperation.RecordSavePolicy.allKeys()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKModifyRecordsOperation.RecordSavePolicy.rawValue(CKModifyRecordsOperation.RecordSavePolicy)", { $0.rawValue } as @Sendable (CKModifyRecordsOperation.RecordSavePolicy) -> Int)
-    } else {
-        try обработать("CloudKit.CKModifyRecordsOperation.RecordSavePolicy.rawValue(CKModifyRecordsOperation.RecordSavePolicy)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3336(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKModifyRecordsOperation.RecordSavePolicy.init(rawValue:Int)", { CKModifyRecordsOperation.RecordSavePolicy(rawValue: $0) } as @Sendable (Int) -> CKModifyRecordsOperation.RecordSavePolicy?)
-    } else {
-        try обработать("CloudKit.CKModifyRecordsOperation.RecordSavePolicy.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKModifyRecordsOperation.RecordSavePolicy.rawValue(CKModifyRecordsOperation.RecordSavePolicy)", { $0.rawValue } as @Sendable (CKModifyRecordsOperation.RecordSavePolicy) -> Int)
-    } else {
-        try обработать("CloudKit.CKModifyRecordsOperation.RecordSavePolicy.rawValue(CKModifyRecordsOperation.RecordSavePolicy)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3339(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKNotification.NotificationType.database()", { CKNotification.NotificationType.database } as @Sendable () -> CKNotification.NotificationType)
-    } else {
-        try обработать("CloudKit.CKNotification.NotificationType.database()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKNotification.NotificationType.rawValue(CKNotification.NotificationType)", { $0.rawValue } as @Sendable (CKNotification.NotificationType) -> Int)
-    } else {
-        try обработать("CloudKit.CKNotification.NotificationType.rawValue(CKNotification.NotificationType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3342(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKNotification.NotificationType.init(rawValue:Int)", { CKNotification.NotificationType(rawValue: $0) } as @Sendable (Int) -> CKNotification.NotificationType?)
-    } else {
-        try обработать("CloudKit.CKNotification.NotificationType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKNotification.NotificationType.rawValue(CKNotification.NotificationType)", { $0.rawValue } as @Sendable (CKNotification.NotificationType) -> Int)
-    } else {
-        try обработать("CloudKit.CKNotification.NotificationType.rawValue(CKNotification.NotificationType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3345(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKOperationGroup.TransferSize.gigabytes()", { CKOperationGroup.TransferSize.gigabytes } as @Sendable () -> CKOperationGroup.TransferSize)
-    } else {
-        try обработать("CloudKit.CKOperationGroup.TransferSize.gigabytes()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKOperationGroup.TransferSize.rawValue(CKOperationGroup.TransferSize)", { $0.rawValue } as @Sendable (CKOperationGroup.TransferSize) -> Int)
-    } else {
-        try обработать("CloudKit.CKOperationGroup.TransferSize.rawValue(CKOperationGroup.TransferSize)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3348(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKOperationGroup.TransferSize.init(rawValue:Int)", { CKOperationGroup.TransferSize(rawValue: $0) } as @Sendable (Int) -> CKOperationGroup.TransferSize?)
-    } else {
-        try обработать("CloudKit.CKOperationGroup.TransferSize.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKOperationGroup.TransferSize.rawValue(CKOperationGroup.TransferSize)", { $0.rawValue } as @Sendable (CKOperationGroup.TransferSize) -> Int)
-    } else {
-        try обработать("CloudKit.CKOperationGroup.TransferSize.rawValue(CKOperationGroup.TransferSize)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3351(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKQueryNotification.Reason.recordCreated()", { CKQueryNotification.Reason.recordCreated } as @Sendable () -> CKQueryNotification.Reason)
-    } else {
-        try обработать("CloudKit.CKQueryNotification.Reason.recordCreated()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKQueryNotification.Reason.rawValue(CKQueryNotification.Reason)", { $0.rawValue } as @Sendable (CKQueryNotification.Reason) -> Int)
-    } else {
-        try обработать("CloudKit.CKQueryNotification.Reason.rawValue(CKQueryNotification.Reason)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3354(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKQueryNotification.Reason.init(rawValue:Int)", { CKQueryNotification.Reason(rawValue: $0) } as @Sendable (Int) -> CKQueryNotification.Reason?)
-    } else {
-        try обработать("CloudKit.CKQueryNotification.Reason.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKQueryNotification.Reason.rawValue(CKQueryNotification.Reason)", { $0.rawValue } as @Sendable (CKQueryNotification.Reason) -> Int)
-    } else {
-        try обработать("CloudKit.CKQueryNotification.Reason.rawValue(CKQueryNotification.Reason)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3357(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKQuerySubscription.Options.firesOnRecordCreation()", { CKQuerySubscription.Options.firesOnRecordCreation } as @Sendable () -> CKQuerySubscription.Options)
-    } else {
-        try обработать("CloudKit.CKQuerySubscription.Options.firesOnRecordCreation()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKQuerySubscription.Options.rawValue(CKQuerySubscription.Options)", { $0.rawValue } as @Sendable (CKQuerySubscription.Options) -> UInt)
-    } else {
-        try обработать("CloudKit.CKQuerySubscription.Options.rawValue(CKQuerySubscription.Options)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3360(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKQuerySubscription.Options.init(rawValue:UInt)", { CKQuerySubscription.Options(rawValue: $0) } as @Sendable (UInt) -> CKQuerySubscription.Options)
-    } else {
-        try обработать("CloudKit.CKQuerySubscription.Options.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKQuerySubscription.Options.rawValue(CKQuerySubscription.Options)", { $0.rawValue } as @Sendable (CKQuerySubscription.Options) -> UInt)
-    } else {
-        try обработать("CloudKit.CKQuerySubscription.Options.rawValue(CKQuerySubscription.Options)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3363(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecord.ReferenceAction.deleteSelf()", { CKRecord.ReferenceAction.deleteSelf } as @Sendable () -> CKRecord.ReferenceAction)
-    } else {
-        try обработать("CloudKit.CKRecord.ReferenceAction.deleteSelf()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecord.ReferenceAction.rawValue(CKRecord.ReferenceAction)", { $0.rawValue } as @Sendable (CKRecord.ReferenceAction) -> UInt)
-    } else {
-        try обработать("CloudKit.CKRecord.ReferenceAction.rawValue(CKRecord.ReferenceAction)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3366(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecord.ReferenceAction.init(rawValue:UInt)", { CKRecord.ReferenceAction(rawValue: $0) } as @Sendable (UInt) -> CKRecord.ReferenceAction?)
-    } else {
-        try обработать("CloudKit.CKRecord.ReferenceAction.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecord.ReferenceAction.rawValue(CKRecord.ReferenceAction)", { $0.rawValue } as @Sendable (CKRecord.ReferenceAction) -> UInt)
-    } else {
-        try обработать("CloudKit.CKRecord.ReferenceAction.rawValue(CKRecord.ReferenceAction)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3369(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecordZone.Capabilities.atomic()", { CKRecordZone.Capabilities.atomic } as @Sendable () -> CKRecordZone.Capabilities)
-    } else {
-        try обработать("CloudKit.CKRecordZone.Capabilities.atomic()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecordZone.Capabilities.rawValue(CKRecordZone.Capabilities)", { $0.rawValue } as @Sendable (CKRecordZone.Capabilities) -> UInt)
-    } else {
-        try обработать("CloudKit.CKRecordZone.Capabilities.rawValue(CKRecordZone.Capabilities)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3372(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecordZone.Capabilities.init(rawValue:UInt)", { CKRecordZone.Capabilities(rawValue: $0) } as @Sendable (UInt) -> CKRecordZone.Capabilities)
-    } else {
-        try обработать("CloudKit.CKRecordZone.Capabilities.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecordZone.Capabilities.rawValue(CKRecordZone.Capabilities)", { $0.rawValue } as @Sendable (CKRecordZone.Capabilities) -> UInt)
-    } else {
-        try обработать("CloudKit.CKRecordZone.Capabilities.rawValue(CKRecordZone.Capabilities)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3375(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecordZone.EncryptionScope.perRecord()", { CKRecordZone.EncryptionScope.perRecord } as @Sendable () -> CKRecordZone.EncryptionScope)
-    } else {
-        try обработать("CloudKit.CKRecordZone.EncryptionScope.perRecord()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecordZone.EncryptionScope.rawValue(CKRecordZone.EncryptionScope)", { $0.rawValue } as @Sendable (CKRecordZone.EncryptionScope) -> Int)
-    } else {
-        try обработать("CloudKit.CKRecordZone.EncryptionScope.rawValue(CKRecordZone.EncryptionScope)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3378(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecordZone.EncryptionScope.init(rawValue:Int)", { CKRecordZone.EncryptionScope(rawValue: $0) } as @Sendable (Int) -> CKRecordZone.EncryptionScope?)
-    } else {
-        try обработать("CloudKit.CKRecordZone.EncryptionScope.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKRecordZone.EncryptionScope.rawValue(CKRecordZone.EncryptionScope)", { $0.rawValue } as @Sendable (CKRecordZone.EncryptionScope) -> Int)
-    } else {
-        try обработать("CloudKit.CKRecordZone.EncryptionScope.rawValue(CKRecordZone.EncryptionScope)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть3381(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantAcceptanceStatus.accepted()", { CKShare.ParticipantAcceptanceStatus.accepted } as @Sendable () -> CKShare.ParticipantAcceptanceStatus)
-    } else {
-        try обработать("CloudKit.CKShare.ParticipantAcceptanceStatus.accepted()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantAcceptanceStatus.rawValue(CKShare.ParticipantAcceptanceStatus)", { $0.rawValue } as @Sendable (CKShare.ParticipantAcceptanceStatus) -> Int)
-    } else {
-        try обработать("CloudKit.CKShare.ParticipantAcceptanceStatus.rawValue(CKShare.ParticipantAcceptanceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
 @MainActor func часть3384(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantAcceptanceStatus.init(rawValue:Int)", { CKShare.ParticipantAcceptanceStatus(rawValue: $0) } as @Sendable (Int) -> CKShare.ParticipantAcceptanceStatus?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDButton.ButtonType.default()", { ASAuthorizationAppleIDButton.ButtonType.default } as @Sendable () -> ASAuthorizationAppleIDButton.ButtonType)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantAcceptanceStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDButton.ButtonType.default()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantAcceptanceStatus.rawValue(CKShare.ParticipantAcceptanceStatus)", { $0.rawValue } as @Sendable (CKShare.ParticipantAcceptanceStatus) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDButton.ButtonType.rawValue(ASAuthorizationAppleIDButton.ButtonType)", { $0.rawValue } as @Sendable (ASAuthorizationAppleIDButton.ButtonType) -> Int)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantAcceptanceStatus.rawValue(CKShare.ParticipantAcceptanceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDButton.ButtonType.rawValue(ASAuthorizationAppleIDButton.ButtonType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3387(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantPermission.none()", { CKShare.ParticipantPermission.none } as @Sendable () -> CKShare.ParticipantPermission)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDButton.ButtonType.init(rawValue:Int)", { ASAuthorizationAppleIDButton.ButtonType(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationAppleIDButton.ButtonType?)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantPermission.none()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDButton.ButtonType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantPermission.rawValue(CKShare.ParticipantPermission)", { $0.rawValue } as @Sendable (CKShare.ParticipantPermission) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDButton.ButtonType.rawValue(ASAuthorizationAppleIDButton.ButtonType)", { $0.rawValue } as @Sendable (ASAuthorizationAppleIDButton.ButtonType) -> Int)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantPermission.rawValue(CKShare.ParticipantPermission)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDButton.ButtonType.rawValue(ASAuthorizationAppleIDButton.ButtonType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3390(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantPermission.init(rawValue:Int)", { CKShare.ParticipantPermission(rawValue: $0) } as @Sendable (Int) -> CKShare.ParticipantPermission?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDButton.Style.black()", { ASAuthorizationAppleIDButton.Style.black } as @Sendable () -> ASAuthorizationAppleIDButton.Style)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantPermission.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDButton.Style.black()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantPermission.rawValue(CKShare.ParticipantPermission)", { $0.rawValue } as @Sendable (CKShare.ParticipantPermission) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDButton.Style.rawValue(ASAuthorizationAppleIDButton.Style)", { $0.rawValue } as @Sendable (ASAuthorizationAppleIDButton.Style) -> Int)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantPermission.rawValue(CKShare.ParticipantPermission)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDButton.Style.rawValue(ASAuthorizationAppleIDButton.Style)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3393(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantRole.administrator()", { CKShare.ParticipantRole.administrator } as @Sendable () -> CKShare.ParticipantRole)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDButton.Style.init(rawValue:Int)", { ASAuthorizationAppleIDButton.Style(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationAppleIDButton.Style?)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantRole.administrator()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDButton.Style.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantRole.rawValue(CKShare.ParticipantRole)", { $0.rawValue } as @Sendable (CKShare.ParticipantRole) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDButton.Style.rawValue(ASAuthorizationAppleIDButton.Style)", { $0.rawValue } as @Sendable (ASAuthorizationAppleIDButton.Style) -> Int)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantRole.rawValue(CKShare.ParticipantRole)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDButton.Style.rawValue(ASAuthorizationAppleIDButton.Style)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3396(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantRole.init(rawValue:Int)", { CKShare.ParticipantRole(rawValue: $0) } as @Sendable (Int) -> CKShare.ParticipantRole?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDProvider.CredentialState.authorized()", { ASAuthorizationAppleIDProvider.CredentialState.authorized } as @Sendable () -> ASAuthorizationAppleIDProvider.CredentialState)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantRole.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDProvider.CredentialState.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKShare.ParticipantRole.rawValue(CKShare.ParticipantRole)", { $0.rawValue } as @Sendable (CKShare.ParticipantRole) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDProvider.CredentialState.rawValue(ASAuthorizationAppleIDProvider.CredentialState)", { $0.rawValue } as @Sendable (ASAuthorizationAppleIDProvider.CredentialState) -> Int)
     } else {
-        try обработать("CloudKit.CKShare.ParticipantRole.rawValue(CKShare.ParticipantRole)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDProvider.CredentialState.rawValue(ASAuthorizationAppleIDProvider.CredentialState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3399(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSharingParticipantAccessOption.any()", { CKSharingParticipantAccessOption.any } as @Sendable () -> CKSharingParticipantAccessOption)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDProvider.CredentialState.init(rawValue:Int)", { ASAuthorizationAppleIDProvider.CredentialState(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationAppleIDProvider.CredentialState?)
     } else {
-        try обработать("CloudKit.CKSharingParticipantAccessOption.any()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDProvider.CredentialState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSharingParticipantAccessOption.rawValue(CKSharingParticipantAccessOption)", { $0.rawValue } as @Sendable (CKSharingParticipantAccessOption) -> UInt)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationAppleIDProvider.CredentialState.rawValue(ASAuthorizationAppleIDProvider.CredentialState)", { $0.rawValue } as @Sendable (ASAuthorizationAppleIDProvider.CredentialState) -> Int)
     } else {
-        try обработать("CloudKit.CKSharingParticipantAccessOption.rawValue(CKSharingParticipantAccessOption)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationAppleIDProvider.CredentialState.rawValue(ASAuthorizationAppleIDProvider.CredentialState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3402(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSharingParticipantAccessOption.init(rawValue:UInt)", { CKSharingParticipantAccessOption(rawValue: $0) } as @Sendable (UInt) -> CKSharingParticipantAccessOption)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationController.RequestOptions.preferImmediatelyAvailableCredentials()", { ASAuthorizationController.RequestOptions.preferImmediatelyAvailableCredentials } as @Sendable () -> ASAuthorizationController.RequestOptions)
     } else {
-        try обработать("CloudKit.CKSharingParticipantAccessOption.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationController.RequestOptions.preferImmediatelyAvailableCredentials()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSharingParticipantAccessOption.rawValue(CKSharingParticipantAccessOption)", { $0.rawValue } as @Sendable (CKSharingParticipantAccessOption) -> UInt)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationController.RequestOptions.rawValue(ASAuthorizationController.RequestOptions)", { $0.rawValue } as @Sendable (ASAuthorizationController.RequestOptions) -> UInt)
     } else {
-        try обработать("CloudKit.CKSharingParticipantAccessOption.rawValue(CKSharingParticipantAccessOption)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationController.RequestOptions.rawValue(ASAuthorizationController.RequestOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3405(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSharingParticipantPermissionOption.any()", { CKSharingParticipantPermissionOption.any } as @Sendable () -> CKSharingParticipantPermissionOption)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationController.RequestOptions.init(rawValue:UInt)", { ASAuthorizationController.RequestOptions(rawValue: $0) } as @Sendable (UInt) -> ASAuthorizationController.RequestOptions)
     } else {
-        try обработать("CloudKit.CKSharingParticipantPermissionOption.any()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationController.RequestOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSharingParticipantPermissionOption.rawValue(CKSharingParticipantPermissionOption)", { $0.rawValue } as @Sendable (CKSharingParticipantPermissionOption) -> UInt)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationController.RequestOptions.rawValue(ASAuthorizationController.RequestOptions)", { $0.rawValue } as @Sendable (ASAuthorizationController.RequestOptions) -> UInt)
     } else {
-        try обработать("CloudKit.CKSharingParticipantPermissionOption.rawValue(CKSharingParticipantPermissionOption)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationController.RequestOptions.rawValue(ASAuthorizationController.RequestOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3408(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSharingParticipantPermissionOption.init(rawValue:UInt)", { CKSharingParticipantPermissionOption(rawValue: $0) } as @Sendable (UInt) -> CKSharingParticipantPermissionOption)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationError.Code.canceled()", { ASAuthorizationError.Code.canceled } as @Sendable () -> ASAuthorizationError.Code)
     } else {
-        try обработать("CloudKit.CKSharingParticipantPermissionOption.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationError.Code.canceled()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSharingParticipantPermissionOption.rawValue(CKSharingParticipantPermissionOption)", { $0.rawValue } as @Sendable (CKSharingParticipantPermissionOption) -> UInt)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationError.Code.rawValue(ASAuthorizationError.Code)", { $0.rawValue } as @Sendable (ASAuthorizationError.Code) -> Int)
     } else {
-        try обработать("CloudKit.CKSharingParticipantPermissionOption.rawValue(CKSharingParticipantPermissionOption)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationError.Code.rawValue(ASAuthorizationError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3411(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSubscription.SubscriptionType.database()", { CKSubscription.SubscriptionType.database } as @Sendable () -> CKSubscription.SubscriptionType)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationError.Code.init(rawValue:Int)", { ASAuthorizationError.Code(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationError.Code?)
     } else {
-        try обработать("CloudKit.CKSubscription.SubscriptionType.database()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSubscription.SubscriptionType.rawValue(CKSubscription.SubscriptionType)", { $0.rawValue } as @Sendable (CKSubscription.SubscriptionType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationError.Code.rawValue(ASAuthorizationError.Code)", { $0.rawValue } as @Sendable (ASAuthorizationError.Code) -> Int)
     } else {
-        try обработать("CloudKit.CKSubscription.SubscriptionType.rawValue(CKSubscription.SubscriptionType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationError.Code.rawValue(ASAuthorizationError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3414(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSubscription.SubscriptionType.init(rawValue:Int)", { CKSubscription.SubscriptionType(rawValue: $0) } as @Sendable (Int) -> CKSubscription.SubscriptionType?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle.conditional()", { ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle.conditional } as @Sendable () -> ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle)
     } else {
-        try обработать("CloudKit.CKSubscription.SubscriptionType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle.conditional()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSubscription.SubscriptionType.rawValue(CKSubscription.SubscriptionType)", { $0.rawValue } as @Sendable (CKSubscription.SubscriptionType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle.rawValue(ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle)", { $0.rawValue } as @Sendable (ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle) -> Int)
     } else {
-        try обработать("CloudKit.CKSubscription.SubscriptionType.rawValue(CKSubscription.SubscriptionType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle.rawValue(ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3417(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineAccountChangeType.signIn()", { CKSyncEngineAccountChangeType.signIn } as @Sendable () -> CKSyncEngineAccountChangeType)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle.init(rawValue:Int)", { ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle?)
     } else {
-        try обработать("CloudKit.CKSyncEngineAccountChangeType.signIn()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineAccountChangeType.rawValue(CKSyncEngineAccountChangeType)", { $0.rawValue } as @Sendable (CKSyncEngineAccountChangeType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle.rawValue(ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle)", { $0.rawValue } as @Sendable (ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEngineAccountChangeType.rawValue(CKSyncEngineAccountChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle.rawValue(ASAuthorizationPlatformPublicKeyCredentialRegistrationRequest.RequestStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3420(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineAccountChangeType.init(rawValue:Int)", { CKSyncEngineAccountChangeType(rawValue: $0) } as @Sendable (Int) -> CKSyncEngineAccountChangeType?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionAuthenticationMethod.openID()", { ASAuthorizationProviderExtensionAuthenticationMethod.openID } as @Sendable () -> ASAuthorizationProviderExtensionAuthenticationMethod)
     } else {
-        try обработать("CloudKit.CKSyncEngineAccountChangeType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionAuthenticationMethod.openID()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineAccountChangeType.rawValue(CKSyncEngineAccountChangeType)", { $0.rawValue } as @Sendable (CKSyncEngineAccountChangeType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionAuthenticationMethod.rawValue(ASAuthorizationProviderExtensionAuthenticationMethod)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionAuthenticationMethod) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEngineAccountChangeType.rawValue(CKSyncEngineAccountChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionAuthenticationMethod.rawValue(ASAuthorizationProviderExtensionAuthenticationMethod)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3423(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineEventType.accountChange()", { CKSyncEngineEventType.accountChange } as @Sendable () -> CKSyncEngineEventType)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionAuthenticationMethod.init(rawValue:Int)", { ASAuthorizationProviderExtensionAuthenticationMethod(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationProviderExtensionAuthenticationMethod?)
     } else {
-        try обработать("CloudKit.CKSyncEngineEventType.accountChange()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionAuthenticationMethod.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineEventType.rawValue(CKSyncEngineEventType)", { $0.rawValue } as @Sendable (CKSyncEngineEventType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionAuthenticationMethod.rawValue(ASAuthorizationProviderExtensionAuthenticationMethod)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionAuthenticationMethod) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEngineEventType.rawValue(CKSyncEngineEventType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionAuthenticationMethod.rawValue(ASAuthorizationProviderExtensionAuthenticationMethod)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3426(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineEventType.init(rawValue:Int)", { CKSyncEngineEventType(rawValue: $0) } as @Sendable (Int) -> CKSyncEngineEventType?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionKeyType.currentDeviceEncryption()", { ASAuthorizationProviderExtensionKeyType.currentDeviceEncryption } as @Sendable () -> ASAuthorizationProviderExtensionKeyType)
     } else {
-        try обработать("CloudKit.CKSyncEngineEventType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionKeyType.currentDeviceEncryption()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineEventType.rawValue(CKSyncEngineEventType)", { $0.rawValue } as @Sendable (CKSyncEngineEventType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionKeyType.rawValue(ASAuthorizationProviderExtensionKeyType)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionKeyType) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEngineEventType.rawValue(CKSyncEngineEventType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionKeyType.rawValue(ASAuthorizationProviderExtensionKeyType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3429(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEnginePendingDatabaseChangeType.deleteZone()", { CKSyncEnginePendingDatabaseChangeType.deleteZone } as @Sendable () -> CKSyncEnginePendingDatabaseChangeType)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionKeyType.init(rawValue:Int)", { ASAuthorizationProviderExtensionKeyType(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationProviderExtensionKeyType?)
     } else {
-        try обработать("CloudKit.CKSyncEnginePendingDatabaseChangeType.deleteZone()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionKeyType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEnginePendingDatabaseChangeType.rawValue(CKSyncEnginePendingDatabaseChangeType)", { $0.rawValue } as @Sendable (CKSyncEnginePendingDatabaseChangeType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionKeyType.rawValue(ASAuthorizationProviderExtensionKeyType)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionKeyType) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEnginePendingDatabaseChangeType.rawValue(CKSyncEnginePendingDatabaseChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionKeyType.rawValue(ASAuthorizationProviderExtensionKeyType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3432(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEnginePendingDatabaseChangeType.init(rawValue:Int)", { CKSyncEnginePendingDatabaseChangeType(rawValue: $0) } as @Sendable (Int) -> CKSyncEnginePendingDatabaseChangeType?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.FederationType.dynamicOpenID()", { ASAuthorizationProviderExtensionLoginConfiguration.FederationType.dynamicOpenID } as @Sendable () -> ASAuthorizationProviderExtensionLoginConfiguration.FederationType)
     } else {
-        try обработать("CloudKit.CKSyncEnginePendingDatabaseChangeType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.FederationType.dynamicOpenID()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEnginePendingDatabaseChangeType.rawValue(CKSyncEnginePendingDatabaseChangeType)", { $0.rawValue } as @Sendable (CKSyncEnginePendingDatabaseChangeType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.FederationType.rawValue(ASAuthorizationProviderExtensionLoginConfiguration.FederationType)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionLoginConfiguration.FederationType) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEnginePendingDatabaseChangeType.rawValue(CKSyncEnginePendingDatabaseChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.FederationType.rawValue(ASAuthorizationProviderExtensionLoginConfiguration.FederationType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3435(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEnginePendingRecordZoneChangeType.deleteRecord()", { CKSyncEnginePendingRecordZoneChangeType.deleteRecord } as @Sendable () -> CKSyncEnginePendingRecordZoneChangeType)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.FederationType.init(rawValue:Int)", { ASAuthorizationProviderExtensionLoginConfiguration.FederationType(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationProviderExtensionLoginConfiguration.FederationType?)
     } else {
-        try обработать("CloudKit.CKSyncEnginePendingRecordZoneChangeType.deleteRecord()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.FederationType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEnginePendingRecordZoneChangeType.rawValue(CKSyncEnginePendingRecordZoneChangeType)", { $0.rawValue } as @Sendable (CKSyncEnginePendingRecordZoneChangeType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.FederationType.rawValue(ASAuthorizationProviderExtensionLoginConfiguration.FederationType)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionLoginConfiguration.FederationType) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEnginePendingRecordZoneChangeType.rawValue(CKSyncEnginePendingRecordZoneChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.FederationType.rawValue(ASAuthorizationProviderExtensionLoginConfiguration.FederationType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3438(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEnginePendingRecordZoneChangeType.init(rawValue:Int)", { CKSyncEnginePendingRecordZoneChangeType(rawValue: $0) } as @Sendable (Int) -> CKSyncEnginePendingRecordZoneChangeType?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy.passwordFallback()", { ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy.passwordFallback } as @Sendable () -> ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy)
     } else {
-        try обработать("CloudKit.CKSyncEnginePendingRecordZoneChangeType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy.passwordFallback()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEnginePendingRecordZoneChangeType.rawValue(CKSyncEnginePendingRecordZoneChangeType)", { $0.rawValue } as @Sendable (CKSyncEnginePendingRecordZoneChangeType) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy.rawValue(ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy) -> UInt)
     } else {
-        try обработать("CloudKit.CKSyncEnginePendingRecordZoneChangeType.rawValue(CKSyncEnginePendingRecordZoneChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy.rawValue(ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3441(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineSyncReason.manual()", { CKSyncEngineSyncReason.manual } as @Sendable () -> CKSyncEngineSyncReason)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy.init(rawValue:UInt)", { ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy(rawValue: $0) } as @Sendable (UInt) -> ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy)
     } else {
-        try обработать("CloudKit.CKSyncEngineSyncReason.manual()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineSyncReason.rawValue(CKSyncEngineSyncReason)", { $0.rawValue } as @Sendable (CKSyncEngineSyncReason) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy.rawValue(ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy) -> UInt)
     } else {
-        try обработать("CloudKit.CKSyncEngineSyncReason.rawValue(CKSyncEngineSyncReason)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy.rawValue(ASAuthorizationProviderExtensionLoginConfiguration.UserSecureEnclaveKeyBiometricPolicy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3444(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineSyncReason.init(rawValue:Int)", { CKSyncEngineSyncReason(rawValue: $0) } as @Sendable (Int) -> CKSyncEngineSyncReason?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionPlatformSSOProtocolVersion.version1_0()", { ASAuthorizationProviderExtensionPlatformSSOProtocolVersion.version1_0 } as @Sendable () -> ASAuthorizationProviderExtensionPlatformSSOProtocolVersion)
     } else {
-        try обработать("CloudKit.CKSyncEngineSyncReason.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionPlatformSSOProtocolVersion.version1_0()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineSyncReason.rawValue(CKSyncEngineSyncReason)", { $0.rawValue } as @Sendable (CKSyncEngineSyncReason) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionPlatformSSOProtocolVersion.rawValue(ASAuthorizationProviderExtensionPlatformSSOProtocolVersion)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionPlatformSSOProtocolVersion) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEngineSyncReason.rawValue(CKSyncEngineSyncReason)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionPlatformSSOProtocolVersion.rawValue(ASAuthorizationProviderExtensionPlatformSSOProtocolVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3447(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineZoneDeletionReason.deleted()", { CKSyncEngineZoneDeletionReason.deleted } as @Sendable () -> CKSyncEngineZoneDeletionReason)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionPlatformSSOProtocolVersion.init(rawValue:Int)", { ASAuthorizationProviderExtensionPlatformSSOProtocolVersion(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationProviderExtensionPlatformSSOProtocolVersion?)
     } else {
-        try обработать("CloudKit.CKSyncEngineZoneDeletionReason.deleted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionPlatformSSOProtocolVersion.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineZoneDeletionReason.rawValue(CKSyncEngineZoneDeletionReason)", { $0.rawValue } as @Sendable (CKSyncEngineZoneDeletionReason) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionPlatformSSOProtocolVersion.rawValue(ASAuthorizationProviderExtensionPlatformSSOProtocolVersion)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionPlatformSSOProtocolVersion) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEngineZoneDeletionReason.rawValue(CKSyncEngineZoneDeletionReason)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionPlatformSSOProtocolVersion.rawValue(ASAuthorizationProviderExtensionPlatformSSOProtocolVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть3450(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineZoneDeletionReason.init(rawValue:Int)", { CKSyncEngineZoneDeletionReason(rawValue: $0) } as @Sendable (Int) -> CKSyncEngineZoneDeletionReason?)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionRegistrationResult.failed()", { ASAuthorizationProviderExtensionRegistrationResult.failed } as @Sendable () -> ASAuthorizationProviderExtensionRegistrationResult)
     } else {
-        try обработать("CloudKit.CKSyncEngineZoneDeletionReason.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionRegistrationResult.failed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "CloudKit.CKSyncEngineZoneDeletionReason.rawValue(CKSyncEngineZoneDeletionReason)", { $0.rawValue } as @Sendable (CKSyncEngineZoneDeletionReason) -> Int)
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionRegistrationResult.rawValue(ASAuthorizationProviderExtensionRegistrationResult)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionRegistrationResult) -> Int)
     } else {
-        try обработать("CloudKit.CKSyncEngineZoneDeletionReason.rawValue(CKSyncEngineZoneDeletionReason)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionRegistrationResult.rawValue(ASAuthorizationProviderExtensionRegistrationResult)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3453(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionRegistrationResult.init(rawValue:Int)", { ASAuthorizationProviderExtensionRegistrationResult(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationProviderExtensionRegistrationResult?)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionRegistrationResult.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionRegistrationResult.rawValue(ASAuthorizationProviderExtensionRegistrationResult)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionRegistrationResult) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionRegistrationResult.rawValue(ASAuthorizationProviderExtensionRegistrationResult)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3456(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionRequestOptions.registrationDeviceKeyMigration()", { ASAuthorizationProviderExtensionRequestOptions.registrationDeviceKeyMigration } as @Sendable () -> ASAuthorizationProviderExtensionRequestOptions)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionRequestOptions.registrationDeviceKeyMigration()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionRequestOptions.rawValue(ASAuthorizationProviderExtensionRequestOptions)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionRequestOptions) -> UInt)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionRequestOptions.rawValue(ASAuthorizationProviderExtensionRequestOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3459(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionRequestOptions.init(rawValue:UInt)", { ASAuthorizationProviderExtensionRequestOptions(rawValue: $0) } as @Sendable (UInt) -> ASAuthorizationProviderExtensionRequestOptions)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionRequestOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionRequestOptions.rawValue(ASAuthorizationProviderExtensionRequestOptions)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionRequestOptions) -> UInt)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionRequestOptions.rawValue(ASAuthorizationProviderExtensionRequestOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3462(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionSupportedGrantTypes.jwtBearer()", { ASAuthorizationProviderExtensionSupportedGrantTypes.jwtBearer } as @Sendable () -> ASAuthorizationProviderExtensionSupportedGrantTypes)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionSupportedGrantTypes.jwtBearer()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionSupportedGrantTypes.rawValue(ASAuthorizationProviderExtensionSupportedGrantTypes)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionSupportedGrantTypes) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionSupportedGrantTypes.rawValue(ASAuthorizationProviderExtensionSupportedGrantTypes)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3465(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionSupportedGrantTypes.init(rawValue:Int)", { ASAuthorizationProviderExtensionSupportedGrantTypes(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationProviderExtensionSupportedGrantTypes)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionSupportedGrantTypes.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationProviderExtensionSupportedGrantTypes.rawValue(ASAuthorizationProviderExtensionSupportedGrantTypes)", { $0.rawValue } as @Sendable (ASAuthorizationProviderExtensionSupportedGrantTypes) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationProviderExtensionSupportedGrantTypes.rawValue(ASAuthorizationProviderExtensionSupportedGrantTypes)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3468(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationPublicKeyCredentialAttachment.crossPlatform()", { ASAuthorizationPublicKeyCredentialAttachment.crossPlatform } as @Sendable () -> ASAuthorizationPublicKeyCredentialAttachment)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationPublicKeyCredentialAttachment.crossPlatform()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationPublicKeyCredentialAttachment.rawValue(ASAuthorizationPublicKeyCredentialAttachment)", { $0.rawValue } as @Sendable (ASAuthorizationPublicKeyCredentialAttachment) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationPublicKeyCredentialAttachment.rawValue(ASAuthorizationPublicKeyCredentialAttachment)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3471(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationPublicKeyCredentialAttachment.init(rawValue:Int)", { ASAuthorizationPublicKeyCredentialAttachment(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationPublicKeyCredentialAttachment?)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationPublicKeyCredentialAttachment.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationPublicKeyCredentialAttachment.rawValue(ASAuthorizationPublicKeyCredentialAttachment)", { $0.rawValue } as @Sendable (ASAuthorizationPublicKeyCredentialAttachment) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationPublicKeyCredentialAttachment.rawValue(ASAuthorizationPublicKeyCredentialAttachment)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3474(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState.authorized()", { ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState.authorized } as @Sendable () -> ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState.rawValue(ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState)", { $0.rawValue } as @Sendable (ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState.rawValue(ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3477(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState.init(rawValue:Int)", { ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState(rawValue: $0) } as @Sendable (Int) -> ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState?)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState.rawValue(ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState)", { $0.rawValue } as @Sendable (ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState.rawValue(ASAuthorizationWebBrowserPublicKeyCredentialManager.AuthorizationState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3480(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCOSEAlgorithmIdentifier.ES256()", { ASCOSEAlgorithmIdentifier.ES256 } as @Sendable () -> ASCOSEAlgorithmIdentifier)
+    } else {
+        try обработать("AuthenticationServices.ASCOSEAlgorithmIdentifier.ES256()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCOSEAlgorithmIdentifier.rawValue(ASCOSEAlgorithmIdentifier)", { $0.rawValue } as @Sendable (ASCOSEAlgorithmIdentifier) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCOSEAlgorithmIdentifier.rawValue(ASCOSEAlgorithmIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3483(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCOSEAlgorithmIdentifier.init(rawValue:Int)", { ASCOSEAlgorithmIdentifier(rawValue: $0) } as @Sendable (Int) -> ASCOSEAlgorithmIdentifier)
+    } else {
+        try обработать("AuthenticationServices.ASCOSEAlgorithmIdentifier.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCOSEAlgorithmIdentifier.rawValue(ASCOSEAlgorithmIdentifier)", { $0.rawValue } as @Sendable (ASCOSEAlgorithmIdentifier) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCOSEAlgorithmIdentifier.rawValue(ASCOSEAlgorithmIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3486(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCOSEEllipticCurveIdentifier.P256()", { ASCOSEEllipticCurveIdentifier.P256 } as @Sendable () -> ASCOSEEllipticCurveIdentifier)
+    } else {
+        try обработать("AuthenticationServices.ASCOSEEllipticCurveIdentifier.P256()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCOSEEllipticCurveIdentifier.rawValue(ASCOSEEllipticCurveIdentifier)", { $0.rawValue } as @Sendable (ASCOSEEllipticCurveIdentifier) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCOSEEllipticCurveIdentifier.rawValue(ASCOSEEllipticCurveIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3489(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCOSEEllipticCurveIdentifier.init(rawValue:Int)", { ASCOSEEllipticCurveIdentifier(rawValue: $0) } as @Sendable (Int) -> ASCOSEEllipticCurveIdentifier)
+    } else {
+        try обработать("AuthenticationServices.ASCOSEEllipticCurveIdentifier.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCOSEEllipticCurveIdentifier.rawValue(ASCOSEEllipticCurveIdentifier)", { $0.rawValue } as @Sendable (ASCOSEEllipticCurveIdentifier) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCOSEEllipticCurveIdentifier.rawValue(ASCOSEEllipticCurveIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3492(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialIdentityStore.IdentityTypes.oneTimeCode()", { ASCredentialIdentityStore.IdentityTypes.oneTimeCode } as @Sendable () -> ASCredentialIdentityStore.IdentityTypes)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialIdentityStore.IdentityTypes.oneTimeCode()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialIdentityStore.IdentityTypes.rawValue(ASCredentialIdentityStore.IdentityTypes)", { $0.rawValue } as @Sendable (ASCredentialIdentityStore.IdentityTypes) -> UInt)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialIdentityStore.IdentityTypes.rawValue(ASCredentialIdentityStore.IdentityTypes)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3495(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialIdentityStore.IdentityTypes.init(rawValue:UInt)", { ASCredentialIdentityStore.IdentityTypes(rawValue: $0) } as @Sendable (UInt) -> ASCredentialIdentityStore.IdentityTypes)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialIdentityStore.IdentityTypes.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialIdentityStore.IdentityTypes.rawValue(ASCredentialIdentityStore.IdentityTypes)", { $0.rawValue } as @Sendable (ASCredentialIdentityStore.IdentityTypes) -> UInt)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialIdentityStore.IdentityTypes.rawValue(ASCredentialIdentityStore.IdentityTypes)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3498(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialIdentityStoreError.Code.internalError()", { ASCredentialIdentityStoreError.Code.internalError } as @Sendable () -> ASCredentialIdentityStoreError.Code)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialIdentityStoreError.Code.internalError()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialIdentityStoreError.Code.rawValue(ASCredentialIdentityStoreError.Code)", { $0.rawValue } as @Sendable (ASCredentialIdentityStoreError.Code) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialIdentityStoreError.Code.rawValue(ASCredentialIdentityStoreError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3501(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialIdentityStoreError.Code.init(rawValue:Int)", { ASCredentialIdentityStoreError.Code(rawValue: $0) } as @Sendable (Int) -> ASCredentialIdentityStoreError.Code?)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialIdentityStoreError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialIdentityStoreError.Code.rawValue(ASCredentialIdentityStoreError.Code)", { $0.rawValue } as @Sendable (ASCredentialIdentityStoreError.Code) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialIdentityStoreError.Code.rawValue(ASCredentialIdentityStoreError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3504(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialRequestType.oneTimeCode()", { ASCredentialRequestType.oneTimeCode } as @Sendable () -> ASCredentialRequestType)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialRequestType.oneTimeCode()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialRequestType.rawValue(ASCredentialRequestType)", { $0.rawValue } as @Sendable (ASCredentialRequestType) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialRequestType.rawValue(ASCredentialRequestType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3507(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialRequestType.init(rawValue:Int)", { ASCredentialRequestType(rawValue: $0) } as @Sendable (Int) -> ASCredentialRequestType?)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialRequestType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialRequestType.rawValue(ASCredentialRequestType)", { $0.rawValue } as @Sendable (ASCredentialRequestType) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialRequestType.rawValue(ASCredentialRequestType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3510(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialServiceIdentifier.IdentifierType.URL()", { ASCredentialServiceIdentifier.IdentifierType.URL } as @Sendable () -> ASCredentialServiceIdentifier.IdentifierType)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialServiceIdentifier.IdentifierType.URL()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialServiceIdentifier.IdentifierType.rawValue(ASCredentialServiceIdentifier.IdentifierType)", { $0.rawValue } as @Sendable (ASCredentialServiceIdentifier.IdentifierType) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialServiceIdentifier.IdentifierType.rawValue(ASCredentialServiceIdentifier.IdentifierType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3513(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialServiceIdentifier.IdentifierType.init(rawValue:Int)", { ASCredentialServiceIdentifier.IdentifierType(rawValue: $0) } as @Sendable (Int) -> ASCredentialServiceIdentifier.IdentifierType?)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialServiceIdentifier.IdentifierType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASCredentialServiceIdentifier.IdentifierType.rawValue(ASCredentialServiceIdentifier.IdentifierType)", { $0.rawValue } as @Sendable (ASCredentialServiceIdentifier.IdentifierType) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASCredentialServiceIdentifier.IdentifierType.rawValue(ASCredentialServiceIdentifier.IdentifierType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3516(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASDeliveredVerificationCodesManager.VerificationError.Code.appIsNotEnabledCredentialProvider()", { ASDeliveredVerificationCodesManager.VerificationError.Code.appIsNotEnabledCredentialProvider } as @Sendable () -> ASDeliveredVerificationCodesManager.VerificationError.Code)
+    } else {
+        try обработать("AuthenticationServices.ASDeliveredVerificationCodesManager.VerificationError.Code.appIsNotEnabledCredentialProvider()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASDeliveredVerificationCodesManager.VerificationError.Code.rawValue(ASDeliveredVerificationCodesManager.VerificationError.Code)", { $0.rawValue } as @Sendable (ASDeliveredVerificationCodesManager.VerificationError.Code) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASDeliveredVerificationCodesManager.VerificationError.Code.rawValue(ASDeliveredVerificationCodesManager.VerificationError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3519(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASDeliveredVerificationCodesManager.VerificationError.Code.init(rawValue:Int)", { ASDeliveredVerificationCodesManager.VerificationError.Code(rawValue: $0) } as @Sendable (Int) -> ASDeliveredVerificationCodesManager.VerificationError.Code?)
+    } else {
+        try обработать("AuthenticationServices.ASDeliveredVerificationCodesManager.VerificationError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASDeliveredVerificationCodesManager.VerificationError.Code.rawValue(ASDeliveredVerificationCodesManager.VerificationError.Code)", { $0.rawValue } as @Sendable (ASDeliveredVerificationCodesManager.VerificationError.Code) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASDeliveredVerificationCodesManager.VerificationError.Code.rawValue(ASDeliveredVerificationCodesManager.VerificationError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3522(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASExtensionError.Code.credentialIdentityNotFound()", { ASExtensionError.Code.credentialIdentityNotFound } as @Sendable () -> ASExtensionError.Code)
+    } else {
+        try обработать("AuthenticationServices.ASExtensionError.Code.credentialIdentityNotFound()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASExtensionError.Code.rawValue(ASExtensionError.Code)", { $0.rawValue } as @Sendable (ASExtensionError.Code) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASExtensionError.Code.rawValue(ASExtensionError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3525(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASExtensionError.Code.init(rawValue:Int)", { ASExtensionError.Code(rawValue: $0) } as @Sendable (Int) -> ASExtensionError.Code?)
+    } else {
+        try обработать("AuthenticationServices.ASExtensionError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASExtensionError.Code.rawValue(ASExtensionError.Code)", { $0.rawValue } as @Sendable (ASExtensionError.Code) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASExtensionError.Code.rawValue(ASExtensionError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3528(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASPublicKeyCredentialClientDataCrossOriginValue.crossOrigin()", { ASPublicKeyCredentialClientDataCrossOriginValue.crossOrigin } as @Sendable () -> ASPublicKeyCredentialClientDataCrossOriginValue)
+    } else {
+        try обработать("AuthenticationServices.ASPublicKeyCredentialClientDataCrossOriginValue.crossOrigin()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASPublicKeyCredentialClientDataCrossOriginValue.rawValue(ASPublicKeyCredentialClientDataCrossOriginValue)", { $0.rawValue } as @Sendable (ASPublicKeyCredentialClientDataCrossOriginValue) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASPublicKeyCredentialClientDataCrossOriginValue.rawValue(ASPublicKeyCredentialClientDataCrossOriginValue)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3531(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASPublicKeyCredentialClientDataCrossOriginValue.init(rawValue:Int)", { ASPublicKeyCredentialClientDataCrossOriginValue(rawValue: $0) } as @Sendable (Int) -> ASPublicKeyCredentialClientDataCrossOriginValue?)
+    } else {
+        try обработать("AuthenticationServices.ASPublicKeyCredentialClientDataCrossOriginValue.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASPublicKeyCredentialClientDataCrossOriginValue.rawValue(ASPublicKeyCredentialClientDataCrossOriginValue)", { $0.rawValue } as @Sendable (ASPublicKeyCredentialClientDataCrossOriginValue) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASPublicKeyCredentialClientDataCrossOriginValue.rawValue(ASPublicKeyCredentialClientDataCrossOriginValue)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3534(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASUserAgeRange.child()", { ASUserAgeRange.child } as @Sendable () -> ASUserAgeRange)
+    } else {
+        try обработать("AuthenticationServices.ASUserAgeRange.child()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASUserAgeRange.rawValue(ASUserAgeRange)", { $0.rawValue } as @Sendable (ASUserAgeRange) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASUserAgeRange.rawValue(ASUserAgeRange)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3537(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASUserAgeRange.init(rawValue:Int)", { ASUserAgeRange(rawValue: $0) } as @Sendable (Int) -> ASUserAgeRange?)
+    } else {
+        try обработать("AuthenticationServices.ASUserAgeRange.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASUserAgeRange.rawValue(ASUserAgeRange)", { $0.rawValue } as @Sendable (ASUserAgeRange) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASUserAgeRange.rawValue(ASUserAgeRange)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3540(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASUserDetectionStatus.likelyReal()", { ASUserDetectionStatus.likelyReal } as @Sendable () -> ASUserDetectionStatus)
+    } else {
+        try обработать("AuthenticationServices.ASUserDetectionStatus.likelyReal()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASUserDetectionStatus.rawValue(ASUserDetectionStatus)", { $0.rawValue } as @Sendable (ASUserDetectionStatus) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASUserDetectionStatus.rawValue(ASUserDetectionStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3543(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASUserDetectionStatus.init(rawValue:Int)", { ASUserDetectionStatus(rawValue: $0) } as @Sendable (Int) -> ASUserDetectionStatus?)
+    } else {
+        try обработать("AuthenticationServices.ASUserDetectionStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASUserDetectionStatus.rawValue(ASUserDetectionStatus)", { $0.rawValue } as @Sendable (ASUserDetectionStatus) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASUserDetectionStatus.rawValue(ASUserDetectionStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3546(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASWebAuthenticationSessionError.Code.canceledLogin()", { ASWebAuthenticationSessionError.Code.canceledLogin } as @Sendable () -> ASWebAuthenticationSessionError.Code)
+    } else {
+        try обработать("AuthenticationServices.ASWebAuthenticationSessionError.Code.canceledLogin()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASWebAuthenticationSessionError.Code.rawValue(ASWebAuthenticationSessionError.Code)", { $0.rawValue } as @Sendable (ASWebAuthenticationSessionError.Code) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASWebAuthenticationSessionError.Code.rawValue(ASWebAuthenticationSessionError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3549(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASWebAuthenticationSessionError.Code.init(rawValue:Int)", { ASWebAuthenticationSessionError.Code(rawValue: $0) } as @Sendable (Int) -> ASWebAuthenticationSessionError.Code?)
+    } else {
+        try обработать("AuthenticationServices.ASWebAuthenticationSessionError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "AuthenticationServices.ASWebAuthenticationSessionError.Code.rawValue(ASWebAuthenticationSessionError.Code)", { $0.rawValue } as @Sendable (ASWebAuthenticationSessionError.Code) -> Int)
+    } else {
+        try обработать("AuthenticationServices.ASWebAuthenticationSessionError.Code.rawValue(ASWebAuthenticationSessionError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

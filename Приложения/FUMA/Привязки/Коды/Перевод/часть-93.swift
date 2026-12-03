@@ -1,699 +1,531 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import PassKit
-@MainActor func часть11712(_ память: inout ПамятьAPI) throws {
+import GameKit
+@MainActor func часть8139(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddIdentityDocumentType.idCard()", { PKAddIdentityDocumentType.idCard } as @Sendable () -> PKAddIdentityDocumentType)
+        try выполнить(&память, "GameKit.GKAccessPoint.Location.bottomLeading()", { GKAccessPoint.Location.bottomLeading } as @Sendable () -> GKAccessPoint.Location)
     } else {
-        try обработать("PassKit.PKAddIdentityDocumentType.idCard()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKAccessPoint.Location.bottomLeading()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddIdentityDocumentType.rawValue(PKAddIdentityDocumentType)", { $0.rawValue } as @Sendable (PKAddIdentityDocumentType) -> Int)
+        try выполнить(&память, "GameKit.GKAccessPoint.Location.rawValue(GKAccessPoint.Location)", { $0.rawValue } as @Sendable (GKAccessPoint.Location) -> Int)
     } else {
-        try обработать("PassKit.PKAddIdentityDocumentType.rawValue(PKAddIdentityDocumentType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11715(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddIdentityDocumentType.init(rawValue:Int)", { PKAddIdentityDocumentType(rawValue: $0) } as @Sendable (Int) -> PKAddIdentityDocumentType?)
-    } else {
-        try обработать("PassKit.PKAddIdentityDocumentType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddIdentityDocumentType.rawValue(PKAddIdentityDocumentType)", { $0.rawValue } as @Sendable (PKAddIdentityDocumentType) -> Int)
-    } else {
-        try обработать("PassKit.PKAddIdentityDocumentType.rawValue(PKAddIdentityDocumentType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKAccessPoint.Location.rawValue(GKAccessPoint.Location)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11718(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8142(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddPaymentPassError.systemCancelled()", { PKAddPaymentPassError.systemCancelled } as @Sendable () -> PKAddPaymentPassError)
+        try выполнить(&память, "GameKit.GKAccessPoint.Location.init(rawValue:Int)", { GKAccessPoint.Location(rawValue: $0) } as @Sendable (Int) -> GKAccessPoint.Location?)
     } else {
-        try обработать("PassKit.PKAddPaymentPassError.systemCancelled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKAccessPoint.Location.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddPaymentPassError.rawValue(PKAddPaymentPassError)", { $0.rawValue } as @Sendable (PKAddPaymentPassError) -> Int)
+        try выполнить(&память, "GameKit.GKAccessPoint.Location.rawValue(GKAccessPoint.Location)", { $0.rawValue } as @Sendable (GKAccessPoint.Location) -> Int)
     } else {
-        try обработать("PassKit.PKAddPaymentPassError.rawValue(PKAddPaymentPassError)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11721(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddPaymentPassError.init(rawValue:Int)", { PKAddPaymentPassError(rawValue: $0) } as @Sendable (Int) -> PKAddPaymentPassError?)
-    } else {
-        try обработать("PassKit.PKAddPaymentPassError.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddPaymentPassError.rawValue(PKAddPaymentPassError)", { $0.rawValue } as @Sendable (PKAddPaymentPassError) -> Int)
-    } else {
-        try обработать("PassKit.PKAddPaymentPassError.rawValue(PKAddPaymentPassError)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKAccessPoint.Location.rawValue(GKAccessPoint.Location)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11724(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8145(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddPaymentPassStyle.access()", { PKAddPaymentPassStyle.access } as @Sendable () -> PKAddPaymentPassStyle)
+        try выполнить(&память, "GameKit.GKConnectionState.connected()", { GKConnectionState.connected } as @Sendable () -> GKConnectionState)
     } else {
-        try обработать("PassKit.PKAddPaymentPassStyle.access()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKConnectionState.connected()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddPaymentPassStyle.rawValue(PKAddPaymentPassStyle)", { $0.rawValue } as @Sendable (PKAddPaymentPassStyle) -> Int)
+        try выполнить(&память, "GameKit.GKConnectionState.rawValue(GKConnectionState)", { $0.rawValue } as @Sendable (GKConnectionState) -> Int)
     } else {
-        try обработать("PassKit.PKAddPaymentPassStyle.rawValue(PKAddPaymentPassStyle)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11727(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddPaymentPassStyle.init(rawValue:Int)", { PKAddPaymentPassStyle(rawValue: $0) } as @Sendable (Int) -> PKAddPaymentPassStyle?)
-    } else {
-        try обработать("PassKit.PKAddPaymentPassStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddPaymentPassStyle.rawValue(PKAddPaymentPassStyle)", { $0.rawValue } as @Sendable (PKAddPaymentPassStyle) -> Int)
-    } else {
-        try обработать("PassKit.PKAddPaymentPassStyle.rawValue(PKAddPaymentPassStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKConnectionState.rawValue(GKConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11730(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8148(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddSecureElementPassError.Code.deviceNotReadyError()", { PKAddSecureElementPassError.Code.deviceNotReadyError } as @Sendable () -> PKAddSecureElementPassError.Code)
+        try выполнить(&память, "GameKit.GKConnectionState.init(rawValue:Int)", { GKConnectionState(rawValue: $0) } as @Sendable (Int) -> GKConnectionState?)
     } else {
-        try обработать("PassKit.PKAddSecureElementPassError.Code.deviceNotReadyError()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKConnectionState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddSecureElementPassError.Code.rawValue(PKAddSecureElementPassError.Code)", { $0.rawValue } as @Sendable (PKAddSecureElementPassError.Code) -> Int)
+        try выполнить(&память, "GameKit.GKConnectionState.rawValue(GKConnectionState)", { $0.rawValue } as @Sendable (GKConnectionState) -> Int)
     } else {
-        try обработать("PassKit.PKAddSecureElementPassError.Code.rawValue(PKAddSecureElementPassError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11733(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddSecureElementPassError.Code.init(rawValue:Int)", { PKAddSecureElementPassError.Code(rawValue: $0) } as @Sendable (Int) -> PKAddSecureElementPassError.Code?)
-    } else {
-        try обработать("PassKit.PKAddSecureElementPassError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddSecureElementPassError.Code.rawValue(PKAddSecureElementPassError.Code)", { $0.rawValue } as @Sendable (PKAddSecureElementPassError.Code) -> Int)
-    } else {
-        try обработать("PassKit.PKAddSecureElementPassError.Code.rawValue(PKAddSecureElementPassError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKConnectionState.rawValue(GKConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11736(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8151(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddShareablePassConfigurationPrimaryAction.add()", { PKAddShareablePassConfigurationPrimaryAction.add } as @Sendable () -> PKAddShareablePassConfigurationPrimaryAction)
+        try выполнить(&память, "GameKit.GKError.Code.apiNotAvailable()", { GKError.Code.apiNotAvailable } as @Sendable () -> GKError.Code)
     } else {
-        try обработать("PassKit.PKAddShareablePassConfigurationPrimaryAction.add()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKError.Code.apiNotAvailable()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddShareablePassConfigurationPrimaryAction.rawValue(PKAddShareablePassConfigurationPrimaryAction)", { $0.rawValue } as @Sendable (PKAddShareablePassConfigurationPrimaryAction) -> UInt)
+        try выполнить(&память, "GameKit.GKError.Code.rawValue(GKError.Code)", { $0.rawValue } as @Sendable (GKError.Code) -> Int)
     } else {
-        try обработать("PassKit.PKAddShareablePassConfigurationPrimaryAction.rawValue(PKAddShareablePassConfigurationPrimaryAction)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11739(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddShareablePassConfigurationPrimaryAction.init(rawValue:UInt)", { PKAddShareablePassConfigurationPrimaryAction(rawValue: $0) } as @Sendable (UInt) -> PKAddShareablePassConfigurationPrimaryAction?)
-    } else {
-        try обработать("PassKit.PKAddShareablePassConfigurationPrimaryAction.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddShareablePassConfigurationPrimaryAction.rawValue(PKAddShareablePassConfigurationPrimaryAction)", { $0.rawValue } as @Sendable (PKAddShareablePassConfigurationPrimaryAction) -> UInt)
-    } else {
-        try обработать("PassKit.PKAddShareablePassConfigurationPrimaryAction.rawValue(PKAddShareablePassConfigurationPrimaryAction)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKError.Code.rawValue(GKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11742(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8154(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddressField.all()", { PKAddressField.all } as @Sendable () -> PKAddressField)
+        try выполнить(&память, "GameKit.GKError.Code.init(rawValue:Int)", { GKError.Code(rawValue: $0) } as @Sendable (Int) -> GKError.Code?)
     } else {
-        try обработать("PassKit.PKAddressField.all()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddressField.rawValue(PKAddressField)", { $0.rawValue } as @Sendable (PKAddressField) -> UInt)
+        try выполнить(&память, "GameKit.GKError.Code.rawValue(GKError.Code)", { $0.rawValue } as @Sendable (GKError.Code) -> Int)
     } else {
-        try обработать("PassKit.PKAddressField.rawValue(PKAddressField)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11745(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddressField.init(rawValue:UInt)", { PKAddressField(rawValue: $0) } as @Sendable (UInt) -> PKAddressField)
-    } else {
-        try обработать("PassKit.PKAddressField.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAddressField.rawValue(PKAddressField)", { $0.rawValue } as @Sendable (PKAddressField) -> UInt)
-    } else {
-        try обработать("PassKit.PKAddressField.rawValue(PKAddressField)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKError.Code.rawValue(GKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11748(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8157(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKApplePayLaterAvailability.available()", { PKApplePayLaterAvailability.available } as @Sendable () -> PKApplePayLaterAvailability)
+        try выполнить(&память, "GameKit.GKFriendsAuthorizationStatus.authorized()", { GKFriendsAuthorizationStatus.authorized } as @Sendable () -> GKFriendsAuthorizationStatus)
     } else {
-        try обработать("PassKit.PKApplePayLaterAvailability.available()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKFriendsAuthorizationStatus.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKApplePayLaterAvailability.rawValue(PKApplePayLaterAvailability)", { $0.rawValue } as @Sendable (PKApplePayLaterAvailability) -> Int)
+        try выполнить(&память, "GameKit.GKFriendsAuthorizationStatus.rawValue(GKFriendsAuthorizationStatus)", { $0.rawValue } as @Sendable (GKFriendsAuthorizationStatus) -> Int)
     } else {
-        try обработать("PassKit.PKApplePayLaterAvailability.rawValue(PKApplePayLaterAvailability)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11751(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKApplePayLaterAvailability.init(rawValue:Int)", { PKApplePayLaterAvailability(rawValue: $0) } as @Sendable (Int) -> PKApplePayLaterAvailability?)
-    } else {
-        try обработать("PassKit.PKApplePayLaterAvailability.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKApplePayLaterAvailability.rawValue(PKApplePayLaterAvailability)", { $0.rawValue } as @Sendable (PKApplePayLaterAvailability) -> Int)
-    } else {
-        try обработать("PassKit.PKApplePayLaterAvailability.rawValue(PKApplePayLaterAvailability)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKFriendsAuthorizationStatus.rawValue(GKFriendsAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11754(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8160(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAutomaticPassPresentationSuppressionResult.alreadyPresenting()", { PKAutomaticPassPresentationSuppressionResult.alreadyPresenting } as @Sendable () -> PKAutomaticPassPresentationSuppressionResult)
+        try выполнить(&память, "GameKit.GKFriendsAuthorizationStatus.init(rawValue:Int)", { GKFriendsAuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> GKFriendsAuthorizationStatus?)
     } else {
-        try обработать("PassKit.PKAutomaticPassPresentationSuppressionResult.alreadyPresenting()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKFriendsAuthorizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAutomaticPassPresentationSuppressionResult.rawValue(PKAutomaticPassPresentationSuppressionResult)", { $0.rawValue } as @Sendable (PKAutomaticPassPresentationSuppressionResult) -> UInt)
+        try выполнить(&память, "GameKit.GKFriendsAuthorizationStatus.rawValue(GKFriendsAuthorizationStatus)", { $0.rawValue } as @Sendable (GKFriendsAuthorizationStatus) -> Int)
     } else {
-        try обработать("PassKit.PKAutomaticPassPresentationSuppressionResult.rawValue(PKAutomaticPassPresentationSuppressionResult)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11757(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAutomaticPassPresentationSuppressionResult.init(rawValue:UInt)", { PKAutomaticPassPresentationSuppressionResult(rawValue: $0) } as @Sendable (UInt) -> PKAutomaticPassPresentationSuppressionResult?)
-    } else {
-        try обработать("PassKit.PKAutomaticPassPresentationSuppressionResult.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKAutomaticPassPresentationSuppressionResult.rawValue(PKAutomaticPassPresentationSuppressionResult)", { $0.rawValue } as @Sendable (PKAutomaticPassPresentationSuppressionResult) -> UInt)
-    } else {
-        try обработать("PassKit.PKAutomaticPassPresentationSuppressionResult.rawValue(PKAutomaticPassPresentationSuppressionResult)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKFriendsAuthorizationStatus.rawValue(GKFriendsAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11760(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8163(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKBarcodeEventConfigurationDataType.signingCertificate()", { PKBarcodeEventConfigurationDataType.signingCertificate } as @Sendable () -> PKBarcodeEventConfigurationDataType)
+        try выполнить(&память, "GameKit.GKGameActivity.State.active()", { GKGameActivity.State.active } as @Sendable () -> GKGameActivity.State)
     } else {
-        try обработать("PassKit.PKBarcodeEventConfigurationDataType.signingCertificate()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameActivity.State.active()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKBarcodeEventConfigurationDataType.rawValue(PKBarcodeEventConfigurationDataType)", { $0.rawValue } as @Sendable (PKBarcodeEventConfigurationDataType) -> Int)
+        try выполнить(&память, "GameKit.GKGameActivity.State.rawValue(GKGameActivity.State)", { $0.rawValue } as @Sendable (GKGameActivity.State) -> UInt)
     } else {
-        try обработать("PassKit.PKBarcodeEventConfigurationDataType.rawValue(PKBarcodeEventConfigurationDataType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11763(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKBarcodeEventConfigurationDataType.init(rawValue:Int)", { PKBarcodeEventConfigurationDataType(rawValue: $0) } as @Sendable (Int) -> PKBarcodeEventConfigurationDataType?)
-    } else {
-        try обработать("PassKit.PKBarcodeEventConfigurationDataType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKBarcodeEventConfigurationDataType.rawValue(PKBarcodeEventConfigurationDataType)", { $0.rawValue } as @Sendable (PKBarcodeEventConfigurationDataType) -> Int)
-    } else {
-        try обработать("PassKit.PKBarcodeEventConfigurationDataType.rawValue(PKBarcodeEventConfigurationDataType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameActivity.State.rawValue(GKGameActivity.State)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11766(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8166(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKDisbursementError.Code.recipientContactInvalidError()", { PKDisbursementError.Code.recipientContactInvalidError } as @Sendable () -> PKDisbursementError.Code)
+        try выполнить(&память, "GameKit.GKGameActivity.State.init(rawValue:UInt)", { GKGameActivity.State(rawValue: $0) } as @Sendable (UInt) -> GKGameActivity.State?)
     } else {
-        try обработать("PassKit.PKDisbursementError.Code.recipientContactInvalidError()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameActivity.State.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKDisbursementError.Code.rawValue(PKDisbursementError.Code)", { $0.rawValue } as @Sendable (PKDisbursementError.Code) -> Int)
+        try выполнить(&память, "GameKit.GKGameActivity.State.rawValue(GKGameActivity.State)", { $0.rawValue } as @Sendable (GKGameActivity.State) -> UInt)
     } else {
-        try обработать("PassKit.PKDisbursementError.Code.rawValue(PKDisbursementError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11769(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKDisbursementError.Code.init(rawValue:Int)", { PKDisbursementError.Code(rawValue: $0) } as @Sendable (Int) -> PKDisbursementError.Code?)
-    } else {
-        try обработать("PassKit.PKDisbursementError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKDisbursementError.Code.rawValue(PKDisbursementError.Code)", { $0.rawValue } as @Sendable (PKDisbursementError.Code) -> Int)
-    } else {
-        try обработать("PassKit.PKDisbursementError.Code.rawValue(PKDisbursementError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameActivity.State.rawValue(GKGameActivity.State)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11772(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8169(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKMerchantCapability.credit()", { PKMerchantCapability.credit } as @Sendable () -> PKMerchantCapability)
+        try выполнить(&память, "GameKit.GKGameActivityPlayStyle.asynchronous()", { GKGameActivityPlayStyle.asynchronous } as @Sendable () -> GKGameActivityPlayStyle)
     } else {
-        try обработать("PassKit.PKMerchantCapability.credit()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameActivityPlayStyle.asynchronous()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKMerchantCapability.rawValue(PKMerchantCapability)", { $0.rawValue } as @Sendable (PKMerchantCapability) -> UInt)
+        try выполнить(&память, "GameKit.GKGameActivityPlayStyle.rawValue(GKGameActivityPlayStyle)", { $0.rawValue } as @Sendable (GKGameActivityPlayStyle) -> Int)
     } else {
-        try обработать("PassKit.PKMerchantCapability.rawValue(PKMerchantCapability)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11775(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKMerchantCapability.init(rawValue:UInt)", { PKMerchantCapability(rawValue: $0) } as @Sendable (UInt) -> PKMerchantCapability)
-    } else {
-        try обработать("PassKit.PKMerchantCapability.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKMerchantCapability.rawValue(PKMerchantCapability)", { $0.rawValue } as @Sendable (PKMerchantCapability) -> UInt)
-    } else {
-        try обработать("PassKit.PKMerchantCapability.rawValue(PKMerchantCapability)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameActivityPlayStyle.rawValue(GKGameActivityPlayStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11778(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8172(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassKitError.Code.invalidDataError()", { PKPassKitError.Code.invalidDataError } as @Sendable () -> PKPassKitError.Code)
+        try выполнить(&память, "GameKit.GKGameActivityPlayStyle.init(rawValue:Int)", { GKGameActivityPlayStyle(rawValue: $0) } as @Sendable (Int) -> GKGameActivityPlayStyle?)
     } else {
-        try обработать("PassKit.PKPassKitError.Code.invalidDataError()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameActivityPlayStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassKitError.Code.rawValue(PKPassKitError.Code)", { $0.rawValue } as @Sendable (PKPassKitError.Code) -> Int)
+        try выполнить(&память, "GameKit.GKGameActivityPlayStyle.rawValue(GKGameActivityPlayStyle)", { $0.rawValue } as @Sendable (GKGameActivityPlayStyle) -> Int)
     } else {
-        try обработать("PassKit.PKPassKitError.Code.rawValue(PKPassKitError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11781(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassKitError.Code.init(rawValue:Int)", { PKPassKitError.Code(rawValue: $0) } as @Sendable (Int) -> PKPassKitError.Code?)
-    } else {
-        try обработать("PassKit.PKPassKitError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassKitError.Code.rawValue(PKPassKitError.Code)", { $0.rawValue } as @Sendable (PKPassKitError.Code) -> Int)
-    } else {
-        try обработать("PassKit.PKPassKitError.Code.rawValue(PKPassKitError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameActivityPlayStyle.rawValue(GKGameActivityPlayStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11784(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8175(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibrary.AuthorizationStatus.authorized()", { PKPassLibrary.AuthorizationStatus.authorized } as @Sendable () -> PKPassLibrary.AuthorizationStatus)
+        try выполнить(&память, "GameKit.GKGameCenterViewControllerState.achievements()", { GKGameCenterViewControllerState.achievements } as @Sendable () -> GKGameCenterViewControllerState)
     } else {
-        try обработать("PassKit.PKPassLibrary.AuthorizationStatus.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameCenterViewControllerState.achievements()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibrary.AuthorizationStatus.rawValue(PKPassLibrary.AuthorizationStatus)", { $0.rawValue } as @Sendable (PKPassLibrary.AuthorizationStatus) -> Int)
+        try выполнить(&память, "GameKit.GKGameCenterViewControllerState.rawValue(GKGameCenterViewControllerState)", { $0.rawValue } as @Sendable (GKGameCenterViewControllerState) -> Int)
     } else {
-        try обработать("PassKit.PKPassLibrary.AuthorizationStatus.rawValue(PKPassLibrary.AuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11787(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibrary.AuthorizationStatus.init(rawValue:Int)", { PKPassLibrary.AuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> PKPassLibrary.AuthorizationStatus?)
-    } else {
-        try обработать("PassKit.PKPassLibrary.AuthorizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibrary.AuthorizationStatus.rawValue(PKPassLibrary.AuthorizationStatus)", { $0.rawValue } as @Sendable (PKPassLibrary.AuthorizationStatus) -> Int)
-    } else {
-        try обработать("PassKit.PKPassLibrary.AuthorizationStatus.rawValue(PKPassLibrary.AuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameCenterViewControllerState.rawValue(GKGameCenterViewControllerState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11790(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8178(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibrary.Capability.backgroundAddPasses()", { PKPassLibrary.Capability.backgroundAddPasses } as @Sendable () -> PKPassLibrary.Capability)
+        try выполнить(&память, "GameKit.GKGameCenterViewControllerState.init(rawValue:Int)", { GKGameCenterViewControllerState(rawValue: $0) } as @Sendable (Int) -> GKGameCenterViewControllerState?)
     } else {
-        try обработать("PassKit.PKPassLibrary.Capability.backgroundAddPasses()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameCenterViewControllerState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibrary.Capability.rawValue(PKPassLibrary.Capability)", { $0.rawValue } as @Sendable (PKPassLibrary.Capability) -> Int)
+        try выполнить(&память, "GameKit.GKGameCenterViewControllerState.rawValue(GKGameCenterViewControllerState)", { $0.rawValue } as @Sendable (GKGameCenterViewControllerState) -> Int)
     } else {
-        try обработать("PassKit.PKPassLibrary.Capability.rawValue(PKPassLibrary.Capability)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11793(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibrary.Capability.init(rawValue:Int)", { PKPassLibrary.Capability(rawValue: $0) } as @Sendable (Int) -> PKPassLibrary.Capability?)
-    } else {
-        try обработать("PassKit.PKPassLibrary.Capability.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibrary.Capability.rawValue(PKPassLibrary.Capability)", { $0.rawValue } as @Sendable (PKPassLibrary.Capability) -> Int)
-    } else {
-        try обработать("PassKit.PKPassLibrary.Capability.rawValue(PKPassLibrary.Capability)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKGameCenterViewControllerState.rawValue(GKGameCenterViewControllerState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11796(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8181(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibraryAddPassesStatus.didAddPasses()", { PKPassLibraryAddPassesStatus.didAddPasses } as @Sendable () -> PKPassLibraryAddPassesStatus)
+        try выполнить(&память, "GameKit.GKInviteRecipientResponse.accepted()", { GKInviteRecipientResponse.accepted } as @Sendable () -> GKInviteRecipientResponse)
     } else {
-        try обработать("PassKit.PKPassLibraryAddPassesStatus.didAddPasses()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKInviteRecipientResponse.accepted()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibraryAddPassesStatus.rawValue(PKPassLibraryAddPassesStatus)", { $0.rawValue } as @Sendable (PKPassLibraryAddPassesStatus) -> Int)
+        try выполнить(&память, "GameKit.GKInviteRecipientResponse.rawValue(GKInviteRecipientResponse)", { $0.rawValue } as @Sendable (GKInviteRecipientResponse) -> Int)
     } else {
-        try обработать("PassKit.PKPassLibraryAddPassesStatus.rawValue(PKPassLibraryAddPassesStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11799(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibraryAddPassesStatus.init(rawValue:Int)", { PKPassLibraryAddPassesStatus(rawValue: $0) } as @Sendable (Int) -> PKPassLibraryAddPassesStatus?)
-    } else {
-        try обработать("PassKit.PKPassLibraryAddPassesStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassLibraryAddPassesStatus.rawValue(PKPassLibraryAddPassesStatus)", { $0.rawValue } as @Sendable (PKPassLibraryAddPassesStatus) -> Int)
-    } else {
-        try обработать("PassKit.PKPassLibraryAddPassesStatus.rawValue(PKPassLibraryAddPassesStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKInviteRecipientResponse.rawValue(GKInviteRecipientResponse)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11802(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8184(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassType.any()", { PKPassType.any } as @Sendable () -> PKPassType)
+        try выполнить(&память, "GameKit.GKInviteRecipientResponse.init(rawValue:Int)", { GKInviteRecipientResponse(rawValue: $0) } as @Sendable (Int) -> GKInviteRecipientResponse?)
     } else {
-        try обработать("PassKit.PKPassType.any()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKInviteRecipientResponse.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassType.rawValue(PKPassType)", { $0.rawValue } as @Sendable (PKPassType) -> UInt)
+        try выполнить(&память, "GameKit.GKInviteRecipientResponse.rawValue(GKInviteRecipientResponse)", { $0.rawValue } as @Sendable (GKInviteRecipientResponse) -> Int)
     } else {
-        try обработать("PassKit.PKPassType.rawValue(PKPassType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11805(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassType.init(rawValue:UInt)", { PKPassType(rawValue: $0) } as @Sendable (UInt) -> PKPassType?)
-    } else {
-        try обработать("PassKit.PKPassType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPassType.rawValue(PKPassType)", { $0.rawValue } as @Sendable (PKPassType) -> UInt)
-    } else {
-        try обработать("PassKit.PKPassType.rawValue(PKPassType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKInviteRecipientResponse.rawValue(GKInviteRecipientResponse)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11808(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8187(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentAuthorizationStatus.failure()", { PKPaymentAuthorizationStatus.failure } as @Sendable () -> PKPaymentAuthorizationStatus)
+        try выполнить(&память, "GameKit.GKLeaderboard.LeaderboardType.classic()", { GKLeaderboard.LeaderboardType.classic } as @Sendable () -> GKLeaderboard.LeaderboardType)
     } else {
-        try обработать("PassKit.PKPaymentAuthorizationStatus.failure()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.LeaderboardType.classic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentAuthorizationStatus.rawValue(PKPaymentAuthorizationStatus)", { $0.rawValue } as @Sendable (PKPaymentAuthorizationStatus) -> Int)
+        try выполнить(&память, "GameKit.GKLeaderboard.LeaderboardType.rawValue(GKLeaderboard.LeaderboardType)", { $0.rawValue } as @Sendable (GKLeaderboard.LeaderboardType) -> Int)
     } else {
-        try обработать("PassKit.PKPaymentAuthorizationStatus.rawValue(PKPaymentAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11811(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentAuthorizationStatus.init(rawValue:Int)", { PKPaymentAuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> PKPaymentAuthorizationStatus?)
-    } else {
-        try обработать("PassKit.PKPaymentAuthorizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentAuthorizationStatus.rawValue(PKPaymentAuthorizationStatus)", { $0.rawValue } as @Sendable (PKPaymentAuthorizationStatus) -> Int)
-    } else {
-        try обработать("PassKit.PKPaymentAuthorizationStatus.rawValue(PKPaymentAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.LeaderboardType.rawValue(GKLeaderboard.LeaderboardType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11814(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8190(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentButtonStyle.automatic()", { PKPaymentButtonStyle.automatic } as @Sendable () -> PKPaymentButtonStyle)
+        try выполнить(&память, "GameKit.GKLeaderboard.LeaderboardType.init(rawValue:Int)", { GKLeaderboard.LeaderboardType(rawValue: $0) } as @Sendable (Int) -> GKLeaderboard.LeaderboardType?)
     } else {
-        try обработать("PassKit.PKPaymentButtonStyle.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.LeaderboardType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentButtonStyle.rawValue(PKPaymentButtonStyle)", { $0.rawValue } as @Sendable (PKPaymentButtonStyle) -> Int)
+        try выполнить(&память, "GameKit.GKLeaderboard.LeaderboardType.rawValue(GKLeaderboard.LeaderboardType)", { $0.rawValue } as @Sendable (GKLeaderboard.LeaderboardType) -> Int)
     } else {
-        try обработать("PassKit.PKPaymentButtonStyle.rawValue(PKPaymentButtonStyle)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11817(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentButtonStyle.init(rawValue:Int)", { PKPaymentButtonStyle(rawValue: $0) } as @Sendable (Int) -> PKPaymentButtonStyle?)
-    } else {
-        try обработать("PassKit.PKPaymentButtonStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentButtonStyle.rawValue(PKPaymentButtonStyle)", { $0.rawValue } as @Sendable (PKPaymentButtonStyle) -> Int)
-    } else {
-        try обработать("PassKit.PKPaymentButtonStyle.rawValue(PKPaymentButtonStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.LeaderboardType.rawValue(GKLeaderboard.LeaderboardType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11820(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8193(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentButtonType.addMoney()", { PKPaymentButtonType.addMoney } as @Sendable () -> PKPaymentButtonType)
+        try выполнить(&память, "GameKit.GKLeaderboard.PlayerScope.friendsOnly()", { GKLeaderboard.PlayerScope.friendsOnly } as @Sendable () -> GKLeaderboard.PlayerScope)
     } else {
-        try обработать("PassKit.PKPaymentButtonType.addMoney()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.PlayerScope.friendsOnly()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentButtonType.rawValue(PKPaymentButtonType)", { $0.rawValue } as @Sendable (PKPaymentButtonType) -> Int)
+        try выполнить(&память, "GameKit.GKLeaderboard.PlayerScope.rawValue(GKLeaderboard.PlayerScope)", { $0.rawValue } as @Sendable (GKLeaderboard.PlayerScope) -> Int)
     } else {
-        try обработать("PassKit.PKPaymentButtonType.rawValue(PKPaymentButtonType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11823(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentButtonType.init(rawValue:Int)", { PKPaymentButtonType(rawValue: $0) } as @Sendable (Int) -> PKPaymentButtonType?)
-    } else {
-        try обработать("PassKit.PKPaymentButtonType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentButtonType.rawValue(PKPaymentButtonType)", { $0.rawValue } as @Sendable (PKPaymentButtonType) -> Int)
-    } else {
-        try обработать("PassKit.PKPaymentButtonType.rawValue(PKPaymentButtonType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.PlayerScope.rawValue(GKLeaderboard.PlayerScope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11826(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8196(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentError.Code.billingContactInvalidError()", { PKPaymentError.Code.billingContactInvalidError } as @Sendable () -> PKPaymentError.Code)
+        try выполнить(&память, "GameKit.GKLeaderboard.PlayerScope.init(rawValue:Int)", { GKLeaderboard.PlayerScope(rawValue: $0) } as @Sendable (Int) -> GKLeaderboard.PlayerScope?)
     } else {
-        try обработать("PassKit.PKPaymentError.Code.billingContactInvalidError()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.PlayerScope.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentError.Code.rawValue(PKPaymentError.Code)", { $0.rawValue } as @Sendable (PKPaymentError.Code) -> Int)
+        try выполнить(&память, "GameKit.GKLeaderboard.PlayerScope.rawValue(GKLeaderboard.PlayerScope)", { $0.rawValue } as @Sendable (GKLeaderboard.PlayerScope) -> Int)
     } else {
-        try обработать("PassKit.PKPaymentError.Code.rawValue(PKPaymentError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11829(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentError.Code.init(rawValue:Int)", { PKPaymentError.Code(rawValue: $0) } as @Sendable (Int) -> PKPaymentError.Code?)
-    } else {
-        try обработать("PassKit.PKPaymentError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentError.Code.rawValue(PKPaymentError.Code)", { $0.rawValue } as @Sendable (PKPaymentError.Code) -> Int)
-    } else {
-        try обработать("PassKit.PKPaymentError.Code.rawValue(PKPaymentError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.PlayerScope.rawValue(GKLeaderboard.PlayerScope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11832(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8199(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentMethodType.credit()", { PKPaymentMethodType.credit } as @Sendable () -> PKPaymentMethodType)
+        try выполнить(&память, "GameKit.GKLeaderboard.TimeScope.allTime()", { GKLeaderboard.TimeScope.allTime } as @Sendable () -> GKLeaderboard.TimeScope)
     } else {
-        try обработать("PassKit.PKPaymentMethodType.credit()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.TimeScope.allTime()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentMethodType.rawValue(PKPaymentMethodType)", { $0.rawValue } as @Sendable (PKPaymentMethodType) -> UInt)
+        try выполнить(&память, "GameKit.GKLeaderboard.TimeScope.rawValue(GKLeaderboard.TimeScope)", { $0.rawValue } as @Sendable (GKLeaderboard.TimeScope) -> Int)
     } else {
-        try обработать("PassKit.PKPaymentMethodType.rawValue(PKPaymentMethodType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11835(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentMethodType.init(rawValue:UInt)", { PKPaymentMethodType(rawValue: $0) } as @Sendable (UInt) -> PKPaymentMethodType?)
-    } else {
-        try обработать("PassKit.PKPaymentMethodType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentMethodType.rawValue(PKPaymentMethodType)", { $0.rawValue } as @Sendable (PKPaymentMethodType) -> UInt)
-    } else {
-        try обработать("PassKit.PKPaymentMethodType.rawValue(PKPaymentMethodType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.TimeScope.rawValue(GKLeaderboard.TimeScope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11838(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8202(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentSummaryItemType.final()", { PKPaymentSummaryItemType.final } as @Sendable () -> PKPaymentSummaryItemType)
+        try выполнить(&память, "GameKit.GKLeaderboard.TimeScope.init(rawValue:Int)", { GKLeaderboard.TimeScope(rawValue: $0) } as @Sendable (Int) -> GKLeaderboard.TimeScope?)
     } else {
-        try обработать("PassKit.PKPaymentSummaryItemType.final()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.TimeScope.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentSummaryItemType.rawValue(PKPaymentSummaryItemType)", { $0.rawValue } as @Sendable (PKPaymentSummaryItemType) -> UInt)
+        try выполнить(&память, "GameKit.GKLeaderboard.TimeScope.rawValue(GKLeaderboard.TimeScope)", { $0.rawValue } as @Sendable (GKLeaderboard.TimeScope) -> Int)
     } else {
-        try обработать("PassKit.PKPaymentSummaryItemType.rawValue(PKPaymentSummaryItemType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11841(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentSummaryItemType.init(rawValue:UInt)", { PKPaymentSummaryItemType(rawValue: $0) } as @Sendable (UInt) -> PKPaymentSummaryItemType?)
-    } else {
-        try обработать("PassKit.PKPaymentSummaryItemType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKPaymentSummaryItemType.rawValue(PKPaymentSummaryItemType)", { $0.rawValue } as @Sendable (PKPaymentSummaryItemType) -> UInt)
-    } else {
-        try обработать("PassKit.PKPaymentSummaryItemType.rawValue(PKPaymentSummaryItemType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKLeaderboard.TimeScope.rawValue(GKLeaderboard.TimeScope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11844(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8205(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKRadioTechnology.NFC()", { PKRadioTechnology.NFC } as @Sendable () -> PKRadioTechnology)
+        try выполнить(&память, "GameKit.GKMatch.SendDataMode.reliable()", { GKMatch.SendDataMode.reliable } as @Sendable () -> GKMatch.SendDataMode)
     } else {
-        try обработать("PassKit.PKRadioTechnology.NFC()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatch.SendDataMode.reliable()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKRadioTechnology.rawValue(PKRadioTechnology)", { $0.rawValue } as @Sendable (PKRadioTechnology) -> UInt)
+        try выполнить(&память, "GameKit.GKMatch.SendDataMode.rawValue(GKMatch.SendDataMode)", { $0.rawValue } as @Sendable (GKMatch.SendDataMode) -> Int)
     } else {
-        try обработать("PassKit.PKRadioTechnology.rawValue(PKRadioTechnology)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11847(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKRadioTechnology.init(rawValue:UInt)", { PKRadioTechnology(rawValue: $0) } as @Sendable (UInt) -> PKRadioTechnology)
-    } else {
-        try обработать("PassKit.PKRadioTechnology.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKRadioTechnology.rawValue(PKRadioTechnology)", { $0.rawValue } as @Sendable (PKRadioTechnology) -> UInt)
-    } else {
-        try обработать("PassKit.PKRadioTechnology.rawValue(PKRadioTechnology)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatch.SendDataMode.rawValue(GKMatch.SendDataMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11850(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8208(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKSecureElementPass.PassActivationState.activated()", { PKSecureElementPass.PassActivationState.activated } as @Sendable () -> PKSecureElementPass.PassActivationState)
+        try выполнить(&память, "GameKit.GKMatch.SendDataMode.init(rawValue:Int)", { GKMatch.SendDataMode(rawValue: $0) } as @Sendable (Int) -> GKMatch.SendDataMode?)
     } else {
-        try обработать("PassKit.PKSecureElementPass.PassActivationState.activated()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatch.SendDataMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKSecureElementPass.PassActivationState.rawValue(PKSecureElementPass.PassActivationState)", { $0.rawValue } as @Sendable (PKSecureElementPass.PassActivationState) -> Int)
+        try выполнить(&память, "GameKit.GKMatch.SendDataMode.rawValue(GKMatch.SendDataMode)", { $0.rawValue } as @Sendable (GKMatch.SendDataMode) -> Int)
     } else {
-        try обработать("PassKit.PKSecureElementPass.PassActivationState.rawValue(PKSecureElementPass.PassActivationState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11853(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKSecureElementPass.PassActivationState.init(rawValue:Int)", { PKSecureElementPass.PassActivationState(rawValue: $0) } as @Sendable (Int) -> PKSecureElementPass.PassActivationState?)
-    } else {
-        try обработать("PassKit.PKSecureElementPass.PassActivationState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKSecureElementPass.PassActivationState.rawValue(PKSecureElementPass.PassActivationState)", { $0.rawValue } as @Sendable (PKSecureElementPass.PassActivationState) -> Int)
-    } else {
-        try обработать("PassKit.PKSecureElementPass.PassActivationState.rawValue(PKSecureElementPass.PassActivationState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatch.SendDataMode.rawValue(GKMatch.SendDataMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11856(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8211(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShareSecureElementPassError.Code.setupError()", { PKShareSecureElementPassError.Code.setupError } as @Sendable () -> PKShareSecureElementPassError.Code)
+        try выполнить(&память, "GameKit.GKMatchType.hosted()", { GKMatchType.hosted } as @Sendable () -> GKMatchType)
     } else {
-        try обработать("PassKit.PKShareSecureElementPassError.Code.setupError()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatchType.hosted()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShareSecureElementPassError.Code.rawValue(PKShareSecureElementPassError.Code)", { $0.rawValue } as @Sendable (PKShareSecureElementPassError.Code) -> Int)
+        try выполнить(&память, "GameKit.GKMatchType.rawValue(GKMatchType)", { $0.rawValue } as @Sendable (GKMatchType) -> UInt)
     } else {
-        try обработать("PassKit.PKShareSecureElementPassError.Code.rawValue(PKShareSecureElementPassError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11859(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShareSecureElementPassError.Code.init(rawValue:Int)", { PKShareSecureElementPassError.Code(rawValue: $0) } as @Sendable (Int) -> PKShareSecureElementPassError.Code?)
-    } else {
-        try обработать("PassKit.PKShareSecureElementPassError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShareSecureElementPassError.Code.rawValue(PKShareSecureElementPassError.Code)", { $0.rawValue } as @Sendable (PKShareSecureElementPassError.Code) -> Int)
-    } else {
-        try обработать("PassKit.PKShareSecureElementPassError.Code.rawValue(PKShareSecureElementPassError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatchType.rawValue(GKMatchType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11862(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8214(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShippingContactEditingMode.available()", { PKShippingContactEditingMode.available } as @Sendable () -> PKShippingContactEditingMode)
+        try выполнить(&память, "GameKit.GKMatchType.init(rawValue:UInt)", { GKMatchType(rawValue: $0) } as @Sendable (UInt) -> GKMatchType?)
     } else {
-        try обработать("PassKit.PKShippingContactEditingMode.available()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatchType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShippingContactEditingMode.rawValue(PKShippingContactEditingMode)", { $0.rawValue } as @Sendable (PKShippingContactEditingMode) -> UInt)
+        try выполнить(&память, "GameKit.GKMatchType.rawValue(GKMatchType)", { $0.rawValue } as @Sendable (GKMatchType) -> UInt)
     } else {
-        try обработать("PassKit.PKShippingContactEditingMode.rawValue(PKShippingContactEditingMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11865(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShippingContactEditingMode.init(rawValue:UInt)", { PKShippingContactEditingMode(rawValue: $0) } as @Sendable (UInt) -> PKShippingContactEditingMode?)
-    } else {
-        try обработать("PassKit.PKShippingContactEditingMode.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShippingContactEditingMode.rawValue(PKShippingContactEditingMode)", { $0.rawValue } as @Sendable (PKShippingContactEditingMode) -> UInt)
-    } else {
-        try обработать("PassKit.PKShippingContactEditingMode.rawValue(PKShippingContactEditingMode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatchType.rawValue(GKMatchType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11868(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8217(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShippingType.delivery()", { PKShippingType.delivery } as @Sendable () -> PKShippingType)
+        try выполнить(&память, "GameKit.GKMatchmakingMode.automatchOnly()", { GKMatchmakingMode.automatchOnly } as @Sendable () -> GKMatchmakingMode)
     } else {
-        try обработать("PassKit.PKShippingType.delivery()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatchmakingMode.automatchOnly()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShippingType.rawValue(PKShippingType)", { $0.rawValue } as @Sendable (PKShippingType) -> UInt)
+        try выполнить(&память, "GameKit.GKMatchmakingMode.rawValue(GKMatchmakingMode)", { $0.rawValue } as @Sendable (GKMatchmakingMode) -> Int)
     } else {
-        try обработать("PassKit.PKShippingType.rawValue(PKShippingType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11871(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShippingType.init(rawValue:UInt)", { PKShippingType(rawValue: $0) } as @Sendable (UInt) -> PKShippingType?)
-    } else {
-        try обработать("PassKit.PKShippingType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKShippingType.rawValue(PKShippingType)", { $0.rawValue } as @Sendable (PKShippingType) -> UInt)
-    } else {
-        try обработать("PassKit.PKShippingType.rawValue(PKShippingType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatchmakingMode.rawValue(GKMatchmakingMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11874(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8220(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKVehicleConnectionErrorCode.sessionNotActive()", { PKVehicleConnectionErrorCode.sessionNotActive } as @Sendable () -> PKVehicleConnectionErrorCode)
+        try выполнить(&память, "GameKit.GKMatchmakingMode.init(rawValue:Int)", { GKMatchmakingMode(rawValue: $0) } as @Sendable (Int) -> GKMatchmakingMode?)
     } else {
-        try обработать("PassKit.PKVehicleConnectionErrorCode.sessionNotActive()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatchmakingMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKVehicleConnectionErrorCode.rawValue(PKVehicleConnectionErrorCode)", { $0.rawValue } as @Sendable (PKVehicleConnectionErrorCode) -> Int)
+        try выполнить(&память, "GameKit.GKMatchmakingMode.rawValue(GKMatchmakingMode)", { $0.rawValue } as @Sendable (GKMatchmakingMode) -> Int)
     } else {
-        try обработать("PassKit.PKVehicleConnectionErrorCode.rawValue(PKVehicleConnectionErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть11877(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKVehicleConnectionErrorCode.init(rawValue:Int)", { PKVehicleConnectionErrorCode(rawValue: $0) } as @Sendable (Int) -> PKVehicleConnectionErrorCode?)
-    } else {
-        try обработать("PassKit.PKVehicleConnectionErrorCode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKVehicleConnectionErrorCode.rawValue(PKVehicleConnectionErrorCode)", { $0.rawValue } as @Sendable (PKVehicleConnectionErrorCode) -> Int)
-    } else {
-        try обработать("PassKit.PKVehicleConnectionErrorCode.rawValue(PKVehicleConnectionErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKMatchmakingMode.rawValue(GKMatchmakingMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11880(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8223(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKVehicleConnectionSessionConnectionState.connected()", { PKVehicleConnectionSessionConnectionState.connected } as @Sendable () -> PKVehicleConnectionSessionConnectionState)
+        try выполнить(&память, "GameKit.GKPlayer.PhotoSize.normal()", { GKPlayer.PhotoSize.normal } as @Sendable () -> GKPlayer.PhotoSize)
     } else {
-        try обработать("PassKit.PKVehicleConnectionSessionConnectionState.connected()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKPlayer.PhotoSize.normal()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKVehicleConnectionSessionConnectionState.rawValue(PKVehicleConnectionSessionConnectionState)", { $0.rawValue } as @Sendable (PKVehicleConnectionSessionConnectionState) -> Int)
+        try выполнить(&память, "GameKit.GKPlayer.PhotoSize.rawValue(GKPlayer.PhotoSize)", { $0.rawValue } as @Sendable (GKPlayer.PhotoSize) -> Int)
     } else {
-        try обработать("PassKit.PKVehicleConnectionSessionConnectionState.rawValue(PKVehicleConnectionSessionConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKPlayer.PhotoSize.rawValue(GKPlayer.PhotoSize)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть11883(_ память: inout ПамятьAPI) throws {
+@MainActor func часть8226(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKVehicleConnectionSessionConnectionState.init(rawValue:Int)", { PKVehicleConnectionSessionConnectionState(rawValue: $0) } as @Sendable (Int) -> PKVehicleConnectionSessionConnectionState?)
+        try выполнить(&память, "GameKit.GKPlayer.PhotoSize.init(rawValue:Int)", { GKPlayer.PhotoSize(rawValue: $0) } as @Sendable (Int) -> GKPlayer.PhotoSize?)
     } else {
-        try обработать("PassKit.PKVehicleConnectionSessionConnectionState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKPlayer.PhotoSize.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PassKit.PKVehicleConnectionSessionConnectionState.rawValue(PKVehicleConnectionSessionConnectionState)", { $0.rawValue } as @Sendable (PKVehicleConnectionSessionConnectionState) -> Int)
+        try выполнить(&память, "GameKit.GKPlayer.PhotoSize.rawValue(GKPlayer.PhotoSize)", { $0.rawValue } as @Sendable (GKPlayer.PhotoSize) -> Int)
     } else {
-        try обработать("PassKit.PKVehicleConnectionSessionConnectionState.rawValue(PKVehicleConnectionSessionConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameKit.GKPlayer.PhotoSize.rawValue(GKPlayer.PhotoSize)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8229(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKPlayerConnectionState.connected()", { GKPlayerConnectionState.connected } as @Sendable () -> GKPlayerConnectionState)
+    } else {
+        try обработать("GameKit.GKPlayerConnectionState.connected()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKPlayerConnectionState.rawValue(GKPlayerConnectionState)", { $0.rawValue } as @Sendable (GKPlayerConnectionState) -> Int)
+    } else {
+        try обработать("GameKit.GKPlayerConnectionState.rawValue(GKPlayerConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8232(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKPlayerConnectionState.init(rawValue:Int)", { GKPlayerConnectionState(rawValue: $0) } as @Sendable (Int) -> GKPlayerConnectionState?)
+    } else {
+        try обработать("GameKit.GKPlayerConnectionState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKPlayerConnectionState.rawValue(GKPlayerConnectionState)", { $0.rawValue } as @Sendable (GKPlayerConnectionState) -> Int)
+    } else {
+        try обработать("GameKit.GKPlayerConnectionState.rawValue(GKPlayerConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8235(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKReleaseState.prereleased()", { GKReleaseState.prereleased } as @Sendable () -> GKReleaseState)
+    } else {
+        try обработать("GameKit.GKReleaseState.prereleased()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKReleaseState.rawValue(GKReleaseState)", { $0.rawValue } as @Sendable (GKReleaseState) -> UInt)
+    } else {
+        try обработать("GameKit.GKReleaseState.rawValue(GKReleaseState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8238(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKReleaseState.init(rawValue:UInt)", { GKReleaseState(rawValue: $0) } as @Sendable (UInt) -> GKReleaseState)
+    } else {
+        try обработать("GameKit.GKReleaseState.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKReleaseState.rawValue(GKReleaseState)", { $0.rawValue } as @Sendable (GKReleaseState) -> UInt)
+    } else {
+        try обработать("GameKit.GKReleaseState.rawValue(GKReleaseState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8241(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTransportType.reliable()", { GKTransportType.reliable } as @Sendable () -> GKTransportType)
+    } else {
+        try обработать("GameKit.GKTransportType.reliable()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTransportType.rawValue(GKTransportType)", { $0.rawValue } as @Sendable (GKTransportType) -> Int)
+    } else {
+        try обработать("GameKit.GKTransportType.rawValue(GKTransportType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8244(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTransportType.init(rawValue:Int)", { GKTransportType(rawValue: $0) } as @Sendable (Int) -> GKTransportType?)
+    } else {
+        try обработать("GameKit.GKTransportType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTransportType.rawValue(GKTransportType)", { $0.rawValue } as @Sendable (GKTransportType) -> Int)
+    } else {
+        try обработать("GameKit.GKTransportType.rawValue(GKTransportType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8247(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedExchangeStatus.active()", { GKTurnBasedExchangeStatus.active } as @Sendable () -> GKTurnBasedExchangeStatus)
+    } else {
+        try обработать("GameKit.GKTurnBasedExchangeStatus.active()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedExchangeStatus.rawValue(GKTurnBasedExchangeStatus)", { $0.rawValue } as @Sendable (GKTurnBasedExchangeStatus) -> Int8)
+    } else {
+        try обработать("GameKit.GKTurnBasedExchangeStatus.rawValue(GKTurnBasedExchangeStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8250(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedExchangeStatus.init(rawValue:Int8)", { GKTurnBasedExchangeStatus(rawValue: $0) } as @Sendable (Int8) -> GKTurnBasedExchangeStatus?)
+    } else {
+        try обработать("GameKit.GKTurnBasedExchangeStatus.init(rawValue:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedExchangeStatus.rawValue(GKTurnBasedExchangeStatus)", { $0.rawValue } as @Sendable (GKTurnBasedExchangeStatus) -> Int8)
+    } else {
+        try обработать("GameKit.GKTurnBasedExchangeStatus.rawValue(GKTurnBasedExchangeStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8253(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedMatch.Outcome.customRange()", { GKTurnBasedMatch.Outcome.customRange } as @Sendable () -> GKTurnBasedMatch.Outcome)
+    } else {
+        try обработать("GameKit.GKTurnBasedMatch.Outcome.customRange()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedMatch.Outcome.rawValue(GKTurnBasedMatch.Outcome)", { $0.rawValue } as @Sendable (GKTurnBasedMatch.Outcome) -> Int)
+    } else {
+        try обработать("GameKit.GKTurnBasedMatch.Outcome.rawValue(GKTurnBasedMatch.Outcome)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8256(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedMatch.Outcome.init(rawValue:Int)", { GKTurnBasedMatch.Outcome(rawValue: $0) } as @Sendable (Int) -> GKTurnBasedMatch.Outcome?)
+    } else {
+        try обработать("GameKit.GKTurnBasedMatch.Outcome.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedMatch.Outcome.rawValue(GKTurnBasedMatch.Outcome)", { $0.rawValue } as @Sendable (GKTurnBasedMatch.Outcome) -> Int)
+    } else {
+        try обработать("GameKit.GKTurnBasedMatch.Outcome.rawValue(GKTurnBasedMatch.Outcome)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8259(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedMatch.Status.ended()", { GKTurnBasedMatch.Status.ended } as @Sendable () -> GKTurnBasedMatch.Status)
+    } else {
+        try обработать("GameKit.GKTurnBasedMatch.Status.ended()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedMatch.Status.rawValue(GKTurnBasedMatch.Status)", { $0.rawValue } as @Sendable (GKTurnBasedMatch.Status) -> Int)
+    } else {
+        try обработать("GameKit.GKTurnBasedMatch.Status.rawValue(GKTurnBasedMatch.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8262(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedMatch.Status.init(rawValue:Int)", { GKTurnBasedMatch.Status(rawValue: $0) } as @Sendable (Int) -> GKTurnBasedMatch.Status?)
+    } else {
+        try обработать("GameKit.GKTurnBasedMatch.Status.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedMatch.Status.rawValue(GKTurnBasedMatch.Status)", { $0.rawValue } as @Sendable (GKTurnBasedMatch.Status) -> Int)
+    } else {
+        try обработать("GameKit.GKTurnBasedMatch.Status.rawValue(GKTurnBasedMatch.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8265(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedParticipant.Status.active()", { GKTurnBasedParticipant.Status.active } as @Sendable () -> GKTurnBasedParticipant.Status)
+    } else {
+        try обработать("GameKit.GKTurnBasedParticipant.Status.active()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedParticipant.Status.rawValue(GKTurnBasedParticipant.Status)", { $0.rawValue } as @Sendable (GKTurnBasedParticipant.Status) -> Int)
+    } else {
+        try обработать("GameKit.GKTurnBasedParticipant.Status.rawValue(GKTurnBasedParticipant.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть8268(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedParticipant.Status.init(rawValue:Int)", { GKTurnBasedParticipant.Status(rawValue: $0) } as @Sendable (Int) -> GKTurnBasedParticipant.Status?)
+    } else {
+        try обработать("GameKit.GKTurnBasedParticipant.Status.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameKit.GKTurnBasedParticipant.Status.rawValue(GKTurnBasedParticipant.Status)", { $0.rawValue } as @Sendable (GKTurnBasedParticipant.Status) -> Int)
+    } else {
+        try обработать("GameKit.GKTurnBasedParticipant.Status.rawValue(GKTurnBasedParticipant.Status)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

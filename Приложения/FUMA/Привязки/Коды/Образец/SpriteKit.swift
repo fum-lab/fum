@@ -1,6 +1,7 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
 import Foundation
 import SpriteKit
+import SwiftUI
 
 @MainActor func примерSpriteKit(_ числа: inout [String: String]) {
     числа["SpriteKit.SKActionTimingMode.init(rawValue:Int)"] = String(SKActionTimingMode.easeIn.rawValue as Int)
@@ -18,4 +19,6 @@ import SpriteKit
     числа["SpriteKit.SKTileSetType.init(rawValue:UInt)"] = String(SKTileSetType.grid.rawValue as UInt)
     числа["SpriteKit.SKTransitionDirection.init(rawValue:Int)"] = String(SKTransitionDirection.down.rawValue as Int)
     числа["SpriteKit.SKUniformType.init(rawValue:Int)"] = String(SKUniformType.float.rawValue as Int)
+    числа["SpriteKit.SpriteView.DebugOptions.init(rawValue:Int)"] = String(SpriteView.DebugOptions.showsDrawCount.rawValue as Int)
+    числа["SpriteKit.SpriteView.Options.init(rawValue:Int)"] = String(SpriteView.Options.allowsTransparency.rawValue as Int)
 }

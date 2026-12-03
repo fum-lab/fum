@@ -9,7 +9,7 @@ b=Приложения/FUMA/Привязки
 d=$b/Коды
 s=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 sim=Приложения/FUMA/Симуляторы
-out=.fum-sdk/arm64-apple-macos27.3/все-коды
+out=.fum-sdk/arm64-apple-macos27.3/проверенные-коды
 input=$d/проверка.jsonl
 expected=$d/ожидание.jsonl
 add=${3:-}
@@ -69,6 +69,19 @@ else
   sdk=(-target arm64-apple-macos14.0)
   program=$out/program
 fi
+# Без числового аргумента даже прежняя регистрация не вызовет аварийный конструктор.
+bad='Accelerate.vImage.BufferType.init(rawValue:Int)'
+request=$(jq -cn --arg k "$bad" '{id:"x","операция":$k,"аргументы":{}}')
+reject(){
+  local code=$1 message=$2 result status=0
+  shift 2
+  result=$(printf '%s\n' "$request" | "$@" 2>&1) || status=$?
+  [[ $status == "$code" && $result == "$message" ]] || { echo "Неверный отказ $bad, код $status" >&2; exit 1; }
+}
+reject 1 "$bad — SDK требует BufferType.init(bufferTypeCode:model:)" "$gen" --регистрации-потока-sdk "$b/Библиотеки" --с-кодами --файлы
+reject 2 "FUMA: отказ потока нативных вызовов: имя" "$fum" --перевести-вызовы-в-swift
+printf '%s\n' "$request" | "$fum" --поток-нативных-вызовов |
+  jq -es 'length==1 and .[0].id=="x" and .[0]."ошибка"=="неизвестная-операция"' >/dev/null
 xcrun --sdk macosx swiftc "${flags[@]}" "${sdk[@]}" -module-name translated "$src/"*.swift -o "$program"
 # Убираем аргумент каждого чтения после конструктора. Дополнительно меняем один код
 # пикселя в отдельном потоке. Порядок и имена операций во всех трёх случаях одинаковы.
