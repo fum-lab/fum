@@ -769,19 +769,19 @@ enum ПроверкаSDK {
                 guard общие == данные else { throw Отказ("Изменился выпуск из библиотеки") }
                 return
             }
-            let есть = Set(try файлы.contentsOfDirectory(atPath: выход.path)).subtracting(["README.md"])
-            guard есть == Set(содержимое.keys) else { throw Отказ("Изменился состав выпуска") }
-            for (имя, данные) in содержимое {
-                let файл = выход.appendingPathComponent(имя)
-                guard файл.path == файл.resolvingSymlinksInPath().path,
-                      try Data(contentsOf: файл) == данные else { throw Отказ("Изменился \(имя)") }
-            }
         } else {
             // Файл сумм появляется последним. Неполный выпуск не перезаписываем.
             try файлы.createDirectory(at: выход, withIntermediateDirectories: false)
             for имя in имена + ["SHA256SUMS"] {
                 try содержимое[имя]!.write(to: выход.appendingPathComponent(имя), options: .withoutOverwriting)
             }
+        }
+        let есть = Set(try файлы.contentsOfDirectory(atPath: выход.path)).subtracting(["README.md"])
+        guard есть == Set(содержимое.keys) else { throw Отказ("Изменился состав выпуска") }
+        for (имя, данные) in содержимое {
+            let файл = выход.appendingPathComponent(имя)
+            guard файл.path == файл.resolvingSymlinksInPath().path,
+                  try Data(contentsOf: файл) == данные else { throw Отказ("Изменился \(имя)") }
         }
     }
 

@@ -2300,6 +2300,10 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: документJSON(итог))
                 return
             }
+            if пути.first == "--план-выпуска-sdk" || пути.first == "--подготовить-выпуск-sdk" {
+                try ВыпускЦели.выполнить(Array(пути.dropFirst()), запись: пути.first == "--подготовить-выпуск-sdk")
+                return
+            }
             if пути.first == "--пересобрать-модули-sdk" {
                 try ПланSDK.пересобрать(пути)
                 return
