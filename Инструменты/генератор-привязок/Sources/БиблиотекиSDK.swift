@@ -17,13 +17,73 @@ extension ПроверкаSDK.Библиотеки {
         }
     }
 
-    static func часть(_ имя: String, _ импорты: [String], _ записи: [Запись], выпуск: Bool = false) -> String {
+    // Библиотека передаёт типизированные функции владельцу памяти.
+    // Протокол Swift не допускает значений по умолчанию. Из одного описания
+    // получаем требование и короткую форму для неизменных строк регистрации.
+    static func интерфейсРегистрации() -> String {
+        var требования = [String](), методы = [String]()
+        for имя in ["добавить", "добавитьОжидание", "добавитьИзменение"] {
+            let меняет = имя == "добавитьИзменение"
+            let эффект = имя == "добавитьОжидание" ? "async throws" : "throws"
+            for главный in [false, true] {
+                let типы = ((меняет ? ["Первый"] : []) + ["each Вход", "Выход"])
+                    .map { $0 + (главный ? "" : ": Sendable") }.joined(separator: ", ")
+                let вход = (меняет ? "inout Первый, " : "") + "repeat each Вход"
+                let актор = главный ? "@MainActor " : ""
+                let функция = "@escaping \(актор)@Sendable (\(вход)) \(эффект) -> Выход"
+                let параметры = [("импорт", "String?", "nil"), ("зависимости", "[String]", "[]")]
+                    + (главный ? [("главныйАктор", "Bool", "")] : [])
+                    + [("начинаяСMacOS", "String?", "nil"), ("условиеApple", "String?", "nil")]
+                func заголовок(_ краткий: Bool) -> String {
+                    let поля = параметры.map { метка, тип, значение in
+                        метка + ": " + тип + (краткий && !значение.isEmpty ? " = " + значение : "")
+                    }
+                    return "    mutating func \(имя)<\(типы)>(\n"
+                        + "        _ имя: String, _ тип: String, _ выражение: String,\n"
+                        + "        _ функция: \(функция),\n        " + поля.joined(separator: ", ") + "\n    )"
+                }
+                требования.append(заголовок(false))
+                let поля = параметры.map { $0.0 + ": " + $0.0 }.joined(separator: ", ")
+                методы.append("    package " + заголовок(true).dropFirst(4) + " {\n"
+                    + "        приёмник.\(имя)(имя, тип, выражение, функция,\n            \(поля))\n    }")
+            }
+        }
+        return ([меткаПривязок, владелецВызова(общий: true), "", "package protocol ПриёмникSDK {"] + требования
+            + ["}", "", "package struct ПоставщикSDK<Приёмник: ПриёмникSDK> {",
+               "    package var приёмник: Приёмник",
+               "    package init(приёмник: Приёмник) { self.приёмник = приёмник }"]
+            + методы + ["}", ""]).joined(separator: "\n")
+    }
+
+    // Порядок частей сохраняет порядок регистрации в исходном каталоге.
+    static let группыSDK = ["A_C", "C_D", "D_G", "G_M", "M_S", "S_T", "T_z"]
+
+    static func входБиблиотеки(_ группа: String?) throws -> String {
+        var код = [меткаПривязок, "#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)", "import БиблиотекаSDK"]
+        if let группа {
+            guard группыSDK.contains(группа) else { throw Отказ("Неизвестная группа SDK") }
+            код += ["@available(macOS 27.3, *)", "extension ПоставщикSDK {",
+                    "    package mutating func подключить\(группа)() { подключитьГруппу() }", "}"]
+        } else {
+            код += группыSDK.map { "import FUMSDK_" + $0 }
+            код += ["@available(macOS 27.3, *)", "extension КаталогAPI {",
+                    "    mutating func подключитьОбщиеМодули() {",
+                    "        var поставщик = ПоставщикSDK(приёмник: self)"]
+            код += группыSDK.map { "        поставщик.подключить\($0)()" }
+            код += ["        self = поставщик.приёмник", "    }", "}"]
+        }
+        return (код + ["#endif", ""]).joined(separator: "\n")
+    }
+
+    static func часть(_ имя: String, _ импорты: [String], _ записи: [Запись], выпуск: Bool = false,
+                      библиотека: Bool = false) -> String {
         let шаг = 48
         let начала = stride(from: 0, to: записи.count, by: шаг)
         var код = [меткаПривязок, "// Создано генератором фум-привязки из карточек API."] + импорты
         let доступность = выпуск ? ["    @available(macOS 27.3, *)"] : []
         if выпуск { код.insert("#if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)", at: 1) }
-        код += ["", "extension КаталогAPI {"] + доступность + ["    mutating func \(имя)() {"]
+        let тип = библиотека ? "ПоставщикSDK" : "КаталогAPI"
+        код += ["", "extension \(тип) {"] + доступность + ["    mutating func \(имя)() {"]
         for i in начала { код.append("        часть\(i)()") }
         код.append("    }")
         for i in начала {
@@ -189,7 +249,9 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     static func штатные(_ корень: URL, _ профиль: URL, _ прежние: URL, _ выход: URL,
-                        дополнительные: [URL] = []) throws {
+                        дополнительные: [URL] = [], выбор: [String]? = nil) throws {
+        let библиотека = выбор != nil
+        let нужны = Set(выбор ?? [])
         let файлВерсий = профиль.deletingLastPathComponent().appendingPathComponent("доступность-Swift.json")
         let версииSwift = try ДоступностьSwift(данные: прочитать(файлВерсий))
         let файлПричин = профиль.deletingLastPathComponent().appendingPathComponent("недоступные-символы-macOS.json")
@@ -217,12 +279,14 @@ extension ПроверкаSDK.Библиотеки {
             let новые = try дополнение(записи, база: база).map { try доступная($0, версииSwift) }
             let число = имена.count
             for (i, имя) in имена.enumerated() {
+                if библиотека && !нужны.contains(имя) { continue }
                 guard файлы[имя + ".swift"] == nil else { throw Отказ("Повтор части " + имя) }
                 let от = новые.count * i / число, до = новые.count * (i + 1) / число
                 let доступные = новые[от..<до].filter { причины[$0.ключ] == nil }
-                let текст = часть(имя, первая.импорты, доступные)
-                    .replacingOccurrences(of: "\nextension КаталогAPI {", with: "\n@available(macOS 27.3, *)\nextension КаталогAPI {")
-                файлы[имя + ".swift"] = меткаПривязок + "\n" + условие + "\n"
+                let текст = часть(имя, первая.импорты, доступные, библиотека: библиотека)
+                    .replacingOccurrences(of: "\nextension ", with: "\n@available(macOS 27.3, *)\nextension ")
+                let импорт = библиотека ? "import БиблиотекаSDK\n" : ""
+                файлы[имя + ".swift"] = меткаПривязок + "\n" + условие + "\n" + импорт
                     + текст.dropFirst(меткаПривязок.count + 1) + "#endif\n"
                 вызовы.append("        " + имя + "()")
             }
@@ -245,8 +309,15 @@ extension ПроверкаSDK.Библиотеки {
             try подключить(группа.модуль, группа.записи, [группа.имя])
         }
         try проверитьИсключения(причины, ключи, база)
-        let код = [меткаПривязок, условие, "@available(macOS 27.3, *)", "extension КаталогAPI {",
-                   "    mutating func подключитьОбщиеМодули() {"] + вызовы + ["    }", "}", "#endif", ""]
+        if let выбор {
+            guard !выбор.isEmpty, выбор.count == нужны.count,
+                  вызовы == выбор.map({ "        " + $0 + "()" }) else { throw Отказ("Неверный состав группы SDK") }
+        }
+        var код = [меткаПривязок, условие]
+        if библиотека { код.append("import БиблиотекаSDK") }
+        let метод = библиотека ? "подключитьГруппу" : "подключитьОбщиеМодули"
+        код += ["@available(macOS 27.3, *)", библиотека ? "extension ПоставщикSDK {" : "extension КаталогAPI {",
+                "    mutating func \(метод)() {"] + вызовы + ["    }", "}", "#endif", ""]
         файлы["ОбщиеМодули.swift"] = код.joined(separator: "\n")
         for (имя, код) in файлы {
             let адрес = выход.appendingPathComponent(имя)

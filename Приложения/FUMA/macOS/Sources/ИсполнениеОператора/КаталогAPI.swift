@@ -3,6 +3,11 @@ import Foundation
 import CryptoKit
 #endif
 
+#if FUMA_MACOS && canImport(БиблиотекаSDK)
+import БиблиотекаSDK
+extension КаталогAPI: ПриёмникSDK {}
+#endif
+
 struct КаталогAPI: Sendable {
     typealias Отказ = ПамятьAPI.Отказ
 

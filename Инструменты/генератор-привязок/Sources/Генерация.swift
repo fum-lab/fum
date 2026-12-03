@@ -221,6 +221,7 @@ struct Карточка: Decodable {
     let сигнатуры: [String]?
     let главныйАктор: [String]?
     let начинаяСMacOS: String?
+    let общийВладелецSDK: Bool?
 
     static func прочитать(_ текст: String) throws -> Self {
         let блоки = текст.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "```json\n")
@@ -2874,12 +2875,14 @@ extension СписокПривязок {
 struct СписокПривязок {
     let модуль: String
     let привязки: [Привязка]
+    private(set) var общийВладелецSDK = false
 
     init(карточка: String, граф: Data, версия: ПлатформаApple = .исходная, выборка: Set<String>? = nil) throws {
         let список = try Карточка.прочитать(карточка)
         let описание = try JSONDecoder().decode(Граф.self, from: граф)
         guard описание.module.name == список.модуль else { throw Отказ("Модули графа и карточки различаются") }
         модуль = список.модуль
+        общийВладелецSDK = список.общийВладелецSDK == true
         let имена = Set(список.функции ?? [])
         var ключи = Set(список.сигнатуры ?? [])
         // Для точного выбора по-прежнему разбираем все перегрузки каждого имени.
@@ -2944,7 +2947,8 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     var строки = [меткаПривязок, "// Создано генератором фум-привязки из карточек API."]
     for модуль in Set(наборы.map { импортSDK($0.модуль) } + записи.flatMap(\.импортыКода) + ["Foundation"]).sorted() { строки.append("import " + модуль) }
     if номер == nil {
-        строки += ["", исходникПамяти, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#"]
+        let память = наборы.contains(where: \.общийВладелецSDK) ? общийВладелец + телоПамяти : исходникПамяти
+        строки += ["", память, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#"]
     }
     let точка = номер.map { "модуль\($0)" } ?? "заполнить"
     строки += ["", "extension КаталогAPI {", "    mutating func \(точка)() {"]
@@ -3430,11 +3434,22 @@ func исходникBase64(_ данные: Data) throws -> String {
                 print("    }\n}")
                 return
             }
-            if пути.first == "--штатные-библиотеки-sdk" {
+            if пути.first == "--вход-библиотеки-sdk", пути.count <= 2 {
+                let код = try ПроверкаSDK.Библиотеки.входБиблиотеки(пути.dropFirst().first)
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
+            if пути == ["--приёмник-sdk"] {
+                try FileHandle.standardOutput.write(contentsOf: Data(ПроверкаSDK.Библиотеки.интерфейсРегистрации().utf8))
+                return
+            }
+            if пути.first == "--штатные-библиотеки-sdk" || пути.first == "--модуль-библиотек-sdk" {
                 guard пути.count >= 5 else { throw Отказ("Нужны библиотеки, профиль, исходная выборка и каталог SwiftPM") }
+                let выбор = пути.first == "--модуль-библиотек-sdk" ? пути.removeLast().components(separatedBy: ",") : nil
+                guard пути.count >= 5 else { throw Отказ("Не указан состав группы SDK") }
                 let файлы = пути.dropFirst().map { URL(fileURLWithPath: $0) }
                 try ПроверкаSDK.Библиотеки.штатные(файлы[0], файлы[1], файлы[2], файлы[3],
-                                                  дополнительные: Array(файлы.dropFirst(4)))
+                                                  дополнительные: Array(файлы.dropFirst(4)), выбор: выбор)
                 return
             }
             if пути.first == "--метки-библиотек-sdk" {

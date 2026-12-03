@@ -131,6 +131,7 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 ```json
 {
   "модуль": "simd",
+  "общийВладелецSDK": true,
   "функции": [
     "abs", "acos", "acosh", "asin", "asinh",
     "atan", "atan2", "atanh", "cbrt", "ceil",
@@ -193,6 +194,6 @@ swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 Для собственного потока можно [собрать каталог по списку точных ключей](выборка-API.md) из отчётов SDK и сравнить выполнение с переводом на Swift.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 23:01:28 MSK -->
-<!-- content-sha256: sha256:c99198e724d0d1882a37eba6de4fdb600a2db504fce7260802df3a674a657f88 -->
+<!-- last-content-edit: 2026-12-03 23:14:09 MSK -->
+<!-- content-sha256: sha256:895c4500d4b992465140b0a08000e2248d2b1f6f3ad71d1811c7fed10f6d2e6e -->
 <!-- FUM-MD-RECENCY:END -->

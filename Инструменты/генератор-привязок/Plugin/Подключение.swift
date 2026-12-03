@@ -6,6 +6,12 @@ struct Подключение: BuildToolPlugin {
     enum Отказ: Error { case профиль }
 
     func createBuildCommands(context: PluginContext, target: any Target) throws -> [Command] {
+        let группа = target.name.hasPrefix("FUMSDK_")
+        let границы = target.name.dropFirst("FUMSDK_".count).split(separator: "_").map(String.init)
+        guard !группа || границы.count == 2 else { throw Отказ.профиль }
+        func входит(_ модуль: String) -> Bool {
+            !группа || (модуль >= границы[0] && (границы[1] == "z" || модуль < границы[1]))
+        }
         let пакет = context.package.directoryURL
         let база = пакет.deletingLastPathComponent().appendingPathComponent("Привязки")
         let корень = база.appendingPathComponent("Библиотеки")
@@ -32,6 +38,7 @@ struct Подключение: BuildToolPlugin {
             else { throw Отказ.профиль }
             let файл = корень.appendingPathComponent(путь)
             входы.append(файл)
+            guard входит(String(путь.prefix { $0 != "/" })) else { continue }
             let имя = файл.deletingPathExtension().lastPathComponent
             for i in 0..<число { файлы.append(выход.appendingPathComponent(имя + "_\(i).swift")) }
         }
@@ -52,13 +59,17 @@ struct Подключение: BuildToolPlugin {
             guard число > 0 else { throw Отказ.профиль }
             for i in 0..<число {
                 входы.append(каталог.appendingPathComponent("модуль-\(i).swift"))
+                // Дополнения завершают общий список после всех основных групп.
+                guard !группа || границы[1] == "z" else { continue }
                 файлы.append(выход.appendingPathComponent("дополнение_\(модуль)_\(i).swift"))
             }
         }
-        return [.buildCommand(displayName: "Подключить библиотеки FUMA",
+        let выбор = файлы.dropFirst().map { $0.deletingPathExtension().lastPathComponent }.joined(separator: ",")
+        return [.buildCommand(displayName: "Подключить библиотеки FUMA " + target.name,
                               executable: try context.tool(named: "ГенераторПривязок").url,
-                              arguments: ["--штатные-библиотеки-sdk", корень.path, профиль.path, прежние.path, выход.path]
-                                  + дополнительные.map { $0.path },
+                              arguments: [группа ? "--модуль-библиотек-sdk" : "--штатные-библиотеки-sdk",
+                                          корень.path, профиль.path, прежние.path, выход.path]
+                                  + дополнительные.map { $0.path } + (группа ? [выбор] : []),
                               inputFiles: входы, outputFiles: файлы)]
     }
 }

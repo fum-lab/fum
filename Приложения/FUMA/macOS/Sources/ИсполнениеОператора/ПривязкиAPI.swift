@@ -12,6 +12,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 import simd
 
+#if FUMA_MACOS && canImport(БиблиотекаSDK)
+import БиблиотекаSDK
+typealias ВладелецAPI<T: ~Copyable> = БиблиотекаSDK.ВладелецAPI<T>
+private typealias СостояниеВладенияAPI = БиблиотекаSDK.СостояниеВладенияAPI
+#else
 @MainActor private protocol СостояниеВладенияAPI: AnyObject {
     var размер: Int? { get }
     var передано: Bool { get }
@@ -34,6 +39,7 @@ import simd
     }
     func передать() -> T { ресурс.take()! }
 }
+#endif
 
 private protocol СоставнаяСсылкаAPI {
     @MainActor static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self

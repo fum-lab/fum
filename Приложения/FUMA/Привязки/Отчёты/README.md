@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [4 декабря 2026. Раздельная сборка библиотек SDK](2026-12-04-сборка-библиотек.md)
+
 - [3 декабря 2026. Общий каталог MCP и изменение окна между запросами](2026-12-03-каталог-MCP.md)
 
 - [3 декабря 2026. Два видимых окна через готовый рантайм](2026-12-03-окна-FUMA.md)
@@ -61,6 +63,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 23:01:28 MSK -->
-<!-- content-sha256: sha256:51609c6945bf29fa516d6ad63896888af025d942b55f2da5a1cd5381b970bbf4 -->
+<!-- last-content-edit: 2026-12-03 23:14:09 MSK -->
+<!-- content-sha256: sha256:6e0da32cbbc30cb2cc6f8d486ce00e4828f1f9717302c19503045e37cee77378 -->
 <!-- FUM-MD-RECENCY:END -->

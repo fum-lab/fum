@@ -1,30 +1,47 @@
 /// Этот исходник включается в сборку FUMA и в самостоятельную программу.
-let исходникВладельца = """
-@MainActor private protocol СостояниеВладенияAPI: AnyObject {
+let исходникВладельца = владелецВызова(общий: false)
+
+func владелецВызова(общий: Bool) -> String {
+    let доступ = общий ? "package " : ""
+    return """
+@MainActor \(общий ? "package" : "private") protocol СостояниеВладенияAPI: AnyObject {
     var размер: Int? { get }
     var передано: Bool { get }
 }
 
-@MainActor final class ВладелецAPI<T: ~Copyable>: СостояниеВладенияAPI {
+@MainActor \(доступ)final class ВладелецAPI<T: ~Copyable>: СостояниеВладенияAPI {
     private var ресурс: T?
     private let длина: ((borrowing T) -> Int)?
-    init(_ значение: consuming T, длина: ((borrowing T) -> Int)? = nil) {
+    \(доступ)init(_ значение: consuming T, длина: ((borrowing T) -> Int)? = nil) {
         ресурс = consume значение
         self.длина = длина
     }
-    var размер: Int? { передано ? nil : длина?(значение) }
-    var передано: Bool { ресурс == nil }
+    \(доступ)var размер: Int? { передано ? nil : длина?(значение) }
+    \(доступ)var передано: Bool { ресурс == nil }
 
     // Память проверяет владение до синхронного вызова на том же акторе.
-    var значение: T {
+    \(доступ)var значение: T {
         _read { yield ресурс! }
         _modify { yield &ресурс! }
     }
-    func передать() -> T { ресурс.take()! }
+    \(доступ)func передать() -> T { ресурс.take()! }
 }
 """
 
-let исходникПамяти = исходникВладельца + "\n\n" + #"""
+}
+
+let общийВладелец = """
+#if FUMA_MACOS && canImport(БиблиотекаSDK)
+import БиблиотекаSDK
+typealias ВладелецAPI<T: ~Copyable> = БиблиотекаSDK.ВладелецAPI<T>
+private typealias СостояниеВладенияAPI = БиблиотекаSDK.СостояниеВладенияAPI
+#else
+\(исходникВладельца)
+#endif
+"""
+
+let исходникПамяти = исходникВладельца + телоПамяти
+let телоПамяти = "\n\n" + #"""
 private protocol СоставнаяСсылкаAPI {
     @MainActor static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self
 }
