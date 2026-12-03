@@ -38,6 +38,30 @@ def conversions:
     {keys:($keys|unique), count:($rows|length), outside:([$rows[]|select(.outside)]|length)}
   end;
 
+# Для каждого типа различаем число, отсутствие представления и отказ до вызова Swift.
+def parsing:
+  if ($radix|length) == 0 or ($radix|length) != ($radixExpected|length)
+  then error("неполный набор разбора") else . end |
+  [range(0; $radix|length) as $i |
+    $radix[$i] as $q | $radixExpected[$i] as $a |
+    ($q."аргументы"."2" | tonumber) as $base |
+    (if $q.id == null or $q.id != $a.id or
+        ($q."операция" | test("^Swift[.]U?Int(8|16|32|64|128)?[.]init[(]String,radix:Int[)]$") | not)
+     then error("неверный запрос разбора")
+     elif $base < 2 or $base > 36 then
+       if $a == {id:$q.id,"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":22}}
+       then "EINVAL" else error("ожидался отказ разбора основания") end
+     elif ($a|keys) != ["id","результат"] then error("лишние или отсутствующие поля разбора")
+     elif $a."результат" == "null" then "nil"
+     elif ($a."результат"|decimal) then "number"
+     else error("неверный результат разбора") end) as $out |
+    {name:$q."операция",out:$out}
+  ] as $rows |
+  if any($rows|group_by(.name)[]; (map(.out)|unique) != ["EINVAL","nil","number"])
+  then error("не все исходы разбора проверены") else
+    {keys:($rows|map(.name)|unique), counts:($rows|group_by(.out)|map({key:.[0].out,value:length})|from_entries)}
+  end;
+
 # Пустое значение допустимо, но для каждой пары нужен и числовой ответ.
 . as $report |
 [successful($exact; $exactExpected)] as $converted |
@@ -47,10 +71,10 @@ def conversions:
   elif ($v | decimal) then $exact[$i]."операция"
   else error("некорректное точное преобразование") end] as $numbers |
 if ($numbers | unique) != ($converted | unique) then error("нет числового примера преобразования") else . end |
-conversions as $all |
+conversions as $all | parsing as $parsed |
 [successful($scalar; $scalarExpected),
  successful($overflow; $overflowExpected),
- successful($wide; $wideExpected), $converted[], $all.keys[]]
+ successful($wide; $wideExpected), $converted[], $all.keys[], $parsed.keys[]]
 | unique as $examples |
 $report."операции" as $names |
 if ($names | type) != "array" or ($names | length) == 0 or $names != ($names | unique)
@@ -61,6 +85,7 @@ elif ([$report."группы"[] | select(."основание" == "целое-ф
       [{"основание":"целое-фиксированной-разрядности", "чистота":"чистая", "вводВывод":"нет",
         "состояние":"нет", "количество":($names | length)}]) then error("не совпали признаки или число ключей")
 else $report | del(."операции") + {"покрытоЧистыхЦелых": ($names | length),
+  "разбор":{"сигнатуры":($parsed.keys|length),"числа":$parsed.counts.number,"пустые":$parsed.counts.nil,"EINVAL":$parsed.counts.EINVAL},
   "преобразования":{"сигнатуры":($all.keys|length),"тройки":$all.count,"внеДиапазона":$all.outside},
   "точные":{"сигнатуры":($converted | unique | length), "числа":($numbers | length),
     "пустые":(($exact | length) - ($numbers | length))}} end

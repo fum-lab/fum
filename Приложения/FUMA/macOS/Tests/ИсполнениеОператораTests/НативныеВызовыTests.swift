@@ -32,6 +32,60 @@ import CryptoKit
     #expect(Эффект.определить("Swift.Ключ.<(Ключ,Ключ)", "Bool", чужойТип, изменяет: false) == .неизвестен)
 }
 
+@Test @MainActor func разборЦелогоСОснованием() async throws {
+    guard #available(macOS 15, *) else { return }
+    let каталог = КаталогAPI.общий
+    var память = ПамятьAPI()
+    for основа in ["Int", "UInt"] {
+        for ширина in ["", "8", "16", "32", "64", "128"] {
+            let тип = основа + ширина
+            let имя = "Swift.\(тип).init(String,radix:Int)"
+            func разобрать(_ текст: String, _ основание: Int) async throws -> String {
+                try await каталог.вызвать(имя, аргументы: ["1": "\"\(текст)\"", "2": String(основание)], память: &память)
+            }
+            #expect(try await разобрать("7F", 16) == "127")
+            #expect(try await разобрать("2", 2) == "null")
+            for основание in [Int.min, 1, 37, Int.max] {
+                do {
+                    _ = try await разобрать("", основание)
+                    Issue.record("Принято недопустимое основание")
+                } catch let сбой as ПамятьAPI.Сбой {
+                    #expect(сбой.домен == NSPOSIXErrorDomain)
+                    #expect(сбой.код == Int(EINVAL))
+                }
+            }
+            let описание = try await каталог.вызвать("каталог-функций",
+                аргументы: ["префикс": имя, "эффекты": "да", "отказы": "да"], память: &память)
+            struct Страница: Decodable {
+                struct Запись: Decodable {
+                    let операция, возвращает: String
+                    let эффекты, отказы: [String: String]
+                }
+                let функции: [Запись]
+            }
+            let страница = try JSONDecoder().decode(Страница.self, from: Data(описание.utf8))
+            #expect(страница.функции.count == 1)
+            let запись = try #require(страница.функции.first)
+            #expect(запись.операция == имя)
+            #expect(запись.возвращает == тип + "?")
+            #expect(запись.эффекты["чистота"] == "чистая")
+            #expect(запись.отказы == ["состояние": "проверка-основания", "EINVAL": "основание-вне-2…36"])
+            let безПроверки = "{ \(тип)($0, radix: $1) } as @Sendable (String, Int) throws -> \(тип)?"
+            #expect(КаталогAPI.Эффект.определить(имя, тип + "?", безПроверки, изменяет: false) == .неизвестен)
+            if ширина != "128" {
+                let создать = "FUMA.Function.parse<\(тип)>(radix:Int)"
+                let применить = "Swift.Optional.flatMap(String?,String->\(тип)?)"
+                _ = try await каталог.вызвать(создать, аргументы: ["1": "16", "сохранить": "parse\(тип)"], память: &память)
+                for текст in ["7f", "-80", "ff", "0x10", ""] {
+                    let ответ = try await каталог.вызвать(применить,
+                        аргументы: ["1": "\"\(текст)\"", "2": "@parse\(тип)"], память: &память)
+                    #expect(try await разобрать(текст, 16) == ответ)
+                }
+            }
+        }
+    }
+}
+
 @Test @MainActor func ограничениеИОтсечениеЦелых() async throws {
     guard #available(macOS 15, *) else { return }
     let каталог = КаталогAPI.общий

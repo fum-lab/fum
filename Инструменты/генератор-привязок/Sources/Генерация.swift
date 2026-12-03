@@ -549,6 +549,10 @@ func импортSDK(_ модуль: String) -> String {
     }
 }
 
+private func проверкаОснования(_ имя: String) -> String {
+    "guard (2...36).contains(\(имя)) else { throw POSIXError(.EINVAL) }"
+}
+
 struct Привязка: Hashable {
     let имя: String
     let выражение: String
@@ -576,6 +580,8 @@ struct Привязка: Hashable {
     var указыватьВыход = false
     var главныйАктор = false
     var начинаяСMacOS: String?
+    // Дополнительный отказ адаптера не меняет публичную сигнатуру метода Swift.
+    var адаптерМожетОтказать = false
     var ключ: String {
         let параметры = входы.enumerated().map { индекс, тип in
             метки.isEmpty || метки[индекс] == "_" ? тип : метки[индекс] + ":" + тип
@@ -687,7 +693,8 @@ struct Привязка: Hashable {
             функция = "{ " + префикс + функция.dropFirst(2)
         }
         let префикс = изменяет ? "inout " : ""
-        return "\(функция) as \(изоляция)@Sendable (\(префикс)\(параметры.joined(separator: ", ")))\(эффект) -> \(результат)"
+        let эффектАдаптера = эффект + (адаптерМожетОтказать && !возможнаОшибка ? " throws" : "")
+        return "\(функция) as \(изоляция)@Sendable (\(префикс)\(параметры.joined(separator: ", ")))\(эффектАдаптера) -> \(результат)"
     }
 
     var половиннаяТочность: Bool {
@@ -1551,7 +1558,7 @@ func последовательностиSwift(_ данные: Data) throws -> S
         добавить("FUMA.Function.identity<\(возможно)>()", функция(возможно,возможно), "ФункцияAPI { $0 }", [])
         if целые.contains(t) {
             добавить("FUMA.Function.parse<\(t)>(radix:Int)", функция("String",возможно),
-                     "base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { \(t)($0, radix: base) }", ["Int"])
+                     "base in \(проверкаОснования("base")); return ФункцияAPI { \(t)($0, radix: base) }", ["Int"])
         }
         for b in выходы[t, default: []].sorted() {
             добавить("Swift.Optional.map(\(возможно),\(t)->\(b))", b + "?",
@@ -1999,19 +2006,15 @@ private func поляКортежа(_ результат: String) -> [(имя: S
 extension СписокПривязок {
     static let целые = ["", "8", "16", "32", "64", "128"].flatMap { ["Int" + $0, "UInt" + $0] }
 
-    /// Собственное объявление и расширение протокола могут описывать одну специализацию.
-    init(точныеЦелые данные: Data, типы: [String] = целые, версия: ПлатформаApple,
-         всеПреобразования: Bool = false) throws {
-        let метки = всеПреобразования ? ["exactly", "clamping", "truncatingIfNeeded"] : ["exactly"]
+    private static func проверитьЦелые(_ данные: Data, типы: [String], версия: ПлатформаApple,
+        метод: (String, [[String]: [Граф.Символ]], (Граф.Символ) -> Bool) throws -> Void
+    ) throws {
         let граф = try JSONDecoder().decode(Граф.self, from: данные)
         guard граф.module.name == "Swift", версия.домен == "macOS",
               !типы.isEmpty, Set(типы).count == типы.count, Set(типы).isSubset(of: Self.целые)
         else { throw Отказ("Ожидались граф Swift, цель macOS и различные встроенные целые") }
         let устарел = граф.фильтрУстаревших(версия)
         let поПути = Dictionary(grouping: граф.symbols, by: \.pathComponents)
-        typealias Ограничение = Граф.Обобщение.Ограничение
-        let носитель = Ограничение(kind: "conformance", lhs: "Self", rhs: "FixedWidthInteger",
-                                    rhsPrecise: "s:s17FixedWidthIntegerP")
         func доступен(_ символ: Граф.Символ) -> Bool {
             !устарел(символ) && символ.availability?.allSatisfy { $0.доступна(версия) } != false
         }
@@ -2020,6 +2023,49 @@ extension СписокПривязок {
             guard объявления.count == 1, let структура = объявления.first,
                   структура.kind.identifier == "swift.struct", доступен(структура),
                   структура.identifier?.precise.isEmpty == false else { throw Отказ("Недоступен тип " + тип) }
+            try метод(тип, поПути, доступен)
+        }
+    }
+
+    /// Одна специализация S = String. Проверяем и текст, и ссылки на типы SDK.
+    init(разборЦелых данные: Data, типы: [String] = целые, версия: ПлатформаApple) throws {
+        try Self.проверитьЦелые(данные, типы: типы, версия: версия) { тип, поПути, доступен in
+            let методы = поПути[[тип, "init(_:radix:)"]] ?? []
+            let вход = Граф.Обобщение.Ограничение(kind: "conformance", lhs: "S", rhs: "StringProtocol", rhsPrecise: "s:Sy")
+            func ссылки(_ части: [Граф.Фрагмент]) -> [String] {
+                части.filter { $0.kind == "typeIdentifier" }.map { $0.spelling + "=" + ($0.preciseIdentifier ?? "") }
+            }
+            guard методы.count == 1, let метод = методы.first, доступен(метод),
+                  метод.kind.identifier == "swift.init", метод.identifier?.precise.isEmpty == false,
+                  let части = метод.declarationFragments,
+                  части.map(\.spelling).joined() == "init?<S>(_ text: S, radix: Int = 10) where S : StringProtocol",
+                  ссылки(части) == ["S=", "Int=s:Si", "S=", "StringProtocol=s:Sy"],
+                  let параметры = метод.swiftGenerics?.parameters, параметры.count == 1,
+                  параметры[0].name == "S", параметры[0].depth == 1, параметры[0].index == 0,
+                  метод.swiftGenerics?.constraints == [вход],
+                  let аргументы = метод.functionSignature?.parameters, аргументы.count == 2,
+                  аргументы.map({ $0.declarationFragments.map(\.spelling).joined() }) == ["text: S", "radix: Int"],
+                  ссылки(аргументы[0].declarationFragments) == ["S="],
+                  ссылки(аргументы[1].declarationFragments) == ["Int=s:Si"]
+            else { throw Отказ("Нет однозначного доступного разбора \(тип).init(_:radix:)") }
+        }
+        модуль = "Swift"
+        привязки = типы.map { тип in
+            let тело = "{ \(проверкаОснования("$1")); return \(тип)($0, radix: $1) }"
+            return Привязка(имя: "Swift.\(тип).init", выражение: тело,
+                            входы: ["String", "Int"], выход: тип + "?", метки: ["_", "radix"],
+                            начинаяСMacOS: версия.текст, адаптерМожетОтказать: true)
+        }
+    }
+
+    /// Собственное объявление и расширение протокола могут описывать одну специализацию.
+    init(точныеЦелые данные: Data, типы: [String] = целые, версия: ПлатформаApple,
+         всеПреобразования: Bool = false) throws {
+        let метки = всеПреобразования ? ["exactly", "clamping", "truncatingIfNeeded"] : ["exactly"]
+        typealias Ограничение = Граф.Обобщение.Ограничение
+        let носитель = Ограничение(kind: "conformance", lhs: "Self", rhs: "FixedWidthInteger",
+                                    rhsPrecise: "s:s17FixedWidthIntegerP")
+        try Self.проверитьЦелые(данные, типы: типы, версия: версия) { тип, поПути, доступен in
             for метка in метки {
                 let имя = "init(\(метка):)"
                 let знак = метка == "exactly" ? "?" : ""
@@ -2371,6 +2417,12 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--проверка-разбора" || пути.first == "--проверка-фабрик-разбора" {
+                guard пути.count == 2 else { throw Отказ("Для разбора укажите входы или ожидания") }
+                let поток = try ПроверкаЦелых.разбор(пути[1], фабрики: пути[0] == "--проверка-фабрик-разбора")
+                try FileHandle.standardOutput.write(contentsOf: поток)
+                return
+            }
             if пути.first == "--проверка-преобразований" {
                 guard пути.count == 2 else { throw Отказ("--проверка-преобразований входы|ожидания") }
                 try FileHandle.standardOutput.write(contentsOf: ПроверкаЦелых.преобразования(пути[1]))
@@ -2810,11 +2862,12 @@ func исходникBase64(_ данные: Data) throws -> String {
                 return
             }
             if пути.first == "--кортежи-sdk" {
-                let все = пути.last == "--преобразования-целых"
+                let разбор = пути.last == "--разбор-целых"
+                let все = разбор || пути.last == "--преобразования-целых"
                 let точныеЦелые = все || пути.last == "--точные-целые"
                 if точныеЦелые { пути.removeLast() }
                 guard (4...5).contains(пути.count), let номер = Int(пути[3]), номер >= 0
-                else { throw Отказ("--кортежи-sdk граф окончание-имени номер-части [карточка.md] [--точные-целые|--преобразования-целых]") }
+                else { throw Отказ("--кортежи-sdk граф окончание-имени номер-части [карточка.md] [--точные-целые|--преобразования-целых|--разбор-целых]") }
                 let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
                 var наборы = [try СписокПривязок(кортежи: граф, окончание: пути[2], версия: версия)]
                 if пути.count == 5 {
@@ -2823,6 +2876,9 @@ func исходникBase64(_ данные: Data) throws -> String {
                 }
                 if точныеЦелые {
                     наборы.append(try СписокПривязок(точныеЦелые: граф, версия: версия, всеПреобразования: все))
+                }
+                if разбор {
+                    наборы.append(try СписокПривязок(разборЦелых: граф, версия: версия))
                 }
                 try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать(наборы, номер: номер).utf8))
                 return

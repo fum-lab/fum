@@ -19,6 +19,9 @@ bash "$base/проверить-перевод.sh" "$fum" Swift Exact >&2
 "$gen" --проверка-преобразований входы | cmp "$swift/Conversions/проверка.jsonl" -
 "$gen" --проверка-преобразований ожидания | cmp "$swift/Conversions/ожидание.jsonl" -
 bash "$base/проверить-перевод.sh" "$fum" Swift Conversions >&2
+"$gen" --проверка-разбора входы | cmp "$swift/Radix/проверка.jsonl" -
+"$gen" --проверка-разбора ожидания | cmp "$swift/Radix/ожидание.jsonl" -
+bash "$base/проверить-перевод.sh" "$fum" Swift Radix >&2
 division=$(bash "$swift/FullWidth/сверить-отказы.sh" "$fum")
 bash "$base/сверить-эффекты.sh" "$fum" --основание целое-фиксированной-разрядности |
   jq -e --slurpfile scalar "$dir/проверка.jsonl" --slurpfile scalarExpected "$dir/ожидание.jsonl" \
@@ -26,5 +29,6 @@ bash "$base/сверить-эффекты.sh" "$fum" --основание цел
     --slurpfile wide "$swift/FullWidth/проверка.jsonl" --slurpfile wideExpected "$swift/FullWidth/ожидание.jsonl" \
     --slurpfile exact "$swift/Exact/проверка.jsonl" --slurpfile exactExpected "$swift/Exact/ожидание.jsonl" \
     --slurpfile triples "$swift/Conversions/проверка.jsonl" --slurpfile tripleExpected "$swift/Conversions/ожидание.jsonl" \
+    --slurpfile radix "$swift/Radix/проверка.jsonl" --slurpfile radixExpected "$swift/Radix/ожидание.jsonl" \
     -f "$dir/покрытие.jq" |
   jq -e --argjson division "$division" '. + {"деление": $division}'

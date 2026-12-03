@@ -3,6 +3,127 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func разборСтрокиИзГрафа() throws {
+        let версия = try ПлатформаApple("arm64-apple-macos15.0")
+        let тип = #"{"kind":{"identifier":"swift.struct"},"identifier":{"precise":"тип"},"pathComponents":["Int8"]}"#
+        let метод = #"""
+        {"kind":{"identifier":"swift.init"},"pathComponents":["Int8","init(_:radix:)"],
+         "identifier":{"precise":"метод"},
+         "declarationFragments":[{"spelling":"init?<S>(_ text: "},{"kind":"typeIdentifier","spelling":"S"},{"spelling":", radix: "},
+           {"kind":"typeIdentifier","spelling":"Int","preciseIdentifier":"s:Si"},
+           {"spelling":" = 10) where "},{"kind":"typeIdentifier","spelling":"S"},{"spelling":" : "},{"kind":"typeIdentifier","spelling":"StringProtocol","preciseIdentifier":"s:Sy"}],
+         "swiftGenerics":{"parameters":[{"name":"S","index":0,"depth":1}],
+           "constraints":[{"kind":"conformance","lhs":"S","rhs":"StringProtocol","rhsPrecise":"s:Sy"}]},
+         "functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"text: "},{"kind":"typeIdentifier","spelling":"S"}]},
+           {"declarationFragments":[{"spelling":"radix: "},{"kind":"typeIdentifier","spelling":"Int","preciseIdentifier":"s:Si"}]}]}}
+        """#
+        func выбрать(_ записи: [String]) throws -> [Привязка] {
+            let граф = #"{"module":{"name":"Swift"},"symbols":["# + записи.joined(separator: ",") + "]}"
+            return try СписокПривязок(разборЦелых: Data(граф.utf8), типы: ["Int8"], версия: версия).привязки
+        }
+        let список = try выбрать([тип, метод])
+        #expect(список.map(\.ключ) == ["Swift.Int8.init(String,radix:Int)"])
+        // Проверка должна сохраниться и при другом оформлении ключа.
+        var запись = try #require(список.first)
+        запись.указыватьВыход = true
+        #expect(запись.вызов == список.first?.вызов)
+        #expect(список.first?.вызов == "{ guard (2...36).contains($1) else { throw POSIXError(.EINVAL) }; return Int8($0, radix: $1) } as @Sendable (String, Int) throws -> Int8?")
+        for записи in [[тип], [метод], [тип, метод, метод], [тип, тип, метод]] {
+            #expect(throws: Отказ.self) { try выбрать(записи) }
+        }
+        let запрет = #""availability":[{"domain":"macOS","deprecated":{"major":27}}],"kind":{"#
+        #expect(throws: Отказ.self) { try выбрать([тип.replacingOccurrences(of: #""kind":{"#, with: запрет), метод]) }
+        for (до, после) in [("s:Si", "s:Su"), ("s:Sy", "другой"), ("text: ", "other: "),
+                            ("init?<", "init<"), (" = 10)", " = 16)"), ("conformance", "sameType"),
+                            (#""depth":1"#, #""depth":0"#), (#""kind":{"#, запрет)] {
+            let подмена = метод.replacingOccurrences(of: до, with: после)
+            #expect(подмена != метод)
+            #expect(throws: Отказ.self) { try выбрать([тип, подмена]) }
+        }
+    }
+
+    @Test func фабрикиНаТехЖеСтроках() throws {
+        typealias Запрос = ПроверкаЦелых.Запрос
+        func запросы(_ фабрики: Bool) throws -> [Запрос] {
+            try ПроверкаЦелых.разбор("входы", фабрики: фабрики).split(separator: 10).map {
+                try JSONDecoder().decode(Запрос.self, from: $0)
+            }
+        }
+        let прямые = try запросы(false)
+        let черезФункцию = try запросы(true)
+        let ожидания = try ПроверкаЦелых.разбор("ожидания").split(separator: 10)
+        let ответы = try ПроверкаЦелых.разбор("ожидания", фабрики: true).split(separator: 10)
+        #expect(ответы.count == черезФункцию.count)
+        var позиция = 0
+        for (номер, прямой) in прямые.enumerated() where !прямой.операция.contains("128") {
+            let тип = прямой.операция.split(separator: ".")[1]
+            let основание = try #require(прямой.аргументы["2"])
+            let допустимо = (2...36).contains(try #require(Int(основание)))
+            let конец = позиция + (допустимо ? 3 : 1)
+            try #require(конец <= черезФункцию.count && конец <= ответы.count)
+            let создать = черезФункцию[позиция]
+            #expect(создать.операция == "FUMA.Function.parse<\(тип)>(radix:Int)")
+            #expect(создать.аргументы == ["1": основание, "сохранить": "parse"])
+            if допустимо {
+                let применить = черезФункцию[позиция + 1]
+                #expect(применить.операция == "Swift.Optional.flatMap(String?,String->\(тип)?)")
+                #expect(применить.аргументы["1"] == прямой.аргументы["1"])
+                #expect(применить.аргументы["2"] == "@parse")
+                #expect(черезФункцию[позиция + 2].операция == "освободить-значение")
+            }
+            let итог = позиция + (допустимо ? 1 : 0)
+            #expect(черезФункцию[итог].id == прямой.id)
+            #expect(ответы[итог] == ожидания[номер])
+            позиция = конец
+        }
+        #expect(позиция == черезФункцию.count)
+        #expect(Set(черезФункцию.map(\.id)).count == позиция)
+    }
+
+    @Test func примерыРазбораСтрок() throws {
+        let входы = try ПроверкаЦелых.разбор("входы").split(separator: 10)
+        let ответы = try ПроверкаЦелых.разбор("ожидания").split(separator: 10)
+        #expect(входы.count == ответы.count)
+        var основания = [String: Set<Int>]()
+        for (номер, пара) in zip(входы, ответы).enumerated() {
+            let запрос = try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: пара.0)
+            let ответ = try #require(JSONSerialization.jsonObject(with: пара.1) as? [String: Any])
+            #expect(запрос.id == String(номер))
+            #expect(ответ["id"] as? String == запрос.id)
+            let основание = try #require(Int(запрос.аргументы["2"] ?? ""))
+            let строка = try JSONDecoder().decode(String.self, from: Data((запрос.аргументы["1"] ?? "").utf8))
+            if !(2...36).contains(основание) {
+                #expect((ответ["сбой"] as? [String: Any])?["код"] as? Int == 22)
+                continue
+            }
+            основания[запрос.операция, default: []].insert(основание)
+            if #available(macOS 15, *) {
+                func проверить<T: FixedWidthInteger>(_ тип: T.Type) {
+                    let значение = T(строка, radix: основание).map { String($0) } ?? "null"
+                    #expect(ответ["результат"] as? String == значение)
+                }
+                switch запрос.операция.split(separator: ".")[1] {
+                case "Int": проверить(Int.self)
+                case "UInt": проверить(UInt.self)
+                case "Int8": проверить(Int8.self)
+                case "UInt8": проверить(UInt8.self)
+                case "Int16": проверить(Int16.self)
+                case "UInt16": проверить(UInt16.self)
+                case "Int32": проверить(Int32.self)
+                case "UInt32": проверить(UInt32.self)
+                case "Int64": проверить(Int64.self)
+                case "UInt64": проверить(UInt64.self)
+                case "Int128": проверить(Int128.self)
+                case "UInt128": проверить(UInt128.self)
+                default: Issue.record("Неизвестная специализация")
+                }
+            }
+        }
+        #expect(основания.count == 12)
+        #expect(основания.values.allSatisfy { $0 == Set(2...36) })
+        #expect(throws: Отказ.self) { try ПроверкаЦелых.разбор("другое") }
+    }
+
     @Test func точныеПреобразованияЦелых() throws {
         let версия = try ПлатформаApple("arm64-apple-macos15.0")
         func метод(_ глубина: Int) -> String {

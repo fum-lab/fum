@@ -1,0 +1,337 @@
+{
+  "схема": "fuma.сверка-целых.4",
+  "macOS": "27.3",
+  "swift": "swift-driver version: 1.168.6 Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+  "Xcode": "Xcode 27.3\nBuild version 27C5035i",
+  "sha256": {
+    "fum": "eea8f1874100b8d09c99a9883768641cc51425c520659e89c0aa79338ecb869d",
+    "генератор": "f71670ef5b7fb1b01c72e415be318171afc68b9175d0d0642d6e6d6f0233a8da",
+    "графSwift": "4db0e988fc6d2f529331ebdbd653c7c151927e9e50572edd3dbbe97696e87a45",
+    "файлы": {
+      "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КаталогAPI.swift": "a3c3dbb07dccea0b68a6ff69c1b30cea1537ccfe47e2a9af9c451c7eb895dc54",
+      "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КортежиSwift.swift": "e011f30283b5e7c66654e63344f40f30a4adde7668fa164a4ccc67320bf4b43a",
+      "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Последовательности.swift": "508b7f36541adfa31e53084869b69fbafba0dc99f5a8c1d9e3431da2282a7f0b",
+      "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПотокНативныхВызовов.swift": "fb21e3cb56ec789296a133e614ad15123660c178bd9d5a0a20b3d4a47027f11f",
+      "Приложения/FUMA/Симуляторы/ПривязкиAPI.swift": "6e0eae507e330986a1ed99d2f4dc57aeac51ab0d3447b3d226ca1e69510ceccc",
+      "Приложения/FUMA/Симуляторы/Минимум.swift": "0aec88747dbdc42179eb1e9bbe2bfbaecfbec8b7e13616c7ba17ca6484750af3",
+      "Приложения/FUMA/Симуляторы/main.swift": "9cd269179e7d8b97bcac8289ed8054a9722cefda80af80f53d46220b9a4b38b7",
+      "Инструменты/генератор-привязок/Sources/Генерация.swift": "94db613b7152cba9b03bd6f3a62709867931dc53c8e57f80959b7b0f97febc22",
+      "Инструменты/генератор-привязок/Sources/ПроверкаЦелых.swift": "eecdcb706a06374166b61d3ce8f476b30b1d13f7c7611bbfef4058594b1a2032",
+      "Инструменты/генератор-привязок/Tests/ПроверкиПривязок.swift": "8a85e935637f8d3fdeb54c0baaac5f08ec94c215b1991dec8cfd81d849c82461",
+      "Приложения/FUMA/macOS/Tests/ИсполнениеОператораTests/НативныеВызовыTests.swift": "9f8af9854b2155f69821c127b6b82ca46db266c6636a4c134c50310d89f420b0",
+      "Приложения/FUMA/Привязки/охват-рантайма.sh": "c789ad420fb8abc6e0757957a7403e6983d3b6db828e304e743e8bd223c5baab",
+      "Приложения/FUMA/Привязки/охват-рантайма-macOS.tsv": "fbdf82eb4fc40ec414c12fcf4300eda50ad0584c55d0bc63cb063b360d86f23a",
+      "Приложения/FUMA/Привязки/недоступные-символы-macOS.json": "2885000bf700b78e008b770132b5219ccc33ec0b7911d890c08fdeddfdfbfc4e",
+      "Приложения/FUMA/Привязки/проверить-перевод.sh": "348e1bcb1166ac8377d4a54b46eeb3c75be405a08997548aca771ffb207df3c1",
+      "Приложения/FUMA/Привязки/сверить-ответы.jq": "6bc098d934a3e0ea64090bd763802f0ea3feb5ced24bc674e350a4ce947d9a92",
+      "Приложения/FUMA/Привязки/проверить-сверку-эффектов.sh": "b3aa8a953d4bf5ee33feed18c04d55823a284999a5652402919ac71ad68ce8e8",
+      "Приложения/FUMA/Привязки/сверить-эффекты.sh": "9849f3227d75467bbf9620f7e5394a9be47cefa716e81e06d8fc7a3839175493",
+      "Приложения/FUMA/Привязки/сверить-страницы-эффектов.jq": "8a86dcfa82fcfaa7fce8cfc253719350e6bab98a64c6d5795909d4047277429b",
+      "Приложения/FUMA/Привязки/Swift/Simulator.diff": "42879046890dabca7cfc98061291110e8acc92a7072c4a7497859fa29f0aa714",
+      "Приложения/FUMA/Привязки/Swift/Integers/README.md": "1ea6b55fe021829b001871c5cdc7be6d95214eb5f3c04f5765f1faaae1fe4677",
+      "Приложения/FUMA/Привязки/Swift/Integers/сверить.sh": "8b3575c92e44e28aaa3b68dd0025bf0dd091aa2af06732aa5042a9787360a97b",
+      "Приложения/FUMA/Привязки/Swift/Integers/покрытие.jq": "cad8fb796d4e3aa3d8dddd4056a1ea3672d3a47fe2d3fea6a96e36c177505770",
+      "Приложения/FUMA/Привязки/Swift/FullWidth/собрать-отчёт.sh": "8a4b677a16fb3a55da7f70a7a75a4160dfb8ee9a47e07679b2e17cf2b627b33d",
+      "Приложения/FUMA/Привязки/Swift/FullWidth/проверить-ядро.sh": "c7c7230b3d3e6a852c2f889248e263a1b79c77b922165bc94cfdb7427379c1f9",
+      "Приложения/FUMA/Привязки/Swift/FullWidth/сверить-отказы.sh": "923d4252cb94d678164cb5a5183b0f42728704010ee16ddb3fa04ed4966a715c",
+      "Приложения/FUMA/Привязки/Swift/FullWidth/отказы.jq": "b8a0b31dff8f1ed0c27da69535df577b19910c26154e641da3710caff40ca523",
+      "Приложения/FUMA/Привязки/Swift/проверка.jsonl": "7d07ede8e1a529ba359a94042f3bc44bfb5066c27af9233a0a2b3d94b2f6be9a",
+      "Приложения/FUMA/Привязки/Swift/ожидание.jsonl": "f329cd2805006a78c8e30898418c9bd3f60fbade6b4c0bc5c8285328bc40c5c9",
+      "Приложения/FUMA/Привязки/Swift/перевод.swift": "38df034a610c4b9dbc04063c3a8f2dff55003e5ccbd281f1b2415cc1da27e1d9",
+      "Приложения/FUMA/Привязки/Swift/Integers/проверка.jsonl": "034254bb29566f56ee70bbf25e99b99673105b1261b91a84970060e0c2ba1222",
+      "Приложения/FUMA/Привязки/Swift/Integers/ожидание.jsonl": "2d1c43e791861503b5c97aef5ec013ac9696fc2761534bb9abdc16a2e7b9f09c",
+      "Приложения/FUMA/Привязки/Swift/Integers/перевод.swift": "2f59a362921d2c6ef8d23843d40f0d92818f110aeadf815adf85af3385168d51",
+      "Приложения/FUMA/Привязки/Swift/FullWidth/проверка.jsonl": "81bb416caa90b58b6b7df8c8c4f627502ffd4c97a4ba71c142b12d62c1f58883",
+      "Приложения/FUMA/Привязки/Swift/FullWidth/ожидание.jsonl": "48474501992aca74b55ee1b784106e6f0d8dbbff72628d89f257430c58aeca67",
+      "Приложения/FUMA/Привязки/Swift/FullWidth/перевод.swift": "c70368bfe3af204a6337f59d703b2b4d550caec6be1621cfd51e82bd43a1c5f3",
+      "Приложения/FUMA/Привязки/Swift/Effects/проверка.jsonl": "72caa92a558fda974d008793926079fd664254f3241ca9fafece062897dddb99",
+      "Приложения/FUMA/Привязки/Swift/Effects/ожидание.jsonl": "ea3887bc5e8a960184237565022117c20a2bb698c38e9c74f7f28eb56ddb3b95",
+      "Приложения/FUMA/Привязки/Swift/Effects/перевод.swift": "de52c9808b5e485f35eae77b95750ac1c7a149a19867b8ab814e889695aa86f6",
+      "Приложения/FUMA/Привязки/Swift/Exact/проверка.jsonl": "c49230bd900ece9306abb2e92d17ecabe71ebfbfb200d3ad5633e76b82ca51ca",
+      "Приложения/FUMA/Привязки/Swift/Exact/ожидание.jsonl": "d59ecbc5a60babb51460405373a9385412a0e0c02ce35285eaa40f911d5ba858",
+      "Приложения/FUMA/Привязки/Swift/Exact/перевод.swift": "64c17bfc95fcc11f82d35de6c9c7fc0fd5a91ceba49aecb749eb8de1f3dea823",
+      "Приложения/FUMA/Привязки/Swift/Conversions/проверка.jsonl": "300b39e1134cdaa305b8edadfc525bef3696ca7b8bcf241a35899fd7f177d89a",
+      "Приложения/FUMA/Привязки/Swift/Conversions/ожидание.jsonl": "9576807e5a609d7a821bf8985e10029827c9395b8197bf84a745c51ba191b985",
+      "Приложения/FUMA/Привязки/Swift/Conversions/перевод.swift": "276b0f86068530e82dcfb84ededde06daf295420200be7b2ee0ad0abd54c61a1",
+      "Приложения/FUMA/Привязки/Swift/Radix/проверка.jsonl": "f34fa6caf3db5e1b3f62b6c1f35d16fd016baa7f16f7a276380c0838147ab3ce",
+      "Приложения/FUMA/Привязки/Swift/Radix/ожидание.jsonl": "2bdd6e9b0c4b17c1f374e8853bd8bd68b632a2383e44ec469cc518476b82c848",
+      "Приложения/FUMA/Привязки/Swift/Radix/перевод.swift": "dda8d264aac1a327ce9a8140ec21b5f267bf3fcd6b43d641dc423304d4d0670e",
+      "Приложения/FUMA/Привязки/Swift/RadixFunctions/проверка.jsonl": "212b5fdd4c0455bb82ebdd9e2297d1804bb83f33d6f80e7f80036008f120b4ea",
+      "Приложения/FUMA/Привязки/Swift/RadixFunctions/ожидание.jsonl": "544b0dedfd6ef86afa3919b33e59f656a0019beb5ff14399b49fa50982bcf8fd",
+      "Приложения/FUMA/Привязки/Swift/RadixFunctions/перевод.swift": "b62215550b1bb6aebf8528fbb2b1d07abeb83ed3bee2246ce7d4bee614f3ad79",
+      "Приложения/FUMA/Привязки/Swift/Optional/проверка.jsonl": "b2a42977d2c2d4f4e0b39492267f948c450d5e68eeeb3db8f43539abb0adbb39",
+      "Приложения/FUMA/Привязки/Swift/Optional/ожидание.jsonl": "25fe7d78aeae543ae40b4a5ad126e3411b27a46203b005fc24c9f56edaabb196",
+      "Приложения/FUMA/Привязки/Swift/Optional/перевод.swift": "8fe15059605ee29a6bb8cd954b2176dd83ab08d094f9aab1bdcbed9955bbceb4"
+    }
+  },
+  "обычныйКаталогSHA256": "2a96d4a98fd07687a8695b5ecf742e6668c99015bbf4c54a9996f9b34f25a35a",
+  "сверкаСтраниц": {
+    "всего": 210804,
+    "свереноПарСтраниц": 6588,
+    "группы": [
+      {
+        "вводВывод": "чтение-файловой-системы",
+        "основание": "запрос-FileManager",
+        "состояние": "внешнее",
+        "чистота": "нечистая",
+        "количество": 2
+      },
+      {
+        "вводВывод": "неизвестно",
+        "основание": "нет-проверенного-правила",
+        "состояние": "неизвестно",
+        "чистота": "неизвестно",
+        "количество": 191907
+      },
+      {
+        "вводВывод": "неизвестно",
+        "основание": "регистрация-inout",
+        "состояние": "изменение-первого-аргумента",
+        "чистота": "нечистая",
+        "количество": 17753
+      },
+      {
+        "вводВывод": "нет",
+        "основание": "смена-знака-целого",
+        "состояние": "изменение-первого-аргумента",
+        "чистота": "нечистая",
+        "количество": 6
+      },
+      {
+        "вводВывод": "чтение-часов",
+        "основание": "текущее-время-Date",
+        "состояние": "внешнее",
+        "чистота": "нечистая",
+        "количество": 2
+      },
+      {
+        "вводВывод": "нет",
+        "основание": "целое-фиксированной-разрядности",
+        "состояние": "нет",
+        "чистота": "чистая",
+        "количество": 1134
+      }
+    ],
+    "покрытоЧистыхЦелых": 1134,
+    "разбор": {
+      "сигнатуры": 12,
+      "числа": 480,
+      "пустые": 552,
+      "EINVAL": 36
+    },
+    "преобразования": {
+      "сигнатуры": 432,
+      "тройки": 1148,
+      "внеДиапазона": 497
+    },
+    "точные": {
+      "сигнатуры": 144,
+      "числа": 606,
+      "пустые": 228
+    },
+    "деление": {
+      "сигнатуры": 24,
+      "успех": 54,
+      "EDOM": 24,
+      "ERANGE": 30
+    }
+  },
+  "записиКаталогаSHA256": "d95da6f89751f77f98446593c33d4672e8bde8cee665ce74961f8caaf754c1dc",
+  "безРазбора": {
+    "записи": 210792,
+    "sha256": "49a0a11630f576e6050e4f0cbf84fa8c0354ae1e32bbbe91f1e911b969c050f8",
+    "совпалоСЗаданнымSHA256": true
+  },
+  "сопоставлениеРазбора": {
+    "совпало": 890,
+    "толькоПрямой": 178
+  },
+  "совпалоУКаждогоИсполнителяMacOS": {
+    "Swift": 362,
+    "Swift/Integers": 522,
+    "Swift/FullWidth": 324,
+    "Swift/Effects": 8,
+    "Swift/Exact": 834,
+    "Swift/Conversions": 3444,
+    "Swift/Radix": 1068,
+    "Swift/RadixFunctions": 2610,
+    "Swift/Optional": 447
+  },
+  "предварительнаяПроверка": {
+    "схема": "fuma.до-выпуска.1",
+    "цель": "arm64-apple-macos14.0",
+    "наборы": {
+      "Radix": {
+        "рантайм": 1068,
+        "перевод": 1068,
+        "переводSHA256": "8e928853be69df721e565fdac2ee008f856dc5c351a8df95b90adcef41a98a21"
+      }
+    },
+    "сверенСохранённыйПеревод": false
+  },
+  "малыйПрофиль": {
+    "исполнение": [
+      {
+        "цель": "arm64-apple-macos14.0",
+        "наборы": {
+          "FullWidth": {
+            "рантайм": 324,
+            "перевод": 324,
+            "переводSHA256": "67fca8cf614fb199fdf4135d16d88f473b9ac3dc7eefc9add9f9dd10f8eef7a5"
+          },
+          "Exact": {
+            "рантайм": 834,
+            "перевод": 834,
+            "переводSHA256": "acaacfbaa9c8253d389967a42836382de264c9e284a5165f71e8ac14a284f10d"
+          },
+          "Conversions": {
+            "рантайм": 3444,
+            "перевод": 3444,
+            "переводSHA256": "ecf24cdf90ac713f93bb6f5f61dec211a1615fcba132eaba94fe7751b515f002"
+          },
+          "Radix": {
+            "рантайм": 1068,
+            "перевод": 1068,
+            "переводSHA256": "8e928853be69df721e565fdac2ee008f856dc5c351a8df95b90adcef41a98a21"
+          }
+        },
+        "деление": {
+          "сигнатуры": 24,
+          "успех": 54,
+          "EDOM": 24,
+          "ERANGE": 30
+        }
+      },
+      {
+        "цель": "arm64-apple-ios27.3-simulator",
+        "наборы": {
+          "FullWidth": {
+            "рантайм": 324,
+            "перевод": 324,
+            "переводSHA256": "67fca8cf614fb199fdf4135d16d88f473b9ac3dc7eefc9add9f9dd10f8eef7a5"
+          },
+          "Exact": {
+            "рантайм": 834,
+            "перевод": 834,
+            "переводSHA256": "acaacfbaa9c8253d389967a42836382de264c9e284a5165f71e8ac14a284f10d"
+          },
+          "Conversions": {
+            "рантайм": 3444,
+            "перевод": 3444,
+            "переводSHA256": "ecf24cdf90ac713f93bb6f5f61dec211a1615fcba132eaba94fe7751b515f002"
+          },
+          "Radix": {
+            "рантайм": 1068,
+            "перевод": 1068,
+            "переводSHA256": "8e928853be69df721e565fdac2ee008f856dc5c351a8df95b90adcef41a98a21"
+          }
+        },
+        "деление": {
+          "сигнатуры": 24,
+          "успех": 54,
+          "EDOM": 24,
+          "ERANGE": 30
+        }
+      },
+      {
+        "цель": "arm64-apple-tvos27.3-simulator",
+        "наборы": {
+          "FullWidth": {
+            "рантайм": 324,
+            "перевод": 324,
+            "переводSHA256": "67fca8cf614fb199fdf4135d16d88f473b9ac3dc7eefc9add9f9dd10f8eef7a5"
+          },
+          "Exact": {
+            "рантайм": 834,
+            "перевод": 834,
+            "переводSHA256": "acaacfbaa9c8253d389967a42836382de264c9e284a5165f71e8ac14a284f10d"
+          },
+          "Conversions": {
+            "рантайм": 3444,
+            "перевод": 3444,
+            "переводSHA256": "ecf24cdf90ac713f93bb6f5f61dec211a1615fcba132eaba94fe7751b515f002"
+          },
+          "Radix": {
+            "рантайм": 1068,
+            "перевод": 1068,
+            "переводSHA256": "8e928853be69df721e565fdac2ee008f856dc5c351a8df95b90adcef41a98a21"
+          }
+        },
+        "деление": {
+          "сигнатуры": 24,
+          "успех": 54,
+          "EDOM": 24,
+          "ERANGE": 30
+        }
+      },
+      {
+        "цель": "arm64-apple-xros27.3-simulator",
+        "наборы": {
+          "FullWidth": {
+            "рантайм": 324,
+            "перевод": 324,
+            "переводSHA256": "67fca8cf614fb199fdf4135d16d88f473b9ac3dc7eefc9add9f9dd10f8eef7a5"
+          },
+          "Exact": {
+            "рантайм": 834,
+            "перевод": 834,
+            "переводSHA256": "acaacfbaa9c8253d389967a42836382de264c9e284a5165f71e8ac14a284f10d"
+          },
+          "Conversions": {
+            "рантайм": 3444,
+            "перевод": 3444,
+            "переводSHA256": "ecf24cdf90ac713f93bb6f5f61dec211a1615fcba132eaba94fe7751b515f002"
+          },
+          "Radix": {
+            "рантайм": 1068,
+            "перевод": 1068,
+            "переводSHA256": "8e928853be69df721e565fdac2ee008f856dc5c351a8df95b90adcef41a98a21"
+          }
+        },
+        "деление": {
+          "сигнатуры": 24,
+          "успех": 54,
+          "EDOM": 24,
+          "ERANGE": 30
+        }
+      },
+      {
+        "цель": "arm64-apple-watchos27.3-simulator",
+        "наборы": {
+          "FullWidth": {
+            "рантайм": 324,
+            "перевод": 324,
+            "переводSHA256": "67fca8cf614fb199fdf4135d16d88f473b9ac3dc7eefc9add9f9dd10f8eef7a5"
+          },
+          "Exact": {
+            "рантайм": 834,
+            "перевод": 834,
+            "переводSHA256": "acaacfbaa9c8253d389967a42836382de264c9e284a5165f71e8ac14a284f10d"
+          },
+          "Conversions": {
+            "рантайм": 3444,
+            "перевод": 3444,
+            "переводSHA256": "ecf24cdf90ac713f93bb6f5f61dec211a1615fcba132eaba94fe7751b515f002"
+          },
+          "Radix": {
+            "рантайм": 1068,
+            "перевод": 1068,
+            "переводSHA256": "8e928853be69df721e565fdac2ee008f856dc5c351a8df95b90adcef41a98a21"
+          }
+        },
+        "деление": {
+          "сигнатуры": 24,
+          "успех": 54,
+          "EDOM": 24,
+          "ERANGE": 30
+        }
+      }
+    ],
+    "проверкаSIL": [
+      "arm64-apple-ios27.3",
+      "arm64-apple-tvos27.3",
+      "arm64-apple-xros27.3",
+      "arm64-apple-watchos27.3"
+    ]
+  }
+}

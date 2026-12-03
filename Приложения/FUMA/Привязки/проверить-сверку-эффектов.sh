@@ -74,6 +74,10 @@ coverage() {
   triples=$(jq -cn '["exactly","clamping","truncatingIfNeeded"] | to_entries |
     map({id:(.key|tostring),"операция":("Swift.Int8.init("+.value+":Int16)"),"аргументы":{"1":"1"}}) | '"$change")
   local expected=${3:-'[{"id":"0","результат":"1"},{"id":"1","результат":"1"},{"id":"2","результат":"1"}]'}
+  local radix radixExpected
+  radix=$(jq -cn '["16","2","37"] | to_entries | map({id:(.key|tostring),"операция":"Swift.Int8.init(String,radix:Int)","аргументы":{"1":("\"f\""),"2":.value}})')
+  radixExpected=$(jq -cn '[{"id":"0","результат":"15"},{"id":"1","результат":"null"},
+    {"id":"2","ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":22}}] | '"${4:-.}")
   local requests='[{"id":"a","операция":"x"},{"id":"b","операция":"y"}]'
   local answers='[{"id":"a","результат":"1"},{"id":"b","ошибка":"пример"}]'
   jq -e --argjson scalar "$requests" --argjson scalarExpected "$answers" \
@@ -81,13 +85,14 @@ coverage() {
     --argjson wide '[{"id":"c","операция":"Swift.Int.quotientAndRemainder(Int,Int)"}]' \
     --argjson exact '[{"id":"d","операция":"Swift.Int8.init(exactly:Int16)"},{"id":"e","операция":"Swift.Int8.init(exactly:Int16)"}]' \
     --argjson exactExpected "[{\"id\":\"d\",\"результат\":\"$value\"},{\"id\":\"e\",\"результат\":\"null\"}]" \
+    --argjson radix "$radix" --argjson radixExpected "$radixExpected" \
     --argjson triples "$triples" \
     --argjson tripleExpected "$expected" \
     --argjson wideExpected '[{"id":"c","результат":"1"}]' \
     -f "$(dirname "$0")/Swift/Integers/покрытие.jq"
 }
-sample='{"операции":["Swift.Int.quotientAndRemainder(Int,Int)","Swift.Int8.init(clamping:Int16)","Swift.Int8.init(exactly:Int16)","Swift.Int8.init(truncatingIfNeeded:Int16)","x"],"группы":[{"основание":"целое-фиксированной-разрядности","чистота":"чистая","вводВывод":"нет","состояние":"нет","количество":5}]}'
-printf '%s\n' "$sample" | coverage | jq -e '."покрытоЧистыхЦелых" == 5 and ."преобразования"."тройки" == 1 and ."точные" == {"сигнатуры":1,"числа":1,"пустые":1}' >/dev/null
+sample='{"операции":["Swift.Int.quotientAndRemainder(Int,Int)","Swift.Int8.init(String,radix:Int)","Swift.Int8.init(clamping:Int16)","Swift.Int8.init(exactly:Int16)","Swift.Int8.init(truncatingIfNeeded:Int16)","x"],"группы":[{"основание":"целое-фиксированной-разрядности","чистота":"чистая","вводВывод":"нет","состояние":"нет","количество":6}]}'
+printf '%s\n' "$sample" | coverage | jq -e '."покрытоЧистыхЦелых" == 6 and ."разбор"."EINVAL" == 1 and ."преобразования"."тройки" == 1 and ."точные" == {"сигнатуры":1,"числа":1,"пустые":1}' >/dev/null
 if message=$(printf '%s\n' "$sample" | jq '."операции"[-1] = "y"' | coverage 2>&1); then
   echo 'Принята подмена ключа при прежнем числе примеров' >&2
   exit 1
@@ -109,6 +114,13 @@ for change in '.[1]."аргументы"."1"="2"' '.[2]."операция"=.[1].
   fi
   [[ "$message" == *"расхождение тройки"* || "$message" == *"разная длина"* ]] || exit 1
 done
+for change in '.[2]."сбой"."код"=33' '.[0]."результат"="null"' '.[1]."результат"="0"' '.[0].id="2"' '.[2]."результат"="null"'; do
+  if message=$(printf '%s\n' "$sample" | coverage 0 . '' "$change" 2>&1); then
+    echo "Принят неверный ответ разбора $change" >&2
+    exit 1
+  fi
+  [[ "$message" == *разбор* ]] || exit 1
+done
 # Сопоставление объявленных отказов с проверенными ответами macOS.
 division() {
   jq -en --argjson requests '[{"id":"0","операция":"m"},{"id":"1","операция":"m"}]' \
@@ -125,4 +137,4 @@ for change in 'empty' '.,.' '."результат" |= (fromjson | del(."функ
     exit 1
   fi
 done
-echo 'Сверены оба режима, десять отказов потока, пять расхождений ответов, покрытие ключей, тройки преобразований и четыре искажения сведений о делении'
+echo 'Сверены оба режима, десять отказов потока, пять расхождений ответов, покрытие ключей, тройки преобразований, пять искажений разбора и четыре искажения сведений о делении'

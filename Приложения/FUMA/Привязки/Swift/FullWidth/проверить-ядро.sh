@@ -4,7 +4,7 @@ set -euo pipefail
 devices=0
 simulators=0
 preview=0
-names=(FullWidth Exact Conversions)
+names=(FullWidth Exact Conversions Radix)
 if [[ ${1:-} == --до-выпуска ]]; then
   [[ $# == 2 && ${2:-} =~ ^[A-Za-z][A-Za-z0-9]*$ ]] || exit 2
   preview=1

@@ -83,6 +83,86 @@ enum ПроверкаЦелых {
         return меньше(максимум, остаток) ? "-" + разность(период, остаток) : остаток
     }
 
+    /// Ожидания строятся по разрядам и десятичным границам без вызова init(_:radix:).
+    static func разбор(_ часть: String, фабрики: Bool = false) throws -> Data {
+        guard ["входы", "ожидания"].contains(часть) else { throw Отказ("Укажите входы или ожидания") }
+        struct Сбой: Encodable {
+            let домен = "NSPOSIXErrorDomain"
+            let код = 22
+        }
+        struct Ответ: Encodable {
+            let id: String
+            let ошибка = "ошибка-api"
+            let сбой = Сбой()
+        }
+        let кодер = JSONEncoder()
+        кодер.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let цифры = Array("0123456789abcdefghijklmnopqrstuvwxyz")
+        var данные = Data()
+        func шаг(_ id: String, _ операция: String, _ аргументы: [String: String], _ результат: String?) throws {
+            if часть == "входы" {
+                данные.append(try кодер.encode(Запрос(id: id, операция: операция, аргументы: аргументы)))
+            } else if let результат {
+                данные.append(try кодер.encode(["id": id, "результат": результат]))
+            } else {
+                данные.append(try кодер.encode(Ответ(id: id)))
+            }
+            данные.append(10)
+        }
+        var номер = 0
+        for размер in размеры {
+            for окончание in размер.биты == 64 ? ["", "64"] : [String(размер.биты)] {
+                for знак in [true, false] {
+                    let тип = (знак ? "Int" : "UInt") + окончание
+                    let максимум = знак ? размер.максимум : размер.беззнаковыйМаксимум
+                    func пример(_ текст: String, _ основание: Int, _ результат: String?) throws {
+                        let id = String(номер)
+                        номер += 1
+                        let строка = String(decoding: try кодер.encode(текст), as: UTF8.self)
+                        guard фабрики else {
+                            try шаг(id, "Swift.\(тип).init(String,radix:Int)",
+                                    ["1": строка, "2": String(основание)], результат)
+                            return
+                        }
+                        guard размер.биты != 128 else { return }
+                        // В обоих потоках итог имеет один id. Для ошибки основания итог даёт сама фабрика.
+                        let создать = "FUMA.Function.parse<\(тип)>(radix:Int)"
+                        let параметры = ["1": String(основание), "сохранить": "parse"]
+                        guard let результат else {
+                            try шаг(id, создать, параметры, nil)
+                            return
+                        }
+                        try шаг(id + "-f", создать, параметры, "\"@parse\"")
+                        try шаг(id, "Swift.Optional.flatMap(String?,String->\(тип)?)",
+                                ["1": строка, "2": "@parse"], результат)
+                        try шаг(id + "-d", "освободить-значение", ["имя": "parse"], "true")
+                    }
+                    for основание in 2...36 {
+                        try пример("1" + String(цифры[основание - 1]), основание, String(2 * основание - 1))
+                        try пример(основание == 36 ? "!" : String(цифры[основание]), основание, "null")
+                    }
+                    try пример("+007F", 16, "127")
+                    try пример("-1", 10, знак ? "-1" : "null")
+                    try пример("0", 10, "0")
+                    try пример(максимум, 10, максимум)
+                    try пример(сосед(максимум, вверх: true), 10, "null")
+                    if знак {
+                        try пример(размер.минимум, 10, размер.минимум)
+                        try пример("-" + сосед(String(размер.минимум.dropFirst()), вверх: true), 10, "null")
+                    }
+                    let биты = String(repeating: "1", count: размер.биты - (знак ? 1 : 0))
+                    try пример(биты, 2, максимум)
+                    try пример("1" + биты, 2, "null")
+                    for текст in ["", "+", " 1", "1 ", "1_0", "0x10", "１２", "1\u{0}2"] {
+                        try пример(текст, 16, "null")
+                    }
+                    for основание in [-1, 1, 37] { try пример("10", основание, nil) }
+                }
+            }
+        }
+        return данные
+    }
+
     static func точные(_ часть: String) throws -> Data {
         try преобразования(часть, толькоТочные: true)
     }
