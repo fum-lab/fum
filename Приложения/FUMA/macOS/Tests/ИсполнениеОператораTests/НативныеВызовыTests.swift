@@ -170,6 +170,9 @@ private struct ОтветТеста: Decodable {
         for ключ in ["Swift.Collection.firstIndex([Int],where:Int->Bool)",
                      "Swift.Dictionary.init(grouping:[String],by:String->Int)",
                      "Swift.Dictionary.mapValues([Int:[String]],[String]->Int)",
+                     "Swift.Optional.map(Int?,Int->Int)",
+                     "Swift.Optional.flatMap(String?,String->Int?)",
+                     "Swift.Dictionary.compactMapValues([String:String],String->Int?)",
                      "Swift.BidirectionalCollection.lastIndex([Int],where:Int->Bool)"] {
             for раздельно in [false, true] {
                 let файлы = try каталог.исходники([ключ], раздельно: раздельно)

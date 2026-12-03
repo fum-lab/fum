@@ -58,7 +58,7 @@
 
 В [общем исходнике](../../../macOS/Sources/ИсполнениеОператора/Последовательности.swift) выпуск Sequence содержит 109 специализаций семи методов стандартной библиотеки, 82 операции создания исходных функций, 114 вариантов `then`, 74 варианта `join` и 66 вариантов `apply`. Получатель метода `Sequence` — массив. Поддерживаются `String`, `Int`, `UInt` и знаковые и беззнаковые целые разрядности 8, 16, 32 и 64 бита. Для `Bool` доступны логические операции, композиция, прямой вызов и `map`.
 
-[Поиск, сравнение и разбиение массивов](../Collection/README.md) добавляют в этот же файл 157 ключей. [Группировка и обработка словарей](../Dictionary/README.md) добавляют ещё 165. Три потока охватывают все 767 ключей.
+[Поиск, сравнение и разбиение массивов](../Collection/README.md) добавляют в этот же файл 157 ключей. [Группировка и обработка словарей](../Dictionary/README.md) добавляют ещё 165. [Поиск и обработка отсутствующих значений](../Optional/README.md) добавляют 269. Четыре потока охватывают все 1 036 ключей.
 
 | Метод | Какую функцию передать |
 |---|---|
@@ -85,7 +85,7 @@ done
 d=Приложения/FUMA/Привязки/Swift/Sequence
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Последовательности.swift
 swift=Приложения/FUMA/Привязки/Swift
-awk -F'"' '/^        добавить\(/{print $2}' "$src" | LC_ALL=C sort | cmp - <(jq -r '."операция"|select(test("^(Swift\\.(Sequence|Collection|BidirectionalCollection|Dictionary)|FUMA\\.Function)\\."))' "$swift/Sequence/проверка.jsonl" "$swift/Collection/проверка.jsonl" "$swift/Dictionary/проверка.jsonl" | LC_ALL=C sort -u)
+awk -F'"' '/^        добавить\(/{print $2}' "$src" | LC_ALL=C sort | cmp - <(jq -r '."операция"|select(test("^(Swift\\.(Sequence|Collection|BidirectionalCollection|Dictionary|Optional)|FUMA\\.Function)\\."))' "$swift/Sequence/проверка.jsonl" "$swift/Collection/проверка.jsonl" "$swift/Dictionary/проверка.jsonl" "$swift/Optional/проверка.jsonl" | LC_ALL=C sort -u)
 test "$(wc -l < "$d/проверка.jsonl")" -eq 864
 test "$(wc -l < "$d/ожидание.jsonl")" -eq 864
 "$fum" --перевести-вызовы-в-swift < "$d/проверка.jsonl" | cmp "$d/перевод.swift" -
@@ -198,6 +198,6 @@ done
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 03:51:40 MSK -->
-<!-- content-sha256: sha256:bf8c9a6f82f37b0b74ee1604c6efc2ebe9d6308fc7c9070cbec06b53b27194b6 -->
+<!-- last-content-edit: 2026-12-03 04:03:02 MSK -->
+<!-- content-sha256: sha256:ed8d237a0bfa5981155d45735a5ff827a0f201d2cd794cb39496b9393b05306b -->
 <!-- FUM-MD-RECENCY:END -->

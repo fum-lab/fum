@@ -1239,19 +1239,28 @@ func последовательностиSwift(_ данные: Data) throws -> S
         ("Sequence", "lexicographicallyPrecedes(_:by:)", "func lexicographicallyPrecedes<OtherSequence>(_ other: OtherSequence, by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> Bool where OtherSequence : Sequence, Self.Element == OtherSequence.Element"),
         ("Sequence", "count(where:)", "func count<E>(where predicate: (Self.Element) throws(E) -> Bool) throws(E) -> Int where E : Error")
     ]
-    let словарь = граф.symbols.filter { $0.pathComponents.first == "Dictionary" }
-    for (имя, вид, сигнатура) in [
-        ("init(grouping:by:)", "swift.init", "init<S, E>(grouping values: S, by keyForValue: (S.Element) throws(E) -> Key) throws(E) where Value == [S.Element], S : Sequence, E : Error"),
-        ("mapValues(_:)", "swift.method", "func mapValues<T, E>(_ transform: (Value) throws(E) -> T) throws(E) -> Dictionary<Key, T> where E : Error"),
-        ("merging(_:uniquingKeysWith:)", "swift.method", "func merging<E>(_ other: [Key : Value], uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) -> [Key : Value] where E : Error")
-    ] {
-        // У merging есть другая перегрузка для последовательности пар.
-        let точные = словарь.filter {
-            $0.pathComponents == ["Dictionary", имя] && $0.kind.identifier == вид &&
+    let объявления = [
+        ("Dictionary", "init(grouping:by:)", "swift.init", "init<S, E>(grouping values: S, by keyForValue: (S.Element) throws(E) -> Key) throws(E) where Value == [S.Element], S : Sequence, E : Error"),
+        ("Dictionary", "mapValues(_:)", "swift.method", "func mapValues<T, E>(_ transform: (Value) throws(E) -> T) throws(E) -> Dictionary<Key, T> where E : Error"),
+        ("Dictionary", "merging(_:uniquingKeysWith:)", "swift.method", "func merging<E>(_ other: [Key : Value], uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) -> [Key : Value] where E : Error"),
+        ("Dictionary", "subscript(_:)", "swift.subscript", "subscript(key: Key) -> Value? { get set }"),
+        ("Dictionary", "subscript(_:default:)", "swift.subscript", "subscript(key: Key, default defaultValue: @autoclosure () -> Value) -> Value { get set }"),
+        ("Dictionary", "compactMapValues(_:)", "swift.method", "func compactMapValues<T>(_ transform: (Value) throws -> T?) rethrows -> Dictionary<Key, T>"),
+        ("Optional", "map(_:)", "swift.method", "func map<E, U>(_ transform: (Wrapped) throws(E) -> U) throws(E) -> U? where E : Error, U : ~Copyable"),
+        ("Optional", "flatMap(_:)", "swift.method", "func flatMap<E, U>(_ transform: (Wrapped) throws(E) -> U?) throws(E) -> U? where E : Error, U : ~Copyable"),
+        ("Sequence", "compactMap(_:)", "swift.method", "func compactMap<ElementOfResult>(_ transform: (Self.Element) throws -> ElementOfResult?) rethrows -> [ElementOfResult]"),
+        ("FixedWidthInteger", "init(_:radix:)", "swift.init", "init?<S>(_ text: S, radix: Int = 10) where S : StringProtocol")
+    ]
+    let типыОбъявлений = Set(объявления.map { $0.0 })
+    let кандидаты = граф.symbols.filter { типыОбъявлений.contains($0.pathComponents.first ?? "") }
+    for (тип, имя, вид, сигнатура) in объявления {
+        // У merging и subscript разные перегрузки с одним путём в графе.
+        let точные = кандидаты.filter {
+            $0.pathComponents == [тип, имя] && $0.kind.identifier == вид &&
             $0.declarationFragments?.map(\.spelling).joined() == сигнатура
         }
         guard точные.count == 1, точные[0].availability?.allSatisfy({ $0.доступна(.исходная) }) != false
-        else { throw Отказ("Сигнатура Dictionary.\(имя)") }
+        else { throw Отказ("Сигнатура \(тип).\(имя)") }
     }
     let владельцы = Set(сигнатуры.map { $0.0 })
     let методы = граф.symbols.filter { владельцы.contains($0.pathComponents.first ?? "") }
@@ -1429,6 +1438,35 @@ func последовательностиSwift(_ данные: Data) throws -> S
             }
             добавить("Swift.Dictionary.merging(\(тип),\(тип),uniquingKeysWith:(\(a),\(a))->\(a))", тип,
                      "try $0.merging($1, uniquingKeysWith: $2)", [тип, тип, бинарная(a,a)])
+        }
+    }
+    for t in типы {
+        let возможно = t + "?"
+        добавить("FUMA.Function.identity<\(возможно)>()", функция(возможно,возможно), "ФункцияAPI { $0 }", [])
+        if целые.contains(t) {
+            добавить("FUMA.Function.parse<\(t)>(radix:Int)", функция("String",возможно),
+                     "base in guard (2...36).contains(base) else { throw POSIXError(.EINVAL) }; return ФункцияAPI { \(t)($0, radix: base) }", ["Int"])
+        }
+        for b in выходы[t, default: []].sorted() {
+            добавить("Swift.Optional.map(\(возможно),\(t)->\(b))", b + "?",
+                     "try $0.map($1.вызов)", [возможно,функция(t,b)])
+        }
+        for k in ключи {
+            let тип = "[\(k):\(t)]", f = функция(k,возможно)
+            добавить("Swift.Dictionary.subscript(\(тип),\(k))", возможно, "$0[$1]", [тип,k])
+            добавить("Swift.Dictionary.subscript(\(тип),\(k),default:\(t))", t, "$0[$1, default: $2]", [тип,k,t])
+            добавить("FUMA.Function.lookup(\(тип))", f, "table in ФункцияAPI { table[$0] }", [тип])
+            добавить("Swift.Optional.flatMap(\(k)?,\(k)->\(возможно))", возможно, "try $0.flatMap($1.вызов)", [k+"?",f])
+        }
+        for a in ключи + [возможно] {
+            let f = функция(a,возможно)
+            добавить("Swift.Sequence.compactMap([\(a)],\(a)->\(возможно))", "[\(t)]",
+                     "try $0.compactMap($1.вызов)", ["[\(a)]",f])
+            for k in ключи {
+                let вход = "[\(k):\(a)]"
+                добавить("Swift.Dictionary.compactMapValues(\(вход),\(a)->\(возможно))", "[\(k):\(t)]",
+                         "try $0.compactMapValues($1.вызов)", [вход,f])
+            }
         }
     }
     строки += ["    }", "}", "let текстФункцииAPI = \(String(reflecting: код))", ""]

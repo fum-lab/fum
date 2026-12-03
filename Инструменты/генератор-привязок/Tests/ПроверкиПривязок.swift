@@ -36,6 +36,32 @@ import Testing
         }
     }
 
+    private func ключиСУспешнымПримером() throws -> Set<String> {
+        struct Вход: Decodable { let id: String; let операция: String }
+        struct Выход: Decodable { let id: String; let результат: String?; let ошибка: String? }
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let декодер = JSONDecoder()
+        var проверены = Set<String>()
+        for набор in ["Sequence", "Collection", "Dictionary", "Optional"] {
+            let папка = корень.appendingPathComponent("Приложения/FUMA/Привязки/Swift/" + набор)
+            func прочитать<T: Decodable>(_ файл: String, _ тип: T.Type) throws -> [T] {
+                let данные = try Data(contentsOf: папка.appendingPathComponent(файл + ".jsonl"))
+                return try данные.split(separator: 10).map { try декодер.decode(тип, from: $0) }
+            }
+            let запросы = try прочитать("проверка", Вход.self)
+            let ответы = try прочитать("ожидание", Выход.self)
+            try #require(запросы.count == ответы.count)
+            try #require(Set(запросы.map(\.id)).count == запросы.count)
+            for (вход, выход) in zip(запросы, ответы) {
+                try #require(вход.id == выход.id)
+                try #require((выход.результат != nil) != (выход.ошибка != nil))
+                if выход.результат != nil { проверены.insert(вход.операция) }
+            }
+        }
+        return проверены
+    }
+
     @Test func последовательностиТребуютТочныхСигнатур() throws {
         let граф = """
         {"module":{"name":"Swift"},"symbols":[
@@ -73,6 +99,20 @@ import Testing
            "declarationFragments":[{"spelling":"func merging<S, E>(_ other: S, uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) -> [Key : Value] where S : Sequence, E : Error, S.Element == (Key, Value)"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Dictionary","merging(_:uniquingKeysWith:)"],
            "declarationFragments":[{"spelling":"func merging<E>(_ other: [Key : Value], uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) -> [Key : Value] where E : Error"}]},
+          {"kind":{"identifier":"swift.subscript"},"pathComponents":["Dictionary","subscript(_:)"],
+           "declarationFragments":[{"spelling":"subscript(key: Key) -> Value? { get set }"}]},
+          {"kind":{"identifier":"swift.subscript"},"pathComponents":["Dictionary","subscript(_:default:)"],
+           "declarationFragments":[{"spelling":"subscript(key: Key, default defaultValue: @autoclosure () -> Value) -> Value { get set }"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Dictionary","compactMapValues(_:)"],
+           "declarationFragments":[{"spelling":"func compactMapValues<T>(_ transform: (Value) throws -> T?) rethrows -> Dictionary<Key, T>"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Optional","map(_:)"],
+           "declarationFragments":[{"spelling":"func map<E, U>(_ transform: (Wrapped) throws(E) -> U) throws(E) -> U? where E : Error, U : ~Copyable"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Optional","flatMap(_:)"],
+           "declarationFragments":[{"spelling":"func flatMap<E, U>(_ transform: (Wrapped) throws(E) -> U?) throws(E) -> U? where E : Error, U : ~Copyable"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","compactMap(_:)"],
+           "declarationFragments":[{"spelling":"func compactMap<ElementOfResult>(_ transform: (Self.Element) throws -> ElementOfResult?) rethrows -> [ElementOfResult]"}]},
+          {"kind":{"identifier":"swift.init"},"pathComponents":["FixedWidthInteger","init(_:radix:)"],
+           "declarationFragments":[{"spelling":"init?<S>(_ text: S, radix: Int = 10) where S : StringProtocol"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","filter(_:)"],
            "declarationFragments":[{"spelling":"func filter<E>(_ isIncluded: (Self.Element) throws(E) -> Bool) throws(E) -> [Self.Element] where E : Error"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","first(where:)"],
@@ -97,7 +137,17 @@ import Testing
         #expect(!содержит("FUMA.Function.then(String->Int,Int8->Bool)"))
         #expect(содержит("Swift.Sequence.map([UInt8],UInt8->Int)"))
         let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить(") }.map { $0.split(separator: "\"")[1] }
-        #expect(ключи.count == 767)
+        #expect(ключи.count == 1036)
+        let проверены = try ключиСУспешнымПримером()
+        let безПримера = Set(ключи.map(String.init)).subtracting(проверены)
+        #expect(безПримера.isEmpty)
+        for имя in ["Swift.Optional.map(Int8?,Int8->String)", "Swift.Optional.flatMap(String?,String->Int8?)",
+                    "Swift.Sequence.compactMap([Int?],Int?->Int?)",
+                    "Swift.Dictionary.compactMapValues([String:String],String->Int?)",
+                    "Swift.Dictionary.subscript([String:Int],String,default:Int)",
+                    "FUMA.Function.lookup([Int:Bool])", "FUMA.Function.parse<Int8>(radix:Int)"] {
+            #expect(содержит(имя))
+        }
         #expect(содержит("Swift.Dictionary.init(grouping:[String],by:String->Int)"))
         #expect(содержит("Swift.Dictionary.mapValues([Int:[String]],[String]->Int)"))
         #expect(содержит("Swift.Dictionary.merging([String:Int],[String:Int],uniquingKeysWith:(Int,Int)->Int)"))
@@ -112,6 +162,8 @@ import Testing
         #expect(!содержит("FUMA.Function.join(Int->Bool,String->Bool,"))
         #expect(Set(ключи).count == ключи.count)
         for (было, стало) in [("Swift", "Other"), ("Sequence", "Other"), ("rethrows", "throws"),
+                              ("flatMap(_:)", "map(_:)"), ("swift.subscript", "swift.method"),
+                              ("compactMapValues(_:)", "other(_:)"), ("radix: Int", "radix: UInt"),
                               ("Dictionary", "Other"), ("merging<E>", "merging<S>"),
                               ("swift.init", "swift.method"), ("mapValues<T, E>", "mapValues<T>"),
                               ("BidirectionalCollection", "Collection"), ("maxSplits: Int", "maxSplits: UInt"),

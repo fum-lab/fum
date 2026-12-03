@@ -1,5 +1,7 @@
 # Словари Swift с функциями FUMA
 
+[Прочитать значение по ключу и обработать его отсутствие](../Optional/README.md).
+
 ## Подсчитать слова и объединить результаты
 
 Первые шесть команд [потока](проверка.jsonl) группируют слова по записи в верхнем регистре, считают элементы каждой группы и прибавляют частоты из второго словаря.
@@ -57,7 +59,7 @@ jq -rn --slurpfile a "$d/проверка.jsonl" --slurpfile b "$d/ожидан�
     end
   end' |
 awk -F'"' 'FILENAME=="-" {ok[$0]=1;next}
-  /^        добавить\("(Swift\.Dictionary\.|FUMA\.Function\.count<)/ {
+  /^        добавить\("(Swift\.Dictionary\.(init|merging|mapValues)\(|FUMA\.Function\.count<)/ {
     if (!($2 in ok) || seen[$2]++) {print $2; bad=1}
     n++
   } END{print n;exit(bad || n!=165)}' - "$src"
@@ -110,6 +112,6 @@ done
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 03:51:40 MSK -->
-<!-- content-sha256: sha256:432c779d2c94dbe3dba2d6b9cf909544a7e2c34e24627b7dd577cb7765806ab5 -->
+<!-- last-content-edit: 2026-12-03 04:03:02 MSK -->
+<!-- content-sha256: sha256:8384e226cfa6c9fd36ab8fb1551381e575343b39ca514cbb1d2c27de7c42342c -->
 <!-- FUM-MD-RECENCY:END -->
