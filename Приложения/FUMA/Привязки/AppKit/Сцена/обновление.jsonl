@@ -1,0 +1,22 @@
+{"id":"view1","операция":"AppKit.NSApplication.shared()","аргументы":{"сохранить":"application"}}
+{"id":"view2","операция":"AppKit.NSTextView.init(frame:Foundation.NSRect)","аргументы":{"1":"[[0,0],[400,300]]","сохранить":"editor"}}
+{"id":"view3","операция":"AppKit.NSTextView.drawsBackground(NSTextView,Bool) set","аргументы":{"1":"@editor","2":"true"}}
+{"id":"view4","операция":"AppKit.NSTextView.drawsBackground(NSTextView)","аргументы":{"1":"@editor"}}
+{"id":"view5","операция":"AppKit.NSTextView.string(NSTextView,String) set","аргументы":{"1":"@editor","2":"\"До изменения\""}}
+{"id":"view6","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"1","2":"1","3":"1","4":"1","сохранить":"white"}}
+{"id":"view7","операция":"AppKit.NSTextView.backgroundColor(NSTextView,NSColor) set","аргументы":{"1":"@editor","2":"@white"}}
+{"id":"view8","операция":"AppKit.NSTextView.backgroundColor(NSTextView)","аргументы":{"1":"@editor","сохранить":"original"}}
+{"id":"view9","операция":"AppKit.NSColor.redComponent(NSColor)","аргументы":{"1":"@original"}}
+{"id":"view10","операция":"AppKit.NSColor.greenComponent(NSColor)","аргументы":{"1":"@original"}}
+{"id":"view11","операция":"AppKit.NSColor.blueComponent(NSColor)","аргументы":{"1":"@original"}}
+{"id":"view12","операция":"AppKit.NSColor.alphaComponent(NSColor)","аргументы":{"1":"@original"}}
+{"id":"view13","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.7215686274509804","2":"0.9411764705882353","3":"0.8588235294117647","4":"1","сохранить":"mint"}}
+{"id":"view14","операция":"AppKit.NSTextView.backgroundColor(NSTextView,NSColor) set","аргументы":{"1":"@editor","2":"@mint"}}
+{"id":"view15","операция":"AppKit.NSTextView.string(NSTextView,String) set","аргументы":{"1":"@editor","2":"\"После изменения\""}}
+{"id":"view16","операция":"AppKit.NSTextView.backgroundColor(NSTextView)","аргументы":{"1":"@editor","сохранить":"updated"}}
+{"id":"view17","операция":"AppKit.NSColor.redComponent(NSColor)","аргументы":{"1":"@updated"}}
+{"id":"view18","операция":"AppKit.NSColor.greenComponent(NSColor)","аргументы":{"1":"@updated"}}
+{"id":"view19","операция":"AppKit.NSColor.blueComponent(NSColor)","аргументы":{"1":"@updated"}}
+{"id":"view20","операция":"AppKit.NSColor.alphaComponent(NSColor)","аргументы":{"1":"@updated"}}
+{"id":"view21","операция":"AppKit.NSTextView.string(NSTextView)","аргументы":{"1":"@editor"}}
+{"id":"view22","операция":"AppKit.NSTextView.setNeedsDisplay(NSTextView,Foundation.NSRect,Bool)","аргументы":{"1":"@editor","2":"[[0,0],[400,300]]","3":"false"}}

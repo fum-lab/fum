@@ -1,0 +1,25 @@
+{"id":"app","операция":"AppKit.NSApplication.shared()","аргументы":{"сохранить":"app"}}
+{"id":"field","операция":"AppKit.NSTextField.init(string:String)","аргументы":{"1":"\"FUMA\"","сохранить":"field"}}
+{"id":"enable","операция":"AppKit.NSTextField.drawsBackground(NSTextField,Bool) set","аргументы":{"1":"@field","2":"true"}}
+{"id":"draw","операция":"AppKit.NSTextField.drawsBackground(NSTextField)","аргументы":{"1":"@field"}}
+{"id":"beforeColor","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"1","2":"1","3":"1","4":"1","сохранить":"before"}}
+{"id":"beforeSet","операция":"AppKit.NSTextField.backgroundColor(NSTextField,NSColor?) set","аргументы":{"1":"@field","2":"@?before"}}
+{"id":"beforeRead","операция":"AppKit.NSTextField.backgroundColor(NSTextField)","аргументы":{"1":"@field","сохранить":"beforeRead"}}
+{"id":"beforeR","операция":"AppKit.NSColor.redComponent(NSColor)","аргументы":{"1":"@!beforeRead"}}
+{"id":"beforeG","операция":"AppKit.NSColor.greenComponent(NSColor)","аргументы":{"1":"@!beforeRead"}}
+{"id":"beforeB","операция":"AppKit.NSColor.blueComponent(NSColor)","аргументы":{"1":"@!beforeRead"}}
+{"id":"beforeA","операция":"AppKit.NSColor.alphaComponent(NSColor)","аргументы":{"1":"@!beforeRead"}}
+{"id":"afterColor","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.7215686274509804","2":"0.9411764705882353","3":"0.8588235294117647","4":"1","сохранить":"after"}}
+{"id":"afterSet","операция":"AppKit.NSTextField.backgroundColor(NSTextField,NSColor?) set","аргументы":{"1":"@field","2":"@?after"}}
+{"id":"afterRead","операция":"AppKit.NSTextField.backgroundColor(NSTextField)","аргументы":{"1":"@field","сохранить":"afterRead"}}
+{"id":"afterR","операция":"AppKit.NSColor.redComponent(NSColor)","аргументы":{"1":"@!afterRead"}}
+{"id":"afterG","операция":"AppKit.NSColor.greenComponent(NSColor)","аргументы":{"1":"@!afterRead"}}
+{"id":"afterB","операция":"AppKit.NSColor.blueComponent(NSColor)","аргументы":{"1":"@!afterRead"}}
+{"id":"afterA","операция":"AppKit.NSColor.alphaComponent(NSColor)","аргументы":{"1":"@!afterRead"}}
+{"id":"textColor","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.08627450980392157","2":"0.18823529411764706","3":"0.3058823529411765","4":"1","сохранить":"text"}}
+{"id":"textSet","операция":"AppKit.NSTextField.textColor(NSTextField,NSColor?) set","аргументы":{"1":"@field","2":"@?text"}}
+{"id":"textRead","операция":"AppKit.NSTextField.textColor(NSTextField)","аргументы":{"1":"@field","сохранить":"textRead"}}
+{"id":"textR","операция":"AppKit.NSColor.redComponent(NSColor)","аргументы":{"1":"@!textRead"}}
+{"id":"textG","операция":"AppKit.NSColor.greenComponent(NSColor)","аргументы":{"1":"@!textRead"}}
+{"id":"textB","операция":"AppKit.NSColor.blueComponent(NSColor)","аргументы":{"1":"@!textRead"}}
+{"id":"textA","операция":"AppKit.NSColor.alphaComponent(NSColor)","аргументы":{"1":"@!textRead"}}
