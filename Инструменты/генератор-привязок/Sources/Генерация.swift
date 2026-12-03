@@ -2026,37 +2026,98 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     return (строки + ["}", ""]).joined(separator: "\n")
 }
 
-/// Публичные имена Data одинаковы для собственных типов FoundationEssentials и псевдонимов Foundation.
-func исходникBase64(_ данные: Data) throws -> String {
-    let граф = try JSONDecoder().decode(Граф.self, from: данные)
-    guard ["Foundation", "FoundationEssentials"].contains(граф.module.name) else {
-        throw Отказ("Ожидается граф Foundation или FoundationEssentials")
+private struct ГрафFoundation {
+    let символы: [[String]: [Граф.Символ]]
+
+    init(_ данные: Data, типы: Set<String>) throws {
+        let граф = try JSONDecoder().decode(Граф.self, from: данные)
+        guard ["Foundation", "FoundationEssentials"].contains(граф.module.name) else {
+            throw Отказ("Ожидается граф Foundation или FoundationEssentials")
+        }
+        символы = Dictionary(grouping: граф.symbols.filter {
+            типы.contains($0.pathComponents.first ?? "")
+        }, by: \.pathComponents)
     }
-    let символы = Dictionary(grouping: граф.symbols.filter {
-        $0.pathComponents.first == "Data" || $0.pathComponents.first == "NSData"
-    }, by: \.pathComponents)
+
     func проверить(_ путь: [String], _ вид: String, _ объявления: String...) throws {
         let совпадения = (символы[путь] ?? []).filter {
             $0.kind.identifier == вид && объявления.contains($0.declarationFragments?.map(\.spelling).joined() ?? "")
         }
-        guard совпадения.count == 1 else { throw Отказ("Неоднозначное или отсутствующее объявление " + путь.joined(separator: ".")) }
+        guard совпадения.count == 1,
+              совпадения[0].availability?.allSatisfy({ $0.доступна(.исходная) }) != false else {
+            throw Отказ("Недоступное, неоднозначное или отсутствующее объявление " + путь.joined(separator: "."))
+        }
     }
+}
 
+private func регистрацияFoundation(_ привязка: Привязка) -> String {
+    let вызов = привязка.вызов
+    return "        добавить(\"\(привязка.ключ)\", \"\(привязка.выход)\", \"\(вызов)\", \(вызов))"
+}
+
+func исходникКодировок(_ данные: Data) throws -> String {
+    let граф = try ГрафFoundation(данные, типы: ["String", "StringProtocol"])
+    let путь = ["String", "Encoding"]
+    let тип = "String.Encoding"
+    let имя = "Foundation.String."
+    try граф.проверить(путь, "swift.struct", "struct Encoding")
+    try граф.проверить(путь + ["init(rawValue:)"], "swift.init", "init(rawValue: UInt)")
+    try граф.проверить(путь + ["rawValue"], "swift.property", "var rawValue: UInt")
+    try граф.проверить(["StringProtocol", "data(using:allowLossyConversion:)"], "swift.method",
+                       "func data(using encoding: String.Encoding, allowLossyConversion: Bool = false) -> Data?")
+    try граф.проверить(["String", "init(data:encoding:)"], "swift.init", "init?(data: Data, encoding: String.Encoding)")
+    try граф.проверить(["String", "init(bytes:encoding:)"], "swift.init",
+                       "init?<S>(bytes: S, encoding: String.Encoding) where S : Sequence, S.Element == UInt8")
+
+    var строки = [меткаПривязок, "import Foundation", "", "extension КаталогAPI {", "    mutating func подключитьКодировкиСтрок() {"]
+    func добавить(_ привязка: Привязка) {
+        строки.append(регистрацияFoundation(привязка))
+    }
+    let свойства = граф.символы.compactMap { ключ, символы -> String? in
+        guard ключ.count == 3, ключ.starts(with: путь),
+              символы.contains(where: { $0.kind.identifier == "swift.type.property" }) else { return nil }
+        return ключ[2]
+    }.sorted()
+    guard свойства.contains("utf8") else { throw Отказ("Нет String.Encoding.utf8") }
+    for свойство in свойства {
+        guard идентификатор(свойство) else { throw Отказ("Неверное имя кодировки") }
+        try граф.проверить(путь + [свойство], "swift.type.property", "static let \(свойство): String.Encoding")
+        добавить(Привязка(имя: имя + "Encoding." + свойство, выражение: "{ String.Encoding.\(свойство) }",
+                          входы: [], выход: тип))
+    }
+    добавить(Привязка(имя: имя + "Encoding.init", выражение: "{ String.Encoding(rawValue: $0) }",
+                      входы: ["UInt"], выход: тип, метки: ["rawValue"]))
+    добавить(Привязка(имя: имя + "Encoding.rawValue", выражение: "{ $0.rawValue }", входы: [тип], выход: "UInt"))
+    добавить(Привязка(имя: имя + "data", выражение: "{ $0.data(using: $1) }",
+                      входы: ["String", тип], выход: "Data?", метки: ["_", "using"]))
+    добавить(Привязка(имя: имя + "data", выражение: "{ $0.data(using: $1, allowLossyConversion: $2) }",
+                      входы: ["String", тип, "Bool"], выход: "Data?", метки: ["_", "using", "allowLossyConversion"]))
+    добавить(Привязка(имя: имя + "init", выражение: "{ String(data: $0, encoding: $1) }",
+                      входы: ["Data", тип], выход: "String?", метки: ["data", "encoding"]))
+    for байты in ["[UInt8]", "Data"] {
+        добавить(Привязка(имя: имя + "init", выражение: "{ String(bytes: $0, encoding: $1) }",
+                          входы: [байты, тип], выход: "String?", метки: ["bytes", "encoding"]))
+    }
+    return (строки + ["    }", "}", ""]).joined(separator: "\n")
+}
+
+/// Публичные имена Data одинаковы для собственных типов FoundationEssentials и псевдонимов Foundation.
+func исходникBase64(_ данные: Data) throws -> String {
+    let граф = try ГрафFoundation(данные, типы: ["Data", "NSData"])
     var строки = [меткаПривязок, "import Foundation", "", "extension КаталогAPI {", "    mutating func подключитьBase64() {"]
     func добавить(_ привязка: Привязка) {
-        let вызов = привязка.вызов
-        строки.append("        добавить(\"\(привязка.ключ)\", \"\(привязка.выход)\", \"\(вызов)\", \(вызов))")
+        строки.append(регистрацияFoundation(привязка))
     }
     let кодирование = "Data.Base64EncodingOptions", декодирование = "Data.Base64DecodingOptions"
     for тип in ["String", "Data"] {
         let метод = "base64Encoded" + тип
-        try проверить(["Data", метод + "(options:)"], "swift.method",
+        try граф.проверить(["Data", метод + "(options:)"], "swift.method",
                       "func \(метод)(options: \(кодирование) = []) -> \(тип)")
         let имя = "Foundation.Data." + метод
         добавить(Привязка(имя: имя, выражение: "{ $0.\(метод)() }", входы: ["Data"], выход: тип))
         добавить(Привязка(имя: имя, выражение: "{ $0.\(метод)(options: $1) }", входы: ["Data", кодирование],
                           выход: тип, метки: ["_", "options"]))
-        try проверить(["Data", "init(base64Encoded:options:)"], "swift.init",
+        try граф.проверить(["Data", "init(base64Encoded:options:)"], "swift.init",
                       "init?(base64Encoded base64\(тип): \(тип), options: \(декодирование) = [])")
         добавить(Привязка(имя: "Foundation.Data.init", выражение: "{ Data(base64Encoded: $0) }",
                           входы: [тип], выход: "Data?", метки: ["base64Encoded"]))
@@ -2070,26 +2131,26 @@ func исходникBase64(_ данные: Data) throws -> String {
         let тип = "Data." + имя
         let ключ = "Foundation." + тип + "."
         let путьТипа = ["Data", имя]
-        guard let определения = символы[путьТипа], определения.count == 1 else { throw Отказ("Ожидается один тип " + тип) }
+        guard let определения = граф.символы[путьТипа], определения.count == 1 else { throw Отказ("Ожидается один тип " + тип) }
         let владелец: String
         if определения[0].kind.identifier == "swift.typealias" {
-            try проверить(путьТипа, "swift.typealias", "typealias \(имя) = NSData.\(имя)")
+            try граф.проверить(путьТипа, "swift.typealias", "typealias \(имя) = NSData.\(имя)")
             владелец = "NSData"
         } else {
             владелец = "Data"
         }
         let путь = [владелец, имя]
-        try проверить(путь, "swift.struct", "struct " + имя)
-        try проверить(путь + ["init()"], "swift.init", "init()")
+        try граф.проверить(путь, "swift.struct", "struct " + имя)
+        try граф.проверить(путь + ["init()"], "swift.init", "init()")
         добавить(Привязка(имя: ключ + "init", выражение: "{ \(тип)() }", входы: [], выход: тип))
-        try проверить(путь + ["init(rawValue:)"], "swift.init", "init(rawValue: UInt)")
+        try граф.проверить(путь + ["init(rawValue:)"], "swift.init", "init(rawValue: UInt)")
         добавить(Привязка(имя: ключ + "init", выражение: "{ \(тип)(rawValue: $0) }", входы: ["UInt"],
                           выход: тип, метки: ["rawValue"]))
-        try проверить(путь + ["union(_:)"], "swift.method", "func union(_ other: Self) -> Self")
+        try граф.проверить(путь + ["union(_:)"], "swift.method", "func union(_ other: Self) -> Self")
         добавить(Привязка(имя: ключ + "union", выражение: "{ $0.union($1) }", входы: [тип, тип], выход: тип))
         for свойство in свойства {
             let поле = свойство + ": " + владелец + "." + имя
-            try проверить(путь + [свойство], "swift.type.property", "static let " + поле, "static var " + поле + " { get }")
+            try граф.проверить(путь + [свойство], "swift.type.property", "static let " + поле, "static var " + поле + " { get }")
             добавить(Привязка(имя: ключ + свойство, выражение: "{ \(тип).\(свойство) }", входы: [], выход: тип))
         }
     }
@@ -2100,6 +2161,12 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--кодировки-строк" {
+                guard пути.count == 2 else { throw Отказ("--кодировки-строк граф-Foundation@Swift.json") }
+                let код = try исходникКодировок(Data(contentsOf: URL(fileURLWithPath: пути[1])))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
             if пути.first == "--base64" {
                 guard пути.count == 2 else { throw Отказ("--base64 граф-Foundation.json") }
                 let код = try исходникBase64(Data(contentsOf: URL(fileURLWithPath: пути[1])))
@@ -2158,9 +2225,10 @@ func исходникBase64(_ данные: Data) throws -> String {
                 return
             }
             if пути.first == "--штатные-библиотеки-sdk" {
-                guard пути.count == 5 else { throw Отказ("Нужны библиотеки, профиль, исходная выборка и каталог SwiftPM") }
+                guard пути.count >= 5 else { throw Отказ("Нужны библиотеки, профиль, исходная выборка и каталог SwiftPM") }
                 let файлы = пути.dropFirst().map { URL(fileURLWithPath: $0) }
-                try ПроверкаSDK.Библиотеки.штатные(файлы[0], файлы[1], файлы[2], файлы[3])
+                try ПроверкаSDK.Библиотеки.штатные(файлы[0], файлы[1], файлы[2], файлы[3],
+                                                  дополнительные: Array(файлы.dropFirst(4)))
                 return
             }
             if пути.first == "--метки-библиотек-sdk" {

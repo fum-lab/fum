@@ -87,7 +87,8 @@ extension ПроверкаSDK.Библиотеки {
         }
     }
 
-    static func штатные(_ корень: URL, _ профиль: URL, _ прежние: URL, _ выход: URL) throws {
+    static func штатные(_ корень: URL, _ профиль: URL, _ прежние: URL, _ выход: URL,
+                        дополнительные: [URL] = []) throws {
         let файлПричин = профиль.deletingLastPathComponent().appendingPathComponent("недоступные-символы-macOS.json")
         let причины = try JSONDecoder().decode([String: String].self, from: прочитать(файлПричин))
         let части = try JSONDecoder().decode([String: Int].self, from: прочитать(профиль))
@@ -95,7 +96,7 @@ extension ПроверкаSDK.Библиотеки {
         let список = try общий.текст("цели/arm64-apple-macos27.3.txt")
         var база = [String: String]()
         let файловые = прежние.deletingLastPathComponent().appendingPathComponent("ФайлыAPI.swift")
-        for файл in [прежние, файловые] {
+        for файл in [прежние, файловые] + дополнительные {
             for строка in String(decoding: try прочитать(файл), as: UTF8.self).split(separator: "\n")
                 where строка.hasPrefix("        добавить") {
                 let поля = строка.split(separator: "\"", maxSplits: 2)

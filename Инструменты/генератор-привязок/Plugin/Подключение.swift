@@ -16,6 +16,10 @@ struct Подключение: BuildToolPlugin {
         let выход = context.pluginWorkDirectoryURL
         var входы = [профиль, прежние, список, корень.appendingPathComponent("SHA256SUMS")]
         входы.append(прежние.deletingLastPathComponent().appendingPathComponent("ФайлыAPI.swift"))
+        let дополнительные = ["ДанныеBase64.swift", "КодировкиСтрок.swift"].map {
+            прежние.deletingLastPathComponent().appendingPathComponent($0)
+        }
+        входы.append(contentsOf: дополнительные)
         входы.append(база.appendingPathComponent("недоступные-символы-macOS.json"))
         var файлы = [выход.appendingPathComponent("ОбщиеМодули.swift")]
         for строка in try String(contentsOf: список, encoding: .utf8).split(separator: "\n").dropFirst(2) {
@@ -32,7 +36,8 @@ struct Подключение: BuildToolPlugin {
         }
         return [.buildCommand(displayName: "Подключить библиотеки FUMA",
                               executable: try context.tool(named: "ГенераторПривязок").url,
-                              arguments: ["--штатные-библиотеки-sdk", корень.path, профиль.path, прежние.path, выход.path],
+                              arguments: ["--штатные-библиотеки-sdk", корень.path, профиль.path, прежние.path, выход.path]
+                                  + дополнительные.map { $0.path },
                               inputFiles: входы, outputFiles: файлы)]
     }
 }

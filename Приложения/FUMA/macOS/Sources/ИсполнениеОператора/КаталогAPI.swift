@@ -67,6 +67,7 @@ struct КаталогAPI: Sendable {
         #endif
         #if FUMA_MACOS || FUMA_LINUX || FUMA_DATA
         подключитьBase64()
+        подключитьКодировкиСтрок()
         #endif
         #if FUMA_LINUX
         подключитьLinux()

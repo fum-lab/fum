@@ -3,6 +3,35 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func кодировкиСтрокПроверяютПротоколИСпециализациюБайтов() throws {
+        let граф = """
+        {"module":{"name":"Foundation"},"symbols":[
+          {"kind":{"identifier":"swift.struct"},"pathComponents":["String","Encoding"],"declarationFragments":[{"spelling":"struct Encoding"}]},
+          {"kind":{"identifier":"swift.type.property"},"pathComponents":["String","Encoding","utf8"],"declarationFragments":[{"spelling":"static let utf8: String.Encoding"}]},
+          {"kind":{"identifier":"swift.init"},"pathComponents":["String","Encoding","init(rawValue:)"],"declarationFragments":[{"spelling":"init(rawValue: UInt)"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["String","Encoding","rawValue"],"declarationFragments":[{"spelling":"var rawValue: UInt"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["StringProtocol","data(using:allowLossyConversion:)"],"declarationFragments":[{"spelling":"func data(using encoding: String.Encoding, allowLossyConversion: Bool = false) -> Data?"}]},
+          {"kind":{"identifier":"swift.init"},"pathComponents":["String","init(data:encoding:)"],"declarationFragments":[{"spelling":"init?(data: Data, encoding: String.Encoding)"}]},
+          {"kind":{"identifier":"swift.init"},"pathComponents":["String","init(bytes:encoding:)"],"declarationFragments":[{"spelling":"init?<S>(bytes: S, encoding: String.Encoding) where S : Sequence, S.Element == UInt8"}]}]}
+        """
+        let код = try исходникКодировок(Data(граф.utf8))
+        let linux = граф.replacingOccurrences(of: "\"Foundation\"", with: "\"FoundationEssentials\"")
+        #expect(try исходникКодировок(Data(linux.utf8)) == код)
+        let записи = try ПроверкаSDK.регистрации(код, "КодировкиСтрок.swift")
+        #expect(записи.count == 8)
+        #expect(записи.contains { $0.ключ == "Foundation.String.init(bytes:[UInt8],encoding:String.Encoding)" })
+        #expect(записи.contains { $0.ключ == "Foundation.String.data(String,using:String.Encoding)" })
+        for (до, после) in [
+            ("\"Foundation\"", "\"Other\""), ("UInt8", "UInt16"), (" = false", " = true"),
+            ("init?(data:", "init(data:"), ("StringProtocol", "Substring"),
+            ("static let utf8:", "static var utf8:"), ("\"utf8\"", "\"ошибка()\""),
+            ("\"swift.method\"}", "\"swift.method\"},\"availability\":[{\"domain\":\"macOS\",\"introduced\":{\"major\":99}}]")
+        ] {
+            let подмена = граф.replacingOccurrences(of: до, with: после)
+            #expect(throws: Отказ.self) { try исходникКодировок(Data(подмена.utf8)) }
+        }
+    }
+
     @Test func дляBase64НужныЧетыреОднозначныхОбъявленияСУмолчаниями() throws {
         let граф = """
         {"module":{"name":"Foundation"},"symbols":[
@@ -51,14 +80,6 @@ import Testing
         let проект = корень.appendingPathComponent("Приложения/FUMA")
         let выпуск = проект.appendingPathComponent("macOS/Sources/ИсполнениеОператора/ДанныеBase64.swift")
         #expect(try Data(contentsOf: выпуск) == Data(код.utf8))
-        let записи = try ПроверкаSDK.регистрации(код, выпуск.lastPathComponent)
-        let ключи = Set(записи.map(\.ключ))
-        #expect(записи.count == 19 && ключи.count == 19)
-        struct Вызов: Decodable { let операция: String }
-        let поток = проект.appendingPathComponent("Привязки/Foundation/Base64/проверка.jsonl")
-        let строки = try String(contentsOf: поток, encoding: .utf8).split(separator: "\n")
-        let вызовы = try строки.map { try JSONDecoder().decode(Вызов.self, from: Data($0.utf8)).операция }
-        #expect(Set(вызовы.filter { $0.hasPrefix("Foundation.Data.") }) == ключи)
         for (до, после) in [(" = NSData.Base64EncodingOptions", " = NSData.Base64DecodingOptions"),
                             ("init(rawValue: UInt)", "init?(rawValue: Int)"), ("{ get }", "{ get set }"),
                             ("func union(_ other: Self) -> Self", "func union(_ other: Self) -> Bool")] {
@@ -68,6 +89,27 @@ import Testing
                             ("base64Data: Data", "base64String: String")] {
             let подмена = apple.replacingOccurrences(of: до, with: после)
             #expect(throws: Отказ.self) { try исходникBase64(Data(подмена.utf8)) }
+        }
+    }
+
+    @Test func потокиFoundationОхватываютВсеОбщиеКлючи() throws {
+        struct Вызов: Decodable { let операция: String }
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let проект = корень.appendingPathComponent("Приложения/FUMA")
+        for (имя, каталог, начало, число) in [
+            ("ДанныеBase64.swift", "Base64", "Foundation.Data.", 19),
+            ("КодировкиСтрок.swift", "Encoding", "Foundation.String.", 30)
+        ] {
+            let выпуск = проект.appendingPathComponent("macOS/Sources/ИсполнениеОператора/" + имя)
+            let код = try String(contentsOf: выпуск, encoding: .utf8)
+            let записи = try ПроверкаSDK.регистрации(код, имя)
+            let ключи = Set(записи.map(\.ключ))
+            #expect(записи.count == число && ключи.count == число)
+            let поток = проект.appendingPathComponent("Привязки/Foundation/\(каталог)/проверка.jsonl")
+            let строки = try String(contentsOf: поток, encoding: .utf8).split(separator: "\n")
+            let вызовы = try строки.map { try JSONDecoder().decode(Вызов.self, from: Data($0.utf8)).операция }
+            #expect(Set(вызовы.filter { $0.hasPrefix(начало) }) == ключи)
         }
     }
 
@@ -1354,6 +1396,29 @@ import Testing
         #expect(throws: (any Error).self) { try Б.проверитьИсключения(["M": "все"], известные, [:]) }
         #expect(throws: (any Error).self) { try Б.проверитьИсключения(["M.f()": ""], известные, [:]) }
         #expect(throws: (any Error).self) { try Б.проверитьИсключения(["M.g()": "_g"], известные, ["M.g()":"g"]) }
+    }
+
+    @Test func общиеКодировкиСовпадаютСВыпускомFoundation() throws {
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let проект = корень.appendingPathComponent("Приложения/FUMA")
+        let общий = проект.appendingPathComponent("macOS/Sources/ИсполнениеОператора/КодировкиСтрок.swift")
+        let код = try String(contentsOf: общий, encoding: .utf8)
+        let записи = try ПроверкаSDK.регистрации(код, общий.lastPathComponent)
+        let база = Dictionary(uniqueKeysWithValues: записи.map { ($0.ключ, $0.строка) })
+        let каталог = проект.appendingPathComponent("Привязки/Библиотеки")
+        let список = каталог.appendingPathComponent("цели/arm64-apple-macos27.3.txt")
+        let пути = try String(contentsOf: список, encoding: .utf8).split(separator: "\n")
+        var совпало = 0
+        for путь in пути where путь.hasPrefix("Foundation/") {
+            let файл = каталог.appendingPathComponent(String(путь))
+            let текст = try String(contentsOf: файл, encoding: .utf8)
+            let общие = try ПроверкаSDK.регистрации(текст, файл.lastPathComponent, Set(база.keys))
+            let остаток = try ПроверкаSDK.Библиотеки.дополнение(общие, база: база)
+            #expect(остаток.isEmpty)
+            совпало += общие.count
+        }
+        #expect(совпало == 25)
     }
 
     @Test func штатныйНаборСохраняетСовместимость() throws {

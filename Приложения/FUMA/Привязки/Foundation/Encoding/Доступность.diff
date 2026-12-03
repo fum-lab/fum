@@ -1,0 +1,15 @@
+--- macOS
++++ Минимальный
+@@ -571,11 +571,7 @@
+     try выполнить(&память, "Foundation.String.init(data:Data,encoding:String.Encoding)", { String(data: $0, encoding: $1) } as @Sendable (Data, String.Encoding) -> String?)
+     try выполнить(&память, "Foundation.String.data(String,using:String.Encoding)", { $0.data(using: $1) } as @Sendable (String, String.Encoding) -> Data?)
+     try выполнить(&память, "Foundation.String.init(data:Data,encoding:String.Encoding)", { String(data: $0, encoding: $1) } as @Sendable (Data, String.Encoding) -> String?)
+-    if #available(macOS 27.3, *) {
+-        try выполнить(&память, "Swift.min<Int>(Int,Int)", { Swift.min($0, $1) } as @Sendable (Int, Int) -> Int)
+-    } else {
+-        try обработать("Swift.min<Int>(Int,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+-    }
++    try выполнить(&память, "Swift.min<Int>(Int,Int)", { Swift.min($0, $1) } as @Sendable (Int, Int) -> Int)
+ }
+ do {
+     var память = ПамятьAPI()

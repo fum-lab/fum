@@ -7,10 +7,11 @@ case "${1:-}" in
   --исходники-linux)
     test "$#" = 1
     COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$b" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
-      -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift ДанныеBase64.swift \
+      -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift \
       -C "$PWD/$b/Ubuntu-x86_64" установить.sh проверить.sh данные/вход.jsonl ожидание.jsonl \
       -C "$PWD/Приложения/FUMA/Привязки" UniformTypeIdentifiers/{проверка.jsonl,ожидание-linux.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Base64/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
+      Foundation/Encoding/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
       Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
       Swift/{FullWidth,Text,UTF16,Sequence,Collection,Edits,Dictionary,Optional,Mutation,Set}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
     exit ;;
@@ -28,7 +29,7 @@ mkdir -p "$dir"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -target "arm64-apple-${os}${v}-simulator" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$dir/cache")
 ui=Приложения/FUMA/Привязки/UIKit/Selection
 extra=(-D FUMA_EDITS "$src/Правки.swift" -D FUMA_SELECTION -D FUMA_SEQUENCE "$src/Последовательности.swift"
-       -D FUMA_DATA "$src/ДанныеBase64.swift")
+       -D FUMA_DATA "$src/ДанныеBase64.swift" "$src/КодировкиСтрок.swift")
 if [[ "$os" != watchos ]]; then extra+=(-D FUMA_UIKIT_SELECTION "$ui/привязки.swift"); fi
 program=fum
 spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$input"; }
@@ -87,6 +88,11 @@ if [[ -z ${2:-} || ${2:-} == --base64 ]]; then
   base64=Приложения/FUMA/Привязки/Foundation/Base64
   check "$base64/проверка.jsonl" "$base64/ожидание.jsonl" "$base64/перевод.swift" перевод-base64 44 Приложения/FUMA/Привязки/Swift/Simulator.diff "$base64/Доступность.diff"
   if [[ ${2:-} == --base64 ]]; then exit; fi
+fi
+if [[ -z ${2:-} || ${2:-} == --кодировки ]]; then
+  encoding=Приложения/FUMA/Привязки/Foundation/Encoding
+  check "$encoding/проверка.jsonl" "$encoding/ожидание.jsonl" "$encoding/перевод.swift" перевод-кодировок 48 Приложения/FUMA/Привязки/Swift/Simulator.diff "$encoding/Доступность.diff"
+  if [[ ${2:-} == --кодировки ]]; then exit; fi
 fi
 mime=Приложения/FUMA/Привязки/UniformTypeIdentifiers
 if [[ ${2:-} == --тип-содержимого || $# == 1 ]]; then
