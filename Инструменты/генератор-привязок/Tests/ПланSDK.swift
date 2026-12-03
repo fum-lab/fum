@@ -124,6 +124,62 @@ import Testing
         }
     }
 
+    @Test func точечныйИмпортИзОбщегоВыпуска() throws {
+        let каталог = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let цель = "arm64-apple-macos27.3"
+        var отчёт = ПланSDK.Отчёт(исходнаяЦель: цель, новаяЦель: цель, изменилисьНастройкиSDK: false)
+        отчёт.модули = [.init(имя: "ColorSync", было: "получен", стало: "получен", пересобрать: true)]
+        try ПланSDK.потребители(&отчёт, каталог)
+        #expect(отчёт.затронутыеБиблиотеки?.contains("CoreGraphics") == true)
+    }
+
+    @Test func заголовокОбщейЧасти() throws {
+        let текст = """
+        // import Ложный
+        import Foundation
+        import Foundation
+        import class ColorSync.ColorSyncProfile
+        import func IOSurface.IOSurfaceCreate
+        import let IOSurface.ключ
+        import var AudioUnit.значение
+        import struct Один.Два.Тип
+        @preconcurrency import Другой.Часть
+
+        extension КаталогAPI {
+            // import НеМодуль
+            let строка = " import НеИмпорт "
+        }
+        """
+        #expect(try ПланSDK.поставщики(текст) == ["Foundation", "ColorSync", "IOSurface", "AudioUnit", "Один", "Другой"])
+        for строка in ["import", "import class", "import func A", "import A..B", "import .A", "import A.",
+                      "import A B", "import что A.B", "import A; import B", "#if false"] {
+            #expect(throws: Отказ.self) { try ПланSDK.поставщики(строка + "\nextension КаталогAPI {") }
+        }
+        #expect(throws: Отказ.self) { try ПланSDK.поставщики("import A") }
+    }
+
+    @Test func причиныСверки() {
+        let связи: [String: Set<String>] = ["A": ["X", "A"], "B": ["A", "X"], "C": ["B"], "D": ["D"]]
+        var отчёт = ПланSDK.Отчёт(исходнаяЦель: "a", новаяЦель: "b", изменилисьНастройкиSDK: false)
+        for имя in ["A", "B", "C", "D"] {
+            отчёт.модули.append(.init(имя: имя, было: "получен", стало: "получен"))
+        }
+        отчёт.безСравнения = ["D"]
+        ПланSDK.потребители(&отчёт, связи: связи)
+        #expect(отчёт.источникиСверки == ["X": ["A", "B"], "D": ["D"]])
+        #expect(отчёт.требуютСверки == ["A", "B", "C", "D"])
+        #expect(отчёт.затронутыеБиблиотеки == [])
+        отчёт.безСравнения = []
+        отчёт.модули.append(.init(имя: "X", было: "получен", стало: "получен", пересобрать: true))
+        ПланSDK.потребители(&отчёт, связи: связи)
+        #expect(отчёт.источникиСверки == [:])
+        #expect(отчёт.требуютСверки == [])
+        #expect(отчёт.затронутыеБиблиотеки == ["A", "B", "C"])
+    }
+
     @Test func потребителиИзменений() {
         let связи: [String: Set<String>] = ["B": ["A"], "C": ["B", "D"], "D": ["C"], "E": ["F"]]
         #expect(ПланSDK.замыкание(["A"], связи) == ["A", "B", "C", "D"])

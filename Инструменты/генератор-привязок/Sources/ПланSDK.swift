@@ -80,6 +80,7 @@ enum ПланSDK {
         var безСравнения = [String]()
         var затронутыеБиблиотеки: [String]?
         var требуютСверки: [String]?
+        var источникиСверки: [String: [String]]?
     }
 
     static func выбор(_ отчёт: Отчёт) throws -> [String] {
@@ -112,6 +113,34 @@ enum ПланSDK {
         return замыкание(Set(имена), связи)
     }
 
+    /// Разбираем только заголовок, который пишет Библиотеки.часть.
+    /// У точечного импорта имя модуля стоит после вида объявления.
+    static func поставщики(_ текст: String) throws -> Set<String> {
+        let виды: Set<Substring> = ["typealias", "struct", "class", "enum", "protocol", "let", "var", "func"]
+        var итог = Set<String>()
+        var остаток = текст[...]
+        while !остаток.isEmpty {
+            let строка = остаток.prefix { !$0.isNewline }
+            остаток = остаток[строка.endIndex...].dropFirst()
+            if строка == "extension КаталогAPI {" { return итог }
+            var слова = строка.split(whereSeparator: \.isWhitespace)[...]
+            if слова.isEmpty || слова.first!.hasPrefix("//") { continue }
+            if слова.first == "@preconcurrency" { слова.removeFirst() }
+            guard слова.popFirst() == "import", let первое = слова.first else {
+                throw Отказ("Неизвестная строка заголовка библиотеки")
+            }
+            let точечный = виды.contains(первое)
+            if точечный { слова.removeFirst() }
+            guard слова.count == 1, let путь = слова.first else { throw Отказ("Форма импорта библиотеки") }
+            let части = путь.split(separator: ".", omittingEmptySubsequences: false)
+            guard let модуль = части.first, !точечный || части.count >= 2,
+                  части.allSatisfy({ $0.wholeMatch(of: /[\p{L}_][\p{L}\p{M}\p{N}_]*/) != nil })
+            else { throw Отказ("Путь импорта библиотеки") }
+            итог.insert(String(модуль))
+        }
+        throw Отказ("Не найден конец заголовка библиотеки")
+    }
+
     private static func импорты(_ цель: String, _ каталог: URL) throws -> [String: Set<String>] {
         let корень = каталог.resolvingSymlinksInPath()
         let список = корень.appendingPathComponent("цели/" + цель + ".txt")
@@ -125,11 +154,7 @@ enum ПланSDK {
             let текст = try String(contentsOf: файл, encoding: .utf8)
             guard текст.hasPrefix(меткаПривязок + "\n") else { throw Отказ("Метка библиотеки") }
             let имя = String(части[0])
-            связи[имя, default: []].formUnion(текст.split(separator: "\n").compactMap { строка in
-                let слова = строка.split(whereSeparator: \.isWhitespace)
-                guard let i = слова.firstIndex(of: "import"), i + 1 < слова.count else { return nil }
-                return String(слова[i + 1])
-            })
+            связи[имя, default: []].formUnion(try поставщики(текст))
         }
         guard !связи.isEmpty else { throw Отказ("Нет библиотек цели") }
         return связи
@@ -137,11 +162,21 @@ enum ПланSDK {
 
     static func потребители(_ отчёт: inout Отчёт, _ каталог: URL) throws {
         let связи = try импорты(отчёт.исходнаяЦель, каталог)
+        потребители(&отчёт, связи: связи)
+    }
+
+    static func потребители(_ отчёт: inout Отчёт, связи: [String: Set<String>]) {
         let изменены = Set(отчёт.модули.filter(\.пересобрать).map(\.имя))
         let сверены = Set(отчёт.модули.map(\.имя)).subtracting(отчёт.безСравнения)
-        let все = Set(связи.keys).union(связи.values.joined())
+        var причины = [String: [String]]()
+        for имя in связи.keys.sorted() {
+            for источник in связи[имя, default: []].union([имя]).subtracting(сверены) {
+                причины[источник, default: []].append(имя)
+            }
+        }
+        отчёт.источникиСверки = причины
         отчёт.затронутыеБиблиотеки = замыкание(изменены, связи).filter { связи[$0] != nil }
-        отчёт.требуютСверки = замыкание(все.subtracting(сверены), связи).filter { связи[$0] != nil }
+        отчёт.требуютСверки = замыкание(Set(причины.keys), связи).filter { связи[$0] != nil }
     }
 
     /// Для явной пересборки расширяем набор до извлечения. Это позволяет
