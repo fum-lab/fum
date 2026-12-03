@@ -3,6 +3,32 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func векторыЦелых() throws {
+        let входы = try ПроверкаЦелых.поток("входы")
+        let ответы = try ПроверкаЦелых.поток("ожидания")
+        #expect(throws: Отказ.self) { try ПроверкаЦелых.поток("прочее") }
+        #expect(входы.last == 10 && ответы.last == 10)
+        let запросы = try входы.split(separator: 10).map {
+            try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: Data($0))
+        }
+        let результаты = try ответы.split(separator: 10).map {
+            try JSONDecoder().decode([String: String].self, from: Data($0))
+        }
+        #expect(запросы.map(\.id) == результаты.compactMap { $0["id"] })
+        #expect(Set(запросы.map(\.id)).count == запросы.count)
+        #expect(Set(запросы.map(\.операция)).count == запросы.count)
+        func ответ(_ имя: String) throws -> String {
+            let индекс = try #require(запросы.firstIndex { $0.операция == имя })
+            return try #require(результаты[индекс]["результат"])
+        }
+        #expect(try ответ("Swift.Int8.min()") == "-128")
+        #expect(try ответ("Swift.UInt128.max()") == "340282366920938463463374607431768211455")
+        #expect(try ответ("Swift.Int.bitWidth()") == "64")
+        #expect(try ответ("Swift.UInt16.byteSwapped(UInt16)") == "256")
+        #expect(try ответ("Swift.Int32.<(Int32,Int32)") == "false")
+        #expect(!запросы.contains { $0.операция.contains("hashValue") })
+    }
+
     @Test func обновлениеИсходниковSDK() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let а = Data((меткаПривязок + "\n// ё\n").utf8)
@@ -1185,6 +1211,29 @@ import Testing
         #expect(throws: Отказ.self) { try создать(Array(записи.dropLast())) }
     }
 
+    @Test func модульЦелогоВОтдельномСвойстве() throws {
+        let карточка = """
+        ```json
+        {"модуль":"Swift","сигнатуры":["Swift.Int128.magnitude(Int128)"],"начинаяСMacOS":"15.0"}
+        ```
+        """
+        for тип in ["Int128.Magnitude", "Self.Magnitude"] {
+            let граф = """
+            {"module":{"name":"Swift"},"symbols":[
+              {"kind":{"identifier":"swift.struct"},"pathComponents":["Int128"],"identifier":{"precise":"int"}},
+              {"kind":{"identifier":"swift.struct"},"pathComponents":["UInt128"],"identifier":{"precise":"uint"}},
+              {"kind":{"identifier":"swift.property"},"pathComponents":["Int128","magnitude"],
+               "declarationFragments":[{"spelling":"var magnitude: \(тип) { get }"}]}]}
+            """
+            let набор = try СписокПривязок(карточка: карточка, граф: Data(граф.utf8))
+            #expect(набор.привязки.map(\.выход) == ["UInt128"])
+            #expect(набор.привязки.first?.начинаяСMacOS == "15.0")
+            // Общий выпуск и дополнение не должны регистрировать один ключ дважды.
+            let общий = try охват(Data(граф.utf8))
+            #expect(!общий.contains("Swift.Int128.magnitude(Int128)"))
+        }
+    }
+
     @Test func кортежНаВходеДеления() throws {
         let граф = #"{"module":{"name":"Swift"},"symbols":[{"kind":{"identifier":"swift.method"},"pathComponents":["Int8","dividingFullWidth(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"dividend: (high: Self, low: Self.Magnitude)"}]}],"returns":[{"spelling":"(quotient: Self, remainder: Self)"}]}}]}"#
         let набор = try СписокПривязок(кортежи: Data(граф.utf8), окончание: "FullWidth", версия: .исходная)
@@ -1489,6 +1538,9 @@ import Testing
         try файлы.createDirectory(at: папка, withIntermediateDirectories: false)
         defer { try? файлы.removeItem(at: папка) }
         let реестр = #"{"цель":"arm64-apple-macos14.0","версия":"e9ed4b251d0ad35a085b1abbd6015a716a216478469f4b761cf70814908da4d5","модули":[]}"#
+        for путь in ["System/Library/Frameworks", "usr/lib/swift", "usr/include"] {
+            try файлы.createDirectory(at: папка.appendingPathComponent(путь), withIntermediateDirectories: true)
+        }
         try Data(реестр.utf8).write(to: папка.appendingPathComponent("реестр.json"))
         try Data(#"{"SupportedTargets":{"macosx":{}}}"#.utf8).write(to: папка.appendingPathComponent("SDKSettings.json"))
         let ключи = папка.appendingPathComponent("ключи.json")

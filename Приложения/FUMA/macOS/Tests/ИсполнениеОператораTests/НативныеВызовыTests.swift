@@ -14,6 +14,13 @@ import CryptoKit
     #expect(Эффект.определить(имя, "UInt", выражение, изменяет: false) == .неизвестен)
     #expect(Эффект.определить(имя, "Int", "другое", изменяет: false) == .неизвестен)
     #expect(Эффект.определить(имя, "Int", выражение, изменяет: true) == .изменение)
+
+    let пара = "(high: Int8, low: UInt8)"
+    let поле = "FUMA.Tuple.low(\(пара))"
+    let подмена = "{ $0.0 } as @MainActor @Sendable (\(пара)) -> UInt8"
+    #expect(Эффект.определить(поле, "UInt8", подмена, изменяет: false) == .неизвестен)
+    let чужойТип = "{ $0 < $1 } as @Sendable (Ключ, Ключ) -> Bool"
+    #expect(Эффект.определить("Swift.Ключ.<(Ключ,Ключ)", "Bool", чужойТип, изменяет: false) == .неизвестен)
 }
 
 @Test @MainActor func эффектыКаталога() async throws {
@@ -36,9 +43,21 @@ import CryptoKit
     func прочесть(_ текст: String) throws -> Страница {
         try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
     }
-    let случаи = [
+    var случаи = [
         ("Swift.Int.+(Int,Int)", "чистая", "нет", "нет"),
         ("Swift.UInt8.&*(UInt8,UInt8)", "чистая", "нет", "нет"),
+        ("Swift.Int8.<=(Int8,Int8)", "чистая", "нет", "нет"),
+        ("Swift.UInt64.&>>(UInt64,UInt64)", "чистая", "нет", "нет"),
+        ("Swift.Int32.~(Int32)", "чистая", "нет", "нет"),
+        ("Swift.Int16.magnitude(Int16)", "чистая", "нет", "нет"),
+        ("Swift.UInt.init(bitPattern:Int)", "чистая", "нет", "нет"),
+        ("Swift.UInt32.isMultiple(UInt32,UInt32)", "чистая", "нет", "нет"),
+        ("Swift.Int8.addingReportingOverflow(Int8,Int8)", "чистая", "нет", "нет"),
+        ("Swift.UInt8.remainderReportingOverflow(UInt8,UInt8)", "чистая", "нет", "нет"),
+        ("Swift.Int64.multipliedFullWidth(Int64,Int64)", "чистая", "нет", "нет"),
+        ("FUMA.Tuple.low((high: Int8, low: UInt8))", "чистая", "нет", "нет"),
+        ("FUMA.Tuple.overflow((partialValue: UInt16, overflow: Bool))", "чистая", "нет", "нет"),
+        ("Swift.Int8.hashValue(Int8)", "неизвестно", "неизвестно", "неизвестно"),
         ("Swift.Int.negate(Int) mutating", "нечистая", "нет", "изменение-первого-аргумента"),
         ("Swift.Array<Bool>.append(Array<Bool>,Bool) mutating", "нечистая", "неизвестно", "изменение-первого-аргумента"),
         ("Foundation.FileManager.fileExists(FileManager,String)", "нечистая", "чтение-файловой-системы", "внешнее"),
@@ -46,6 +65,9 @@ import CryptoKit
         ("Foundation.Date.init()", "нечистая", "чтение-часов", "внешнее"),
         ("Foundation.FileManager.default()", "неизвестно", "неизвестно", "неизвестно")
     ]
+    if #available(macOS 15, *) {
+        случаи.append(("Swift.Int128.magnitude(Int128)", "чистая", "нет", "нет"))
+    }
     for (имя, чистота, вводВывод, состояние) in случаи {
         let обычная = try await страница(имя)
         #expect(!обычная.contains("\"эффекты\""))

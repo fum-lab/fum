@@ -696,7 +696,8 @@ private extension Граф.Символ {
         pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
     }
 
-    func разобрать(_ модуль: String, типы: Set<String>, версия: ПлатформаApple, подстановка: Подстановка?, связь: Граф.Связь?, кортежи: Bool) -> Result<Привязка, Отказ> {
+    func разобрать(_ модуль: String, типы: Set<String>, версия: ПлатформаApple, подстановка: Подстановка?, связь: Граф.Связь?, кортежи: Bool,
+                   точнаяСигнатура: Bool = false) -> Result<Привязка, Отказ> {
         var внешние = Set<String>()
         var зависимости = Set<String>()
         func текстТипа(_ части: [Граф.Фрагмент]) -> String {
@@ -807,13 +808,20 @@ private extension Граф.Символ {
                 // Возможный nil в результате сохраняется без принудительного разворачивания.
                 return String(тип.dropLast()) + (вход ? "" : "?")
             }
+            func раскрытьМодуль(_ имя: String) -> String? {
+                guard модуль == "Swift", имя == "Self.Magnitude" || имя == носитель + ".Magnitude" else {
+                    return nil
+                }
+                return модульЦелого(носитель)
+            }
+            // Скаляр из отдельной карточки нельзя повторно добавить в общий выпуск SDK.
+            if точнаяСигнатура, let раскрытый = раскрытьМодуль(тип) { return раскрытый }
             if кортежи, тип.first == "(", тип.last == ")" {
                 let поля = тип.dropFirst().dropLast().components(separatedBy: ", ").map { поле in
                     let части = поле.components(separatedBy: ": ")
                     guard части.count == 2 else { return поле }
                     if части[1] == "Self" { return части[0] + ": " + носитель }
-                    if модуль == "Swift", ["Self.Magnitude", носитель + ".Magnitude"].contains(части[1]),
-                       let типМодуля = модульЦелого(носитель) { return части[0] + ": " + типМодуля }
+                    if let раскрытый = раскрытьМодуль(части[1]) { return части[0] + ": " + раскрытый }
                     return поле
                 }
                 return "(" + поля.joined(separator: ", ") + ")"
@@ -943,8 +951,8 @@ private extension Граф.Символ {
 }
 
 private extension Граф {
-    func операции(_ выбор: [Символ], версия: ПлатформаApple, подстановка: Подстановка? = nil) -> [(Символ, Result<Привязка, Отказ>)] {
-        let чтение = разобрать(выбор, версия: версия, подстановка: подстановка)
+    func операции(_ выбор: [Символ], версия: ПлатформаApple, подстановка: Подстановка? = nil, точныеИмена: Set<String> = []) -> [(Символ, Result<Привязка, Отказ>)] {
+        let чтение = разобрать(выбор, версия: версия, подстановка: подстановка, точныеИмена: точныеИмена)
         var операции = Array(zip(выбор, чтение))
         for (символ, результат) in zip(выбор, чтение) {
             let вид = символ.kind.identifier
@@ -988,7 +996,7 @@ private extension Граф {
     }
 
     /// Короткий ключ сохраняется, пока он задаёт единственное выражение.
-    func разобрать(_ выбор: [Символ], версия: ПлатформаApple, подстановка: Подстановка? = nil, кортежи: Bool = false) -> [Result<Привязка, Отказ>] {
+    func разобрать(_ выбор: [Символ], версия: ПлатформаApple, подстановка: Подстановка? = nil, кортежи: Bool = false, точныеИмена: Set<String> = []) -> [Result<Привязка, Отказ>] {
         var типы = типыЗначений(версия)
         if let подстановка { типы.insert(подстановка.носитель) }
         if let маска = подстановка?.типМаски { типы.insert(маска) }
@@ -1009,7 +1017,9 @@ private extension Граф {
             if символ.kind.identifier == "swift.class", let приведение = базовые[ключ],
                символ.pathComponents == приведение.входы { return .success(приведение) }
             let связь = неоднозначные.contains(ключ) ? nil : владельцы[ключ]
-            return символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка, связь: связь, кортежи: кортежи).map { исходная in
+            let точная = !точныеИмена.isEmpty && точныеИмена.contains(module.name + "." + символ.имя)
+            return символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка,
+                                    связь: связь, кортежи: кортежи, точнаяСигнатура: точная).map { исходная in
                 var запись = исходная
                 запись.зависимости = Set(module.зависимости + исходная.зависимости).sorted()
                 запись.специализация = подстановка?.запрос
@@ -2027,7 +2037,9 @@ struct СписокПривязок {
             }
             return имена.contains($0.имя) || точныеИмена.contains(список.модуль + "." + $0.имя)
         }
-        for (символ, исход) in описание.операции(выбор, версия: минимум ?? версия, подстановка: подстановка) {
+        let операции = описание.операции(выбор, версия: минимум ?? версия,
+                                       подстановка: подстановка, точныеИмена: точныеИмена)
+        for (символ, исход) in операции {
             let поИмени = имена.contains(символ.имя) &&
                 !["swift.func.op", "swift.var", "swift.init", "swift.subscript", "swift.type.method", "swift.type.property", "swift.enum.case"].contains(символ.kind.identifier)
             guard подстановка != nil || поИмени || точныеИмена.contains(модуль + "." + символ.имя),
@@ -2265,6 +2277,11 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--проверка-целых" {
+                guard пути.count == 2 else { throw Отказ("--проверка-целых входы|ожидания") }
+                try FileHandle.standardOutput.write(contentsOf: ПроверкаЦелых.поток(пути[1]))
+                return
+            }
             if пути.first == "--словари-foundation" || пути.first == "--множества-foundation" {
                 guard пути.count == 3 else { throw Отказ("Нужны библиотеки и файл ключей Foundation") }
                 typealias Б = ПроверкаSDK.Библиотеки
@@ -2689,11 +2706,15 @@ func исходникBase64(_ данные: Data) throws -> String {
                 return
             }
             if пути.first == "--кортежи-sdk" {
-                guard пути.count == 4, let номер = Int(пути[3]), номер >= 0
-                else { throw Отказ("--кортежи-sdk граф окончание-имени номер-части") }
-                let набор = try СписокПривязок(кортежи: Data(contentsOf: URL(fileURLWithPath: пути[1])),
-                                               окончание: пути[2], версия: версия)
-                try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать([набор], номер: номер).utf8))
+                guard (4...5).contains(пути.count), let номер = Int(пути[3]), номер >= 0
+                else { throw Отказ("--кортежи-sdk граф окончание-имени номер-части [карточка.md]") }
+                let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
+                var наборы = [try СписокПривязок(кортежи: граф, окончание: пути[2], версия: версия)]
+                if пути.count == 5 {
+                    let карточка = try String(contentsOfFile: пути[4], encoding: .utf8)
+                    наборы.append(try СписокПривязок(карточка: карточка, граф: граф, версия: версия))
+                }
+                try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать(наборы, номер: номер).utf8))
                 return
             }
             if пути.first == "--охват", пути.count == 2 {

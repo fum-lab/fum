@@ -1,0 +1,20 @@
+#!/bin/bash
+# Запуск из корня FUM на arm64 macOS с собранными fum и фум-привязки.
+set -euo pipefail
+[[ $# == 2 && -x "$1" && -x "$2" ]] || exit 2
+fum=$1
+gen=$2
+base=Приложения/FUMA/Привязки
+swift=$base/Swift
+dir=$swift/Integers
+
+"$gen" --проверка-целых входы | cmp "$dir/проверка.jsonl" -
+"$gen" --проверка-целых ожидания | cmp "$dir/ожидание.jsonl" -
+bash "$base/проверить-перевод.sh" "$fum" Swift Integers >&2
+bash "$base/проверить-перевод.sh" "$fum" Swift >&2
+bash "$base/проверить-перевод.sh" "$fum" Swift FullWidth >&2
+bash "$base/сверить-эффекты.sh" "$fum" --основание целое-фиксированной-разрядности |
+  jq -e --slurpfile scalar "$dir/проверка.jsonl" --slurpfile scalarExpected "$dir/ожидание.jsonl" \
+    --slurpfile overflow "$swift/проверка.jsonl" --slurpfile overflowExpected "$swift/ожидание.jsonl" \
+    --slurpfile wide "$swift/FullWidth/проверка.jsonl" --slurpfile wideExpected "$swift/FullWidth/ожидание.jsonl" \
+    -f "$dir/покрытие.jq"

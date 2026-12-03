@@ -265,6 +265,9 @@ extension КаталогAPI {
         добавить("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", "(quotient: Int128, remainder: Int128)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128), главныйАктор: true, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.magnitude(Int128)", "UInt128", "{ $0.magnitude } as @Sendable (Int128) -> UInt128", { $0.magnitude } as @Sendable (Int128) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.Int128.multipliedFullWidth(Int128,Int128)", "(high: Int128, low: UInt128)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (Int128, Int128) -> (high: Int128, low: UInt128)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int128, Int128) -> (high: Int128, low: UInt128), начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -300,12 +303,12 @@ extension КаталогAPI {
         if #available(macOS 15.0, *) {
         добавить("Swift.Int16.remainderReportingOverflow(Int16,Int16)", "(partialValue: Int16, overflow: Bool)", "{ $0.remainderReportingOverflow(dividingBy: $1) } as @Sendable (Int16, Int16) -> (partialValue: Int16, overflow: Bool)", { $0.remainderReportingOverflow(dividingBy: $1) } as @Sendable (Int16, Int16) -> (partialValue: Int16, overflow: Bool), начинаяСMacOS: "15.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.Int16.subtractingReportingOverflow(Int16,Int16)", "(partialValue: Int16, overflow: Bool)", "{ $0.subtractingReportingOverflow($1) } as @Sendable (Int16, Int16) -> (partialValue: Int16, overflow: Bool)", { $0.subtractingReportingOverflow($1) } as @Sendable (Int16, Int16) -> (partialValue: Int16, overflow: Bool), начинаяСMacOS: "15.0")
-        }
     }
 
     private mutating func часть96() {
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.subtractingReportingOverflow(Int16,Int16)", "(partialValue: Int16, overflow: Bool)", "{ $0.subtractingReportingOverflow($1) } as @Sendable (Int16, Int16) -> (partialValue: Int16, overflow: Bool)", { $0.subtractingReportingOverflow($1) } as @Sendable (Int16, Int16) -> (partialValue: Int16, overflow: Bool), начинаяСMacOS: "15.0")
+        }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int32.addingReportingOverflow(Int32,Int32)", "(partialValue: Int32, overflow: Bool)", "{ $0.addingReportingOverflow($1) } as @Sendable (Int32, Int32) -> (partialValue: Int32, overflow: Bool)", { $0.addingReportingOverflow($1) } as @Sendable (Int32, Int32) -> (partialValue: Int32, overflow: Bool), начинаяСMacOS: "15.0")
         }
@@ -447,12 +450,12 @@ extension КаталогAPI {
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt16.remainderReportingOverflow(UInt16,UInt16)", "(partialValue: UInt16, overflow: Bool)", "{ $0.remainderReportingOverflow(dividingBy: $1) } as @Sendable (UInt16, UInt16) -> (partialValue: UInt16, overflow: Bool)", { $0.remainderReportingOverflow(dividingBy: $1) } as @Sendable (UInt16, UInt16) -> (partialValue: UInt16, overflow: Bool), начинаяСMacOS: "15.0")
         }
-        if #available(macOS 15.0, *) {
-        добавить("Swift.UInt16.subtractingReportingOverflow(UInt16,UInt16)", "(partialValue: UInt16, overflow: Bool)", "{ $0.subtractingReportingOverflow($1) } as @Sendable (UInt16, UInt16) -> (partialValue: UInt16, overflow: Bool)", { $0.subtractingReportingOverflow($1) } as @Sendable (UInt16, UInt16) -> (partialValue: UInt16, overflow: Bool), начинаяСMacOS: "15.0")
-        }
     }
 
     private mutating func часть144() {
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.subtractingReportingOverflow(UInt16,UInt16)", "(partialValue: UInt16, overflow: Bool)", "{ $0.subtractingReportingOverflow($1) } as @Sendable (UInt16, UInt16) -> (partialValue: UInt16, overflow: Bool)", { $0.subtractingReportingOverflow($1) } as @Sendable (UInt16, UInt16) -> (partialValue: UInt16, overflow: Bool), начинаяСMacOS: "15.0")
+        }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt32.addingReportingOverflow(UInt32,UInt32)", "(partialValue: UInt32, overflow: Bool)", "{ $0.addingReportingOverflow($1) } as @Sendable (UInt32, UInt32) -> (partialValue: UInt32, overflow: Bool)", { $0.addingReportingOverflow($1) } as @Sendable (UInt32, UInt32) -> (partialValue: UInt32, overflow: Bool), начинаяСMacOS: "15.0")
         }

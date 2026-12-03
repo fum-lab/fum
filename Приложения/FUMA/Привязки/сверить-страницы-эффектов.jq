@@ -15,8 +15,9 @@ def valid_effect:
   and (."чистота" as $kind | ["чистая", "нечистая", "неизвестно"] | index($kind) != null)
   and (."чистота" != "чистая" or (."вводВывод" == "нет" and ."состояние" == "нет"));
 
+($ARGS.named.basis // "") as $basis |
 reduce inputs as $line (
-  {offset: 0, page: null, pages: 0, groups: {}};
+  {offset: 0, page: null, pages: 0, groups: {}, names: {}};
   (($line."результат" // error("нет ответа каталога")) | fromjson) as $page |
   ([.offset + 32, $n] | min) as $end |
   .offset as $offset |
@@ -29,10 +30,15 @@ reduce inputs as $line (
   elif $line.id != (($offset | tostring) + "+") or ($page | del(."функции"[]."эффекты")) != .page then
     error("изменились порядок или прежние поля")
   else
-    reduce $page."функции"[]."эффекты" as $effect (.;
+    reduce $page."функции"[] as $entry (.;
+      $entry."эффекты" as $effect |
       if ($effect | valid_effect) then
         ($effect | to_entries | sort_by(.key) | from_entries | tojson) as $key |
-        .groups[$key] += 1
+        .groups[$key] += 1 |
+        if $basis != "" and $effect."основание" == $basis then
+          $entry."операция" as $name |
+          if .names[$name] then error("повтор операции " + $name) else .names[$name] = true end
+        else . end
       else error("неполное или противоречивое описание") end)
     | .page = null | .pages += 1 | .offset = $end
   end)
@@ -41,4 +47,5 @@ reduce inputs as $line (
   else
     {"всего": $n, "свереноПарСтраниц": .pages,
      "группы": (.groups | to_entries | map((.key | fromjson) + {"количество": .value}) | sort_by(."основание"))}
+    + (if $basis == "" then {} else {"операции": (.names | keys)} end)
   end
