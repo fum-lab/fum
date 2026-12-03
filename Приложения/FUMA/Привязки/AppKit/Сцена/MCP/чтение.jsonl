@@ -1,0 +1,3 @@
+{"id":"lookup","операция":"каталог-функций","аргументы":{"префикс":"AppKit.NSWindow.title("}}
+{"id":"readTitle","операция":"AppKit.NSWindow.title(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"readAlpha","операция":"AppKit.NSColor.alphaComponent(NSColor)","аргументы":{"1":"@read"}}

@@ -2482,6 +2482,64 @@ func выделениеUIKit(_ данные: Data) throws -> String {
     return строки.joined(separator: "\n")
 }
 
+// У сцены один список сигнатур для исполнения и перевода. Команды
+// размещения, цвета и показа задаёт вызывающая программа FUMA.
+private func операцииСценыAppKit() -> String {
+    let операции: [(String, [String], String, String)] = [
+        ("window", ["CGRect"], "NSWindow", """
+        rect in
+        guard rect.origin.x.isFinite, rect.origin.y.isFinite,
+              abs(rect.origin.x) <= 65536, abs(rect.origin.y) <= 65536,
+              (1...4096).contains(rect.size.width), (1...4096).contains(rect.size.height)
+        else { throw NSError(domain: "FUMA.Scene", code: 1) }
+        let window = NSWindow(contentRect: rect, styleMask: [.titled, .closable, .miniaturizable],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        return window
+        """),
+        ("mount", ["NSWindow", "NSScrollView"], "Void", """
+        window, scroll in
+        guard scroll.superview == nil, scroll.window == nil else { throw NSError(domain: "FUMA.Scene", code: 2) }
+        window.contentView = scroll
+        """),
+        ("rgba", ["NSColor"], "[CGFloat]", """
+        color in
+        guard let rgb = color.usingColorSpace(.sRGB) else { throw NSError(domain: "FUMA.Scene", code: 3) }
+        return [rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent]
+        """),
+        ("textView", ["NSView"], "NSTextView", """
+        view in
+        guard let editor = view as? NSTextView else { throw NSError(domain: "FUMA.Scene", code: 3) }
+        return editor
+        """),
+        ("attach", ["NSWindow", "NSToolbar"], "Void", """
+        window, bar in
+        guard window.toolbar == nil, !NSApplication.shared.windows.contains(where: { $0.toolbar === bar })
+        else { throw NSError(domain: "FUMA.Scene", code: 2) }
+        window.toolbar = bar
+        """),
+        ("append", ["NSToolbar", "NSToolbarItem.Identifier"], "NSToolbarItem", """
+        bar, id in
+        guard id == .showFonts || id == .showColors else { throw NSError(domain: "FUMA.Scene", code: 1) }
+        guard !bar.items.contains(where: { $0.itemIdentifier == id }) else { throw NSError(domain: "FUMA.Scene", code: 2) }
+        let index = bar.items.count
+        bar.insertItem(withItemIdentifier: id, at: index)
+        guard bar.items.count == index + 1, bar.items[index].itemIdentifier == id
+        else { throw NSError(domain: "FUMA.Scene", code: 4) }
+        return bar.items[index]
+        """),
+        ("items", ["NSToolbar"], "[String]", "$0.items.map { $0.itemIdentifier.rawValue }")
+    ]
+    var строки = [меткаПривязок, "import AppKit", "extension КаталогAPI {", "    mutating func подключитьСцену() {"]
+    for (имя, входы, выход, тело) in операции {
+        let ключ = "FUMA.Scene." + имя + "(" + входы.joined(separator: ",") + ")"
+        строки.append(регистрацияТекста(ключ, выход, тело, входы, импорт: "AppKit"))
+    }
+    строки.append(contentsOf: ["    }", "}", ""])
+    return строки.joined(separator: "\n")
+}
+
 func выделениеAppKit(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.module.name == "AppKit" else { throw Отказ("Нужен граф AppKit") }
@@ -3565,6 +3623,11 @@ func исходникBase64(_ данные: Data) throws -> String {
                 guard пути.count == 2 else { throw Отказ("--выделение-uikit UIKit.symbols.json") }
                 let код = try выделениеUIKit(Data(contentsOf: URL(fileURLWithPath: пути[1])))
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
+            if пути.first == "--сцена-appkit" {
+                guard пути.count == 1 else { throw Отказ("--сцена-appkit") }
+                try FileHandle.standardOutput.write(contentsOf: Data(операцииСценыAppKit().utf8))
                 return
             }
             if пути.first == "--выделение-appkit" {

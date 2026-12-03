@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [3 декабря 2026. Общий каталог MCP и изменение окна между запросами](2026-12-03-каталог-MCP.md)
+
 - [3 декабря 2026. Два видимых окна через готовый рантайм](2026-12-03-окна-FUMA.md)
 
 - [3 декабря 2026. Перенос правила SIMD на девять целей Apple](2026-12-03-перенос-SIMD.md)
@@ -59,6 +61,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 21:49:57 MSK -->
-<!-- content-sha256: sha256:5be86cad9bbbe775967467f256992df0d738558e002934dc12317ded2aedf413 -->
+<!-- last-content-edit: 2026-12-03 23:01:28 MSK -->
+<!-- content-sha256: sha256:51609c6945bf29fa516d6ad63896888af025d942b55f2da5a1cd5381b970bbf4 -->
 <!-- FUM-MD-RECENCY:END -->

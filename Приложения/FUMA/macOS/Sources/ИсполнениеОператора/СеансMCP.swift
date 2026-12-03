@@ -10,23 +10,46 @@ import Foundation
         "Virtualization.VZVirtualMachine.isSupported()"] + ГостьLinux.операции
     private var память = ПамятьAPI()
     private var занят = false
-    public init() {}
+    // nil сохраняет прежний протокол. Пустое множество даёт только поиск и освобождение.
+    private let разрешения: Set<String>?
+    public var общийКаталог: Bool { разрешения != nil }
 
-    public func вызвать(_ имя: String, аргументы: [String: String]) async -> (текст: String, ошибка: Bool) {
-        guard Self.операции.contains(имя) else { return ("операция-недоступна", true) }
+    public init() { разрешения = nil }
+
+    public init(разрешить ключи: [String]) throws {
+        разрешения = try КаталогAPI.общий.разрешенияСеанса(ключи)
+    }
+
+    public func вызвать(_ запрос: String, аргументы поля: [String: String]) async -> (текст: String, ошибка: Bool) {
         guard !занят else { return ("сеанс-занят", true) }
-        let поля = аргументы
-        if имя == "каталог-функций" {
-            guard поля.isEmpty else { return ("неверные-аргументы", true) }
-            return (String(decoding: try! JSONEncoder().encode(Self.операции), as: UTF8.self), false)
-        }
         занят = true
         var состояние = память
         defer { память = состояние; занят = false }
         do {
-            if ГостьLinux.операции.contains(имя) {
-                guard поля.isEmpty else { return ("неверные-аргументы", true) }
-                return (try await ГостьLinux.выполнить(имя), false)
+            let имя: String
+            if let разрешения {
+                let каталог = КаталогAPI.общий
+                if запрос == "каталог-функций" {
+                    return (try каталог.страница(поля, разрешения: разрешения), false)
+                }
+                if запрос == "освободить-значение" {
+                    имя = запрос
+                } else {
+                    guard let ключ = try? каталог.ключВызова(запрос), разрешения.contains(ключ)
+                    else { return ("операция-недоступна", true) }
+                    имя = ключ
+                }
+            } else {
+                guard Self.операции.contains(запрос) else { return ("операция-недоступна", true) }
+                if запрос == "каталог-функций" {
+                    guard поля.isEmpty else { return ("неверные-аргументы", true) }
+                    return (try ПамятьAPI.строка(Self.операции), false)
+                }
+                if ГостьLinux.операции.contains(запрос) {
+                    guard поля.isEmpty else { return ("неверные-аргументы", true) }
+                    return (try await ГостьLinux.выполнить(запрос), false)
+                }
+                имя = запрос
             }
             return (try await КаталогAPI.общий.вызвать(имя, аргументы: поля, память: &состояние), false)
         } catch let сбой as ПамятьAPI.Сбой {

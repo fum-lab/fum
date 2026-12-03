@@ -606,7 +606,9 @@ private struct ОтветТеста: Decodable {
         let пустой = try #require(записи.first { $0.операция == "Darwin.tcpstat.init()" })
         #expect(пустой.короткоеИмя == nil)
         let длинная = try #require(записи.first { $0.операция.utf8.count > ПотокНативныхВызовов.пределСтроки })
+        #expect(try каталог.разрешенияСеанса([длинная.операция]) == [длинная.операция])
         let ключ = try #require(длинная.короткоеИмя)
+        #expect(try каталог.разрешенияСеанса([ключ]) == [длинная.операция])
         #expect(ключ == "sha256:ecab4ada15f3b243ea77151797402c0b247fd55f967057f822d6e3a2f8a1a16c")
         for раздельно in [false, true] {
             let файлы = try каталог.исходники([ключ, ключ], раздельно: раздельно)
@@ -1019,6 +1021,52 @@ private struct ОтветТеста: Decodable {
         let список = try await каталог.вызвать("Foundation.FileManager.contentsOfDirectory(FileManager,String) throws", аргументы: ["1":"@fs","2":String(decoding: try JSONEncoder().encode(папка), as: UTF8.self)], память: &память)
         #expect(try JSONDecoder().decode([String].self, from: Data(список.utf8)).contains(URL(fileURLWithPath: #filePath).lastPathComponent))
     }
+    @Test func общийКаталогMCPРазделяетПоискИДопуск() async throws {
+        let сложение = "Swift.Int.+(Int,Int)"
+        let вход = ["1":"17", "2":"25"]
+        let разрешён = try СеансFUMA(разрешить: [сложение])
+        let закрыт = try СеансFUMA(разрешить: [])
+        let обычный = СеансFUMA()
+        let ответ = await разрешён.вызвать(сложение, аргументы: вход)
+        #expect(!ответ.ошибка && ответ.текст == "42")
+        for сеанс in [обычный, закрыт] {
+            let отказ = await сеанс.вызвать(сложение, аргументы: вход)
+            #expect(отказ.ошибка && отказ.текст == "операция-недоступна")
+        }
+        let старый = await обычный.вызвать("каталог-функций", аргументы: [:])
+        #expect(try JSONDecoder().decode([String].self, from: Data(старый.текст.utf8)) == СеансFUMA.операции)
+        struct Запись: Decodable { let операция: String; let разрешена: Bool }
+        struct Страница: Decodable { let функции: [Запись] }
+        for (сеанс, допуск) in [(разрешён, true), (закрыт, false)] {
+            let поиск = await сеанс.вызвать("каталог-функций", аргументы: ["префикс":сложение])
+            let список = try JSONDecoder().decode(Страница.self, from: Data(поиск.текст.utf8))
+            #expect(список.функции.count == 1)
+            #expect(список.функции.first?.операция == сложение)
+            #expect(список.функции.first?.разрешена == допуск)
+        }
+    }
+
+    @Test func ссылкиДвухЖивыхСеансовMCPНезависимы() async throws {
+        let создать = "AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)"
+        let прочитать = "AppKit.NSColor.alphaComponent(NSColor)"
+        let первый = try СеансFUMA(разрешить: [создать, прочитать])
+        let второй = try СеансFUMA(разрешить: [создать, прочитать])
+        for (сеанс, альфа) in [(первый, "0.25"), (второй, "0.75")] {
+            let ответ = await сеанс.вызвать(создать, аргументы:
+                ["1":"0", "2":"0", "3":"0", "4":альфа, "сохранить":"цвет"])
+            #expect(!ответ.ошибка)
+        }
+        let вход = ["1":"@цвет"]
+        let а = await первый.вызвать(прочитать, аргументы: вход)
+        let б = await второй.вызвать(прочитать, аргументы: вход)
+        #expect(а.текст == "0.25" && б.текст == "0.75")
+        _ = await первый.вызвать("освободить-значение", аргументы: ["имя":"цвет"])
+        let пропал = await первый.вызвать(прочитать, аргументы: вход)
+        let остался = await второй.вызвать(прочитать, аргументы: вход)
+        #expect(пропал.ошибка && пропал.текст == "неизвестная-ссылка")
+        #expect(!остался.ошибка && остался.текст == "0.75")
+    }
+
     @Test func виртуализацияИГраницаГостя() async {
         let сеанс = СеансFUMA()
         let поддержка = await сеанс.вызвать("Virtualization.VZVirtualMachine.isSupported()", аргументы: [:])

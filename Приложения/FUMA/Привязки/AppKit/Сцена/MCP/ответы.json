@@ -1,0 +1,52 @@
+{
+  "app": "@app",
+  "attach": null,
+  "background": null,
+  "background2": "@read",
+  "bar": "@bar",
+  "button1": "Шрифт",
+  "button2": "Оформление",
+  "close": null,
+  "closed": false,
+  "colors": "@colors",
+  "display1": null,
+  "display2": null,
+  "doc": "@doc",
+  "draw": null,
+  "editor": "@editor",
+  "first": "@button",
+  "flush1": null,
+  "flush2": null,
+  "fonts": "@fonts",
+  "invalidate": null,
+  "items1": [
+    "NSToolbarShowFontsItem"
+  ],
+  "items2": [
+    "NSToolbarShowFontsItem",
+    "NSToolbarShowColorsItem"
+  ],
+  "label1": null,
+  "label2": null,
+  "mint": "@mint",
+  "mount": null,
+  "repaint": null,
+  "rgba": [
+    0.7215686274509804,
+    0.9411764705882353,
+    0.8588235294117647,
+    1
+  ],
+  "scroll": "@scroll",
+  "second": "@added",
+  "show": null,
+  "text": null,
+  "text2": "Второй ответ. Добавлена кнопка цвета.\nОкно и редактор остались прежними.",
+  "title": null,
+  "update": null,
+  "visible": null,
+  "visible1": true,
+  "visible2": true,
+  "white": "@white",
+  "window": "@window"
+}

@@ -2,6 +2,8 @@
 
 Канонические исходники приложения находятся в `Приложения/FUMA/macOS` монорепозитория FUM. Здесь сохранены 39 файлов собственной наработки из коммита `39eb66a29c0be6844e73bcb8072e68b914ea7387` с адаптацией путей и сборки. Swift-пакет называется `FUMA`, Xcode собирает `FUMA.app` с исполняемым файлом `FUMA`. Внутренние targets, CLI-продукты и идентификатор `fum.app` сохранены. Исторические исходные и конечные хэши первоначального переноса перечислены в [манифесте переноса](манифест-переноса.json).
 
+Для повседневных изменений используйте [повторную сборку привязок](docs/сборка-привязок.md). Для работы с уже собранными операциями откройте [сеанс общего каталога MCP](../Привязки/AppKit/Сцена/MCP/README.md).
+
 ## Состав
 
 - `fum` — приложение с экранным присутствием, Accessibility, монитором ввода и видеопамятью; встроенная вкладка Camera временно выключена.
@@ -166,6 +168,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 14:24:08 MSK -->
-<!-- content-sha256: sha256:0a9353bf6c7c697c75bec6b473e26df65027fe4c9570da0f742ec0351a54242c -->
+<!-- last-content-edit: 2026-12-03 23:01:28 MSK -->
+<!-- content-sha256: sha256:bcffcb104f50525a72235f207a7cc2a747d02ed3f30bce729528ceb68736344b -->
 <!-- FUM-MD-RECENCY:END -->

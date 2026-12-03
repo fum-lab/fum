@@ -1,0 +1,4 @@
+{"id":"create","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.25","2":"0.5","3":"0.75","4":"1","сохранить":"color"}}
+{"id":"change","операция":"AppKit.NSColor.withAlphaComponent(NSColor,CGFloat)","аргументы":{"1":"@color","2":"0.625","сохранить":"second"}}
+{"id":"second","операция":"AppKit.NSColor.alphaComponent(NSColor)","аргументы":{"1":"@second"}}
+{"id":"color","операция":"AppKit.NSColor.alphaComponent(NSColor)","аргументы":{"1":"@color"}}

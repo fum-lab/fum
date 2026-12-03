@@ -1,0 +1,42 @@
+{"id":"app","операция":"AppKit.NSApplication.shared()","аргументы":{"сохранить":"app"}}
+{"id":"window","операция":"FUMA.Scene.window(CGRect)","аргументы":{"1":"[[180,230],[480,300]]","сохранить":"window"}}
+{"id":"title","операция":"AppKit.NSWindow.title(NSWindow,String) set","аргументы":{"1":"@window","2":"\"FUMA · Живое окно\""}}
+{"id":"scroll","операция":"AppKit.NSTextView.scrollableTextView()","аргументы":{"сохранить":"scroll"}}
+{"id":"doc","операция":"AppKit.NSScrollView.documentView(NSScrollView)","аргументы":{"1":"@scroll","сохранить":"doc"}}
+{"id":"attach","операция":"FUMA.Scene.mount(NSWindow,NSScrollView)","аргументы":{"1":"@window","2":"@scroll"}}
+{"id":"editor","операция":"FUMA.Scene.textView(NSView)","аргументы":{"1":"@!doc","сохранить":"editor"}}
+{"id":"draw","операция":"AppKit.NSTextView.drawsBackground(NSTextView,Bool) set","аргументы":{"1":"@editor","2":"true"}}
+{"id":"white","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"1","2":"1","3":"1","4":"1","сохранить":"white"}}
+{"id":"background","операция":"AppKit.NSTextView.backgroundColor(NSTextView,NSColor) set","аргументы":{"1":"@editor","2":"@white"}}
+{"id":"text","операция":"AppKit.NSTextView.string(NSTextView,String) set","аргументы":{"1":"@editor","2":"\"Первый ответ. В панели одна кнопка.\""}}
+{"id":"bar","операция":"AppKit.NSToolbar.init()","аргументы":{"сохранить":"bar"}}
+{"id":"mount","операция":"FUMA.Scene.attach(NSWindow,NSToolbar)","аргументы":{"1":"@window","2":"@bar"}}
+{"id":"fonts","операция":"AppKit.NSToolbarItem.Identifier.showFonts()","аргументы":{"сохранить":"fonts"}}
+{"id":"first","операция":"FUMA.Scene.append(NSToolbar,NSToolbarItem.Identifier)","аргументы":{"1":"@bar","2":"@fonts","сохранить":"button"}}
+{"id":"label1","операция":"AppKit.NSToolbarItem.label(NSToolbarItem,String) set","аргументы":{"1":"@button","2":"\"Шрифт\""}}
+{"id":"visible","операция":"AppKit.NSToolbar.isVisible(NSToolbar,Bool) set","аргументы":{"1":"@bar","2":"true"}}
+{"id":"show","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"display1","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"flush1","операция":"QuartzCore.CATransaction.flush()","аргументы":{}}
+{"id":"items1","операция":"FUMA.Scene.items(NSToolbar)","аргументы":{"1":"@bar"}}
+{"id":"visible1","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"button1","операция":"AppKit.NSToolbarItem.label(NSToolbarItem)","аргументы":{"1":"@button"}}
+{"id":"number1","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"colors","операция":"AppKit.NSToolbarItem.Identifier.showColors()","аргументы":{"сохранить":"colors"}}
+{"id":"second","операция":"FUMA.Scene.append(NSToolbar,NSToolbarItem.Identifier)","аргументы":{"1":"@bar","2":"@colors","сохранить":"added"}}
+{"id":"label2","операция":"AppKit.NSToolbarItem.label(NSToolbarItem,String) set","аргументы":{"1":"@button","2":"\"Оформление\""}}
+{"id":"mint","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.7215686274509804","2":"0.9411764705882353","3":"0.8588235294117647","4":"1","сохранить":"mint"}}
+{"id":"repaint","операция":"AppKit.NSTextView.backgroundColor(NSTextView,NSColor) set","аргументы":{"1":"@editor","2":"@mint"}}
+{"id":"update","операция":"AppKit.NSTextView.string(NSTextView,String) set","аргументы":{"1":"@editor","2":"\"Второй ответ. Добавлена кнопка цвета.\\nОкно и редактор остались прежними.\""}}
+{"id":"invalidate","операция":"AppKit.NSView.setNeedsDisplay(NSView,Foundation.NSRect)","аргументы":{"1":"@!doc","2":"[[0,0],[480,300]]"}}
+{"id":"display2","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"flush2","операция":"QuartzCore.CATransaction.flush()","аргументы":{}}
+{"id":"items2","операция":"FUMA.Scene.items(NSToolbar)","аргументы":{"1":"@bar"}}
+{"id":"visible2","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"background2","операция":"AppKit.NSTextView.backgroundColor(NSTextView)","аргументы":{"1":"@editor","сохранить":"read"}}
+{"id":"rgba","операция":"FUMA.Scene.rgba(NSColor)","аргументы":{"1":"@read"}}
+{"id":"text2","операция":"AppKit.NSTextView.string(NSTextView)","аргументы":{"1":"@editor"}}
+{"id":"button2","операция":"AppKit.NSToolbarItem.label(NSToolbarItem)","аргументы":{"1":"@button"}}
+{"id":"number2","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"close","операция":"AppKit.NSWindow.close(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"closed","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
