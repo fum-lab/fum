@@ -6,6 +6,86 @@ import CryptoKit
 struct КаталогAPI: Sendable {
     typealias Отказ = ПамятьAPI.Отказ
 
+    // Классифицируем сам вызов. Чтение аргументов и сохранение ответа в памяти
+    // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
+    enum Эффект: Sendable {
+        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы
+
+        var описание: [String: String] {
+            let признаки: (String, String, String, String)
+            switch self {
+            case .неизвестен:
+                признаки = ("неизвестно", "неизвестно", "неизвестно", "нет-проверенного-правила")
+            case .арифметика:
+                признаки = ("чистая", "нет", "нет", "целое-фиксированной-разрядности")
+            case .изменениеЧисла:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "смена-знака-целого")
+            case .изменение:
+                признаки = ("нечистая", "неизвестно", "изменение-первого-аргумента", "регистрация-inout")
+            case .файлы:
+                признаки = ("нечистая", "чтение-файловой-системы", "внешнее", "запрос-FileManager")
+            case .часы:
+                признаки = ("нечистая", "чтение-часов", "внешнее", "текущее-время-Date")
+            }
+            return ["чистота": признаки.0, "вводВывод": признаки.1,
+                    "состояние": признаки.2, "основание": признаки.3]
+        }
+
+        private struct Правило: Sendable {
+            let тип: String
+            let выражение: String
+            let изменяет: Bool
+            let эффект: Эффект
+        }
+
+        private static let правила: [String: Правило] = {
+            var таблица: [String: Правило] = [:]
+            func задать(_ имя: String, _ тип: String, _ выражение: String, _ эффект: Эффект, изменяет: Bool = false) {
+                таблица[имя] = Правило(тип: тип, выражение: выражение,
+                                       изменяет: изменяет, эффект: эффект)
+            }
+            for основа in ["Int", "UInt"] {
+                for размер in ["", "8", "16", "32", "64", "128"] {
+                    let т = основа + размер
+                    for знак in ["+", "-", "*", "&+", "&-", "&*"] {
+                        задать("Swift.\(т).\(знак)(\(т),\(т))", т,
+                               "{ $0 \(знак) $1 } as @Sendable (\(т), \(т)) -> \(т)", .арифметика)
+                    }
+                    for поле in ["min", "max", "bitWidth"] {
+                        let тип = поле == "bitWidth" ? "Int" : т
+                        задать("Swift.\(т).\(поле)()", тип, "{ \(т).\(поле) } as @Sendable () -> \(тип)", .арифметика)
+                    }
+                    for поле in ["byteSwapped", "bitWidth", "leadingZeroBitCount", "nonzeroBitCount", "trailingZeroBitCount"] {
+                        let тип = поле == "byteSwapped" ? т : "Int"
+                        задать("Swift.\(т).\(поле)(\(т))", тип, "{ $0.\(поле) } as @Sendable (\(т)) -> \(тип)", .арифметика)
+                    }
+                    if основа == "Int" {
+                        задать("Swift.\(т).negate(\(т)) mutating", "Void",
+                               "{ $0.negate() } as @Sendable (inout \(т)) -> Void", .изменениеЧисла, изменяет: true)
+                    }
+                }
+            }
+            задать("Foundation.FileManager.fileExists(FileManager,String)", "Bool",
+                   "{ $0.fileExists(atPath: $1) } as @MainActor @Sendable (FileManager, String) -> Bool", .файлы)
+            задать("Foundation.FileManager.contentsOfDirectory(FileManager,String) throws", "[String]",
+                   "{ try $0.contentsOfDirectory(atPath: $1) } as @MainActor @Sendable (FileManager, String) throws -> [String]", .файлы)
+            задать("Foundation.Date.init()", "Date", "{ Date() } as @Sendable () -> Date", .часы)
+            задать("Foundation.Date.timeIntervalSinceReferenceDate()", "TimeInterval",
+                   "{ Date.timeIntervalSinceReferenceDate } as @Sendable () -> TimeInterval", .часы)
+            return таблица
+        }()
+
+        static func определить(_ имя: String, _ тип: String, _ выражение: String, изменяет: Bool) -> Эффект {
+            guard let правило = правила[имя], правило.тип == тип, правило.изменяет == изменяет,
+                  правило.выражение.utf8.elementsEqual(выражение.utf8) else {
+                return изменяет ? .изменение : .неизвестен
+            }
+            return правило.эффект
+        }
+    }
+
+    private var эффекты: [String: Эффект] = [:]
+
     private struct Запись: Encodable, Sendable {
         let операция: String
         let короткоеИмя: String?
@@ -14,6 +94,7 @@ struct КаталогAPI: Sendable {
         let ссылки: [Int]?
         let главныйАктор: Bool?
         let начинаяСMacOS: String?
+        var эффекты: [String: String]? = nil
     }
 
     private struct Страница: Encodable {
@@ -234,6 +315,8 @@ struct КаталогAPI: Sendable {
                                             изменяет: Bool = false, ожидает: Bool = false, выход: Any.Type, ссылки: [Int], импорт: String?, зависимости: [String],
                                             главныйАктор: Bool, начинаяСMacOS: String?) {
         let начинаяСMacOS = начинаяСMacOS ?? версияОбщихМодулей
+        let эффект = Эффект.определить(имя, тип, выражение, изменяет: изменяет)
+        эффекты[имя] = эффект == .неизвестен ? nil : эффект
         let короткое = сократить(имя)
         записи.append(Запись(операция: имя, короткоеИмя: короткое, возвращает: тип,
                              требуетСохранения: выход == Void.self || выход is any Encodable.Type ? nil : true,
@@ -449,15 +532,23 @@ struct КаталогAPI: Sendable {
         let имя = try полноеИмя(имя)
         if имя == "освободить-значение" { return try память.освободить(аргументы) }
         if имя == "каталог-функций" {
-            guard Set(аргументы.keys).isSubset(of: ["начало", "префикс"]),
+            guard Set(аргументы.keys).isSubset(of: ["начало", "префикс", "эффекты"]),
+                  ["да", "нет"].contains(аргументы["эффекты"] ?? "нет"),
                   let начало = Int(аргументы["начало"] ?? "0"), начало >= 0
             else { throw Отказ.аргументы }
             let префикс = аргументы["префикс"] ?? ""
             let список = префикс.isEmpty ? записи : записи.filter { $0.операция.hasPrefix(префикс) }
             guard начало <= список.count else { throw Отказ.аргументы }
             let конец = начало + min(32, список.count - начало)
+            var страница = Array(список[начало..<конец])
+            if аргументы["эффекты"] == "да" {
+                for i in страница.indices {
+                    let эффект = эффекты[страница[i].операция] ?? .неизвестен
+                    страница[i].эффекты = эффект.описание
+                }
+            }
             return try ПамятьAPI.строка(Страница(
-                всего: список.count, функции: Array(список[начало..<конец]), далее: конец < список.count ? конец : nil))
+                всего: список.count, функции: страница, далее: конец < список.count ? конец : nil))
         }
         guard let функция = функции[имя] else { throw Отказ.имя }
         return try await функция(&память, аргументы)

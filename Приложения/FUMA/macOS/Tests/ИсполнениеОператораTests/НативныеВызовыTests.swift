@@ -5,6 +5,68 @@ import os
 import CryptoKit
 @testable import ИсполнениеОператора
 
+@Test func эффектыКаталогаПриИзмененииПривязки() {
+    typealias Эффект = КаталогAPI.Эффект
+    let имя = "Swift.Int.+(Int,Int)"
+    let выражение = "{ $0 + $1 } as @Sendable (Int, Int) -> Int"
+    #expect(Эффект.определить(имя, "Int", выражение, изменяет: false) == .арифметика)
+    #expect(Эффект.определить("другая", "Int", выражение, изменяет: false) == .неизвестен)
+    #expect(Эффект.определить(имя, "UInt", выражение, изменяет: false) == .неизвестен)
+    #expect(Эффект.определить(имя, "Int", "другое", изменяет: false) == .неизвестен)
+    #expect(Эффект.определить(имя, "Int", выражение, изменяет: true) == .изменение)
+}
+
+@Test @MainActor func эффектыКаталога() async throws {
+    let каталог = КаталогAPI.общий
+    var память = ПамятьAPI()
+    func страница(_ имя: String, _ режим: String? = nil, _ начало: Int = 0) async throws -> String {
+        var вход = ["префикс": имя, "начало": String(начало)]
+        вход["эффекты"] = режим
+        return try await каталог.вызвать("каталог-функций", аргументы: вход, память: &память)
+    }
+    struct Страница: Decodable {
+        struct Эффекты: Decodable {
+            let чистота, вводВывод, состояние, основание: String
+        }
+        struct Запись: Decodable { let операция: String; let эффекты: Эффекты? }
+        let функции: [Запись]
+        let всего: Int
+        let далее: Int?
+    }
+    func прочесть(_ текст: String) throws -> Страница {
+        try JSONDecoder().decode(Страница.self, from: Data(текст.utf8))
+    }
+    let случаи = [
+        ("Swift.Int.+(Int,Int)", "чистая", "нет", "нет"),
+        ("Swift.UInt8.&*(UInt8,UInt8)", "чистая", "нет", "нет"),
+        ("Swift.Int.negate(Int) mutating", "нечистая", "нет", "изменение-первого-аргумента"),
+        ("Swift.Array<Bool>.append(Array<Bool>,Bool) mutating", "нечистая", "неизвестно", "изменение-первого-аргумента"),
+        ("Foundation.FileManager.fileExists(FileManager,String)", "нечистая", "чтение-файловой-системы", "внешнее"),
+        ("Foundation.FileManager.contentsOfDirectory(FileManager,String) throws", "нечистая", "чтение-файловой-системы", "внешнее"),
+        ("Foundation.Date.init()", "нечистая", "чтение-часов", "внешнее"),
+        ("Foundation.FileManager.default()", "неизвестно", "неизвестно", "неизвестно")
+    ]
+    for (имя, чистота, вводВывод, состояние) in случаи {
+        let обычная = try await страница(имя)
+        #expect(!обычная.contains("\"эффекты\""))
+        let без = try await страница(имя, "нет")
+        #expect(обычная == без)
+        let ответ = try прочесть(await страница(имя, "да"))
+        let запись = try #require(ответ.функции.first { $0.операция == имя })
+        let свойства = try #require(запись.эффекты)
+        #expect(свойства.чистота == чистота)
+        #expect(свойства.вводВывод == вводВывод)
+        #expect(свойства.состояние == состояние)
+        #expect(!свойства.основание.isEmpty)
+    }
+    let до = try прочесть(await страница("Swift.Int.", nil, 32))
+    let после = try прочесть(await страница("Swift.Int.", "да", 32))
+    #expect(до.функции.count == 32 && до.всего == после.всего && до.далее == после.далее)
+    #expect(до.функции.map(\.операция) == после.функции.map(\.операция))
+    #expect(после.функции.allSatisfy { $0.эффекты != nil })
+    await #expect(throws: ПамятьAPI.Отказ.self) { try await страница("", "может") }
+}
+
 @Test @MainActor func границыСтрокиОграниченыДлинойUTF16() async throws {
     var память = ПамятьAPI()
     let операция = "FUMA.границыСтроки(String,Double)"
