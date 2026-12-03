@@ -52,6 +52,55 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func курсорПослеЗаменыЛежитНаБлижайшейГраницеСправа() throws {
+        let части = ["", "е", "\u{308}", "👩", "\u{200d}", "💻", "\r", "\n", "🇺", "🇳"]
+        let поле = NSObject()
+        for a in части {
+            for b in части {
+                let текст = a + b
+                let границы = Array(текст.indices) + [текст.endIndex]
+                for i in границы {
+                    for j in границы where i <= j {
+                        let до = NSRange(i..<j, in: текст)
+                        for вставка in части {
+                            let данные = Array(текст[..<i].utf8) + Array(вставка.utf8) + Array(текст[j...].utf8)
+                            let строка = String(decoding: данные, as: UTF8.self)
+                            let цель = до.location + вставка.utf16.count
+                            let позиции = строка.indices.map { $0.utf16Offset(in: строка) } + [строка.utf16.count]
+                            let конец = try #require(позиции.first { $0 >= цель })
+                            var факт = текст, курсор = до
+                            let шаг = try ПравкаПредставленияAPI.заменить(поле, текст, до, вставка) {
+                                факт = $0
+                                курсор = $1
+                            }
+                            #expect(факт.utf8.elementsEqual(данные))
+                            #expect(курсор == NSRange(location: конец, length: 0))
+                            try шаг.применить(поле, факт, отмена: true) { факт = $0; курсор = $1 }
+                            #expect(факт.utf8.elementsEqual(текст.utf8))
+                            #expect(курсор == до)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func отказПравкиНеПишетВПоле() throws {
+        let поле = NSObject()
+        for (текст, начало, вставка) in [
+            ("🙂", 1, "а"), ("е\u{308}", 1, ""),
+            (String(repeating: "a", count: 65536), 0, "b"),
+            ("", 0, String(repeating: "a", count: 65537))
+        ] {
+            let диапазон = NSRange(location: начало, length: 0)
+            #expect(throws: POSIXError.self) {
+                _ = try ПравкаПредставленияAPI.заменить(поле, текст, диапазон, вставка) { _, _ in
+                    Issue.record("Запись до проверки границ")
+                }
+            }
+        }
+    }
+
     @Test func правкаИОбратнаяВосстанавливаютБайты() throws {
         let части = ["", "ё", "е\u{308}", "👩", "\u{200d}💻", "\r", "\n", "🇺", "🇳"]
         let тексты = части.flatMap { a in части.map { a + $0 } }

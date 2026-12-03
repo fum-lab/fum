@@ -48,6 +48,13 @@ check(){
   spawn "$binary" | jq -cS 'del(."процесс")' | cmp "$expected" -
   echo "$runtime $v $count OK"
 }
+editor=Приложения/FUMA/Привязки/UIKit/Editor
+if [[ "${2:-}" == --перевод-редактора ]]; then
+  test "$os" != watchos
+  input="$editor/проверка.jsonl"
+  spawn fum --перевести-вызовы-в-swift
+  exit
+fi
 if [[ "${2:-}" == --перевод-выделения ]]; then
   test "$os" != watchos
   input="$ui/проверка.jsonl"
@@ -56,6 +63,7 @@ if [[ "${2:-}" == --перевод-выделения ]]; then
 fi
 if [[ "$os" != watchos ]]; then
   check "$ui/проверка.jsonl" "$ui/ожидание.jsonl" "$ui/перевод.swift" перевод-выделения 30
+  check "$editor/проверка.jsonl" "$editor/ожидание.jsonl" "$editor/перевод.swift" перевод-редактора 51
 fi
 check "$b/вход" "$b/эталон" "$b/apple-перевод.swift" перевод 2
 api=Приложения/FUMA/Привязки/Swift

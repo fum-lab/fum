@@ -121,6 +121,9 @@ import Testing
         ]}
         """
         let код = try выделениеUIKit(Data(граф.utf8))
+        for операция in ["replaceSelection(UITextView,String)", "undo(UITextView,ViewEdit)", "redo(UITextView,ViewEdit)"] {
+            #expect(код.contains("FUMA.Editor." + операция))
+        }
         #expect(код.contains("FUMA.Text.select(UITextView,TextRange)"))
         for (было, стало) in [("UIKit", "Other"), ("get set", "get"), ("[NSRange]", "NSRange"),
                               ("26", "27"), ("Bool", "Int"), ("swift.property", "swift.type.property"),
@@ -133,6 +136,8 @@ import Testing
     @Test func выделениеТребуетСигнатурAppKit() throws {
         let граф = """
         {"module":{"name":"AppKit"},"symbols":[
+          {"kind":{"identifier":"swift.property"},"pathComponents":["NSTextView","selectedRanges"],
+           "declarationFragments":[{"spelling":"var selectedRanges: [NSValue] { get set }"}]},
           {"kind":{"identifier":"swift.property"},"pathComponents":["NSText","string"],
            "declarationFragments":[{"spelling":"var string: String { get set }"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["NSTextView","setSelectedRange(_:)"],
@@ -142,9 +147,12 @@ import Testing
         ]}
         """
         let код = try выделениеAppKit(Data(граф.utf8))
+        for операция in ["replaceSelection(NSTextView,String)", "undo(NSTextView,ViewEdit)", "redo(NSTextView,ViewEdit)"] {
+            #expect(код.contains("FUMA.Editor." + операция))
+        }
         #expect(код.contains("AppKit.NSTextView.setSelectedRange(NSTextView,NSRange)"))
         for (было, стало) in [("NSRange", "Int"), ("AppKit", "Other"), ("get set", "get"),
-                              ("NSTextInputClient", "NSText"), ("swift.method", "swift.type.method")] {
+                              ("NSValue", "NSRange"), ("NSTextInputClient", "NSText"), ("swift.method", "swift.type.method")] {
             let данные = Data(граф.replacingOccurrences(of: было, with: стало).utf8)
             #expect(throws: Отказ.self) { try выделениеAppKit(данные) }
         }

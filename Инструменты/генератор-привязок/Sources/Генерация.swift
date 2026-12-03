@@ -1396,6 +1396,62 @@ func последовательностиSwift(_ данные: Data) throws -> S
     return строки.joined(separator: "\n")
 }
 
+private let кодРедактора = """
+@MainActor struct ПравкаПредставленияAPI {
+    private weak var владелец: AnyObject?
+    private let изменение: ПравкаAPI<String, [UInt8]>
+    private let выделение: NSRange
+    private let курсор: NSRange
+
+    static func заменить(_ view: AnyObject, _ text: String, _ range: NSRange, _ replacement: String,
+                         запись: (String, NSRange) -> Void) throws -> Self {
+        guard replacement.utf8.count <= 65536 else { throw POSIXError(.E2BIG) }
+        let before = try элементыПравки(text)
+        let bounds = try ДиапазонТекстаAPI(text, utf16: range).indices(in: text)
+        var next = text
+        next.replaceSubrange(bounds, with: replacement)
+        let change = try ПравкаAPI<String, [UInt8]>(before, элементыПравки(next))
+        // Вставка или удаление может объединить соседние графемы.
+        let target = range.location + replacement.utf16.count
+        var offset = 0
+        for character in next {
+            if offset >= target { break }
+            offset += String(character).utf16.count
+        }
+        let caret = NSRange(location: offset, length: 0)
+        let edit = Self(владелец: view, изменение: change, выделение: range, курсор: caret)
+        запись(next, caret)
+        return edit
+    }
+
+    func применить(_ view: AnyObject, _ text: String, отмена: Bool,
+                   запись: (String, NSRange) -> Void) throws {
+        guard владелец === view else { throw POSIXError(.EINVAL) }
+        let change = отмена ? try изменение.обратная() : изменение
+        let result = try change.применить(элементыПравки(text))
+        запись(String(decoding: result.flatMap { $0 }, as: UTF8.self), отмена ? выделение : курсор)
+    }
+}
+"""
+
+private func добавитьРедактор(_ класс: String, модуль: String, текст: String, диапазон: String,
+                              запись: String, строки: inout [String], ключи: inout [String]) {
+    let тип = "ПравкаПредставленияAPI"
+    строки.append("        #if FUMA_MACOS || FUMA_EDITS")
+    for действие in ["replaceSelection", "undo", "redo"] {
+        let замена = действие == "replaceSelection"
+        let ключ = "FUMA.Editor.\(действие)(\(класс),\(замена ? "String" : "ViewEdit"))"
+        let вызов = замена
+            ? "return try \(тип).заменить(view, \(текст), \(диапазон), arg)"
+            : "try arg.применить(view, \(текст), отмена: \(действие == "undo"))"
+        let тело = "view, arg in guard view.selectedRanges.count == 1 else { throw POSIXError(.EINVAL) }; \(вызов) { \(запись) }"
+        ключи.append(ключ)
+        строки.append(регистрацияТекста(ключ, замена ? тип : "Void", тело,
+                                         [класс, замена ? "String" : тип], импорт: модуль))
+    }
+    строки.append("        #endif")
+}
+
 func выделениеUIKit(_ данные: Data) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     guard граф.module.name == "UIKit" else { throw Отказ("Нужен граф UIKit") }
@@ -1433,6 +1489,8 @@ func выделениеUIKit(_ данные: Data) throws -> String {
     добавить("FUMA.Text.selection(UITextView)", тип,
              "let ranges = $0.selectedRanges; guard ranges.count == 1 else { throw POSIXError(.EINVAL) }; return try ДиапазонТекстаAPI($0.text ?? \"\", utf16: ranges[0])",
              ["UITextView"])
+    добавитьРедактор("UITextView", модуль: "UIKit", текст: "view.text ?? \"\"", диапазон: "view.selectedRanges[0]",
+                     запись: "view.text = $0; view.selectedRanges = [$1]", строки: &строки, ключи: &ключи)
     строки += ["    }", "}", "let ключиВыделенияUIKit: Set<String> = \(ключи)", ""]
     return строки.joined(separator: "\n")
 }
@@ -1449,6 +1507,11 @@ func выделениеAppKit(_ данные: Data) throws -> String {
               !запись.изменяет, !запись.ожидает, !запись.возможнаОшибка else { throw Отказ("Сигнатура \(имя)") }
         return String(запись.выражение.dropFirst(2).dropLast(2))
     }
+    let диапазоны = граф.symbols.filter { $0.pathComponents == ["NSTextView", "selectedRanges"] }
+    guard диапазоны.count == 1, let диапазон = диапазоны.first, диапазон.kind.identifier == "swift.property",
+          диапазон.availability?.allSatisfy({ $0.доступна(.исходная) }) != false,
+          диапазон.declarationFragments?.map(\.spelling).joined() == "var selectedRanges: [NSValue] { get set }"
+    else { throw Отказ("Сигнатура NSTextView.selectedRanges") }
     let чтение = try метод("NSTextInputClient", "selectedRange()", [], "NSRange")
     let установка = try метод("NSTextView", "setSelectedRange(_:)", ["NSRange"], "Void")
     let свойства = граф.symbols.filter { $0.pathComponents == ["NSText","string"] }
@@ -1505,7 +1568,11 @@ func выделениеAppKit(_ данные: Data) throws -> String {
     добавить("FUMA.Text.select(NSTextView,TextRange)", "Void",
              "let bounds = try $1.nsRange(in: $0.string); " + установка.replacingOccurrences(of: "$1", with: "bounds"), ["NSTextView",тип])
     добавить("FUMA.Text.selection(NSTextView)", тип, "try ДиапазонТекстаAPI($0.string, utf16: \(чтение))", ["NSTextView"])
+    добавитьРедактор("NSTextView", модуль: "AppKit", текст: "view.string", диапазон: "view.selectedRange()",
+                     запись: "view.string = $0; view.setSelectedRange($1)", строки: &строки, ключи: &ключи)
     строки += ["        #endif", "    }", "}", "let ключиВыделенияAPI: Set<String> = \(ключи)",
+               "#if FUMA_MACOS || FUMA_EDITS", кодРедактора,
+               "let текстРедактораAPI = \(String(reflecting: кодРедактора))", "#endif",
                "let текстВыделенияAPI = \(String(reflecting: код))", ""]
     return строки.joined(separator: "\n")
 }

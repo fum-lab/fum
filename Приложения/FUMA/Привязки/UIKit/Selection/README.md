@@ -1,5 +1,7 @@
 # Выделение текста в UITextView
 
+[Заменить выделение в самом поле, отменить и повторить правку](../../AppKit/Editor/README.md).
+
 Один [исходник привязок](привязки.swift) обслуживает iOS, tvOS и visionOS начиная с версии 26. Вызовы исполняются на главном акторе. При переводе в Swift используются те же выражения. За переход между графемами и UTF‑16 отвечает [общая реализация Foundation](../../AppKit/Selection/README.md).
 
 ## От поиска к замене
@@ -56,6 +58,6 @@ done
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 01:42:45 MSK -->
-<!-- content-sha256: sha256:dcd1ec1f05c6e645bbd227ef128b5cdf674f0d7ba8a7b5b79479403c9476831a -->
+<!-- last-content-edit: 2026-12-03 03:39:48 MSK -->
+<!-- content-sha256: sha256:1c4f98ef14c32ed3ea1f5141ed2b685d67edf693fecb08b4665230d812f96a74 -->
 <!-- FUM-MD-RECENCY:END -->

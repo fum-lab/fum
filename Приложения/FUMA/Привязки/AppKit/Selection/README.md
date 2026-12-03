@@ -1,5 +1,7 @@
 # От поиска LEAP к выделению в NSTextView
 
+[Заменить выделение в самом поле, отменить и повторить правку](../Editor/README.md).
+
 [FUMA находит диапазон](../../Swift/Text/README.md) в символах Swift Character. AppKit задаёт выделение через NSRange, в единицах UTF‑16. В строке `Xё👩‍💻!` диапазон символов `1..<3` занимает семь единиц UTF‑16, начиная с позиции 1.
 
 ## Применить выделение и прочитать его обратно
@@ -81,6 +83,6 @@ aafdf5813223a71be8f042568325d6530beece70a0e4c4bb6fd6e46beba64f57  перевод
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 01:34:01 MSK -->
-<!-- content-sha256: sha256:b0161195dea15be115861e38283a324a69266cb84a7a482ac6cd8bc7bc9d4224 -->
+<!-- last-content-edit: 2026-12-03 03:39:48 MSK -->
+<!-- content-sha256: sha256:878518fa9fe1b7b7606b75914ca66feea0b474a316ad0fa9fc8b256eafb669a0 -->
 <!-- FUM-MD-RECENCY:END -->

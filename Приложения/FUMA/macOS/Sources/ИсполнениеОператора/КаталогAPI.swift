@@ -207,7 +207,11 @@ struct КаталогAPI: Sendable {
         var результат: [String: String] = [:]
         var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
         #if FUMA_MACOS || FUMA_EDITS
-        if операции.contains(where: { $0.hasPrefix("FUMA.Edit.") }) {
+        let редактор = операции.contains { $0.hasPrefix("FUMA.Editor.") }
+        #if FUMA_MACOS || FUMA_SELECTION
+        if редактор { строки.append(текстРедактораAPI) }
+        #endif
+        if редактор || операции.contains(where: { $0.hasPrefix("FUMA.Edit.") }) {
             строки.append(текстПравкиAPI)
         }
         #endif
