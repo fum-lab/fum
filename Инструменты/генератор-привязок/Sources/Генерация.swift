@@ -2207,6 +2207,14 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
+            if пути.first == "--проверки-констант-foundation" {
+                guard пути.count >= 4, ["вход", "ожидание"].contains(пути[2])
+                else { throw Отказ("Нужны каталог библиотек, вход или ожидание и типы Foundation") }
+                let пара = try ПроверкаSDK.Библиотеки.проверкиКонстант(
+                    URL(fileURLWithPath: пути[1]), Array(пути.dropFirst(3)))
+                try FileHandle.standardOutput.write(contentsOf: пути[2] == "вход" ? пара.вход : пара.ожидание)
+                return
+            }
             if пути.first == "--типы-выпуска-foundation" {
                 guard пути.count >= 3 else { throw Отказ("Нужны библиотеки, необязательный список исключений и имена типов") }
                 var типы = Array(пути.dropFirst(2))

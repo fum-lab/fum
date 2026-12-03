@@ -1,9 +1,2 @@
-точно:Date
-точно:DateInterval
-точно:Date.FormatStyle.DateStyle
-точно:Date.FormatStyle.TimeStyle
-точно:Date.ISO8601FormatStyle
-точно:Date.ISO8601FormatStyle.DateSeparator
-точно:Date.ISO8601FormatStyle.DateTimeSeparator
-точно:Date.ISO8601FormatStyle.TimeSeparator
-точно:Date.ISO8601FormatStyle.TimeZoneSeparator
+Date
+DateInterval

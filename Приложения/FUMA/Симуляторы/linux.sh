@@ -30,10 +30,10 @@ case "${3:-}" in
       --optional) dir="$dir/Optional"; api="$api/Optional"; count=447 ;;
       --mutation) dir="$dir/Mutation"; api="$api/Mutation"; count=705 ;;
       --set) dir="$dir/Set"; api="$api/Set"; count=644 ;;
-      --переносимые-типы) dir="$dir/Portable-v8"; api=Приложения/FUMA/Привязки/Foundation/Portable; count=412 ;;
-      --запись-свойств) dir="$dir/Запись-v3"; api=Приложения/FUMA/Привязки/Foundation/Portable/Запись; count=13 ;;
-      --время) dir="$dir/Время-v1"; api=Приложения/FUMA/Привязки/Foundation/Portable/Время; count=153 ;;
-      --ресурс) dir="$dir/Ресурс-v2"; api=Приложения/FUMA/Привязки/Foundation/Portable/Ресурс; count=16 ;;
+      --переносимые-типы) dir="$dir/Portable-v9"; api=Приложения/FUMA/Привязки/Foundation/Portable; count=412 ;;
+      --запись-свойств) dir="$dir/Запись-v4"; api=Приложения/FUMA/Привязки/Foundation/Portable/Запись; count=13 ;;
+      --время) dir="$dir/Время-v2"; api=Приложения/FUMA/Привязки/Foundation/Portable/Время; count=707 ;;
+      --ресурс) dir="$dir/Ресурс-v3"; api=Приложения/FUMA/Привязки/Foundation/Portable/Ресурс; count=16 ;;
     esac
     expected="$api/ожидание.jsonl"
     test "$(wc -l <"$expected")" -eq "$count"

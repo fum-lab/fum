@@ -2,7 +2,7 @@
 
 [К основному руководству](../../../README.md)
 
-[Переносимые операции Foundation](../Привязки/Foundation/Portable/README.md) показывают, как подключить 455 операций из общей библиотеки к симуляторам и Linux, собрать initramfs и проверить чтение и [вычисления с датами](../Привязки/Foundation/Portable/Время/README.md) в Virtualization.framework и QEMU. Для [записи свойств](../Привязки/Foundation/Portable/Запись/README.md) и [поиска ресурса](../Привязки/Foundation/Portable/Ресурс/README.md) предусмотрены отдельные образы с собственным файлом.
+[Переносимые операции Foundation](../Привязки/Foundation/Portable/README.md) показывают, как подключить 820 операций из общей библиотеки к симуляторам и Linux, собрать initramfs и проверить чтение и [вычисления с датами](../Привязки/Foundation/Portable/Время/README.md) в Virtualization.framework и QEMU. Для [записи свойств](../Привязки/Foundation/Portable/Запись/README.md) и [поиска ресурса](../Привязки/Foundation/Portable/Ресурс/README.md) предусмотрены отдельные образы с собственным файлом.
 
 На Apple silicon Linux работает в отдельной виртуальной машине. Для iOS, tvOS, visionOS и watchOS используется CoreSimulator. В каждом случае сравниваются ответы рантайма, скомпилированного перевода и независимого эталона. Идентификатор процесса меняется между запусками. Перед сравнением Linux отдельно проверяет его согласованность с getpid.
 
@@ -84,6 +84,6 @@ codesign -s - -f --entitlements "$b/vz.plist" .fum-sdk/bin/fum-mcp
 В обычном каталоге на испробованном SDK доступны 526 [привязок Virtualization](привязки-VZ.sh). Сервер ограничивает доступ отдельным списком. Операция Linux.getppid() без аргументов проходит через проверку конфигурации, создание и запуск VM в каталоге FUMA на Mac, затем через Glibc.getppid() в каталоге FUMA гостя. Результат содержит операцию, PID и ответ. Настройка устройств, канал ответа и наблюдение состояния реализованы на Swift. Поддерживаются также getpid, getuid, geteuid, getgid и getegid. Произвольных команд, путей и операций записи через этот интерфейс нет. Наличие нового сервера в конкретном чате проверяется по инструменту fuma_call.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 08:42:14 MSK -->
-<!-- content-sha256: sha256:1b6d87fb65b5908267d2962f68e2a7bc153d68f55d4a0f1a3b89cd95df38ff6e -->
+<!-- last-content-edit: 2026-12-03 08:57:12 MSK -->
+<!-- content-sha256: sha256:7a1fe511d815b18f56b5ba00f2a7c0928f91bb2caa57d37098d8efa21572bab0 -->
 <!-- FUM-MD-RECENCY:END -->

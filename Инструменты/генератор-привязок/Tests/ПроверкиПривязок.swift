@@ -54,6 +54,28 @@ import Testing
         }
     }
 
+    @Test func потокКонстантFoundation() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let каталог = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let день = "Date.FormatStyle.Symbol.Day"
+        let ширина = "Date.FormatStyle.Symbol.TimeZone.Width"
+        let пара = try Б.проверкиКонстант(каталог, [ширина, день])
+        let обратно = try Б.проверкиКонстант(каталог, [день, ширина])
+        #expect(пара.вход == обратно.вход && пара.ожидание == обратно.ожидание)
+        let вход = String(decoding: пара.вход, as: UTF8.self)
+        let выход = String(decoding: пара.ожидание, as: UTF8.self)
+        #expect(вход.split(separator: "\n").count == 12)
+        #expect(выход.split(separator: "\n").count == 12)
+        #expect(вход.contains("Symbol.Day.twoDigits()"))
+        #expect(!вход.contains("julianModified") && !вход.contains("DayOfYear"))
+        #expect(выход.contains("\"результат\":\"true\"") && выход.contains("\"результат\":\"false\""))
+        for типы in [[], [день, день], ["Date.FormatStyle.Symbol"], ["Date..X"], ["Нет"]] {
+            #expect(throws: Отказ.self) { try Б.проверкиКонстант(каталог, типы) }
+        }
+    }
+
     @Test func точныйВладелецFoundation() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         var корень = URL(fileURLWithPath: #filePath)
@@ -216,7 +238,7 @@ import Testing
     }
 
     @Test func переносимыйВыпускВосстанавливаетсяИПроверяетКаждыйКлюч() throws {
-        struct Вызов: Decodable { let id: String; let операция: String }
+        struct Вызов: Decodable { let id: String; let операция: String; let аргументы: [String: String] }
         struct Ответ: Decodable {
             let id: String
             let результат: String?
@@ -230,7 +252,7 @@ import Testing
             база.appendingPathComponent("Библиотеки"), папка.appendingPathComponent("ключи.json"))
         let записи = try ПроверкаSDK.регистрации(String(decoding: код, as: UTF8.self), "Foundation")
         let ключи = Set(записи.map(\.ключ))
-        #expect(записи.count == 455 && ключи.count == 455)
+        #expect(записи.count == 820 && ключи.count == 820)
         typealias Б = ПроверкаSDK.Библиотеки
         func причины(_ имя: String) throws -> Set<String> {
             let байты = try Data(contentsOf: папка.appendingPathComponent(имя))
@@ -246,21 +268,24 @@ import Testing
             #expect(другие == apple)
         }
         #expect(отказ.count == 136 && apple.count == 5)
-        #expect(отложено.isEmpty)
-        let исключения = отказ.union(apple).union(отложено)
-        #expect(исключения.count == отказ.count + apple.count + отложено.count)
+        let толькоMac = try причины("Время/отказы-linux.json")
+        #expect(толькоMac.count == 29 && отложено.count == 3)
+        let исключения = отказ.union(apple).union(отложено).union(толькоMac)
+        #expect(исключения.count == отказ.count + apple.count + отложено.count + толькоMac.count)
         let владельцы = try String(contentsOf: папка.appendingPathComponent("Время/типы.txt"), encoding: .utf8)
             .split(separator: "\n").map(String.init)
-        #expect(владельцы.count == 9)
+        #expect(владельцы == ["Date", "DateInterval"])
         let библиотека = база.appendingPathComponent("Библиотеки")
-        let даты = Set(try Б.типыВыпуска(библиотека, владельцы, исключения: []).ключи)
-        #expect(даты.count == 125 && даты.isSubset(of: ключи))
+        let даты = Set(try Б.типыВыпуска(библиотека, владельцы, исключения: толькоMac.union(отложено)).ключи)
+        #expect(даты.count == 490 && даты.isSubset(of: ключи))
         let семействаДат = Set(try Б.типыВыпуска(библиотека, ["Date", "DateInterval"], исключения: []).ключи)
         let остаток = try JSONDecoder().decode([String].self,
             from: Data(contentsOf: папка.appendingPathComponent("Время/остаток.json")))
-        #expect(даты.isSubset(of: семействаДат) && остаток.count == 397)
+        #expect(даты.isSubset(of: семействаДат) && остаток.count == 32)
         #expect(остаток == семействаДат.subtracting(даты).sorted())
         #expect(ключи.isDisjoint(with: остаток))
+        #expect(Set(остаток) == толькоMac.union(отложено))
+        #expect(отложено.allSatisfy { $0.hasPrefix("Foundation.Date.FormatStyle.Symbol.") })
         let выпуск = try Б.типыВыпуска(библиотека,
             ["URL", "URLComponents", "URLQueryItem", "UUID", "URLResourceKey", "URLResourceValues"] + владельцы,
             исключения: исключения)
@@ -310,19 +335,46 @@ import Testing
         #expect(Set(поиск.map(\.операция)).isSubset(of: ключи.union(сборки)))
         let время = try строки("Время/проверка.jsonl", Вызов.self)
         let результаты = try строки("Время/ожидание.jsonl", Ответ.self)
-        #expect(время.count == 153 && время.map(\.id) == результаты.map(\.id))
+        #expect(время.count == 707 && время.map(\.id) == результаты.map(\.id))
         #expect(Set(время.map(\.id)).count == время.count)
         #expect(результаты.allSatisfy { ($0.результат != nil) != ($0.ошибка != nil) })
         #expect(результаты.compactMap(\.ошибка) == ["тип-ссылки", "неизвестная-ссылка"])
         let успешныеДаты = Set(zip(время, результаты).compactMap { $1.ошибка == nil ? $0.операция : nil })
-        #expect(успешныеДаты == даты && Set(время.map(\.операция)) == даты)
+        let команды = даты.union(["освободить-значение"])
+        #expect(успешныеДаты == команды && Set(время.map(\.операция)) == команды)
+        let дополнительные = try строки("Время/macOS/проверка.jsonl", Вызов.self)
+        let ответыMac = try строки("Время/macOS/ожидание.jsonl", Ответ.self)
+        #expect(дополнительные.count == 31 && дополнительные.map(\.id) == ответыMac.map(\.id))
+        #expect(Set(дополнительные.map(\.id)).count == дополнительные.count)
+        #expect(ответыMac.allSatisfy { $0.результат != nil && $0.ошибка == nil })
+        #expect(Set(дополнительные.map(\.операция)).subtracting(даты) == толькоMac)
+        let имена = try String(contentsOf: папка.appendingPathComponent("Время/константы.txt"), encoding: .utf8)
+            .split(separator: "\n").map(String.init)
+        let пара = try Б.проверкиКонстант(библиотека, имена)
+        for (имя, данные) in [("проверка", пара.вход), ("ожидание", пара.ожидание)] {
+            let строки = try Data(contentsOf: папка.appendingPathComponent("Время/" + имя + ".jsonl"))
+                .split(separator: 10).dropFirst(153).prefix(179)
+            #expect(данные == Data(строки.joined(separator: [10])) + Data([10]))
+        }
+        var живые = Set<String>(), пик = 0, освобождено = 0
+        for (вызов, ответ) in zip(время, результаты) where ответ.ошибка == nil {
+            if вызов.операция == "освободить-значение" {
+                let имя = try #require(вызов.аргументы["имя"])
+                #expect(живые.remove(имя) != nil && ответ.результат == "true")
+                освобождено += 1
+            } else if let имя = вызов.аргументы["сохранить"] {
+                #expect(живые.insert(имя).inserted)
+                пик = max(пик, живые.count)
+            }
+        }
+        #expect(освобождено == 175 && пик == 201 && живые.count == 165)
         #expect(Set(вход.map(\.операция)) == ключи.subtracting(даты).subtracting([запись, ресурс]).union(сборки))
         #expect(выход.allSatisfy { ($0.результат != nil) != ($0.ошибка != nil) })
         let успешные = zip(вход, выход).compactMap { вызов, ответ in
             ответ.результат == nil ? nil : вызов.операция
         }
         let покрытие = Set(успешные).union(изменения.map(\.операция)).union(поиск.dropFirst(3).map(\.операция))
-        #expect(покрытие.union(успешныеДаты) == ключи.union(сборки))
+        #expect(покрытие.union(успешныеДаты.subtracting(["освободить-значение"])) == ключи.union(сборки))
         #expect(Set(вход.map(\.id)).count == вход.count)
         #expect(вход.map(\.id) == выход.map(\.id))
     }

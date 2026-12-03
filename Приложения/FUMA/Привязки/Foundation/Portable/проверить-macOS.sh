@@ -20,13 +20,20 @@ done
 bash "$base/проверить-перевод.sh" "$fum" Foundation Portable
 bash "$d/проверить-файл.sh" "$fum" "$root/проверка-Foundation-Portable/перевод"
 
-clock="$d/Время"
-test "$(wc -l < "$clock/проверка.jsonl")" -eq 153
-test "$(wc -l < "$clock/ожидание.jsonl")" -eq 153
-xcrun swiftc "${flags[@]}" "$clock/перевод.swift" -o "$work/clock"
-"$fum" --поток-нативных-вызовов < "$clock/проверка.jsonl" | jq -cS 'del(."процесс")' | cmp "$clock/ожидание.jsonl" -
-"$work/clock" < "$clock/проверка.jsonl" | jq -cS 'del(."процесс")' | cmp "$clock/ожидание.jsonl" -
-echo "Foundation/Время 153 OK"
+for pair in Время:707 Время/macOS:31; do
+  clock="$d/${pair%:*}"
+  count=${pair#*:}
+  test "$(wc -l < "$clock/проверка.jsonl")" -eq "$count"
+  test "$(wc -l < "$clock/ожидание.jsonl")" -eq "$count"
+  if [[ $clock == */macOS ]]; then
+    "$fum" --перевести-вызовы-в-swift < "$clock/проверка.jsonl" | cmp "$clock/перевод.swift" -
+  fi
+  exe="$work/clock-$count"
+  xcrun swiftc "${flags[@]}" "$clock/перевод.swift" -o "$exe"
+  "$fum" --поток-нативных-вызовов < "$clock/проверка.jsonl" | jq -cS 'del(."процесс")' | cmp "$clock/ожидание.jsonl" -
+  "$exe" < "$clock/проверка.jsonl" | jq -cS 'del(."процесс")' | cmp "$clock/ожидание.jsonl" -
+  echo "${pair%:*} $count OK"
+done
 
 write="$d/Запись"
 xcrun swiftc "${flags[@]}" "$write/перевод.swift" -o "$work/write"

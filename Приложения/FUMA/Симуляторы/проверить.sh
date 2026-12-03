@@ -130,7 +130,7 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
   check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 412
   bash "$values/проверить-файл.sh" "$dir/$program" "$dir/перевод-типов" xcrun simctl spawn -s "$id"
-  check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 153
+  check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 707
   for pair in Запись:записи Ресурс:ресурса; do
     folder="$values/${pair%:*}"
     label=${pair#*:}

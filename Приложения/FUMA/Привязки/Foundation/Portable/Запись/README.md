@@ -60,7 +60,7 @@ bash проверить.sh "$(command -v swiftc)" --переносимые-ти�
 
 ## Минимальный Linux
 
-В каталоге Ubuntu после сборки переносимых типов выполните `bash гость.sh --запись-свойств`. Перенесите два архива и `SHA256SUMS` из `образы-Запись` в новый каталог `.fum-sdk/linux/Запись-v3` на Mac. Требуется [ядро 7.3.7 и запуск гостя](../README.md#минимальный-linux-737).
+В каталоге Ubuntu после сборки переносимых типов выполните `bash гость.sh --запись-свойств`. Перенесите два архива и `SHA256SUMS` из `образы-Запись` в новый каталог `.fum-sdk/linux/Запись-v4` на Mac. Требуется [ядро 7.3.7 и запуск гостя](../README.md#минимальный-linux-737).
 
 ```bash
 set -euo pipefail
@@ -79,10 +79,10 @@ bash "$b/проверить.sh" qemu --7.3.7 --запись-свойств
 
 | Архив записи | SHA-256 |
 | --- | --- |
-| fum.cpio.gz | `20b9243417485643459d2b43b7e1a8eddf4f7ac279aa13c668074c78f1cfb7a5` |
+| fum.cpio.gz | `817d0dee0979a2c12104fea247e58c7d9e0b7bad309c5ecc385a8bcc3da3f632` |
 | перевод.cpio.gz | `9b9961cb3a60235bfeee82518d1610c42684de1cd9dfcd03fe7a497e90263aa8` |
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 08:42:14 MSK -->
-<!-- content-sha256: sha256:0978f88c5e23893f08fa6a3f844695e165555cb381b34eeac5e531fb5e384f9d -->
+<!-- last-content-edit: 2026-12-03 08:57:12 MSK -->
+<!-- content-sha256: sha256:c27ff40499a07321776259e470a84608f0dc55d512e1eb62ba28a3a4558e8e77 -->
 <!-- FUM-MD-RECENCY:END -->

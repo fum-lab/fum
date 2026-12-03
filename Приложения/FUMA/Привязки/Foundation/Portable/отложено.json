@@ -1,1 +1,5 @@
-{}
+{
+  "Foundation.Date.FormatStyle.Symbol.!=(Date.FormatStyle.Symbol,Date.FormatStyle.Symbol)": "Для Date.FormatStyle.Symbol не найден публичный способ получить значение. Вложенные типы имеют собственные значения.",
+  "Foundation.Date.FormatStyle.Symbol.==(Date.FormatStyle.Symbol,Date.FormatStyle.Symbol)": "Для Date.FormatStyle.Symbol не найден публичный способ получить значение. Вложенные типы имеют собственные значения.",
+  "Foundation.Date.FormatStyle.Symbol.hashValue(Date.FormatStyle.Symbol)": "Для Date.FormatStyle.Symbol не найден публичный способ получить значение. Вложенные типы имеют собственные значения."
+}

@@ -342,6 +342,49 @@ extension ПроверкаSDK.Библиотеки {
         return try описание(набор)
     }
 
+    // Для явно выбранных типов с рефлексивным равенством строим пару потоков.
+    // Значения хеша между процессами несравнимы. Проверяем сохранение в ячейке.
+    static func проверкиКонстант(_ корень: URL, _ типы: [String]) throws -> (вход: Data, ожидание: Data) {
+        struct Вызов: Encodable { let id: String; let операция: String; let аргументы: [String: String] }
+        struct Ответ: Encodable { let id: String; let результат: String }
+        let образец = try Regex(имяТипа)
+        guard !типы.isEmpty, Set(типы).count == типы.count, типы.allSatisfy({ $0.wholeMatch(of: образец) != nil })
+        else { throw Отказ("Нужны разные имена типов Foundation") }
+        let библиотека = try foundation(корень, nil)
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        var вход = Data(), ожидание = Data(), номер = 0
+        func вызов(_ ключ: String, _ аргументы: [String: String], _ ответ: String) throws {
+            guard библиотека[ключ] != nil else { throw Отказ("Нет операции " + ключ) }
+            номер += 1
+            let id = "constant\(номер)"
+            вход.append(try кодировщик.encode(Вызов(id: id, операция: ключ, аргументы: аргументы)))
+            вход.append(10)
+            ожидание.append(try кодировщик.encode(Ответ(id: id, результат: ответ)))
+            ожидание.append(10)
+        }
+        for тип in типы.sorted() {
+            let начало = "Foundation." + тип + "."
+            var первая: String?
+            for ключ in библиотека.keys.filter({ $0.hasPrefix(начало) && $0.hasSuffix("()") }).sorted() {
+                let поле = ключ.dropFirst(начало.count).dropLast(2)
+                guard поле.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil,
+                      let строка = библиотека[ключ],
+                      строка.contains("добавить(\"\(ключ)\", \"\(тип)\", \"{ \(тип).\(поле) } as ") else { continue }
+                let имя = "constant\(номер + 1)"
+                try вызов(ключ, ["сохранить": имя], "\"@\(имя)\"")
+                if первая == nil { первая = "@" + имя }
+            }
+            guard let ссылка = первая else { throw Отказ("Нет значений собственного типа " + тип) }
+            let пара = ["1": ссылка, "2": ссылка]
+            try вызов(начало + "==(\(тип),\(тип))", пара, "true")
+            try вызов(начало + "!=(\(тип),\(тип))", пара, "false")
+            let хеш = "constant\(номер + 1)"
+            try вызов(начало + "hashValue(\(тип))", ["1": ссылка, "сохранить": хеш], "\"@\(хеш)\"")
+        }
+        return (вход, ожидание)
+    }
+
     private static func описание<T: Encodable>(_ значение: T) throws -> Data {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
