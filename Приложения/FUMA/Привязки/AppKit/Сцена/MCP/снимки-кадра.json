@@ -1,0 +1,194 @@
+[
+  {
+    "кадр": "красный",
+    "снимок": {
+      "наблюдённыеПиксели": [
+        840,
+        480
+      ],
+      "поток": [
+        {
+          "id": "app",
+          "аргументы": {
+            "сохранить": "app"
+          },
+          "операция": "AppKit.NSApplication.shared()"
+        },
+        {
+          "id": "window",
+          "аргументы": {
+            "1": "[[150,150],[420,240]]",
+            "сохранить": "window"
+          },
+          "операция": "FUMA.Scene.window(CGRect)"
+        },
+        {
+          "id": "caption",
+          "аргументы": {
+            "1": "@window",
+            "2": "\"FUMA · Восстановленный кадр\""
+          },
+          "операция": "AppKit.NSWindow.title(NSWindow,String) set"
+        },
+        {
+          "id": "surface",
+          "аргументы": {
+            "1": "@window",
+            "сохранить": "surface"
+          },
+          "операция": "FUMA.Scene.metalMount(NSWindow)"
+        },
+        {
+          "id": "queue",
+          "аргументы": {
+            "1": "@surface",
+            "сохранить": "queue"
+          },
+          "операция": "FUMA.Scene.metalQueue(NSView)"
+        },
+        {
+          "id": "activate",
+          "аргументы": {
+            "1": "@app"
+          },
+          "операция": "AppKit.NSApplication.activate(NSApplication)"
+        },
+        {
+          "id": "show",
+          "аргументы": {
+            "1": "@window"
+          },
+          "операция": "AppKit.NSWindow.orderFrontRegardless(NSWindow)"
+        },
+        {
+          "id": "fill",
+          "аргументы": {
+            "1": "@surface",
+            "2": "@queue",
+            "3": "0.75",
+            "4": "0.25",
+            "5": "0.1"
+          },
+          "операция": "FUMA.Scene.metalClear(NSView,any MTLCommandQueue,Double,Double,Double)"
+        }
+      ],
+      "размерыВПунктах": [
+        420,
+        240
+      ],
+      "схема": "fum.снимок-кадра-сцены.1",
+      "цвет": [
+        0.75,
+        0.25,
+        0.1
+      ],
+      "шаг": 1
+    },
+    "центрПрежнегоКадра": [
+      192,
+      94,
+      54
+    ],
+    "центрВосстановленногоКадра": [
+      192,
+      94,
+      54
+    ]
+  },
+  {
+    "кадр": "зелёный",
+    "снимок": {
+      "наблюдённыеПиксели": [
+        840,
+        480
+      ],
+      "поток": [
+        {
+          "id": "app",
+          "аргументы": {
+            "сохранить": "app"
+          },
+          "операция": "AppKit.NSApplication.shared()"
+        },
+        {
+          "id": "window",
+          "аргументы": {
+            "1": "[[150,150],[420,240]]",
+            "сохранить": "window"
+          },
+          "операция": "FUMA.Scene.window(CGRect)"
+        },
+        {
+          "id": "caption",
+          "аргументы": {
+            "1": "@window",
+            "2": "\"FUMA · Восстановленный кадр\""
+          },
+          "операция": "AppKit.NSWindow.title(NSWindow,String) set"
+        },
+        {
+          "id": "surface",
+          "аргументы": {
+            "1": "@window",
+            "сохранить": "surface"
+          },
+          "операция": "FUMA.Scene.metalMount(NSWindow)"
+        },
+        {
+          "id": "queue",
+          "аргументы": {
+            "1": "@surface",
+            "сохранить": "queue"
+          },
+          "операция": "FUMA.Scene.metalQueue(NSView)"
+        },
+        {
+          "id": "activate",
+          "аргументы": {
+            "1": "@app"
+          },
+          "операция": "AppKit.NSApplication.activate(NSApplication)"
+        },
+        {
+          "id": "show",
+          "аргументы": {
+            "1": "@window"
+          },
+          "операция": "AppKit.NSWindow.orderFrontRegardless(NSWindow)"
+        },
+        {
+          "id": "fill",
+          "аргументы": {
+            "1": "@surface",
+            "2": "@queue",
+            "3": "0.25",
+            "4": "0.75",
+            "5": "0.1"
+          },
+          "операция": "FUMA.Scene.metalClear(NSView,any MTLCommandQueue,Double,Double,Double)"
+        }
+      ],
+      "размерыВПунктах": [
+        420,
+        240
+      ],
+      "схема": "fum.снимок-кадра-сцены.1",
+      "цвет": [
+        0.25,
+        0.75,
+        0.1
+      ],
+      "шаг": 1
+    },
+    "центрПрежнегоКадра": [
+      119,
+      196,
+      79
+    ],
+    "центрВосстановленногоКадра": [
+      119,
+      196,
+      79
+    ]
+  }
+]
