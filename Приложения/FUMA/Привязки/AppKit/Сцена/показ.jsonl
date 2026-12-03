@@ -1,0 +1,324 @@
+{"id":"app","операция":"AppKit.NSApplication.shared()","аргументы":{"сохранить":"app"}}
+{"id":"regular","операция":"AppKit.NSApplication.ActivationPolicy.regular()","аргументы":{"сохранить":"regular"}}
+{"id":"showPolicy","операция":"AppKit.NSApplication.setActivationPolicy(NSApplication,NSApplication.ActivationPolicy)","аргументы":{"1":"@app","2":"@regular"}}
+{"id":"style","операция":"AppKit.NSWindow.StyleMask.init(rawValue:UInt)","аргументы":{"1":"7","сохранить":"style"}}
+{"id":"back","операция":"AppKit.NSWindow.BackingStoreType.buffered()","аргументы":{"сохранить":"back"}}
+{"id":"canvasRect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"412","2":"380","3":"480","4":"300","сохранить":"canvasRect"}}
+{"id":"canvas","операция":"AppKit.NSWindow.init(contentRect:Foundation.NSRect,styleMask:NSWindow.StyleMask,backing:NSWindow.BackingStoreType,defer:Bool)","аргументы":{"1":"@canvasRect","2":"@style","3":"@back","4":"false","сохранить":"canvas"}}
+{"id":"canvasKeep","операция":"AppKit.NSWindow.isReleasedWhenClosed(NSWindow,Bool) set","аргументы":{"1":"@canvas","2":"false"}}
+{"id":"canvasName","операция":"AppKit.NSWindow.title(NSWindow,String) set","аргументы":{"1":"@canvas","2":"\"FUMA · Сигнал\""}}
+{"id":"canvasHint","операция":"AppKit.NSWindow.subtitle(NSWindow,String) set","аргументы":{"1":"@canvas","2":"\"QuartzCore   /   33 слоя\""}}
+{"id":"canvasTitle","операция":"AppKit.NSWindow.title(NSWindow)","аргументы":{"1":"@canvas"}}
+{"id":"bounds","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"0","2":"0","3":"480","4":"300","сохранить":"bounds"}}
+{"id":"view","операция":"AppKit.NSView.init(frame:Foundation.NSRect)","аргументы":{"1":"@bounds","сохранить":"view"}}
+{"id":"backed","операция":"AppKit.NSView.wantsLayer(NSView,Bool) set","аргументы":{"1":"@view","2":"true"}}
+{"id":"mount","операция":"AppKit.NSWindow.contentView(NSWindow,NSView?) set","аргументы":{"1":"@canvas","2":"@?view"}}
+{"id":"surface","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"surface"}}
+{"id":"host","операция":"AppKit.NSView.layer(NSView,QuartzCore.CALayer?) set","аргументы":{"1":"@view","2":"@?surface"}}
+{"id":"night","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.055","2":"0.083","3":"0.155","4":"1","сохранить":"night"}}
+{"id":"nightCG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@night","сохранить":"nightCG"}}
+{"id":"background","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@surface","2":"@?nightCG"}}
+{"id":"ink0","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.12","2":"0.83","3":"0.86","4":"1","сохранить":"ink0"}}
+{"id":"ink0CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink0","сохранить":"ink0CG"}}
+{"id":"bar0Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"44","2":"145","3":"8","4":"10","сохранить":"bar0Rect"}}
+{"id":"bar0","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar0"}}
+{"id":"bar0Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar0","2":"@bar0Rect"}}
+{"id":"bar0Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar0","2":"4"}}
+{"id":"bar0Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar0","2":"@?ink0CG"}}
+{"id":"bar0Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar0"}}
+{"id":"ink1","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.1471875","2":"0.7839319828320334","3":"0.8599847412109375","4":"1","сохранить":"ink1"}}
+{"id":"ink1CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink1","сохранить":"ink1CG"}}
+{"id":"bar1Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"56","2":"141","3":"8","4":"18","сохранить":"bar1Rect"}}
+{"id":"bar1","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar1"}}
+{"id":"bar1Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar1","2":"@bar1Rect"}}
+{"id":"bar1Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar1","2":"4"}}
+{"id":"bar1Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar1","2":"@?ink1CG"}}
+{"id":"bar1Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar1"}}
+{"id":"ink2","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.174375","2":"0.7383076251038491","3":"0.8598779296875","4":"1","сохранить":"ink2"}}
+{"id":"ink2CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink2","сохранить":"ink2CG"}}
+{"id":"bar2Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"68","2":"135","3":"8","4":"30","сохранить":"bar2Rect"}}
+{"id":"bar2","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar2"}}
+{"id":"bar2Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar2","2":"@bar2Rect"}}
+{"id":"bar2Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar2","2":"4"}}
+{"id":"bar2Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar2","2":"@?ink2CG"}}
+{"id":"bar2Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar2"}}
+{"id":"ink3","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.20156249999999998","2":"0.6935663135795076","3":"0.8595880126953125","4":"1","сохранить":"ink3"}}
+{"id":"ink3CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink3","сохранить":"ink3CG"}}
+{"id":"bar3Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"80","2":"126","3":"8","4":"48","сохранить":"bar3Rect"}}
+{"id":"bar3","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar3"}}
+{"id":"bar3Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar3","2":"@bar3Rect"}}
+{"id":"bar3Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar3","2":"4"}}
+{"id":"bar3Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar3","2":"@?ink3CG"}}
+{"id":"bar3Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar3"}}
+{"id":"ink4","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.22875","2":"0.6501389308197589","3":"0.8590234375","4":"1","сохранить":"ink4"}}
+{"id":"ink4CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink4","сохранить":"ink4CG"}}
+{"id":"bar4Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"92","2":"134","3":"8","4":"32","сохранить":"bar4Rect"}}
+{"id":"bar4","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar4"}}
+{"id":"bar4Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar4","2":"@bar4Rect"}}
+{"id":"bar4Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar4","2":"4"}}
+{"id":"bar4Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar4","2":"@?ink4CG"}}
+{"id":"bar4Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar4"}}
+{"id":"ink5","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.2559375","2":"0.608443705554443","3":"0.8580926513671875","4":"1","сохранить":"ink5"}}
+{"id":"ink5CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink5","сохранить":"ink5CG"}}
+{"id":"bar5Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"104","2":"140","3":"8","4":"20","сохранить":"bar5Rect"}}
+{"id":"bar5","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar5"}}
+{"id":"bar5Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar5","2":"@bar5Rect"}}
+{"id":"bar5Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar5","2":"4"}}
+{"id":"bar5Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar5","2":"@?ink5CG"}}
+{"id":"bar5Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar5"}}
+{"id":"ink6","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.28312499999999996","2":"0.568882184917993","3":"0.8567041015625","4":"1","сохранить":"ink6"}}
+{"id":"ink6CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink6","сохранить":"ink6CG"}}
+{"id":"bar6Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"116","2":"129","3":"8","4":"42","сохранить":"bar6Rect"}}
+{"id":"bar6","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar6"}}
+{"id":"bar6Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar6","2":"@bar6Rect"}}
+{"id":"bar6Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar6","2":"4"}}
+{"id":"bar6Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar6","2":"@?ink6CG"}}
+{"id":"bar6Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar6"}}
+{"id":"ink7","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.3103125","2":"0.5318353673375498","3":"0.8547662353515625","4":"1","сохранить":"ink7"}}
+{"id":"ink7CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink7","сохранить":"ink7CG"}}
+{"id":"bar7Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"128","2":"112","3":"8","4":"76","сохранить":"bar7Rect"}}
+{"id":"bar7","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar7"}}
+{"id":"bar7Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar7","2":"@bar7Rect"}}
+{"id":"bar7Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar7","2":"4"}}
+{"id":"bar7Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar7","2":"@?ink7CG"}}
+{"id":"bar7Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar7"}}
+{"id":"ink8","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.3375","2":"0.4976600333160279","3":"0.8521875","4":"1","сохранить":"ink8"}}
+{"id":"ink8CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink8","сохранить":"ink8CG"}}
+{"id":"bar8Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"140","2":"88","3":"8","4":"124","сохранить":"bar8Rect"}}
+{"id":"bar8","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar8"}}
+{"id":"bar8Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar8","2":"@bar8Rect"}}
+{"id":"bar8Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar8","2":"4"}}
+{"id":"bar8Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar8","2":"@?ink8CG"}}
+{"id":"bar8Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar8"}}
+{"id":"ink9","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.3646875","2":"0.4666853094466357","3":"0.8488763427734375","4":"1","сохранить":"ink9"}}
+{"id":"ink9CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink9","сохранить":"ink9CG"}}
+{"id":"bar9Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"152","2":"65","3":"8","4":"170","сохранить":"bar9Rect"}}
+{"id":"bar9","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar9"}}
+{"id":"bar9Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar9","2":"@bar9Rect"}}
+{"id":"bar9Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar9","2":"4"}}
+{"id":"bar9Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar9","2":"@?ink9CG"}}
+{"id":"bar9Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar9"}}
+{"id":"ink10","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.391875","2":"0.4392094987492146","3":"0.8447412109375","4":"1","сохранить":"ink10"}}
+{"id":"ink10CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink10","сохранить":"ink10CG"}}
+{"id":"bar10Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"164","2":"94","3":"8","4":"112","сохранить":"bar10Rect"}}
+{"id":"bar10","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar10"}}
+{"id":"bar10Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar10","2":"@bar10Rect"}}
+{"id":"bar10Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar10","2":"4"}}
+{"id":"bar10Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar10","2":"@?ink10CG"}}
+{"id":"bar10Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar10"}}
+{"id":"ink11","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.4190625","2":"0.41549720785393784","3":"0.8396905517578125","4":"1","сохранить":"ink11"}}
+{"id":"ink11CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink11","сохранить":"ink11CG"}}
+{"id":"bar11Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"176","2":"117","3":"8","4":"66","сохранить":"bar11Rect"}}
+{"id":"bar11","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar11"}}
+{"id":"bar11Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar11","2":"@bar11Rect"}}
+{"id":"bar11Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar11","2":"4"}}
+{"id":"bar11Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar11","2":"@?ink11CG"}}
+{"id":"bar11Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar11"}}
+{"id":"ink12","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.44625","2":"0.3957767986991151","3":"0.8336328125","4":"1","сохранить":"ink12"}}
+{"id":"ink12CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink12","сохранить":"ink12CG"}}
+{"id":"bar12Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"188","2":"129","3":"8","4":"42","сохранить":"bar12Rect"}}
+{"id":"bar12","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar12"}}
+{"id":"bar12Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar12","2":"@bar12Rect"}}
+{"id":"bar12Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar12","2":"4"}}
+{"id":"bar12Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar12","2":"@?ink12CG"}}
+{"id":"bar12Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar12"}}
+{"id":"ink13","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.4734375","2":"0.38023818928460285","3":"0.8264764404296875","4":"1","сохранить":"ink13"}}
+{"id":"ink13CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink13","сохранить":"ink13CG"}}
+{"id":"bar13Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"200","2":"118","3":"8","4":"64","сохранить":"bar13Rect"}}
+{"id":"bar13","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar13"}}
+{"id":"bar13Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar13","2":"@bar13Rect"}}
+{"id":"bar13Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar13","2":"4"}}
+{"id":"bar13Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar13","2":"@?ink13CG"}}
+{"id":"bar13Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar13"}}
+{"id":"ink14","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.500625","2":"0.3690310246607343","3":"0.8181298828125","4":"1","сохранить":"ink14"}}
+{"id":"ink14CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink14","сохранить":"ink14CG"}}
+{"id":"bar14Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"212","2":"92","3":"8","4":"116","сохранить":"bar14Rect"}}
+{"id":"bar14","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar14"}}
+{"id":"bar14Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar14","2":"@bar14Rect"}}
+{"id":"bar14Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar14","2":"4"}}
+{"id":"bar14Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar14","2":"@?ink14CG"}}
+{"id":"bar14Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar14"}}
+{"id":"ink15","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.5278125","2":"0.362263235767112","3":"0.8085015869140625","4":"1","сохранить":"ink15"}}
+{"id":"ink15CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink15","сохранить":"ink15CG"}}
+{"id":"bar15Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"224","2":"60","3":"8","4":"180","сохранить":"bar15Rect"}}
+{"id":"bar15","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar15"}}
+{"id":"bar15Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar15","2":"@bar15Rect"}}
+{"id":"bar15Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar15","2":"4"}}
+{"id":"bar15Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar15","2":"@?ink15CG"}}
+{"id":"bar15Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar15"}}
+{"id":"ink16","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.5549999999999999","2":"0.36000000000041366","3":"0.7975","4":"1","сохранить":"ink16"}}
+{"id":"ink16CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink16","сохранить":"ink16CG"}}
+{"id":"bar16Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"236","2":"38","3":"8","4":"224","сохранить":"bar16Rect"}}
+{"id":"bar16","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar16"}}
+{"id":"bar16Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar16","2":"@bar16Rect"}}
+{"id":"bar16Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar16","2":"4"}}
+{"id":"bar16Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar16","2":"@?ink16CG"}}
+{"id":"bar16Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar16"}}
+{"id":"ink17","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.5821875","2":"0.3622631135214918","3":"0.7850335693359375","4":"1","сохранить":"ink17"}}
+{"id":"ink17CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink17","сохранить":"ink17CG"}}
+{"id":"bar17Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"248","2":"66","3":"8","4":"168","сохранить":"bar17Rect"}}
+{"id":"bar17","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar17"}}
+{"id":"bar17Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar17","2":"@bar17Rect"}}
+{"id":"bar17Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar17","2":"4"}}
+{"id":"bar17Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar17","2":"@?ink17CG"}}
+{"id":"bar17Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar17"}}
+{"id":"ink18","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.609375","2":"0.36903078134678413","3":"0.7710107421875","4":"1","сохранить":"ink18"}}
+{"id":"ink18CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink18","сохранить":"ink18CG"}}
+{"id":"bar18Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"260","2":"97","3":"8","4":"106","сохранить":"bar18Rect"}}
+{"id":"bar18","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar18"}}
+{"id":"bar18Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar18","2":"@bar18Rect"}}
+{"id":"bar18Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar18","2":"4"}}
+{"id":"bar18Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar18","2":"@?ink18CG"}}
+{"id":"bar18Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar18"}}
+{"id":"ink19","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.6365625","2":"0.3802378272455651","3":"0.7553399658203125","4":"1","сохранить":"ink19"}}
+{"id":"ink19CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink19","сохранить":"ink19CG"}}
+{"id":"bar19Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"272","2":"116","3":"8","4":"68","сохранить":"bar19Rect"}}
+{"id":"bar19","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar19"}}
+{"id":"bar19Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar19","2":"@bar19Rect"}}
+{"id":"bar19Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar19","2":"4"}}
+{"id":"bar19Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar19","2":"@?ink19CG"}}
+{"id":"bar19Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar19"}}
+{"id":"ink20","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.66375","2":"0.39577632142161767","3":"0.7379296875","4":"1","сохранить":"ink20"}}
+{"id":"ink20CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink20","сохранить":"ink20CG"}}
+{"id":"bar20Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"284","2":"131","3":"8","4":"38","сохранить":"bar20Rect"}}
+{"id":"bar20","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar20"}}
+{"id":"bar20Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar20","2":"@bar20Rect"}}
+{"id":"bar20Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar20","2":"4"}}
+{"id":"bar20Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar20","2":"@?ink20CG"}}
+{"id":"bar20Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar20"}}
+{"id":"ink21","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.6909375","2":"0.4154966199344163","3":"0.7186883544921875","4":"1","сохранить":"ink21"}}
+{"id":"ink21CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink21","сохранить":"ink21CG"}}
+{"id":"bar21Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"296","2":"123","3":"8","4":"54","сохранить":"bar21Rect"}}
+{"id":"bar21","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar21"}}
+{"id":"bar21Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar21","2":"@bar21Rect"}}
+{"id":"bar21Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar21","2":"4"}}
+{"id":"bar21Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar21","2":"@?ink21CG"}}
+{"id":"bar21Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar21"}}
+{"id":"ink22","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.718125","2":"0.43920880584964567","3":"0.6975244140625","4":"1","сохранить":"ink22"}}
+{"id":"ink22CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink22","сохранить":"ink22CG"}}
+{"id":"bar22Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"308","2":"106","3":"8","4":"88","сохранить":"bar22Rect"}}
+{"id":"bar22","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar22"}}
+{"id":"bar22Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar22","2":"@bar22Rect"}}
+{"id":"bar22Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar22","2":"4"}}
+{"id":"bar22Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar22","2":"@?ink22CG"}}
+{"id":"bar22Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar22"}}
+{"id":"ink23","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.7453125","2":"0.4666845182400097","3":"0.6743463134765625","4":"1","сохранить":"ink23"}}
+{"id":"ink23CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink23","сохранить":"ink23CG"}}
+{"id":"bar23Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"320","2":"84","3":"8","4":"132","сохранить":"bar23Rect"}}
+{"id":"bar23","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar23"}}
+{"id":"bar23Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar23","2":"@bar23Rect"}}
+{"id":"bar23Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar23","2":"4"}}
+{"id":"bar23Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar23","2":"@?ink23CG"}}
+{"id":"bar23Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar23"}}
+{"id":"ink24","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.7725","2":"0.49765915142208433","3":"0.6490625","4":"1","сохранить":"ink24"}}
+{"id":"ink24CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink24","сохранить":"ink24CG"}}
+{"id":"bar24Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"332","2":"102","3":"8","4":"96","сохранить":"bar24Rect"}}
+{"id":"bar24","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar24"}}
+{"id":"bar24Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar24","2":"@bar24Rect"}}
+{"id":"bar24Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar24","2":"4"}}
+{"id":"bar24Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar24","2":"@?ink24CG"}}
+{"id":"bar24Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar24"}}
+{"id":"ink25","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.7996875","2":"0.5318344032493952","3":"0.6215814208984375","4":"1","сохранить":"ink25"}}
+{"id":"ink25CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink25","сохранить":"ink25CG"}}
+{"id":"bar25Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"344","2":"120","3":"8","4":"60","сохранить":"bar25Rect"}}
+{"id":"bar25","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar25"}}
+{"id":"bar25Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar25","2":"@bar25Rect"}}
+{"id":"bar25Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar25","2":"4"}}
+{"id":"bar25Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar25","2":"@?ink25CG"}}
+{"id":"bar25Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar25"}}
+{"id":"ink26","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.826875","2":"0.5688811479203075","3":"0.5918115234375","4":"1","сохранить":"ink26"}}
+{"id":"ink26CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink26","сохранить":"ink26CG"}}
+{"id":"bar26Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"356","2":"134","3":"8","4":"32","сохранить":"bar26Rect"}}
+{"id":"bar26","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar26"}}
+{"id":"bar26Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar26","2":"@bar26Rect"}}
+{"id":"bar26Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar26","2":"4"}}
+{"id":"bar26Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar26","2":"@?ink26CG"}}
+{"id":"bar26Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar26"}}
+{"id":"ink27","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.8540625","2":"0.6084426056340646","3":"0.5596612548828125","4":"1","сохранить":"ink27"}}
+{"id":"ink27CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink27","сохранить":"ink27CG"}}
+{"id":"bar27Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"368","2":"140","3":"8","4":"20","сохранить":"bar27Rect"}}
+{"id":"bar27","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar27"}}
+{"id":"bar27Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar27","2":"@bar27Rect"}}
+{"id":"bar27Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar27","2":"4"}}
+{"id":"bar27Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar27","2":"@?ink27CG"}}
+{"id":"bar27Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar27"}}
+{"id":"ink28","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.88125","2":"0.6501377785695038","3":"0.5250390625","4":"1","сохранить":"ink28"}}
+{"id":"ink28CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink28","сохранить":"ink28CG"}}
+{"id":"bar28Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"380","2":"131","3":"8","4":"38","сохранить":"bar28Rect"}}
+{"id":"bar28","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar28"}}
+{"id":"bar28Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar28","2":"@bar28Rect"}}
+{"id":"bar28Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar28","2":"4"}}
+{"id":"bar28Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar28","2":"@?ink28CG"}}
+{"id":"bar28Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar28"}}
+{"id":"ink29","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.9084375","2":"0.6935651200961572","3":"0.4878533935546875","4":"1","сохранить":"ink29"}}
+{"id":"ink29CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink29","сохранить":"ink29CG"}}
+{"id":"bar29Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"392","2":"124","3":"8","4":"52","сохранить":"bar29Rect"}}
+{"id":"bar29","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar29"}}
+{"id":"bar29Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar29","2":"@bar29Rect"}}
+{"id":"bar29Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar29","2":"4"}}
+{"id":"bar29Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar29","2":"@?ink29CG"}}
+{"id":"bar29Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar29"}}
+{"id":"ink30","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.935625","2":"0.738306401881281","3":"0.4480126953125","4":"1","сохранить":"ink30"}}
+{"id":"ink30CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink30","сохранить":"ink30CG"}}
+{"id":"bar30Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"404","2":"134","3":"8","4":"32","сохранить":"bar30Rect"}}
+{"id":"bar30","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar30"}}
+{"id":"bar30Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar30","2":"@bar30Rect"}}
+{"id":"bar30Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar30","2":"4"}}
+{"id":"bar30Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar30","2":"@?ink30CG"}}
+{"id":"bar30Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar30"}}
+{"id":"ink31","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.9628125","2":"0.7839307416505299","3":"0.4054254150390625","4":"1","сохранить":"ink31"}}
+{"id":"ink31CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink31","сохранить":"ink31CG"}}
+{"id":"bar31Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"416","2":"141","3":"8","4":"18","сохранить":"bar31Rect"}}
+{"id":"bar31","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar31"}}
+{"id":"bar31Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar31","2":"@bar31Rect"}}
+{"id":"bar31Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar31","2":"4"}}
+{"id":"bar31Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar31","2":"@?ink31CG"}}
+{"id":"bar31Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar31"}}
+{"id":"ink32","операция":"AppKit.NSColor.init(srgbRed:CGFloat,green:CGFloat,blue:CGFloat,alpha:CGFloat)","аргументы":{"1":"0.99","2":"0.8299987528127971","3":"0.36","4":"1","сохранить":"ink32"}}
+{"id":"ink32CG","операция":"AppKit.NSColor.cgColor(NSColor)","аргументы":{"1":"@ink32","сохранить":"ink32CG"}}
+{"id":"bar32Rect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"428","2":"145","3":"8","4":"10","сохранить":"bar32Rect"}}
+{"id":"bar32","операция":"QuartzCore.CALayer.init()","аргументы":{"сохранить":"bar32"}}
+{"id":"bar32Frame","операция":"QuartzCore.CALayer.frame(CALayer,CGRect) set","аргументы":{"1":"@bar32","2":"@bar32Rect"}}
+{"id":"bar32Radius","операция":"QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set","аргументы":{"1":"@bar32","2":"4"}}
+{"id":"bar32Fill","операция":"QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set","аргументы":{"1":"@bar32","2":"@?ink32CG"}}
+{"id":"bar32Attach","операция":"QuartzCore.CALayer.addSublayer(CALayer,CALayer)","аргументы":{"1":"@surface","2":"@bar32"}}
+{"id":"lastBar","операция":"QuartzCore.CALayer.frame(CALayer)","аргументы":{"1":"@bar32"}}
+{"id":"editorRect","операция":"CoreGraphics.CGRect.init(x:CGFloat,y:CGFloat,width:CGFloat,height:CGFloat)","аргументы":{"1":"916","2":"380","3":"400","4":"300","сохранить":"editorRect"}}
+{"id":"editor","операция":"AppKit.NSWindow.init(contentRect:Foundation.NSRect,styleMask:NSWindow.StyleMask,backing:NSWindow.BackingStoreType,defer:Bool)","аргументы":{"1":"@editorRect","2":"@style","3":"@back","4":"false","сохранить":"editor"}}
+{"id":"editorKeep","операция":"AppKit.NSWindow.isReleasedWhenClosed(NSWindow,Bool) set","аргументы":{"1":"@editor","2":"false"}}
+{"id":"editorName","операция":"AppKit.NSWindow.title(NSWindow,String) set","аргументы":{"1":"@editor","2":"\"FUMA · Блокнот\""}}
+{"id":"editorHint","операция":"AppKit.NSWindow.subtitle(NSWindow,String) set","аргументы":{"1":"@editor","2":"\"AppKit   /   Введите текст\""}}
+{"id":"editorTitle","операция":"AppKit.NSWindow.title(NSWindow)","аргументы":{"1":"@editor"}}
+{"id":"scroll","операция":"AppKit.NSTextView.scrollableTextView()","аргументы":{"сохранить":"scroll"}}
+{"id":"doc","операция":"AppKit.NSScrollView.documentView(NSScrollView)","аргументы":{"1":"@scroll","сохранить":"doc"}}
+{"id":"clip","операция":"AppKit.NSView.superview(NSView)","аргументы":{"1":"@!doc","сохранить":"clip"}}
+{"id":"viewport","операция":"AppKit.NSView.superview(NSView)","аргументы":{"1":"@!clip","сохранить":"viewport"}}
+{"id":"edit","операция":"AppKit.NSWindow.contentView(NSWindow,NSView?) set","аргументы":{"1":"@editor","2":"@viewport"}}
+{"id":"toolbar","операция":"AppKit.NSToolbar.init()","аргументы":{"сохранить":"toolbar"}}
+{"id":"fonts","операция":"AppKit.NSToolbarItem.Identifier.showFonts()","аргументы":{"сохранить":"fonts"}}
+{"id":"colors","операция":"AppKit.NSToolbarItem.Identifier.showColors()","аргументы":{"сохранить":"colors"}}
+{"id":"tools","операция":"AppKit.NSWindow.toolbar(NSWindow,NSToolbar?) set","аргументы":{"1":"@editor","2":"@?toolbar"}}
+{"id":"addFonts","операция":"AppKit.NSToolbar.insertItem(NSToolbar,NSToolbarItem.Identifier,Int)","аргументы":{"1":"@toolbar","2":"@fonts","3":"0"}}
+{"id":"addColors","операция":"AppKit.NSToolbar.insertItem(NSToolbar,NSToolbarItem.Identifier,Int)","аргументы":{"1":"@toolbar","2":"@colors","3":"1"}}
+{"id":"visible","операция":"AppKit.NSToolbar.isVisible(NSToolbar,Bool) set","аргументы":{"1":"@toolbar","2":"true"}}
+{"id":"toolbarVisible","операция":"AppKit.NSToolbar.isVisible(NSToolbar)","аргументы":{"1":"@toolbar"}}
+{"id":"editorBounds","операция":"AppKit.NSView.bounds(NSView)","аргументы":{"1":"@!viewport"}}
+{"id":"attached","операция":"AppKit.NSView.enclosingScrollView(NSView)","аргументы":{"1":"@!doc","сохранить":"attached"}}
+{"id":"document","операция":"AppKit.NSScrollView.documentView(NSScrollView)","аргументы":{"1":"@!attached","сохранить":"document"}}
+{"id":"documentBounds","операция":"AppKit.NSView.bounds(NSView)","аргументы":{"1":"@!document"}}
+{"id":"canvasVisible","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@canvas"}}
+{"id":"editorVisible","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@editor"}}
+{"id":"showcanvas","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@canvas"}}
+{"id":"showcanvasDisplay","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@canvas"}}
+{"id":"showcanvasNumber","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@canvas"}}
+{"id":"showcanvasVisible","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@canvas"}}
+{"id":"showeditor","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@editor"}}
+{"id":"showeditorDisplay","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@editor"}}
+{"id":"showeditorNumber","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@editor"}}
+{"id":"showeditorVisible","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@editor"}}
+{"id":"showKey","операция":"AppKit.NSWindow.makeKey(NSWindow)","аргументы":{"1":"@editor"}}
+{"id":"showProcess","операция":"AppKit.NSRunningApplication.current()","аргументы":{"сохранить":"showProcess"}}
+{"id":"showOptions","операция":"AppKit.NSApplication.ActivationOptions.activateAllWindows()","аргументы":{"сохранить":"showOptions"}}
+{"id":"showFront","операция":"AppKit.NSRunningApplication.activate(NSRunningApplication,NSApplication.ActivationOptions)","аргументы":{"1":"@showProcess","2":"@showOptions"}}
+{"id":"showActive","операция":"AppKit.NSApplication.activate(NSApplication)","аргументы":{"1":"@app"}}
+{"id":"run","операция":"AppKit.NSApplication.run(NSApplication)","аргументы":{"1":"@app"}}
