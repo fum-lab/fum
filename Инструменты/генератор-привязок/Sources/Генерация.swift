@@ -1239,6 +1239,20 @@ func последовательностиSwift(_ данные: Data) throws -> S
         ("Sequence", "lexicographicallyPrecedes(_:by:)", "func lexicographicallyPrecedes<OtherSequence>(_ other: OtherSequence, by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> Bool where OtherSequence : Sequence, Self.Element == OtherSequence.Element"),
         ("Sequence", "count(where:)", "func count<E>(where predicate: (Self.Element) throws(E) -> Bool) throws(E) -> Int where E : Error")
     ]
+    let словарь = граф.symbols.filter { $0.pathComponents.first == "Dictionary" }
+    for (имя, вид, сигнатура) in [
+        ("init(grouping:by:)", "swift.init", "init<S, E>(grouping values: S, by keyForValue: (S.Element) throws(E) -> Key) throws(E) where Value == [S.Element], S : Sequence, E : Error"),
+        ("mapValues(_:)", "swift.method", "func mapValues<T, E>(_ transform: (Value) throws(E) -> T) throws(E) -> Dictionary<Key, T> where E : Error"),
+        ("merging(_:uniquingKeysWith:)", "swift.method", "func merging<E>(_ other: [Key : Value], uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) -> [Key : Value] where E : Error")
+    ] {
+        // У merging есть другая перегрузка для последовательности пар.
+        let точные = словарь.filter {
+            $0.pathComponents == ["Dictionary", имя] && $0.kind.identifier == вид &&
+            $0.declarationFragments?.map(\.spelling).joined() == сигнатура
+        }
+        guard точные.count == 1, точные[0].availability?.allSatisfy({ $0.доступна(.исходная) }) != false
+        else { throw Отказ("Сигнатура Dictionary.\(имя)") }
+    }
     let владельцы = Set(сигнатуры.map { $0.0 })
     let методы = граф.symbols.filter { владельцы.contains($0.pathComponents.first ?? "") }
     for (протокол, имя, сигнатура) in сигнатуры {
@@ -1390,6 +1404,31 @@ func последовательностиSwift(_ данные: Data) throws -> S
                 добавить("FUMA.Function.then(\(a)->\(b),\(b)->\(c))", функция(a, c),
                          "try $0.затем($1)", [f, функция(b, c)])
             }
+        }
+    }
+    // При этих типах ключа Codable представляет словарь объектом JSON.
+    let ключи = ["Int", "String"]
+    for a in типы {
+        let группы = ключи.filter { выходы[a, default: []].contains($0) }
+        let массив = "[\(a)]"
+        if !группы.isEmpty {
+            добавить("FUMA.Function.count<\(массив)>()", функция(массив, "Int"), "ФункцияAPI { $0.count }", [])
+        }
+        for k in группы {
+            let группыТип = "[\(k):\(массив)]"
+            добавить("Swift.Dictionary.init(grouping:\(массив),by:\(a)->\(k))", группыТип,
+                     "try Dictionary(grouping: $0, by: $1.вызов)", [массив, функция(a,k)])
+            добавить("Swift.Dictionary.mapValues(\(группыТип),\(массив)->Int)", "[\(k):Int]",
+                     "try $0.mapValues($1.вызов)", [группыТип, функция(массив,"Int")])
+        }
+        for k in ключи {
+            let тип = "[\(k):\(a)]"
+            for b in выходы[a, default: []].sorted() {
+                добавить("Swift.Dictionary.mapValues(\(тип),\(a)->\(b))", "[\(k):\(b)]",
+                         "try $0.mapValues($1.вызов)", [тип, функция(a,b)])
+            }
+            добавить("Swift.Dictionary.merging(\(тип),\(тип),uniquingKeysWith:(\(a),\(a))->\(a))", тип,
+                     "try $0.merging($1, uniquingKeysWith: $2)", [тип, тип, бинарная(a,a)])
         }
     }
     строки += ["    }", "}", "let текстФункцииAPI = \(String(reflecting: код))", ""]

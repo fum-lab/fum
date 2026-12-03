@@ -168,6 +168,8 @@ private struct ОтветТеста: Decodable {
     @Test func переводПоискаСодержитТипФункцииБезЕёКонструктора() throws {
         let каталог = КаталогAPI.общий
         for ключ in ["Swift.Collection.firstIndex([Int],where:Int->Bool)",
+                     "Swift.Dictionary.init(grouping:[String],by:String->Int)",
+                     "Swift.Dictionary.mapValues([Int:[String]],[String]->Int)",
                      "Swift.BidirectionalCollection.lastIndex([Int],where:Int->Bool)"] {
             for раздельно in [false, true] {
                 let файлы = try каталог.исходники([ключ], раздельно: раздельно)

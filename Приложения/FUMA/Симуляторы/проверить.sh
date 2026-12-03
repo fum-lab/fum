@@ -10,7 +10,7 @@ case "${1:-}" in
       -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
       -C "$PWD/$b/Ubuntu-x86_64" установить.sh проверить.sh данные/вход.jsonl ожидание.jsonl \
       -C "$PWD/Приложения/FUMA/Привязки" Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
-      Swift/{FullWidth,Text,UTF16,Sequence,Collection,Edits}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
+      Swift/{FullWidth,Text,UTF16,Sequence,Collection,Edits,Dictionary}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
     exit ;;
   linux|qemu) exec bash "$b/linux.sh" "$@";;
   ios) sdk=iphonesimulator; runtime=iOS; os=ios;;
@@ -80,3 +80,5 @@ collection="$api/Collection"
 check "$collection/проверка.jsonl" "$collection/ожидание.jsonl" "$collection/перевод.swift" перевод-collection 354 "$api/Simulator.diff"
 edits="$api/Edits"
 check "$edits/проверка.jsonl" "$edits/ожидание.jsonl" "$edits/перевод.swift" перевод-edits 192 "$api/Simulator.diff"
+dictionary="$api/Dictionary"
+check "$dictionary/проверка.jsonl" "$dictionary/ожидание.jsonl" "$dictionary/перевод.swift" перевод-dictionary 260 "$api/Simulator.diff"

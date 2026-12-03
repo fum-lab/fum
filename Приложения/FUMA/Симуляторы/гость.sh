@@ -9,6 +9,7 @@ if [[ $# == 1 ]]; then
     --sequence) dir=образы-Sequence; input=Swift/Sequence; compiled=перевод-sequence ;;
     --collection) dir=образы-Collection; input=Swift/Collection; compiled=перевод-collection ;;
     --edits) dir=образы-Edits; input=Swift/Edits; compiled=перевод-edits ;;
+    --dictionary) dir=образы-Dictionary; input=Swift/Dictionary; compiled=перевод-dictionary ;;
     *) exit 2 ;;
   esac
   test "$(uname -m)" = aarch64

@@ -218,6 +218,7 @@ struct КаталогAPI: Sendable {
         #if FUMA_MACOS || FUMA_SEQUENCE
         if операции.contains(where: {
             $0.hasPrefix("FUMA.Function.") || $0.hasPrefix("Swift.Sequence.") ||
+            ($0.hasPrefix("Swift.Dictionary.") && $0.contains("->")) ||
             (($0.hasPrefix("Swift.Collection.") || $0.hasPrefix("Swift.BidirectionalCollection.")) && $0.contains("->"))
         }) {
             строки.append(текстФункцииAPI)

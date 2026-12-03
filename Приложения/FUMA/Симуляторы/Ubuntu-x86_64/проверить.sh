@@ -44,3 +44,4 @@ sha256sum linux-перевод.swift
 проверитьПоток Swift/Sequence 864 перевод-sequence
 проверитьПоток Swift/Collection 354 перевод-collection
 проверитьПоток Swift/Edits 192 перевод-edits
+проверитьПоток Swift/Dictionary 260 перевод-dictionary

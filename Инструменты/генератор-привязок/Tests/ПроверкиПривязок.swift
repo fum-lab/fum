@@ -65,6 +65,14 @@ import Testing
            "declarationFragments":[{"spelling":"func count<E>(where predicate: (Self.Element) throws(E) -> Bool) throws(E) -> Int where E : Error"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","map(_:)"],
            "declarationFragments":[{"spelling":"func map<T, E>(_ transform: (Self.Element) throws(E) -> T) throws(E) -> [T] where E : Error"}]},
+          {"kind":{"identifier":"swift.init"},"pathComponents":["Dictionary","init(grouping:by:)"],
+           "declarationFragments":[{"spelling":"init<S, E>(grouping values: S, by keyForValue: (S.Element) throws(E) -> Key) throws(E) where Value == [S.Element], S : Sequence, E : Error"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Dictionary","mapValues(_:)"],
+           "declarationFragments":[{"spelling":"func mapValues<T, E>(_ transform: (Value) throws(E) -> T) throws(E) -> Dictionary<Key, T> where E : Error"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Dictionary","merging(_:uniquingKeysWith:)"],
+           "declarationFragments":[{"spelling":"func merging<S, E>(_ other: S, uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) -> [Key : Value] where S : Sequence, E : Error, S.Element == (Key, Value)"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Dictionary","merging(_:uniquingKeysWith:)"],
+           "declarationFragments":[{"spelling":"func merging<E>(_ other: [Key : Value], uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) -> [Key : Value] where E : Error"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","filter(_:)"],
            "declarationFragments":[{"spelling":"func filter<E>(_ isIncluded: (Self.Element) throws(E) -> Bool) throws(E) -> [Self.Element] where E : Error"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","first(where:)"],
@@ -89,7 +97,12 @@ import Testing
         #expect(!содержит("FUMA.Function.then(String->Int,Int8->Bool)"))
         #expect(содержит("Swift.Sequence.map([UInt8],UInt8->Int)"))
         let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить(") }.map { $0.split(separator: "\"")[1] }
-        #expect(ключи.count == 602)
+        #expect(ключи.count == 767)
+        #expect(содержит("Swift.Dictionary.init(grouping:[String],by:String->Int)"))
+        #expect(содержит("Swift.Dictionary.mapValues([Int:[String]],[String]->Int)"))
+        #expect(содержит("Swift.Dictionary.merging([String:Int],[String:Int],uniquingKeysWith:(Int,Int)->Int)"))
+        #expect(содержит("FUMA.Function.count<[String]>()"))
+        #expect(!содержит("Swift.Dictionary.init(grouping:[Int],by:Int->Bool)"))
         #expect(содержит("Swift.Collection.firstIndex([Int8],where:Int8->Bool)"))
         #expect(содержит("Swift.BidirectionalCollection.last([String],where:String->Bool)"))
         #expect(содержит("Swift.Sequence.count([Bool],where:Bool->Bool)"))
@@ -99,6 +112,8 @@ import Testing
         #expect(!содержит("FUMA.Function.join(Int->Bool,String->Bool,"))
         #expect(Set(ключи).count == ключи.count)
         for (было, стало) in [("Swift", "Other"), ("Sequence", "Other"), ("rethrows", "throws"),
+                              ("Dictionary", "Other"), ("merging<E>", "merging<S>"),
+                              ("swift.init", "swift.method"), ("mapValues<T, E>", "mapValues<T>"),
                               ("BidirectionalCollection", "Collection"), ("maxSplits: Int", "maxSplits: UInt"),
                               ("filter(_:)", "map(_:)"), ("Self.Element?", "Self.Element")] {
             let данные = Data(граф.replacingOccurrences(of: было, with: стало).utf8)
