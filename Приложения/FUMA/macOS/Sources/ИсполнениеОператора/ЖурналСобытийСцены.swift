@@ -1,0 +1,143 @@
+#if FUMA_MACOS
+import КонтейнерНаблюдений
+import CryptoKit
+import Foundation
+
+struct ОтветШагаСцены: Codable {
+    let результат: String?
+    let байтов: Int
+    let хэш: String?
+
+    init(_ ответ: String) {
+        байтов = ответ.utf8.count
+        if байтов <= 65_536 {
+            результат = ответ
+            хэш = nil
+        } else {
+            результат = nil
+            хэш = SHA256.hash(data: Data(ответ.utf8)).map { String(format: "%02x", $0) }.joined()
+        }
+    }
+}
+
+/// Сохраняет вход до вызовов каталога. Чтение восстанавливает наблюдение без вызова каталога.
+@MainActor public final class ЖурналСобытийСцены {
+    private static let типВхода = "fum.вход-сцены"
+    private static let типИсхода = "fum.исход-сцены"
+    private static let профиль = "fum.программа-события-сцены.1"
+    private let сегмент: Сегмент
+    private var отказ = false
+
+    enum Ошибка: Error {
+        case записьНедоступна
+        case неизвестноеСобытие
+    }
+
+    struct Вход: Codable {
+        let событие: String
+        let элемент: String
+        let источник: String
+        let окно: Int?
+        let поля: [String: String]
+        let программа: [ШагСобытияFUMA]
+    }
+
+    struct Исход: Codable {
+        let событие: String
+        let ответы: [ОтветШагаСцены]
+        let ошибка: String?
+    }
+
+    private struct Сводка: Encodable {
+        let событие: String
+        let время: String
+        let завершено: Bool
+    }
+
+    private struct Перечень: Encodable {
+        let схема = "fum.перечень-событий-сцены.1"
+        let неполныйХвост: Bool
+        let события: [Сводка]
+    }
+
+    private struct Наблюдение: Encodable {
+        let схема = "fum.наблюдение-сцены.1"
+        let неполныйХвост: Bool
+        let состояние: String
+        let вход: Вход
+        let исход: Исход?
+    }
+
+    public init(каталог: URL) throws {
+        сегмент = try Сегмент(кореньДанных: каталог, запись: true)
+        guard !сегмент.естьХвост else { throw ОшибкаКонтейнера.неполныйХвост }
+    }
+
+    func начать(элемент: String, источник: String, окно: Int?,
+                поля: [String: String], программа: [ШагСобытияFUMA]) throws -> String {
+        guard !отказ, сегмент.записи.count <= Пределы.записи - 2 else { throw Ошибка.записьНедоступна }
+        let uuid = UUID().uuidString.lowercased()
+        try сохранить(uuid, тип: Self.типВхода, этап: "вход", данные: Вход(
+            событие: uuid, элемент: элемент, источник: источник, окно: окно, поля: поля, программа: программа))
+        return uuid
+    }
+
+    func завершить(_ uuid: String, ответы: [ОтветШагаСцены], ошибка: String?) throws {
+        try сохранить(uuid, тип: Self.типИсхода, этап: "исход",
+                       данные: Исход(событие: uuid, ответы: ответы, ошибка: ошибка))
+    }
+
+    private func сохранить<T: Encodable>(_ uuid: String, тип: String, этап: String, данные: T) throws {
+        guard !отказ else { throw Ошибка.записьНедоступна }
+        do {
+            let описание = ОписаниеНаблюдения(идентификатор: uuid + ":" + этап, тип: тип,
+                источник: "fum-mcp/scene", время: ISO8601DateFormatter().string(from: Date()),
+                спецификация: Data(Self.профиль.utf8))
+            let кодировщик = JSONEncoder()
+            кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+            _ = try сегмент.добавить(описание, данные: кодировщик.encode(данные))
+        } catch {
+            отказ = true
+            throw error
+        }
+    }
+
+    public static func прочитать(каталог: URL, событие: UUID? = nil) throws -> Data {
+        let читатель = try Сегмент(кореньДанных: каталог, запись: false)
+        defer { читатель.закрыть() }
+        let описания = читатель.записи.map(\.описание).filter {
+            $0.версияСхемы == 1 && $0.спецификация == Data(профиль.utf8)
+        }
+        let исходы = Set(описания.filter { $0.тип == типИсхода }.map(\.идентификатор))
+        let входы = описания.filter { $0.тип == типВхода && $0.идентификатор.hasSuffix(":вход") }
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
+        guard let событие else {
+            let список = входы.map { запись in
+                let uuid = String(запись.идентификатор.dropLast(":вход".count))
+                return Сводка(событие: uuid, время: запись.время, завершено: исходы.contains(uuid + ":исход"))
+            }
+            return try кодировщик.encode(Перечень(неполныйХвост: читатель.естьХвост, события: список))
+        }
+
+        let uuid = событие.uuidString.lowercased()
+        guard входы.contains(where: { $0.идентификатор == uuid + ":вход" }) else { throw Ошибка.неизвестноеСобытие }
+        let декодировщик = JSONDecoder()
+        let вход = try декодировщик.decode(Вход.self, from: читатель.извлечь(uuid + ":вход"))
+        guard вход.событие == uuid else { throw ОшибкаКонтейнера.повреждение }
+        let исход: Исход?
+        if исходы.contains(uuid + ":исход") {
+            let запись = try декодировщик.decode(Исход.self, from: читатель.извлечь(uuid + ":исход"))
+            guard запись.событие == uuid, запись.ответы.count <= вход.программа.count,
+                  запись.ошибка != nil || запись.ответы.count == вход.программа.count
+            else { throw ОшибкаКонтейнера.повреждение }
+            исход = запись
+        } else {
+            исход = nil
+        }
+        let состояние = исход.map { $0.ошибка == nil ? "выполнено" : "отказ" } ?? "исход-неизвестен"
+        return try кодировщик.encode(Наблюдение(неполныйХвост: читатель.естьХвост,
+                                                 состояние: состояние, вход: вход, исход: исход))
+    }
+}
+#endif
