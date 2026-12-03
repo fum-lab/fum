@@ -16,11 +16,15 @@ bash "$base/проверить-перевод.sh" "$fum" Swift FullWidth >&2
 "$gen" --проверка-точных-целых входы | cmp "$swift/Exact/проверка.jsonl" -
 "$gen" --проверка-точных-целых ожидания | cmp "$swift/Exact/ожидание.jsonl" -
 bash "$base/проверить-перевод.sh" "$fum" Swift Exact >&2
+"$gen" --проверка-преобразований входы | cmp "$swift/Conversions/проверка.jsonl" -
+"$gen" --проверка-преобразований ожидания | cmp "$swift/Conversions/ожидание.jsonl" -
+bash "$base/проверить-перевод.sh" "$fum" Swift Conversions >&2
 division=$(bash "$swift/FullWidth/сверить-отказы.sh" "$fum")
 bash "$base/сверить-эффекты.sh" "$fum" --основание целое-фиксированной-разрядности |
   jq -e --slurpfile scalar "$dir/проверка.jsonl" --slurpfile scalarExpected "$dir/ожидание.jsonl" \
     --slurpfile overflow "$swift/проверка.jsonl" --slurpfile overflowExpected "$swift/ожидание.jsonl" \
     --slurpfile wide "$swift/FullWidth/проверка.jsonl" --slurpfile wideExpected "$swift/FullWidth/ожидание.jsonl" \
     --slurpfile exact "$swift/Exact/проверка.jsonl" --slurpfile exactExpected "$swift/Exact/ожидание.jsonl" \
+    --slurpfile triples "$swift/Conversions/проверка.jsonl" --slurpfile tripleExpected "$swift/Conversions/ожидание.jsonl" \
     -f "$dir/покрытие.jq" |
   jq -e --argjson division "$division" '. + {"деление": $division}'

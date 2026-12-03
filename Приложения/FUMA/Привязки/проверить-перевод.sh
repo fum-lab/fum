@@ -23,6 +23,10 @@ test "$count" -eq "$(jq -s 'length' "$dir/ожидание.jsonl")"
 "$fum" --перевести-вызовы-в-swift < "$input" | cmp "$dir/перевод.swift" -
 xcrun swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     -target arm64-apple-macos14.0 -module-cache-path "$work/cache" "$dir/перевод.swift" -o "$work/перевод"
-"$fum" --поток-нативных-вызовов < "$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
-"$work/перевод" < "$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
+compare() {
+  jq -cnS --arg backend "$module/$1" --slurpfile requests "$input" --slurpfile expected "$dir/ожидание.jsonl" \
+    -f "$base/сверить-ответы.jq" | cmp "$dir/ожидание.jsonl" -
+}
+"$fum" --поток-нативных-вызовов < "$input" | compare рантайм
+"$work/перевод" < "$input" | compare перевод
 echo "$module $count/$count"

@@ -37,6 +37,7 @@ import Testing
                 .replacingOccurrences(of: "метод", with: "широкий")
         }
         let вещественный = метод(0).replacingOccurrences(of: "BinaryInteger", with: "BinaryFloatingPoint")
+            .replacingOccurrences(of: "s:Sz", with: "иной-протокол")
             .replacingOccurrences(of: "метод", with: "вещественный")
         let два = Data(граф([метод(1), вещественный, другойТип] + оба).utf8)
         let типы = ["Int8", "UInt128"]
@@ -45,6 +46,43 @@ import Testing
             "Swift.Int8.init(exactly:Int8)", "Swift.Int8.init(exactly:UInt128)",
             "Swift.UInt128.init(exactly:Int8)", "Swift.UInt128.init(exactly:UInt128)"
         ])
+        // В расширении clamping параметр называется Other, у собственного метода — T.
+        func обычный(_ метка: String, _ глубина: Int) -> String {
+            let ограничение = #"{"kind":"conformance","lhs":"Self","rhs":"FixedWidthInteger","rhsPrecise":"s:s17FixedWidthIntegerP"},"#
+            var текст = метод(глубина).replacingOccurrences(of: ограничение, with: "")
+                .replacingOccurrences(of: "exactly", with: метка)
+                .replacingOccurrences(of: "init?", with: "init")
+                .replacingOccurrences(of: "метод", with: метка)
+            if метка == "clamping" && глубина == 1 {
+                текст = текст.replacingOccurrences(of: "T", with: "Other")
+            }
+            return текст
+        }
+        let расширение = обычный("clamping", 1)
+        let отсечение = обычный("truncatingIfNeeded", 1)
+        func все(_ методы: [String]) throws -> [Привязка] {
+            try СписокПривязок(точныеЦелые: Data(граф([метод(1)] + методы).utf8),
+                              типы: ["Int8"], версия: версия, всеПреобразования: true).привязки
+        }
+        let три = try все([расширение, отсечение, обычный("clamping", 0), обычный("truncatingIfNeeded", 0)])
+        #expect(три.map(\.ключ) == ["Swift.Int8.init(exactly:Int8)", "Swift.Int8.init(clamping:Int8)",
+                                    "Swift.Int8.init(truncatingIfNeeded:Int8)"])
+        #expect(три.last?.вызов == "{ Int8(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int8")
+        #expect(throws: Отказ.self) { try все([расширение]) }
+        #expect(throws: Отказ.self) { try все([расширение, отсечение, отсечение]) }
+        // Исправная собственная запись не должна скрыть повреждённую унаследованную.
+        for подмена in [#""parameters":[]"#, #""parameters":[{"name":"T","depth":1,"index":0}]"#] {
+            let повреждено = расширение.replacingOccurrences(
+                of: #""parameters":[{"name":"Other","depth":1,"index":0}]"#, with: подмена)
+            #expect(повреждено != расширение)
+            #expect(throws: Отказ.self) { try все([повреждено, обычный("clamping", 0), отсечение]) }
+        }
+        for (до, после) in [("s:Sz", "иной"), ("source: Other", "source: T"), ("init<", "init?<"),
+                            ("conformance", "sameType"), ("BinaryInteger", "BinaryFloatingPoint"),
+                            (#""kind":{"identifier":"swift.init"}"#,
+                             #""kind":{"identifier":"swift.init"},"availability":[{"domain":"macOS","deprecated":{"major":27}}]"#)] {
+            #expect(throws: Отказ.self) { try все([расширение.replacingOccurrences(of: до, with: после), отсечение]) }
+        }
         let раньше = try ПлатформаApple("arm64-apple-macos14.0")
         #expect(throws: Отказ.self) { try СписокПривязок(точныеЦелые: два, типы: типы, версия: раньше) }
         #expect(throws: Отказ.self) { try СписокПривязок(точныеЦелые: два, типы: типы + типы, версия: версия) }
@@ -57,6 +95,113 @@ import Testing
                                #""kind":{"identifier":"swift.struct"},"availability":[{"domain":"macOS","introduced":{"major":16}}]"#)] {
             let подмена = один.replacingOccurrences(of: было, with: стало)
             #expect(throws: Отказ.self) { try выбрать(подмена) }
+        }
+    }
+
+    @Test func триПреобразованияНаОдномВходе() throws {
+        let вход = try ПроверкаЦелых.преобразования("входы")
+        let ответы = try ПроверкаЦелых.преобразования("ожидания")
+        #expect(throws: Отказ.self) { try ПроверкаЦелых.преобразования("неизвестно") }
+        let запросы = try вход.split(separator: 10).map { try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: Data($0)) }
+        let результаты = try ответы.split(separator: 10).map { try JSONDecoder().decode([String: String].self, from: Data($0)) }
+        #expect(запросы.map(\.id) == результаты.compactMap { $0["id"] })
+        #expect(Set(запросы.map(\.id)).count == запросы.count)
+        #expect(Set(запросы.map(\.операция)).count == 432)
+        var тройки: [String: [String]] = [:]
+        try #require(запросы.count % 3 == 0)
+        for i in stride(from: 0, to: запросы.count, by: 3) {
+            let имя = запросы[i].операция
+            let число = try #require(запросы[i].аргументы["1"])
+            let ключ = имя + " " + число
+            try #require(тройки[ключ] == nil)
+            for (j, метка) in ["exactly", "clamping", "truncatingIfNeeded"].enumerated() {
+                try #require(запросы[i+j].операция == имя.replacingOccurrences(of: "exactly", with: метка))
+                try #require(запросы[i+j].аргументы == ["1": число])
+                тройки[ключ, default: []].append(try #require(результаты[i+j]["результат"]))
+            }
+        }
+        #expect(тройки["Swift.Int8.init(exactly:Int16) 128"] == ["null","127","-128"])
+        #expect(тройки["Swift.Int8.init(exactly:Int16) 383"] == ["null","127","127"])
+        #expect(тройки["Swift.Int8.init(exactly:Int16) -129"] == ["null","-128","127"])
+        #expect(тройки["Swift.UInt8.init(exactly:Int16) -257"] == ["null","0","255"])
+        #expect(тройки["Swift.Int8.init(exactly:UInt16) 256"] == ["null","127","0"])
+        #expect(тройки["Swift.Int16.init(exactly:Int8) -128"] == ["-128","-128","-128"])
+        let максимум = "340282366920938463463374607431768211455"
+        #expect(тройки["Swift.Int128.init(exactly:UInt128) " + максимум] ==
+                ["null","170141183460469231731687303715884105727","-1"])
+        #expect(тройки["Swift.UInt128.init(exactly:Int128) -1"] == ["null","0",максимум])
+        #expect(тройки["Swift.Int8.init(exactly:Int128) -170141183460469231731687303715884105728"] == ["null","-128","0"])
+    }
+
+    // Вторая модель использует битовые маски вместо десятичного деления генератора.
+    @Test @available(macOS 15, *)
+    func маскиВсехПреобразований() throws {
+        struct Тип {
+            let маска: UInt128
+            let знак: UInt128
+            var максимум: UInt128 { маска ^ знак }
+            func текст(_ слово: UInt128) -> String {
+                let биты = слово & маска
+                if биты & знак == 0 { return String(биты) }
+                return "-" + String((~биты & маска) + 1)
+            }
+        }
+        var типы: [String: Тип] = [:]
+        for ширина in [8, 16, 32, 64, 128] {
+            let маска = UInt128.max >> (128 - ширина)
+            типы["Int\(ширина)"] = Тип(маска: маска, знак: 1 << (ширина - 1))
+            типы["UInt\(ширина)"] = Тип(маска: маска, знак: 0)
+        }
+        типы["Int"] = типы["Int64"]
+        типы["UInt"] = типы["UInt64"]
+        let входы = try ПроверкаЦелых.преобразования("входы").split(separator: 10)
+        let ответы = try ПроверкаЦелых.преобразования("ожидания").split(separator: 10)
+        try #require(входы.count == ответы.count)
+        let декодер = JSONDecoder()
+        var охват: [String: Set<String>] = [:]
+        for (вход, ответ) in zip(входы, ответы) {
+            let запрос = try декодер.decode(ПроверкаЦелых.Запрос.self, from: Data(вход))
+            let итог = try декодер.decode([String: String].self, from: Data(ответ))
+            let части = запрос.операция.components(separatedBy: CharacterSet(charactersIn: ".(:)"))
+            try #require(части.count == 6 && части[0] == "Swift" && части[2] == "init" && части[5].isEmpty)
+            let цель = try #require(типы[части[1]])
+            let источник = try #require(типы[части[4]])
+            let строка = try #require(запрос.аргументы["1"])
+            let минус = строка.hasPrefix("-")
+            let модуль = try #require(UInt128(минус ? String(строка.dropFirst()) : строка))
+            let слово = минус ? 0 &- модуль : модуль
+            try #require(источник.текст(слово) == строка)
+            let вне = модуль > (минус ? цель.знак : цель.максимум)
+            let эталон: String
+            switch части[3] {
+            case "exactly": эталон = вне ? "null" : строка
+            case "clamping": эталон = вне ? цель.текст(минус ? цель.знак : цель.максимум) : строка
+            case "truncatingIfNeeded": эталон = цель.текст(слово)
+            default: throw Отказ("Лишнее преобразование")
+            }
+            #expect(итог == ["id": запрос.id, "результат": эталон], "\(запрос.операция) \(строка)")
+            охват[запрос.операция, default: []].insert(строка)
+        }
+        // Проверка охвата обнаружит потерю входа, даже если пропадёт и соответствующий ответ.
+        for (назначение, цель) in типы {
+            for (начало, источник) in типы {
+                var нужны: Set<String> = []
+                for минус in [false, true] {
+                    let вход = минус ? источник.знак : источник.максимум
+                    let край = минус ? цель.знак : цель.максимум
+                    var числа: Set<UInt128> = [0, 1, вход, край, 9_007_199_254_740_993]
+                    if край > 0 { числа.insert(край - 1) }
+                    if край < UInt128.max { числа.insert(край + 1) }
+                    if цель.маска < UInt128.max { числа.formUnion([цель.маска, цель.маска + 1, цель.маска + 2]) }
+                    for число in числа where число <= вход {
+                        нужны.insert(минус && число != 0 ? "-\(число)" : String(число))
+                    }
+                }
+                for режим in ["exactly", "clamping", "truncatingIfNeeded"] {
+                    let ключ = "Swift.\(назначение).init(\(режим):\(начало))"
+                    #expect(охват[ключ]?.isSuperset(of: нужны) == true, "\(ключ)")
+                }
+            }
         }
     }
 

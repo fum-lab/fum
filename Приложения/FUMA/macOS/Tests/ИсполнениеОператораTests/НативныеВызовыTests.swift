@@ -32,6 +32,29 @@ import CryptoKit
     #expect(Эффект.определить("Swift.Ключ.<(Ключ,Ключ)", "Bool", чужойТип, изменяет: false) == .неизвестен)
 }
 
+@Test @MainActor func ограничениеИОтсечениеЦелых() async throws {
+    guard #available(macOS 15, *) else { return }
+    let каталог = КаталогAPI.общий
+    var память = ПамятьAPI()
+    for (вход, точное, предел, биты) in [
+        ("128", "null", "127", "-128"), ("-129", "null", "-128", "127"),
+        ("257", "null", "127", "1"), ("-256", "null", "-128", "0"), ("-128", "-128", "-128", "-128")
+    ] {
+        for (метка, ожидается) in [("exactly", точное), ("clamping", предел), ("truncatingIfNeeded", биты)] {
+            let имя = "Swift.Int8.init(\(метка):Int16)"
+            let ответ = try await каталог.вызвать(имя, аргументы: ["1": вход], память: &память)
+            #expect(ответ == ожидается)
+        }
+    }
+    let имя = "Swift.Int8.init(clamping:Int16)"
+    let код = "{ Int8(clamping: $0) } as @Sendable (Int16) -> Int8"
+    typealias Эффект = КаталогAPI.Эффект
+    #expect(Эффект.определить(имя, "Int8", код, изменяет: false) == .арифметика)
+    #expect(Эффект.определить(имя, "Int8?", код, изменяет: false) == .неизвестен)
+    #expect(Эффект.определить(имя, "Int8", код.replacingOccurrences(of: "clamping", with: "truncatingIfNeeded"),
+                            изменяет: false) == .неизвестен)
+}
+
 @Test @MainActor func точноеПреобразованиеЦелых() async throws {
     guard #available(macOS 15, *) else { return }
     let каталог = КаталогAPI.общий

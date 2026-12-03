@@ -47,23 +47,48 @@ reject 'неверная обычная страница' '.[2].id = "0-"'
 reject 'неполное или противоречивое' '.[1]."результат"."функции"[0]."эффекты"."вводВывод" = "чтение-часов"'
 reject 'неполное или противоречивое' 'del(.[1]."результат"."функции"[0]."эффекты")'
 reject 'нарушены границы' '.[0]."результат"."функции" |= map(del(."операция"))'
+# Сверка называет первый ошибочный вызов, не выводя содержимое результата.
+compare() {
+  jq -cnS --arg backend тест \
+    --argjson requests '[{"id":"a","операция":"первая"},{"id":"b","операция":"вторая"}]' \
+    --argjson expected '[{"id":"a","результат":"1"},{"id":"b","ошибка":"пример","сбой":{"код":5}}]' \
+    -f "$(dirname "$0")/сверить-ответы.jq"
+}
+good='{"id":"a","результат":"1","процесс":42}
+{"id":"b","ошибка":"пример","сбой":{"код":5}}'
+printf '%s\n' "$good" | compare | jq -es 'length == 2 and all(.[]; has("процесс") | not)' >/dev/null
+mismatch() {
+  local reason=$1 change=$2 message
+  if message=$(printf '%s\n' "$good" | jq -cs "$change | .[]" | compare 2>&1); then exit 1; fi
+  [[ "$message" == *тест*"$reason"* && "$message" != *скрыто* ]] || { echo 'Неверная диагностика ответа' >&2; exit 1; }
+}
+mismatch '1 a первая результат' '.[0]."результат"="скрыто" | .[1].id="другой"'
+mismatch '2 b вторая сбой' '.[1]."сбой"."код"=6'
+mismatch '2 b вторая id' '.[1].id="a"'
+mismatch '2 b вторая нет ответа' '.[0:1]'
+mismatch '3 лишний ответ' '. + [.[0]]'
 # Успех, ожидаемый отказ и деление. Успешные ключи входят в группу.
 # Проверяем обе стороны разности.
 coverage() {
-  local value=${1:-0}
+  local value=${1:-0} change=${2:-.} triples
+  triples=$(jq -cn '["exactly","clamping","truncatingIfNeeded"] | to_entries |
+    map({id:(.key|tostring),"операция":("Swift.Int8.init("+.value+":Int16)"),"аргументы":{"1":"1"}}) | '"$change")
+  local expected=${3:-'[{"id":"0","результат":"1"},{"id":"1","результат":"1"},{"id":"2","результат":"1"}]'}
   local requests='[{"id":"a","операция":"x"},{"id":"b","операция":"y"}]'
   local answers='[{"id":"a","результат":"1"},{"id":"b","ошибка":"пример"}]'
   jq -e --argjson scalar "$requests" --argjson scalarExpected "$answers" \
     --argjson overflow "$requests" --argjson overflowExpected "$answers" \
     --argjson wide '[{"id":"c","операция":"Swift.Int.quotientAndRemainder(Int,Int)"}]' \
-    --argjson exact '[{"id":"d","операция":"z"},{"id":"e","операция":"z"}]' \
+    --argjson exact '[{"id":"d","операция":"Swift.Int8.init(exactly:Int16)"},{"id":"e","операция":"Swift.Int8.init(exactly:Int16)"}]' \
     --argjson exactExpected "[{\"id\":\"d\",\"результат\":\"$value\"},{\"id\":\"e\",\"результат\":\"null\"}]" \
+    --argjson triples "$triples" \
+    --argjson tripleExpected "$expected" \
     --argjson wideExpected '[{"id":"c","результат":"1"}]' \
     -f "$(dirname "$0")/Swift/Integers/покрытие.jq"
 }
-sample='{"операции":["Swift.Int.quotientAndRemainder(Int,Int)","x","z"],"группы":[{"основание":"целое-фиксированной-разрядности","чистота":"чистая","вводВывод":"нет","состояние":"нет","количество":3}]}'
-printf '%s\n' "$sample" | coverage | jq -e '."покрытоЧистыхЦелых" == 3 and ."точные" == {"сигнатуры":1,"числа":1,"пустые":1}' >/dev/null
-if message=$(printf '%s\n' "$sample" | jq '."операции"[1] = "y"' | coverage 2>&1); then
+sample='{"операции":["Swift.Int.quotientAndRemainder(Int,Int)","Swift.Int8.init(clamping:Int16)","Swift.Int8.init(exactly:Int16)","Swift.Int8.init(truncatingIfNeeded:Int16)","x"],"группы":[{"основание":"целое-фиксированной-разрядности","чистота":"чистая","вводВывод":"нет","состояние":"нет","количество":5}]}'
+printf '%s\n' "$sample" | coverage | jq -e '."покрытоЧистыхЦелых" == 5 and ."преобразования"."тройки" == 1 and ."точные" == {"сигнатуры":1,"числа":1,"пустые":1}' >/dev/null
+if message=$(printf '%s\n' "$sample" | jq '."операции"[-1] = "y"' | coverage 2>&1); then
   echo 'Принята подмена ключа при прежнем числе примеров' >&2
   exit 1
 fi
@@ -73,6 +98,17 @@ if message=$(printf '%s\n' "$sample" | coverage null 2>&1); then
   exit 1
 fi
 [[ "$message" == *'нет числового примера'* ]] || exit 1
+# У 383 младший байт равен 127. Оба неточных режима законно дают один ответ.
+printf '%s\n' "$sample" | coverage 0 'map(."аргументы"."1"="383")' \
+  '[{"id":"0","результат":"null"},{"id":"1","результат":"127"},{"id":"2","результат":"127"}]' |
+  jq -e '."преобразования"."внеДиапазона" == 1' >/dev/null
+for change in '.[1]."аргументы"."1"="2"' '.[2]."операция"=.[1]."операция"' '.[1]."операция"="Swift.Int8.init(clamping:Int32)"' '.[0:2]'; do
+  if message=$(printf '%s\n' "$sample" | coverage 0 "$change" 2>&1); then
+    echo "Принята нарушенная тройка $change" >&2
+    exit 1
+  fi
+  [[ "$message" == *"расхождение тройки"* || "$message" == *"разная длина"* ]] || exit 1
+done
 # Сопоставление объявленных отказов с проверенными ответами macOS.
 division() {
   jq -en --argjson requests '[{"id":"0","операция":"m"},{"id":"1","операция":"m"}]' \
@@ -89,4 +125,4 @@ for change in 'empty' '.,.' '."результат" |= (fromjson | del(."функ
     exit 1
   fi
 done
-echo 'Сверены оба режима, десять отказов потока, покрытие ключей и четыре искажения сведений о делении'
+echo 'Сверены оба режима, десять отказов потока, пять расхождений ответов, покрытие ключей, тройки преобразований и четыре искажения сведений о делении'

@@ -3,6 +3,14 @@
 set -euo pipefail
 devices=0
 simulators=0
+preview=0
+names=(FullWidth Exact Conversions)
+if [[ ${1:-} == --до-выпуска ]]; then
+  [[ $# == 2 && ${2:-} =~ ^[A-Za-z][A-Za-z0-9]*$ ]] || exit 2
+  preview=1
+  names=("$2")
+  shift 2
+fi
 for mode in "$@"; do
   case "$mode" in
     --устройства) devices=1 ;;
@@ -25,13 +33,17 @@ sources=()
 run() {
   if [[ -n $id ]]; then xcrun simctl spawn -s "$id" "$@"; else "$@"; fi
 }
+compare() {
+  jq -cnS --arg backend "$1" --slurpfile requests "$2" --slurpfile expected "$3" \
+    -f "$dir/../../сверить-ответы.jq" | cmp "$3" -
+}
 check() {
   local out=$1 label=$2 sdk=$3 actual division suites='{}'
   local suite path input expected count reference source
   shift 3
   mkdir -p "$out"
   xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" -D FUMA_TUPLES "${files[@]}" -o "$out/fum"
-  for suite in FullWidth Exact; do
+  for suite in "${names[@]}"; do
     path="$dir/../$suite"
     input="$path/проверка.jsonl"
     expected="$path/ожидание.jsonl"
@@ -39,20 +51,27 @@ check() {
     test "$count" -gt 0
     test "$(jq -s 'length' "$expected")" -eq "$count"
     [[ $suite != FullWidth || $count == 324 ]] || exit 1
-    reference=$(patch -s -F0 -o - "$path/перевод.swift" < "$dir/../Simulator.diff" | shasum -a 256)
-    run "$out/fum" --поток-нативных-вызовов < "$input" | jq -cS 'del(."процесс")' | cmp "$expected" -
+    run "$out/fum" --поток-нативных-вызовов < "$input" | compare "$label/$suite/рантайм" "$input" "$expected"
     # Сохраняем конечные переводы строк. Компилируем именно фактический перевод.
     source=$(run "$out/fum" --перевести-вызовы-в-swift < "$input" && printf '.')
     source=${source%.}
     actual=$(printf '%s' "$source" | shasum -a 256)
-    [[ "$actual" == "$reference" ]] || { echo "Перевод изменился $suite $actual" >&2; exit 1; }
+    if (( !preview )); then
+      reference=$(patch -s -F0 -o - "$path/перевод.swift" < "$dir/../Simulator.diff" | shasum -a 256)
+      [[ "$actual" == "$reference" ]] || { echo "Перевод изменился $suite $actual" >&2; exit 1; }
+    fi
     if [[ -z $id ]]; then sources+=("$source"); fi
     printf '%s' "$source" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "$@" - -o "$out/перевод-$suite"
-    run "$out/перевод-$suite" < "$input" | jq -cS 'del(."процесс")' | cmp "$expected" -
+    run "$out/перевод-$suite" < "$input" | compare "$label/$suite/перевод" "$input" "$expected"
     suites=$(jq -cn --argjson old "$suites" --arg name "$suite" --arg sha "${actual%% *}" \
       --argjson n "$count" '$old + {($name):{"рантайм":$n,"перевод":$n,"переводSHA256":$sha}}')
     echo "$label $suite $count/$count у обоих исполнителей" >&2
   done
+  if (( preview )); then
+    jq -n --arg target "$label" --argjson suites "$suites" \
+      '{"схема":"fuma.до-выпуска.1","цель":$target,"наборы":$suites,"сверенСохранённыйПеревод":false}'
+    return
+  fi
   if [[ -n $id ]]; then
     division=$(bash "$dir/сверить-отказы.sh" --симулятор "$id" "$out/fum")
   else
@@ -66,6 +85,7 @@ id=
 results=[]
 sil=[]
 check "$build" arm64-apple-macos14.0 macosx "${mac[@]}"
+if (( preview )); then exit 0; fi
 if (( devices )); then
   for pair in ios:iphoneos tvos:appletvos xros:xros watchos:watchos; do
     os=${pair%:*}

@@ -12,6 +12,12 @@ extension КаталогAPI {
         часть192()
         часть240()
         часть288()
+        часть336()
+        часть384()
+        часть432()
+        часть480()
+        часть528()
+        часть576()
     }
 
     private mutating func часть0() {
@@ -244,6 +250,42 @@ extension КаталогAPI {
         добавить("Swift.Int.dividingFullWidth(Int,(high: Int, low: UInt))", "(quotient: Int, remainder: Int)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int, (high: Int, low: UInt)) throws -> (quotient: Int, remainder: Int)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int, (high: Int, low: UInt)) throws -> (quotient: Int, remainder: Int), главныйАктор: true, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:Int)", "Int", "{ Int(clamping: $0) } as @Sendable (Int) -> Int", { Int(clamping: $0) } as @Sendable (Int) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:Int128)", "Int", "{ Int(clamping: $0) } as @Sendable (Int128) -> Int", { Int(clamping: $0) } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:Int16)", "Int", "{ Int(clamping: $0) } as @Sendable (Int16) -> Int", { Int(clamping: $0) } as @Sendable (Int16) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:Int32)", "Int", "{ Int(clamping: $0) } as @Sendable (Int32) -> Int", { Int(clamping: $0) } as @Sendable (Int32) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:Int64)", "Int", "{ Int(clamping: $0) } as @Sendable (Int64) -> Int", { Int(clamping: $0) } as @Sendable (Int64) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:Int8)", "Int", "{ Int(clamping: $0) } as @Sendable (Int8) -> Int", { Int(clamping: $0) } as @Sendable (Int8) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:UInt)", "Int", "{ Int(clamping: $0) } as @Sendable (UInt) -> Int", { Int(clamping: $0) } as @Sendable (UInt) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:UInt128)", "Int", "{ Int(clamping: $0) } as @Sendable (UInt128) -> Int", { Int(clamping: $0) } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:UInt16)", "Int", "{ Int(clamping: $0) } as @Sendable (UInt16) -> Int", { Int(clamping: $0) } as @Sendable (UInt16) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:UInt32)", "Int", "{ Int(clamping: $0) } as @Sendable (UInt32) -> Int", { Int(clamping: $0) } as @Sendable (UInt32) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:UInt64)", "Int", "{ Int(clamping: $0) } as @Sendable (UInt64) -> Int", { Int(clamping: $0) } as @Sendable (UInt64) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(clamping:UInt8)", "Int", "{ Int(clamping: $0) } as @Sendable (UInt8) -> Int", { Int(clamping: $0) } as @Sendable (UInt8) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.Int.init(exactly:Int)", "Int?", "{ Int(exactly: $0) } as @Sendable (Int) -> Int?", { Int(exactly: $0) } as @Sendable (Int) -> Int?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -270,6 +312,9 @@ extension КаталогAPI {
         if #available(macOS 15.0, *) {
         добавить("Swift.Int.init(exactly:UInt16)", "Int?", "{ Int(exactly: $0) } as @Sendable (UInt16) -> Int?", { Int(exactly: $0) } as @Sendable (UInt16) -> Int?, начинаяСMacOS: "15.0")
         }
+    }
+
+    private mutating func часть96() {
         if #available(macOS 15.0, *) {
         добавить("Swift.Int.init(exactly:UInt32)", "Int?", "{ Int(exactly: $0) } as @Sendable (UInt32) -> Int?", { Int(exactly: $0) } as @Sendable (UInt32) -> Int?, начинаяСMacOS: "15.0")
         }
@@ -278,6 +323,42 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int.init(exactly:UInt8)", "Int?", "{ Int(exactly: $0) } as @Sendable (UInt8) -> Int?", { Int(exactly: $0) } as @Sendable (UInt8) -> Int?, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:Int)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:Int128)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:Int16)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:Int32)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:Int64)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:Int8)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:UInt)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:UInt128)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:UInt16)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:UInt32)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:UInt64)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int.init(truncatingIfNeeded:UInt8)", "Int", "{ Int(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int", { Int(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int.multipliedFullWidth(Int,Int)", "(high: Int, low: UInt)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (Int, Int) -> (high: Int, low: UInt)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int, Int) -> (high: Int, low: UInt), начинаяСMacOS: "15.0")
@@ -304,11 +385,44 @@ extension КаталогAPI {
         добавить("Swift.Int128.dividingFullWidth(Int128,(high: Int128, low: UInt128))", "(quotient: Int128, remainder: Int128)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt128(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int128.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int128, (high: Int128, low: UInt128)) throws -> (quotient: Int128, remainder: Int128), главныйАктор: true, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:Int)", "Int128", "{ Int128(clamping: $0) } as @Sendable (Int) -> Int128", { Int128(clamping: $0) } as @Sendable (Int) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:Int128)", "Int128", "{ Int128(clamping: $0) } as @Sendable (Int128) -> Int128", { Int128(clamping: $0) } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:Int16)", "Int128", "{ Int128(clamping: $0) } as @Sendable (Int16) -> Int128", { Int128(clamping: $0) } as @Sendable (Int16) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:Int32)", "Int128", "{ Int128(clamping: $0) } as @Sendable (Int32) -> Int128", { Int128(clamping: $0) } as @Sendable (Int32) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:Int64)", "Int128", "{ Int128(clamping: $0) } as @Sendable (Int64) -> Int128", { Int128(clamping: $0) } as @Sendable (Int64) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:Int8)", "Int128", "{ Int128(clamping: $0) } as @Sendable (Int8) -> Int128", { Int128(clamping: $0) } as @Sendable (Int8) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:UInt)", "Int128", "{ Int128(clamping: $0) } as @Sendable (UInt) -> Int128", { Int128(clamping: $0) } as @Sendable (UInt) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:UInt128)", "Int128", "{ Int128(clamping: $0) } as @Sendable (UInt128) -> Int128", { Int128(clamping: $0) } as @Sendable (UInt128) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:UInt16)", "Int128", "{ Int128(clamping: $0) } as @Sendable (UInt16) -> Int128", { Int128(clamping: $0) } as @Sendable (UInt16) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:UInt32)", "Int128", "{ Int128(clamping: $0) } as @Sendable (UInt32) -> Int128", { Int128(clamping: $0) } as @Sendable (UInt32) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:UInt64)", "Int128", "{ Int128(clamping: $0) } as @Sendable (UInt64) -> Int128", { Int128(clamping: $0) } as @Sendable (UInt64) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(clamping:UInt8)", "Int128", "{ Int128(clamping: $0) } as @Sendable (UInt8) -> Int128", { Int128(clamping: $0) } as @Sendable (UInt8) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.Int128.init(exactly:Int)", "Int128?", "{ Int128(exactly: $0) } as @Sendable (Int) -> Int128?", { Int128(exactly: $0) } as @Sendable (Int) -> Int128?, начинаяСMacOS: "15.0")
         }
-    }
-
-    private mutating func часть96() {
         if #available(macOS 15.0, *) {
         добавить("Swift.Int128.init(exactly:Int128)", "Int128?", "{ Int128(exactly: $0) } as @Sendable (Int128) -> Int128?", { Int128(exactly: $0) } as @Sendable (Int128) -> Int128?, начинаяСMacOS: "15.0")
         }
@@ -343,6 +457,45 @@ extension КаталогAPI {
         добавить("Swift.Int128.init(exactly:UInt8)", "Int128?", "{ Int128(exactly: $0) } as @Sendable (UInt8) -> Int128?", { Int128(exactly: $0) } as @Sendable (UInt8) -> Int128?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:Int)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int128, начинаяСMacOS: "15.0")
+        }
+    }
+
+    private mutating func часть144() {
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:Int128)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:Int16)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:Int32)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:Int64)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:Int8)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:UInt)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:UInt128)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:UInt16)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:UInt32)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:UInt64)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int128.init(truncatingIfNeeded:UInt8)", "Int128", "{ Int128(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int128", { Int128(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.Int128.magnitude(Int128)", "UInt128", "{ $0.magnitude } as @Sendable (Int128) -> UInt128", { $0.magnitude } as @Sendable (Int128) -> UInt128, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -368,6 +521,42 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int16.dividingFullWidth(Int16,(high: Int16, low: UInt16))", "(quotient: Int16, remainder: Int16)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt16(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int16.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int16, (high: Int16, low: UInt16)) throws -> (quotient: Int16, remainder: Int16)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt16(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int16.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int16, (high: Int16, low: UInt16)) throws -> (quotient: Int16, remainder: Int16), главныйАктор: true, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:Int)", "Int16", "{ Int16(clamping: $0) } as @Sendable (Int) -> Int16", { Int16(clamping: $0) } as @Sendable (Int) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:Int128)", "Int16", "{ Int16(clamping: $0) } as @Sendable (Int128) -> Int16", { Int16(clamping: $0) } as @Sendable (Int128) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:Int16)", "Int16", "{ Int16(clamping: $0) } as @Sendable (Int16) -> Int16", { Int16(clamping: $0) } as @Sendable (Int16) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:Int32)", "Int16", "{ Int16(clamping: $0) } as @Sendable (Int32) -> Int16", { Int16(clamping: $0) } as @Sendable (Int32) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:Int64)", "Int16", "{ Int16(clamping: $0) } as @Sendable (Int64) -> Int16", { Int16(clamping: $0) } as @Sendable (Int64) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:Int8)", "Int16", "{ Int16(clamping: $0) } as @Sendable (Int8) -> Int16", { Int16(clamping: $0) } as @Sendable (Int8) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:UInt)", "Int16", "{ Int16(clamping: $0) } as @Sendable (UInt) -> Int16", { Int16(clamping: $0) } as @Sendable (UInt) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:UInt128)", "Int16", "{ Int16(clamping: $0) } as @Sendable (UInt128) -> Int16", { Int16(clamping: $0) } as @Sendable (UInt128) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:UInt16)", "Int16", "{ Int16(clamping: $0) } as @Sendable (UInt16) -> Int16", { Int16(clamping: $0) } as @Sendable (UInt16) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:UInt32)", "Int16", "{ Int16(clamping: $0) } as @Sendable (UInt32) -> Int16", { Int16(clamping: $0) } as @Sendable (UInt32) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:UInt64)", "Int16", "{ Int16(clamping: $0) } as @Sendable (UInt64) -> Int16", { Int16(clamping: $0) } as @Sendable (UInt64) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(clamping:UInt8)", "Int16", "{ Int16(clamping: $0) } as @Sendable (UInt8) -> Int16", { Int16(clamping: $0) } as @Sendable (UInt8) -> Int16, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int16.init(exactly:Int)", "Int16?", "{ Int16(exactly: $0) } as @Sendable (Int) -> Int16?", { Int16(exactly: $0) } as @Sendable (Int) -> Int16?, начинаяСMacOS: "15.0")
@@ -406,6 +595,45 @@ extension КаталогAPI {
         добавить("Swift.Int16.init(exactly:UInt8)", "Int16?", "{ Int16(exactly: $0) } as @Sendable (UInt8) -> Int16?", { Int16(exactly: $0) } as @Sendable (UInt8) -> Int16?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:Int)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:Int128)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:Int16)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:Int32)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int16, начинаяСMacOS: "15.0")
+        }
+    }
+
+    private mutating func часть192() {
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:Int64)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:Int8)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:UInt)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:UInt128)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:UInt16)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:UInt32)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:UInt64)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int16.init(truncatingIfNeeded:UInt8)", "Int16", "{ Int16(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int16", { Int16(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.Int16.multipliedFullWidth(Int16,Int16)", "(high: Int16, low: UInt16)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (Int16, Int16) -> (high: Int16, low: UInt16)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int16, Int16) -> (high: Int16, low: UInt16), начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -428,6 +656,42 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int32.dividingFullWidth(Int32,(high: Int32, low: UInt32))", "(quotient: Int32, remainder: Int32)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt32(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int32.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int32, (high: Int32, low: UInt32)) throws -> (quotient: Int32, remainder: Int32)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt32(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int32.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int32, (high: Int32, low: UInt32)) throws -> (quotient: Int32, remainder: Int32), главныйАктор: true, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:Int)", "Int32", "{ Int32(clamping: $0) } as @Sendable (Int) -> Int32", { Int32(clamping: $0) } as @Sendable (Int) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:Int128)", "Int32", "{ Int32(clamping: $0) } as @Sendable (Int128) -> Int32", { Int32(clamping: $0) } as @Sendable (Int128) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:Int16)", "Int32", "{ Int32(clamping: $0) } as @Sendable (Int16) -> Int32", { Int32(clamping: $0) } as @Sendable (Int16) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:Int32)", "Int32", "{ Int32(clamping: $0) } as @Sendable (Int32) -> Int32", { Int32(clamping: $0) } as @Sendable (Int32) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:Int64)", "Int32", "{ Int32(clamping: $0) } as @Sendable (Int64) -> Int32", { Int32(clamping: $0) } as @Sendable (Int64) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:Int8)", "Int32", "{ Int32(clamping: $0) } as @Sendable (Int8) -> Int32", { Int32(clamping: $0) } as @Sendable (Int8) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:UInt)", "Int32", "{ Int32(clamping: $0) } as @Sendable (UInt) -> Int32", { Int32(clamping: $0) } as @Sendable (UInt) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:UInt128)", "Int32", "{ Int32(clamping: $0) } as @Sendable (UInt128) -> Int32", { Int32(clamping: $0) } as @Sendable (UInt128) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:UInt16)", "Int32", "{ Int32(clamping: $0) } as @Sendable (UInt16) -> Int32", { Int32(clamping: $0) } as @Sendable (UInt16) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:UInt32)", "Int32", "{ Int32(clamping: $0) } as @Sendable (UInt32) -> Int32", { Int32(clamping: $0) } as @Sendable (UInt32) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:UInt64)", "Int32", "{ Int32(clamping: $0) } as @Sendable (UInt64) -> Int32", { Int32(clamping: $0) } as @Sendable (UInt64) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(clamping:UInt8)", "Int32", "{ Int32(clamping: $0) } as @Sendable (UInt8) -> Int32", { Int32(clamping: $0) } as @Sendable (UInt8) -> Int32, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int32.init(exactly:Int)", "Int32?", "{ Int32(exactly: $0) } as @Sendable (Int) -> Int32?", { Int32(exactly: $0) } as @Sendable (Int) -> Int32?, начинаяСMacOS: "15.0")
@@ -453,9 +717,6 @@ extension КаталогAPI {
         if #available(macOS 15.0, *) {
         добавить("Swift.Int32.init(exactly:UInt128)", "Int32?", "{ Int32(exactly: $0) } as @Sendable (UInt128) -> Int32?", { Int32(exactly: $0) } as @Sendable (UInt128) -> Int32?, начинаяСMacOS: "15.0")
         }
-    }
-
-    private mutating func часть144() {
         if #available(macOS 15.0, *) {
         добавить("Swift.Int32.init(exactly:UInt16)", "Int32?", "{ Int32(exactly: $0) } as @Sendable (UInt16) -> Int32?", { Int32(exactly: $0) } as @Sendable (UInt16) -> Int32?, начинаяСMacOS: "15.0")
         }
@@ -467,6 +728,45 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int32.init(exactly:UInt8)", "Int32?", "{ Int32(exactly: $0) } as @Sendable (UInt8) -> Int32?", { Int32(exactly: $0) } as @Sendable (UInt8) -> Int32?, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:Int)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:Int128)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:Int16)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:Int32)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:Int64)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:Int8)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:UInt)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:UInt128)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int32, начинаяСMacOS: "15.0")
+        }
+    }
+
+    private mutating func часть240() {
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:UInt16)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:UInt32)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:UInt64)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int32.init(truncatingIfNeeded:UInt8)", "Int32", "{ Int32(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int32", { Int32(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int32, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int32.multipliedFullWidth(Int32,Int32)", "(high: Int32, low: UInt32)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (Int32, Int32) -> (high: Int32, low: UInt32)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int32, Int32) -> (high: Int32, low: UInt32), начинаяСMacOS: "15.0")
@@ -491,6 +791,42 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int64.dividingFullWidth(Int64,(high: Int64, low: UInt64))", "(quotient: Int64, remainder: Int64)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt64(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int64.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int64, (high: Int64, low: UInt64)) throws -> (quotient: Int64, remainder: Int64)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt64(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int64.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int64, (high: Int64, low: UInt64)) throws -> (quotient: Int64, remainder: Int64), главныйАктор: true, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:Int)", "Int64", "{ Int64(clamping: $0) } as @Sendable (Int) -> Int64", { Int64(clamping: $0) } as @Sendable (Int) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:Int128)", "Int64", "{ Int64(clamping: $0) } as @Sendable (Int128) -> Int64", { Int64(clamping: $0) } as @Sendable (Int128) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:Int16)", "Int64", "{ Int64(clamping: $0) } as @Sendable (Int16) -> Int64", { Int64(clamping: $0) } as @Sendable (Int16) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:Int32)", "Int64", "{ Int64(clamping: $0) } as @Sendable (Int32) -> Int64", { Int64(clamping: $0) } as @Sendable (Int32) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:Int64)", "Int64", "{ Int64(clamping: $0) } as @Sendable (Int64) -> Int64", { Int64(clamping: $0) } as @Sendable (Int64) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:Int8)", "Int64", "{ Int64(clamping: $0) } as @Sendable (Int8) -> Int64", { Int64(clamping: $0) } as @Sendable (Int8) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:UInt)", "Int64", "{ Int64(clamping: $0) } as @Sendable (UInt) -> Int64", { Int64(clamping: $0) } as @Sendable (UInt) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:UInt128)", "Int64", "{ Int64(clamping: $0) } as @Sendable (UInt128) -> Int64", { Int64(clamping: $0) } as @Sendable (UInt128) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:UInt16)", "Int64", "{ Int64(clamping: $0) } as @Sendable (UInt16) -> Int64", { Int64(clamping: $0) } as @Sendable (UInt16) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:UInt32)", "Int64", "{ Int64(clamping: $0) } as @Sendable (UInt32) -> Int64", { Int64(clamping: $0) } as @Sendable (UInt32) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:UInt64)", "Int64", "{ Int64(clamping: $0) } as @Sendable (UInt64) -> Int64", { Int64(clamping: $0) } as @Sendable (UInt64) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(clamping:UInt8)", "Int64", "{ Int64(clamping: $0) } as @Sendable (UInt8) -> Int64", { Int64(clamping: $0) } as @Sendable (UInt8) -> Int64, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int64.init(exactly:Int)", "Int64?", "{ Int64(exactly: $0) } as @Sendable (Int) -> Int64?", { Int64(exactly: $0) } as @Sendable (Int) -> Int64?, начинаяСMacOS: "15.0")
@@ -529,6 +865,45 @@ extension КаталогAPI {
         добавить("Swift.Int64.init(exactly:UInt8)", "Int64?", "{ Int64(exactly: $0) } as @Sendable (UInt8) -> Int64?", { Int64(exactly: $0) } as @Sendable (UInt8) -> Int64?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:Int)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:Int128)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:Int16)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:Int32)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:Int64)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:Int8)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:UInt)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:UInt128)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:UInt16)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:UInt32)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:UInt64)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int64.init(truncatingIfNeeded:UInt8)", "Int64", "{ Int64(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int64", { Int64(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int64, начинаяСMacOS: "15.0")
+        }
+    }
+
+    private mutating func часть288() {
+        if #available(macOS 15.0, *) {
         добавить("Swift.Int64.multipliedFullWidth(Int64,Int64)", "(high: Int64, low: UInt64)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (Int64, Int64) -> (high: Int64, low: UInt64)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int64, Int64) -> (high: Int64, low: UInt64), начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -551,6 +926,42 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int8.dividingFullWidth(Int8,(high: Int8, low: UInt8))", "(quotient: Int8, remainder: Int8)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt8(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int8.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int8, (high: Int8, low: UInt8)) throws -> (quotient: Int8, remainder: Int8)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; let minus = $1.high < 0; let bits = UInt8(truncatingIfNeeded: $1.high); let high = minus ? (~bits &+ ($1.low == 0 ? 1 : 0)) : bits; let low = minus ? (0 &- $1.low) : $1.low; let limit = Int8.min.magnitude + (minus != ($0 < 0) ? 1 : 0); let bound = limit.multipliedFullWidth(by: $0.magnitude); guard high < bound.high || (high == bound.high && low < bound.low) else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (Int8, (high: Int8, low: UInt8)) throws -> (quotient: Int8, remainder: Int8), главныйАктор: true, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:Int)", "Int8", "{ Int8(clamping: $0) } as @Sendable (Int) -> Int8", { Int8(clamping: $0) } as @Sendable (Int) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:Int128)", "Int8", "{ Int8(clamping: $0) } as @Sendable (Int128) -> Int8", { Int8(clamping: $0) } as @Sendable (Int128) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:Int16)", "Int8", "{ Int8(clamping: $0) } as @Sendable (Int16) -> Int8", { Int8(clamping: $0) } as @Sendable (Int16) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:Int32)", "Int8", "{ Int8(clamping: $0) } as @Sendable (Int32) -> Int8", { Int8(clamping: $0) } as @Sendable (Int32) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:Int64)", "Int8", "{ Int8(clamping: $0) } as @Sendable (Int64) -> Int8", { Int8(clamping: $0) } as @Sendable (Int64) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:Int8)", "Int8", "{ Int8(clamping: $0) } as @Sendable (Int8) -> Int8", { Int8(clamping: $0) } as @Sendable (Int8) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:UInt)", "Int8", "{ Int8(clamping: $0) } as @Sendable (UInt) -> Int8", { Int8(clamping: $0) } as @Sendable (UInt) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:UInt128)", "Int8", "{ Int8(clamping: $0) } as @Sendable (UInt128) -> Int8", { Int8(clamping: $0) } as @Sendable (UInt128) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:UInt16)", "Int8", "{ Int8(clamping: $0) } as @Sendable (UInt16) -> Int8", { Int8(clamping: $0) } as @Sendable (UInt16) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:UInt32)", "Int8", "{ Int8(clamping: $0) } as @Sendable (UInt32) -> Int8", { Int8(clamping: $0) } as @Sendable (UInt32) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:UInt64)", "Int8", "{ Int8(clamping: $0) } as @Sendable (UInt64) -> Int8", { Int8(clamping: $0) } as @Sendable (UInt64) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(clamping:UInt8)", "Int8", "{ Int8(clamping: $0) } as @Sendable (UInt8) -> Int8", { Int8(clamping: $0) } as @Sendable (UInt8) -> Int8, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.Int8.init(exactly:Int)", "Int8?", "{ Int8(exactly: $0) } as @Sendable (Int) -> Int8?", { Int8(exactly: $0) } as @Sendable (Int) -> Int8?, начинаяСMacOS: "15.0")
@@ -589,6 +1000,42 @@ extension КаталогAPI {
         добавить("Swift.Int8.init(exactly:UInt8)", "Int8?", "{ Int8(exactly: $0) } as @Sendable (UInt8) -> Int8?", { Int8(exactly: $0) } as @Sendable (UInt8) -> Int8?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:Int)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (Int) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:Int128)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (Int128) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:Int16)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (Int16) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:Int32)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (Int32) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:Int64)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (Int64) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:Int8)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (Int8) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:UInt)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (UInt) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:UInt128)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:UInt16)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:UInt32)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:UInt64)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.Int8.init(truncatingIfNeeded:UInt8)", "Int8", "{ Int8(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int8", { Int8(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> Int8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.Int8.multipliedFullWidth(Int8,Int8)", "(high: Int8, low: UInt8)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (Int8, Int8) -> (high: Int8, low: UInt8)", { $0.multipliedFullWidth(by: $1) } as @Sendable (Int8, Int8) -> (high: Int8, low: UInt8), начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -602,7 +1049,7 @@ extension КаталогAPI {
         }
     }
 
-    private mutating func часть192() {
+    private mutating func часть336() {
         if #available(macOS 15.0, *) {
         добавить("Swift.Int8.subtractingReportingOverflow(Int8,Int8)", "(partialValue: Int8, overflow: Bool)", "{ $0.subtractingReportingOverflow($1) } as @Sendable (Int8, Int8) -> (partialValue: Int8, overflow: Bool)", { $0.subtractingReportingOverflow($1) } as @Sendable (Int8, Int8) -> (partialValue: Int8, overflow: Bool), начинаяСMacOS: "15.0")
         }
@@ -614,6 +1061,42 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt.dividingFullWidth(UInt,(high: UInt, low: UInt))", "(quotient: UInt, remainder: UInt)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt, (high: UInt, low: UInt)) throws -> (quotient: UInt, remainder: UInt)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt, (high: UInt, low: UInt)) throws -> (quotient: UInt, remainder: UInt), главныйАктор: true, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:Int)", "UInt", "{ UInt(clamping: $0) } as @Sendable (Int) -> UInt", { UInt(clamping: $0) } as @Sendable (Int) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:Int128)", "UInt", "{ UInt(clamping: $0) } as @Sendable (Int128) -> UInt", { UInt(clamping: $0) } as @Sendable (Int128) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:Int16)", "UInt", "{ UInt(clamping: $0) } as @Sendable (Int16) -> UInt", { UInt(clamping: $0) } as @Sendable (Int16) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:Int32)", "UInt", "{ UInt(clamping: $0) } as @Sendable (Int32) -> UInt", { UInt(clamping: $0) } as @Sendable (Int32) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:Int64)", "UInt", "{ UInt(clamping: $0) } as @Sendable (Int64) -> UInt", { UInt(clamping: $0) } as @Sendable (Int64) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:Int8)", "UInt", "{ UInt(clamping: $0) } as @Sendable (Int8) -> UInt", { UInt(clamping: $0) } as @Sendable (Int8) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:UInt)", "UInt", "{ UInt(clamping: $0) } as @Sendable (UInt) -> UInt", { UInt(clamping: $0) } as @Sendable (UInt) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:UInt128)", "UInt", "{ UInt(clamping: $0) } as @Sendable (UInt128) -> UInt", { UInt(clamping: $0) } as @Sendable (UInt128) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:UInt16)", "UInt", "{ UInt(clamping: $0) } as @Sendable (UInt16) -> UInt", { UInt(clamping: $0) } as @Sendable (UInt16) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:UInt32)", "UInt", "{ UInt(clamping: $0) } as @Sendable (UInt32) -> UInt", { UInt(clamping: $0) } as @Sendable (UInt32) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:UInt64)", "UInt", "{ UInt(clamping: $0) } as @Sendable (UInt64) -> UInt", { UInt(clamping: $0) } as @Sendable (UInt64) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(clamping:UInt8)", "UInt", "{ UInt(clamping: $0) } as @Sendable (UInt8) -> UInt", { UInt(clamping: $0) } as @Sendable (UInt8) -> UInt, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt.init(exactly:Int)", "UInt?", "{ UInt(exactly: $0) } as @Sendable (Int) -> UInt?", { UInt(exactly: $0) } as @Sendable (Int) -> UInt?, начинаяСMacOS: "15.0")
@@ -652,6 +1135,42 @@ extension КаталогAPI {
         добавить("Swift.UInt.init(exactly:UInt8)", "UInt?", "{ UInt(exactly: $0) } as @Sendable (UInt8) -> UInt?", { UInt(exactly: $0) } as @Sendable (UInt8) -> UInt?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:Int)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:Int128)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:Int16)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:Int32)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:Int64)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:Int8)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:UInt)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:UInt128)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:UInt16)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:UInt32)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:UInt64)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt.init(truncatingIfNeeded:UInt8)", "UInt", "{ UInt(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt", { UInt(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.UInt.multipliedFullWidth(UInt,UInt)", "(high: UInt, low: UInt)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (UInt, UInt) -> (high: UInt, low: UInt)", { $0.multipliedFullWidth(by: $1) } as @Sendable (UInt, UInt) -> (high: UInt, low: UInt), начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -674,6 +1193,45 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt128.dividingFullWidth(UInt128,(high: UInt128, low: UInt128))", "(quotient: UInt128, remainder: UInt128)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt128, (high: UInt128, low: UInt128)) throws -> (quotient: UInt128, remainder: UInt128)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt128, (high: UInt128, low: UInt128)) throws -> (quotient: UInt128, remainder: UInt128), главныйАктор: true, начинаяСMacOS: "15.0")
+        }
+    }
+
+    private mutating func часть384() {
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:Int)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (Int) -> UInt128", { UInt128(clamping: $0) } as @Sendable (Int) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:Int128)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (Int128) -> UInt128", { UInt128(clamping: $0) } as @Sendable (Int128) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:Int16)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (Int16) -> UInt128", { UInt128(clamping: $0) } as @Sendable (Int16) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:Int32)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (Int32) -> UInt128", { UInt128(clamping: $0) } as @Sendable (Int32) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:Int64)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (Int64) -> UInt128", { UInt128(clamping: $0) } as @Sendable (Int64) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:Int8)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (Int8) -> UInt128", { UInt128(clamping: $0) } as @Sendable (Int8) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:UInt)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (UInt) -> UInt128", { UInt128(clamping: $0) } as @Sendable (UInt) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:UInt128)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(clamping: $0) } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:UInt16)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (UInt16) -> UInt128", { UInt128(clamping: $0) } as @Sendable (UInt16) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:UInt32)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (UInt32) -> UInt128", { UInt128(clamping: $0) } as @Sendable (UInt32) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:UInt64)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (UInt64) -> UInt128", { UInt128(clamping: $0) } as @Sendable (UInt64) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(clamping:UInt8)", "UInt128", "{ UInt128(clamping: $0) } as @Sendable (UInt8) -> UInt128", { UInt128(clamping: $0) } as @Sendable (UInt8) -> UInt128, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt128.init(exactly:Int)", "UInt128?", "{ UInt128(exactly: $0) } as @Sendable (Int) -> UInt128?", { UInt128(exactly: $0) } as @Sendable (Int) -> UInt128?, начинаяСMacOS: "15.0")
@@ -712,6 +1270,42 @@ extension КаталогAPI {
         добавить("Swift.UInt128.init(exactly:UInt8)", "UInt128?", "{ UInt128(exactly: $0) } as @Sendable (UInt8) -> UInt128?", { UInt128(exactly: $0) } as @Sendable (UInt8) -> UInt128?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:Int)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:Int128)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:Int16)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:Int32)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:Int64)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:Int8)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:UInt)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:UInt128)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:UInt16)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:UInt32)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:UInt64)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt128.init(truncatingIfNeeded:UInt8)", "UInt128", "{ UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt128", { UInt128(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt128, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.UInt128.multipliedFullWidth(UInt128,UInt128)", "(high: UInt128, low: UInt128)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (UInt128, UInt128) -> (high: UInt128, low: UInt128)", { $0.multipliedFullWidth(by: $1) } as @Sendable (UInt128, UInt128) -> (high: UInt128, low: UInt128), начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -736,6 +1330,45 @@ extension КаталогAPI {
         добавить("Swift.UInt16.dividingFullWidth(UInt16,(high: UInt16, low: UInt16))", "(quotient: UInt16, remainder: UInt16)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt16, (high: UInt16, low: UInt16)) throws -> (quotient: UInt16, remainder: UInt16)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt16, (high: UInt16, low: UInt16)) throws -> (quotient: UInt16, remainder: UInt16), главныйАктор: true, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:Int)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (Int) -> UInt16", { UInt16(clamping: $0) } as @Sendable (Int) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:Int128)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (Int128) -> UInt16", { UInt16(clamping: $0) } as @Sendable (Int128) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:Int16)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (Int16) -> UInt16", { UInt16(clamping: $0) } as @Sendable (Int16) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:Int32)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (Int32) -> UInt16", { UInt16(clamping: $0) } as @Sendable (Int32) -> UInt16, начинаяСMacOS: "15.0")
+        }
+    }
+
+    private mutating func часть432() {
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:Int64)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (Int64) -> UInt16", { UInt16(clamping: $0) } as @Sendable (Int64) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:Int8)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (Int8) -> UInt16", { UInt16(clamping: $0) } as @Sendable (Int8) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:UInt)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (UInt) -> UInt16", { UInt16(clamping: $0) } as @Sendable (UInt) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:UInt128)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (UInt128) -> UInt16", { UInt16(clamping: $0) } as @Sendable (UInt128) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:UInt16)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (UInt16) -> UInt16", { UInt16(clamping: $0) } as @Sendable (UInt16) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:UInt32)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (UInt32) -> UInt16", { UInt16(clamping: $0) } as @Sendable (UInt32) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:UInt64)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (UInt64) -> UInt16", { UInt16(clamping: $0) } as @Sendable (UInt64) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(clamping:UInt8)", "UInt16", "{ UInt16(clamping: $0) } as @Sendable (UInt8) -> UInt16", { UInt16(clamping: $0) } as @Sendable (UInt8) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.UInt16.init(exactly:Int)", "UInt16?", "{ UInt16(exactly: $0) } as @Sendable (Int) -> UInt16?", { UInt16(exactly: $0) } as @Sendable (Int) -> UInt16?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -747,9 +1380,6 @@ extension КаталогAPI {
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt16.init(exactly:Int32)", "UInt16?", "{ UInt16(exactly: $0) } as @Sendable (Int32) -> UInt16?", { UInt16(exactly: $0) } as @Sendable (Int32) -> UInt16?, начинаяСMacOS: "15.0")
         }
-    }
-
-    private mutating func часть240() {
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt16.init(exactly:Int64)", "UInt16?", "{ UInt16(exactly: $0) } as @Sendable (Int64) -> UInt16?", { UInt16(exactly: $0) } as @Sendable (Int64) -> UInt16?, начинаяСMacOS: "15.0")
         }
@@ -775,6 +1405,42 @@ extension КаталогAPI {
         добавить("Swift.UInt16.init(exactly:UInt8)", "UInt16?", "{ UInt16(exactly: $0) } as @Sendable (UInt8) -> UInt16?", { UInt16(exactly: $0) } as @Sendable (UInt8) -> UInt16?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:Int)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:Int128)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:Int16)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:Int32)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:Int64)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:Int8)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:UInt)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:UInt128)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:UInt16)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:UInt32)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:UInt64)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt16.init(truncatingIfNeeded:UInt8)", "UInt16", "{ UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt16", { UInt16(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt16, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.UInt16.multipliedFullWidth(UInt16,UInt16)", "(high: UInt16, low: UInt16)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (UInt16, UInt16) -> (high: UInt16, low: UInt16)", { $0.multipliedFullWidth(by: $1) } as @Sendable (UInt16, UInt16) -> (high: UInt16, low: UInt16), начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -797,6 +1463,45 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt32.dividingFullWidth(UInt32,(high: UInt32, low: UInt32))", "(quotient: UInt32, remainder: UInt32)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt32, (high: UInt32, low: UInt32)) throws -> (quotient: UInt32, remainder: UInt32)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt32, (high: UInt32, low: UInt32)) throws -> (quotient: UInt32, remainder: UInt32), главныйАктор: true, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:Int)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (Int) -> UInt32", { UInt32(clamping: $0) } as @Sendable (Int) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:Int128)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (Int128) -> UInt32", { UInt32(clamping: $0) } as @Sendable (Int128) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:Int16)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (Int16) -> UInt32", { UInt32(clamping: $0) } as @Sendable (Int16) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:Int32)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (Int32) -> UInt32", { UInt32(clamping: $0) } as @Sendable (Int32) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:Int64)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (Int64) -> UInt32", { UInt32(clamping: $0) } as @Sendable (Int64) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:Int8)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (Int8) -> UInt32", { UInt32(clamping: $0) } as @Sendable (Int8) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:UInt)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (UInt) -> UInt32", { UInt32(clamping: $0) } as @Sendable (UInt) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:UInt128)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (UInt128) -> UInt32", { UInt32(clamping: $0) } as @Sendable (UInt128) -> UInt32, начинаяСMacOS: "15.0")
+        }
+    }
+
+    private mutating func часть480() {
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:UInt16)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (UInt16) -> UInt32", { UInt32(clamping: $0) } as @Sendable (UInt16) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:UInt32)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (UInt32) -> UInt32", { UInt32(clamping: $0) } as @Sendable (UInt32) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:UInt64)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (UInt64) -> UInt32", { UInt32(clamping: $0) } as @Sendable (UInt64) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(clamping:UInt8)", "UInt32", "{ UInt32(clamping: $0) } as @Sendable (UInt8) -> UInt32", { UInt32(clamping: $0) } as @Sendable (UInt8) -> UInt32, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt32.init(exactly:Int)", "UInt32?", "{ UInt32(exactly: $0) } as @Sendable (Int) -> UInt32?", { UInt32(exactly: $0) } as @Sendable (Int) -> UInt32?, начинаяСMacOS: "15.0")
@@ -835,6 +1540,42 @@ extension КаталогAPI {
         добавить("Swift.UInt32.init(exactly:UInt8)", "UInt32?", "{ UInt32(exactly: $0) } as @Sendable (UInt8) -> UInt32?", { UInt32(exactly: $0) } as @Sendable (UInt8) -> UInt32?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:Int)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:Int128)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:Int16)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:Int32)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:Int64)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:Int8)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:UInt)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:UInt128)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:UInt16)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:UInt32)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:UInt64)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt32.init(truncatingIfNeeded:UInt8)", "UInt32", "{ UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt32", { UInt32(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt32, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.UInt32.multipliedFullWidth(UInt32,UInt32)", "(high: UInt32, low: UInt32)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (UInt32, UInt32) -> (high: UInt32, low: UInt32)", { $0.multipliedFullWidth(by: $1) } as @Sendable (UInt32, UInt32) -> (high: UInt32, low: UInt32), начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -858,6 +1599,45 @@ extension КаталогAPI {
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt64.dividingFullWidth(UInt64,(high: UInt64, low: UInt64))", "(quotient: UInt64, remainder: UInt64)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt64, (high: UInt64, low: UInt64)) throws -> (quotient: UInt64, remainder: UInt64)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt64, (high: UInt64, low: UInt64)) throws -> (quotient: UInt64, remainder: UInt64), главныйАктор: true, начинаяСMacOS: "15.0")
         }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:Int)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (Int) -> UInt64", { UInt64(clamping: $0) } as @Sendable (Int) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:Int128)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (Int128) -> UInt64", { UInt64(clamping: $0) } as @Sendable (Int128) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:Int16)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (Int16) -> UInt64", { UInt64(clamping: $0) } as @Sendable (Int16) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:Int32)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (Int32) -> UInt64", { UInt64(clamping: $0) } as @Sendable (Int32) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:Int64)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (Int64) -> UInt64", { UInt64(clamping: $0) } as @Sendable (Int64) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:Int8)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (Int8) -> UInt64", { UInt64(clamping: $0) } as @Sendable (Int8) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:UInt)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (UInt) -> UInt64", { UInt64(clamping: $0) } as @Sendable (UInt) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:UInt128)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (UInt128) -> UInt64", { UInt64(clamping: $0) } as @Sendable (UInt128) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:UInt16)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (UInt16) -> UInt64", { UInt64(clamping: $0) } as @Sendable (UInt16) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:UInt32)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (UInt32) -> UInt64", { UInt64(clamping: $0) } as @Sendable (UInt32) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:UInt64)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(clamping: $0) } as @Sendable (UInt64) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(clamping:UInt8)", "UInt64", "{ UInt64(clamping: $0) } as @Sendable (UInt8) -> UInt64", { UInt64(clamping: $0) } as @Sendable (UInt8) -> UInt64, начинаяСMacOS: "15.0")
+        }
+    }
+
+    private mutating func часть528() {
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt64.init(exactly:Int)", "UInt64?", "{ UInt64(exactly: $0) } as @Sendable (Int) -> UInt64?", { UInt64(exactly: $0) } as @Sendable (Int) -> UInt64?, начинаяСMacOS: "15.0")
         }
@@ -894,9 +1674,42 @@ extension КаталогAPI {
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt64.init(exactly:UInt8)", "UInt64?", "{ UInt64(exactly: $0) } as @Sendable (UInt8) -> UInt64?", { UInt64(exactly: $0) } as @Sendable (UInt8) -> UInt64?, начинаяСMacOS: "15.0")
         }
-    }
-
-    private mutating func часть288() {
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:Int)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:Int128)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:Int16)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:Int32)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:Int64)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:Int8)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:UInt)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:UInt128)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:UInt16)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:UInt32)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:UInt64)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt64, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt64.init(truncatingIfNeeded:UInt8)", "UInt64", "{ UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt64", { UInt64(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt64, начинаяСMacOS: "15.0")
+        }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt64.multipliedFullWidth(UInt64,UInt64)", "(high: UInt64, low: UInt64)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (UInt64, UInt64) -> (high: UInt64, low: UInt64)", { $0.multipliedFullWidth(by: $1) } as @Sendable (UInt64, UInt64) -> (high: UInt64, low: UInt64), начинаяСMacOS: "15.0")
         }
@@ -922,6 +1735,42 @@ extension КаталогAPI {
         добавить("Swift.UInt8.dividingFullWidth(UInt8,(high: UInt8, low: UInt8))", "(quotient: UInt8, remainder: UInt8)", "{ guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt8, (high: UInt8, low: UInt8)) throws -> (quotient: UInt8, remainder: UInt8)", { guard $0 != 0 else { throw POSIXError(.EDOM) }; guard $1.high < $0 else { throw POSIXError(.ERANGE) }; return $0.dividingFullWidth($1) } as @MainActor @Sendable (UInt8, (high: UInt8, low: UInt8)) throws -> (quotient: UInt8, remainder: UInt8), главныйАктор: true, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:Int)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (Int) -> UInt8", { UInt8(clamping: $0) } as @Sendable (Int) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:Int128)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (Int128) -> UInt8", { UInt8(clamping: $0) } as @Sendable (Int128) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:Int16)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (Int16) -> UInt8", { UInt8(clamping: $0) } as @Sendable (Int16) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:Int32)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (Int32) -> UInt8", { UInt8(clamping: $0) } as @Sendable (Int32) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:Int64)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (Int64) -> UInt8", { UInt8(clamping: $0) } as @Sendable (Int64) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:Int8)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (Int8) -> UInt8", { UInt8(clamping: $0) } as @Sendable (Int8) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:UInt)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (UInt) -> UInt8", { UInt8(clamping: $0) } as @Sendable (UInt) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:UInt128)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (UInt128) -> UInt8", { UInt8(clamping: $0) } as @Sendable (UInt128) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:UInt16)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (UInt16) -> UInt8", { UInt8(clamping: $0) } as @Sendable (UInt16) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:UInt32)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (UInt32) -> UInt8", { UInt8(clamping: $0) } as @Sendable (UInt32) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:UInt64)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (UInt64) -> UInt8", { UInt8(clamping: $0) } as @Sendable (UInt64) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(clamping:UInt8)", "UInt8", "{ UInt8(clamping: $0) } as @Sendable (UInt8) -> UInt8", { UInt8(clamping: $0) } as @Sendable (UInt8) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
         добавить("Swift.UInt8.init(exactly:Int)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (Int) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (Int) -> UInt8?, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
@@ -933,6 +1782,9 @@ extension КаталогAPI {
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt8.init(exactly:Int32)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (Int32) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (Int32) -> UInt8?, начинаяСMacOS: "15.0")
         }
+    }
+
+    private mutating func часть576() {
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt8.init(exactly:Int64)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (Int64) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (Int64) -> UInt8?, начинаяСMacOS: "15.0")
         }
@@ -956,6 +1808,42 @@ extension КаталогAPI {
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt8.init(exactly:UInt8)", "UInt8?", "{ UInt8(exactly: $0) } as @Sendable (UInt8) -> UInt8?", { UInt8(exactly: $0) } as @Sendable (UInt8) -> UInt8?, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:Int)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (Int) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:Int128)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (Int128) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:Int16)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (Int16) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:Int32)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (Int32) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:Int64)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (Int64) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:Int8)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (Int8) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:UInt)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:UInt128)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt128) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:UInt16)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt16) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:UInt32)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt32) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:UInt64)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt64) -> UInt8, начинаяСMacOS: "15.0")
+        }
+        if #available(macOS 15.0, *) {
+        добавить("Swift.UInt8.init(truncatingIfNeeded:UInt8)", "UInt8", "{ UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt8", { UInt8(truncatingIfNeeded: $0) } as @Sendable (UInt8) -> UInt8, начинаяСMacOS: "15.0")
         }
         if #available(macOS 15.0, *) {
         добавить("Swift.UInt8.multipliedFullWidth(UInt8,UInt8)", "(high: UInt8, low: UInt8)", "{ $0.multipliedFullWidth(by: $1) } as @Sendable (UInt8, UInt8) -> (high: UInt8, low: UInt8)", { $0.multipliedFullWidth(by: $1) } as @Sendable (UInt8, UInt8) -> (high: UInt8, low: UInt8), начинаяСMacOS: "15.0")
