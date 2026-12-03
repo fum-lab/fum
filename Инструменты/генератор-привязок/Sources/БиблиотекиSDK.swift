@@ -207,6 +207,72 @@ extension ПроверкаSDK.Библиотеки {
         SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
     }
 
+    // Храним выборку ссылками на полные регистрации общего выпуска.
+    struct ПереносимыйНабор: Codable {
+        let ключи: [String]
+        let sha256: String
+
+        fileprivate static func код(_ ключи: [String], _ библиотека: [String: String]) throws -> String {
+            guard !ключи.isEmpty, ключи == Set(ключи).sorted() else { throw Отказ("Неверный порядок или состав ключей") }
+            let записи = try ключи.map { ключ -> Запись in
+                guard ключ.hasPrefix("Foundation."), let строка = библиотека[ключ] else { throw Отказ("Нет ключа " + ключ) }
+                return Запись(ключ: ключ, строка: строка, импорты: ["import Foundation"])
+            }
+            return часть("подключитьПереносимыеТипы", ["import Foundation"], записи)
+        }
+
+        func восстановить(_ библиотека: [String: String]) throws -> String {
+            let код = try Self.код(ключи, библиотека)
+            guard хеш(Data(код.utf8)) == sha256 else { throw Отказ("Изменился исходник переносимых привязок") }
+            return код
+        }
+    }
+
+    static func совпадения(_ apple: [String: String], _ linux: [String: String],
+                           библиотека: [String: String]) throws -> ПереносимыйНабор {
+        let ключи = apple.keys.filter { ключ in
+            guard let а = apple[ключ], let б = linux[ключ], let в = библиотека[ключ] else { return false }
+            return а.utf8.elementsEqual(б.utf8) && а.utf8.elementsEqual(в.utf8)
+        }.sorted()
+        let код = try ПереносимыйНабор.код(ключи, библиотека)
+        return ПереносимыйНабор(ключи: ключи, sha256: хеш(Data(код.utf8)))
+    }
+
+    private static func foundation(_ корень: URL, _ ключи: Set<String>) throws -> [String: String] {
+        let общий = try Манифест(корень)
+        let пути = try общий.текст("цели/arm64-apple-macos27.3.txt").split(separator: "\n")
+        var итог = [String: String]()
+        for путь in пути.map(String.init) where путь.hasPrefix("Foundation/") {
+            guard путь.wholeMatch(of: #/Foundation/б[0-9a-f]{24}\.swift/#) != nil else { throw Отказ("Имя части Foundation") }
+            for запись in try ПроверкаSDK.регистрации(общий.текст(путь), путь, ключи) {
+                guard итог.updateValue(запись.строка, forKey: запись.ключ) == nil else { throw Отказ("Повтор " + запись.ключ) }
+            }
+        }
+        return итог
+    }
+
+    static func перенести(_ корень: URL, _ mac: URL, _ ubuntu: URL, _ типы: [String]) throws -> Data {
+        let а = try кандидатыFoundation(прочитать(mac), модуль: "Foundation", типы: типы)
+        let б = try кандидатыFoundation(прочитать(ubuntu), модуль: "FoundationEssentials", типы: типы)
+        let основа = try foundation(корень, Set(а.keys).intersection(б.keys))
+        let набор = try совпадения(а, б, библиотека: основа)
+        for тип in типы.sorted() {
+            let префикс = "Foundation." + тип + "."
+            let число = набор.ключи.filter { $0.hasPrefix(префикс) }.count
+            guard число > 0 else { throw Отказ("Нет совпадений для " + тип) }
+            let строка = "\(тип)\t\(а.keys.filter { $0.hasPrefix(префикс) }.count)\t\(б.keys.filter { $0.hasPrefix(префикс) }.count)\t\(число)\n"
+            try FileHandle.standardError.write(contentsOf: Data(строка.utf8))
+        }
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return try кодировщик.encode(набор) + Data([10])
+    }
+
+    static func восстановитьТипы(_ корень: URL, _ файл: URL) throws -> Data {
+        let набор = try JSONDecoder().decode(ПереносимыйНабор.self, from: прочитать(файл))
+        return Data(try набор.восстановить(foundation(корень, Set(набор.ключи))).utf8)
+    }
+
     private struct Манифест {
         let каталог: URL
         let сумма: String

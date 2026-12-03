@@ -3,7 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 swiftc=${1:-"$HOME/.local/bin/swiftc"}
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift -o fum
+# Явное имя объектного файла сохраняет одинаковый хеш модуля Swift между каталогами сборки.
+собратьПрограмму(){
+    local exe=$1 object=$2
+    shift 2
+    "$swiftc" "${flags[@]}" -whole-module-optimization -emit-object "$@" -o "$object"
+    "$swiftc" -static-executable "$object" -o "$exe"
+}
+собратьПрограмму fum fum.o -module-name fum -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift -D FUMA_PORTABLE ПереносимыеТипы.swift
 # Оба исполнителя читают одинаковый поток вызовов.
 проверитьПоток(){
     local dir=$1 count=$2 exe=$3 expected actual input
@@ -23,6 +30,23 @@ flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static
     "./$exe" <"$input" | jq -cS 'del(."процесс")' | cmp "$expected_rows" -
     echo "$dir $count/$count $actual"
 }
+проверитьПереносимыеТипы() {
+    local dir=Foundation/Portable source=перевод-типов.swift sha input
+    input="$dir/проверка.jsonl"
+    test "$(wc -l <"$input")" -eq 148
+    test "$(wc -l <"$dir/ожидание.jsonl")" -eq 148
+    sha=$(jq -er '.Linux' "$dir/переводы.json")
+    ./fum --перевести-вызовы-в-swift <"$input" > "$source"
+    test "$(sha256sum < "$source" | cut -d' ' -f1)" = "$sha"
+    собратьПрограмму перевод-типов portable.o "$source"
+    ./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
+    ./перевод-типов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
+    echo "$dir 148/148 $sha"
+}
+if [[ ${2:-} == --переносимые-типы ]]; then
+    проверитьПереносимыеТипы
+    exit
+fi
 проверитьКодировки() {
     проверитьПоток Foundation/Encoding 48 перевод-кодировок Foundation/Encoding/ожидание.jsonl Foundation/Encoding/Доступность.diff
 }
@@ -51,6 +75,7 @@ sha256sum linux-перевод.swift
 проверитьПоток UniformTypeIdentifiers 14 перевод-mime UniformTypeIdentifiers/ожидание-linux.jsonl UniformTypeIdentifiers/Доступность.diff
 проверитьПоток Foundation/Base64 44 перевод-base64 Foundation/Base64/ожидание.jsonl Foundation/Base64/Доступность.diff
 проверитьКодировки
+проверитьПереносимыеТипы
 проверитьПоток Swift 362 перевод-кортежей
 проверитьПоток Swift/FullWidth 324 перевод-полной-разрядности
 проверитьПоток Swift/Text 58 перевод-текста

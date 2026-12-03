@@ -2007,23 +2007,53 @@ func сгенерировать(_ наборы: [СписокПривязок], 
         строки += ["", "    private mutating func часть\(начало)() {"]
         for запись in записи[начало..<min(начало + шаг, записи.count)] {
             if запись.половиннаяТочность { строки.append("        #if arch(arm64)") }
-            let вызов = запись.вызов
-            let источник = String(запись.имя.prefix { $0 != "." })
-            let модуль = запись.имя.hasPrefix("FUMA.Tuple.") ? "Swift" : импортSDK(источник)
-            let импорт = модуль == источник ? "" : ", импорт: \"\(модуль)\""
-            let зависимости = запись.импортыКода.isEmpty ? "" : ", зависимости: \(запись.импортыКода)"
-            let актор = запись.главныйАктор ? ", главныйАктор: true" : ""
             let версия = запись.начинаяСMacOS
-            let ограничение = версия.map { ", начинаяСMacOS: \"\($0)\"" } ?? ""
             if let версия { строки.append("        if #available(macOS \(версия), *) {") }
-            let регистрация = запись.ожидает ? "добавитьОжидание" : запись.изменяет ? "добавитьИзменение" : "добавить"
-            строки.append("        \(регистрация)(\"\(запись.ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(зависимости)\(актор)\(ограничение))")
+            строки.append(регистрацияSDK(запись, ключ: запись.ключ))
             if версия != nil { строки.append("        }") }
             if запись.половиннаяТочность { строки.append("        #endif") }
         }
         строки.append("    }")
     }
     return (строки + ["}", ""]).joined(separator: "\n")
+}
+
+private func регистрацияSDK(_ запись: Привязка, ключ: String) -> String {
+    let вызов = запись.вызов
+    let источник = String(запись.имя.prefix { $0 != "." })
+    let модуль = запись.имя.hasPrefix("FUMA.Tuple.") ? "Swift" : импортSDK(источник)
+    let импорт = модуль == источник ? "" : ", импорт: \"\(модуль)\""
+    let зависимости = запись.импортыКода.isEmpty ? "" : ", зависимости: \(запись.импортыКода)"
+    let актор = запись.главныйАктор ? ", главныйАктор: true" : ""
+    let версия = запись.начинаяСMacOS
+    let ограничение = версия.map { ", начинаяСMacOS: \"\($0)\"" } ?? ""
+    let регистрация = запись.ожидает ? "добавитьОжидание" : запись.изменяет ? "добавитьИзменение" : "добавить"
+    return "        \(регистрация)(\"\(ключ)\", \"\(запись.выход)\", \"\(вызов)\", \(вызов)\(импорт)\(зависимости)\(актор)\(ограничение))"
+}
+
+/// Сопоставляем только публичное имя модуля. Типы, эффекты и оба выражения остаются дословными.
+func кандидатыFoundation(_ данные: Data, модуль: String, типы: [String]) throws -> [String: String] {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    let имена = Set(типы)
+    guard ["Foundation", "FoundationEssentials"].contains(модуль), граф.module.name == модуль,
+          !имена.isEmpty, имена.count == типы.count, имена.allSatisfy(идентификатор)
+    else { throw Отказ("Неверный граф или список типов Foundation") }
+    var итог = [String: String](), встречены = Set<String>()
+    let выбор = граф.symbols.filter { $0.pathComponents.first.map(имена.contains) == true }
+    for (_, результат) in граф.операции(выбор, версия: .исходная) {
+        guard case .success(let запись) = результат, запись.имя.hasPrefix(модуль + "."),
+              запись.импортыКода.isEmpty, !запись.половиннаяТочность, запись.начинаяСMacOS == nil,
+              let тип = запись.имя.split(separator: ".").dropFirst().first.map(String.init),
+              имена.contains(тип) else { continue }
+        let ключ = "Foundation" + запись.ключ.dropFirst(модуль.count)
+        let строка = регистрацияSDK(запись, ключ: ключ)
+        if let старая = итог.updateValue(строка, forKey: ключ), !старая.utf8.elementsEqual(строка.utf8) {
+            throw Отказ("Неоднозначный ключ Foundation " + ключ)
+        }
+        встречены.insert(тип)
+    }
+    guard встречены == имена else { throw Отказ("Нет кандидатов для " + имена.subtracting(встречены).sorted().joined(separator: ", ")) }
+    return итог
 }
 
 private struct ГрафFoundation {
@@ -2161,6 +2191,19 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--общие-типы-foundation" {
+                guard пути.count >= 5 else { throw Отказ("Нужны библиотеки, графы Foundation и FoundationEssentials и имена типов") }
+                let файлы = пути.dropFirst().prefix(3).map { URL(fileURLWithPath: $0) }
+                let данные = try ПроверкаSDK.Библиотеки.перенести(файлы[0], файлы[1], файлы[2], Array(пути.dropFirst(4)))
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
+            if пути.first == "--восстановить-типы-foundation" {
+                guard пути.count == 3 else { throw Отказ("Нужны библиотеки и файл ключей") }
+                let данные = try ПроверкаSDK.Библиотеки.восстановитьТипы(URL(fileURLWithPath: пути[1]), URL(fileURLWithPath: пути[2]))
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
             if пути.first == "--кодировки-строк" {
                 guard пути.count == 2 else { throw Отказ("--кодировки-строк граф-Foundation@Swift.json") }
                 let код = try исходникКодировок(Data(contentsOf: URL(fileURLWithPath: пути[1])))

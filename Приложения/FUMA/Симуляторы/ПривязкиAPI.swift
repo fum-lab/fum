@@ -905,5 +905,8 @@ extension Optional: СоставнаяСсылкаAPI {
 extension КаталогAPI {
     mutating func заполнить() {
         модуль1()
+        #if FUMA_PORTABLE
+        подключитьПереносимыеТипы()
+        #endif
     }
 }

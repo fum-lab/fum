@@ -13,6 +13,7 @@ if [[ $# == 1 ]]; then
     --optional) dir=образы-Optional; input=Swift/Optional; compiled=перевод-optional ;;
     --mutation) dir=образы-Mutation; input=Swift/Mutation; compiled=перевод-mutation ;;
     --set) dir=образы-Set; input=Swift/Set; compiled=перевод-set ;;
+    --переносимые-типы) dir=образы-Portable; input=Foundation/Portable; compiled=перевод-типов ;;
     *) exit 2 ;;
   esac
   test "$(uname -m)" = aarch64
@@ -27,7 +28,9 @@ if [[ $# == 1 ]]; then
   fi
   umask 022
   mkdir "$dir"
-  gcc -static -nostdlib init.S -o "$dir/init"
+  # При прямой компоновке GCC оставляет случайное имя объекта в таблице символов init.
+  gcc -c init.S -o "$dir/init.o"
+  gcc -static -nostdlib "$dir/init.o" -o "$dir/init"
   for exe in fum "$compiled"; do
     tree="$dir/$exe"
     mkdir -p "$tree"/{dev,proc,empty}
@@ -47,7 +50,7 @@ test "$#" = 0
 bash таблица.sh
 swiftc=./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift -o fum
+"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift -D FUMA_PORTABLE ПереносимыеТипы.swift -o fum
 ./fum --перевести-вызовы-в-swift <linux-вход >linux-перевод.swift
 "$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
 gcc -static -nostdlib init.S -o init

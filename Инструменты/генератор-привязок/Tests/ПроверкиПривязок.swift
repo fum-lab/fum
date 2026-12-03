@@ -3,6 +3,38 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func переносимыеВызовыТребуютТочногоСовпаденияВТрёхИсточниках() throws {
+        let вход = """
+        {"module":{"name":"Foundation"},"symbols":[
+          {"identifier":{"precise":"s:URL"},"kind":{"identifier":"swift.struct"},"pathComponents":["URL"],"declarationFragments":[{"spelling":"struct URL"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["URL","absoluteString"],"declarationFragments":[{"spelling":"var absoluteString: String { get }"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["URL","port"],"declarationFragments":[{"spelling":"var port: Int? { get }"}]}]}
+        """
+        let linux = вход.replacingOccurrences(of: "Foundation", with: "FoundationEssentials")
+            .replacingOccurrences(of: "Int?", with: "String?")
+        let а = try кандидатыFoundation(Data(вход.utf8), модуль: "Foundation", типы: ["URL"])
+        let б = try кандидатыFoundation(Data(linux.utf8), модуль: "FoundationEssentials", типы: ["URL"])
+        let ключ = "Foundation.URL.absoluteString(URL)"
+        #expect(а.count == 2 && б.count == 2)
+        #expect(а[ключ] == б[ключ])
+        #expect(throws: Отказ.self) { try кандидатыFoundation(Data(вход.utf8), модуль: "FoundationEssentials", типы: ["URL"]) }
+        typealias Б = ПроверкаSDK.Библиотеки
+        let набор = try Б.совпадения(а, б, библиотека: а)
+        #expect(набор.ключи == [ключ])
+        let код = try набор.восстановить(а)
+        let строка = try #require(а[ключ])
+        #expect(код.contains(строка))
+        #expect(!код.contains("Foundation.URL.port"))
+        #expect(throws: Отказ.self) { try Б.совпадения(а, б, библиотека: [:]) }
+        #expect(throws: Отказ.self) { try набор.восстановить([:]) }
+        #expect(throws: Отказ.self) { try набор.восстановить([ключ: "изменено"]) }
+        #expect(throws: Отказ.self) { try Б.совпадения(а, б, библиотека: [ключ: "изменено"]) }
+        #expect(throws: Отказ.self) { try Б.ПереносимыйНабор(ключи: [ключ, ключ], sha256: набор.sha256).восстановить(а) }
+        #expect(throws: Отказ.self) { try кандидатыFoundation(Data(вход.utf8), модуль: "Foundation", типы: ["URL", "URL"]) }
+        let безТипа = вход.replacingOccurrences(of: "URL", with: "Other")
+        #expect(throws: Отказ.self) { try кандидатыFoundation(Data(безТипа.utf8), модуль: "Foundation", типы: ["URL"]) }
+    }
+
     @Test func кодировкиСтрокПроверяютПротоколИСпециализациюБайтов() throws {
         let граф = """
         {"module":{"name":"Foundation"},"symbols":[
@@ -90,6 +122,31 @@ import Testing
             let подмена = apple.replacingOccurrences(of: до, with: после)
             #expect(throws: Отказ.self) { try исходникBase64(Data(подмена.utf8)) }
         }
+    }
+
+    @Test func переносимыйВыпускВосстанавливаетсяИПроверяетКаждыйКлюч() throws {
+        struct Вызов: Decodable { let id: String; let операция: String }
+        struct Ответ: Decodable { let id: String }
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let база = корень.appendingPathComponent("Приложения/FUMA/Привязки")
+        let папка = база.appendingPathComponent("Foundation/Portable")
+        let код = try ПроверкаSDK.Библиотеки.восстановитьТипы(
+            база.appendingPathComponent("Библиотеки"), папка.appendingPathComponent("ключи.json"))
+        let записи = try ПроверкаSDK.регистрации(String(decoding: код, as: UTF8.self), "Foundation")
+        let ключи = Set(записи.map(\.ключ))
+        #expect(записи.count == 111 && ключи.count == 111)
+        func строки<T: Decodable>(_ имя: String, _: T.Type) throws -> [T] {
+            try Data(contentsOf: папка.appendingPathComponent(имя)).split(separator: 10).map {
+                try JSONDecoder().decode(T.self, from: Data($0))
+            }
+        }
+        let вход = try строки("проверка.jsonl", Вызов.self)
+        let выход = try строки("ожидание.jsonl", Ответ.self)
+        #expect(вход.count == 148)
+        #expect(Set(вход.map(\.операция)) == ключи)
+        #expect(Set(вход.map(\.id)).count == вход.count)
+        #expect(вход.map(\.id) == выход.map(\.id))
     }
 
     @Test func потокиFoundationОхватываютВсеОбщиеКлючи() throws {

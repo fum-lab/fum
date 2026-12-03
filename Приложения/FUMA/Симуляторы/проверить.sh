@@ -3,15 +3,39 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 b=Приложения/FUMA/Симуляторы
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
+подготовитьFoundation(){
+  local base=Приложения/FUMA/Привязки
+  local keys="$base/Foundation/Portable/ключи.json"
+  local sha out code
+  sha=$(jq -er '.sha256 | select(test("^[0-9a-f]{64}$"))' "$keys") || return
+  # Подстановка команды может отключить errexit. Передаём отказ явно и сохраняем конечные LF.
+  code=$(swift run --scratch-path .fum-sdk/dispatch-build фум-привязки \
+    --восстановить-типы-foundation "$base/Библиотеки" "$keys" && printf '.') || return
+  code=${code%.}
+  [[ $(printf '%s' "$code" | shasum -a 256) == "$sha  -" ]] || return 1
+  out=".fum-sdk/portable/$sha"
+  mkdir -p "$out" || return
+  local file="$out/ПереносимыеТипы.swift"
+  if [[ -e "$file" ]]; then
+    printf '%s' "$code" | cmp "$file" - || return
+  else
+    (set -C; printf '%s' "$code" > "$file") || return
+  fi
+  printf '%s\n' "$out"
+}
 case "${1:-}" in
+  --подготовить-foundation) подготовитьFoundation; exit ;;
   --исходники-linux)
     test "$#" = 1
-    COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$b" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
+    portable=$(подготовитьFoundation)
+    COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$portable" ПереносимыеТипы.swift \
+      -C "$PWD/$b" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
       -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift \
       -C "$PWD/$b/Ubuntu-x86_64" установить.sh проверить.sh данные/вход.jsonl ожидание.jsonl \
       -C "$PWD/Приложения/FUMA/Привязки" UniformTypeIdentifiers/{проверка.jsonl,ожидание-linux.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Base64/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Encoding/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
+      Foundation/Portable/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
       Swift/{FullWidth,Text,UTF16,Sequence,Collection,Edits,Dictionary,Optional,Mutation,Set}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
     exit ;;
@@ -42,7 +66,14 @@ check(){
   rows=${rows%.}
   test "$(printf '%s' "$rows" | wc -l)" -eq "$count"
   spawn "$program" --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp <(printf '%s' "$rows") -
-  if [[ $# -ge 6 ]]; then
+  if [[ $code == */переводы.json ]]; then
+    local source="$dir/$binary.swift" sha
+    sha=$(jq -er '.Simulator' "$code")
+    spawn "$program" --перевести-вызовы-в-swift > "$source"
+    test "$(shasum -a 256 < "$source" | cut -d' ' -f1)" = "$sha"
+    xcrun --sdk "$sdk" swiftc "${flags[@]}" "$source" -o "$dir/$binary"
+    echo "$runtime $v $sha"
+  elif [[ $# -ge 6 ]]; then
     local diff actual reference
     diff=$(cat "$6")
     if [[ $# == 7 ]]; then diff+=$'\n'$(tail -n +3 "$7"); fi
@@ -83,7 +114,14 @@ if [[ "${2:-}" == --длинные-имена ]]; then
   echo "$os SIL OK"
   exit
 fi
+portable=$(подготовитьFoundation)
+extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift")
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
+if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
+  values=Приложения/FUMA/Привязки/Foundation/Portable
+  check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 148
+  if [[ ${2:-} == --переносимые-типы ]]; then exit; fi
+fi
 if [[ -z ${2:-} || ${2:-} == --base64 ]]; then
   base64=Приложения/FUMA/Привязки/Foundation/Base64
   check "$base64/проверка.jsonl" "$base64/ожидание.jsonl" "$base64/перевод.swift" перевод-base64 44 Приложения/FUMA/Привязки/Swift/Simulator.diff "$base64/Доступность.diff"

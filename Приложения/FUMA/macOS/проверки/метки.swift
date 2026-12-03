@@ -25,6 +25,7 @@ let группы = [
         "Приложения/FUMA/Симуляторы/apple-перевод.swift",
         "Приложения/FUMA/Привязки/Foundation/Base64/перевод.swift",
         "Приложения/FUMA/Привязки/Foundation/Encoding/перевод.swift",
+        "Приложения/FUMA/Привязки/Foundation/Portable/перевод.swift",
         "Приложения/FUMA/Симуляторы/linux-перевод.swift",
         "Приложения/FUMA/Привязки/окно-Codex/перевод.swift",
         "Приложения/FUMA/Привязки/Браузер/перевод.swift",
