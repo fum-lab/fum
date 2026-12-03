@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [3 декабря 2026. Перенос правила SIMD на девять целей Apple](2026-12-03-перенос-SIMD.md)
+
 - [3 декабря 2026. Ограничения протоколов Swift и 42 сохранённые перегрузки](2026-12-03-протоколы-Swift.md) · [сверка](2026-12-03-протоколы-Swift.json)
 
 - [3 декабря 2026. Отсев специализаций Swift и отказ OpenCL](2026-12-03-отказы-SIL.md) · [результаты сверки](2026-12-03-отказы-SIL.json)
@@ -55,6 +57,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 21:32:04 MSK -->
-<!-- content-sha256: sha256:fae882e5d4466a3d8d66f74d52fecd98687b98cab2a72bb82ffda95ff3ee2331 -->
+<!-- last-content-edit: 2026-12-03 21:36:59 MSK -->
+<!-- content-sha256: sha256:497e570bb4bd5ae63209753d3c31a4ea56fd751bef01f4e9a51289619cffd526 -->
 <!-- FUM-MD-RECENCY:END -->
