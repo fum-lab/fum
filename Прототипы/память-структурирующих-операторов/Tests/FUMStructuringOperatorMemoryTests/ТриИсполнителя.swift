@@ -1,0 +1,77 @@
+import Foundation
+import Testing
+import FUMStructuringOperatorMemory
+
+@Suite struct ТриИсполнителя {
+  private func файл(_ имя: String) throws -> Data {
+    var путь = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { путь.deleteLastPathComponent() }
+    return try Data(contentsOf: путь.appendingPathComponent("fuma/packages/три-исполнителя/" + имя))
+  }
+
+  private func исполнить(_ имя: String, _ вход: String) throws -> String {
+    let программа = try ОпределениеОператора.разобрать(файл(имя))
+    let итог = try AutomationExecutor.выполнить(программа, вход: .текст(вход))
+    guard case .текст(let ответ) = итог.результат else { throw POSIXError(.EINVAL) }
+    return ответ
+  }
+
+  @Test func интерпретация() throws {
+    struct Пример: Decodable { let вход: [Int]; let ответ: Int? }
+    let случаи = try JSONDecoder().decode([Пример].self, from: файл("входы.json"))
+    #expect(случаи.count == 9)
+    for пример in случаи {
+      if let число = пример.ответ {
+        #expect(try исполнить("программа.json", String(describing: пример.вход)) == String(число))
+      } else {
+        do {
+          _ = try исполнить("программа.json", String(describing: пример.вход))
+          Issue.record("Ожидался отказ по диапазону")
+        } catch let ошибка as ОшибкаИсполнения {
+          #expect(ошибка.код == "диапазон-JSON")
+        }
+      }
+    }
+  }
+
+  @Test func перевод() throws {
+    struct Код: Decodable { let wasm: [UInt8]; let swift: String; let чистота: String }
+    let вход = String(decoding: try файл("программа.json"), as: UTF8.self)
+    let ответ = try исполнить("переводчик.json", вход)
+    let код = try JSONDecoder().decode(Код.self, from: Data(ответ.utf8))
+    #expect(try файл("Вычисление.swift") == Data(код.swift.utf8))
+    #expect(try JSONDecoder().decode([UInt8].self, from: файл("модуль.json")) == код.wasm)
+    #expect(код.чистота == "чистая")
+    #expect(код.wasm.starts(with: [0,97,115,109,1,0,0,0]))
+    #expect(код.wasm.suffix(13) == [32,0,32,1,124,33,3,32,3,32,2,126,11])
+    #expect(код.swift.contains("let t = a + b"))
+    #expect(код.swift.contains("return t * c"))
+    let другой = вход.replacingOccurrences(of: "сложить", with: "умножить")
+    let второй = try JSONDecoder().decode(Код.self, from: Data(исполнить("переводчик.json", другой).utf8))
+    #expect(второй.wasm.suffix(13) == [32,0,32,1,126,33,3,32,3,32,2,126,11])
+    #expect(второй.swift.contains("let t = a * b"))
+    var объект = try #require(JSONSerialization.jsonObject(with: Data(вход.utf8)) as? [String: Any])
+    var шаги = try #require(объект["шаги"] as? [[String: Any]])
+    let аргументы = try #require(шаги[0]["аргументы"] as? [String: Any])
+    var граф = try #require(аргументы["граф"] as? [String: Any])
+    func сРезультатом(_ левый: String, _ правый: String) throws -> String {
+      граф["результат"] = ["сложить", ["переменная", левый], ["переменная", правый]] as [Any]
+      шаги[0]["аргументы"] = ["граф": граф]
+      объект["шаги"] = шаги
+      let данные = try JSONSerialization.data(withJSONObject: объект)
+      return try исполнить("переводчик.json", String(decoding: данные, as: UTF8.self))
+    }
+    let обратный = try JSONDecoder().decode(Код.self, from: Data(сРезультатом("б", "узел").utf8))
+    #expect(обратный.wasm.suffix(6) == [32,1,32,3,124,11])
+    #expect(обратный.swift.contains("return b + t"))
+    for (л, п) in [("узел", "узел"), ("а", "б"), ("нет", "узел")] {
+      #expect(try сРезультатом(л, п) == #"{"статус":"неподдерживаемая-программа"}"#)
+    }
+    for (до, после) in [("сложить","если"), ("1000000","1000001"), ("умножить","записать"),
+                       ("целые64-без-дробей","другой"), ("\"в\"","\"узел\"")] {
+      let чужой = вход.replacingOccurrences(of: до, with: после)
+      let отказ = try исполнить("переводчик.json", чужой)
+      #expect(отказ == #"{"статус":"неподдерживаемая-программа"}"#)
+    }
+  }
+}

@@ -1,5 +1,6 @@
 # Отчёты о привязках FUMA
 
+- [3 декабря 2026. Один граф в интерпретаторе FUMA, Swift и WebAssembly на iOS](2026-12-03-три-исполнителя.md) · [два прогона](2026-12-03-три-исполнителя.json)
 - [3 декабря 2026. Подключение подфреймворков к приложению macOS](2026-12-03-подфреймворки.md) · [данные проверки](2026-12-03-подфреймворки.json)
 
 ## Как воспроизвести результат
@@ -18,6 +19,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 14:24:08 MSK -->
-<!-- content-sha256: sha256:90d6921844def535a983d5261c082b681032ca5efad7e323b04bedc8c89971b5 -->
+<!-- last-content-edit: 2026-12-03 14:34:42 MSK -->
+<!-- content-sha256: sha256:7145e06495c520ddb2e4bfffb732f348dab8797ee76e03c54d12c6c39e117851 -->
 <!-- FUM-MD-RECENCY:END -->
