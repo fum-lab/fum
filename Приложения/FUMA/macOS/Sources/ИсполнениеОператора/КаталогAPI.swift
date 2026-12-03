@@ -55,6 +55,10 @@ struct КаталогAPI: Sendable {
 
     private init() {
         заполнить()
+        // Именованный аргумент и строковый результат первого протокола FUMA.
+        let имя = "тип-содержимого"
+        инструкции[имя] = (["Foundation"], "    try обработать(\"\(имя)\", определитьТипСодержимого)")
+        функции[имя] = { _, аргументы in try определитьТипСодержимого(аргументы) }
         #if FUMA_MACOS || FUMA_CTLINE
         подключитьБиблиотеки()
         #endif
@@ -264,7 +268,9 @@ struct КаталогAPI: Sendable {
             }
             строки += ["    default: return ключ", "    }", "}"]
         }
-        строки.append(Self.обработчик(сокращения.isEmpty ? "запрос.операция" : "полноеИмя(запрос.операция)"))
+        let типСодержимого = операции.contains("тип-содержимого")
+        if типСодержимого { строки.append(текстТипаСодержимогоAPI) }
+        строки.append(Self.обработчик(сокращения.isEmpty ? "запрос.операция" : "полноеИмя(запрос.операция)", типСодержимого: типСодержимого))
         #if FUMA_MACOS || FUMA_EDITS
         let редактор = операции.contains { $0.hasPrefix("FUMA.Editor.") }
         #if FUMA_MACOS || FUMA_SELECTION
@@ -326,8 +332,9 @@ struct КаталогAPI: Sendable {
         return результат.mapValues { "// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.\n" + $0 }
     }
 
-    private static func обработчик(_ операция: String) -> String {
-        """
+    private static func обработчик(_ операция: String, типСодержимого: Bool) -> String {
+        let дополнительныйОтказ = типСодержимого ? "\n    } catch let отказ as ОтказТипаСодержимого {\n        ответ.ошибка = отказ.rawValue" : ""
+        return """
         struct Запрос: Decodable {
             let id: String
             let операция: String
@@ -372,7 +379,7 @@ struct КаталогAPI: Sendable {
                 ответ.ошибка = "ошибка-api"
                 ответ.сбой = причина
             } catch let отказ as ПамятьAPI.Отказ {
-                ответ.ошибка = отказ.rawValue
+                ответ.ошибка = отказ.rawValue\(дополнительныйОтказ)
             }
             try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(ответ) + Data([10]))
         }

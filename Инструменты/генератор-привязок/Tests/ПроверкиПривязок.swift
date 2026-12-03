@@ -3,6 +3,19 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func поставленныйПотокСовпадаетСИсходниками() throws {
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let проект = корень.appendingPathComponent("Приложения/FUMA")
+        func прочитать(_ путь: String) throws -> String {
+            try String(contentsOf: проект.appendingPathComponent(путь), encoding: .utf8)
+        }
+        let поток = try прочитать("Протокол/ПотокНативныхВызовов.swift")
+        let тип = try прочитать("Привязки/UniformTypeIdentifiers/ТипСодержимого.swift")
+        let поставка = try прочитать("macOS/Sources/ИсполнениеОператора/ПотокНативныхВызовов.swift")
+        #expect(поставка.utf8.elementsEqual(исходникПотокаAPI(поток, типСодержимого: тип).utf8))
+    }
+
     @Test func обратимыеПравкиТребуютТочныхСигнатур() throws {
         let граф = """
         {"module":{"name":"Swift"},"symbols":[

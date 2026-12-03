@@ -25,18 +25,23 @@ sha256sum linux-перевод.swift
 # Оба исполнителя читают одинаковый поток вызовов.
 проверитьПоток(){
     local dir=$1 count=$2 exe=$3 expected actual input
+    local expected_rows=${4:-"$dir/ожидание.jsonl"}
+    local diff
+    diff=$(cat Swift/Linux.diff)
+    if [[ $# == 5 ]]; then diff+=$'\n'$(tail -n +3 "$5"); fi
     input="$dir/проверка.jsonl"
     test "$(wc -l <"$input")" -eq "$count"
-    test "$(wc -l <"$dir/ожидание.jsonl")" -eq "$count"
-    expected=$(patch --silent --fuzz=0 --output=- "$dir/перевод.swift" <Swift/Linux.diff | sha256sum)
+    test "$(wc -l <"$expected_rows")" -eq "$count"
+    expected=$(patch --silent --fuzz=0 --output=- "$dir/перевод.swift" <<< "$diff" | sha256sum)
     actual=$(./fum --перевести-вызовы-в-swift <"$input" | sha256sum)
     test "$expected" = "$actual"
-    patch --silent --fuzz=0 --output=- "$dir/перевод.swift" <Swift/Linux.diff |
+    patch --silent --fuzz=0 --output=- "$dir/перевод.swift" <<< "$diff" |
         "$swiftc" "${flags[@]}" - -o "$exe"
-    ./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
-    "./$exe" <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
+    ./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp "$expected_rows" -
+    "./$exe" <"$input" | jq -cS 'del(."процесс")' | cmp "$expected_rows" -
     echo "$dir $count/$count $actual"
 }
+проверитьПоток UniformTypeIdentifiers 14 перевод-mime UniformTypeIdentifiers/ожидание-linux.jsonl UniformTypeIdentifiers/Доступность.diff
 проверитьПоток Swift 362 перевод-кортежей
 проверитьПоток Swift/FullWidth 324 перевод-полной-разрядности
 проверитьПоток Swift/Text 58 перевод-текста

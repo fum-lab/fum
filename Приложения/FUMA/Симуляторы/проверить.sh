@@ -9,7 +9,8 @@ case "${1:-}" in
     COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$b" init.S гость.sh main.swift ПривязкиAPI.swift Минимум.swift ЯдроAPI.swift linux-перевод.swift \
       -C "$PWD/$src" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
       -C "$PWD/$b/Ubuntu-x86_64" установить.sh проверить.sh данные/вход.jsonl ожидание.jsonl \
-      -C "$PWD/Приложения/FUMA/Привязки" Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
+      -C "$PWD/Приложения/FUMA/Привязки" UniformTypeIdentifiers/{проверка.jsonl,ожидание-linux.jsonl,перевод.swift,Доступность.diff} \
+      Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
       Swift/{FullWidth,Text,UTF16,Sequence,Collection,Edits,Dictionary,Optional,Mutation,Set}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
     exit ;;
   linux|qemu) exec bash "$b/linux.sh" "$@";;
@@ -32,20 +33,26 @@ spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$input"; }
 check(){
   local input=$1 expected=$2 code=$3 binary=$4 count=$5
   test "$(wc -l <"$input")" -eq "$count"
-  test "$(wc -l <"$expected")" -eq "$count"
-  spawn "$program" --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp "$expected" -
-  if [[ $# == 6 ]]; then
-    local diff=$6 actual reference
-    reference=$(patch -s -F0 -o - "$code" <"$diff" | shasum -a 256)
+  local rows
+  # Метка сохраняет конечные LF при однократном чтении файла или канала.
+  rows=$(cat "$expected" && printf '.')
+  rows=${rows%.}
+  test "$(printf '%s' "$rows" | wc -l)" -eq "$count"
+  spawn "$program" --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp <(printf '%s' "$rows") -
+  if [[ $# -ge 6 ]]; then
+    local diff actual reference
+    diff=$(cat "$6")
+    if [[ $# == 7 ]]; then diff+=$'\n'$(tail -n +3 "$7"); fi
+    reference=$(patch -s -F0 -o - "$code" <<< "$diff" | shasum -a 256)
     actual=$(spawn "$program" --перевести-вызовы-в-swift | shasum -a 256)
     test "$reference" = "$actual"
-    patch -s -F0 -o - "$code" <"$diff" | xcrun --sdk "$sdk" swiftc "${flags[@]}" - -o "$dir/$binary"
+    patch -s -F0 -o - "$code" <<< "$diff" | xcrun --sdk "$sdk" swiftc "${flags[@]}" - -o "$dir/$binary"
     echo "$runtime $v $actual"
   else
     spawn "$program" --перевести-вызовы-в-swift | cmp "$code" -
     xcrun --sdk "$sdk" swiftc "${flags[@]}" "$code" -o "$dir/$binary"
   fi
-  spawn "$binary" | jq -cS 'del(."процесс")' | cmp "$expected" -
+  spawn "$binary" | jq -cS 'del(."процесс")' | cmp <(printf '%s' "$rows") -
   echo "$runtime $v $count OK"
 }
 if [[ "${2:-}" == --длинные-имена ]]; then
@@ -74,6 +81,26 @@ if [[ "${2:-}" == --длинные-имена ]]; then
   exit
 fi
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
+mime=Приложения/FUMA/Привязки/UniformTypeIdentifiers
+if [[ ${2:-} == --тип-содержимого || $# == 1 ]]; then
+  # Отдельный процесс напрямую опрашивает реестр типов этого симулятора.
+  xcrun --sdk "$sdk" swiftc "${flags[@]}" "$mime/проверка-справочника.swift" -o "$dir/справочник-mime"
+  registry=$(jq -c --slurpfile expected "$mime/ожидание.jsonl" '
+      select(."операция" == "тип-содержимого") | .id as $id |
+      select(any($expected[]; .id == $id and ."ошибка" != "неверные-аргументы"))
+    ' "$mime/проверка.jsonl" | xcrun simctl spawn -s "$id" "$dir/справочник-mime")
+  expected_mime() {
+    jq -cS --argjson types "$registry" '
+      if .id == "min" or ."ошибка" == "неверные-аргументы" then .
+      else .id as $id | if ($types | has($id) | not) then error("Нет ответа справочника")
+        elif $types[$id] == "" then {id:$id,"ошибка":"тип-неизвестен"}
+        else {id:$id,"результат":$types[$id]} end
+      end' "$mime/ожидание.jsonl"
+  }
+  mime_rows=$(expected_mime)
+  check "$mime/проверка.jsonl" <(printf '%s\n' "$mime_rows") "$mime/перевод.swift" перевод-mime 14 Приложения/FUMA/Привязки/Swift/Simulator.diff "$mime/Доступность.diff"
+  if [[ ${2:-} == --тип-содержимого ]]; then exit; fi
+fi
 editor=Приложения/FUMA/Привязки/UIKit/Editor
 if [[ "${2:-}" == --перевод-редактора ]]; then
   test "$os" != watchos

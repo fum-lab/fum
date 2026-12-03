@@ -1978,6 +1978,11 @@ struct СписокПривязок {
     }
 }
 
+func исходникПотокаAPI(_ поток: String, типСодержимого: String) -> String {
+    [меткаПривязок, поток, типСодержимого,
+     "let текстТипаСодержимогоAPI = " + String(reflecting: типСодержимого), ""].joined(separator: "\n")
+}
+
 func сгенерировать(_ наборы: [СписокПривязок], номер: Int? = nil, части: [Int] = []) throws -> String {
     let записи = наборы.flatMap(\.привязки).sorted { $0.ключ < $1.ключ }
     var ключи = Set<String>()
@@ -2025,6 +2030,14 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--поток-api" {
+                guard пути.count == 3 else { throw Отказ("--поток-api поток.swift тип-содержимого.swift") }
+                let поток = try String(contentsOfFile: пути[1], encoding: .utf8)
+                let тип = try String(contentsOfFile: пути[2], encoding: .utf8)
+                let исходник = исходникПотокаAPI(поток, типСодержимого: тип)
+                try FileHandle.standardOutput.write(contentsOf: Data(исходник.utf8))
+                return
+            }
             if пути.count == 2, ["--окно-codex", "--браузер"].contains(пути[0]) {
                 let браузер = пути[0] == "--браузер"
                 let объект = браузер ? "Браузера" : "Окна"
