@@ -1,0 +1,27 @@
+[
+  {
+    "отказы": {
+      "SpriteKit.SpriteView.Options.!=(SpriteView.Options,SpriteView.Options)": [
+        "'Options' is unavailable in watchOS"
+      ],
+      "SpriteKit.SpriteView.Options.allowsTransparency()": [
+        "'Options' is unavailable in watchOS"
+      ],
+      "SpriteKit.SpriteView.Options.ignoresSiblingOrder()": [
+        "'Options' is unavailable in watchOS"
+      ],
+      "SpriteKit.SpriteView.Options.init(rawValue:Int)": [
+        "'Options' is unavailable in watchOS"
+      ],
+      "SpriteKit.SpriteView.Options.rawValue(SpriteView.Options)": [
+        "'Options' is unavailable in watchOS"
+      ],
+      "SpriteKit.SpriteView.Options.shouldCullNonVisibleNodes()": [
+        "'Options' is unavailable in watchOS"
+      ]
+    },
+    "системы": [
+      "watchos"
+    ]
+  }
+]

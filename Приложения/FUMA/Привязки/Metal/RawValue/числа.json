@@ -1,0 +1,6 @@
+{
+  "Metal.MTLPixelFormat.bgra8Unorm()": "80",
+  "Metal.MTLPixelFormat.invalid()": "0",
+  "Metal.MTLPixelFormat.rgba8Unorm()": "70",
+  "Metal.MTLPixelFormat.rgba16Float()": "115"
+}

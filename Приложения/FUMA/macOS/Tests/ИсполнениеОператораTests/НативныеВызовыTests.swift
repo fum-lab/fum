@@ -53,6 +53,21 @@ private struct ОтветТеста: Decodable {
     }
 }
 
+#if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)
+@Test @MainActor func доступностьПереводаMetal() throws {
+    guard #available(macOS 27.3, *) else { return }
+    let ключи = [
+        "Metal.MTL4AlphaToCoverageState.disabled()",
+        "Metal.MTL4AlphaToCoverageState.rawValue(MTL4AlphaToCoverageState)",
+        "Metal.MTL4AlphaToCoverageState.init(rawValue:Int)",
+    ]
+    for ключ in ключи {
+        let код = try КаталогAPI.общий.перевести([ключ])
+        #expect(код.contains("if #available(macOS 27.3, *) {\n        try выполнить(&память, \"\(ключ)\""))
+    }
+}
+#endif
+
 /// Сверка полного набора опубликованных ключей, включая сигнатуры длиннее строки JSONL.
 @Test @MainActor func сравнитьВыпускиЧерезМножества() async throws {
     var корень = URL(fileURLWithPath: #filePath)

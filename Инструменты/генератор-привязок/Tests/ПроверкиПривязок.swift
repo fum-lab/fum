@@ -3,6 +3,138 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func выпускКодовSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let приложение = корень.appendingPathComponent("Приложения/FUMA")
+        let база = приложение.appendingPathComponent("Привязки")
+        let каталог = база.appendingPathComponent("Библиотеки")
+        for модуль in ["Metal", "CoreGraphics", "CoreText", "ImageIO", "QuartzCore", "ModelIO", "SpriteKit"] {
+            let папка = база.appendingPathComponent(модуль + "/RawValue")
+            func файл(_ имя: String) throws -> Data { try Data(contentsOf: папка.appendingPathComponent(имя)) }
+            let числа = try JSONDecoder().decode([String: String].self, from: файл("числа.json"))
+            let набор = try Б.коды(каталог, модуль, числа)
+            let путь = приложение.appendingPathComponent("macOS/Sources/ИсполнениеОператора/Коды\(модуль).swift")
+            let код = try Data(contentsOf: путь), вход = try файл("проверка.jsonl")
+            let ожидание = try файл("ожидание.jsonl"), охват = try файл("охват.json")
+            #expect(код.elementsEqual(набор.код.utf8), "\(модуль), регистрации")
+            #expect(вход.elementsEqual(набор.вход), "\(модуль), запросы")
+            #expect(ожидание.elementsEqual(набор.ожидание), "\(модуль), ответы")
+            #expect(охват.elementsEqual(набор.охват), "\(модуль), охват")
+        }
+    }
+
+    @Test func кодПрофиляВидеоБезСменыЗнака() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let база = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let тип = "CMFormatDescription.Extensions.Value.MPEG2VideoProfile"
+        let ключ = "CoreMedia.\(тип).rawValue(\(тип))"
+        var вход = Data("{\"id\":\"1\",\"операция\":\"\(ключ)\",\"аргументы\":{}}\n".utf8)
+        let код = try Б.регистрацииПотока(база, сКодами: true) {
+            defer { вход.removeAll() }
+            return вход.isEmpty ? nil : вход
+        }
+        #expect(код.contains("добавить(\"\(ключ)\", \"UInt32\","))
+        #expect(код.contains("(\(тип)) -> UInt32"))
+        #expect(throws: Отказ.self) { try Б.коды(база, "CoreMedia", [:]) }
+    }
+
+    @Test func остатокКодовSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let ключ = "M.X.init(rawValue:Int)"
+        let свойство = "M.X.rawValue(X)"
+        let код = "{ X(rawValue: $0) } as @Sendable (Int) -> X?"
+        let строка = "        добавить(\"\(ключ)\", \"X?\", \"\(код)\", \(код))"
+        func запись(_ имя: String, _ текст: String) -> Б.Запись {
+            Б.Запись(ключ: имя, строка: текст, импорты: ["import M"])
+        }
+        let обычная = запись(ключ, строка)
+        let чтение = запись(свойство, "        добавить(\"\(свойство)\", \"Int\", \"...\", ...)")
+        let другая = "M.Y.init(rawValue:String)"
+        let исходное = try Б.остатокКодов([ключ: обычная, другая: запись(другая, "")])
+        #expect(исходное[ключ] == "выводится")
+        #expect(исходное[другая] == "другая сигнатура")
+        #expect(try Б.остатокКодов([ключ: обычная, свойство: чтение]) == [ключ: "уже есть"])
+        #expect(try Б.остатокКодов([ключ: запись(ключ, строка + " ?")])[ключ]?.hasPrefix("отказ") == true)
+        let условие = запись(ключ, "        #if arch(arm64)\n\(строка)\n        #endif")
+        #expect(try Б.остатокКодов([ключ: условие])[ключ] == "выводится")
+    }
+
+    @Test func отборКодовSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let база = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let всё = try Б.коды(база, "QuartzCore", [:])
+        func отбор(_ ключи: Set<String>) throws -> (Data, Data) {
+            try Б.отобратьКоды(всё.вход, всё.ожидание, ключи)
+        }
+        let исходное = try отбор([])
+        #expect(исходное.0 == всё.вход && исходное.1 == всё.ожидание)
+        let меньше = try отбор(["QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)"])
+        let строки = String(decoding: меньше.0, as: UTF8.self)
+        #expect(!строки.contains("CAConstraintAttribute") && строки.contains("CACornerMask"))
+        #expect(меньше.0.split(separator: 10).count == меньше.1.split(separator: 10).count)
+        #expect(throws: Отказ.self) { try отбор(["неизвестный"]) }
+        #expect(throws: Отказ.self) { try отбор(["освободить-значение"]) }
+        #expect(throws: Отказ.self) { try Б.отобратьКоды(всё.вход.dropLast(), всё.ожидание, []) }
+        #expect(throws: Отказ.self) { try Б.отобратьКоды(всё.вход, всё.вход, []) }
+    }
+
+    @Test func целыеКодыSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let база = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let ключ = "Metal.MTLPixelFormat.rawValue(MTLPixelFormat)"
+        let имя = "Metal.MTLPixelFormat.bgra8Unorm()"
+        let набор = try Б.коды(база, "Metal", [имя: "80"])
+        #expect(набор.код.hasPrefix("// @generated "))
+        #expect(набор.код.contains("добавить(\"\(ключ)\", \"UInt\","))
+        #expect(набор.код.contains("{ $0.rawValue } as @Sendable (MTLPixelFormat) -> UInt"))
+        #expect(набор.код.components(separatedBy: ключ).count == 2)
+        let запросы = String(decoding: набор.вход, as: UTF8.self).components(separatedBy: "\n")
+        let ответы = String(decoding: набор.ожидание, as: UTF8.self).components(separatedBy: "\n")
+        #expect(запросы.count == ответы.count)
+        let i = try #require(запросы.firstIndex { $0.contains(имя) })
+        #expect(запросы[i + 1].contains(ключ) && ответы[i + 1].contains("\"результат\":\"80\""))
+        #expect(запросы[i + 2].contains(ключ))
+        #expect(запросы[i + 3].contains("Metal.MTLPixelFormat.init(rawValue:UInt)"))
+        #expect(запросы[i + 4].contains("Metal.MTLPixelFormat.!="))
+        #expect(ответы[i + 4].contains("\"результат\":\"false\""))
+        #expect(запросы[i + 4].contains("\"2\":\"@!b\""))
+        let глиф = "CoreGraphics.CGGlyphDeprecatedEnum.init(rawValue:Int32)"
+        let старый = try Б.коды(база, "CoreGraphics", [глиф: "0"])
+        #expect(String(decoding: старый.вход, as: UTF8.self).contains("\"1\":\"@!a\""))
+        #expect(throws: Отказ.self) { try Б.коды(база, "CoreGraphics", [глиф: "2147483648"]) }
+        let строка = "{\"id\":\"1\",\"операция\":\"\(ключ)\",\"аргументы\":{}}\n"
+        func выбор(_ разрешены: Bool, _ имя: String) throws -> String {
+            var данные: Data? = Data(строка.replacingOccurrences(of: ключ, with: имя).utf8)
+            return try Б.регистрацииПотока(база, сКодами: разрешены) {
+                defer { данные = nil }
+                return данные
+            }
+        }
+        #expect(throws: Отказ.self) { try выбор(false, ключ) }
+        #expect(throws: Отказ.self) { try выбор(true, "Metal.MTLНет.rawValue(MTLНет)") }
+        let выборка = try выбор(true, ключ)
+        #expect(выборка.contains("import Metal\n") && выборка.contains(ключ))
+        #expect(!выборка.contains("init(rawValue:"))
+        #expect(!старый.код.contains("CGPathFillRule.rawValue"))
+        #expect(String(decoding: старый.вход, as: UTF8.self).contains("CGPathFillRule.rawValue"))
+        let шрифт = try Б.коды(база, "CoreText", [:])
+        #expect(String(decoding: шрифт.вход, as: UTF8.self).contains("CTFontTableOptions.rawValue"))
+        for модуль in ["", "../Metal", "Нет"] {
+            #expect(throws: Отказ.self) { try Б.коды(база, модуль, [:]) }
+        }
+        for неверные in [[имя: "abc"], [имя: "-1"], [имя: "080"], [ключ: "80"]] {
+            #expect(throws: Отказ.self) { try Б.коды(база, "Metal", неверные) }
+        }
+    }
+
     @Test func переносимыеМножестваВыводятсяИзСигнатур() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let а = "Foundation.X.f(items:Set<X.Name>)"
@@ -74,6 +206,21 @@ import Testing
                 return блок
             }
         }
+        func отдельные(_ текст: String) throws -> [String: String] {
+            var остаток: Data? = Data(текст.utf8)
+            let данные = try Б.файлыПотока(каталог, сКодами: false) {
+                defer { остаток = nil }
+                return остаток
+            }
+            return try JSONDecoder().decode([String: String].self, from: данные)
+        }
+        let части = try отдельные(а + б + удалить + а)
+        #expect(try отдельные(б + а) == части)
+        #expect(Set(части.keys) == ["Основа.swift", "часть-0.swift", "часть-1.swift"])
+        #expect(части.values.allSatisfy { $0.hasPrefix("// @generated ") })
+        #expect(части["Основа.swift"]?.contains("модуль1()") == true)
+        #expect(части.values.filter { $0.contains("UTType.png()") }.count == 1)
+        #expect(!части.values.contains { $0.contains("UTType.png()") && $0.contains("Swift.Int.==") })
         let текст = try код(а + б + удалить + а)
         let обратно = try код(б + а)
         #expect(текст == обратно)

@@ -1,0 +1,1619 @@
+[
+  {
+    "отказы": {
+      "CoreGraphics.CGCaptureOptions.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGCaptureOptions' in scope",
+        "cannot find type 'CGCaptureOptions' in scope"
+      ],
+      "CoreGraphics.CGCaptureOptions.rawValue(CGCaptureOptions)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGCaptureOptions' in scope"
+      ],
+      "CoreGraphics.CGConfigureOption.!=(CGConfigureOption,CGConfigureOption)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGConfigureOption' in scope"
+      ],
+      "CoreGraphics.CGConfigureOption.forAppOnly()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGConfigureOption' in scope",
+        "cannot find type 'CGConfigureOption' in scope"
+      ],
+      "CoreGraphics.CGConfigureOption.forSession()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGConfigureOption' in scope",
+        "cannot find type 'CGConfigureOption' in scope"
+      ],
+      "CoreGraphics.CGConfigureOption.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGConfigureOption' in scope",
+        "cannot find type 'CGConfigureOption' in scope"
+      ],
+      "CoreGraphics.CGConfigureOption.permanently()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGConfigureOption' in scope",
+        "cannot find type 'CGConfigureOption' in scope"
+      ],
+      "CoreGraphics.CGConfigureOption.rawValue(CGConfigureOption)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGConfigureOption' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.!=(CGDisplayChangeSummaryFlags,CGDisplayChangeSummaryFlags)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.addFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.beginConfigurationFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.desktopShapeChangedFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.disabledFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.enabledFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.mirrorFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.movedFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.rawValue(CGDisplayChangeSummaryFlags)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.removeFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.setMainFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.setModeFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayChangeSummaryFlags.unMirrorFlag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayChangeSummaryFlags' in scope",
+        "cannot find type 'CGDisplayChangeSummaryFlags' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamFrameStatus.!=(CGDisplayStreamFrameStatus,CGDisplayStreamFrameStatus)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGDisplayStreamFrameStatus' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamFrameStatus.frameBlank()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamFrameStatus' in scope",
+        "cannot find type 'CGDisplayStreamFrameStatus' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamFrameStatus.frameComplete()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamFrameStatus' in scope",
+        "cannot find type 'CGDisplayStreamFrameStatus' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamFrameStatus.frameIdle()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamFrameStatus' in scope",
+        "cannot find type 'CGDisplayStreamFrameStatus' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamFrameStatus.init(rawValue:Int32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamFrameStatus' in scope",
+        "cannot find type 'CGDisplayStreamFrameStatus' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamFrameStatus.rawValue(CGDisplayStreamFrameStatus)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGDisplayStreamFrameStatus' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamFrameStatus.stopped()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamFrameStatus' in scope",
+        "cannot find type 'CGDisplayStreamFrameStatus' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamUpdateRectType.!=(CGDisplayStreamUpdateRectType,CGDisplayStreamUpdateRectType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGDisplayStreamUpdateRectType' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamUpdateRectType.dirtyRects()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamUpdateRectType' in scope",
+        "cannot find type 'CGDisplayStreamUpdateRectType' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamUpdateRectType.init(rawValue:Int32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamUpdateRectType' in scope",
+        "cannot find type 'CGDisplayStreamUpdateRectType' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamUpdateRectType.movedRects()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamUpdateRectType' in scope",
+        "cannot find type 'CGDisplayStreamUpdateRectType' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamUpdateRectType.rawValue(CGDisplayStreamUpdateRectType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGDisplayStreamUpdateRectType' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamUpdateRectType.reducedDirtyRects()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamUpdateRectType' in scope",
+        "cannot find type 'CGDisplayStreamUpdateRectType' in scope"
+      ],
+      "CoreGraphics.CGDisplayStreamUpdateRectType.refreshedRects()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGDisplayStreamUpdateRectType' in scope",
+        "cannot find type 'CGDisplayStreamUpdateRectType' in scope"
+      ],
+      "CoreGraphics.CGEventField.!=(CGEventField,CGEventField)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.eventSourceGroupID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.eventSourceStateID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.eventSourceUnixProcessID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.eventSourceUserData()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.eventSourceUserID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.eventTargetProcessSerialNumber()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.eventTargetUnixProcessID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.eventUnacceleratedPointerMovementX()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.eventUnacceleratedPointerMovementY()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.keyboardEventAutorepeat()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.keyboardEventKeyboardType()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.keyboardEventKeycode()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventButtonNumber()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventClickState()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventDeltaX()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventDeltaY()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventInstantMouser()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventNumber()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventPressure()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventSubtype()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventWindowUnderMousePointer()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.mouseEventWindowUnderMousePointerThatCanHandleThisEvent()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.rawValue(CGEventField)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventAcceleratedDeltaAxis1()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventAcceleratedDeltaAxis2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventDeltaAxis1()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventDeltaAxis2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventDeltaAxis3()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventFixedPtDeltaAxis1()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventFixedPtDeltaAxis2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventFixedPtDeltaAxis3()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventInstantMouser()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventIsContinuous()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventMomentumOptionPhase()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventMomentumPhase()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventPointDeltaAxis1()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventPointDeltaAxis2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventPointDeltaAxis3()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventRawDeltaAxis1()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventRawDeltaAxis2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventScrollCount()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.scrollWheelEventScrollPhase()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventDeviceID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventPointButtons()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventPointPressure()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventPointX()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventPointY()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventPointZ()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventRotation()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventTangentialPressure()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventTiltX()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventTiltY()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventVendor1()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventVendor2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletEventVendor3()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventCapabilityMask()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventDeviceID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventEnterProximity()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventPointerID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventPointerType()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventSystemTabletID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventTabletID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventVendorID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventVendorPointerSerialNumber()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventVendorPointerType()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventField.tabletProximityEventVendorUniqueID()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventField' in scope",
+        "cannot find type 'CGEventField' in scope"
+      ],
+      "CoreGraphics.CGEventFilterMask.!=(CGEventFilterMask,CGEventFilterMask)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventFilterMask' in scope"
+      ],
+      "CoreGraphics.CGEventFilterMask.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFilterMask' in scope",
+        "cannot find type 'CGEventFilterMask' in scope"
+      ],
+      "CoreGraphics.CGEventFilterMask.permitLocalKeyboardEvents()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFilterMask' in scope",
+        "cannot find type 'CGEventFilterMask' in scope"
+      ],
+      "CoreGraphics.CGEventFilterMask.permitLocalMouseEvents()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFilterMask' in scope",
+        "cannot find type 'CGEventFilterMask' in scope"
+      ],
+      "CoreGraphics.CGEventFilterMask.permitSystemDefinedEvents()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFilterMask' in scope",
+        "cannot find type 'CGEventFilterMask' in scope"
+      ],
+      "CoreGraphics.CGEventFilterMask.rawValue(CGEventFilterMask)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventFilterMask' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.!=(CGEventFlags,CGEventFlags)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.init(rawValue:UInt64)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.maskAlphaShift()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.maskAlternate()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.maskCommand()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.maskControl()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.maskHelp()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.maskNonCoalesced()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.maskNumericPad()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.maskSecondaryFn()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.maskShift()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventFlags' in scope",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventFlags.rawValue(CGEventFlags)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventFlags' in scope"
+      ],
+      "CoreGraphics.CGEventMouseSubtype.!=(CGEventMouseSubtype,CGEventMouseSubtype)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventMouseSubtype' in scope"
+      ],
+      "CoreGraphics.CGEventMouseSubtype.defaultType()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventMouseSubtype' in scope",
+        "cannot find type 'CGEventMouseSubtype' in scope"
+      ],
+      "CoreGraphics.CGEventMouseSubtype.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventMouseSubtype' in scope",
+        "cannot find type 'CGEventMouseSubtype' in scope"
+      ],
+      "CoreGraphics.CGEventMouseSubtype.rawValue(CGEventMouseSubtype)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventMouseSubtype' in scope"
+      ],
+      "CoreGraphics.CGEventMouseSubtype.tabletPoint()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventMouseSubtype' in scope",
+        "cannot find type 'CGEventMouseSubtype' in scope"
+      ],
+      "CoreGraphics.CGEventMouseSubtype.tabletProximity()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventMouseSubtype' in scope",
+        "cannot find type 'CGEventMouseSubtype' in scope"
+      ],
+      "CoreGraphics.CGEventSourceStateID.!=(CGEventSourceStateID,CGEventSourceStateID)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventSourceStateID' in scope"
+      ],
+      "CoreGraphics.CGEventSourceStateID.combinedSessionState()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventSourceStateID' in scope",
+        "cannot find type 'CGEventSourceStateID' in scope"
+      ],
+      "CoreGraphics.CGEventSourceStateID.hidSystemState()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventSourceStateID' in scope",
+        "cannot find type 'CGEventSourceStateID' in scope"
+      ],
+      "CoreGraphics.CGEventSourceStateID.init(rawValue:Int32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventSourceStateID' in scope",
+        "cannot find type 'CGEventSourceStateID' in scope"
+      ],
+      "CoreGraphics.CGEventSourceStateID.privateState()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventSourceStateID' in scope",
+        "cannot find type 'CGEventSourceStateID' in scope"
+      ],
+      "CoreGraphics.CGEventSourceStateID.rawValue(CGEventSourceStateID)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventSourceStateID' in scope"
+      ],
+      "CoreGraphics.CGEventSuppressionState.!=(CGEventSuppressionState,CGEventSuppressionState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventSuppressionState' in scope"
+      ],
+      "CoreGraphics.CGEventSuppressionState.eventSuppressionStateRemoteMouseDrag()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventSuppressionState' in scope",
+        "cannot find type 'CGEventSuppressionState' in scope"
+      ],
+      "CoreGraphics.CGEventSuppressionState.eventSuppressionStateSuppressionInterval()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventSuppressionState' in scope",
+        "cannot find type 'CGEventSuppressionState' in scope"
+      ],
+      "CoreGraphics.CGEventSuppressionState.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventSuppressionState' in scope",
+        "cannot find type 'CGEventSuppressionState' in scope"
+      ],
+      "CoreGraphics.CGEventSuppressionState.numberOfEventSuppressionStates()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventSuppressionState' in scope",
+        "cannot find type 'CGEventSuppressionState' in scope"
+      ],
+      "CoreGraphics.CGEventSuppressionState.rawValue(CGEventSuppressionState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventSuppressionState' in scope"
+      ],
+      "CoreGraphics.CGEventTapLocation.!=(CGEventTapLocation,CGEventTapLocation)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventTapLocation' in scope"
+      ],
+      "CoreGraphics.CGEventTapLocation.cgAnnotatedSessionEventTap()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapLocation' in scope",
+        "cannot find type 'CGEventTapLocation' in scope"
+      ],
+      "CoreGraphics.CGEventTapLocation.cgSessionEventTap()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapLocation' in scope",
+        "cannot find type 'CGEventTapLocation' in scope"
+      ],
+      "CoreGraphics.CGEventTapLocation.cghidEventTap()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapLocation' in scope",
+        "cannot find type 'CGEventTapLocation' in scope"
+      ],
+      "CoreGraphics.CGEventTapLocation.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapLocation' in scope",
+        "cannot find type 'CGEventTapLocation' in scope"
+      ],
+      "CoreGraphics.CGEventTapLocation.rawValue(CGEventTapLocation)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventTapLocation' in scope"
+      ],
+      "CoreGraphics.CGEventTapOptions.!=(CGEventTapOptions,CGEventTapOptions)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventTapOptions' in scope"
+      ],
+      "CoreGraphics.CGEventTapOptions.defaultTap()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapOptions' in scope",
+        "cannot find type 'CGEventTapOptions' in scope"
+      ],
+      "CoreGraphics.CGEventTapOptions.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapOptions' in scope",
+        "cannot find type 'CGEventTapOptions' in scope"
+      ],
+      "CoreGraphics.CGEventTapOptions.listenOnly()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapOptions' in scope",
+        "cannot find type 'CGEventTapOptions' in scope"
+      ],
+      "CoreGraphics.CGEventTapOptions.rawValue(CGEventTapOptions)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventTapOptions' in scope"
+      ],
+      "CoreGraphics.CGEventTapPlacement.!=(CGEventTapPlacement,CGEventTapPlacement)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventTapPlacement' in scope"
+      ],
+      "CoreGraphics.CGEventTapPlacement.headInsertEventTap()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapPlacement' in scope",
+        "cannot find type 'CGEventTapPlacement' in scope"
+      ],
+      "CoreGraphics.CGEventTapPlacement.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapPlacement' in scope",
+        "cannot find type 'CGEventTapPlacement' in scope"
+      ],
+      "CoreGraphics.CGEventTapPlacement.rawValue(CGEventTapPlacement)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventTapPlacement' in scope"
+      ],
+      "CoreGraphics.CGEventTapPlacement.tailAppendEventTap()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventTapPlacement' in scope",
+        "cannot find type 'CGEventTapPlacement' in scope"
+      ],
+      "CoreGraphics.CGEventType.!=(CGEventType,CGEventType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.flagsChanged()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.keyDown()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.keyUp()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.leftMouseDown()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.leftMouseDragged()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.leftMouseUp()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.mouseMoved()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.null()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.otherMouseDown()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.otherMouseDragged()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.otherMouseUp()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.rawValue(CGEventType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.rightMouseDown()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.rightMouseDragged()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.rightMouseUp()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.scrollWheel()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.tabletPointer()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.tabletProximity()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.tapDisabledByTimeout()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGEventType.tapDisabledByUserInput()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGEventType' in scope",
+        "cannot find type 'CGEventType' in scope"
+      ],
+      "CoreGraphics.CGGesturePhase.!=(CGGesturePhase,CGGesturePhase)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGGesturePhase' in scope"
+      ],
+      "CoreGraphics.CGGesturePhase.began()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGGesturePhase' in scope",
+        "cannot find type 'CGGesturePhase' in scope"
+      ],
+      "CoreGraphics.CGGesturePhase.cancelled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGGesturePhase' in scope",
+        "cannot find type 'CGGesturePhase' in scope"
+      ],
+      "CoreGraphics.CGGesturePhase.changed()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGGesturePhase' in scope",
+        "cannot find type 'CGGesturePhase' in scope"
+      ],
+      "CoreGraphics.CGGesturePhase.ended()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGGesturePhase' in scope",
+        "cannot find type 'CGGesturePhase' in scope"
+      ],
+      "CoreGraphics.CGGesturePhase.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGGesturePhase' in scope",
+        "cannot find type 'CGGesturePhase' in scope"
+      ],
+      "CoreGraphics.CGGesturePhase.mayBegin()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGGesturePhase' in scope",
+        "cannot find type 'CGGesturePhase' in scope"
+      ],
+      "CoreGraphics.CGGesturePhase.none()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGGesturePhase' in scope",
+        "cannot find type 'CGGesturePhase' in scope"
+      ],
+      "CoreGraphics.CGGesturePhase.rawValue(CGGesturePhase)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGGesturePhase' in scope"
+      ],
+      "CoreGraphics.CGMomentumScrollPhase.!=(CGMomentumScrollPhase,CGMomentumScrollPhase)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGMomentumScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGMomentumScrollPhase.begin()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGMomentumScrollPhase' in scope",
+        "cannot find type 'CGMomentumScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGMomentumScrollPhase.continuous()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGMomentumScrollPhase' in scope",
+        "cannot find type 'CGMomentumScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGMomentumScrollPhase.end()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGMomentumScrollPhase' in scope",
+        "cannot find type 'CGMomentumScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGMomentumScrollPhase.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGMomentumScrollPhase' in scope",
+        "cannot find type 'CGMomentumScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGMomentumScrollPhase.none()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGMomentumScrollPhase' in scope",
+        "cannot find type 'CGMomentumScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGMomentumScrollPhase.rawValue(CGMomentumScrollPhase)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGMomentumScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGMouseButton.!=(CGMouseButton,CGMouseButton)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGMouseButton' in scope"
+      ],
+      "CoreGraphics.CGMouseButton.center()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGMouseButton' in scope",
+        "cannot find type 'CGMouseButton' in scope"
+      ],
+      "CoreGraphics.CGMouseButton.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGMouseButton' in scope",
+        "cannot find type 'CGMouseButton' in scope"
+      ],
+      "CoreGraphics.CGMouseButton.left()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGMouseButton' in scope",
+        "cannot find type 'CGMouseButton' in scope"
+      ],
+      "CoreGraphics.CGMouseButton.rawValue(CGMouseButton)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGMouseButton' in scope"
+      ],
+      "CoreGraphics.CGMouseButton.right()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGMouseButton' in scope",
+        "cannot find type 'CGMouseButton' in scope"
+      ],
+      "CoreGraphics.CGScreenUpdateOperation.!=(CGScreenUpdateOperation,CGScreenUpdateOperation)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGScreenUpdateOperation' in scope"
+      ],
+      "CoreGraphics.CGScreenUpdateOperation.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScreenUpdateOperation' in scope",
+        "cannot find type 'CGScreenUpdateOperation' in scope"
+      ],
+      "CoreGraphics.CGScreenUpdateOperation.move()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScreenUpdateOperation' in scope",
+        "cannot find type 'CGScreenUpdateOperation' in scope"
+      ],
+      "CoreGraphics.CGScreenUpdateOperation.rawValue(CGScreenUpdateOperation)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGScreenUpdateOperation' in scope"
+      ],
+      "CoreGraphics.CGScreenUpdateOperation.reducedDirtyRectangleCount()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScreenUpdateOperation' in scope",
+        "cannot find type 'CGScreenUpdateOperation' in scope"
+      ],
+      "CoreGraphics.CGScreenUpdateOperation.refresh()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScreenUpdateOperation' in scope",
+        "cannot find type 'CGScreenUpdateOperation' in scope"
+      ],
+      "CoreGraphics.CGScrollEventUnit.!=(CGScrollEventUnit,CGScrollEventUnit)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGScrollEventUnit' in scope"
+      ],
+      "CoreGraphics.CGScrollEventUnit.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScrollEventUnit' in scope",
+        "cannot find type 'CGScrollEventUnit' in scope"
+      ],
+      "CoreGraphics.CGScrollEventUnit.line()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScrollEventUnit' in scope",
+        "cannot find type 'CGScrollEventUnit' in scope"
+      ],
+      "CoreGraphics.CGScrollEventUnit.pixel()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScrollEventUnit' in scope",
+        "cannot find type 'CGScrollEventUnit' in scope"
+      ],
+      "CoreGraphics.CGScrollEventUnit.rawValue(CGScrollEventUnit)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGScrollEventUnit' in scope"
+      ],
+      "CoreGraphics.CGScrollPhase.!=(CGScrollPhase,CGScrollPhase)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGScrollPhase.began()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScrollPhase' in scope",
+        "cannot find type 'CGScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGScrollPhase.cancelled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScrollPhase' in scope",
+        "cannot find type 'CGScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGScrollPhase.changed()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScrollPhase' in scope",
+        "cannot find type 'CGScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGScrollPhase.ended()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScrollPhase' in scope",
+        "cannot find type 'CGScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGScrollPhase.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScrollPhase' in scope",
+        "cannot find type 'CGScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGScrollPhase.mayBegin()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGScrollPhase' in scope",
+        "cannot find type 'CGScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGScrollPhase.rawValue(CGScrollPhase)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGScrollPhase' in scope"
+      ],
+      "CoreGraphics.CGWindowBackingType.!=(CGWindowBackingType,CGWindowBackingType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowBackingType' in scope"
+      ],
+      "CoreGraphics.CGWindowBackingType.backingStoreBuffered()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowBackingType' in scope",
+        "cannot find type 'CGWindowBackingType' in scope"
+      ],
+      "CoreGraphics.CGWindowBackingType.backingStoreNonretained()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowBackingType' in scope",
+        "cannot find type 'CGWindowBackingType' in scope"
+      ],
+      "CoreGraphics.CGWindowBackingType.backingStoreRetained()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowBackingType' in scope",
+        "cannot find type 'CGWindowBackingType' in scope"
+      ],
+      "CoreGraphics.CGWindowBackingType.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowBackingType' in scope",
+        "cannot find type 'CGWindowBackingType' in scope"
+      ],
+      "CoreGraphics.CGWindowBackingType.rawValue(CGWindowBackingType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowBackingType' in scope"
+      ],
+      "CoreGraphics.CGWindowImageOption.!=(CGWindowImageOption,CGWindowImageOption)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowImageOption' in scope"
+      ],
+      "CoreGraphics.CGWindowImageOption.bestResolution()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowImageOption' in scope",
+        "cannot find type 'CGWindowImageOption' in scope"
+      ],
+      "CoreGraphics.CGWindowImageOption.boundsIgnoreFraming()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowImageOption' in scope",
+        "cannot find type 'CGWindowImageOption' in scope"
+      ],
+      "CoreGraphics.CGWindowImageOption.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowImageOption' in scope",
+        "cannot find type 'CGWindowImageOption' in scope"
+      ],
+      "CoreGraphics.CGWindowImageOption.nominalResolution()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowImageOption' in scope",
+        "cannot find type 'CGWindowImageOption' in scope"
+      ],
+      "CoreGraphics.CGWindowImageOption.onlyShadows()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowImageOption' in scope",
+        "cannot find type 'CGWindowImageOption' in scope"
+      ],
+      "CoreGraphics.CGWindowImageOption.rawValue(CGWindowImageOption)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowImageOption' in scope"
+      ],
+      "CoreGraphics.CGWindowImageOption.shouldBeOpaque()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowImageOption' in scope",
+        "cannot find type 'CGWindowImageOption' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.!=(CGWindowLevelKey,CGWindowLevelKey)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.assistiveTechHighWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.backstopMenu()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.baseWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.cursorWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.desktopIconWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.desktopWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.dockWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.draggingWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.floatingWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.helpWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.init(rawValue:Int32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.mainMenuWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.maximumWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.minimumWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.modalPanelWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.normalWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.numberOfWindowLevelKeys()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.overlayWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.popUpMenuWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.rawValue(CGWindowLevelKey)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.screenSaverWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.statusWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.tornOffMenuWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowLevelKey.utilityWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowLevelKey' in scope",
+        "cannot find type 'CGWindowLevelKey' in scope"
+      ],
+      "CoreGraphics.CGWindowListOption.!=(CGWindowListOption,CGWindowListOption)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowListOption' in scope"
+      ],
+      "CoreGraphics.CGWindowListOption.excludeDesktopElements()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowListOption' in scope",
+        "cannot find type 'CGWindowListOption' in scope"
+      ],
+      "CoreGraphics.CGWindowListOption.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowListOption' in scope",
+        "cannot find type 'CGWindowListOption' in scope"
+      ],
+      "CoreGraphics.CGWindowListOption.optionAll()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowListOption' in scope",
+        "cannot find type 'CGWindowListOption' in scope"
+      ],
+      "CoreGraphics.CGWindowListOption.optionIncludingWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowListOption' in scope",
+        "cannot find type 'CGWindowListOption' in scope"
+      ],
+      "CoreGraphics.CGWindowListOption.optionOnScreenAboveWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowListOption' in scope",
+        "cannot find type 'CGWindowListOption' in scope"
+      ],
+      "CoreGraphics.CGWindowListOption.optionOnScreenBelowWindow()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowListOption' in scope",
+        "cannot find type 'CGWindowListOption' in scope"
+      ],
+      "CoreGraphics.CGWindowListOption.optionOnScreenOnly()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowListOption' in scope",
+        "cannot find type 'CGWindowListOption' in scope"
+      ],
+      "CoreGraphics.CGWindowListOption.rawValue(CGWindowListOption)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowListOption' in scope"
+      ],
+      "CoreGraphics.CGWindowSharingType.!=(CGWindowSharingType,CGWindowSharingType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowSharingType' in scope"
+      ],
+      "CoreGraphics.CGWindowSharingType.init(rawValue:UInt32)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowSharingType' in scope",
+        "cannot find type 'CGWindowSharingType' in scope"
+      ],
+      "CoreGraphics.CGWindowSharingType.none()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowSharingType' in scope",
+        "cannot find type 'CGWindowSharingType' in scope"
+      ],
+      "CoreGraphics.CGWindowSharingType.rawValue(CGWindowSharingType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'CGWindowSharingType' in scope"
+      ],
+      "CoreGraphics.CGWindowSharingType.readOnly()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowSharingType' in scope",
+        "cannot find type 'CGWindowSharingType' in scope"
+      ],
+      "CoreGraphics.CGWindowSharingType.readWrite()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'CGWindowSharingType' in scope",
+        "cannot find type 'CGWindowSharingType' in scope"
+      ]
+    },
+    "системы": [
+      "ios",
+      "tvos",
+      "watchos",
+      "xros"
+    ]
+  },
+  {
+    "отказы": {
+      "CoreGraphics.CGPDFTagType.artifact()": [
+        "'artifact' is unavailable in tvOS"
+      ]
+    },
+    "системы": [
+      "tvos"
+    ]
+  },
+  {
+    "отказы": {
+      "CoreGraphics.CGPDFTagType.artifact()": [
+        "'artifact' is unavailable in watchOS"
+      ]
+    },
+    "системы": [
+      "watchos"
+    ]
+  }
+]

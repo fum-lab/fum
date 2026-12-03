@@ -1,0 +1,121 @@
+[
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "ModelIO.MDLAnimatedValueInterpolation.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLAnimatedValueInterpolation.rawValue(MDLAnimatedValueInterpolation)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "ModelIO.MDLCameraProjection.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLCameraProjection.rawValue(MDLCameraProjection)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "ModelIO.MDLDataPrecision.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLDataPrecision.rawValue(MDLDataPrecision)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "ModelIO.MDLGeometryType.init(rawValue:Int)",
+    "чисел" : 2,
+    "чтение" : "ModelIO.MDLGeometryType.rawValue(MDLGeometryType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 7,
+    "конструктор" : "ModelIO.MDLIndexBitDepth.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLIndexBitDepth.rawValue(MDLIndexBitDepth)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 12,
+    "конструктор" : "ModelIO.MDLLightType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLLightType.rawValue(MDLLightType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "ModelIO.MDLMaterialFace.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLMaterialFace.rawValue(MDLMaterialFace)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "ModelIO.MDLMaterialMipMapFilterMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLMaterialMipMapFilterMode.rawValue(MDLMaterialMipMapFilterMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 11,
+    "конструктор" : "ModelIO.MDLMaterialPropertyType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLMaterialPropertyType.rawValue(MDLMaterialPropertyType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 26,
+    "конструктор" : "ModelIO.MDLMaterialSemantic.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLMaterialSemantic.rawValue(MDLMaterialSemantic)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "ModelIO.MDLMaterialTextureFilterMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLMaterialTextureFilterMode.rawValue(MDLMaterialTextureFilterMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "ModelIO.MDLMaterialTextureWrapMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLMaterialTextureWrapMode.rawValue(MDLMaterialTextureWrapMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "ModelIO.MDLMeshBufferType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLMeshBufferType.rawValue(MDLMeshBufferType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "ModelIO.MDLProbePlacement.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLProbePlacement.rawValue(MDLProbePlacement)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 11,
+    "конструктор" : "ModelIO.MDLTextureChannelEncoding.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLTextureChannelEncoding.rawValue(MDLTextureChannelEncoding)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "ModelIO.MDLTransformOpRotationOrder.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLTransformOpRotationOrder.rawValue(MDLTransformOpRotationOrder)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 64,
+    "конструктор" : "ModelIO.MDLVertexFormat.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "ModelIO.MDLVertexFormat.rawValue(MDLVertexFormat)"
+  }
+]

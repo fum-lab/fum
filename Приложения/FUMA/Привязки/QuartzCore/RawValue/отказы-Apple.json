@@ -1,0 +1,344 @@
+[
+  {
+    "отказы": {
+      "QuartzCore.CAAutoresizingMask.!=(CAAutoresizingMask,CAAutoresizingMask)": [
+        "'CAAutoresizingMask' is unavailable in iOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.init(rawValue:UInt32)": [
+        "'CAAutoresizingMask' is unavailable in iOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerHeightSizable()": [
+        "'CAAutoresizingMask' is unavailable in iOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMaxXMargin()": [
+        "'CAAutoresizingMask' is unavailable in iOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMaxYMargin()": [
+        "'CAAutoresizingMask' is unavailable in iOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMinXMargin()": [
+        "'CAAutoresizingMask' is unavailable in iOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMinYMargin()": [
+        "'CAAutoresizingMask' is unavailable in iOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerWidthSizable()": [
+        "'CAAutoresizingMask' is unavailable in iOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.rawValue(CAAutoresizingMask)": [
+        "'CAAutoresizingMask' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.!=(CAConstraintAttribute,CAConstraintAttribute)": [
+        "'CAConstraintAttribute' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.height()": [
+        "'CAConstraintAttribute' is unavailable in iOS",
+        "'height' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.init(rawValue:Int32)": [
+        "'CAConstraintAttribute' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.maxX()": [
+        "'CAConstraintAttribute' is unavailable in iOS",
+        "'maxX' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.maxY()": [
+        "'CAConstraintAttribute' is unavailable in iOS",
+        "'maxY' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.midX()": [
+        "'CAConstraintAttribute' is unavailable in iOS",
+        "'midX' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.midY()": [
+        "'CAConstraintAttribute' is unavailable in iOS",
+        "'midY' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.minX()": [
+        "'CAConstraintAttribute' is unavailable in iOS",
+        "'minX' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.minY()": [
+        "'CAConstraintAttribute' is unavailable in iOS",
+        "'minY' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)": [
+        "'CAConstraintAttribute' is unavailable in iOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.width()": [
+        "'CAConstraintAttribute' is unavailable in iOS",
+        "'width' is unavailable in iOS"
+      ]
+    },
+    "системы": [
+      "ios"
+    ]
+  },
+  {
+    "отказы": {
+      "QuartzCore.CAAutoresizingMask.!=(CAAutoresizingMask,CAAutoresizingMask)": [
+        "'CAAutoresizingMask' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.init(rawValue:UInt32)": [
+        "'CAAutoresizingMask' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerHeightSizable()": [
+        "'CAAutoresizingMask' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMaxXMargin()": [
+        "'CAAutoresizingMask' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMaxYMargin()": [
+        "'CAAutoresizingMask' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMinXMargin()": [
+        "'CAAutoresizingMask' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMinYMargin()": [
+        "'CAAutoresizingMask' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerWidthSizable()": [
+        "'CAAutoresizingMask' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.rawValue(CAAutoresizingMask)": [
+        "'CAAutoresizingMask' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.!=(CAConstraintAttribute,CAConstraintAttribute)": [
+        "'CAConstraintAttribute' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.height()": [
+        "'CAConstraintAttribute' is unavailable in tvOS",
+        "'height' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.init(rawValue:Int32)": [
+        "'CAConstraintAttribute' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.maxX()": [
+        "'CAConstraintAttribute' is unavailable in tvOS",
+        "'maxX' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.maxY()": [
+        "'CAConstraintAttribute' is unavailable in tvOS",
+        "'maxY' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.midX()": [
+        "'CAConstraintAttribute' is unavailable in tvOS",
+        "'midX' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.midY()": [
+        "'CAConstraintAttribute' is unavailable in tvOS",
+        "'midY' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.minX()": [
+        "'CAConstraintAttribute' is unavailable in tvOS",
+        "'minX' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.minY()": [
+        "'CAConstraintAttribute' is unavailable in tvOS",
+        "'minY' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)": [
+        "'CAConstraintAttribute' is unavailable in tvOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.width()": [
+        "'CAConstraintAttribute' is unavailable in tvOS",
+        "'width' is unavailable in tvOS"
+      ]
+    },
+    "системы": [
+      "tvos"
+    ]
+  },
+  {
+    "отказы": {
+      "QuartzCore.CAAutoresizingMask.!=(CAAutoresizingMask,CAAutoresizingMask)": [
+        "'CAAutoresizingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.init(rawValue:UInt32)": [
+        "'CAAutoresizingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerHeightSizable()": [
+        "'CAAutoresizingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMaxXMargin()": [
+        "'CAAutoresizingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMaxYMargin()": [
+        "'CAAutoresizingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMinXMargin()": [
+        "'CAAutoresizingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMinYMargin()": [
+        "'CAAutoresizingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerWidthSizable()": [
+        "'CAAutoresizingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.rawValue(CAAutoresizingMask)": [
+        "'CAAutoresizingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.!=(CAConstraintAttribute,CAConstraintAttribute)": [
+        "'CAConstraintAttribute' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.height()": [
+        "'CAConstraintAttribute' is unavailable in watchOS",
+        "'height' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.init(rawValue:Int32)": [
+        "'CAConstraintAttribute' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.maxX()": [
+        "'CAConstraintAttribute' is unavailable in watchOS",
+        "'maxX' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.maxY()": [
+        "'CAConstraintAttribute' is unavailable in watchOS",
+        "'maxY' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.midX()": [
+        "'CAConstraintAttribute' is unavailable in watchOS",
+        "'midX' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.midY()": [
+        "'CAConstraintAttribute' is unavailable in watchOS",
+        "'midY' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.minX()": [
+        "'CAConstraintAttribute' is unavailable in watchOS",
+        "'minX' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.minY()": [
+        "'CAConstraintAttribute' is unavailable in watchOS",
+        "'minY' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)": [
+        "'CAConstraintAttribute' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.width()": [
+        "'CAConstraintAttribute' is unavailable in watchOS",
+        "'width' is unavailable in watchOS"
+      ],
+      "QuartzCore.CACornerMask.!=(CACornerMask,CACornerMask)": [
+        "'CACornerMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CACornerMask.init(rawValue:UInt)": [
+        "'CACornerMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CACornerMask.layerMaxXMaxYCorner()": [
+        "'CACornerMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CACornerMask.layerMaxXMinYCorner()": [
+        "'CACornerMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CACornerMask.layerMinXMaxYCorner()": [
+        "'CACornerMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CACornerMask.layerMinXMinYCorner()": [
+        "'CACornerMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CACornerMask.rawValue(CACornerMask)": [
+        "'CACornerMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAEdgeAntialiasingMask.!=(CAEdgeAntialiasingMask,CAEdgeAntialiasingMask)": [
+        "'CAEdgeAntialiasingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAEdgeAntialiasingMask.init(rawValue:UInt32)": [
+        "'CAEdgeAntialiasingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAEdgeAntialiasingMask.layerBottomEdge()": [
+        "'CAEdgeAntialiasingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAEdgeAntialiasingMask.layerLeftEdge()": [
+        "'CAEdgeAntialiasingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAEdgeAntialiasingMask.layerRightEdge()": [
+        "'CAEdgeAntialiasingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAEdgeAntialiasingMask.layerTopEdge()": [
+        "'CAEdgeAntialiasingMask' is unavailable in watchOS"
+      ],
+      "QuartzCore.CAEdgeAntialiasingMask.rawValue(CAEdgeAntialiasingMask)": [
+        "'CAEdgeAntialiasingMask' is unavailable in watchOS"
+      ]
+    },
+    "системы": [
+      "watchos"
+    ]
+  },
+  {
+    "отказы": {
+      "QuartzCore.CAAutoresizingMask.!=(CAAutoresizingMask,CAAutoresizingMask)": [
+        "'CAAutoresizingMask' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.init(rawValue:UInt32)": [
+        "'CAAutoresizingMask' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerHeightSizable()": [
+        "'CAAutoresizingMask' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMaxXMargin()": [
+        "'CAAutoresizingMask' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMaxYMargin()": [
+        "'CAAutoresizingMask' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMinXMargin()": [
+        "'CAAutoresizingMask' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerMinYMargin()": [
+        "'CAAutoresizingMask' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.layerWidthSizable()": [
+        "'CAAutoresizingMask' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAAutoresizingMask.rawValue(CAAutoresizingMask)": [
+        "'CAAutoresizingMask' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.!=(CAConstraintAttribute,CAConstraintAttribute)": [
+        "'CAConstraintAttribute' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.height()": [
+        "'CAConstraintAttribute' is unavailable in visionOS",
+        "'height' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.init(rawValue:Int32)": [
+        "'CAConstraintAttribute' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.maxX()": [
+        "'CAConstraintAttribute' is unavailable in visionOS",
+        "'maxX' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.maxY()": [
+        "'CAConstraintAttribute' is unavailable in visionOS",
+        "'maxY' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.midX()": [
+        "'CAConstraintAttribute' is unavailable in visionOS",
+        "'midX' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.midY()": [
+        "'CAConstraintAttribute' is unavailable in visionOS",
+        "'midY' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.minX()": [
+        "'CAConstraintAttribute' is unavailable in visionOS",
+        "'minX' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.minY()": [
+        "'CAConstraintAttribute' is unavailable in visionOS",
+        "'minY' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)": [
+        "'CAConstraintAttribute' is unavailable in visionOS"
+      ],
+      "QuartzCore.CAConstraintAttribute.width()": [
+        "'CAConstraintAttribute' is unavailable in visionOS",
+        "'width' is unavailable in visionOS"
+      ]
+    },
+    "системы": [
+      "xros"
+    ]
+  }
+]

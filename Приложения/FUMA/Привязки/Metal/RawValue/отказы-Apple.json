@@ -1,0 +1,1003 @@
+[
+  {
+    "отказы": {
+      "Metal.MTLBarrierScope.renderTargets()": [
+        "'renderTargets' is unavailable in iOS"
+      ]
+    },
+    "системы": [
+      "ios"
+    ]
+  },
+  {
+    "отказы": {
+      "Metal.MTL4AlphaToCoverageState.!=(MTL4AlphaToCoverageState,MTL4AlphaToCoverageState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4AlphaToCoverageState' in scope"
+      ],
+      "Metal.MTL4AlphaToCoverageState.disabled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4AlphaToCoverageState' in scope",
+        "cannot find type 'MTL4AlphaToCoverageState' in scope"
+      ],
+      "Metal.MTL4AlphaToCoverageState.enabled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4AlphaToCoverageState' in scope",
+        "cannot find type 'MTL4AlphaToCoverageState' in scope"
+      ],
+      "Metal.MTL4AlphaToCoverageState.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4AlphaToCoverageState' in scope",
+        "cannot find type 'MTL4AlphaToCoverageState' in scope"
+      ],
+      "Metal.MTL4AlphaToCoverageState.rawValue(MTL4AlphaToCoverageState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4AlphaToCoverageState' in scope"
+      ],
+      "Metal.MTL4AlphaToOneState.!=(MTL4AlphaToOneState,MTL4AlphaToOneState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4AlphaToOneState' in scope"
+      ],
+      "Metal.MTL4AlphaToOneState.disabled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4AlphaToOneState' in scope",
+        "cannot find type 'MTL4AlphaToOneState' in scope"
+      ],
+      "Metal.MTL4AlphaToOneState.enabled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4AlphaToOneState' in scope",
+        "cannot find type 'MTL4AlphaToOneState' in scope"
+      ],
+      "Metal.MTL4AlphaToOneState.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4AlphaToOneState' in scope",
+        "cannot find type 'MTL4AlphaToOneState' in scope"
+      ],
+      "Metal.MTL4AlphaToOneState.rawValue(MTL4AlphaToOneState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4AlphaToOneState' in scope"
+      ],
+      "Metal.MTL4BinaryFunctionOptions.!=(MTL4BinaryFunctionOptions,MTL4BinaryFunctionOptions)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4BinaryFunctionOptions' in scope"
+      ],
+      "Metal.MTL4BinaryFunctionOptions.init(rawValue:UInt)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4BinaryFunctionOptions' in scope",
+        "cannot find type 'MTL4BinaryFunctionOptions' in scope"
+      ],
+      "Metal.MTL4BinaryFunctionOptions.pipelineIndependent()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4BinaryFunctionOptions' in scope",
+        "cannot find type 'MTL4BinaryFunctionOptions' in scope"
+      ],
+      "Metal.MTL4BinaryFunctionOptions.rawValue(MTL4BinaryFunctionOptions)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4BinaryFunctionOptions' in scope"
+      ],
+      "Metal.MTL4BlendState.!=(MTL4BlendState,MTL4BlendState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4BlendState' in scope"
+      ],
+      "Metal.MTL4BlendState.disabled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4BlendState' in scope",
+        "cannot find type 'MTL4BlendState' in scope"
+      ],
+      "Metal.MTL4BlendState.enabled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4BlendState' in scope",
+        "cannot find type 'MTL4BlendState' in scope"
+      ],
+      "Metal.MTL4BlendState.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4BlendState' in scope",
+        "cannot find type 'MTL4BlendState' in scope"
+      ],
+      "Metal.MTL4BlendState.rawValue(MTL4BlendState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4BlendState' in scope"
+      ],
+      "Metal.MTL4BlendState.unspecialized()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4BlendState' in scope",
+        "cannot find type 'MTL4BlendState' in scope"
+      ],
+      "Metal.MTL4CommandQueueError.Code.!=(MTL4CommandQueueError.Code,MTL4CommandQueueError.Code)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4CommandQueueError' in scope"
+      ],
+      "Metal.MTL4CommandQueueError.Code.accessRevoked()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CommandQueueError' in scope",
+        "cannot find type 'MTL4CommandQueueError' in scope"
+      ],
+      "Metal.MTL4CommandQueueError.Code.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CommandQueueError' in scope",
+        "cannot find type 'MTL4CommandQueueError' in scope"
+      ],
+      "Metal.MTL4CommandQueueError.Code.none()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CommandQueueError' in scope",
+        "cannot find type 'MTL4CommandQueueError' in scope"
+      ],
+      "Metal.MTL4CommandQueueError.Code.notPermitted()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CommandQueueError' in scope",
+        "cannot find type 'MTL4CommandQueueError' in scope"
+      ],
+      "Metal.MTL4CommandQueueError.Code.outOfMemory()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CommandQueueError' in scope",
+        "cannot find type 'MTL4CommandQueueError' in scope"
+      ],
+      "Metal.MTL4CommandQueueError.Code.rawValue(MTL4CommandQueueError.Code)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4CommandQueueError' in scope"
+      ],
+      "Metal.MTL4CommandQueueError.Code.timeout()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CommandQueueError' in scope",
+        "cannot find type 'MTL4CommandQueueError' in scope"
+      ],
+      "Metal.MTL4CompilerTaskStatus.!=(MTL4CompilerTaskStatus,MTL4CompilerTaskStatus)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4CompilerTaskStatus' in scope"
+      ],
+      "Metal.MTL4CompilerTaskStatus.compiling()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CompilerTaskStatus' in scope",
+        "cannot find type 'MTL4CompilerTaskStatus' in scope"
+      ],
+      "Metal.MTL4CompilerTaskStatus.finished()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CompilerTaskStatus' in scope",
+        "cannot find type 'MTL4CompilerTaskStatus' in scope"
+      ],
+      "Metal.MTL4CompilerTaskStatus.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CompilerTaskStatus' in scope",
+        "cannot find type 'MTL4CompilerTaskStatus' in scope"
+      ],
+      "Metal.MTL4CompilerTaskStatus.none()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CompilerTaskStatus' in scope",
+        "cannot find type 'MTL4CompilerTaskStatus' in scope"
+      ],
+      "Metal.MTL4CompilerTaskStatus.rawValue(MTL4CompilerTaskStatus)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4CompilerTaskStatus' in scope"
+      ],
+      "Metal.MTL4CompilerTaskStatus.scheduled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CompilerTaskStatus' in scope",
+        "cannot find type 'MTL4CompilerTaskStatus' in scope"
+      ],
+      "Metal.MTL4CounterHeapType.!=(MTL4CounterHeapType,MTL4CounterHeapType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4CounterHeapType' in scope"
+      ],
+      "Metal.MTL4CounterHeapType.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CounterHeapType' in scope",
+        "cannot find type 'MTL4CounterHeapType' in scope"
+      ],
+      "Metal.MTL4CounterHeapType.invalid()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CounterHeapType' in scope",
+        "cannot find type 'MTL4CounterHeapType' in scope"
+      ],
+      "Metal.MTL4CounterHeapType.rawValue(MTL4CounterHeapType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4CounterHeapType' in scope"
+      ],
+      "Metal.MTL4CounterHeapType.timestamp()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4CounterHeapType' in scope",
+        "cannot find type 'MTL4CounterHeapType' in scope"
+      ],
+      "Metal.MTL4IndirectCommandBufferSupportState.!=(MTL4IndirectCommandBufferSupportState,MTL4IndirectCommandBufferSupportState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4IndirectCommandBufferSupportState' in scope"
+      ],
+      "Metal.MTL4IndirectCommandBufferSupportState.disabled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4IndirectCommandBufferSupportState' in scope",
+        "cannot find type 'MTL4IndirectCommandBufferSupportState' in scope"
+      ],
+      "Metal.MTL4IndirectCommandBufferSupportState.enabled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4IndirectCommandBufferSupportState' in scope",
+        "cannot find type 'MTL4IndirectCommandBufferSupportState' in scope"
+      ],
+      "Metal.MTL4IndirectCommandBufferSupportState.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4IndirectCommandBufferSupportState' in scope",
+        "cannot find type 'MTL4IndirectCommandBufferSupportState' in scope"
+      ],
+      "Metal.MTL4IndirectCommandBufferSupportState.rawValue(MTL4IndirectCommandBufferSupportState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4IndirectCommandBufferSupportState' in scope"
+      ],
+      "Metal.MTL4LogicalToPhysicalColorAttachmentMappingState.!=(MTL4LogicalToPhysicalColorAttachmentMappingState,MTL4LogicalToPhysicalColorAttachmentMappingState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4LogicalToPhysicalColorAttachmentMappingState' in scope"
+      ],
+      "Metal.MTL4LogicalToPhysicalColorAttachmentMappingState.identity()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4LogicalToPhysicalColorAttachmentMappingState' in scope",
+        "cannot find type 'MTL4LogicalToPhysicalColorAttachmentMappingState' in scope"
+      ],
+      "Metal.MTL4LogicalToPhysicalColorAttachmentMappingState.inherited()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4LogicalToPhysicalColorAttachmentMappingState' in scope",
+        "cannot find type 'MTL4LogicalToPhysicalColorAttachmentMappingState' in scope"
+      ],
+      "Metal.MTL4LogicalToPhysicalColorAttachmentMappingState.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4LogicalToPhysicalColorAttachmentMappingState' in scope",
+        "cannot find type 'MTL4LogicalToPhysicalColorAttachmentMappingState' in scope"
+      ],
+      "Metal.MTL4LogicalToPhysicalColorAttachmentMappingState.rawValue(MTL4LogicalToPhysicalColorAttachmentMappingState)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4LogicalToPhysicalColorAttachmentMappingState' in scope"
+      ],
+      "Metal.MTL4PipelineDataSetSerializerConfiguration.!=(MTL4PipelineDataSetSerializerConfiguration,MTL4PipelineDataSetSerializerConfiguration)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4PipelineDataSetSerializerConfiguration' in scope"
+      ],
+      "Metal.MTL4PipelineDataSetSerializerConfiguration.captureBinaries()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4PipelineDataSetSerializerConfiguration' in scope",
+        "cannot find type 'MTL4PipelineDataSetSerializerConfiguration' in scope"
+      ],
+      "Metal.MTL4PipelineDataSetSerializerConfiguration.captureDescriptors()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4PipelineDataSetSerializerConfiguration' in scope",
+        "cannot find type 'MTL4PipelineDataSetSerializerConfiguration' in scope"
+      ],
+      "Metal.MTL4PipelineDataSetSerializerConfiguration.init(rawValue:UInt)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4PipelineDataSetSerializerConfiguration' in scope",
+        "cannot find type 'MTL4PipelineDataSetSerializerConfiguration' in scope"
+      ],
+      "Metal.MTL4PipelineDataSetSerializerConfiguration.rawValue(MTL4PipelineDataSetSerializerConfiguration)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4PipelineDataSetSerializerConfiguration' in scope"
+      ],
+      "Metal.MTL4RenderEncoderOptions.!=(MTL4RenderEncoderOptions,MTL4RenderEncoderOptions)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4RenderEncoderOptions' in scope"
+      ],
+      "Metal.MTL4RenderEncoderOptions.init(rawValue:UInt)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4RenderEncoderOptions' in scope",
+        "cannot find type 'MTL4RenderEncoderOptions' in scope"
+      ],
+      "Metal.MTL4RenderEncoderOptions.rawValue(MTL4RenderEncoderOptions)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4RenderEncoderOptions' in scope"
+      ],
+      "Metal.MTL4RenderEncoderOptions.resuming()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4RenderEncoderOptions' in scope",
+        "cannot find type 'MTL4RenderEncoderOptions' in scope"
+      ],
+      "Metal.MTL4RenderEncoderOptions.suspending()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4RenderEncoderOptions' in scope",
+        "cannot find type 'MTL4RenderEncoderOptions' in scope"
+      ],
+      "Metal.MTL4ShaderReflection.!=(MTL4ShaderReflection,MTL4ShaderReflection)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4ShaderReflection' in scope"
+      ],
+      "Metal.MTL4ShaderReflection.bindingInfo()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4ShaderReflection' in scope",
+        "cannot find type 'MTL4ShaderReflection' in scope"
+      ],
+      "Metal.MTL4ShaderReflection.bufferTypeInfo()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4ShaderReflection' in scope",
+        "cannot find type 'MTL4ShaderReflection' in scope"
+      ],
+      "Metal.MTL4ShaderReflection.init(rawValue:UInt)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4ShaderReflection' in scope",
+        "cannot find type 'MTL4ShaderReflection' in scope"
+      ],
+      "Metal.MTL4ShaderReflection.rawValue(MTL4ShaderReflection)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4ShaderReflection' in scope"
+      ],
+      "Metal.MTL4TimestampGranularity.!=(MTL4TimestampGranularity,MTL4TimestampGranularity)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4TimestampGranularity' in scope"
+      ],
+      "Metal.MTL4TimestampGranularity.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4TimestampGranularity' in scope",
+        "cannot find type 'MTL4TimestampGranularity' in scope"
+      ],
+      "Metal.MTL4TimestampGranularity.precise()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4TimestampGranularity' in scope",
+        "cannot find type 'MTL4TimestampGranularity' in scope"
+      ],
+      "Metal.MTL4TimestampGranularity.rawValue(MTL4TimestampGranularity)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4TimestampGranularity' in scope"
+      ],
+      "Metal.MTL4TimestampGranularity.relaxed()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4TimestampGranularity' in scope",
+        "cannot find type 'MTL4TimestampGranularity' in scope"
+      ],
+      "Metal.MTL4VisibilityOptions.!=(MTL4VisibilityOptions,MTL4VisibilityOptions)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4VisibilityOptions' in scope"
+      ],
+      "Metal.MTL4VisibilityOptions.device()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4VisibilityOptions' in scope",
+        "cannot find type 'MTL4VisibilityOptions' in scope"
+      ],
+      "Metal.MTL4VisibilityOptions.init(rawValue:UInt)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4VisibilityOptions' in scope",
+        "cannot find type 'MTL4VisibilityOptions' in scope"
+      ],
+      "Metal.MTL4VisibilityOptions.rawValue(MTL4VisibilityOptions)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTL4VisibilityOptions' in scope"
+      ],
+      "Metal.MTL4VisibilityOptions.resourceAlias()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTL4VisibilityOptions' in scope",
+        "cannot find type 'MTL4VisibilityOptions' in scope"
+      ],
+      "Metal.MTLBindingType.tensor()": [
+        "type 'MTLBindingType' has no member 'tensor'"
+      ],
+      "Metal.MTLBlendFactor.unspecialized()": [
+        "type 'MTLBlendFactor' has no member 'unspecialized'"
+      ],
+      "Metal.MTLBlendOperation.unspecialized()": [
+        "type 'MTLBlendOperation' has no member 'unspecialized'"
+      ],
+      "Metal.MTLBufferSparseTier.!=(MTLBufferSparseTier,MTLBufferSparseTier)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLBufferSparseTier' in scope"
+      ],
+      "Metal.MTLBufferSparseTier.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLBufferSparseTier' in scope",
+        "cannot find type 'MTLBufferSparseTier' in scope"
+      ],
+      "Metal.MTLBufferSparseTier.rawValue(MTLBufferSparseTier)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLBufferSparseTier' in scope"
+      ],
+      "Metal.MTLBufferSparseTier.tier1()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLBufferSparseTier' in scope",
+        "cannot find type 'MTLBufferSparseTier' in scope"
+      ],
+      "Metal.MTLBufferSparseTier.tierNone()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLBufferSparseTier' in scope",
+        "cannot find type 'MTLBufferSparseTier' in scope"
+      ],
+      "Metal.MTLColorWriteMask.unspecialized()": [
+        "type 'MTLColorWriteMask' has no member 'unspecialized'"
+      ],
+      "Metal.MTLDataType.depthStencilState()": [
+        "type 'MTLDataType' has no member 'depthStencilState'"
+      ],
+      "Metal.MTLDataType.tensor()": [
+        "type 'MTLDataType' has no member 'tensor'"
+      ],
+      "Metal.MTLGPUFamily.metal4()": [
+        "type 'MTLGPUFamily' has no member 'metal4'"
+      ],
+      "Metal.MTLIOCommandQueueType.!=(MTLIOCommandQueueType,MTLIOCommandQueueType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOCommandQueueType' in scope"
+      ],
+      "Metal.MTLIOCommandQueueType.concurrent()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCommandQueueType' in scope",
+        "cannot find type 'MTLIOCommandQueueType' in scope"
+      ],
+      "Metal.MTLIOCommandQueueType.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCommandQueueType' in scope",
+        "cannot find type 'MTLIOCommandQueueType' in scope"
+      ],
+      "Metal.MTLIOCommandQueueType.rawValue(MTLIOCommandQueueType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOCommandQueueType' in scope"
+      ],
+      "Metal.MTLIOCommandQueueType.serial()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCommandQueueType' in scope",
+        "cannot find type 'MTLIOCommandQueueType' in scope"
+      ],
+      "Metal.MTLIOCompressionMethod.!=(MTLIOCompressionMethod,MTLIOCompressionMethod)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOCompressionMethod' in scope"
+      ],
+      "Metal.MTLIOCompressionMethod.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCompressionMethod' in scope",
+        "cannot find type 'MTLIOCompressionMethod' in scope"
+      ],
+      "Metal.MTLIOCompressionMethod.lz4()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCompressionMethod' in scope",
+        "cannot find type 'MTLIOCompressionMethod' in scope"
+      ],
+      "Metal.MTLIOCompressionMethod.lzBitmap()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCompressionMethod' in scope",
+        "cannot find type 'MTLIOCompressionMethod' in scope"
+      ],
+      "Metal.MTLIOCompressionMethod.lzfse()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCompressionMethod' in scope",
+        "cannot find type 'MTLIOCompressionMethod' in scope"
+      ],
+      "Metal.MTLIOCompressionMethod.lzma()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCompressionMethod' in scope",
+        "cannot find type 'MTLIOCompressionMethod' in scope"
+      ],
+      "Metal.MTLIOCompressionMethod.rawValue(MTLIOCompressionMethod)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOCompressionMethod' in scope"
+      ],
+      "Metal.MTLIOCompressionMethod.zlib()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCompressionMethod' in scope",
+        "cannot find type 'MTLIOCompressionMethod' in scope"
+      ],
+      "Metal.MTLIOCompressionStatus.!=(MTLIOCompressionStatus,MTLIOCompressionStatus)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOCompressionStatus' in scope"
+      ],
+      "Metal.MTLIOCompressionStatus.complete()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCompressionStatus' in scope",
+        "cannot find type 'MTLIOCompressionStatus' in scope"
+      ],
+      "Metal.MTLIOCompressionStatus.error()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCompressionStatus' in scope",
+        "cannot find type 'MTLIOCompressionStatus' in scope"
+      ],
+      "Metal.MTLIOCompressionStatus.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOCompressionStatus' in scope",
+        "cannot find type 'MTLIOCompressionStatus' in scope"
+      ],
+      "Metal.MTLIOCompressionStatus.rawValue(MTLIOCompressionStatus)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOCompressionStatus' in scope"
+      ],
+      "Metal.MTLIOError.Code.!=(MTLIOError.Code,MTLIOError.Code)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOError' in scope"
+      ],
+      "Metal.MTLIOError.Code.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOError' in scope",
+        "cannot find type 'MTLIOError' in scope"
+      ],
+      "Metal.MTLIOError.Code.rawValue(MTLIOError.Code)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOError' in scope"
+      ],
+      "Metal.MTLIOError.Code.urlInvalid()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOError' in scope",
+        "cannot find type 'MTLIOError' in scope"
+      ],
+      "Metal.MTLIOPriority.!=(MTLIOPriority,MTLIOPriority)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOPriority' in scope"
+      ],
+      "Metal.MTLIOPriority.high()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOPriority' in scope",
+        "cannot find type 'MTLIOPriority' in scope"
+      ],
+      "Metal.MTLIOPriority.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOPriority' in scope",
+        "cannot find type 'MTLIOPriority' in scope"
+      ],
+      "Metal.MTLIOPriority.low()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOPriority' in scope",
+        "cannot find type 'MTLIOPriority' in scope"
+      ],
+      "Metal.MTLIOPriority.normal()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOPriority' in scope",
+        "cannot find type 'MTLIOPriority' in scope"
+      ],
+      "Metal.MTLIOPriority.rawValue(MTLIOPriority)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOPriority' in scope"
+      ],
+      "Metal.MTLIOStatus.!=(MTLIOStatus,MTLIOStatus)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOStatus' in scope"
+      ],
+      "Metal.MTLIOStatus.cancelled()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOStatus' in scope",
+        "cannot find type 'MTLIOStatus' in scope"
+      ],
+      "Metal.MTLIOStatus.complete()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOStatus' in scope",
+        "cannot find type 'MTLIOStatus' in scope"
+      ],
+      "Metal.MTLIOStatus.error()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOStatus' in scope",
+        "cannot find type 'MTLIOStatus' in scope"
+      ],
+      "Metal.MTLIOStatus.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOStatus' in scope",
+        "cannot find type 'MTLIOStatus' in scope"
+      ],
+      "Metal.MTLIOStatus.pending()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLIOStatus' in scope",
+        "cannot find type 'MTLIOStatus' in scope"
+      ],
+      "Metal.MTLIOStatus.rawValue(MTLIOStatus)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLIOStatus' in scope"
+      ],
+      "Metal.MTLPixelFormat.unspecialized()": [
+        "type 'MTLPixelFormat' has no member 'unspecialized'"
+      ],
+      "Metal.MTLTensorDataType.!=(MTLTensorDataType,MTLTensorDataType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.bfloat16()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.float16()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.float32()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.int16()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.int2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.int32()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.int4()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.int8()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.metalFloat4e2m1()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.metalFloat8e4m3()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.metalFloat8e5m2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.metalFloat8ue8m0()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.none()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.rawValue(MTLTensorDataType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.uint16()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.uint2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.uint32()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.uint4()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorDataType.uint8()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorDataType' in scope",
+        "cannot find type 'MTLTensorDataType' in scope"
+      ],
+      "Metal.MTLTensorError.Code.!=(MTLTensorError.Code,MTLTensorError.Code)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTensorError' in scope"
+      ],
+      "Metal.MTLTensorError.Code.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorError' in scope",
+        "cannot find type 'MTLTensorError' in scope"
+      ],
+      "Metal.MTLTensorError.Code.internalError()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorError' in scope",
+        "cannot find type 'MTLTensorError' in scope"
+      ],
+      "Metal.MTLTensorError.Code.invalidDescriptor()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorError' in scope",
+        "cannot find type 'MTLTensorError' in scope"
+      ],
+      "Metal.MTLTensorError.Code.none()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorError' in scope",
+        "cannot find type 'MTLTensorError' in scope"
+      ],
+      "Metal.MTLTensorError.Code.rawValue(MTLTensorError.Code)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTensorError' in scope"
+      ],
+      "Metal.MTLTensorPlaneType.!=(MTLTensorPlaneType,MTLTensorPlaneType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTensorPlaneType' in scope"
+      ],
+      "Metal.MTLTensorPlaneType.data()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorPlaneType' in scope",
+        "cannot find type 'MTLTensorPlaneType' in scope"
+      ],
+      "Metal.MTLTensorPlaneType.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorPlaneType' in scope",
+        "cannot find type 'MTLTensorPlaneType' in scope"
+      ],
+      "Metal.MTLTensorPlaneType.rawValue(MTLTensorPlaneType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTensorPlaneType' in scope"
+      ],
+      "Metal.MTLTensorPlaneType.scales()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorPlaneType' in scope",
+        "cannot find type 'MTLTensorPlaneType' in scope"
+      ],
+      "Metal.MTLTensorUsage.!=(MTLTensorUsage,MTLTensorUsage)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTensorUsage' in scope"
+      ],
+      "Metal.MTLTensorUsage.compute()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorUsage' in scope",
+        "cannot find type 'MTLTensorUsage' in scope"
+      ],
+      "Metal.MTLTensorUsage.init(rawValue:UInt)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorUsage' in scope",
+        "cannot find type 'MTLTensorUsage' in scope"
+      ],
+      "Metal.MTLTensorUsage.machineLearning()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorUsage' in scope",
+        "cannot find type 'MTLTensorUsage' in scope"
+      ],
+      "Metal.MTLTensorUsage.rawValue(MTLTensorUsage)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTensorUsage' in scope"
+      ],
+      "Metal.MTLTensorUsage.render()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTensorUsage' in scope",
+        "cannot find type 'MTLTensorUsage' in scope"
+      ],
+      "Metal.MTLTextureSparseTier.!=(MTLTextureSparseTier,MTLTextureSparseTier)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTextureSparseTier' in scope"
+      ],
+      "Metal.MTLTextureSparseTier.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTextureSparseTier' in scope",
+        "cannot find type 'MTLTextureSparseTier' in scope"
+      ],
+      "Metal.MTLTextureSparseTier.rawValue(MTLTextureSparseTier)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLTextureSparseTier' in scope"
+      ],
+      "Metal.MTLTextureSparseTier.tier1()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTextureSparseTier' in scope",
+        "cannot find type 'MTLTextureSparseTier' in scope"
+      ],
+      "Metal.MTLTextureSparseTier.tier2()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTextureSparseTier' in scope",
+        "cannot find type 'MTLTextureSparseTier' in scope"
+      ],
+      "Metal.MTLTextureSparseTier.tierNone()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLTextureSparseTier' in scope",
+        "cannot find type 'MTLTextureSparseTier' in scope"
+      ],
+      "Metal.MTLVisibilityResultType.!=(MTLVisibilityResultType,MTLVisibilityResultType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLVisibilityResultType' in scope"
+      ],
+      "Metal.MTLVisibilityResultType.accumulate()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLVisibilityResultType' in scope",
+        "cannot find type 'MTLVisibilityResultType' in scope"
+      ],
+      "Metal.MTLVisibilityResultType.init(rawValue:Int)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLVisibilityResultType' in scope",
+        "cannot find type 'MTLVisibilityResultType' in scope"
+      ],
+      "Metal.MTLVisibilityResultType.rawValue(MTLVisibilityResultType)": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find type 'MTLVisibilityResultType' in scope"
+      ],
+      "Metal.MTLVisibilityResultType.reset()": [
+        "generic parameter 'each Вход' could not be inferred",
+        "generic parameter 'Выход' could not be inferred",
+        "cannot find 'MTLVisibilityResultType' in scope",
+        "cannot find type 'MTLVisibilityResultType' in scope"
+      ]
+    },
+    "системы": [
+      "ios",
+      "tvos",
+      "xros"
+    ]
+  },
+  {
+    "отказы": {
+      "Metal.MTLBarrierScope.renderTargets()": [
+        "'renderTargets' is unavailable in tvOS"
+      ]
+    },
+    "системы": [
+      "tvos"
+    ]
+  },
+  {
+    "отказы": {
+      "нетМодуля": "Metal"
+    },
+    "системы": [
+      "watchos"
+    ]
+  },
+  {
+    "отказы": {
+      "Metal.MTLBarrierScope.renderTargets()": [
+        "'renderTargets' is unavailable in visionOS"
+      ]
+    },
+    "системы": [
+      "xros"
+    ]
+  }
+]

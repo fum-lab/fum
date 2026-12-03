@@ -1,0 +1,397 @@
+[
+  {
+    "входКонструктора" : "0",
+    "добавлено" : true,
+    "значений" : 0,
+    "конструктор" : "CoreGraphics.CGBitmapInfo.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGBitmapInfo.rawValue(CGBitmapInfo)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 12,
+    "конструктор" : "CoreGraphics.CGBitmapLayout.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGBitmapLayout.rawValue(CGBitmapLayout)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 28,
+    "конструктор" : "CoreGraphics.CGBlendMode.init(rawValue:Int32)",
+    "чисел" : 2,
+    "чтение" : "CoreGraphics.CGBlendMode.rawValue(CGBlendMode)"
+  },
+  {
+    "входКонструктора" : "0",
+    "добавлено" : true,
+    "значений" : 0,
+    "конструктор" : "CoreGraphics.CGCaptureOptions.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGCaptureOptions.rawValue(CGCaptureOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGColorConversionInfoTransformType.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGColorConversionInfoTransformType.rawValue(CGColorConversionInfoTransformType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreGraphics.CGColorModel.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGColorModel.rawValue(CGColorModel)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreGraphics.CGColorRenderingIntent.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGColorRenderingIntent.rawValue(CGColorRenderingIntent)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 9,
+    "конструктор" : "CoreGraphics.CGColorSpaceModel.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGColorSpaceModel.rawValue(CGColorSpaceModel)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 7,
+    "конструктор" : "CoreGraphics.CGComponent.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGComponent.rawValue(CGComponent)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGConfigureOption.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGConfigureOption.rawValue(CGConfigureOption)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 11,
+    "конструктор" : "CoreGraphics.CGDisplayChangeSummaryFlags.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGDisplayChangeSummaryFlags.rawValue(CGDisplayChangeSummaryFlags)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "CoreGraphics.CGDisplayStreamFrameStatus.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGDisplayStreamFrameStatus.rawValue(CGDisplayStreamFrameStatus)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "CoreGraphics.CGDisplayStreamUpdateRectType.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGDisplayStreamUpdateRectType.rawValue(CGDisplayStreamUpdateRectType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 11,
+    "конструктор" : "CoreGraphics.CGError.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGError.rawValue(CGError)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 65,
+    "конструктор" : "CoreGraphics.CGEventField.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventField.rawValue(CGEventField)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGEventFilterMask.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventFilterMask.rawValue(CGEventFilterMask)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 9,
+    "конструктор" : "CoreGraphics.CGEventFlags.init(rawValue:UInt64)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventFlags.rawValue(CGEventFlags)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGEventMouseSubtype.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventMouseSubtype.rawValue(CGEventMouseSubtype)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGEventSourceStateID.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventSourceStateID.rawValue(CGEventSourceStateID)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGEventSuppressionState.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventSuppressionState.rawValue(CGEventSuppressionState)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGEventTapLocation.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventTapLocation.rawValue(CGEventTapLocation)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "CoreGraphics.CGEventTapOptions.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventTapOptions.rawValue(CGEventTapOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "CoreGraphics.CGEventTapPlacement.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventTapPlacement.rawValue(CGEventTapPlacement)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 19,
+    "конструктор" : "CoreGraphics.CGEventType.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGEventType.rawValue(CGEventType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGFontPostScriptFormat.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGFontPostScriptFormat.rawValue(CGFontPostScriptFormat)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "CoreGraphics.CGGesturePhase.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGGesturePhase.rawValue(CGGesturePhase)"
+  },
+  {
+    "входКонструктора" : "0",
+    "добавлено" : true,
+    "значений" : 0,
+    "конструктор" : "CoreGraphics.CGGlyphDeprecatedEnum.init(rawValue:Int32)",
+    "чисел" : 1,
+    "чтение" : "CoreGraphics.CGGlyphDeprecatedEnum.rawValue(CGGlyphDeprecatedEnum)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "CoreGraphics.CGGradientDrawingOptions.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGGradientDrawingOptions.rawValue(CGGradientDrawingOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "CoreGraphics.CGImageAlphaInfo.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGImageAlphaInfo.rawValue(CGImageAlphaInfo)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 7,
+    "конструктор" : "CoreGraphics.CGImageByteOrderInfo.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGImageByteOrderInfo.rawValue(CGImageByteOrderInfo)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "CoreGraphics.CGImageComponentInfo.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGImageComponentInfo.rawValue(CGImageComponentInfo)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreGraphics.CGImagePixelFormatInfo.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGImagePixelFormatInfo.rawValue(CGImagePixelFormatInfo)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "CoreGraphics.CGInterpolationQuality.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGInterpolationQuality.rawValue(CGInterpolationQuality)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGLineCap.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGLineCap.rawValue(CGLineCap)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGLineJoin.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGLineJoin.rawValue(CGLineJoin)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "CoreGraphics.CGMomentumScrollPhase.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGMomentumScrollPhase.rawValue(CGMomentumScrollPhase)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGMouseButton.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGMouseButton.rawValue(CGMouseButton)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "CoreGraphics.CGPDFAccessPermissions.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGPDFAccessPermissions.rawValue(CGPDFAccessPermissions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreGraphics.CGPDFBox.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGPDFBox.rawValue(CGPDFBox)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGPDFDataFormat.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGPDFDataFormat.rawValue(CGPDFDataFormat)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 9,
+    "конструктор" : "CoreGraphics.CGPDFObjectType.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGPDFObjectType.rawValue(CGPDFObjectType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 50,
+    "конструктор" : "CoreGraphics.CGPDFTagType.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGPDFTagType.rawValue(CGPDFTagType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreGraphics.CGPathDrawingMode.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGPathDrawingMode.rawValue(CGPathDrawingMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreGraphics.CGPathElementType.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGPathElementType.rawValue(CGPathElementType)"
+  },
+  {
+    "добавлено" : false,
+    "значений" : 2,
+    "конструктор" : "CoreGraphics.CGPathFillRule.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGPathFillRule.rawValue(CGPathFillRule)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGPatternTiling.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGPatternTiling.rawValue(CGPatternTiling)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGScreenUpdateOperation.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGScreenUpdateOperation.rawValue(CGScreenUpdateOperation)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "CoreGraphics.CGScrollEventUnit.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGScrollEventUnit.rawValue(CGScrollEventUnit)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreGraphics.CGScrollPhase.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGScrollPhase.rawValue(CGScrollPhase)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "CoreGraphics.CGTextDrawingMode.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGTextDrawingMode.rawValue(CGTextDrawingMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "CoreGraphics.CGToneMapping.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGToneMapping.rawValue(CGToneMapping)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGWindowBackingType.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGWindowBackingType.rawValue(CGWindowBackingType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreGraphics.CGWindowImageOption.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGWindowImageOption.rawValue(CGWindowImageOption)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 22,
+    "конструктор" : "CoreGraphics.CGWindowLevelKey.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGWindowLevelKey.rawValue(CGWindowLevelKey)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "CoreGraphics.CGWindowListOption.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGWindowListOption.rawValue(CGWindowListOption)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreGraphics.CGWindowSharingType.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreGraphics.CGWindowSharingType.rawValue(CGWindowSharingType)"
+  }
+]

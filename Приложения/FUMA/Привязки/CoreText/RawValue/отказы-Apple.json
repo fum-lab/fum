@@ -1,0 +1,42 @@
+[
+  {
+    "отказы": {
+      "CoreText.CTFontManagerScope.session()": [
+        "'session' is unavailable in iOS"
+      ]
+    },
+    "системы": [
+      "ios"
+    ]
+  },
+  {
+    "отказы": {
+      "CoreText.CTFontManagerScope.session()": [
+        "'session' is unavailable in tvOS"
+      ]
+    },
+    "системы": [
+      "tvos"
+    ]
+  },
+  {
+    "отказы": {
+      "CoreText.CTFontManagerScope.session()": [
+        "'session' is unavailable in watchOS"
+      ]
+    },
+    "системы": [
+      "watchos"
+    ]
+  },
+  {
+    "отказы": {
+      "CoreText.CTFontManagerScope.session()": [
+        "'session' is unavailable in visionOS"
+      ]
+    },
+    "системы": [
+      "xros"
+    ]
+  }
+]

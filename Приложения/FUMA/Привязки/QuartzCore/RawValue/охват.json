@@ -1,0 +1,30 @@
+[
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "QuartzCore.CAAutoresizingMask.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "QuartzCore.CAAutoresizingMask.rawValue(CAAutoresizingMask)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "QuartzCore.CAConstraintAttribute.init(rawValue:Int32)",
+    "чисел" : 2,
+    "чтение" : "QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "QuartzCore.CACornerMask.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "QuartzCore.CACornerMask.rawValue(CACornerMask)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "QuartzCore.CAEdgeAntialiasingMask.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "QuartzCore.CAEdgeAntialiasingMask.rawValue(CAEdgeAntialiasingMask)"
+  }
+]

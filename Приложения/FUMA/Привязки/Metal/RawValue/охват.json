@@ -1,0 +1,898 @@
+[
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4AlphaToCoverageState.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4AlphaToCoverageState.rawValue(MTL4AlphaToCoverageState)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4AlphaToOneState.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4AlphaToOneState.rawValue(MTL4AlphaToOneState)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 1,
+    "конструктор" : "Metal.MTL4BinaryFunctionOptions.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4BinaryFunctionOptions.rawValue(MTL4BinaryFunctionOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTL4BlendState.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4BlendState.rawValue(MTL4BlendState)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTL4CommandQueueError.Code.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4CommandQueueError.Code.rawValue(MTL4CommandQueueError.Code)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTL4CompilerTaskStatus.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4CompilerTaskStatus.rawValue(MTL4CompilerTaskStatus)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4CounterHeapType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4CounterHeapType.rawValue(MTL4CounterHeapType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4IndirectCommandBufferSupportState.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4IndirectCommandBufferSupportState.rawValue(MTL4IndirectCommandBufferSupportState)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4LogicalToPhysicalColorAttachmentMappingState.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4LogicalToPhysicalColorAttachmentMappingState.rawValue(MTL4LogicalToPhysicalColorAttachmentMappingState)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4PipelineDataSetSerializerConfiguration.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4PipelineDataSetSerializerConfiguration.rawValue(MTL4PipelineDataSetSerializerConfiguration)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4RenderEncoderOptions.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4RenderEncoderOptions.rawValue(MTL4RenderEncoderOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4ShaderReflection.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4ShaderReflection.rawValue(MTL4ShaderReflection)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4TimestampGranularity.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4TimestampGranularity.rawValue(MTL4TimestampGranularity)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTL4VisibilityOptions.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTL4VisibilityOptions.rawValue(MTL4VisibilityOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTLAccelerationStructureInstanceDescriptorType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLAccelerationStructureInstanceDescriptorType.rawValue(MTLAccelerationStructureInstanceDescriptorType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTLAccelerationStructureInstanceOptions.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLAccelerationStructureInstanceOptions.rawValue(MTLAccelerationStructureInstanceOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLAccelerationStructureRefitOptions.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLAccelerationStructureRefitOptions.rawValue(MTLAccelerationStructureRefitOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLAccelerationStructureUsage.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLAccelerationStructureUsage.rawValue(MTLAccelerationStructureUsage)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLArgumentBuffersTier.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLArgumentBuffersTier.rawValue(MTLArgumentBuffersTier)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 54,
+    "конструктор" : "Metal.MTLAttributeFormat.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLAttributeFormat.rawValue(MTLAttributeFormat)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLBarrierScope.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLBarrierScope.rawValue(MTLBarrierScope)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLBinaryArchiveError.Code.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLBinaryArchiveError.Code.rawValue(MTLBinaryArchiveError.Code)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLBindingAccess.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLBindingAccess.rawValue(MTLBindingAccess)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 12,
+    "конструктор" : "Metal.MTLBindingType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLBindingType.rawValue(MTLBindingType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 20,
+    "конструктор" : "Metal.MTLBlendFactor.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLBlendFactor.rawValue(MTLBlendFactor)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "Metal.MTLBlendOperation.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLBlendOperation.rawValue(MTLBlendOperation)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLBlitOption.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLBlitOption.rawValue(MTLBlitOption)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLBufferSparseTier.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLBufferSparseTier.rawValue(MTLBufferSparseTier)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLCPUCacheMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCPUCacheMode.rawValue(MTLCPUCacheMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLCaptureDestination.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCaptureDestination.rawValue(MTLCaptureDestination)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLCaptureError.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCaptureError.rawValue(MTLCaptureError)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "Metal.MTLColorWriteMask.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLColorWriteMask.rawValue(MTLColorWriteMask)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 9,
+    "конструктор" : "Metal.MTLCommandBufferError.Code.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCommandBufferError.Code.rawValue(MTLCommandBufferError.Code)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 1,
+    "конструктор" : "Metal.MTLCommandBufferErrorOption.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCommandBufferErrorOption.rawValue(MTLCommandBufferErrorOption)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "Metal.MTLCommandBufferStatus.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCommandBufferStatus.rawValue(MTLCommandBufferStatus)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLCommandEncoderErrorState.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCommandEncoderErrorState.rawValue(MTLCommandEncoderErrorState)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "Metal.MTLCompareFunction.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCompareFunction.rawValue(MTLCompareFunction)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 1,
+    "конструктор" : "Metal.MTLCompileSymbolVisibility.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCompileSymbolVisibility.rawValue(MTLCompileSymbolVisibility)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLContentionRelief.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLContentionRelief.rawValue(MTLContentionRelief)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLCounterSampleBufferError.Code.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCounterSampleBufferError.Code.rawValue(MTLCounterSampleBufferError.Code)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLCounterSamplingPoint.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCounterSamplingPoint.rawValue(MTLCounterSamplingPoint)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLCullMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCullMode.rawValue(MTLCullMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTLCurveBasis.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCurveBasis.rawValue(MTLCurveBasis)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLCurveEndCaps.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCurveEndCaps.rawValue(MTLCurveEndCaps)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLCurveType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLCurveType.rawValue(MTLCurveType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 96,
+    "конструктор" : "Metal.MTLDataType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLDataType.rawValue(MTLDataType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLDepthClipMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLDepthClipMode.rawValue(MTLDepthClipMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLDeviceError.Code.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLDeviceError.Code.rawValue(MTLDeviceError.Code)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLDispatchType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLDispatchType.rawValue(MTLDispatchType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "Metal.MTLDynamicLibraryError.Code.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLDynamicLibraryError.Code.rawValue(MTLDynamicLibraryError.Code)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLFloatingPointConversionRoundingMode.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLFloatingPointConversionRoundingMode.rawValue(MTLFloatingPointConversionRoundingMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLForwardProgressUsage.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLForwardProgressUsage.rawValue(MTLForwardProgressUsage)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 1,
+    "конструктор" : "Metal.MTLFunctionLogType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLFunctionLogType.rawValue(MTLFunctionLogType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTLFunctionOptions.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLFunctionOptions.rawValue(MTLFunctionOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 7,
+    "конструктор" : "Metal.MTLFunctionType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLFunctionType.rawValue(MTLFunctionType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 13,
+    "конструктор" : "Metal.MTLGPUFamily.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLGPUFamily.rawValue(MTLGPUFamily)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLHazardTrackingMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLHazardTrackingMode.rawValue(MTLHazardTrackingMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLHeapType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLHeapType.rawValue(MTLHeapType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLIOCommandQueueType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLIOCommandQueueType.rawValue(MTLIOCommandQueueType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLIOCompressionMethod.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLIOCompressionMethod.rawValue(MTLIOCompressionMethod)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLIOCompressionStatus.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLIOCompressionStatus.rawValue(MTLIOCompressionStatus)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 1,
+    "конструктор" : "Metal.MTLIOError.Code.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLIOError.Code.rawValue(MTLIOError.Code)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLIOPriority.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLIOPriority.rawValue(MTLIOPriority)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTLIOStatus.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLIOStatus.rawValue(MTLIOStatus)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLIndexType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLIndexType.rawValue(MTLIndexType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "Metal.MTLIndirectCommandType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLIndirectCommandType.rawValue(MTLIndirectCommandType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 10,
+    "конструктор" : "Metal.MTLIntersectionFunctionSignature.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLIntersectionFunctionSignature.rawValue(MTLIntersectionFunctionSignature)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 12,
+    "конструктор" : "Metal.MTLLanguageVersion.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLLanguageVersion.rawValue(MTLLanguageVersion)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLLibraryError.Code.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLLibraryError.Code.rawValue(MTLLibraryError.Code)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 1,
+    "конструктор" : "Metal.MTLLibraryOptimizationLevel.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLLibraryOptimizationLevel.rawValue(MTLLibraryOptimizationLevel)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLLibraryType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLLibraryType.rawValue(MTLLibraryType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLLoadAction.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLLoadAction.rawValue(MTLLoadAction)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "Metal.MTLLogLevel.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLLogLevel.rawValue(MTLLogLevel)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLLogStateError.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLLogStateError.rawValue(MTLLogStateError)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLMathFloatingPointFunctions.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLMathFloatingPointFunctions.rawValue(MTLMathFloatingPointFunctions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLMathMode.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLMathMode.rawValue(MTLMathMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLMatrixLayout.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLMatrixLayout.rawValue(MTLMatrixLayout)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLMotionBorderMode.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLMotionBorderMode.rawValue(MTLMotionBorderMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLMultisampleDepthResolveFilter.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLMultisampleDepthResolveFilter.rawValue(MTLMultisampleDepthResolveFilter)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLMultisampleStencilResolveFilter.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLMultisampleStencilResolveFilter.rawValue(MTLMultisampleStencilResolveFilter)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLMutability.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLMutability.rawValue(MTLMutability)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLPatchType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLPatchType.rawValue(MTLPatchType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLPipelineOption.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLPipelineOption.rawValue(MTLPipelineOption)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 142,
+    "конструктор" : "Metal.MTLPixelFormat.init(rawValue:UInt)",
+    "чисел" : 4,
+    "чтение" : "Metal.MTLPixelFormat.rawValue(MTLPixelFormat)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTLPrimitiveTopologyClass.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLPrimitiveTopologyClass.rawValue(MTLPrimitiveTopologyClass)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLPrimitiveType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLPrimitiveType.rawValue(MTLPrimitiveType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTLPurgeableState.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLPurgeableState.rawValue(MTLPurgeableState)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLReadWriteTextureTier.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLReadWriteTextureTier.rawValue(MTLReadWriteTextureTier)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLRenderStages.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLRenderStages.rawValue(MTLRenderStages)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "Metal.MTLResourceOptions.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLResourceOptions.rawValue(MTLResourceOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLResourceUsage.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLResourceUsage.rawValue(MTLResourceUsage)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLSamplerAddressMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLSamplerAddressMode.rawValue(MTLSamplerAddressMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLSamplerBorderColor.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLSamplerBorderColor.rawValue(MTLSamplerBorderColor)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLSamplerMinMagFilter.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLSamplerMinMagFilter.rawValue(MTLSamplerMinMagFilter)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLSamplerMipFilter.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLSamplerMipFilter.rawValue(MTLSamplerMipFilter)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLSamplerReductionMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLSamplerReductionMode.rawValue(MTLSamplerReductionMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLShaderValidation.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLShaderValidation.rawValue(MTLShaderValidation)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLSparsePageSize.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLSparsePageSize.rawValue(MTLSparsePageSize)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLSparseTextureMappingMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLSparseTextureMappingMode.rawValue(MTLSparseTextureMappingMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLSparseTextureRegionAlignmentMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLSparseTextureRegionAlignmentMode.rawValue(MTLSparseTextureRegionAlignmentMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 11,
+    "конструктор" : "Metal.MTLStages.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLStages.rawValue(MTLStages)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "Metal.MTLStencilOperation.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLStencilOperation.rawValue(MTLStencilOperation)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 9,
+    "конструктор" : "Metal.MTLStepFunction.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLStepFunction.rawValue(MTLStepFunction)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLStitchedLibraryOptions.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLStitchedLibraryOptions.rawValue(MTLStitchedLibraryOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLStorageMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLStorageMode.rawValue(MTLStorageMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "Metal.MTLStoreAction.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLStoreAction.rawValue(MTLStoreAction)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 18,
+    "конструктор" : "Metal.MTLTensorDataType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTensorDataType.rawValue(MTLTensorDataType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLTensorError.Code.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTensorError.Code.rawValue(MTLTensorError.Code)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLTensorPlaneType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTensorPlaneType.rawValue(MTLTensorPlaneType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLTensorUsage.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTensorUsage.rawValue(MTLTensorUsage)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLTessellationControlPointIndexType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTessellationControlPointIndexType.rawValue(MTLTessellationControlPointIndexType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 1,
+    "конструктор" : "Metal.MTLTessellationFactorFormat.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTessellationFactorFormat.rawValue(MTLTessellationFactorFormat)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTLTessellationFactorStepFunction.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTessellationFactorStepFunction.rawValue(MTLTessellationFactorStepFunction)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "Metal.MTLTessellationPartitionMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTessellationPartitionMode.rawValue(MTLTessellationPartitionMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLTextureCompressionType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTextureCompressionType.rawValue(MTLTextureCompressionType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLTextureSparseTier.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTextureSparseTier.rawValue(MTLTextureSparseTier)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "Metal.MTLTextureSwizzle.init(rawValue:UInt8)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTextureSwizzle.rawValue(MTLTextureSwizzle)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 10,
+    "конструктор" : "Metal.MTLTextureType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTextureType.rawValue(MTLTextureType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "Metal.MTLTextureUsage.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTextureUsage.rawValue(MTLTextureUsage)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLTransformType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTransformType.rawValue(MTLTransformType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLTriangleFillMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLTriangleFillMode.rawValue(MTLTriangleFillMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 54,
+    "конструктор" : "Metal.MTLVertexFormat.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLVertexFormat.rawValue(MTLVertexFormat)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "Metal.MTLVertexStepFunction.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLVertexStepFunction.rawValue(MTLVertexStepFunction)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "Metal.MTLVisibilityResultMode.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLVisibilityResultMode.rawValue(MTLVisibilityResultMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLVisibilityResultType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLVisibilityResultType.rawValue(MTLVisibilityResultType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.MTLWinding.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "Metal.MTLWinding.rawValue(MTLWinding)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 1,
+    "конструктор" : "Metal.NSDeviceCertification.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.NSDeviceCertification.rawValue(NSDeviceCertification)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "Metal.NSProcessPerformanceProfile.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "Metal.NSProcessPerformanceProfile.rawValue(NSProcessPerformanceProfile)"
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "ImageIO.CGImageMetadataErrors.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "ImageIO.CGImageMetadataErrors.rawValue(CGImageMetadataErrors)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 7,
+    "конструктор" : "ImageIO.CGImageMetadataType.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "ImageIO.CGImageMetadataType.rawValue(CGImageMetadataType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "ImageIO.CGImagePropertyOrientation.init(rawValue:UInt32)",
+    "чисел" : 2,
+    "чтение" : "ImageIO.CGImagePropertyOrientation.rawValue(CGImagePropertyOrientation)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "ImageIO.CGImagePropertyTGACompression.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "ImageIO.CGImagePropertyTGACompression.rawValue(CGImagePropertyTGACompression)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "ImageIO.CGImageSourceStatus.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "ImageIO.CGImageSourceStatus.rawValue(CGImageSourceStatus)"
+  }
+]

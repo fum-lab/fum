@@ -2214,12 +2214,48 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
-            if пути.first == "--регистрации-потока-sdk" {
-                guard пути.count == 2 else { throw Отказ("Укажите каталог библиотек и передайте поток на стандартный вход") }
-                let код = try ПроверкаSDK.Библиотеки.регистрацииПотока(URL(fileURLWithPath: пути[1])) {
-                    try FileHandle.standardInput.read(upToCount: 65536)
+            if пути.first == "--остаток-кодов-sdk" {
+                guard пути.count == 2 else { throw Отказ("Укажите каталог библиотек") }
+                let данные = try ПроверкаSDK.Библиотеки.остатокКодов(URL(fileURLWithPath: пути[1]))
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
+            if пути.first == "--коды-sdk" {
+                let отбор = пути.count == 6 && пути[5] == "--без-отказов" && ["вход", "ожидание"].contains(пути[2])
+                guard (пути.count == 5 || отбор), ["код", "вход", "ожидание", "охват"].contains(пути[2])
+                else { throw Отказ("Укажите библиотеки, код/вход/ожидание/охват, модуль и файл эталонных чисел") }
+                let примеры = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[4])))
+                let набор = try ПроверкаSDK.Библиотеки.коды(URL(fileURLWithPath: пути[1]), пути[3], примеры)
+                if отбор {
+                    let отказы = try JSONDecoder().decode([String: [String]].self, from: FileHandle.standardInput.readToEnd() ?? Data())
+                    guard отказы.values.allSatisfy({ !$0.isEmpty && !$0.contains("") }) else { throw Отказ("Нужна причина отказа") }
+                    let пара = try ПроверкаSDK.Библиотеки.отобратьКоды(набор.вход, набор.ожидание, Set(отказы.keys))
+                    try FileHandle.standardOutput.write(contentsOf: пути[2] == "вход" ? пара.0 : пара.1)
+                    return
                 }
-                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                let данные: Data
+                switch пути[2] {
+                case "код": данные = Data(набор.код.utf8)
+                case "вход": данные = набор.вход
+                case "ожидание": данные = набор.ожидание
+                default: данные = набор.охват
+                }
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
+            if пути.first == "--регистрации-потока-sdk" {
+                let параметры = Set(пути.dropFirst(2))
+                guard пути.count >= 2, параметры.count == пути.count - 2, параметры.isSubset(of: ["--с-кодами", "--файлы"])
+                else { throw Отказ("Укажите каталог библиотек и передайте поток на стандартный вход") }
+                let корень = URL(fileURLWithPath: пути[1]), сКодами = параметры.contains("--с-кодами")
+                func читать() throws -> Data? { try FileHandle.standardInput.read(upToCount: 65536) }
+                let данные: Data
+                if параметры.contains("--файлы") {
+                    данные = try ПроверкаSDK.Библиотеки.файлыПотока(корень, сКодами: сКодами, читать: читать)
+                } else {
+                    данные = Data(try ПроверкаSDK.Библиотеки.регистрацииПотока(корень, сКодами: сКодами, читать: читать).utf8)
+                }
+                try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
             if пути.first == "--сверка-значений-sdk" {

@@ -54,7 +54,7 @@ CoreAudioTypes	600	600	600	0	0
 CoreBluetooth	308	308	308	0	0
 CoreData	907	907	907	0	0
 CoreFoundation	2029	2029	2029	0	0
-CoreGraphics	1744	1744	1744	0	0
+CoreGraphics	1744	1799	1744	0	55
 CoreHID	3149	3149	3149	0	0
 CoreHaptics	161	161	161	0	0
 CoreImage	668	668	668	0	0
@@ -67,7 +67,7 @@ CoreMotion	191	191	191	0	0
 CoreServices	3422	3421	3421	1	0
 CoreSpotlight	910	910	910	0	0
 CoreTelephony	25	25	25	0	0
-CoreText	2146	2146	2146	0	0
+CoreText	2146	2170	2146	0	24
 CoreTransferable	45	45	45	0	0
 CoreVideo	1307	1307	1307	0	0
 CoreWLAN	226	226	226	0	0
@@ -102,7 +102,7 @@ ExtensionKit	8	8	8	0	0
 ExternalAccessory	79	79	79	0	0
 FFI	65	65	65	0	0
 FSKit	575	575	575	0	0
-FUMA	0	630	0	0	630
+FUMA	0	632	0	0	632
 FamilyControls	19	19	19	0	0
 FileProvider	460	460	460	0	0
 FileProviderUI	14	14	14	0	0
@@ -132,7 +132,7 @@ IdentityDocumentServices	125	125	125	0	0
 IdentityDocumentServicesUI	1	1	1	0	0
 IdentityLookup	13	13	13	0	0
 ImageCaptureCore	765	765	765	0	0
-ImageIO	878	878	878	0	0
+ImageIO	878	883	878	0	5
 ImagePlayground	67	67	67	0	0
 ImmersiveMediaSupport	193	193	193	0	0
 InputMethodKit	46	46	46	0	0
@@ -160,13 +160,13 @@ MediaIntelligence	66	66	66	0	0
 MediaIntents	11	11	11	0	0
 MediaPlayer	294	294	294	0	0
 MediaToolbox	11	11	11	0	0
-Metal	3181	3181	3181	0	0
+Metal	3181	3309	3181	0	128
 MetalFX	72	72	72	0	0
 MetalKit	83	83	83	0	0
 MetalPerformanceShaders	2063	2063	2063	0	0
 MetalPerformanceShadersGraph	885	885	885	0	0
 MetricKit	290	290	290	0	0
-ModelIO	719	719	719	0	0
+ModelIO	719	736	719	0	17
 MusicKit	713	713	713	0	0
 MusicUnderstanding	71	71	71	0	0
 NaturalLanguage	304	304	304	0	0
@@ -194,7 +194,7 @@ PhotosUI	418	418	418	0	0
 PreferencePanes	31	31	31	0	0
 PushKit	11	11	11	0	0
 Quartz	252	252	252	0	0
-QuartzCore	783	783	783	0	0
+QuartzCore	783	787	783	0	4
 QuickLook	25	25	25	0	0
 QuickLookThumbnailing	74	74	74	0	0
 QuickLookUI	29	29	29	0	0
@@ -226,7 +226,7 @@ SoundAnalysis	45	45	45	0	0
 Spatial	1205	1205	1205	0	0
 SpatialPreview	96	96	96	0	0
 Speech	356	356	356	0	0
-SpriteKit	1078	1078	1078	0	0
+SpriteKit	1078	1093	1078	0	15
 StateReporting	22	22	22	0	0
 StoreKit	871	871	871	0	0
 SuggestedActions	4	4	4	0	0

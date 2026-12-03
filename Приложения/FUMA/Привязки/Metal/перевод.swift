@@ -625,10 +625,26 @@ public struct РастрMetal {
 
 let шейдерMetal = "// @generated FUMA | fuma/packages/растр-metal/определение.json\n#include <metal_stdlib>\nusing namespace metal;\nconstant int N = 4;\nstruct Edge { float4 ab; float4 control; };\nkernel void coverage(device const Edge *edges [[buffer(0)]],\n                     constant uint4 &size [[buffer(1)]],\n                     device uint *out [[buffer(2)]],\n                     uint id [[thread_position_in_grid]]) {\n    if (id >= size.x * size.y) return;\n    float2 origin(id % size.x, size.y - 1 - id / size.x);\n    int winding[N*N] = {};\n    for (uint k = 0; k < size.z; ++k) {\n        Edge e = edges[k];\n        float2 a = e.ab.xy, b = e.ab.zw, c = e.control.xy;\n        float2 lo = min(min(a,b),c), hi = max(max(a,b),c);\n        if (hi.x <= origin.x || hi.y <= origin.y || lo.y >= origin.y+1) continue;\n        // Entirely to the right: internal upward/downward crossings cancel.\n        int count = (e.control.z == 0 || lo.x >= origin.x+1) ? 1 : 32;\n        float2 p = a;\n        for (int step = 1; step <= count; ++step) {\n            float t = float(step)/count;\n            float2 q = step == count ? b : mix(mix(a,c,t),mix(c,b,t),t);\n            for (int j = 0; j < N; ++j) {\n                float y = origin.y + (j+0.5f)/N;\n                if ((p.y > y) == (q.y > y)) continue;\n                float x = p.x + (q.x-p.x)*((y-p.y)/(q.y-p.y));\n                for (int i = 0; i < N; ++i) {\n                    if (x > origin.x + (i+0.5f)/N)\n                        winding[j*N+i] += q.y > p.y ? 1 : -1;\n                }\n            }\n            p = q;\n        }\n    }\n    uint covered = 0;\n    for (int i = 0; i < N*N; ++i) covered += winding[i] != 0;\n    out[id] = (covered * 255 + N*N/2) / (N*N);\n}\n"
 @MainActor func часть0(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "Metal.MTLSizeMake(Int,Int,Int)", Metal.MTLSizeMake as @Sendable (Int, Int, Int) -> MTLSize)
-    try выполнить(&память, "Metal.MTLSize.width(MTLSize)", { $0.width } as @Sendable (MTLSize) -> Int)
-    try выполнить(&память, "Metal.MTLSize.height(MTLSize)", { $0.height } as @Sendable (MTLSize) -> Int)
-    try выполнить(&память, "Metal.MTLSize.depth(MTLSize)", { $0.depth } as @Sendable (MTLSize) -> Int)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Metal.MTLSizeMake(Int,Int,Int)", Metal.MTLSizeMake as @Sendable (Int, Int, Int) -> MTLSize)
+    } else {
+        try обработать("Metal.MTLSizeMake(Int,Int,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Metal.MTLSize.width(MTLSize)", { $0.width } as @Sendable (MTLSize) -> Int)
+    } else {
+        try обработать("Metal.MTLSize.width(MTLSize)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Metal.MTLSize.height(MTLSize)", { $0.height } as @Sendable (MTLSize) -> Int)
+    } else {
+        try обработать("Metal.MTLSize.height(MTLSize)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Metal.MTLSize.depth(MTLSize)", { $0.depth } as @Sendable (MTLSize) -> Int)
+    } else {
+        try обработать("Metal.MTLSize.depth(MTLSize)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     try выполнить(&память, "FUMA.Metal.coverage(Paths,Int,Int)", { try РастрMetal.покрытие($0,$1,$2,msl:шейдерMetal) } as @Sendable ([[[Int]]],Int,Int) throws -> [UInt8])
     try выполнить(&память, "FUMA.Metal.coverage(Paths,Int,Int)", { try РастрMetal.покрытие($0,$1,$2,msl:шейдерMetal) } as @Sendable ([[[Int]]],Int,Int) throws -> [UInt8])
 }

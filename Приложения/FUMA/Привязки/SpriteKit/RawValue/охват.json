@@ -1,0 +1,121 @@
+[
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "SpriteKit.SKActionTimingMode.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKActionTimingMode.rawValue(SKActionTimingMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 9,
+    "конструктор" : "SpriteKit.SKAttributeType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKAttributeType.rawValue(SKAttributeType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "SpriteKit.SKBlendMode.init(rawValue:Int)",
+    "чисел" : 2,
+    "чтение" : "SpriteKit.SKBlendMode.rawValue(SKBlendMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "SpriteKit.SKInterpolationMode.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKInterpolationMode.rawValue(SKInterpolationMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "SpriteKit.SKLabelHorizontalAlignmentMode.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKLabelHorizontalAlignmentMode.rawValue(SKLabelHorizontalAlignmentMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "SpriteKit.SKLabelVerticalAlignmentMode.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKLabelVerticalAlignmentMode.rawValue(SKLabelVerticalAlignmentMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "SpriteKit.SKParticleRenderOrder.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKParticleRenderOrder.rawValue(SKParticleRenderOrder)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "SpriteKit.SKRepeatMode.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKRepeatMode.rawValue(SKRepeatMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "SpriteKit.SKSceneScaleMode.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKSceneScaleMode.rawValue(SKSceneScaleMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "SpriteKit.SKTextureFilteringMode.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKTextureFilteringMode.rawValue(SKTextureFilteringMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 35,
+    "конструктор" : "SpriteKit.SKTileAdjacencyMask.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKTileAdjacencyMask.rawValue(SKTileAdjacencyMask)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "SpriteKit.SKTileDefinitionRotation.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKTileDefinitionRotation.rawValue(SKTileDefinitionRotation)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "SpriteKit.SKTileSetType.init(rawValue:UInt)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKTileSetType.rawValue(SKTileSetType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 4,
+    "конструктор" : "SpriteKit.SKTransitionDirection.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKTransitionDirection.rawValue(SKTransitionDirection)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 9,
+    "конструктор" : "SpriteKit.SKUniformType.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SKUniformType.rawValue(SKUniformType)"
+  },
+  {
+    "добавлено" : false,
+    "значений" : 6,
+    "конструктор" : "SpriteKit.SpriteView.DebugOptions.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SpriteView.DebugOptions.rawValue(SpriteView.DebugOptions)"
+  },
+  {
+    "добавлено" : false,
+    "значений" : 3,
+    "конструктор" : "SpriteKit.SpriteView.Options.init(rawValue:Int)",
+    "чисел" : 0,
+    "чтение" : "SpriteKit.SpriteView.Options.rawValue(SpriteView.Options)"
+  }
+]

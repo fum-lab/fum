@@ -1,0 +1,171 @@
+[
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "CoreText.CTCharacterCollection.init(rawValue:UInt16)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTCharacterCollection.rawValue(CTCharacterCollection)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "CoreText.CTFontCollectionCopyOptions.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFontCollectionCopyOptions.rawValue(CTFontCollectionCopyOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 9,
+    "конструктор" : "CoreText.CTFontDescriptorMatchingState.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFontDescriptorMatchingState.rawValue(CTFontDescriptorMatchingState)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "CoreText.CTFontFormat.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFontFormat.rawValue(CTFontFormat)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "CoreText.CTFontManagerAutoActivationSetting.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFontManagerAutoActivationSetting.rawValue(CTFontManagerAutoActivationSetting)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreText.CTFontManagerScope.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFontManagerScope.rawValue(CTFontManagerScope)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "CoreText.CTFontOrientation.init(rawValue:UInt32)",
+    "чисел" : 2,
+    "чтение" : "CoreText.CTFontOrientation.rawValue(CTFontOrientation)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 20,
+    "конструктор" : "CoreText.CTFontStylisticClass.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFontStylisticClass.rawValue(CTFontStylisticClass)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 20,
+    "конструктор" : "CoreText.CTFontSymbolicTraits.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFontSymbolicTraits.rawValue(CTFontSymbolicTraits)"
+  },
+  {
+    "входКонструктора" : "0",
+    "добавлено" : true,
+    "значений" : 0,
+    "конструктор" : "CoreText.CTFontTableOptions.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFontTableOptions.rawValue(CTFontTableOptions)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 28,
+    "конструктор" : "CoreText.CTFontUIFontType.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFontUIFontType.rawValue(CTFontUIFontType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 2,
+    "конструктор" : "CoreText.CTFramePathFillRule.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFramePathFillRule.rawValue(CTFramePathFillRule)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreText.CTFrameProgression.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTFrameProgression.rawValue(CTFrameProgression)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 6,
+    "конструктор" : "CoreText.CTLineBreakMode.init(rawValue:UInt8)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTLineBreakMode.rawValue(CTLineBreakMode)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreText.CTLineTruncationType.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTLineTruncationType.rawValue(CTLineTruncationType)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 18,
+    "конструктор" : "CoreText.CTParagraphStyleSpecifier.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTParagraphStyleSpecifier.rawValue(CTParagraphStyleSpecifier)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 8,
+    "конструктор" : "CoreText.CTRubyAlignment.init(rawValue:UInt8)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTRubyAlignment.rawValue(CTRubyAlignment)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreText.CTRubyOverhang.init(rawValue:UInt8)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTRubyOverhang.rawValue(CTRubyOverhang)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreText.CTRubyPosition.init(rawValue:UInt8)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTRubyPosition.rawValue(CTRubyPosition)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreText.CTRunStatus.init(rawValue:UInt32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTRunStatus.rawValue(CTRunStatus)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreText.CTTextAlignment.init(rawValue:UInt8)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTTextAlignment.rawValue(CTTextAlignment)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreText.CTUnderlineStyle.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTUnderlineStyle.rawValue(CTUnderlineStyle)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 5,
+    "конструктор" : "CoreText.CTUnderlineStyleModifiers.init(rawValue:Int32)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTUnderlineStyleModifiers.rawValue(CTUnderlineStyleModifiers)"
+  },
+  {
+    "добавлено" : true,
+    "значений" : 3,
+    "конструктор" : "CoreText.CTWritingDirection.init(rawValue:Int8)",
+    "чисел" : 0,
+    "чтение" : "CoreText.CTWritingDirection.rawValue(CTWritingDirection)"
+  }
+]
