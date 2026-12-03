@@ -1129,12 +1129,12 @@ struct ОтсевСпециализации: Encodable {
     let объявление: String?
     let слева: String
     let справа: String
+    let протокол: String?
 }
 
 private extension Подстановка {
-    // Только для графа Swift. Псевдонимы, неизвестные типы и соответствие
-    // протоколам оставляем компилятору. Для отказа достаточно одной пары.
-    func противоречие(_ символ: Граф.Символ) -> (String, String)? {
+    // Сначала проверяем равенства, чтобы сохранить прежние основания отсева.
+    func противоречие(_ символ: Граф.Символ) -> (String, String, String?)? {
         func число(_ имя: String) -> Bool {
             имя.wholeMatch(of: #/(?:SIMD(?:2|3|4|8|16|32|64)<)?(?:U?Int(?:8|16|32|64|128)?|Float16|Float|Double)>?/#) != nil
                 && имя.hasPrefix("SIMD") == имя.hasSuffix(">")
@@ -1142,7 +1142,25 @@ private extension Подстановка {
         for условие in символ.swiftGenerics?.constraints ?? [] where условие.kind == "sameType" {
             guard let слева = условие.lhs, let справа = условие.rhs else { continue }
             let а = заменить(слева), б = заменить(справа)
-            if а != б && число(а) && число(б) { return (а, б) }
+            if а != б && число(а) && число(б) { return (а, б, nil) }
+        }
+        // Граф может не перечислить все перегрузки метода. Например, Swift
+        // принимает SIMD2<Float>.random(in:), хотя виден только целый вариант.
+        // Для операторов SIMD проверяем точную пару имени и идентификатора.
+        guard символ.kind.identifier == "swift.func.op",
+              запрос.тип?.wholeMatch(of: #/SIMD(?:2|3|4|8|16|32|64)/#) != nil,
+              let тип = значения["Self.Scalar"] else { return nil }
+        for условие in символ.swiftGenerics?.constraints ?? [] where условие.kind == "conformance" {
+            guard условие.lhs == "Self.Scalar", let имя = условие.rhs,
+                  let id = условие.rhsPrecise else { continue }
+            switch (имя, id) {
+            case ("FloatingPoint", "s:SF"):
+                guard тип.wholeMatch(of: #/U?Int(?:8|16|32|64|128)?/#) != nil else { continue }
+            case ("FixedWidthInteger", "s:s17FixedWidthIntegerP"):
+                guard ["Float16", "Float", "Double"].contains(тип) else { continue }
+            default: continue
+            }
+            return (тип, имя, id)
         }
         return nil
     }
@@ -1158,9 +1176,9 @@ func кандидатыГрафа(_ данные: Data, количество: In
         try граф.дляСпециализаций(специализации, версия: версия) { подстановка, записи in
             for (символ, результат) in записи {
                 guard case .success(let запись) = результат else { continue }
-                if граф.module.name == "Swift", let (а, б) = подстановка.противоречие(символ) {
+                if граф.module.name == "Swift", let (а, б, протокол) = подстановка.противоречие(символ) {
                     исключить(ОтсевСпециализации(ключ: запись.ключ, объявление: символ.identifier?.precise,
-                                                   слева: а, справа: б))
+                                                   слева: а, справа: б, протокол: протокол))
                     continue
                 }
                 итог.append(запись)

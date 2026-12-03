@@ -22,4 +22,9 @@ reject "$kept" "${excluded/\"b\"/\"c\"}"
 reject "$old" "$excluded"$'\n[]'
 reject "$kept" "${excluded/Float/Int}"
 reject "${old/отклонено/неизвестно}" "$excluded"
+protocol='[{"ключ":"b","объявление":"2","слева":"Int","справа":"FloatingPoint","протокол":"s:SF"}]'
+compare "$kept" "$protocol" >/dev/null
+reject "$kept" "${protocol/s:SF/foreign}"
+reject "$kept" "${protocol/Int/Double}"
+reject "$kept" "${protocol/FloatingPoint/FixedWidthInteger}"
 echo 'Сравнение результатов SIL проверено'

@@ -2835,6 +2835,46 @@ import Testing
         #expect(throws: Отказ.self) { try проверить(новый) }
     }
 
+    @Test func протоколСкаляраТолькоДляОператоровSIMD() throws {
+        let тип = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["SIMD2"],"declarationFragments":[{"spelling":"struct SIMD2<Scalar>"}],"swiftGenerics":{"parameters":[{"name":"Scalar","depth":0,"index":0}]}}"#
+        let вещественный = #"{"kind":"conformance","lhs":"Self.Scalar","rhs":"FloatingPoint","rhsPrecise":"s:SF"}"#
+        let целый = #"{"kind":"conformance","lhs":"Self.Scalar","rhs":"FixedWidthInteger","rhsPrecise":"s:s17FixedWidthIntegerP"}"#
+        func операция(_ знак: String, _ условие: String) -> String {
+            #"{"kind":{"identifier":"swift.func.op"},"identifier":{"precise":"op"},"pathComponents":["SIMD2","\#(знак)(_:_:)"],"swiftGenerics":{"constraints":[\#(условие)]},"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"a: Self"}]},{"declarationFragments":[{"spelling":"b: Self"}]}],"returns":[{"spelling":"Self"}]}}"#
+        }
+        // У random(in:) граф перечисляет только целочисленное объявление.
+        // Компилятор также принимает вызов с вещественным скаляром.
+        let случайный = #"{"kind":{"identifier":"swift.type.method"},"pathComponents":["SIMD2","random(in:)"],"swiftGenerics":{"constraints":[\#(целый)]},"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"range: Range<Self.Scalar>"}]}],"returns":[{"spelling":"Self"}]}}"#
+        var сняты = [ОтсевСпециализации]()
+        func ключи(_ аргумент: String, _ символы: [String], модуль: String = "Swift") throws -> [String] {
+            сняты = []
+            let список = ([тип] + символы).joined(separator: ",")
+            let данные = Data(#"{"module":{"name":"\#(модуль)"},"symbols":[\#(список)]}"#.utf8)
+            return try кандидатыГрафа(данные, количество: символы.count + 1,
+                специализации: [Специализация(тип: "SIMD2", аргументы: [аргумент])],
+                исключить: { сняты.append($0) }).map(\.ключ)
+        }
+        let оба = [операция("+", вещественный), операция("&+", целый), случайный]
+        #expect(try ключи("Int8", оба) == [
+            "Swift.SIMD2<Int8>.&+(SIMD2<Int8>,SIMD2<Int8>)", "Swift.SIMD2<Int8>.random(in:Range<Int8>)"])
+        #expect(сняты.count == 1 && сняты.first?.протокол == "s:SF")
+        #expect(сняты.first?.слева == "Int8" && сняты.first?.справа == "FloatingPoint")
+        #expect(try ключи("Float", оба) == [
+            "Swift.SIMD2<Float>.+(SIMD2<Float>,SIMD2<Float>)", "Swift.SIMD2<Float>.random(in:Range<Float>)"])
+        #expect(сняты.count == 1 && сняты.first?.протокол == "s:s17FixedWidthIntegerP")
+        #expect(try ключи("UInt8", [операция("+", вещественный), операция("+", целый)]).count == 1)
+        #expect(try ключи("Int8", оба, модуль: "Other").count == 3)
+        for вариант in [
+            вещественный.replacingOccurrences(of: "s:SF", with: "foreign"),
+            вещественный.replacingOccurrences(of: "FloatingPoint", with: "Other"),
+            вещественный.replacingOccurrences(of: "Self.Scalar", with: "Scalar"),
+            вещественный.replacingOccurrences(of: #","rhsPrecise":"s:SF""#, with: "")
+        ] {
+            #expect(try ключи("Int8", [операция("+", вариант)]).count == 1)
+            #expect(сняты.isEmpty)
+        }
+    }
+
     @Test func сверкаПерегрузокПоСигнатуреИПереводу() throws {
         let профиль = try ДоступностьSwift(данные: профильSwift(Data(графДоступности().utf8)))
         let ключ = "Swift.Duration.init(ticks:Int)"

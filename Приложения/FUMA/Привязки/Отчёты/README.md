@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [3 декабря 2026. Ограничения протоколов Swift и 42 сохранённые перегрузки](2026-12-03-протоколы-Swift.md) · [сверка](2026-12-03-протоколы-Swift.json)
+
 - [3 декабря 2026. Отсев специализаций Swift и отказ OpenCL](2026-12-03-отказы-SIL.md) · [результаты сверки](2026-12-03-отказы-SIL.json)
 
 - [3 декабря 2026. Перегрузки Swift и доступность операций задач](2026-12-03-перегрузки.md) · [выпуск и сверка](2026-12-03-перегрузки.json)
@@ -53,6 +55,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 21:17:45 MSK -->
-<!-- content-sha256: sha256:3b1b1760bc87349f9b2270985cfabf29bc05f4de6a40aac3ccdba53d00ab8bcd -->
+<!-- last-content-edit: 2026-12-03 21:32:04 MSK -->
+<!-- content-sha256: sha256:fae882e5d4466a3d8d66f74d52fecd98687b98cab2a72bb82ffda95ff3ee2331 -->
 <!-- FUM-MD-RECENCY:END -->

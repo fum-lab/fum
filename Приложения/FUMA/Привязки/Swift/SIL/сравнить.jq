@@ -26,7 +26,13 @@ if length != 3 then error("Нужны ровно три документа") els
 | if ($drops|type) != "array" or (all($drops[];
     . as $item | ($a|has($item."ключ")) and
     ([."объявление",."слева",."справа"]|all(type=="string" and length>0)) and
-    ."слева" != ."справа") | not)
+    (if has("протокол") then
+       if ."протокол" == "s:SF" and ."справа" == "FloatingPoint"
+       then (."слева"|test("^U?Int(8|16|32|64|128)?$"))
+       elif ."протокол" == "s:s17FixedWidthIntegerP" and ."справа" == "FixedWidthInteger"
+       then (."слева"|IN("Float16","Float","Double"))
+       else false end
+     else ."слева" != ."справа" end)) | not)
   then error("Нет основания для отсева") else . end
 | (INDEX($drops[]; ."ключ")) as $index
 | if any($b|keys[]; . as $k | ($a|has($k)|not)) or
