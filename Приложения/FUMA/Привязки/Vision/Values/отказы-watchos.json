@@ -1,0 +1,506 @@
+{
+  "Vision.Chirality.!=(Chirality,Chirality)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'Chirality' in scope"
+  ],
+  "Vision.Chirality.==(Chirality,Chirality)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'Chirality' in scope"
+  ],
+  "Vision.Chirality.hashValue(Chirality)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'Chirality' in scope"
+  ],
+  "Vision.Chirality.left()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'Chirality' in scope",
+    "cannot find type 'Chirality' in scope"
+  ],
+  "Vision.Chirality.right()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'Chirality' in scope",
+    "cannot find type 'Chirality' in scope"
+  ],
+  "Vision.DetectAnimalBodyPoseRequest.Revision.!=(DetectAnimalBodyPoseRequest.Revision,DetectAnimalBodyPoseRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectAnimalBodyPoseRequest' in scope"
+  ],
+  "Vision.DetectAnimalBodyPoseRequest.Revision.==(DetectAnimalBodyPoseRequest.Revision,DetectAnimalBodyPoseRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectAnimalBodyPoseRequest' in scope"
+  ],
+  "Vision.DetectAnimalBodyPoseRequest.Revision.hashValue(DetectAnimalBodyPoseRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectAnimalBodyPoseRequest' in scope"
+  ],
+  "Vision.DetectAnimalBodyPoseRequest.Revision.revision1()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DetectAnimalBodyPoseRequest' in scope",
+    "cannot find type 'DetectAnimalBodyPoseRequest' in scope"
+  ],
+  "Vision.DetectFaceLandmarksRequest.Revision.revision4()" : [
+    "'revision4' is unavailable in watchOS"
+  ],
+  "Vision.DetectFaceRectanglesRequest.Revision.revision4()" : [
+    "'revision4' is unavailable in watchOS"
+  ],
+  "Vision.DetectHumanBodyPose3DRequest.Revision.!=(DetectHumanBodyPose3DRequest.Revision,DetectHumanBodyPose3DRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectHumanBodyPose3DRequest' in scope"
+  ],
+  "Vision.DetectHumanBodyPose3DRequest.Revision.==(DetectHumanBodyPose3DRequest.Revision,DetectHumanBodyPose3DRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectHumanBodyPose3DRequest' in scope"
+  ],
+  "Vision.DetectHumanBodyPose3DRequest.Revision.hashValue(DetectHumanBodyPose3DRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectHumanBodyPose3DRequest' in scope"
+  ],
+  "Vision.DetectHumanBodyPose3DRequest.Revision.revision1()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DetectHumanBodyPose3DRequest' in scope",
+    "cannot find type 'DetectHumanBodyPose3DRequest' in scope"
+  ],
+  "Vision.DetectHumanBodyPoseRequest.Revision.!=(DetectHumanBodyPoseRequest.Revision,DetectHumanBodyPoseRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectHumanBodyPoseRequest' in scope"
+  ],
+  "Vision.DetectHumanBodyPoseRequest.Revision.==(DetectHumanBodyPoseRequest.Revision,DetectHumanBodyPoseRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectHumanBodyPoseRequest' in scope"
+  ],
+  "Vision.DetectHumanBodyPoseRequest.Revision.hashValue(DetectHumanBodyPoseRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectHumanBodyPoseRequest' in scope"
+  ],
+  "Vision.DetectHumanBodyPoseRequest.Revision.revision2()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DetectHumanBodyPoseRequest' in scope",
+    "cannot find type 'DetectHumanBodyPoseRequest' in scope"
+  ],
+  "Vision.DetectHumanHandPoseRequest.Revision.!=(DetectHumanHandPoseRequest.Revision,DetectHumanHandPoseRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectHumanHandPoseRequest' in scope"
+  ],
+  "Vision.DetectHumanHandPoseRequest.Revision.==(DetectHumanHandPoseRequest.Revision,DetectHumanHandPoseRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectHumanHandPoseRequest' in scope"
+  ],
+  "Vision.DetectHumanHandPoseRequest.Revision.hashValue(DetectHumanHandPoseRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectHumanHandPoseRequest' in scope"
+  ],
+  "Vision.DetectHumanHandPoseRequest.Revision.revision1()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DetectHumanHandPoseRequest' in scope",
+    "cannot find type 'DetectHumanHandPoseRequest' in scope"
+  ],
+  "Vision.DetectHumanRectanglesRequest.Revision.revision3()" : [
+    "'revision3' is unavailable in watchOS"
+  ],
+  "Vision.DetectTextRectanglesRequest.Revision.!=(DetectTextRectanglesRequest.Revision,DetectTextRectanglesRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectTextRectanglesRequest' in scope"
+  ],
+  "Vision.DetectTextRectanglesRequest.Revision.==(DetectTextRectanglesRequest.Revision,DetectTextRectanglesRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectTextRectanglesRequest' in scope"
+  ],
+  "Vision.DetectTextRectanglesRequest.Revision.hashValue(DetectTextRectanglesRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DetectTextRectanglesRequest' in scope"
+  ],
+  "Vision.DetectTextRectanglesRequest.Revision.revision1()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DetectTextRectanglesRequest' in scope",
+    "cannot find type 'DetectTextRectanglesRequest' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.!=(DocumentObservation.Container.List.Marker,DocumentObservation.Container.List.Marker)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.==(DocumentObservation.Container.List.Marker,DocumentObservation.Container.List.Marker)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.bullet()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.compositeDecimal()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.decimal()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.decorativeDecimal()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.hashValue(DocumentObservation.Container.List.Marker)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.hyphen()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.lowercaseLatin()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.List.Marker.uppercaseLatin()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.Text.Alignment.!=(DocumentObservation.Container.Text.Alignment,DocumentObservation.Container.Text.Alignment)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.Text.Alignment.==(DocumentObservation.Container.Text.Alignment,DocumentObservation.Container.Text.Alignment)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.Text.Alignment.center()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.Text.Alignment.hashValue(DocumentObservation.Container.Text.Alignment)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.Text.Alignment.leading()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.DocumentObservation.Container.Text.Alignment.trailing()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'DocumentObservation' in scope",
+    "cannot find type 'DocumentObservation' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.QualityLevel.!=(GenerateIterativeSegmentationRequest.QualityLevel,GenerateIterativeSegmentationRequest.QualityLevel)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.QualityLevel.==(GenerateIterativeSegmentationRequest.QualityLevel,GenerateIterativeSegmentationRequest.QualityLevel)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.QualityLevel.accurate()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'GenerateIterativeSegmentationRequest' in scope",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.QualityLevel.balanced()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'GenerateIterativeSegmentationRequest' in scope",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.QualityLevel.fast()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'GenerateIterativeSegmentationRequest' in scope",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.QualityLevel.hashValue(GenerateIterativeSegmentationRequest.QualityLevel)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.Revision.!=(GenerateIterativeSegmentationRequest.Revision,GenerateIterativeSegmentationRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.Revision.==(GenerateIterativeSegmentationRequest.Revision,GenerateIterativeSegmentationRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.Revision.hashValue(GenerateIterativeSegmentationRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.GenerateIterativeSegmentationRequest.Revision.revision1()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'GenerateIterativeSegmentationRequest' in scope",
+    "cannot find type 'GenerateIterativeSegmentationRequest' in scope"
+  ],
+  "Vision.HumanBodyPose3DObservation.EstimationTechnique.!=(HumanBodyPose3DObservation.EstimationTechnique,HumanBodyPose3DObservation.EstimationTechnique)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'HumanBodyPose3DObservation' in scope"
+  ],
+  "Vision.HumanBodyPose3DObservation.EstimationTechnique.==(HumanBodyPose3DObservation.EstimationTechnique,HumanBodyPose3DObservation.EstimationTechnique)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'HumanBodyPose3DObservation' in scope"
+  ],
+  "Vision.HumanBodyPose3DObservation.EstimationTechnique.hashValue(HumanBodyPose3DObservation.EstimationTechnique)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'HumanBodyPose3DObservation' in scope"
+  ],
+  "Vision.HumanBodyPose3DObservation.EstimationTechnique.measured()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'HumanBodyPose3DObservation' in scope",
+    "cannot find type 'HumanBodyPose3DObservation' in scope"
+  ],
+  "Vision.HumanBodyPose3DObservation.EstimationTechnique.reference()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'HumanBodyPose3DObservation' in scope",
+    "cannot find type 'HumanBodyPose3DObservation' in scope"
+  ],
+  "Vision.HumanHandPoseObservation.Chirality.!=(HumanHandPoseObservation.Chirality,HumanHandPoseObservation.Chirality)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'HumanHandPoseObservation' in scope"
+  ],
+  "Vision.HumanHandPoseObservation.Chirality.==(HumanHandPoseObservation.Chirality,HumanHandPoseObservation.Chirality)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'HumanHandPoseObservation' in scope"
+  ],
+  "Vision.HumanHandPoseObservation.Chirality.hashValue(HumanHandPoseObservation.Chirality)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'HumanHandPoseObservation' in scope"
+  ],
+  "Vision.HumanHandPoseObservation.Chirality.left()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'HumanHandPoseObservation' in scope",
+    "cannot find type 'HumanHandPoseObservation' in scope"
+  ],
+  "Vision.HumanHandPoseObservation.Chirality.right()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'HumanHandPoseObservation' in scope",
+    "cannot find type 'HumanHandPoseObservation' in scope"
+  ],
+  "Vision.RecognizeAnimalsRequest.Revision.revision3()" : [
+    "'revision3' is unavailable in watchOS"
+  ],
+  "Vision.RecognizeDocumentsRequest.Revision.!=(RecognizeDocumentsRequest.Revision,RecognizeDocumentsRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizeDocumentsRequest' in scope"
+  ],
+  "Vision.RecognizeDocumentsRequest.Revision.==(RecognizeDocumentsRequest.Revision,RecognizeDocumentsRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizeDocumentsRequest' in scope"
+  ],
+  "Vision.RecognizeDocumentsRequest.Revision.hashValue(RecognizeDocumentsRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizeDocumentsRequest' in scope"
+  ],
+  "Vision.RecognizeDocumentsRequest.Revision.revision1()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'RecognizeDocumentsRequest' in scope",
+    "cannot find type 'RecognizeDocumentsRequest' in scope"
+  ],
+  "Vision.RecognizeTextRequest.RecognitionLevel.!=(RecognizeTextRequest.RecognitionLevel,RecognizeTextRequest.RecognitionLevel)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizeTextRequest' in scope"
+  ],
+  "Vision.RecognizeTextRequest.RecognitionLevel.==(RecognizeTextRequest.RecognitionLevel,RecognizeTextRequest.RecognitionLevel)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizeTextRequest' in scope"
+  ],
+  "Vision.RecognizeTextRequest.RecognitionLevel.accurate()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'RecognizeTextRequest' in scope",
+    "cannot find type 'RecognizeTextRequest' in scope"
+  ],
+  "Vision.RecognizeTextRequest.RecognitionLevel.fast()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'RecognizeTextRequest' in scope",
+    "cannot find type 'RecognizeTextRequest' in scope"
+  ],
+  "Vision.RecognizeTextRequest.RecognitionLevel.hashValue(RecognizeTextRequest.RecognitionLevel)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizeTextRequest' in scope"
+  ],
+  "Vision.RecognizeTextRequest.Revision.!=(RecognizeTextRequest.Revision,RecognizeTextRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizeTextRequest' in scope"
+  ],
+  "Vision.RecognizeTextRequest.Revision.==(RecognizeTextRequest.Revision,RecognizeTextRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizeTextRequest' in scope"
+  ],
+  "Vision.RecognizeTextRequest.Revision.hashValue(RecognizeTextRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizeTextRequest' in scope"
+  ],
+  "Vision.RecognizeTextRequest.Revision.revision3()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'RecognizeTextRequest' in scope",
+    "cannot find type 'RecognizeTextRequest' in scope"
+  ],
+  "Vision.RecognizedTextObservation.Direction.!=(RecognizedTextObservation.Direction,RecognizedTextObservation.Direction)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizedTextObservation' in scope"
+  ],
+  "Vision.RecognizedTextObservation.Direction.==(RecognizedTextObservation.Direction,RecognizedTextObservation.Direction)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizedTextObservation' in scope"
+  ],
+  "Vision.RecognizedTextObservation.Direction.hashValue(RecognizedTextObservation.Direction)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'RecognizedTextObservation' in scope"
+  ],
+  "Vision.RecognizedTextObservation.Direction.leftToRight()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'RecognizedTextObservation' in scope",
+    "cannot find type 'RecognizedTextObservation' in scope"
+  ],
+  "Vision.RecognizedTextObservation.Direction.rightToLeft()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'RecognizedTextObservation' in scope",
+    "cannot find type 'RecognizedTextObservation' in scope"
+  ],
+  "Vision.RecognizedTextObservation.Direction.topToBottom()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'RecognizedTextObservation' in scope",
+    "cannot find type 'RecognizedTextObservation' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.ComputationAccuracy.!=(TrackOpticalFlowRequest.ComputationAccuracy,TrackOpticalFlowRequest.ComputationAccuracy)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.ComputationAccuracy.==(TrackOpticalFlowRequest.ComputationAccuracy,TrackOpticalFlowRequest.ComputationAccuracy)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.ComputationAccuracy.hashValue(TrackOpticalFlowRequest.ComputationAccuracy)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.ComputationAccuracy.high()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'TrackOpticalFlowRequest' in scope",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.ComputationAccuracy.low()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'TrackOpticalFlowRequest' in scope",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.ComputationAccuracy.medium()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'TrackOpticalFlowRequest' in scope",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.ComputationAccuracy.veryHigh()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'TrackOpticalFlowRequest' in scope",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.Revision.!=(TrackOpticalFlowRequest.Revision,TrackOpticalFlowRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.Revision.==(TrackOpticalFlowRequest.Revision,TrackOpticalFlowRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.Revision.hashValue(TrackOpticalFlowRequest.Revision)" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ],
+  "Vision.TrackOpticalFlowRequest.Revision.revision1()" : [
+    "generic parameter 'each Вход' could not be inferred",
+    "generic parameter 'Выход' could not be inferred",
+    "cannot find 'TrackOpticalFlowRequest' in scope",
+    "cannot find type 'TrackOpticalFlowRequest' in scope"
+  ]
+}

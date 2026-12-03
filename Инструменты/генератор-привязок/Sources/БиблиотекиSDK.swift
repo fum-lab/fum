@@ -243,18 +243,55 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     private static func регистрацииМодуля(_ корень: URL, _ модуль: String, _ ключи: Set<String>?) throws -> [String: String] {
-        guard модуль.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil else { throw Отказ("Имя модуля") }
+        try выбранные(корень, [модуль], ключи).mapValues(\.строка)
+    }
+
+    private static func выбранные(_ корень: URL, _ модули: Set<String>, _ ключи: Set<String>?) throws -> [String: Запись] {
+        guard модули.allSatisfy({ $0.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil }) else { throw Отказ("Имя модуля") }
         let общий = try Манифест(корень)
         let пути = try общий.текст("цели/arm64-apple-macos27.3.txt").split(separator: "\n")
-        var итог = [String: String]()
-        for путь in пути.map(String.init) where путь.hasPrefix(модуль + "/") {
+        var итог = [String: Запись]()
+        for путь in пути.map(String.init) {
+            let модуль = String(путь.prefix { $0 != "/" })
+            guard модули.contains(модуль) else { continue }
             guard путь.dropFirst(модуль.count + 1).wholeMatch(of: /б[0-9a-f]{24}\.swift/) != nil
             else { throw Отказ("Имя части " + модуль) }
             for запись in try ПроверкаSDK.регистрации(общий.текст(путь), путь, ключи) {
-                guard итог.updateValue(запись.строка, forKey: запись.ключ) == nil else { throw Отказ("Повтор " + запись.ключ) }
+                guard запись.модуль == модуль, итог.updateValue(запись, forKey: запись.ключ) == nil
+                else { throw Отказ("Чужая или повторная регистрация " + запись.ключ) }
             }
         }
         return итог
+    }
+
+    // Поток выбирает только ключи. Выражения и импорты берутся из проверенных частей выпуска.
+    static func регистрацииПотока(_ корень: URL, читать: () throws -> Data?) throws -> String {
+        struct Запрос: Decodable { let id: String; let операция: String; let аргументы: [String: String] }
+        let декодер = JSONDecoder()
+        var строка = Data(), число = 0, ключи = Set<String>()
+        while let блок = try читать(), !блок.isEmpty {
+            for байт in блок {
+                if байт != 10 {
+                    guard строка.count < 4096 else { throw Отказ("Длинная строка \(число + 1)") }
+                    строка.append(байт)
+                    continue
+                }
+                число += 1
+                guard число <= 65536, let запрос = try? декодер.decode(Запрос.self, from: строка), !запрос.id.isEmpty
+                else { throw Отказ("Неверный запрос или превышен предел в строке \(число)") }
+                if запрос.операция != "освободить-значение" { ключи.insert(запрос.операция) }
+                строка.removeAll(keepingCapacity: true)
+            }
+        }
+        guard строка.isEmpty, !ключи.isEmpty else { throw Отказ("Нужны операции SDK и конечный перевод строки") }
+        let модули = Set(ключи.map { String($0.prefix { $0 != "." }) })
+        let каталог = try выбранные(корень, модули, ключи)
+        let записи = try ключи.sorted().map { ключ in
+            guard let запись = каталог[ключ], запись.ключ.utf8.elementsEqual(ключ.utf8)
+            else { throw Отказ("Нет точного ключа SDK " + ключ) }
+            return запись
+        }
+        return часть("модуль1", Set(записи.flatMap(\.импорты)).sorted(), записи)
     }
 
     // Граф одной платформы может не содержать синтезированные члены и расширения других модулей.
@@ -299,24 +336,36 @@ extension ПроверкаSDK.Библиотеки {
 
     // Номера строк LLVM относятся к восстановленному файлу целиком, включая пустые строки.
     // Swift меняет порядок сообщений. Выбираем наименьший столбец, при равенстве сравниваем текст.
-    static func отказы(_ код: String, _ диагностика: String) throws -> [String: String] {
+    static func отказы(_ код: String, _ диагностика: String, модуль: String = "Foundation") throws -> [String: String] {
+        try всеОтказы(код, диагностика, модуль: модуль).mapValues { $0[0] }
+    }
+
+    static func всеОтказы(_ код: String, _ диагностика: String, модуль: String) throws -> [String: [String]] {
         let строки = код.split(separator: "\n", omittingEmptySubsequences: false)
-        var итог = [String: (Int, String)]()
+        var итог = [String: [(Int, String)]]()
         for строка in диагностика.split(whereSeparator: \.isNewline) {
             guard строка.contains("error:") || строка.contains("warning:") else { continue }
             guard let место = строка.wholeMatch(of: /^Проба\.swift:([0-9]+):([1-9][0-9]*): error: (.+)$/),
                   let столбец = Int(место.2), let номер = Int(место.1), (1...строки.count).contains(номер),
-                  let запись = строки[номер - 1].firstMatch(of: #/^\s*добавить(?:Изменение|Ожидание)?\("(Foundation\.[^"]+)",/#)
-            else { throw Отказ("Диагностика вне регистрации Foundation") }
+                  let запись = строки[номер - 1].firstMatch(of: #/^\s*добавить(?:Изменение|Ожидание)?\("([A-Za-z_][A-Za-z0-9_]*\.[^"]+)",/#),
+                  запись.1.hasPrefix(модуль + ".")
+            else { throw Отказ("Диагностика вне регистрации " + модуль) }
             let причина = место.3.trimmingCharacters(in: .whitespaces)
             guard !причина.isEmpty else { throw Отказ("Пустая причина отказа") }
             let ключ = String(запись.1)
-            let пара = (столбец, причина)
-            if let прежняя = итог[ключ], прежняя <= пара { continue }
-            итог[ключ] = пара
+            итог[ключ, default: []].append((столбец, причина))
         }
         guard !итог.isEmpty else { throw Отказ("Нет отказов типизации") }
-        return итог.mapValues { $0.1 }
+        return итог.mapValues { причины in
+            var были = Set<String>()
+            return причины.sorted(by: <).compactMap { были.insert($0.1).inserted ? $0.1 : nil }
+        }
+    }
+
+    static func отказыРегистраций(_ файл: URL, _ модуль: String, _ поток: Data) throws -> Data {
+        guard let код = String(data: try прочитать(файл), encoding: .utf8),
+              let текст = String(data: поток, encoding: .utf8) else { throw Отказ("Нужны исходник и диагностика UTF-8") }
+        return try описание(всеОтказы(код, текст, модуль: модуль))
     }
 
     static func отказыТипов(_ корень: URL, _ файл: URL, _ поток: Data) throws -> Data {

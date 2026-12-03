@@ -2207,6 +2207,21 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
+            if пути.first == "--отказы-регистраций-sdk" {
+                guard пути.count == 3 else { throw Отказ("Укажите исходник регистраций и модуль, передайте диагностику LLVM") }
+                let данные = try ПроверкаSDK.Библиотеки.отказыРегистраций(
+                    URL(fileURLWithPath: пути[1]), пути[2], FileHandle.standardInput.readToEnd() ?? Data())
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
+            if пути.first == "--регистрации-потока-sdk" {
+                guard пути.count == 2 else { throw Отказ("Укажите каталог библиотек и передайте поток на стандартный вход") }
+                let код = try ПроверкаSDK.Библиотеки.регистрацииПотока(URL(fileURLWithPath: пути[1])) {
+                    try FileHandle.standardInput.read(upToCount: 65536)
+                }
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
             if пути.first == "--сверка-значений-sdk" {
                 guard пути.count >= 5, ["вход", "ожидание"].contains(пути[2])
                 else { throw Отказ("Нужны библиотеки, вход или ожидание, модуль и типы") }

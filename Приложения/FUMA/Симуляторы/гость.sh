@@ -2,6 +2,8 @@
 set -euo pipefail
 if [[ $# == 1 ]]; then
   case "$1" in
+    --значения-Swift|--значения-Foundation)
+      module=${1#--значения-}; dir="образы-Values-$module"; input="$module/Values"; compiled="перевод-$module" ;;
     --кортежи) dir=образы; input=Swift; compiled=перевод-кортежей ;;
     --полная-разрядность) dir=образы-FullWidth; input=Swift/FullWidth; compiled=перевод-полной-разрядности ;;
     --текст) dir=образы-Text; input=Swift/Text; compiled=перевод-текста ;;
@@ -39,7 +41,10 @@ if [[ $# == 1 ]]; then
     mkdir -p "$tree"/{dev,proc,empty}
     install -m 755 "$dir/init" "$tree/init"
     entries=(dev proc empty init input program)
-    if [[ $1 == --запись-свойств ]]; then
+    if [[ $1 == --значения-* ]]; then
+      bash значения.sh поток . linux "$module" проверка > "$tree/input"
+      chmod 644 "$tree/input"
+    elif [[ $1 == --запись-свойств ]]; then
       # Ресурс существует только внутри отдельного initramfs. Ядро сохраняет его mtime.
       jq -c 'if .id=="4" or .id=="10" then .["аргументы"]["1"]=("/fixture"|tojson) else . end' \
         "$input/проверка.jsonl" > "$tree/input"

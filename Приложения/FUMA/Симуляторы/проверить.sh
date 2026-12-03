@@ -29,8 +29,71 @@ src=Приложения/FUMA/macOS/Sources/ИсполнениеОператор
   fi
   printf '%s\n' "$out"
 }
+# Один проверенный исходник регистраций на профиль. Не меняем совпадающий файл.
+values(){ bash "$b/значения.sh" "$1" Приложения/FUMA/Привязки "$profile" "${@:2}"; }
+saveSource(){
+  local file=$1 code
+  shift
+  code=$("$@" && printf '.') || return 1
+  code=${code%.}
+  if [[ -e "$file" ]]; then
+    printf '%s' "$code" | cmp "$file" -
+  else
+    (set -C; printf '%s' "$code" > "$file")
+  fi
+}
+registrations(){
+  values регистрации .fum-sdk/dispatch-build/debug/фум-привязки
+}
+prepareValues(){
+  local sha
+  swift build --scratch-path .fum-sdk/dispatch-build --jobs 3 --product фум-привязки >&2
+  sha=$(jq -er --arg p "$profile" '.[$p]."регистрации" | select(test("^[0-9a-f]{64}$"))' "$b/значения.json")
+  out=".fum-sdk/portable/$sha"
+  mkdir -p "$out"
+  saveSource "$out/Значения.swift" registrations
+  values сверить - регистрации < "$out/Значения.swift"
+  files=("$src"/{КаталогAPI,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,main}.swift "$out/Значения.swift")
+}
+translateValues(){
+  values поток "$1" проверка | "$out/fum" --перевести-вызовы-в-swift |
+    if [[ $profile == linux ]]; then
+      # Различие импортов этих двух переводов проверяется суммами реальной сборки Linux.
+      sed -e '2d' -e '3s/^import Foundation$/import Foundation\
+import Glibc/'
+    else
+      cat
+    fi
+}
 case "${1:-}" in
   --подготовить-foundation) подготовитьFoundation; exit ;;
+  --восстановить-значения)
+    test "$#" = 2
+    profile=$2
+    prepareValues
+    xcrun swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization \
+      -module-name fum -module-cache-path "$out/cache" "${files[@]}" -o "$out/fum"
+    modules=$(values модули)
+    for m in $modules; do
+      values поток "$m" ожидание > /dev/null
+      values поток "$m" проверка | "$out/fum" --поток-нативных-вызовов |
+        jq -cS 'del(."процесс")' | values сверить "$m" ожидание
+      saveSource "$out/$m.swift" translateValues "$m"
+      values сверить "$m" перевод < "$out/$m.swift"
+    done
+    printf '%s\n' "$out"
+    exit ;;
+  --исходники-значений-linux)
+    test "$#" = 1
+    base=Приложения/FUMA/Привязки
+    profile=linux
+    prepareValues
+    COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$out" Значения.swift \
+      -C "$PWD/$b" main.swift ПривязкиAPI.swift значения.sh значения.json init.S гость.sh \
+      -C "$PWD/$src" КаталогAPI.swift ПотокНативныхВызовов.swift \
+      -C "$PWD/$b/Ubuntu-x86_64" проверить.sh \
+      -C "$PWD/$base" {Swift,Foundation}/Values/{проверка.jsonl,ожидание.jsonl,отказы-linux.json} Swift/Values/различие-linux.json
+    exit ;;
   --исходники-linux)
     test "$#" = 1
     portable=$(подготовитьFoundation)
@@ -98,6 +161,37 @@ check(){
   spawn "$binary" | jq -cS 'del(."процесс")' | cmp <(printf '%s' "$rows") -
   echo "$runtime $v $count OK"
 }
+if [[ ${2:-} == --значения ]]; then
+  test "$#" = 2 && test "$v" = 27.3 || exit 2
+  case "$os" in
+    ios) device=iphoneos ;; tvos) device=appletvos ;; xros) device=xros ;; watchos) device=watchos ;;
+  esac
+  profile=apple
+  if [[ $os == watchos ]]; then profile=watchos; fi
+  prepareValues
+  dir="$dir/values"
+  mkdir -p "$dir"
+  flags+=(-whole-module-optimization)
+  dev=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization
+       -target "arm64-apple-$os$v" -sdk "$(xcrun --sdk "$device" --show-sdk-path)"
+       -module-cache-path "$dir/../device-cache" -emit-sil -o /dev/null)
+  xcrun --sdk "$sdk" swiftc "${flags[@]}" -module-name fum "${files[@]}" -o "$dir/fum"
+  xcrun --sdk "$device" swiftc "${dev[@]}" -module-name fum "${files[@]}"
+  modules=$(values модули)
+  for m in $modules; do
+    values поток "$m" ожидание > /dev/null
+    values поток "$m" проверка | xcrun simctl spawn -s "$id" "$dir/fum" --поток-нативных-вызовов |
+      jq -cS 'del(."процесс")' | values сверить "$m" ожидание
+    values поток "$m" проверка | xcrun simctl spawn -s "$id" "$dir/fum" --перевести-вызовы-в-swift > "$dir/$m.swift"
+    values сверить "$m" перевод < "$dir/$m.swift"
+    xcrun --sdk "$sdk" swiftc "${flags[@]}" -module-name translated "$dir/$m.swift" -o "$dir/$m"
+    values поток "$m" проверка | xcrun simctl spawn -s "$id" "$dir/$m" |
+      jq -cS 'del(."процесс")' | values сверить "$m" ожидание
+    xcrun --sdk "$device" swiftc "${dev[@]}" -module-name translated "$dir/$m.swift"
+    echo "$runtime $v $m OK"
+  done
+  exit
+fi
 if [[ "${2:-}" == --длинные-имена ]]; then
   case "$os" in ios) device=iphoneos;; tvos) device=appletvos;; xros) device=xros;; *) exit 2;; esac
   d=Приложения/FUMA/Привязки/Darwin/LongNames

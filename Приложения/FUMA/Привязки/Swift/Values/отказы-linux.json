@@ -1,0 +1,27 @@
+{
+  "Swift.ByteOrder.!=(ByteOrder,ByteOrder)" : [
+    "cannot find type 'ByteOrder' in scope"
+  ],
+  "Swift.ByteOrder.==(ByteOrder,ByteOrder)" : [
+    "cannot find type 'ByteOrder' in scope"
+  ],
+  "Swift.ByteOrder.bigEndian()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "cannot find 'ByteOrder' in scope",
+    "cannot find type 'ByteOrder' in scope"
+  ],
+  "Swift.ByteOrder.hashValue(ByteOrder)" : [
+    "converting non-Sendable function value to '@Sendable (_) throws -> Выход' may introduce data races",
+    "cannot find type 'ByteOrder' in scope"
+  ],
+  "Swift.ByteOrder.littleEndian()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "cannot find 'ByteOrder' in scope",
+    "cannot find type 'ByteOrder' in scope"
+  ],
+  "Swift.ByteOrder.native()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "cannot find 'ByteOrder' in scope",
+    "cannot find type 'ByteOrder' in scope"
+  ]
+}

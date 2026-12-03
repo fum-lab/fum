@@ -54,6 +54,62 @@ import Testing
         }
     }
 
+    @Test func регистрацииПотокаSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let каталог = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        func строка(_ ключ: String) -> String {
+            "{\"id\":\"1\",\"операция\":\"\(ключ)\",\"аргументы\":{}}\n"
+        }
+        let а = строка("Swift.Int.==(Int,Int)")
+        let б = строка("UniformTypeIdentifiers.UTType.png()")
+        let удалить = строка("освободить-значение")
+        func код(_ вход: String) throws -> String {
+            var байты = Data(вход.utf8)[...]
+            return try Б.регистрацииПотока(каталог) {
+                guard !байты.isEmpty else { return nil }
+                let блок = байты.prefix(31)
+                байты = байты.dropFirst(блок.count)
+                return блок
+            }
+        }
+        let текст = try код(а + б + удалить + а)
+        let обратно = try код(б + а)
+        #expect(текст == обратно)
+        #expect(текст.hasPrefix("// @generated "))
+        #expect(текст.contains("import UniformTypeIdentifiers\n"))
+        #expect(текст.contains("import Swift\n"))
+        #expect(текст.contains("mutating func модуль1()"))
+        #expect(текст.components(separatedBy: "добавить(\"Swift.Int.==(Int,Int)\"").count == 2)
+        #expect(текст.contains("UTType.png()") && !текст.contains("UTType.jpeg()"))
+        #expect(!текст.contains("освободить-значение"))
+        let предел = а.dropLast() + String(repeating: " ", count: 4097 - а.utf8.count)
+        let граничный = try код(String(предел) + "\n")
+        #expect(try код(а) == граничный)
+        for вход in ["", удалить, а + "\n", String(б.dropLast()), а + "null\n", а + строка("Swift.нет()"),
+                     строка("../Swift.x"), а + "{\"операция\":\"Swift.Int.==(Int,Int)\"}\n",
+                     а.replacingOccurrences(of: "\"1\"", with: "\"\""), String(предел) + " \n",
+                     String(repeating: а, count: 65537)] {
+            #expect(throws: Отказ.self) { _ = try код(вход) }
+        }
+    }
+
+    @Test func отказыВыборкиSDK() throws {
+        let код = """
+        import Swift
+                добавить("Swift.ByteOrder.bigEndian()", "ByteOrder", "{}", {})
+        """
+        let текст = "Проба.swift:2:12: error: нет ByteOrder"
+        let отказ = try ПроверкаSDK.Библиотеки.отказы(код, текст, модуль: "Swift")
+        #expect(отказ == ["Swift.ByteOrder.bigEndian()": "нет ByteOrder"])
+        let вторая = "Проба.swift:2:9: error: не выведен тип"
+        let все = try ПроверкаSDK.Библиотеки.всеОтказы(код, текст + "\n" + вторая + "\n" + текст, модуль: "Swift")
+        #expect(все["Swift.ByteOrder.bigEndian()"] == ["не выведен тип", "нет ByteOrder"])
+        #expect(throws: Отказ.self) { try ПроверкаSDK.Библиотеки.отказы(код, текст) }
+        #expect(throws: Отказ.self) { try ПроверкаSDK.Библиотеки.отказы(код, текст, модуль: "Vision") }
+    }
+
     @Test func сохранённыеПотокиЗначенийSDK() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         struct Вызов: Decodable { let id: String; let операция: String; let аргументы: [String: String] }

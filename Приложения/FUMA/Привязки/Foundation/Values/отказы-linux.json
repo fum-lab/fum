@@ -1,0 +1,94 @@
+{
+  "Foundation.AttributeScopes.FoundationAttributes.LocalizedNumberFormatAttribute.Value.!=(AttributeScopes.FoundationAttributes.LocalizedNumberFormatAttribute.Value,AttributeScopes.FoundationAttributes.LocalizedNumberFormatAttribute.Value)" : [
+    "'LocalizedNumberFormatAttribute' is not a member type of struct 'FoundationEssentials.AttributeScopes.FoundationAttributes'"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.LocalizedNumberFormatAttribute.Value.==(AttributeScopes.FoundationAttributes.LocalizedNumberFormatAttribute.Value,AttributeScopes.FoundationAttributes.LocalizedNumberFormatAttribute.Value)" : [
+    "'LocalizedNumberFormatAttribute' is not a member type of struct 'FoundationEssentials.AttributeScopes.FoundationAttributes'"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.LocalizedNumberFormatAttribute.Value.automatic()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "type 'AttributeScopes.FoundationAttributes' has no member 'LocalizedNumberFormatAttribute'",
+    "'LocalizedNumberFormatAttribute' is not a member type of struct 'FoundationEssentials.AttributeScopes.FoundationAttributes'"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.LocalizedNumberFormatAttribute.Value.hashValue(AttributeScopes.FoundationAttributes.LocalizedNumberFormatAttribute.Value)" : [
+    "converting non-Sendable function value to '@Sendable (_) throws -> Выход' may introduce data races",
+    "'LocalizedNumberFormatAttribute' is not a member type of struct 'FoundationEssentials.AttributeScopes.FoundationAttributes'"
+  ],
+  "Foundation.String.Comparator.localized()" : [
+    "type 'String.Comparator' has no member 'localized'"
+  ],
+  "Foundation.String.Comparator.localizedStandard()" : [
+    "type 'String.Comparator' has no member 'localizedStandard'"
+  ],
+  "Foundation.String.LocalizationValue.Placeholder.!=(String.LocalizationValue.Placeholder,String.LocalizationValue.Placeholder)" : [
+    "'LocalizationValue' is not a member type of struct 'Swift.String'"
+  ],
+  "Foundation.String.LocalizationValue.Placeholder.==(String.LocalizationValue.Placeholder,String.LocalizationValue.Placeholder)" : [
+    "'LocalizationValue' is not a member type of struct 'Swift.String'"
+  ],
+  "Foundation.String.LocalizationValue.Placeholder.double()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "type 'String' has no member 'LocalizationValue'",
+    "'LocalizationValue' is not a member type of struct 'Swift.String'"
+  ],
+  "Foundation.String.LocalizationValue.Placeholder.float()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "type 'String' has no member 'LocalizationValue'",
+    "'LocalizationValue' is not a member type of struct 'Swift.String'"
+  ],
+  "Foundation.String.LocalizationValue.Placeholder.hashValue(String.LocalizationValue.Placeholder)" : [
+    "converting non-Sendable function value to '@Sendable (_) throws -> Выход' may introduce data races",
+    "'LocalizationValue' is not a member type of struct 'Swift.String'"
+  ],
+  "Foundation.String.LocalizationValue.Placeholder.int()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "type 'String' has no member 'LocalizationValue'",
+    "'LocalizationValue' is not a member type of struct 'Swift.String'"
+  ],
+  "Foundation.String.LocalizationValue.Placeholder.object()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "type 'String' has no member 'LocalizationValue'",
+    "'LocalizationValue' is not a member type of struct 'Swift.String'"
+  ],
+  "Foundation.String.LocalizationValue.Placeholder.uint()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "type 'String' has no member 'LocalizationValue'",
+    "'LocalizationValue' is not a member type of struct 'Swift.String'"
+  ],
+  "Foundation.String.StandardComparator.localized()" : [
+    "type 'String.StandardComparator' has no member 'localized'"
+  ],
+  "Foundation.String.StandardComparator.localizedStandard()" : [
+    "type 'String.StandardComparator' has no member 'localizedStandard'"
+  ],
+  "Foundation.TermOfAddress.!=(TermOfAddress,TermOfAddress)" : [
+    "cannot find type 'TermOfAddress' in scope"
+  ],
+  "Foundation.TermOfAddress.==(TermOfAddress,TermOfAddress)" : [
+    "cannot find type 'TermOfAddress' in scope"
+  ],
+  "Foundation.TermOfAddress.currentUser()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "cannot find 'TermOfAddress' in scope",
+    "cannot find type 'TermOfAddress' in scope"
+  ],
+  "Foundation.TermOfAddress.feminine()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "cannot find 'TermOfAddress' in scope",
+    "cannot find type 'TermOfAddress' in scope"
+  ],
+  "Foundation.TermOfAddress.hashValue(TermOfAddress)" : [
+    "converting non-Sendable function value to '@Sendable (_) throws -> Выход' may introduce data races",
+    "cannot find type 'TermOfAddress' in scope"
+  ],
+  "Foundation.TermOfAddress.masculine()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "cannot find 'TermOfAddress' in scope",
+    "cannot find type 'TermOfAddress' in scope"
+  ],
+  "Foundation.TermOfAddress.neutral()" : [
+    "converting non-Sendable function value to '@Sendable () throws -> Выход' may introduce data races",
+    "cannot find 'TermOfAddress' in scope",
+    "cannot find type 'TermOfAddress' in scope"
+  ]
+}

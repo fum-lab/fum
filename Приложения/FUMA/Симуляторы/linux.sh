@@ -16,6 +16,18 @@ esac
 test "$#" -le 3
 expected="$b/linux-эталон"
 case "${3:-}" in
+  --значения-Swift|--значения-Foundation)
+    test "${2:-}" = --7.3.7 || exit 2
+    module=${3#--значения-}
+    dir="$dir/Values-$module"
+    values(){ bash "$b/значения.sh" "$1" Приложения/FUMA/Привязки linux "${@:2}"; }
+    count=$(values поток "$module" ожидание | wc -l | tr -d ' ')
+    values поток "$module" проверка > /dev/null
+    (cd "$dir" && shasum -a 256 fum.cpio.gz перевод.cpio.gz | cmp SHA256SUMS -)
+    for archive in fum перевод; do
+      tar -xOf "$dir/$archive.cpio.gz" input | values сверить "$module" проверка
+    done
+    ;;
   --кортежи|--полная-разрядность|--текст|--utf16|--sequence|--collection|--edits|--dictionary|--optional|--mutation|--set|--переносимые-типы|--запись-свойств|--ресурс|--время)
     api=Приложения/FUMA/Привязки/Swift
     case "$3" in
@@ -60,6 +72,14 @@ case "${3:-}" in
   "") ;;
   *) exit 2 ;;
 esac
+сверитьОтветы(){
+  if [[ ${3:-} == --значения-* ]]; then
+    values сверить "$module" ожидание
+  else
+    cmp "$expected" -
+  fi
+}
+if [[ ${3:-} != --значения-* ]]; then count=$(wc -l <"$expected" | tr -d ' '); fi
 for exe in fum перевод;do
   flag=''
   if test "$exe" = fum;then flag=--поток-нативных-вызовов;fi
@@ -77,7 +97,7 @@ for exe in fum перевод;do
     if (map(.["процесс"])|unique|length)!=1 or .[0]["процесс"]<=1 then error("PID") else .[] end |
     if .id=="getpid" then
       if .["результат"]==(.["процесс"]|tostring) then .["результат"]="PID" else error("getpid") end
-    else . end | del(.["процесс"])' | cmp "$expected" -
-  echo "$backend $exe $(wc -l <"$expected" | tr -d ' ') OK"
+    else . end | del(.["процесс"])' | сверитьОтветы "$@"
+  echo "$backend $exe $count OK"
 done
 echo "$backend OK"

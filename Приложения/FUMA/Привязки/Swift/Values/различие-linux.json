@@ -1,0 +1,6 @@
+{
+  "Swift.ByteOrder.bigEndian()": "Swift.FloatingPointSign.minus()",
+  "Swift.ByteOrder.littleEndian()": "Swift.FloatingPointSign.plus()",
+  "Swift.ByteOrder.==(ByteOrder,ByteOrder)": "Swift.FloatingPointSign.==(FloatingPointSign,FloatingPointSign)",
+  "Swift.ByteOrder.!=(ByteOrder,ByteOrder)": "Swift.FloatingPointSign.!=(FloatingPointSign,FloatingPointSign)"
+}
