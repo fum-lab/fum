@@ -1,0 +1,644 @@
+{"id":"0","операция":"Swift.Set.init([String])","аргументы":{"1":"[\"Swift.Set.init([String])\",\"FUMA.Text.selection(NSTextView)\"]","сохранить":"mac"}}
+{"id":"1","операция":"Swift.Set.init([String])","аргументы":{"1":"[\"FUMA.Text.selection(UITextView)\",\"Swift.Set.init([String])\"]","сохранить":"ios"}}
+{"id":"2","операция":"Swift.Set.intersection(Set<String>,Set<String>)","аргументы":{"1":"@mac","2":"@ios"}}
+{"id":"3","операция":"Swift.Set.subtracting(Set<String>,Set<String>)","аргументы":{"1":"@mac","2":"@ios"}}
+{"id":"4","операция":"Swift.Set.subtracting(Set<String>,Set<String>)","аргументы":{"1":"@ios","2":"@mac"}}
+{"id":"5","операция":"Swift.Set.symmetricDifference(Set<String>,Set<String>)","аргументы":{"1":"@ios","2":"@mac","сохранить":"diff"}}
+{"id":"6","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@diff"}}
+{"id":"7","операция":"Swift.Set.init([Bool])","аргументы":{"1":"[true,false,true]","сохранить":"aBool"}}
+{"id":"8","операция":"Swift.Set.init([Bool])","аргументы":{"1":"[false,false]","сохранить":"bBool"}}
+{"id":"9","операция":"Swift.Set.init([Bool])","аргументы":{"1":"[true,false,true]"}}
+{"id":"10","операция":"Swift.Set.count(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"11","операция":"Swift.Set.contains(Set<Bool>,Bool)","аргументы":{"1":"@aBool","2":"false"}}
+{"id":"12","операция":"Swift.Set.union(Set<Bool>,Set<Bool>)","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"13","операция":"Swift.Set.intersection(Set<Bool>,Set<Bool>)","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"14","операция":"Swift.Set.subtracting(Set<Bool>,Set<Bool>)","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"15","операция":"Swift.Set.symmetricDifference(Set<Bool>,Set<Bool>)","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"16","операция":"Swift.Set.isSubset(Set<Bool>,of:Set<Bool>)","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"17","операция":"Swift.Set.isStrictSubset(Set<Bool>,of:Set<Bool>)","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"18","операция":"Swift.Set.isSuperset(Set<Bool>,of:Set<Bool>)","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"19","операция":"Swift.Set.isStrictSuperset(Set<Bool>,of:Set<Bool>)","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"20","операция":"Swift.Set.isDisjoint(Set<Bool>,with:Set<Bool>)","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"21","операция":"Swift.Set.subtract(Set<Bool>,Set<Bool>) mutating","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"22","операция":"FUMA.Set.ordered(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"23","операция":"Swift.Set.formSymmetricDifference(Set<Bool>,Set<Bool>) mutating","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"24","операция":"FUMA.Set.ordered(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"25","операция":"Swift.Set.formIntersection(Set<Bool>,Set<Bool>) mutating","аргументы":{"1":"@aBool","2":"@bBool"}}
+{"id":"26","операция":"FUMA.Set.ordered(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"27","операция":"Swift.Set.formUnion(Set<Bool>,Set<Bool>) mutating","аргументы":{"1":"@aBool","2":"[true]"}}
+{"id":"28","операция":"FUMA.Set.ordered(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"29","операция":"Swift.Set.union(Set<Bool>,[Bool])","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"30","операция":"Swift.Set.intersection(Set<Bool>,[Bool])","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"31","операция":"Swift.Set.subtracting(Set<Bool>,[Bool])","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"32","операция":"Swift.Set.symmetricDifference(Set<Bool>,[Bool])","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"33","операция":"Swift.Set.isSubset(Set<Bool>,of:[Bool])","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"34","операция":"Swift.Set.isStrictSubset(Set<Bool>,of:[Bool])","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"35","операция":"Swift.Set.isSuperset(Set<Bool>,of:[Bool])","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"36","операция":"Swift.Set.isStrictSuperset(Set<Bool>,of:[Bool])","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"37","операция":"Swift.Set.isDisjoint(Set<Bool>,with:[Bool])","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"38","операция":"Swift.Set.subtract(Set<Bool>,[Bool]) mutating","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"39","операция":"FUMA.Set.ordered(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"40","операция":"Swift.Set.formSymmetricDifference(Set<Bool>,[Bool]) mutating","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"41","операция":"FUMA.Set.ordered(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"42","операция":"Swift.Set.formIntersection(Set<Bool>,[Bool]) mutating","аргументы":{"1":"@aBool","2":"[false,false]"}}
+{"id":"43","операция":"FUMA.Set.ordered(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"44","операция":"Swift.Set.formUnion(Set<Bool>,[Bool]) mutating","аргументы":{"1":"@aBool","2":"[true]"}}
+{"id":"45","операция":"FUMA.Set.ordered(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"46","операция":"Swift.Set.removeAll(Set<Bool>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aBool","2":"true"}}
+{"id":"47","операция":"Swift.Set.isEmpty(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"48","операция":"Swift.Set.insert(Set<Bool>,Bool) mutating","аргументы":{"1":"@aBool","2":"false","сохранить":"pairBool0"}}
+{"id":"49","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Bool))","аргументы":{"1":"@pairBool0"}}
+{"id":"50","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Bool))","аргументы":{"1":"@pairBool0"}}
+{"id":"51","операция":"Swift.Set.insert(Set<Bool>,Bool) mutating","аргументы":{"1":"@aBool","2":"false","сохранить":"pairBool1"}}
+{"id":"52","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Bool))","аргументы":{"1":"@pairBool1"}}
+{"id":"53","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Bool))","аргументы":{"1":"@pairBool1"}}
+{"id":"54","операция":"Swift.Set.update(Set<Bool>,with:Bool) mutating","аргументы":{"1":"@aBool","2":"false"}}
+{"id":"55","операция":"Swift.Set.update(Set<Bool>,with:Bool) mutating","аргументы":{"1":"@aBool","2":"true"}}
+{"id":"56","операция":"Swift.Set.remove(Set<Bool>,Bool) mutating","аргументы":{"1":"@aBool","2":"true"}}
+{"id":"57","операция":"Swift.Set.remove(Set<Bool>,Bool) mutating","аргументы":{"1":"@aBool","2":"true"}}
+{"id":"58","операция":"FUMA.Set.ordered(Set<Bool>)","аргументы":{"1":"@aBool"}}
+{"id":"59","операция":"Swift.Set.init([Int])","аргументы":{"1":"[10,2,10]","сохранить":"aInt"}}
+{"id":"60","операция":"Swift.Set.init([Int])","аргументы":{"1":"[2,2]","сохранить":"bInt"}}
+{"id":"61","операция":"Swift.Set.init([Int])","аргументы":{"1":"[10,2,10]"}}
+{"id":"62","операция":"Swift.Set.count(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"63","операция":"Swift.Set.contains(Set<Int>,Int)","аргументы":{"1":"@aInt","2":"2"}}
+{"id":"64","операция":"Swift.Set.union(Set<Int>,Set<Int>)","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"65","операция":"Swift.Set.intersection(Set<Int>,Set<Int>)","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"66","операция":"Swift.Set.subtracting(Set<Int>,Set<Int>)","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"67","операция":"Swift.Set.symmetricDifference(Set<Int>,Set<Int>)","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"68","операция":"Swift.Set.isSubset(Set<Int>,of:Set<Int>)","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"69","операция":"Swift.Set.isStrictSubset(Set<Int>,of:Set<Int>)","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"70","операция":"Swift.Set.isSuperset(Set<Int>,of:Set<Int>)","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"71","операция":"Swift.Set.isStrictSuperset(Set<Int>,of:Set<Int>)","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"72","операция":"Swift.Set.isDisjoint(Set<Int>,with:Set<Int>)","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"73","операция":"Swift.Set.subtract(Set<Int>,Set<Int>) mutating","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"74","операция":"Swift.Set.sorted(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"75","операция":"Swift.Set.formSymmetricDifference(Set<Int>,Set<Int>) mutating","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"76","операция":"Swift.Set.sorted(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"77","операция":"Swift.Set.formIntersection(Set<Int>,Set<Int>) mutating","аргументы":{"1":"@aInt","2":"@bInt"}}
+{"id":"78","операция":"Swift.Set.sorted(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"79","операция":"Swift.Set.formUnion(Set<Int>,Set<Int>) mutating","аргументы":{"1":"@aInt","2":"[10]"}}
+{"id":"80","операция":"Swift.Set.sorted(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"81","операция":"Swift.Set.union(Set<Int>,[Int])","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"82","операция":"Swift.Set.intersection(Set<Int>,[Int])","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"83","операция":"Swift.Set.subtracting(Set<Int>,[Int])","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"84","операция":"Swift.Set.symmetricDifference(Set<Int>,[Int])","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"85","операция":"Swift.Set.isSubset(Set<Int>,of:[Int])","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"86","операция":"Swift.Set.isStrictSubset(Set<Int>,of:[Int])","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"87","операция":"Swift.Set.isSuperset(Set<Int>,of:[Int])","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"88","операция":"Swift.Set.isStrictSuperset(Set<Int>,of:[Int])","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"89","операция":"Swift.Set.isDisjoint(Set<Int>,with:[Int])","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"90","операция":"Swift.Set.subtract(Set<Int>,[Int]) mutating","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"91","операция":"Swift.Set.sorted(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"92","операция":"Swift.Set.formSymmetricDifference(Set<Int>,[Int]) mutating","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"93","операция":"Swift.Set.sorted(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"94","операция":"Swift.Set.formIntersection(Set<Int>,[Int]) mutating","аргументы":{"1":"@aInt","2":"[2,2]"}}
+{"id":"95","операция":"Swift.Set.sorted(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"96","операция":"Swift.Set.formUnion(Set<Int>,[Int]) mutating","аргументы":{"1":"@aInt","2":"[10]"}}
+{"id":"97","операция":"Swift.Set.sorted(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"98","операция":"Swift.Set.removeAll(Set<Int>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aInt","2":"true"}}
+{"id":"99","операция":"Swift.Set.isEmpty(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"100","операция":"Swift.Set.insert(Set<Int>,Int) mutating","аргументы":{"1":"@aInt","2":"2","сохранить":"pairInt0"}}
+{"id":"101","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int))","аргументы":{"1":"@pairInt0"}}
+{"id":"102","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int))","аргументы":{"1":"@pairInt0"}}
+{"id":"103","операция":"Swift.Set.insert(Set<Int>,Int) mutating","аргументы":{"1":"@aInt","2":"2","сохранить":"pairInt1"}}
+{"id":"104","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int))","аргументы":{"1":"@pairInt1"}}
+{"id":"105","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int))","аргументы":{"1":"@pairInt1"}}
+{"id":"106","операция":"Swift.Set.update(Set<Int>,with:Int) mutating","аргументы":{"1":"@aInt","2":"2"}}
+{"id":"107","операция":"Swift.Set.update(Set<Int>,with:Int) mutating","аргументы":{"1":"@aInt","2":"10"}}
+{"id":"108","операция":"Swift.Set.remove(Set<Int>,Int) mutating","аргументы":{"1":"@aInt","2":"10"}}
+{"id":"109","операция":"Swift.Set.remove(Set<Int>,Int) mutating","аргументы":{"1":"@aInt","2":"10"}}
+{"id":"110","операция":"Swift.Set.sorted(Set<Int>)","аргументы":{"1":"@aInt"}}
+{"id":"111","операция":"Swift.Set.init([UInt])","аргументы":{"1":"[10,2,10]","сохранить":"aUInt"}}
+{"id":"112","операция":"Swift.Set.init([UInt])","аргументы":{"1":"[2,2]","сохранить":"bUInt"}}
+{"id":"113","операция":"Swift.Set.init([UInt])","аргументы":{"1":"[10,2,10]"}}
+{"id":"114","операция":"Swift.Set.count(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"115","операция":"Swift.Set.contains(Set<UInt>,UInt)","аргументы":{"1":"@aUInt","2":"2"}}
+{"id":"116","операция":"Swift.Set.union(Set<UInt>,Set<UInt>)","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"117","операция":"Swift.Set.intersection(Set<UInt>,Set<UInt>)","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"118","операция":"Swift.Set.subtracting(Set<UInt>,Set<UInt>)","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"119","операция":"Swift.Set.symmetricDifference(Set<UInt>,Set<UInt>)","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"120","операция":"Swift.Set.isSubset(Set<UInt>,of:Set<UInt>)","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"121","операция":"Swift.Set.isStrictSubset(Set<UInt>,of:Set<UInt>)","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"122","операция":"Swift.Set.isSuperset(Set<UInt>,of:Set<UInt>)","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"123","операция":"Swift.Set.isStrictSuperset(Set<UInt>,of:Set<UInt>)","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"124","операция":"Swift.Set.isDisjoint(Set<UInt>,with:Set<UInt>)","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"125","операция":"Swift.Set.subtract(Set<UInt>,Set<UInt>) mutating","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"126","операция":"Swift.Set.sorted(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"127","операция":"Swift.Set.formSymmetricDifference(Set<UInt>,Set<UInt>) mutating","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"128","операция":"Swift.Set.sorted(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"129","операция":"Swift.Set.formIntersection(Set<UInt>,Set<UInt>) mutating","аргументы":{"1":"@aUInt","2":"@bUInt"}}
+{"id":"130","операция":"Swift.Set.sorted(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"131","операция":"Swift.Set.formUnion(Set<UInt>,Set<UInt>) mutating","аргументы":{"1":"@aUInt","2":"[10]"}}
+{"id":"132","операция":"Swift.Set.sorted(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"133","операция":"Swift.Set.union(Set<UInt>,[UInt])","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"134","операция":"Swift.Set.intersection(Set<UInt>,[UInt])","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"135","операция":"Swift.Set.subtracting(Set<UInt>,[UInt])","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"136","операция":"Swift.Set.symmetricDifference(Set<UInt>,[UInt])","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"137","операция":"Swift.Set.isSubset(Set<UInt>,of:[UInt])","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"138","операция":"Swift.Set.isStrictSubset(Set<UInt>,of:[UInt])","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"139","операция":"Swift.Set.isSuperset(Set<UInt>,of:[UInt])","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"140","операция":"Swift.Set.isStrictSuperset(Set<UInt>,of:[UInt])","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"141","операция":"Swift.Set.isDisjoint(Set<UInt>,with:[UInt])","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"142","операция":"Swift.Set.subtract(Set<UInt>,[UInt]) mutating","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"143","операция":"Swift.Set.sorted(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"144","операция":"Swift.Set.formSymmetricDifference(Set<UInt>,[UInt]) mutating","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"145","операция":"Swift.Set.sorted(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"146","операция":"Swift.Set.formIntersection(Set<UInt>,[UInt]) mutating","аргументы":{"1":"@aUInt","2":"[2,2]"}}
+{"id":"147","операция":"Swift.Set.sorted(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"148","операция":"Swift.Set.formUnion(Set<UInt>,[UInt]) mutating","аргументы":{"1":"@aUInt","2":"[10]"}}
+{"id":"149","операция":"Swift.Set.sorted(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"150","операция":"Swift.Set.removeAll(Set<UInt>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aUInt","2":"true"}}
+{"id":"151","операция":"Swift.Set.isEmpty(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"152","операция":"Swift.Set.insert(Set<UInt>,UInt) mutating","аргументы":{"1":"@aUInt","2":"2","сохранить":"pairUInt0"}}
+{"id":"153","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt))","аргументы":{"1":"@pairUInt0"}}
+{"id":"154","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt))","аргументы":{"1":"@pairUInt0"}}
+{"id":"155","операция":"Swift.Set.insert(Set<UInt>,UInt) mutating","аргументы":{"1":"@aUInt","2":"2","сохранить":"pairUInt1"}}
+{"id":"156","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt))","аргументы":{"1":"@pairUInt1"}}
+{"id":"157","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt))","аргументы":{"1":"@pairUInt1"}}
+{"id":"158","операция":"Swift.Set.update(Set<UInt>,with:UInt) mutating","аргументы":{"1":"@aUInt","2":"2"}}
+{"id":"159","операция":"Swift.Set.update(Set<UInt>,with:UInt) mutating","аргументы":{"1":"@aUInt","2":"10"}}
+{"id":"160","операция":"Swift.Set.remove(Set<UInt>,UInt) mutating","аргументы":{"1":"@aUInt","2":"10"}}
+{"id":"161","операция":"Swift.Set.remove(Set<UInt>,UInt) mutating","аргументы":{"1":"@aUInt","2":"10"}}
+{"id":"162","операция":"Swift.Set.sorted(Set<UInt>)","аргументы":{"1":"@aUInt"}}
+{"id":"163","операция":"Swift.Set.init([Int8])","аргументы":{"1":"[10,2,10]","сохранить":"aInt8"}}
+{"id":"164","операция":"Swift.Set.init([Int8])","аргументы":{"1":"[2,2]","сохранить":"bInt8"}}
+{"id":"165","операция":"Swift.Set.init([Int8])","аргументы":{"1":"[10,2,10]"}}
+{"id":"166","операция":"Swift.Set.count(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"167","операция":"Swift.Set.contains(Set<Int8>,Int8)","аргументы":{"1":"@aInt8","2":"2"}}
+{"id":"168","операция":"Swift.Set.union(Set<Int8>,Set<Int8>)","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"169","операция":"Swift.Set.intersection(Set<Int8>,Set<Int8>)","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"170","операция":"Swift.Set.subtracting(Set<Int8>,Set<Int8>)","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"171","операция":"Swift.Set.symmetricDifference(Set<Int8>,Set<Int8>)","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"172","операция":"Swift.Set.isSubset(Set<Int8>,of:Set<Int8>)","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"173","операция":"Swift.Set.isStrictSubset(Set<Int8>,of:Set<Int8>)","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"174","операция":"Swift.Set.isSuperset(Set<Int8>,of:Set<Int8>)","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"175","операция":"Swift.Set.isStrictSuperset(Set<Int8>,of:Set<Int8>)","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"176","операция":"Swift.Set.isDisjoint(Set<Int8>,with:Set<Int8>)","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"177","операция":"Swift.Set.subtract(Set<Int8>,Set<Int8>) mutating","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"178","операция":"Swift.Set.sorted(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"179","операция":"Swift.Set.formSymmetricDifference(Set<Int8>,Set<Int8>) mutating","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"180","операция":"Swift.Set.sorted(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"181","операция":"Swift.Set.formIntersection(Set<Int8>,Set<Int8>) mutating","аргументы":{"1":"@aInt8","2":"@bInt8"}}
+{"id":"182","операция":"Swift.Set.sorted(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"183","операция":"Swift.Set.formUnion(Set<Int8>,Set<Int8>) mutating","аргументы":{"1":"@aInt8","2":"[10]"}}
+{"id":"184","операция":"Swift.Set.sorted(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"185","операция":"Swift.Set.union(Set<Int8>,[Int8])","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"186","операция":"Swift.Set.intersection(Set<Int8>,[Int8])","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"187","операция":"Swift.Set.subtracting(Set<Int8>,[Int8])","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"188","операция":"Swift.Set.symmetricDifference(Set<Int8>,[Int8])","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"189","операция":"Swift.Set.isSubset(Set<Int8>,of:[Int8])","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"190","операция":"Swift.Set.isStrictSubset(Set<Int8>,of:[Int8])","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"191","операция":"Swift.Set.isSuperset(Set<Int8>,of:[Int8])","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"192","операция":"Swift.Set.isStrictSuperset(Set<Int8>,of:[Int8])","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"193","операция":"Swift.Set.isDisjoint(Set<Int8>,with:[Int8])","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"194","операция":"Swift.Set.subtract(Set<Int8>,[Int8]) mutating","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"195","операция":"Swift.Set.sorted(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"196","операция":"Swift.Set.formSymmetricDifference(Set<Int8>,[Int8]) mutating","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"197","операция":"Swift.Set.sorted(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"198","операция":"Swift.Set.formIntersection(Set<Int8>,[Int8]) mutating","аргументы":{"1":"@aInt8","2":"[2,2]"}}
+{"id":"199","операция":"Swift.Set.sorted(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"200","операция":"Swift.Set.formUnion(Set<Int8>,[Int8]) mutating","аргументы":{"1":"@aInt8","2":"[10]"}}
+{"id":"201","операция":"Swift.Set.sorted(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"202","операция":"Swift.Set.removeAll(Set<Int8>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aInt8","2":"true"}}
+{"id":"203","операция":"Swift.Set.isEmpty(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"204","операция":"Swift.Set.insert(Set<Int8>,Int8) mutating","аргументы":{"1":"@aInt8","2":"2","сохранить":"pairInt80"}}
+{"id":"205","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int8))","аргументы":{"1":"@pairInt80"}}
+{"id":"206","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int8))","аргументы":{"1":"@pairInt80"}}
+{"id":"207","операция":"Swift.Set.insert(Set<Int8>,Int8) mutating","аргументы":{"1":"@aInt8","2":"2","сохранить":"pairInt81"}}
+{"id":"208","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int8))","аргументы":{"1":"@pairInt81"}}
+{"id":"209","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int8))","аргументы":{"1":"@pairInt81"}}
+{"id":"210","операция":"Swift.Set.update(Set<Int8>,with:Int8) mutating","аргументы":{"1":"@aInt8","2":"2"}}
+{"id":"211","операция":"Swift.Set.update(Set<Int8>,with:Int8) mutating","аргументы":{"1":"@aInt8","2":"10"}}
+{"id":"212","операция":"Swift.Set.remove(Set<Int8>,Int8) mutating","аргументы":{"1":"@aInt8","2":"10"}}
+{"id":"213","операция":"Swift.Set.remove(Set<Int8>,Int8) mutating","аргументы":{"1":"@aInt8","2":"10"}}
+{"id":"214","операция":"Swift.Set.sorted(Set<Int8>)","аргументы":{"1":"@aInt8"}}
+{"id":"215","операция":"Swift.Set.init([Int16])","аргументы":{"1":"[10,2,10]","сохранить":"aInt16"}}
+{"id":"216","операция":"Swift.Set.init([Int16])","аргументы":{"1":"[2,2]","сохранить":"bInt16"}}
+{"id":"217","операция":"Swift.Set.init([Int16])","аргументы":{"1":"[10,2,10]"}}
+{"id":"218","операция":"Swift.Set.count(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"219","операция":"Swift.Set.contains(Set<Int16>,Int16)","аргументы":{"1":"@aInt16","2":"2"}}
+{"id":"220","операция":"Swift.Set.union(Set<Int16>,Set<Int16>)","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"221","операция":"Swift.Set.intersection(Set<Int16>,Set<Int16>)","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"222","операция":"Swift.Set.subtracting(Set<Int16>,Set<Int16>)","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"223","операция":"Swift.Set.symmetricDifference(Set<Int16>,Set<Int16>)","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"224","операция":"Swift.Set.isSubset(Set<Int16>,of:Set<Int16>)","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"225","операция":"Swift.Set.isStrictSubset(Set<Int16>,of:Set<Int16>)","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"226","операция":"Swift.Set.isSuperset(Set<Int16>,of:Set<Int16>)","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"227","операция":"Swift.Set.isStrictSuperset(Set<Int16>,of:Set<Int16>)","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"228","операция":"Swift.Set.isDisjoint(Set<Int16>,with:Set<Int16>)","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"229","операция":"Swift.Set.subtract(Set<Int16>,Set<Int16>) mutating","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"230","операция":"Swift.Set.sorted(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"231","операция":"Swift.Set.formSymmetricDifference(Set<Int16>,Set<Int16>) mutating","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"232","операция":"Swift.Set.sorted(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"233","операция":"Swift.Set.formIntersection(Set<Int16>,Set<Int16>) mutating","аргументы":{"1":"@aInt16","2":"@bInt16"}}
+{"id":"234","операция":"Swift.Set.sorted(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"235","операция":"Swift.Set.formUnion(Set<Int16>,Set<Int16>) mutating","аргументы":{"1":"@aInt16","2":"[10]"}}
+{"id":"236","операция":"Swift.Set.sorted(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"237","операция":"Swift.Set.union(Set<Int16>,[Int16])","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"238","операция":"Swift.Set.intersection(Set<Int16>,[Int16])","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"239","операция":"Swift.Set.subtracting(Set<Int16>,[Int16])","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"240","операция":"Swift.Set.symmetricDifference(Set<Int16>,[Int16])","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"241","операция":"Swift.Set.isSubset(Set<Int16>,of:[Int16])","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"242","операция":"Swift.Set.isStrictSubset(Set<Int16>,of:[Int16])","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"243","операция":"Swift.Set.isSuperset(Set<Int16>,of:[Int16])","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"244","операция":"Swift.Set.isStrictSuperset(Set<Int16>,of:[Int16])","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"245","операция":"Swift.Set.isDisjoint(Set<Int16>,with:[Int16])","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"246","операция":"Swift.Set.subtract(Set<Int16>,[Int16]) mutating","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"247","операция":"Swift.Set.sorted(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"248","операция":"Swift.Set.formSymmetricDifference(Set<Int16>,[Int16]) mutating","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"249","операция":"Swift.Set.sorted(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"250","операция":"Swift.Set.formIntersection(Set<Int16>,[Int16]) mutating","аргументы":{"1":"@aInt16","2":"[2,2]"}}
+{"id":"251","операция":"Swift.Set.sorted(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"252","операция":"Swift.Set.formUnion(Set<Int16>,[Int16]) mutating","аргументы":{"1":"@aInt16","2":"[10]"}}
+{"id":"253","операция":"Swift.Set.sorted(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"254","операция":"Swift.Set.removeAll(Set<Int16>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aInt16","2":"true"}}
+{"id":"255","операция":"Swift.Set.isEmpty(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"256","операция":"Swift.Set.insert(Set<Int16>,Int16) mutating","аргументы":{"1":"@aInt16","2":"2","сохранить":"pairInt160"}}
+{"id":"257","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int16))","аргументы":{"1":"@pairInt160"}}
+{"id":"258","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int16))","аргументы":{"1":"@pairInt160"}}
+{"id":"259","операция":"Swift.Set.insert(Set<Int16>,Int16) mutating","аргументы":{"1":"@aInt16","2":"2","сохранить":"pairInt161"}}
+{"id":"260","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int16))","аргументы":{"1":"@pairInt161"}}
+{"id":"261","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int16))","аргументы":{"1":"@pairInt161"}}
+{"id":"262","операция":"Swift.Set.update(Set<Int16>,with:Int16) mutating","аргументы":{"1":"@aInt16","2":"2"}}
+{"id":"263","операция":"Swift.Set.update(Set<Int16>,with:Int16) mutating","аргументы":{"1":"@aInt16","2":"10"}}
+{"id":"264","операция":"Swift.Set.remove(Set<Int16>,Int16) mutating","аргументы":{"1":"@aInt16","2":"10"}}
+{"id":"265","операция":"Swift.Set.remove(Set<Int16>,Int16) mutating","аргументы":{"1":"@aInt16","2":"10"}}
+{"id":"266","операция":"Swift.Set.sorted(Set<Int16>)","аргументы":{"1":"@aInt16"}}
+{"id":"267","операция":"Swift.Set.init([Int32])","аргументы":{"1":"[10,2,10]","сохранить":"aInt32"}}
+{"id":"268","операция":"Swift.Set.init([Int32])","аргументы":{"1":"[2,2]","сохранить":"bInt32"}}
+{"id":"269","операция":"Swift.Set.init([Int32])","аргументы":{"1":"[10,2,10]"}}
+{"id":"270","операция":"Swift.Set.count(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"271","операция":"Swift.Set.contains(Set<Int32>,Int32)","аргументы":{"1":"@aInt32","2":"2"}}
+{"id":"272","операция":"Swift.Set.union(Set<Int32>,Set<Int32>)","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"273","операция":"Swift.Set.intersection(Set<Int32>,Set<Int32>)","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"274","операция":"Swift.Set.subtracting(Set<Int32>,Set<Int32>)","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"275","операция":"Swift.Set.symmetricDifference(Set<Int32>,Set<Int32>)","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"276","операция":"Swift.Set.isSubset(Set<Int32>,of:Set<Int32>)","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"277","операция":"Swift.Set.isStrictSubset(Set<Int32>,of:Set<Int32>)","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"278","операция":"Swift.Set.isSuperset(Set<Int32>,of:Set<Int32>)","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"279","операция":"Swift.Set.isStrictSuperset(Set<Int32>,of:Set<Int32>)","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"280","операция":"Swift.Set.isDisjoint(Set<Int32>,with:Set<Int32>)","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"281","операция":"Swift.Set.subtract(Set<Int32>,Set<Int32>) mutating","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"282","операция":"Swift.Set.sorted(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"283","операция":"Swift.Set.formSymmetricDifference(Set<Int32>,Set<Int32>) mutating","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"284","операция":"Swift.Set.sorted(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"285","операция":"Swift.Set.formIntersection(Set<Int32>,Set<Int32>) mutating","аргументы":{"1":"@aInt32","2":"@bInt32"}}
+{"id":"286","операция":"Swift.Set.sorted(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"287","операция":"Swift.Set.formUnion(Set<Int32>,Set<Int32>) mutating","аргументы":{"1":"@aInt32","2":"[10]"}}
+{"id":"288","операция":"Swift.Set.sorted(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"289","операция":"Swift.Set.union(Set<Int32>,[Int32])","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"290","операция":"Swift.Set.intersection(Set<Int32>,[Int32])","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"291","операция":"Swift.Set.subtracting(Set<Int32>,[Int32])","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"292","операция":"Swift.Set.symmetricDifference(Set<Int32>,[Int32])","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"293","операция":"Swift.Set.isSubset(Set<Int32>,of:[Int32])","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"294","операция":"Swift.Set.isStrictSubset(Set<Int32>,of:[Int32])","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"295","операция":"Swift.Set.isSuperset(Set<Int32>,of:[Int32])","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"296","операция":"Swift.Set.isStrictSuperset(Set<Int32>,of:[Int32])","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"297","операция":"Swift.Set.isDisjoint(Set<Int32>,with:[Int32])","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"298","операция":"Swift.Set.subtract(Set<Int32>,[Int32]) mutating","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"299","операция":"Swift.Set.sorted(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"300","операция":"Swift.Set.formSymmetricDifference(Set<Int32>,[Int32]) mutating","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"301","операция":"Swift.Set.sorted(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"302","операция":"Swift.Set.formIntersection(Set<Int32>,[Int32]) mutating","аргументы":{"1":"@aInt32","2":"[2,2]"}}
+{"id":"303","операция":"Swift.Set.sorted(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"304","операция":"Swift.Set.formUnion(Set<Int32>,[Int32]) mutating","аргументы":{"1":"@aInt32","2":"[10]"}}
+{"id":"305","операция":"Swift.Set.sorted(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"306","операция":"Swift.Set.removeAll(Set<Int32>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aInt32","2":"true"}}
+{"id":"307","операция":"Swift.Set.isEmpty(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"308","операция":"Swift.Set.insert(Set<Int32>,Int32) mutating","аргументы":{"1":"@aInt32","2":"2","сохранить":"pairInt320"}}
+{"id":"309","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int32))","аргументы":{"1":"@pairInt320"}}
+{"id":"310","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int32))","аргументы":{"1":"@pairInt320"}}
+{"id":"311","операция":"Swift.Set.insert(Set<Int32>,Int32) mutating","аргументы":{"1":"@aInt32","2":"2","сохранить":"pairInt321"}}
+{"id":"312","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int32))","аргументы":{"1":"@pairInt321"}}
+{"id":"313","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int32))","аргументы":{"1":"@pairInt321"}}
+{"id":"314","операция":"Swift.Set.update(Set<Int32>,with:Int32) mutating","аргументы":{"1":"@aInt32","2":"2"}}
+{"id":"315","операция":"Swift.Set.update(Set<Int32>,with:Int32) mutating","аргументы":{"1":"@aInt32","2":"10"}}
+{"id":"316","операция":"Swift.Set.remove(Set<Int32>,Int32) mutating","аргументы":{"1":"@aInt32","2":"10"}}
+{"id":"317","операция":"Swift.Set.remove(Set<Int32>,Int32) mutating","аргументы":{"1":"@aInt32","2":"10"}}
+{"id":"318","операция":"Swift.Set.sorted(Set<Int32>)","аргументы":{"1":"@aInt32"}}
+{"id":"319","операция":"Swift.Set.init([Int64])","аргументы":{"1":"[10,2,10]","сохранить":"aInt64"}}
+{"id":"320","операция":"Swift.Set.init([Int64])","аргументы":{"1":"[2,2]","сохранить":"bInt64"}}
+{"id":"321","операция":"Swift.Set.init([Int64])","аргументы":{"1":"[10,2,10]"}}
+{"id":"322","операция":"Swift.Set.count(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"323","операция":"Swift.Set.contains(Set<Int64>,Int64)","аргументы":{"1":"@aInt64","2":"2"}}
+{"id":"324","операция":"Swift.Set.union(Set<Int64>,Set<Int64>)","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"325","операция":"Swift.Set.intersection(Set<Int64>,Set<Int64>)","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"326","операция":"Swift.Set.subtracting(Set<Int64>,Set<Int64>)","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"327","операция":"Swift.Set.symmetricDifference(Set<Int64>,Set<Int64>)","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"328","операция":"Swift.Set.isSubset(Set<Int64>,of:Set<Int64>)","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"329","операция":"Swift.Set.isStrictSubset(Set<Int64>,of:Set<Int64>)","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"330","операция":"Swift.Set.isSuperset(Set<Int64>,of:Set<Int64>)","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"331","операция":"Swift.Set.isStrictSuperset(Set<Int64>,of:Set<Int64>)","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"332","операция":"Swift.Set.isDisjoint(Set<Int64>,with:Set<Int64>)","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"333","операция":"Swift.Set.subtract(Set<Int64>,Set<Int64>) mutating","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"334","операция":"Swift.Set.sorted(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"335","операция":"Swift.Set.formSymmetricDifference(Set<Int64>,Set<Int64>) mutating","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"336","операция":"Swift.Set.sorted(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"337","операция":"Swift.Set.formIntersection(Set<Int64>,Set<Int64>) mutating","аргументы":{"1":"@aInt64","2":"@bInt64"}}
+{"id":"338","операция":"Swift.Set.sorted(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"339","операция":"Swift.Set.formUnion(Set<Int64>,Set<Int64>) mutating","аргументы":{"1":"@aInt64","2":"[10]"}}
+{"id":"340","операция":"Swift.Set.sorted(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"341","операция":"Swift.Set.union(Set<Int64>,[Int64])","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"342","операция":"Swift.Set.intersection(Set<Int64>,[Int64])","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"343","операция":"Swift.Set.subtracting(Set<Int64>,[Int64])","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"344","операция":"Swift.Set.symmetricDifference(Set<Int64>,[Int64])","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"345","операция":"Swift.Set.isSubset(Set<Int64>,of:[Int64])","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"346","операция":"Swift.Set.isStrictSubset(Set<Int64>,of:[Int64])","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"347","операция":"Swift.Set.isSuperset(Set<Int64>,of:[Int64])","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"348","операция":"Swift.Set.isStrictSuperset(Set<Int64>,of:[Int64])","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"349","операция":"Swift.Set.isDisjoint(Set<Int64>,with:[Int64])","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"350","операция":"Swift.Set.subtract(Set<Int64>,[Int64]) mutating","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"351","операция":"Swift.Set.sorted(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"352","операция":"Swift.Set.formSymmetricDifference(Set<Int64>,[Int64]) mutating","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"353","операция":"Swift.Set.sorted(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"354","операция":"Swift.Set.formIntersection(Set<Int64>,[Int64]) mutating","аргументы":{"1":"@aInt64","2":"[2,2]"}}
+{"id":"355","операция":"Swift.Set.sorted(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"356","операция":"Swift.Set.formUnion(Set<Int64>,[Int64]) mutating","аргументы":{"1":"@aInt64","2":"[10]"}}
+{"id":"357","операция":"Swift.Set.sorted(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"358","операция":"Swift.Set.removeAll(Set<Int64>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aInt64","2":"true"}}
+{"id":"359","операция":"Swift.Set.isEmpty(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"360","операция":"Swift.Set.insert(Set<Int64>,Int64) mutating","аргументы":{"1":"@aInt64","2":"2","сохранить":"pairInt640"}}
+{"id":"361","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int64))","аргументы":{"1":"@pairInt640"}}
+{"id":"362","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int64))","аргументы":{"1":"@pairInt640"}}
+{"id":"363","операция":"Swift.Set.insert(Set<Int64>,Int64) mutating","аргументы":{"1":"@aInt64","2":"2","сохранить":"pairInt641"}}
+{"id":"364","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:Int64))","аргументы":{"1":"@pairInt641"}}
+{"id":"365","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:Int64))","аргументы":{"1":"@pairInt641"}}
+{"id":"366","операция":"Swift.Set.update(Set<Int64>,with:Int64) mutating","аргументы":{"1":"@aInt64","2":"2"}}
+{"id":"367","операция":"Swift.Set.update(Set<Int64>,with:Int64) mutating","аргументы":{"1":"@aInt64","2":"10"}}
+{"id":"368","операция":"Swift.Set.remove(Set<Int64>,Int64) mutating","аргументы":{"1":"@aInt64","2":"10"}}
+{"id":"369","операция":"Swift.Set.remove(Set<Int64>,Int64) mutating","аргументы":{"1":"@aInt64","2":"10"}}
+{"id":"370","операция":"Swift.Set.sorted(Set<Int64>)","аргументы":{"1":"@aInt64"}}
+{"id":"371","операция":"Swift.Set.init([UInt8])","аргументы":{"1":"[10,2,10]","сохранить":"aUInt8"}}
+{"id":"372","операция":"Swift.Set.init([UInt8])","аргументы":{"1":"[2,2]","сохранить":"bUInt8"}}
+{"id":"373","операция":"Swift.Set.init([UInt8])","аргументы":{"1":"[10,2,10]"}}
+{"id":"374","операция":"Swift.Set.count(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"375","операция":"Swift.Set.contains(Set<UInt8>,UInt8)","аргументы":{"1":"@aUInt8","2":"2"}}
+{"id":"376","операция":"Swift.Set.union(Set<UInt8>,Set<UInt8>)","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"377","операция":"Swift.Set.intersection(Set<UInt8>,Set<UInt8>)","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"378","операция":"Swift.Set.subtracting(Set<UInt8>,Set<UInt8>)","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"379","операция":"Swift.Set.symmetricDifference(Set<UInt8>,Set<UInt8>)","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"380","операция":"Swift.Set.isSubset(Set<UInt8>,of:Set<UInt8>)","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"381","операция":"Swift.Set.isStrictSubset(Set<UInt8>,of:Set<UInt8>)","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"382","операция":"Swift.Set.isSuperset(Set<UInt8>,of:Set<UInt8>)","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"383","операция":"Swift.Set.isStrictSuperset(Set<UInt8>,of:Set<UInt8>)","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"384","операция":"Swift.Set.isDisjoint(Set<UInt8>,with:Set<UInt8>)","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"385","операция":"Swift.Set.subtract(Set<UInt8>,Set<UInt8>) mutating","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"386","операция":"Swift.Set.sorted(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"387","операция":"Swift.Set.formSymmetricDifference(Set<UInt8>,Set<UInt8>) mutating","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"388","операция":"Swift.Set.sorted(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"389","операция":"Swift.Set.formIntersection(Set<UInt8>,Set<UInt8>) mutating","аргументы":{"1":"@aUInt8","2":"@bUInt8"}}
+{"id":"390","операция":"Swift.Set.sorted(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"391","операция":"Swift.Set.formUnion(Set<UInt8>,Set<UInt8>) mutating","аргументы":{"1":"@aUInt8","2":"[10]"}}
+{"id":"392","операция":"Swift.Set.sorted(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"393","операция":"Swift.Set.union(Set<UInt8>,[UInt8])","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"394","операция":"Swift.Set.intersection(Set<UInt8>,[UInt8])","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"395","операция":"Swift.Set.subtracting(Set<UInt8>,[UInt8])","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"396","операция":"Swift.Set.symmetricDifference(Set<UInt8>,[UInt8])","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"397","операция":"Swift.Set.isSubset(Set<UInt8>,of:[UInt8])","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"398","операция":"Swift.Set.isStrictSubset(Set<UInt8>,of:[UInt8])","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"399","операция":"Swift.Set.isSuperset(Set<UInt8>,of:[UInt8])","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"400","операция":"Swift.Set.isStrictSuperset(Set<UInt8>,of:[UInt8])","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"401","операция":"Swift.Set.isDisjoint(Set<UInt8>,with:[UInt8])","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"402","операция":"Swift.Set.subtract(Set<UInt8>,[UInt8]) mutating","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"403","операция":"Swift.Set.sorted(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"404","операция":"Swift.Set.formSymmetricDifference(Set<UInt8>,[UInt8]) mutating","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"405","операция":"Swift.Set.sorted(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"406","операция":"Swift.Set.formIntersection(Set<UInt8>,[UInt8]) mutating","аргументы":{"1":"@aUInt8","2":"[2,2]"}}
+{"id":"407","операция":"Swift.Set.sorted(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"408","операция":"Swift.Set.formUnion(Set<UInt8>,[UInt8]) mutating","аргументы":{"1":"@aUInt8","2":"[10]"}}
+{"id":"409","операция":"Swift.Set.sorted(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"410","операция":"Swift.Set.removeAll(Set<UInt8>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aUInt8","2":"true"}}
+{"id":"411","операция":"Swift.Set.isEmpty(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"412","операция":"Swift.Set.insert(Set<UInt8>,UInt8) mutating","аргументы":{"1":"@aUInt8","2":"2","сохранить":"pairUInt80"}}
+{"id":"413","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt8))","аргументы":{"1":"@pairUInt80"}}
+{"id":"414","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt8))","аргументы":{"1":"@pairUInt80"}}
+{"id":"415","операция":"Swift.Set.insert(Set<UInt8>,UInt8) mutating","аргументы":{"1":"@aUInt8","2":"2","сохранить":"pairUInt81"}}
+{"id":"416","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt8))","аргументы":{"1":"@pairUInt81"}}
+{"id":"417","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt8))","аргументы":{"1":"@pairUInt81"}}
+{"id":"418","операция":"Swift.Set.update(Set<UInt8>,with:UInt8) mutating","аргументы":{"1":"@aUInt8","2":"2"}}
+{"id":"419","операция":"Swift.Set.update(Set<UInt8>,with:UInt8) mutating","аргументы":{"1":"@aUInt8","2":"10"}}
+{"id":"420","операция":"Swift.Set.remove(Set<UInt8>,UInt8) mutating","аргументы":{"1":"@aUInt8","2":"10"}}
+{"id":"421","операция":"Swift.Set.remove(Set<UInt8>,UInt8) mutating","аргументы":{"1":"@aUInt8","2":"10"}}
+{"id":"422","операция":"Swift.Set.sorted(Set<UInt8>)","аргументы":{"1":"@aUInt8"}}
+{"id":"423","операция":"Swift.Set.init([UInt16])","аргументы":{"1":"[10,2,10]","сохранить":"aUInt16"}}
+{"id":"424","операция":"Swift.Set.init([UInt16])","аргументы":{"1":"[2,2]","сохранить":"bUInt16"}}
+{"id":"425","операция":"Swift.Set.init([UInt16])","аргументы":{"1":"[10,2,10]"}}
+{"id":"426","операция":"Swift.Set.count(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"427","операция":"Swift.Set.contains(Set<UInt16>,UInt16)","аргументы":{"1":"@aUInt16","2":"2"}}
+{"id":"428","операция":"Swift.Set.union(Set<UInt16>,Set<UInt16>)","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"429","операция":"Swift.Set.intersection(Set<UInt16>,Set<UInt16>)","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"430","операция":"Swift.Set.subtracting(Set<UInt16>,Set<UInt16>)","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"431","операция":"Swift.Set.symmetricDifference(Set<UInt16>,Set<UInt16>)","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"432","операция":"Swift.Set.isSubset(Set<UInt16>,of:Set<UInt16>)","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"433","операция":"Swift.Set.isStrictSubset(Set<UInt16>,of:Set<UInt16>)","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"434","операция":"Swift.Set.isSuperset(Set<UInt16>,of:Set<UInt16>)","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"435","операция":"Swift.Set.isStrictSuperset(Set<UInt16>,of:Set<UInt16>)","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"436","операция":"Swift.Set.isDisjoint(Set<UInt16>,with:Set<UInt16>)","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"437","операция":"Swift.Set.subtract(Set<UInt16>,Set<UInt16>) mutating","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"438","операция":"Swift.Set.sorted(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"439","операция":"Swift.Set.formSymmetricDifference(Set<UInt16>,Set<UInt16>) mutating","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"440","операция":"Swift.Set.sorted(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"441","операция":"Swift.Set.formIntersection(Set<UInt16>,Set<UInt16>) mutating","аргументы":{"1":"@aUInt16","2":"@bUInt16"}}
+{"id":"442","операция":"Swift.Set.sorted(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"443","операция":"Swift.Set.formUnion(Set<UInt16>,Set<UInt16>) mutating","аргументы":{"1":"@aUInt16","2":"[10]"}}
+{"id":"444","операция":"Swift.Set.sorted(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"445","операция":"Swift.Set.union(Set<UInt16>,[UInt16])","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"446","операция":"Swift.Set.intersection(Set<UInt16>,[UInt16])","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"447","операция":"Swift.Set.subtracting(Set<UInt16>,[UInt16])","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"448","операция":"Swift.Set.symmetricDifference(Set<UInt16>,[UInt16])","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"449","операция":"Swift.Set.isSubset(Set<UInt16>,of:[UInt16])","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"450","операция":"Swift.Set.isStrictSubset(Set<UInt16>,of:[UInt16])","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"451","операция":"Swift.Set.isSuperset(Set<UInt16>,of:[UInt16])","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"452","операция":"Swift.Set.isStrictSuperset(Set<UInt16>,of:[UInt16])","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"453","операция":"Swift.Set.isDisjoint(Set<UInt16>,with:[UInt16])","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"454","операция":"Swift.Set.subtract(Set<UInt16>,[UInt16]) mutating","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"455","операция":"Swift.Set.sorted(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"456","операция":"Swift.Set.formSymmetricDifference(Set<UInt16>,[UInt16]) mutating","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"457","операция":"Swift.Set.sorted(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"458","операция":"Swift.Set.formIntersection(Set<UInt16>,[UInt16]) mutating","аргументы":{"1":"@aUInt16","2":"[2,2]"}}
+{"id":"459","операция":"Swift.Set.sorted(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"460","операция":"Swift.Set.formUnion(Set<UInt16>,[UInt16]) mutating","аргументы":{"1":"@aUInt16","2":"[10]"}}
+{"id":"461","операция":"Swift.Set.sorted(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"462","операция":"Swift.Set.removeAll(Set<UInt16>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aUInt16","2":"true"}}
+{"id":"463","операция":"Swift.Set.isEmpty(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"464","операция":"Swift.Set.insert(Set<UInt16>,UInt16) mutating","аргументы":{"1":"@aUInt16","2":"2","сохранить":"pairUInt160"}}
+{"id":"465","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt16))","аргументы":{"1":"@pairUInt160"}}
+{"id":"466","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt16))","аргументы":{"1":"@pairUInt160"}}
+{"id":"467","операция":"Swift.Set.insert(Set<UInt16>,UInt16) mutating","аргументы":{"1":"@aUInt16","2":"2","сохранить":"pairUInt161"}}
+{"id":"468","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt16))","аргументы":{"1":"@pairUInt161"}}
+{"id":"469","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt16))","аргументы":{"1":"@pairUInt161"}}
+{"id":"470","операция":"Swift.Set.update(Set<UInt16>,with:UInt16) mutating","аргументы":{"1":"@aUInt16","2":"2"}}
+{"id":"471","операция":"Swift.Set.update(Set<UInt16>,with:UInt16) mutating","аргументы":{"1":"@aUInt16","2":"10"}}
+{"id":"472","операция":"Swift.Set.remove(Set<UInt16>,UInt16) mutating","аргументы":{"1":"@aUInt16","2":"10"}}
+{"id":"473","операция":"Swift.Set.remove(Set<UInt16>,UInt16) mutating","аргументы":{"1":"@aUInt16","2":"10"}}
+{"id":"474","операция":"Swift.Set.sorted(Set<UInt16>)","аргументы":{"1":"@aUInt16"}}
+{"id":"475","операция":"Swift.Set.init([UInt32])","аргументы":{"1":"[10,2,10]","сохранить":"aUInt32"}}
+{"id":"476","операция":"Swift.Set.init([UInt32])","аргументы":{"1":"[2,2]","сохранить":"bUInt32"}}
+{"id":"477","операция":"Swift.Set.init([UInt32])","аргументы":{"1":"[10,2,10]"}}
+{"id":"478","операция":"Swift.Set.count(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"479","операция":"Swift.Set.contains(Set<UInt32>,UInt32)","аргументы":{"1":"@aUInt32","2":"2"}}
+{"id":"480","операция":"Swift.Set.union(Set<UInt32>,Set<UInt32>)","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"481","операция":"Swift.Set.intersection(Set<UInt32>,Set<UInt32>)","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"482","операция":"Swift.Set.subtracting(Set<UInt32>,Set<UInt32>)","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"483","операция":"Swift.Set.symmetricDifference(Set<UInt32>,Set<UInt32>)","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"484","операция":"Swift.Set.isSubset(Set<UInt32>,of:Set<UInt32>)","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"485","операция":"Swift.Set.isStrictSubset(Set<UInt32>,of:Set<UInt32>)","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"486","операция":"Swift.Set.isSuperset(Set<UInt32>,of:Set<UInt32>)","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"487","операция":"Swift.Set.isStrictSuperset(Set<UInt32>,of:Set<UInt32>)","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"488","операция":"Swift.Set.isDisjoint(Set<UInt32>,with:Set<UInt32>)","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"489","операция":"Swift.Set.subtract(Set<UInt32>,Set<UInt32>) mutating","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"490","операция":"Swift.Set.sorted(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"491","операция":"Swift.Set.formSymmetricDifference(Set<UInt32>,Set<UInt32>) mutating","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"492","операция":"Swift.Set.sorted(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"493","операция":"Swift.Set.formIntersection(Set<UInt32>,Set<UInt32>) mutating","аргументы":{"1":"@aUInt32","2":"@bUInt32"}}
+{"id":"494","операция":"Swift.Set.sorted(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"495","операция":"Swift.Set.formUnion(Set<UInt32>,Set<UInt32>) mutating","аргументы":{"1":"@aUInt32","2":"[10]"}}
+{"id":"496","операция":"Swift.Set.sorted(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"497","операция":"Swift.Set.union(Set<UInt32>,[UInt32])","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"498","операция":"Swift.Set.intersection(Set<UInt32>,[UInt32])","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"499","операция":"Swift.Set.subtracting(Set<UInt32>,[UInt32])","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"500","операция":"Swift.Set.symmetricDifference(Set<UInt32>,[UInt32])","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"501","операция":"Swift.Set.isSubset(Set<UInt32>,of:[UInt32])","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"502","операция":"Swift.Set.isStrictSubset(Set<UInt32>,of:[UInt32])","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"503","операция":"Swift.Set.isSuperset(Set<UInt32>,of:[UInt32])","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"504","операция":"Swift.Set.isStrictSuperset(Set<UInt32>,of:[UInt32])","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"505","операция":"Swift.Set.isDisjoint(Set<UInt32>,with:[UInt32])","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"506","операция":"Swift.Set.subtract(Set<UInt32>,[UInt32]) mutating","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"507","операция":"Swift.Set.sorted(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"508","операция":"Swift.Set.formSymmetricDifference(Set<UInt32>,[UInt32]) mutating","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"509","операция":"Swift.Set.sorted(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"510","операция":"Swift.Set.formIntersection(Set<UInt32>,[UInt32]) mutating","аргументы":{"1":"@aUInt32","2":"[2,2]"}}
+{"id":"511","операция":"Swift.Set.sorted(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"512","операция":"Swift.Set.formUnion(Set<UInt32>,[UInt32]) mutating","аргументы":{"1":"@aUInt32","2":"[10]"}}
+{"id":"513","операция":"Swift.Set.sorted(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"514","операция":"Swift.Set.removeAll(Set<UInt32>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aUInt32","2":"true"}}
+{"id":"515","операция":"Swift.Set.isEmpty(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"516","операция":"Swift.Set.insert(Set<UInt32>,UInt32) mutating","аргументы":{"1":"@aUInt32","2":"2","сохранить":"pairUInt320"}}
+{"id":"517","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt32))","аргументы":{"1":"@pairUInt320"}}
+{"id":"518","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt32))","аргументы":{"1":"@pairUInt320"}}
+{"id":"519","операция":"Swift.Set.insert(Set<UInt32>,UInt32) mutating","аргументы":{"1":"@aUInt32","2":"2","сохранить":"pairUInt321"}}
+{"id":"520","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt32))","аргументы":{"1":"@pairUInt321"}}
+{"id":"521","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt32))","аргументы":{"1":"@pairUInt321"}}
+{"id":"522","операция":"Swift.Set.update(Set<UInt32>,with:UInt32) mutating","аргументы":{"1":"@aUInt32","2":"2"}}
+{"id":"523","операция":"Swift.Set.update(Set<UInt32>,with:UInt32) mutating","аргументы":{"1":"@aUInt32","2":"10"}}
+{"id":"524","операция":"Swift.Set.remove(Set<UInt32>,UInt32) mutating","аргументы":{"1":"@aUInt32","2":"10"}}
+{"id":"525","операция":"Swift.Set.remove(Set<UInt32>,UInt32) mutating","аргументы":{"1":"@aUInt32","2":"10"}}
+{"id":"526","операция":"Swift.Set.sorted(Set<UInt32>)","аргументы":{"1":"@aUInt32"}}
+{"id":"527","операция":"Swift.Set.init([UInt64])","аргументы":{"1":"[10,2,10]","сохранить":"aUInt64"}}
+{"id":"528","операция":"Swift.Set.init([UInt64])","аргументы":{"1":"[2,2]","сохранить":"bUInt64"}}
+{"id":"529","операция":"Swift.Set.init([UInt64])","аргументы":{"1":"[10,2,10]"}}
+{"id":"530","операция":"Swift.Set.count(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"531","операция":"Swift.Set.contains(Set<UInt64>,UInt64)","аргументы":{"1":"@aUInt64","2":"2"}}
+{"id":"532","операция":"Swift.Set.union(Set<UInt64>,Set<UInt64>)","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"533","операция":"Swift.Set.intersection(Set<UInt64>,Set<UInt64>)","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"534","операция":"Swift.Set.subtracting(Set<UInt64>,Set<UInt64>)","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"535","операция":"Swift.Set.symmetricDifference(Set<UInt64>,Set<UInt64>)","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"536","операция":"Swift.Set.isSubset(Set<UInt64>,of:Set<UInt64>)","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"537","операция":"Swift.Set.isStrictSubset(Set<UInt64>,of:Set<UInt64>)","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"538","операция":"Swift.Set.isSuperset(Set<UInt64>,of:Set<UInt64>)","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"539","операция":"Swift.Set.isStrictSuperset(Set<UInt64>,of:Set<UInt64>)","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"540","операция":"Swift.Set.isDisjoint(Set<UInt64>,with:Set<UInt64>)","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"541","операция":"Swift.Set.subtract(Set<UInt64>,Set<UInt64>) mutating","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"542","операция":"Swift.Set.sorted(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"543","операция":"Swift.Set.formSymmetricDifference(Set<UInt64>,Set<UInt64>) mutating","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"544","операция":"Swift.Set.sorted(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"545","операция":"Swift.Set.formIntersection(Set<UInt64>,Set<UInt64>) mutating","аргументы":{"1":"@aUInt64","2":"@bUInt64"}}
+{"id":"546","операция":"Swift.Set.sorted(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"547","операция":"Swift.Set.formUnion(Set<UInt64>,Set<UInt64>) mutating","аргументы":{"1":"@aUInt64","2":"[10]"}}
+{"id":"548","операция":"Swift.Set.sorted(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"549","операция":"Swift.Set.union(Set<UInt64>,[UInt64])","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"550","операция":"Swift.Set.intersection(Set<UInt64>,[UInt64])","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"551","операция":"Swift.Set.subtracting(Set<UInt64>,[UInt64])","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"552","операция":"Swift.Set.symmetricDifference(Set<UInt64>,[UInt64])","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"553","операция":"Swift.Set.isSubset(Set<UInt64>,of:[UInt64])","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"554","операция":"Swift.Set.isStrictSubset(Set<UInt64>,of:[UInt64])","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"555","операция":"Swift.Set.isSuperset(Set<UInt64>,of:[UInt64])","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"556","операция":"Swift.Set.isStrictSuperset(Set<UInt64>,of:[UInt64])","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"557","операция":"Swift.Set.isDisjoint(Set<UInt64>,with:[UInt64])","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"558","операция":"Swift.Set.subtract(Set<UInt64>,[UInt64]) mutating","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"559","операция":"Swift.Set.sorted(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"560","операция":"Swift.Set.formSymmetricDifference(Set<UInt64>,[UInt64]) mutating","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"561","операция":"Swift.Set.sorted(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"562","операция":"Swift.Set.formIntersection(Set<UInt64>,[UInt64]) mutating","аргументы":{"1":"@aUInt64","2":"[2,2]"}}
+{"id":"563","операция":"Swift.Set.sorted(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"564","операция":"Swift.Set.formUnion(Set<UInt64>,[UInt64]) mutating","аргументы":{"1":"@aUInt64","2":"[10]"}}
+{"id":"565","операция":"Swift.Set.sorted(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"566","операция":"Swift.Set.removeAll(Set<UInt64>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aUInt64","2":"true"}}
+{"id":"567","операция":"Swift.Set.isEmpty(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"568","операция":"Swift.Set.insert(Set<UInt64>,UInt64) mutating","аргументы":{"1":"@aUInt64","2":"2","сохранить":"pairUInt640"}}
+{"id":"569","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt64))","аргументы":{"1":"@pairUInt640"}}
+{"id":"570","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt64))","аргументы":{"1":"@pairUInt640"}}
+{"id":"571","операция":"Swift.Set.insert(Set<UInt64>,UInt64) mutating","аргументы":{"1":"@aUInt64","2":"2","сохранить":"pairUInt641"}}
+{"id":"572","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:UInt64))","аргументы":{"1":"@pairUInt641"}}
+{"id":"573","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:UInt64))","аргументы":{"1":"@pairUInt641"}}
+{"id":"574","операция":"Swift.Set.update(Set<UInt64>,with:UInt64) mutating","аргументы":{"1":"@aUInt64","2":"2"}}
+{"id":"575","операция":"Swift.Set.update(Set<UInt64>,with:UInt64) mutating","аргументы":{"1":"@aUInt64","2":"10"}}
+{"id":"576","операция":"Swift.Set.remove(Set<UInt64>,UInt64) mutating","аргументы":{"1":"@aUInt64","2":"10"}}
+{"id":"577","операция":"Swift.Set.remove(Set<UInt64>,UInt64) mutating","аргументы":{"1":"@aUInt64","2":"10"}}
+{"id":"578","операция":"Swift.Set.sorted(Set<UInt64>)","аргументы":{"1":"@aUInt64"}}
+{"id":"579","операция":"Swift.Set.init([String])","аргументы":{"1":"[\"я\",\"a\",\"я\"]","сохранить":"aString"}}
+{"id":"580","операция":"Swift.Set.init([String])","аргументы":{"1":"[\"a\",\"a\"]","сохранить":"bString"}}
+{"id":"581","операция":"Swift.Set.init([String])","аргументы":{"1":"[\"я\",\"a\",\"я\"]"}}
+{"id":"582","операция":"Swift.Set.count(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"583","операция":"Swift.Set.contains(Set<String>,String)","аргументы":{"1":"@aString","2":"\"a\""}}
+{"id":"584","операция":"Swift.Set.union(Set<String>,Set<String>)","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"585","операция":"Swift.Set.intersection(Set<String>,Set<String>)","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"586","операция":"Swift.Set.subtracting(Set<String>,Set<String>)","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"587","операция":"Swift.Set.symmetricDifference(Set<String>,Set<String>)","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"588","операция":"Swift.Set.isSubset(Set<String>,of:Set<String>)","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"589","операция":"Swift.Set.isStrictSubset(Set<String>,of:Set<String>)","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"590","операция":"Swift.Set.isSuperset(Set<String>,of:Set<String>)","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"591","операция":"Swift.Set.isStrictSuperset(Set<String>,of:Set<String>)","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"592","операция":"Swift.Set.isDisjoint(Set<String>,with:Set<String>)","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"593","операция":"Swift.Set.subtract(Set<String>,Set<String>) mutating","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"594","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"595","операция":"Swift.Set.formSymmetricDifference(Set<String>,Set<String>) mutating","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"596","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"597","операция":"Swift.Set.formIntersection(Set<String>,Set<String>) mutating","аргументы":{"1":"@aString","2":"@bString"}}
+{"id":"598","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"599","операция":"Swift.Set.formUnion(Set<String>,Set<String>) mutating","аргументы":{"1":"@aString","2":"[\"я\"]"}}
+{"id":"600","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"601","операция":"Swift.Set.union(Set<String>,[String])","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"602","операция":"Swift.Set.intersection(Set<String>,[String])","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"603","операция":"Swift.Set.subtracting(Set<String>,[String])","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"604","операция":"Swift.Set.symmetricDifference(Set<String>,[String])","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"605","операция":"Swift.Set.isSubset(Set<String>,of:[String])","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"606","операция":"Swift.Set.isStrictSubset(Set<String>,of:[String])","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"607","операция":"Swift.Set.isSuperset(Set<String>,of:[String])","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"608","операция":"Swift.Set.isStrictSuperset(Set<String>,of:[String])","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"609","операция":"Swift.Set.isDisjoint(Set<String>,with:[String])","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"610","операция":"Swift.Set.subtract(Set<String>,[String]) mutating","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"611","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"612","операция":"Swift.Set.formSymmetricDifference(Set<String>,[String]) mutating","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"613","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"614","операция":"Swift.Set.formIntersection(Set<String>,[String]) mutating","аргументы":{"1":"@aString","2":"[\"a\",\"a\"]"}}
+{"id":"615","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"616","операция":"Swift.Set.formUnion(Set<String>,[String]) mutating","аргументы":{"1":"@aString","2":"[\"я\"]"}}
+{"id":"617","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"618","операция":"Swift.Set.removeAll(Set<String>,keepingCapacity:Bool) mutating","аргументы":{"1":"@aString","2":"true"}}
+{"id":"619","операция":"Swift.Set.isEmpty(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"620","операция":"Swift.Set.insert(Set<String>,String) mutating","аргументы":{"1":"@aString","2":"\"a\"","сохранить":"pairString0"}}
+{"id":"621","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:String))","аргументы":{"1":"@pairString0"}}
+{"id":"622","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:String))","аргументы":{"1":"@pairString0"}}
+{"id":"623","операция":"Swift.Set.insert(Set<String>,String) mutating","аргументы":{"1":"@aString","2":"\"a\"","сохранить":"pairString1"}}
+{"id":"624","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:String))","аргументы":{"1":"@pairString1"}}
+{"id":"625","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:String))","аргументы":{"1":"@pairString1"}}
+{"id":"626","операция":"Swift.Set.update(Set<String>,with:String) mutating","аргументы":{"1":"@aString","2":"\"a\""}}
+{"id":"627","операция":"Swift.Set.update(Set<String>,with:String) mutating","аргументы":{"1":"@aString","2":"\"я\""}}
+{"id":"628","операция":"Swift.Set.remove(Set<String>,String) mutating","аргументы":{"1":"@aString","2":"\"я\""}}
+{"id":"629","операция":"Swift.Set.remove(Set<String>,String) mutating","аргументы":{"1":"@aString","2":"\"я\""}}
+{"id":"630","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@aString"}}
+{"id":"631","операция":"Swift.Set.init([String])","аргументы":{"1":"[\"ё\"]","сохранить":"word"}}
+{"id":"632","операция":"Swift.Set.insert(Set<String>,String) mutating","аргументы":{"1":"@word","2":"\"ё\"","сохранить":"keep"}}
+{"id":"633","операция":"FUMA.Set.inserted((inserted:Bool,memberAfterInsert:String))","аргументы":{"1":"@keep"}}
+{"id":"634","операция":"FUMA.Set.memberAfterInsert((inserted:Bool,memberAfterInsert:String))","аргументы":{"1":"@keep"}}
+{"id":"635","операция":"Swift.Set.update(Set<String>,with:String) mutating","аргументы":{"1":"@word","2":"\"ё\""}}
+{"id":"636","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@word"}}
+{"id":"637","операция":"Swift.Set.insert(Set<String>,String) mutating","аргументы":{"1":"@word","2":"\"x\""}}
+{"id":"638","операция":"Swift.Set.insert(Set<String>,String) mutating","аргументы":{"1":"@word","2":"\"x\"","сохранить":"keep"}}
+{"id":"639","операция":"Swift.Set.formUnion(Set<String>,[String]) mutating","аргументы":{"1":"@word","2":"@mac"}}
+{"id":"640","операция":"Swift.Set.union(Set<String>,Set<String>)","аргументы":{"1":"@word","2":"@mac","сохранить":"mac"}}
+{"id":"641","операция":"Swift.Set.sorted(Set<String>)","аргументы":{"1":"@word"}}
+{"id":"642","операция":"Swift.Set.init([Int64])","аргументы":{"1":"[9223372036854775807,-9223372036854775808,0,-1]"}}
+{"id":"643","операция":"Swift.Set.init([UInt64])","аргументы":{"1":"[18446744073709551615,0,2,10]"}}

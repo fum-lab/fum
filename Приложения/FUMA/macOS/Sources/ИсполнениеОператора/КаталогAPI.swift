@@ -147,7 +147,26 @@ struct КаталогAPI: Sendable {
         функции[имя] = { память, аргументы in try память.изменить(аргументы, функция, операция: имя) }
     }
 
-    private mutating func зарегистрировать(_ имя: String, _ тип: String, _ выражение: String,
+    #if FUMA_MACOS || FUMA_SEQUENCE
+    private var сПредставлением = Set<String>()
+
+    mutating func добавитьСПредставлением<each Вход: Decodable, Выход, Вид: Encodable>(
+        _ имя: String, _ тип: String, _ выражение: String,
+        _ функция: @escaping @MainActor @Sendable (repeat each Вход) throws -> Выход,
+        _ представление: String, _ вид: @escaping @MainActor @Sendable (Выход) -> Вид
+    ) {
+        сПредставлением.insert(имя)
+        let ключ = String(reflecting: имя)
+        let команда = "    try обработать(\(ключ)) { args in try вызватьСПредставлением(&память, \(ключ), args, \(выражение), \(представление)) }"
+        зарегистрировать(имя, тип, выражение, команда: команда, выход: Вид.self, ссылки: [],
+                         импорт: "Swift", зависимости: [], главныйАктор: true, начинаяСMacOS: nil)
+        функции[имя] = { память, аргументы in
+            try вызватьСПредставлением(&память, имя, аргументы, функция, вид)
+        }
+    }
+    #endif
+
+    private mutating func зарегистрировать(_ имя: String, _ тип: String, _ выражение: String, команда: String? = nil,
                                             изменяет: Bool = false, ожидает: Bool = false, выход: Any.Type, ссылки: [Int], импорт: String?, зависимости: [String],
                                             главныйАктор: Bool, начинаяСMacOS: String?) {
         let начинаяСMacOS = начинаяСMacOS ?? версияОбщихМодулей
@@ -157,7 +176,7 @@ struct КаталогAPI: Sendable {
                              начинаяСMacOS: начинаяСMacOS))
         if ожидает { ожидания.insert(имя) }
         let функция = ожидает ? "await выполнитьОжидание" : изменяет ? "выполнитьИзменение" : "выполнить"
-        var вызов = "    try \(функция)(&память, \"\(имя)\", \(выражение))"
+        var вызов = команда ?? "    try \(функция)(&память, \"\(имя)\", \(выражение))"
         if let версия = начинаяСMacOS {
             вызов = """
                 if #available(macOS \(версия), *) {
@@ -216,6 +235,7 @@ struct КаталогAPI: Sendable {
         }
         #endif
         #if FUMA_MACOS || FUMA_SEQUENCE
+        if операции.contains(where: сПредставлением.contains) { строки.append(текстПредставленияAPI) }
         if операции.contains(where: {
             $0.hasPrefix("FUMA.Function.") || $0.hasPrefix("Swift.Sequence.") ||
             (($0.hasPrefix("Swift.Dictionary.") || $0.hasPrefix("Swift.Optional.")) && $0.contains("->")) ||

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import AppKit
 import os
+import CryptoKit
 @testable import ИсполнениеОператора
 
 @Test @MainActor func границыСтрокиОграниченыДлинойUTF16() async throws {
@@ -49,6 +50,56 @@ private struct ОтветТеста: Decodable {
 @MainActor private func обмен(_ строки: String, параметры: [String] = ["--поток-нативных-вызовов"]) async throws -> [ОтветТеста] {
     try await обработать(строки, параметры: параметры).split(separator: 10).map {
         try JSONDecoder().decode(ОтветТеста.self, from: Data($0))
+    }
+}
+
+/// Сверка полного набора опубликованных ключей, включая сигнатуры длиннее строки JSONL.
+@Test @MainActor func сравнитьВыпускиЧерезМножества() async throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<4 { корень.deleteLastPathComponent() }
+    let база = корень.appendingPathComponent("Привязки/Библиотеки")
+    let каталог = КаталогAPI.общий
+    var память = ПамятьAPI()
+    for (os, всего) in [("macos",204421), ("ios",166775)] {
+        let список = база.appendingPathComponent("цели/arm64-apple-\(os)27.3.txt")
+        var ключи: [String] = []
+        for файл in try String(contentsOf: список, encoding: .utf8).split(separator: "\n") {
+            if файл == "Основа.swift" || файл.hasPrefix("цели/") { continue }
+            let путь = база.appendingPathComponent(String(файл)).resolvingSymlinksInPath()
+            try #require(путь.path.hasPrefix(база.resolvingSymlinksInPath().path + "/"))
+            let код = try String(contentsOf: путь, encoding: .utf8)
+            for строка in код.split(separator: "\n") where строка.hasPrefix("        добавить") {
+                let части = строка.split(separator: "\"", maxSplits: 2)
+                guard части.count == 3, !части[1].contains("\\") else { throw POSIXError(.EINVAL) }
+                ключи.append(String(части[1]))
+            }
+        }
+        try #require(ключи.count == всего)
+        let массив: @MainActor @Sendable () throws -> [String] = { [ключи] in ключи }
+        _ = try память.вызвать(["сохранить":"list" + os], массив)
+        _ = try await каталог.вызвать("Swift.Set.init([String])",
+            аргументы:["1":"@list" + os, "сохранить":os], память:&память)
+        let количество = try await каталог.вызвать("Swift.Set.count(Set<String>)",
+            аргументы:["1":"@" + os], память:&память)
+        try #require(количество == String(всего))
+    }
+    // SHA-256 отсортированных строк с завершающим LF получены независимо командой comm.
+    for (метод, a, b, n, хеш) in [
+        ("intersection","macos","ios",139807,"41e8149b9dd19ed50a9ae6a2e7082443eac5362b18d2a1aba90204ef26e91f20"),
+        ("subtracting","macos","ios",64614,"72a3d3496fb6599e1268ee10bf08101b6830efe84c59fc61c035ff572c0c5962"),
+        ("subtracting","ios","macos",26968,"f42d32cc75fbac0fe0a4431e34c33615438a8b3739a9a4e5df992a6222429233")
+    ] {
+        let имя = метод + a
+        _ = try await каталог.вызвать("Swift.Set.\(метод)(Set<String>,Set<String>)",
+            аргументы:["1":"@" + a,"2":"@" + b,"сохранить":имя], память:&память)
+        _ = try await каталог.вызвать("Swift.Set.sorted(Set<String>)",
+            аргументы:["1":"@" + имя,"сохранить":"list" + имя], память:&память)
+        let сверка: @MainActor @Sendable ([String]) throws -> Bool = { строки in
+            guard строки.count == n else { return false }
+            let данные = Data((строки.joined(separator:"\n") + "\n").utf8)
+            return SHA256.hash(data: данные).map { String(format:"%02x", $0) }.joined() == хеш
+        }
+        #expect(try память.вызвать(["1":"@list" + имя], сверка) == "true")
     }
 }
 

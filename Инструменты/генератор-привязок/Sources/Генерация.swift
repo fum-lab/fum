@@ -1075,10 +1075,10 @@ func охват(_ данные: Data, версия: ПлатформаApple = .�
 }
 
 private func регистрацияТекста(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String],
-                               импорт: String, изменяет: Bool = false) -> String {
+                               импорт: String, изменяет: Bool = false, бросает: Bool = true) -> String {
     let функция = изменяет ? "добавитьИзменение" : "добавить"
     let параметры = (изменяет ? "inout " : "") + входы.joined(separator: ", ")
-    let выражение = "{ " + тело + " } as @MainActor @Sendable (\(параметры)) throws -> \(выход)"
+    let выражение = "{ " + тело + " } as @MainActor @Sendable (\(параметры))\(бросает ? " throws" : "") -> \(выход)"
     return "        \(функция)(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: выражение)), \(выражение), импорт: \(String(reflecting: импорт)), главныйАктор: true)"
 }
 
@@ -1239,7 +1239,7 @@ func последовательностиSwift(_ данные: Data) throws -> S
         ("Sequence", "lexicographicallyPrecedes(_:by:)", "func lexicographicallyPrecedes<OtherSequence>(_ other: OtherSequence, by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> Bool where OtherSequence : Sequence, Self.Element == OtherSequence.Element"),
         ("Sequence", "count(where:)", "func count<E>(where predicate: (Self.Element) throws(E) -> Bool) throws(E) -> Int where E : Error")
     ]
-    let объявления = [
+    let объявления = объявленияМножеств + [
         ("Dictionary", "updateValue(_:forKey:)", "swift.method", "@discardableResult mutating func updateValue(_ value: Value, forKey key: Key) -> Value?"),
         ("Dictionary", "merge(_:uniquingKeysWith:)", "swift.method", "mutating func merge<E>(_ other: [Key : Value], uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) where E : Error"),
         ("Dictionary", "removeValue(forKey:)", "swift.method", "@discardableResult mutating func removeValue(forKey key: Key) -> Value?"),
@@ -1504,8 +1504,107 @@ func последовательностиSwift(_ данные: Data) throws -> S
             }
         }
     }
-    строки += ["    }", "}", "let текстФункцииAPI = \(String(reflecting: код))", ""]
+    строки += ["        подключитьМножества()", "    }", "}", "let текстФункцииAPI = \(String(reflecting: код))"]
+    строки += множестваSwift(типы)
     return строки.joined(separator: "\n")
+}
+
+private let объявленияМножеств: [(String,String,String,String)] = [
+    ("Set", "sorted()", "swift.method", "func sorted() -> [Self.Element]"),
+    ("Set", "contains(_:)", "swift.method", "func contains(_ member: Element) -> Bool"),
+    ("Set", "count", "swift.property", "var count: Int { get }"),
+    ("Set", "isEmpty", "swift.property", "var isEmpty: Bool { get }"),
+    ("Set", "insert(_:)", "swift.method", "@discardableResult mutating func insert(_ newMember: Element) -> (inserted: Bool, memberAfterInsert: Element)"),
+    ("Set", "update(with:)", "swift.method", "@discardableResult mutating func update(with newMember: Element) -> Element?"),
+    ("Set", "remove(_:)", "swift.method", "@discardableResult mutating func remove(_ member: Element) -> Element?"),
+    ("Set", "removeAll(keepingCapacity:)", "swift.method", "mutating func removeAll(keepingCapacity keepCapacity: Bool = false)"),
+    ("Set", "init(_:)", "swift.init", "init<Source>(_ sequence: Source) where Element == Source.Element, Source : Sequence"),
+    ("Set", "isSubset(of:)", "swift.method", "func isSubset<S>(of possibleSuperset: S) -> Bool where Element == S.Element, S : Sequence"),
+    ("Set", "isStrictSubset(of:)", "swift.method", "func isStrictSubset<S>(of possibleStrictSuperset: S) -> Bool where Element == S.Element, S : Sequence"),
+    ("Set", "isSuperset(of:)", "swift.method", "func isSuperset<S>(of possibleSubset: S) -> Bool where Element == S.Element, S : Sequence"),
+    ("Set", "isStrictSuperset(of:)", "swift.method", "func isStrictSuperset<S>(of possibleStrictSubset: S) -> Bool where Element == S.Element, S : Sequence"),
+    ("Set", "isDisjoint(with:)", "swift.method", "func isDisjoint<S>(with other: S) -> Bool where Element == S.Element, S : Sequence"),
+    ("Set", "union(_:)", "swift.method", "func union<S>(_ other: S) -> Set<Element> where Element == S.Element, S : Sequence"),
+    ("Set", "formUnion(_:)", "swift.method", "mutating func formUnion<S>(_ other: S) where Element == S.Element, S : Sequence"),
+    ("Set", "subtracting(_:)", "swift.method", "func subtracting<S>(_ other: S) -> Set<Element> where Element == S.Element, S : Sequence"),
+    ("Set", "subtract(_:)", "swift.method", "mutating func subtract<S>(_ other: S) where Element == S.Element, S : Sequence"),
+    ("Set", "intersection(_:)", "swift.method", "func intersection<S>(_ other: S) -> Set<Element> where Element == S.Element, S : Sequence"),
+    ("Set", "formIntersection(_:)", "swift.method", "mutating func formIntersection<S>(_ other: S) where Element == S.Element, S : Sequence"),
+    ("Set", "symmetricDifference(_:)", "swift.method", "func symmetricDifference<S>(_ other: S) -> Set<Element> where Element == S.Element, S : Sequence"),
+    ("Set", "formSymmetricDifference(_:)", "swift.method", "mutating func formSymmetricDifference<S>(_ other: S) where Element == S.Element, S : Sequence"),
+    ("Set", "subtract(_:)", "swift.method", "mutating func subtract(_ other: Set<Element>)"),
+    ("Set", "isSubset(of:)", "swift.method", "func isSubset(of other: Set<Element>) -> Bool"),
+    ("Set", "isSuperset(of:)", "swift.method", "func isSuperset(of other: Set<Element>) -> Bool"),
+    ("Set", "isDisjoint(with:)", "swift.method", "func isDisjoint(with other: Set<Element>) -> Bool"),
+    ("Set", "subtracting(_:)", "swift.method", "func subtracting(_ other: Set<Element>) -> Set<Element>"),
+    ("Set", "isStrictSuperset(of:)", "swift.method", "func isStrictSuperset(of other: Set<Element>) -> Bool"),
+    ("Set", "isStrictSubset(of:)", "swift.method", "func isStrictSubset(of other: Set<Element>) -> Bool"),
+    ("Set", "intersection(_:)", "swift.method", "func intersection(_ other: Set<Element>) -> Set<Element>"),
+    ("Set", "formSymmetricDifference(_:)", "swift.method", "mutating func formSymmetricDifference(_ other: Set<Element>)"),
+    ("Set", "sorted(by:)", "swift.method", "func sorted(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> [Self.Element]"),
+    ("SetAlgebra", "union(_:)", "swift.method", "func union(_ other: Self) -> Self"),
+    ("SetAlgebra", "symmetricDifference(_:)", "swift.method", "func symmetricDifference(_ other: Self) -> Self"),
+    ("SetAlgebra", "formUnion(_:)", "swift.method", "mutating func formUnion(_ other: Self)"),
+    ("SetAlgebra", "formIntersection(_:)", "swift.method", "mutating func formIntersection(_ other: Self)")
+]
+
+private func множестваSwift(_ типы: [String]) -> [String] {
+    let код = """
+    @MainActor func вызватьСПредставлением<each Вход, Выход, Вид: Encodable>(
+        _ память: inout ПамятьAPI, _ имя: String, _ аргументы: [String: String],
+        _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход,
+        _ вид: @MainActor @Sendable (Выход) -> Вид
+    ) throws -> String {
+        if аргументы["сохранить"] != nil {
+            return try память.вызвать(аргументы, функция, операция: имя)
+        }
+        return try память.вызвать(аргументы, { (входы: repeat each Вход) throws -> Вид in
+            вид(try функция(repeat each входы))
+        }, операция: имя)
+    }
+    """
+    var строки = [код, "let текстПредставленияAPI = \(String(reflecting: код))",
+                  "extension КаталогAPI {", "    mutating func подключитьМножества() {"]
+    for t in типы {
+        let m = "Set<\(t)>", a = "[\(t)]"
+        let сортировка = t == "Bool" ? "$0.sorted { !$0 && $1 }" : "$0.sorted()"
+        let вид = "{ \(сортировка) } as @MainActor @Sendable (\(m)) -> \(a)"
+        func добавить(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String], меняет: Bool = false) {
+            let имя = ключ.hasPrefix("FUMA.") ? ключ : "Swift.Set." + ключ + (меняет ? " mutating" : "")
+            if выход == m {
+                let вызов = "{ \(тело) } as @MainActor @Sendable (\(входы.joined(separator: ", "))) throws -> \(m)"
+                строки.append("        добавитьСПредставлением(\(String(reflecting: имя)), \(String(reflecting: m)), \(String(reflecting: вызов)), \(вызов), \(String(reflecting: вид)), \(вид))")
+            } else {
+                // У проекций кортежа нет throws. Иначе swiftc падает при приведении к пакету аргументов.
+                строки.append(регистрацияТекста(имя, выход, тело, входы, импорт: "Swift", изменяет: меняет, бросает: false))
+            }
+        }
+        добавить("init(\(a))", m, "\(m)($0)", [a])
+        добавить(t == "Bool" ? "FUMA.Set.ordered(\(m))" : "sorted(\(m))", a, сортировка, [m])
+        добавить("count(\(m))", "Int", "$0.count", [m])
+        добавить("isEmpty(\(m))", "Bool", "$0.isEmpty", [m])
+        добавить("contains(\(m),\(t))", "Bool", "$0.contains($1)", [m,t])
+        let пара = "(inserted:Bool,memberAfterInsert:\(t))"
+        добавить("insert(\(m),\(t))", пара, "$0.insert($1)", [m,t], меняет: true)
+        добавить("FUMA.Set.inserted(\(пара))", "Bool", "$0.inserted", [пара])
+        добавить("FUMA.Set.memberAfterInsert(\(пара))", t, "$0.memberAfterInsert", [пара])
+        добавить("update(\(m),with:\(t))", t + "?", "$0.update(with: $1)", [m,t], меняет: true)
+        добавить("remove(\(m),\(t))", t + "?", "$0.remove($1)", [m,t], меняет: true)
+        добавить("removeAll(\(m),keepingCapacity:Bool)", "Void", "$0.removeAll(keepingCapacity: $1)", [m,"Bool"], меняет: true)
+        for b in [m,a] {
+            for имя in ["union","intersection","subtracting","symmetricDifference"] {
+                добавить("\(имя)(\(m),\(b))", m, "$0.\(имя)($1)", [m,b])
+            }
+            for имя in ["formUnion","formIntersection","subtract","formSymmetricDifference"] {
+                добавить("\(имя)(\(m),\(b))", "Void", "$0.\(имя)($1)", [m,b], меняет: true)
+            }
+            for имя in ["isSubset","isStrictSubset","isSuperset","isStrictSuperset","isDisjoint"] {
+                let метка = имя == "isDisjoint" ? "with" : "of"
+                добавить("\(имя)(\(m),\(метка):\(b))", "Bool", "$0.\(имя)(\(метка): $1)", [m,b])
+            }
+        }
+    }
+    return строки + ["    }", "}", ""]
 }
 
 private let кодРедактора = """

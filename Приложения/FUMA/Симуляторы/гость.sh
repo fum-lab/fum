@@ -12,10 +12,19 @@ if [[ $# == 1 ]]; then
     --dictionary) dir=образы-Dictionary; input=Swift/Dictionary; compiled=перевод-dictionary ;;
     --optional) dir=образы-Optional; input=Swift/Optional; compiled=перевод-optional ;;
     --mutation) dir=образы-Mutation; input=Swift/Mutation; compiled=перевод-mutation ;;
+    --set) dir=образы-Set; input=Swift/Set; compiled=перевод-set ;;
     *) exit 2 ;;
   esac
   test "$(uname -m)" = aarch64
   test -x fum && test -x "$compiled"
+  # Нужны оба распакованных дерева и два архива. Проверяем до первого mkdir.
+  bytes=$(( $(stat -c %s fum) + $(stat -c %s "$compiled") + 2 * $(stat -c %s "$input/проверка.jsonl") ))
+  need=$(( 2 * bytes + 32 * 1024 * 1024 ))
+  free=$(df -Pk . | awk 'NR==2 {print $4}')
+  if [[ ! "$free" =~ ^[0-9]+$ ]] || (( free * 1024 < need )); then
+    echo "Для сборки $dir требуется не меньше $need свободных байт" >&2
+    exit 1
+  fi
   umask 022
   mkdir "$dir"
   gcc -static -nostdlib init.S -o "$dir/init"

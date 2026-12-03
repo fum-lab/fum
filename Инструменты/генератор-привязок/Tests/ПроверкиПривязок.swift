@@ -43,7 +43,7 @@ import Testing
         for _ in 0..<4 { корень.deleteLastPathComponent() }
         let декодер = JSONDecoder()
         var проверены = Set<String>()
-        for набор in ["Sequence", "Collection", "Dictionary", "Optional", "Mutation"] {
+        for набор in ["Sequence", "Collection", "Dictionary", "Optional", "Mutation", "Set"] {
             let папка = корень.appendingPathComponent("Приложения/FUMA/Привязки/Swift/" + набор)
             func прочитать<T: Decodable>(_ файл: String, _ тип: T.Type) throws -> [T] {
                 let данные = try Data(contentsOf: папка.appendingPathComponent(файл + ".jsonl"))
@@ -123,6 +123,78 @@ import Testing
            "declarationFragments":[{"spelling":"mutating func removeAll(keepingCapacity keepCapacity: Bool = false)"}]},
           {"kind":{"identifier":"swift.init"},"pathComponents":["Dictionary","init()"],
            "declarationFragments":[{"spelling":"init()"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","sorted()"],
+           "declarationFragments":[{"spelling":"func sorted() -> [Self.Element]"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","contains(_:)"],
+           "declarationFragments":[{"spelling":"func contains(_ member: Element) -> Bool"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["Set","count"],
+           "declarationFragments":[{"spelling":"var count: Int { get }"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["Set","isEmpty"],
+           "declarationFragments":[{"spelling":"var isEmpty: Bool { get }"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","insert(_:)"],
+           "declarationFragments":[{"spelling":"@discardableResult mutating func insert(_ newMember: Element) -> (inserted: Bool, memberAfterInsert: Element)"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","update(with:)"],
+           "declarationFragments":[{"spelling":"@discardableResult mutating func update(with newMember: Element) -> Element?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","remove(_:)"],
+           "declarationFragments":[{"spelling":"@discardableResult mutating func remove(_ member: Element) -> Element?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","removeAll(keepingCapacity:)"],
+           "declarationFragments":[{"spelling":"mutating func removeAll(keepingCapacity keepCapacity: Bool = false)"}]},
+          {"kind":{"identifier":"swift.init"},"pathComponents":["Set","init(_:)"],
+           "declarationFragments":[{"spelling":"init<Source>(_ sequence: Source) where Element == Source.Element, Source : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isSubset(of:)"],
+           "declarationFragments":[{"spelling":"func isSubset<S>(of possibleSuperset: S) -> Bool where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isStrictSubset(of:)"],
+           "declarationFragments":[{"spelling":"func isStrictSubset<S>(of possibleStrictSuperset: S) -> Bool where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isSuperset(of:)"],
+           "declarationFragments":[{"spelling":"func isSuperset<S>(of possibleSubset: S) -> Bool where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isStrictSuperset(of:)"],
+           "declarationFragments":[{"spelling":"func isStrictSuperset<S>(of possibleStrictSubset: S) -> Bool where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isDisjoint(with:)"],
+           "declarationFragments":[{"spelling":"func isDisjoint<S>(with other: S) -> Bool where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","union(_:)"],
+           "declarationFragments":[{"spelling":"func union<S>(_ other: S) -> Set<Element> where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","formUnion(_:)"],
+           "declarationFragments":[{"spelling":"mutating func formUnion<S>(_ other: S) where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","subtracting(_:)"],
+           "declarationFragments":[{"spelling":"func subtracting<S>(_ other: S) -> Set<Element> where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","subtract(_:)"],
+           "declarationFragments":[{"spelling":"mutating func subtract<S>(_ other: S) where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","intersection(_:)"],
+           "declarationFragments":[{"spelling":"func intersection<S>(_ other: S) -> Set<Element> where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","formIntersection(_:)"],
+           "declarationFragments":[{"spelling":"mutating func formIntersection<S>(_ other: S) where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","symmetricDifference(_:)"],
+           "declarationFragments":[{"spelling":"func symmetricDifference<S>(_ other: S) -> Set<Element> where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","formSymmetricDifference(_:)"],
+           "declarationFragments":[{"spelling":"mutating func formSymmetricDifference<S>(_ other: S) where Element == S.Element, S : Sequence"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","subtract(_:)"],
+           "declarationFragments":[{"spelling":"mutating func subtract(_ other: Set<Element>)"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isSubset(of:)"],
+           "declarationFragments":[{"spelling":"func isSubset(of other: Set<Element>) -> Bool"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isSuperset(of:)"],
+           "declarationFragments":[{"spelling":"func isSuperset(of other: Set<Element>) -> Bool"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isDisjoint(with:)"],
+           "declarationFragments":[{"spelling":"func isDisjoint(with other: Set<Element>) -> Bool"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","subtracting(_:)"],
+           "declarationFragments":[{"spelling":"func subtracting(_ other: Set<Element>) -> Set<Element>"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isStrictSuperset(of:)"],
+           "declarationFragments":[{"spelling":"func isStrictSuperset(of other: Set<Element>) -> Bool"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","isStrictSubset(of:)"],
+           "declarationFragments":[{"spelling":"func isStrictSubset(of other: Set<Element>) -> Bool"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","intersection(_:)"],
+           "declarationFragments":[{"spelling":"func intersection(_ other: Set<Element>) -> Set<Element>"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","formSymmetricDifference(_:)"],
+           "declarationFragments":[{"spelling":"mutating func formSymmetricDifference(_ other: Set<Element>)"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Set","sorted(by:)"],
+           "declarationFragments":[{"spelling":"func sorted(by areInIncreasingOrder: (Self.Element, Self.Element) throws -> Bool) rethrows -> [Self.Element]"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["SetAlgebra","union(_:)"],
+           "declarationFragments":[{"spelling":"func union(_ other: Self) -> Self"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["SetAlgebra","symmetricDifference(_:)"],
+           "declarationFragments":[{"spelling":"func symmetricDifference(_ other: Self) -> Self"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["SetAlgebra","formUnion(_:)"],
+           "declarationFragments":[{"spelling":"mutating func formUnion(_ other: Self)"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["SetAlgebra","formIntersection(_:)"],
+           "declarationFragments":[{"spelling":"mutating func formIntersection(_ other: Self)"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","filter(_:)"],
            "declarationFragments":[{"spelling":"func filter<E>(_ isIncluded: (Self.Element) throws(E) -> Bool) throws(E) -> [Self.Element] where E : Error"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","first(where:)"],
@@ -147,7 +219,13 @@ import Testing
         #expect(!содержит("FUMA.Function.then(String->Int,Int8->Bool)"))
         #expect(содержит("Swift.Sequence.map([UInt8],UInt8->Int)"))
         let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить") }.map { $0.split(separator: "\"")[1] }
-        #expect(ключи.count == 1384)
+        #expect(ключи.count == 1828)
+        #expect(!содержит("((inserted:Bool,memberAfterInsert:Bool)) throws ->"))
+        for имя in ["Swift.Set.init([String])", "Swift.Set.subtracting(Set<Int>,Set<Int>)",
+                    "Swift.Set.formIntersection(Set<String>,[String]) mutating",
+                    "Swift.Set.insert(Set<UInt64>,UInt64) mutating", "FUMA.Set.ordered(Set<Bool>)"] {
+            #expect(содержит(имя))
+        }
         for имя in ["Swift.Dictionary.init<[String:Int]>()",
                     "Swift.Dictionary.updateValue([Int:[String]],[String],forKey:Int) mutating",
                     "Swift.Dictionary.subscript([String:Int],String,Int?) set",
@@ -179,6 +257,8 @@ import Testing
         #expect(!содержит("FUMA.Function.join(Int->Bool,String->Bool,"))
         #expect(Set(ключи).count == ключи.count)
         for (было, стало) in [("Swift", "Other"), ("Sequence", "Other"), ("rethrows", "throws"),
+                              ("SetAlgebra", "Other"), ("memberAfterInsert:", "other:"),
+                              ("func union<S>", "func union<T>"), ("isStrictSubset(of:)", "isSubset(of:)"),
                               ("mutating func merge<E>", "func merge<E>"), ("removeValue(forKey:)", "remove(_:)"),
                               ("flatMap(_:)", "map(_:)"), ("swift.subscript", "swift.method"),
                               ("compactMapValues(_:)", "other(_:)"), ("radix: Int", "radix: UInt"),

@@ -58,7 +58,7 @@
 
 В [общем исходнике](../../../macOS/Sources/ИсполнениеОператора/Последовательности.swift) выпуск Sequence содержит 109 специализаций семи методов стандартной библиотеки, 82 операции создания исходных функций, 114 вариантов `then`, 74 варианта `join` и 66 вариантов `apply`. Получатель метода `Sequence` — массив. Поддерживаются `String`, `Int`, `UInt` и знаковые и беззнаковые целые разрядности 8, 16, 32 и 64 бита. Для `Bool` доступны логические операции, композиция, прямой вызов и `map`.
 
-[Поиск, сравнение и разбиение массивов](../Collection/README.md) добавляют в этот же файл 157 ключей. [Группировка и обработка словарей](../Dictionary/README.md) добавляют ещё 165. [Поиск и обработка отсутствующих значений](../Optional/README.md) добавляют 269. [Изменение словарей](../Mutation/README.md) добавляет 348. Пять потоков охватывают все 1 384 ключа.
+[Поиск, сравнение и разбиение массивов](../Collection/README.md) добавляют в этот же файл 157 ключей. [Группировка и обработка словарей](../Dictionary/README.md) добавляют ещё 165. [Поиск и обработка отсутствующих значений](../Optional/README.md) добавляют 269. [Изменение словарей](../Mutation/README.md) добавляет 348. [Множества](../Set/README.md) добавляют 444. Шесть потоков охватывают все 1 828 ключей.
 
 | Метод | Какую функцию передать |
 |---|---|
@@ -85,7 +85,7 @@ done
 d=Приложения/FUMA/Привязки/Swift/Sequence
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Последовательности.swift
 swift=Приложения/FUMA/Привязки/Swift
-awk -F'"' '/^        добавить(Изменение)?\(/{print $2}' "$src" | LC_ALL=C sort | cmp - <(jq -r '."операция"|select(test("^(Swift\\.(Sequence|Collection|BidirectionalCollection|Dictionary|Optional)|FUMA\\.Function)\\."))' "$swift/Sequence/проверка.jsonl" "$swift/Collection/проверка.jsonl" "$swift/Dictionary/проверка.jsonl" "$swift/Optional/проверка.jsonl" "$swift/Mutation/проверка.jsonl" | LC_ALL=C sort -u)
+awk -F'"' '/^        добавить(Изменение|СПредставлением)?\(/{print $2}' "$src" | LC_ALL=C sort | cmp - <(jq -r '."операция"|select(test("^(Swift\\.(Sequence|Collection|BidirectionalCollection|Dictionary|Optional|Set)|FUMA\\.(Function|Set))\\."))' "$swift/Sequence/проверка.jsonl" "$swift/Collection/проверка.jsonl" "$swift/Dictionary/проверка.jsonl" "$swift/Optional/проверка.jsonl" "$swift/Mutation/проверка.jsonl" "$swift/Set/проверка.jsonl" | LC_ALL=C sort -u)
 test "$(wc -l < "$d/проверка.jsonl")" -eq 864
 test "$(wc -l < "$d/ожидание.jsonl")" -eq 864
 "$fum" --перевести-вызовы-в-swift < "$d/проверка.jsonl" | cmp "$d/перевод.swift" -
@@ -198,6 +198,6 @@ done
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 04:14:31 MSK -->
-<!-- content-sha256: sha256:53d2fcb42a0c3a1f34409b6f1f5b32b52b7d85946028458f100d601db094b71e -->
+<!-- last-content-edit: 2026-12-03 04:41:50 MSK -->
+<!-- content-sha256: sha256:6e018bccafe84e9b62588625be780e2e34f6e3c9c371a5ca6a9c105ca4608f94 -->
 <!-- FUM-MD-RECENCY:END -->
