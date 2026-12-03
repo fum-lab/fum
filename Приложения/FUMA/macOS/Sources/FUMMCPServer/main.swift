@@ -15,6 +15,7 @@ struct ToolFailure: Error {
 @MainActor final class FUMMCPServer {
     #if SWIFT_PACKAGE
     private let сеанс: СеансFUMA
+    private let сцена: Bool
     #endif
     private let protocolVersion = "2025-06-18"
     private var толькоКаталог: Bool {
@@ -30,8 +31,9 @@ struct ToolFailure: Error {
     private let screenChangedNotification = Notification.Name("fum.mcp.screen_changed")
 
     #if SWIFT_PACKAGE
-    init(сеанс: СеансFUMA = СеансFUMA()) {
+    init(сеанс: СеансFUMA = СеансFUMA(), сцена: Bool = false) {
         self.сеанс = сеанс
+        self.сцена = сцена
         if !толькоКаталог { _ = ПутиПриложения.текущие }
     }
     #endif
@@ -57,6 +59,9 @@ struct ToolFailure: Error {
     }
 
     func run() async {
+        #if SWIFT_PACKAGE
+        defer { if сцена { сеанс.отключитьДействия() } }
+        #endif
         // Только один запрос в работе. Ожидание клиента не занимает главный актор.
         while let line = await следующаяСтрока() {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -164,7 +169,7 @@ struct ToolFailure: Error {
                 "operation": толькоКаталог ? ["type":"string"] as JSONObject : ["type":"string", "enum":СеансFUMA.операции] as JSONObject,
                 "arguments": ["type":"object", "additionalProperties":["type":"string"]] as JSONObject
             ], required: ["operation", "arguments"])
-        ]]
+        ]] + (сцена ? [ДействиеMCP.инструмент] : [])
         #else
         let дополнительные: [JSONObject] = []
         #endif
@@ -309,6 +314,12 @@ struct ToolFailure: Error {
         }
         let arguments = params["arguments"] as? JSONObject ?? [:]
 
+        #if SWIFT_PACKAGE
+        if сцена && name == "fuma_action" {
+            let ответ = ДействиеMCP.выполнить(arguments, сеанс: сеанс)
+            return toolResult(text: ответ.текст, isError: ответ.ошибка)
+        }
+        #endif
         guard !толькоКаталог || name == "fuma_call" else { throw ToolFailure(message: "Only fuma_call is available in catalog mode.") }
         switch name {
         #if SWIFT_PACKAGE
@@ -881,8 +892,9 @@ if параметры.isEmpty {
         FileHandle.standardError.write(Data("Ожидаются --каталог или --сцена и JSON-массив разрешённых ключей каталога.\n".utf8))
         exit(2)
     }
-    let сервер = FUMMCPServer(сеанс: сеанс)
-    if параметры[0] == "--сцена" {
+    let сцена = параметры[0] == "--сцена"
+    let сервер = FUMMCPServer(сеанс: сеанс, сцена: сцена)
+    if сцена {
         обслужитьСцену(сервер)
     } else {
         await сервер.run()

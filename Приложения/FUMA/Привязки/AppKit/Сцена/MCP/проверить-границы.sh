@@ -91,7 +91,7 @@ call foreign 'AppKit.NSColor.alphaComponent(NSColor)' '{"1":"@second"}' |
   echo "$ping"
 } | run --сцена "$scene" | jq -es '
   def text: .result.content[0].text;
-  length==9 and (.[0].result.tools|map(.name))==["fuma_call"] and
+  length==9 and (.[0].result.tools|map(.name)|sort)==["fuma_action","fuma_call"] and
   (.[1]|text|fromjson|."функции"[0]."разрешена")==true and
   (.[2]|text)=="операция-недоступна" and (.[3]|text)=="неизвестная-ссылка" and
   .[4].result.isError and (.[4]|text)=="FUMA.Scene/1" and .[5].result.resources==[] and

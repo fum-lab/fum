@@ -111,7 +111,7 @@ extension Optional: СоставнаяСсылкаAPI {
         return String(decoding: данные, as: UTF8.self)
     }
 
-    fileprivate func прочитать<T>(_ тип: T.Type, _ имя: String) throws -> T {
+    func прочитать<T>(_ тип: T.Type, _ имя: String) throws -> T {
         guard let ячейка = ячейки[имя] else { throw Отказ.ссылка }
         guard let точная = ячейка as? Ячейка<T> else { throw Отказ.тип }
         return точная.значение

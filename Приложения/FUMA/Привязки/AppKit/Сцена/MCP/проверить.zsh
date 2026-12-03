@@ -37,7 +37,7 @@ if [[ $mode == mcp ]]; then
   jq -e '.id=="init" and .result.serverInfo.name=="fum-mcp"' <<<"$reply" >/dev/null
   print -r -- '{"jsonrpc":"2.0","method":"notifications/initialized"}' >&3
   exchange '{"jsonrpc":"2.0","id":"tools","method":"tools/list"}'
-  jq -e '.id=="tools" and (.result.tools|map(.name))==["fuma_call"] and
+  jq -e '.id=="tools" and (.result.tools|map(.name)|sort)==["fuma_action","fuma_call"] and
     (.result.tools[0].inputSchema.properties.operation|has("enum")|not)' <<<"$reply" >/dev/null
   exchange '{"jsonrpc":"2.0","id":"catalog","method":"tools/call","params":{"name":"fuma_call","arguments":{"operation":"каталог-функций","arguments":{"префикс":"FUMA.Scene.window("}}}}'
   jq -e '.id=="catalog" and (.result.content[0].text|fromjson|."функции"[0]."разрешена")' <<<"$reply" >/dev/null

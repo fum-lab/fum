@@ -1,0 +1,56 @@
+{
+  "размер": [
+    {
+      "операция": "CoreGraphics.CGSize.init(width:Double,height:Double)",
+      "аргументы": {
+        "1": "$значение",
+        "2": "$значение"
+      }
+    },
+    {
+      "операция": "AppKit.NSView.setFrameSize(NSView,Foundation.NSSize)",
+      "аргументы": {
+        "1": "@disk",
+        "2": "$результат:1"
+      }
+    },
+    {
+      "операция": "Swift.Double./(Double,Double)",
+      "аргументы": {
+        "1": "$значение",
+        "2": "2"
+      }
+    },
+    {
+      "операция": "QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set",
+      "аргументы": {
+        "1": "@layer",
+        "2": "$результат:3"
+      }
+    }
+  ],
+  "цвет": [
+    {
+      "операция": "AppKit.NSColor.withAlphaComponent(NSColor,CGFloat)",
+      "аргументы": {
+        "1": "@red",
+        "2": "$значение",
+        "сохранить": "оттенок"
+      }
+    },
+    {
+      "операция": "AppKit.NSColor.cgColor(NSColor)",
+      "аргументы": {
+        "1": "@оттенок",
+        "сохранить": "цветСлоя"
+      }
+    },
+    {
+      "операция": "QuartzCore.CALayer.backgroundColor(CALayer,CoreGraphics.CGColor?) set",
+      "аргументы": {
+        "1": "@layer",
+        "2": "@?цветСлоя"
+      }
+    }
+  ]
+}

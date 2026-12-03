@@ -626,6 +626,10 @@ struct КаталогAPI: Sendable {
         return имя
     }
 
+    func синхронныйВызов(_ полныйКлюч: String) -> Bool {
+        функции[полныйКлюч] != nil && !ожидания.contains(полныйКлюч)
+    }
+
     // Группа разворачивается по фактическому каталогу только при открытии сеанса.
     func разрешенияСеанса(_ запросы: [String]) throws -> Set<String> {
         let цикл = "AppKit.NSApplication.run(NSApplication)"
