@@ -27,27 +27,53 @@ flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -target
 ui=Приложения/FUMA/Привязки/UIKit/Selection
 extra=(-D FUMA_EDITS "$src/Правки.swift" -D FUMA_SELECTION -D FUMA_SEQUENCE "$src/Последовательности.swift")
 if [[ "$os" != watchos ]]; then extra+=(-D FUMA_UIKIT_SELECTION "$ui/привязки.swift"); fi
-xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
+program=fum
 spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$input"; }
 check(){
   local input=$1 expected=$2 code=$3 binary=$4 count=$5
   test "$(wc -l <"$input")" -eq "$count"
   test "$(wc -l <"$expected")" -eq "$count"
-  spawn fum --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp "$expected" -
+  spawn "$program" --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp "$expected" -
   if [[ $# == 6 ]]; then
     local diff=$6 actual reference
     reference=$(patch -s -F0 -o - "$code" <"$diff" | shasum -a 256)
-    actual=$(spawn fum --перевести-вызовы-в-swift | shasum -a 256)
+    actual=$(spawn "$program" --перевести-вызовы-в-swift | shasum -a 256)
     test "$reference" = "$actual"
     patch -s -F0 -o - "$code" <"$diff" | xcrun --sdk "$sdk" swiftc "${flags[@]}" - -o "$dir/$binary"
     echo "$runtime $v $actual"
   else
-    spawn fum --перевести-вызовы-в-swift | cmp "$code" -
+    spawn "$program" --перевести-вызовы-в-swift | cmp "$code" -
     xcrun --sdk "$sdk" swiftc "${flags[@]}" "$code" -o "$dir/$binary"
   fi
   spawn "$binary" | jq -cS 'del(."процесс")' | cmp "$expected" -
   echo "$runtime $v $count OK"
 }
+if [[ "${2:-}" == --длинные-имена ]]; then
+  case "$os" in ios) device=iphoneos;; tvos) device=appletvos;; xros) device=xros;; *) exit 2;; esac
+  d=Приложения/FUMA/Привязки/Darwin/LongNames
+  lib=Приложения/FUMA/Привязки/Библиотеки
+  f=Darwin/б6f66b0e7c7c6e83a9649bd5a.swift
+  for suffix in '' -simulator; do grep -Fxq "$f" "$lib/цели/arm64-apple-$os$v$suffix.txt"; done
+  # Передаём конструктор и 220 функций чтения полей прямо из общей библиотеки.
+  subset(){
+      awk -F'"' '
+        BEGIN{print "import Darwin\nextension КаталогAPI { mutating func модуль1() {"}
+        /^        добавить\("Darwin\.tcpstat\./ && ($2 ~ /\(tcpstat\)$/ || length($2)>4096) {print; n++}
+        END{ print "}}"; if(n!=221)exit 1 }' "$lib/$f"
+  }
+  files=("$src"/{КаталогAPI,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,main}.swift)
+  program=fum-tcpstat
+  subset | xcrun --sdk "$sdk" swiftc "${flags[@]}" -whole-module-optimization "${files[@]}" - -o "$dir/$program"
+  check "$d/проверка.jsonl" "$d/ожидание.jsonl" "$d/перевод-симуляторы.swift" перевод-tcpstat 222
+  deviceFlags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors
+               -target "arm64-apple-$os$v" -sdk "$(xcrun --sdk "$device" --show-sdk-path)"
+               -module-cache-path "$dir/cache" -whole-module-optimization -emit-sil -o /dev/null)
+  subset | xcrun --sdk "$device" swiftc "${deviceFlags[@]}" "${files[@]}" -
+  xcrun --sdk "$device" swiftc "${deviceFlags[@]}" "$d/перевод-симуляторы.swift"
+  echo "$os SIL OK"
+  exit
+fi
+xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 editor=Приложения/FUMA/Привязки/UIKit/Editor
 if [[ "${2:-}" == --перевод-редактора ]]; then
   test "$os" != watchos

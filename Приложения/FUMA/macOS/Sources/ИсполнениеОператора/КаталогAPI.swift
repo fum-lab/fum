@@ -1,10 +1,14 @@
 import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
 
 struct КаталогAPI: Sendable {
     typealias Отказ = ПамятьAPI.Отказ
 
     private struct Запись: Encodable, Sendable {
         let операция: String
+        let короткоеИмя: String?
         let возвращает: String
         let требуетСохранения: Bool?
         let ссылки: [Int]?
@@ -20,6 +24,30 @@ struct КаталогAPI: Sendable {
 
     static let общий = КаталогAPI()
     private var записи: [Запись] = []
+    private var полныеИмена: [String: String] = [:]
+
+    private mutating func сократить(_ имя: String) -> String? {
+        #if canImport(CryptoKit)
+        guard имя.utf8.count >= 1024 else { return nil }
+        let хеш = SHA256.hash(data: Data(имя.utf8))
+        let ключ = "sha256:" + хеш.map { String(format: "%02x", $0) }.joined()
+        // Не направляем неоднозначное сокращение ни к одному из вызовов.
+        if let прежнее = полныеИмена[ключ], !прежнее.utf8.elementsEqual(имя.utf8) {
+            полныеИмена[ключ] = ""
+            return nil
+        }
+        полныеИмена[ключ] = имя
+        return ключ
+        #else
+        return nil
+        #endif
+    }
+
+    private func полноеИмя(_ ключ: String) throws -> String {
+        guard ключ.hasPrefix("sha256:") else { return ключ }
+        guard let имя = полныеИмена[ключ], !имя.isEmpty else { throw Отказ.имя }
+        return имя
+    }
     private var инструкции: [String: (модули: [String], код: String)] = [:]
     private var ожидания = Set<String>()
     private var версияОбщихМодулей: String?
@@ -170,7 +198,8 @@ struct КаталогAPI: Sendable {
                                             изменяет: Bool = false, ожидает: Bool = false, выход: Any.Type, ссылки: [Int], импорт: String?, зависимости: [String],
                                             главныйАктор: Bool, начинаяСMacOS: String?) {
         let начинаяСMacOS = начинаяСMacOS ?? версияОбщихМодулей
-        записи.append(Запись(операция: имя, возвращает: тип,
+        let короткое = сократить(имя)
+        записи.append(Запись(операция: имя, короткоеИмя: короткое, возвращает: тип,
                              требуетСохранения: выход == Void.self || выход is any Encodable.Type ? nil : true,
                              ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,
                              начинаяСMacOS: начинаяСMacOS))
@@ -196,6 +225,8 @@ struct КаталогAPI: Sendable {
 
     func исходники(_ операции: [String], раздельно: Bool) throws -> [String: String] {
         guard !операции.isEmpty else { throw Отказ.аргументы }
+        let сокращения = Set(операции.filter { $0.hasPrefix("sha256:") }).sorted()
+        let операции = try операции.map(полноеИмя)
         #if os(Linux)
         var модули: Set<String> = ["Foundation", "Glibc"]
         #else
@@ -224,7 +255,16 @@ struct КаталогAPI: Sendable {
         }
         if let предыдущая { файлы[предыдущая, default: []].append("}") }
         var результат: [String: String] = [:]
-        var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI, Self.обработчик]
+        var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI]
+        if !сокращения.isEmpty {
+            строки += ["private func полноеИмя(_ ключ: String) -> String {", "    switch ключ {"]
+            for ключ in сокращения {
+                let имя = try полноеИмя(ключ)
+                строки.append("    case \(String(reflecting: ключ)): return \(String(reflecting: имя))")
+            }
+            строки += ["    default: return ключ", "    }", "}"]
+        }
+        строки.append(Self.обработчик(сокращения.isEmpty ? "запрос.операция" : "полноеИмя(запрос.операция)"))
         #if FUMA_MACOS || FUMA_EDITS
         let редактор = операции.contains { $0.hasPrefix("FUMA.Editor.") }
         #if FUMA_MACOS || FUMA_SELECTION
@@ -286,85 +326,88 @@ struct КаталогAPI: Sendable {
         return результат.mapValues { "// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.\n" + $0 }
     }
 
-    private static let обработчик = """
-    struct Запрос: Decodable {
-        let id: String
-        let операция: String
-        let аргументы: [String: String]
-    }
-    struct Ответ: Encodable {
-        let id: String
-        let процесс = getpid()
-        var результат: String?
-        var ошибка: String?
-        var сбой: ПамятьAPI.Сбой?
-    }
-    enum Отказ: Error { case поток }
-
-    func прочитать(_ имя: String) throws -> Запрос {
-        var строка = Data()
-        while true {
-            let байт = getchar()
-            if байт == 10 { break }
-            guard байт != EOF, строка.count < \(ПотокНативныхВызовов.пределСтроки) else { throw Отказ.поток }
-            строка.append(UInt8(байт))
+    private static func обработчик(_ операция: String) -> String {
+        """
+        struct Запрос: Decodable {
+            let id: String
+            let операция: String
+            let аргументы: [String: String]
         }
-        let декодер = JSONDecoder()
-        let запрос = try декодер.decode(Запрос.self, from: строка)
-        guard запрос.операция == имя, !запрос.id.isEmpty else { throw Отказ.поток }
-
-        return запрос
-    }
-
-    func обработать(_ имя: String, _ действие: ([String: String]) throws -> String) throws {
-        let запрос = try прочитать(имя)
-        try отправить(запрос, Result { try действие(запрос.аргументы) })
-    }
-
-    func отправить(_ запрос: Запрос, _ результат: Result<String, any Error>) throws {
-        let кодировщик = JSONEncoder()
-        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        var ответ = Ответ(id: запрос.id)
-        do {
-            ответ.результат = try результат.get()
-        } catch let причина as ПамятьAPI.Сбой {
-            ответ.ошибка = "ошибка-api"
-            ответ.сбой = причина
-        } catch let отказ as ПамятьAPI.Отказ {
-            ответ.ошибка = отказ.rawValue
+        struct Ответ: Encodable {
+            let id: String
+            let процесс = getpid()
+            var результат: String?
+            var ошибка: String?
+            var сбой: ПамятьAPI.Сбой?
         }
-        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(ответ) + Data([10]))
-    }
+        enum Отказ: Error { case поток }
 
-    @MainActor func выполнить<each Вход, Выход>(
-        _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход
-    ) throws {
-        try обработать(имя) { try память.вызвать($0, функция, операция: имя) }
-    }
+        func прочитать(_ имя: String) throws -> Запрос {
+            var строка = Data()
+            while true {
+                let байт = getchar()
+                if байт == 10 { break }
+                guard байт != EOF, строка.count < \(ПотокНативныхВызовов.пределСтроки) else { throw Отказ.поток }
+                строка.append(UInt8(байт))
+            }
+            let декодер = JSONDecoder()
+            let запрос = try декодер.decode(Запрос.self, from: строка)
+            guard \(операция) == имя, !запрос.id.isEmpty else { throw Отказ.поток }
 
-    @MainActor func выполнитьОжидание<each Вход, Выход>(
-        _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) async throws -> Выход
-    ) async throws {
-        let запрос = try прочитать(имя)
-        let результат: Result<String, any Error>
-        do { результат = .success(try await память.ожидать(запрос.аргументы, функция, операция: имя)) }
-        catch { результат = .failure(error) }
-        try отправить(запрос, результат)
-    }
+            return запрос
+        }
 
-    @MainActor func выполнитьИзменение<Первый, each Вход, Выход>(
-        _ память: inout ПамятьAPI, _ имя: String,
-        _ функция: @MainActor @Sendable (inout Первый, repeat each Вход) throws -> Выход
-    ) throws {
-        try обработать(имя) { try память.изменить($0, функция, операция: имя) }
-    }
+        func обработать(_ имя: String, _ действие: ([String: String]) throws -> String) throws {
+            let запрос = try прочитать(имя)
+            try отправить(запрос, Result { try действие(запрос.аргументы) })
+        }
 
-    @MainActor func освободить(_ память: inout ПамятьAPI) throws {
-        try обработать("освободить-значение") { try память.освободить($0) }
+        func отправить(_ запрос: Запрос, _ результат: Result<String, any Error>) throws {
+            let кодировщик = JSONEncoder()
+            кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+            var ответ = Ответ(id: запрос.id)
+            do {
+                ответ.результат = try результат.get()
+            } catch let причина as ПамятьAPI.Сбой {
+                ответ.ошибка = "ошибка-api"
+                ответ.сбой = причина
+            } catch let отказ as ПамятьAPI.Отказ {
+                ответ.ошибка = отказ.rawValue
+            }
+            try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(ответ) + Data([10]))
+        }
+
+        @MainActor func выполнить<each Вход, Выход>(
+            _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход
+        ) throws {
+            try обработать(имя) { try память.вызвать($0, функция, операция: имя) }
+        }
+
+        @MainActor func выполнитьОжидание<each Вход, Выход>(
+            _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) async throws -> Выход
+        ) async throws {
+            let запрос = try прочитать(имя)
+            let результат: Result<String, any Error>
+            do { результат = .success(try await память.ожидать(запрос.аргументы, функция, операция: имя)) }
+            catch { результат = .failure(error) }
+            try отправить(запрос, результат)
+        }
+
+        @MainActor func выполнитьИзменение<Первый, each Вход, Выход>(
+            _ память: inout ПамятьAPI, _ имя: String,
+            _ функция: @MainActor @Sendable (inout Первый, repeat each Вход) throws -> Выход
+        ) throws {
+            try обработать(имя) { try память.изменить($0, функция, операция: имя) }
+        }
+
+        @MainActor func освободить(_ память: inout ПамятьAPI) throws {
+            try обработать("освободить-значение") { try память.освободить($0) }
+        }
+        """
     }
-    """
 
     @MainActor func вызвать(_ имя: String, аргументы: [String: String], память: inout ПамятьAPI) async throws -> String {
+        let имя = try полноеИмя(имя)
         if имя == "освободить-значение" { return try память.освободить(аргументы) }
         if имя == "каталог-функций" {
             guard Set(аргументы.keys).isSubset(of: ["начало", "префикс"]),

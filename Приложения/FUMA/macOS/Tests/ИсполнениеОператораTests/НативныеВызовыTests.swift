@@ -104,6 +104,38 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func короткоеИмяПривязаноКПолнойСигнатуре() async throws {
+        #if arch(arm64)
+        guard #available(macOS 27.3, *) else { return }
+        let каталог = КаталогAPI.общий
+        var память = ПамятьAPI()
+        let json = try await каталог.вызвать("каталог-функций",
+            аргументы: ["префикс":"Darwin.tcpstat.init("], память: &память)
+        struct Запись: Decodable { let операция: String; let короткоеИмя: String? }
+        struct Страница: Decodable { let функции: [Запись] }
+        let записи = try JSONDecoder().decode(Страница.self, from: Data(json.utf8)).функции
+        let пустой = try #require(записи.first { $0.операция == "Darwin.tcpstat.init()" })
+        #expect(пустой.короткоеИмя == nil)
+        let длинная = try #require(записи.first { $0.операция.utf8.count > ПотокНативныхВызовов.пределСтроки })
+        let ключ = try #require(длинная.короткоеИмя)
+        #expect(ключ == "sha256:ecab4ada15f3b243ea77151797402c0b247fd55f967057f822d6e3a2f8a1a16c")
+        for раздельно in [false, true] {
+            let файлы = try каталог.исходники([ключ, ключ], раздельно: раздельно)
+            let ввод = try #require(файлы["main.swift"])
+            #expect(ввод.components(separatedBy: ключ).count == 2)
+            #expect(ввод.contains("полноеИмя(запрос.операция) == имя"))
+            #expect(ввод.contains(длинная.операция))
+        }
+        for неверный in [String(ключ.dropLast()), ключ + "0", "sha256:" + String(repeating: "0", count: 64)] {
+            #expect(throws: КаталогAPI.Отказ.имя) { try каталог.перевести([неверный]) }
+            do {
+                _ = try await каталог.вызвать(неверный, аргументы: [:], память: &память)
+                Issue.record("Принято неизвестное короткое имя")
+            } catch КаталогAPI.Отказ.имя {}
+        }
+        #endif
+    }
+
     @Test func курсорПослеЗаменыЛежитНаБлижайшейГраницеСправа() throws {
         let части = ["", "е", "\u{308}", "👩", "\u{200d}", "💻", "\r", "\n", "🇺", "🇳"]
         let поле = NSObject()
