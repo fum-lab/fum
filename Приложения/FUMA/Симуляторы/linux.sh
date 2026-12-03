@@ -16,7 +16,7 @@ esac
 test "$#" -le 3
 expected="$b/linux-эталон"
 case "${3:-}" in
-  --кортежи|--полная-разрядность|--текст|--utf16|--sequence|--collection|--edits|--dictionary|--optional|--mutation|--set|--переносимые-типы|--запись-свойств)
+  --кортежи|--полная-разрядность|--текст|--utf16|--sequence|--collection|--edits|--dictionary|--optional|--mutation|--set|--переносимые-типы|--запись-свойств|--ресурс)
     api=Приложения/FUMA/Привязки/Swift
     case "$3" in
       --кортежи) dir="$dir/Swift"; count=362 ;;
@@ -30,8 +30,9 @@ case "${3:-}" in
       --optional) dir="$dir/Optional"; api="$api/Optional"; count=447 ;;
       --mutation) dir="$dir/Mutation"; api="$api/Mutation"; count=705 ;;
       --set) dir="$dir/Set"; api="$api/Set"; count=644 ;;
-      --переносимые-типы) dir="$dir/Portable-v6"; api=Приложения/FUMA/Привязки/Foundation/Portable; count=412 ;;
-      --запись-свойств) dir="$dir/Запись-v1"; api=Приложения/FUMA/Привязки/Foundation/Portable/Запись; count=13 ;;
+      --переносимые-типы) dir="$dir/Portable-v7"; api=Приложения/FUMA/Привязки/Foundation/Portable; count=412 ;;
+      --запись-свойств) dir="$dir/Запись-v2"; api=Приложения/FUMA/Привязки/Foundation/Portable/Запись; count=13 ;;
+      --ресурс) dir="$dir/Ресурс-v1"; api=Приложения/FUMA/Привязки/Foundation/Portable/Ресурс; count=16 ;;
     esac
     expected="$api/ожидание.jsonl"
     test "$(wc -l <"$expected")" -eq "$count"
@@ -49,6 +50,9 @@ case "${3:-}" in
           else . end' | cmp "$api/проверка.jsonl" -
       else
         tar -xOf "$dir/$archive.cpio.gz" input | cmp "$api/проверка.jsonl" -
+        if [[ $3 == --ресурс ]]; then
+          tar -xOf "$dir/$archive.cpio.gz" FUMA-resource-419c.txt | cmp "$api/FUMA-resource-419c.txt" -
+        fi
       fi
     done
     ;;

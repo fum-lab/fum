@@ -15,6 +15,7 @@ if [[ $# == 1 ]]; then
     --set) dir=образы-Set; input=Swift/Set; compiled=перевод-set ;;
     --переносимые-типы) dir=образы-Portable; input=Foundation/Portable; compiled=перевод-типов ;;
     --запись-свойств) dir=образы-Запись; input=Foundation/Portable/Запись; compiled=перевод-записи ;;
+    --ресурс) dir=образы-Ресурс; input=Foundation/Portable/Ресурс; compiled=перевод-ресурса ;;
     *) exit 2 ;;
   esac
   test "$(uname -m)" = aarch64
@@ -46,6 +47,12 @@ if [[ $# == 1 ]]; then
       entries+=(fixture)
     else
       install -m 644 "$input/проверка.jsonl" "$tree/input"
+      if [[ $1 == --ресурс ]]; then
+        resource=FUMA-resource-419c.txt
+        install -m 644 "$input/$resource" "$tree/$resource"
+        touch -d @0 "$tree/$resource"
+        entries+=("$resource")
+      fi
     fi
     strip -o "$tree/program" "$exe"
     chmod 755 "$tree/program"

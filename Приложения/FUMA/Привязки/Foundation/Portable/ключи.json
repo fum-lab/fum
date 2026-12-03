@@ -1,5 +1,5 @@
 {
-  "sha256" : "9bf5135a446105acebe5d81248c391c7007ceae5bcdb8a5d902ebf5ce3e77d7b",
+  "sha256" : "05864cb2591115777ef46185ba0bf3fb9de5a74e76025e1266a927d393b017ea",
   "ключи" : [
     "Foundation.URL.!=(URL,URL)",
     "Foundation.URL.==(URL,URL)",
@@ -50,6 +50,7 @@
     "Foundation.URL.host(URL,Bool)",
     "Foundation.URL.init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)",
     "Foundation.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)",
+    "Foundation.URL.init(fileReferenceLiteralResourceName:String)",
     "Foundation.URL.init(string:String)",
     "Foundation.URL.init(string:String,encodingInvalidCharacters:Bool)",
     "Foundation.URL.init(string:String,relativeTo:URL?)",

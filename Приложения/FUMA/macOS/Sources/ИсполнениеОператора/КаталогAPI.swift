@@ -117,11 +117,28 @@ struct КаталогAPI: Sendable {
         #endif
     }
 
+    private static func проверитьРесурс<T>(_ значение: T) throws -> T {
+        guard let имя = значение as? String, !имя.isEmpty, !имя.utf8.contains(0),
+              Bundle.main.url(forResource: имя, withExtension: nil) != nil
+        else { throw NSError(domain: "FUMA.Bundle", code: 1) }
+        return значение
+    }
+
     mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
         _ функция: @escaping @Sendable (repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil
     ) {
+        // Foundation принудительно извлекает URL. Проверяем уже декодированное имя,
+        // включая ссылки на ячейки. Комплект программы должен оставаться неизменным.
+        if имя == "Foundation.URL.init(fileReferenceLiteralResourceName:String)" {
+            let код = #"{ name in guard !name.isEmpty, !name.utf8.contains(0), Bundle.main.url(forResource: name, withExtension: nil) != nil else { throw NSError(domain: "FUMA.Bundle", code: 1) }; return (\#(выражение))(name) } as @Sendable (String) throws -> URL"#
+            let проверенная: @Sendable (repeat each Вход) throws -> Выход = { (значения: repeat each Вход) in
+                try функция(repeat Self.проверитьРесурс(each значения))
+            }
+            добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS)
+            return
+        }
         добавить(имя, тип, выражение, функция, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS)
     }
 

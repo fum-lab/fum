@@ -1,0 +1,39 @@
+#!/bin/bash
+# Из корня FUM. Для каждой проверки создаём новые каталоги рядом с продуктами компилятора.
+set -euo pipefail
+fum=${1:?Укажите путь к собранному fum}
+test "$#" = 1
+base=Приложения/FUMA/Привязки
+d="$base/Foundation/Portable"
+root=.fum-sdk/arm64-apple-macos27.3
+work="$root/проверка-комплекта-$$-$RANDOM"
+mkdir -p "$root"
+mkdir "$work"
+flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors
+       -target arm64-apple-macos14.0 -module-cache-path "$root/проверка-Foundation-Portable/cache")
+# Сначала сверяем перевод. Старые версии могли аварийно завершаться при поиске отсутствующего файла.
+for pair in чтение:. запись:Запись ресурс:Ресурс; do
+  folder="$d/${pair#*:}"
+  bash "$d/восстановить-перевод.sh" "${pair%:*}" macOS | cmp "$folder/перевод.swift" -
+  "$fum" --перевести-вызовы-в-swift < "$folder/проверка.jsonl" | cmp "$folder/перевод.swift" -
+done
+bash "$base/проверить-перевод.sh" "$fum" Foundation Portable
+bash "$d/проверить-файл.sh" "$fum" "$root/проверка-Foundation-Portable/перевод"
+
+write="$d/Запись"
+xcrun swiftc "${flags[@]}" "$write/перевод.swift" -o "$work/write"
+bash "$write/проверить.sh" "$fum" "$work/write" "$work/запись"
+bash "$write/проверить-возврат.sh" "$fum" "$work/write" "$work/отказы"
+
+resource="$d/Ресурс"
+xcrun swiftc "${flags[@]}" "$resource/перевод.swift" -o "$work/resource"
+bash "$resource/проверить.sh" "$fum" "$work/resource" "$work/ресурс"
+
+parts=$("$fum" --перевести-вызовы-в-swift --файлы < "$resource/проверка.jsonl")
+printf '%s' "$parts" | jq -e 'keys == ["main.swift","часть-0.swift"]' >/dev/null
+for f in main.swift часть-0.swift; do
+  printf '%s' "$parts" | jq -jer --arg f "$f" '.[$f]' | cmp "$resource/раздельно/$f" -
+done
+xcrun swiftc "${flags[@]}" "$resource/раздельно/"{main,часть-0}.swift -o "$work/split"
+bash "$resource/проверить.sh" "$fum" "$work/split" "$work/части"
+echo "Foundation/Portable macOS OK"

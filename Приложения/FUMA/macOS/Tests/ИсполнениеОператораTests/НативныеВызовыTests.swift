@@ -104,6 +104,28 @@ private struct ОтветТеста: Decodable {
 }
 
 @MainActor @Suite struct ПроверкиНативныхВызовов {
+    @Test func отсутствующийРесурсДаётОтказДоЛитерала() async throws {
+        guard #available(macOS 27.3, *) else { return }
+        let каталог = КаталогAPI.общий
+        let ключ = "Foundation.URL.init(fileReferenceLiteralResourceName:String)"
+        for раздельно in [false, true] {
+            let файлы = try каталог.исходники([ключ], раздельно: раздельно)
+            let код = файлы.values.joined(separator: "\n")
+            // До появления проверки не вызываем инициализатор с отсутствующим файлом.
+            try #require(код.contains("Bundle.main.url(forResource:"))
+            #expect(код.contains("URL(fileReferenceLiteralResourceName:"))
+        }
+        var память = ПамятьAPI()
+        for имя in ["", "FUMA-missing-419cbb569.txt", "FUMA\\u0000.txt"] {
+            do {
+                _ = try await каталог.вызвать(ключ, аргументы: ["1": "\"\(имя)\"", "сохранить": "url"], память: &память)
+                Issue.record("Ожидался отказ поиска ресурса")
+            } catch let ошибка as ПамятьAPI.Сбой {
+                #expect(ошибка.домен == "FUMA.Bundle" && ошибка.код == 1)
+            }
+        }
+    }
+
     @Test func короткоеИмяПривязаноКПолнойСигнатуре() async throws {
         #if arch(arm64)
         guard #available(macOS 27.3, *) else { return }

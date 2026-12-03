@@ -43,15 +43,16 @@ fi
     "./$exe" <"$input" | jq -cS 'del(."процесс")' | cmp "$expected_rows" -
     echo "$dir $count/$count $actual"
 }
-проверитьЗапись() {
-    local dir=Foundation/Portable/Запись source=перевод-записи.swift sha
+проверитьСФайлом() {
+    local dir="Foundation/Portable/$1" source="перевод-$2.swift" sha suffix="$$-$RANDOM"
     sha=$(jq -er '.Linux' "$dir/переводы.json")
     ./fum --перевести-вызовы-в-swift <"$dir/проверка.jsonl" > "$source"
     test "$(sha256sum < "$source" | cut -d' ' -f1)" = "$sha"
-    собратьПрограмму перевод-записи запись.o "$source"
-    local suffix="$$-$RANDOM"
-    bash "$dir/проверить.sh" ./fum ./перевод-записи "проверка-записи-$suffix"
-    bash "$dir/проверить-возврат.sh" ./fum ./перевод-записи "проверка-возврата-$suffix"
+    собратьПрограмму "перевод-$2" "$3.o" "$source"
+    bash "$dir/проверить.sh" ./fum "./перевод-$2" "проверка-$2-$suffix"
+    if [[ $1 == Запись ]]; then
+        bash "$dir/проверить-возврат.sh" ./fum "./перевод-$2" "проверка-возврата-$suffix"
+    fi
 }
 проверитьПереносимыеТипы() {
     local dir=Foundation/Portable source=перевод-типов.swift sha input
@@ -65,7 +66,8 @@ fi
     ./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
     ./перевод-типов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
     bash "$dir/проверить-файл.sh" ./fum ./перевод-типов
-    проверитьЗапись
+    проверитьСФайлом Запись записи запись
+    проверитьСФайлом Ресурс ресурса ресурс
     echo "$dir 412/412 $sha"
 }
 if [[ ${2:-} == --переносимые-типы ]]; then

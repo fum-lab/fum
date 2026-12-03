@@ -1,0 +1,16 @@
+{"id":"1","операция":"Foundation.URL.init(fileReferenceLiteralResourceName:String)","аргументы":{"1":"\"FUMA-missing-419c.txt\"","сохранить":"url"}}
+{"id":"2","операция":"Foundation.URL.init(fileReferenceLiteralResourceName:String)","аргументы":{"1":"\"\"","сохранить":"url"}}
+{"id":"3","операция":"Foundation.URL.init(fileReferenceLiteralResourceName:String)","аргументы":{"1":"\"FUMA-resource-419c.txt\\u0000suffix\"","сохранить":"url"}}
+{"id":"4","операция":"Foundation.URL.init(fileReferenceLiteralResourceName:String)","аргументы":{"1":"\"FUMA-resource-419c.txt\"","сохранить":"url"}}
+{"id":"5","операция":"Foundation.URL.isFileURL(URL)","аргументы":{"1":"@url"}}
+{"id":"6","операция":"Foundation.URL.checkResourceIsReachable(URL) throws","аргументы":{"1":"@url"}}
+{"id":"7","операция":"Foundation.URL.path(URL,Bool)","аргументы":{"1":"@url","2":"false"}}
+{"id":"8","операция":"Foundation.URL.lastPathComponent(URL)","аргументы":{"1":"@url","сохранить":"name"}}
+{"id":"9","операция":"Foundation.URL.init(fileReferenceLiteralResourceName:String)","аргументы":{"1":"@name","сохранить":"again"}}
+{"id":"10","операция":"Foundation.URL.==(URL,URL)","аргументы":{"1":"@url","2":"@again"}}
+{"id":"11","операция":"Foundation.URLResourceKey.fileSizeKey()","аргументы":{"сохранить":"size"}}
+{"id":"12","операция":"Foundation.URLResourceKey.isRegularFileKey()","аргументы":{"сохранить":"regular"}}
+{"id":"13","операция":"FUMA.Set.fromArray([URLResourceKey])","аргументы":{"1":"@[\"size\",\"regular\"]","сохранить":"keys"}}
+{"id":"14","операция":"Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws","аргументы":{"1":"@again","2":"@keys","сохранить":"metadata"}}
+{"id":"15","операция":"Foundation.URLResourceValues.isRegularFile(URLResourceValues)","аргументы":{"1":"@metadata"}}
+{"id":"16","операция":"Foundation.URLResourceValues.fileSize(URLResourceValues)","аргументы":{"1":"@metadata"}}
