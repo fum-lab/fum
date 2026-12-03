@@ -13,6 +13,27 @@
     "visionOS" : "2.0",
     "watchOS" : "11.0"
   },
+  "Swift.DecodingError.debugDescription(DecodingError)" : {
+    "iOS" : "26.4",
+    "macOS" : "26.4",
+    "tvOS" : "26.4",
+    "visionOS" : "26.4",
+    "watchOS" : "26.4"
+  },
+  "Swift.Duration.nanoseconds(Double)" : {
+    "iOS" : "26.0",
+    "macOS" : "26.0",
+    "tvOS" : "26.0",
+    "visionOS" : "26.0",
+    "watchOS" : "26.0"
+  },
+  "Swift.EncodingError.debugDescription(EncodingError)" : {
+    "iOS" : "26.4",
+    "macOS" : "26.4",
+    "tvOS" : "26.4",
+    "visionOS" : "26.4",
+    "watchOS" : "26.4"
+  },
   "Swift.Mirror.DisplayStyle.foreignReference()" : {
     "iOS" : "26.0",
     "macOS" : "26.0",
@@ -82,5 +103,12 @@
     "tvOS" : "18.0",
     "visionOS" : "2.0",
     "watchOS" : "11.0"
+  },
+  "Unicode.UTF8.ValidationError" : {
+    "iOS" : "26.0",
+    "macOS" : "26.0",
+    "tvOS" : "26.0",
+    "visionOS" : "26.0",
+    "watchOS" : "26.0"
   }
 }

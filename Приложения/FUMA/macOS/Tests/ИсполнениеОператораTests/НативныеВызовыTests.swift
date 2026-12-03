@@ -337,6 +337,43 @@ private struct ОтветТеста: Decodable {
 }
 
 #if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)
+// Начало подготовки двух ошибок для проверки обоих исполнителей.
+@available(macOS 27.3, *)
+@MainActor private func подготовитьОшибки(_ память: inout ПамятьAPI) throws -> [String] {
+    let чтение = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "чтение"))
+    let запись = EncodingError.invalidValue(42, .init(codingPath: [], debugDescription: "запись"))
+    _ = try память.вызвать(["сохранить": "DecodingError"], { чтение })
+    _ = try память.вызвать(["сохранить": "EncodingError"], { запись })
+    return try [чтение.debugDescription, запись.debugDescription].map { try ПамятьAPI.строка($0) }
+}
+// Конец подготовки двух ошибок.
+
+@Test @MainActor func чтениеОписанийОшибок() async throws {
+    guard #available(macOS 27.3, *) else { return }
+    var память = ПамятьAPI()
+    let ожидания = try подготовитьОшибки(&память)
+    for (номер, тип) in ["DecodingError", "EncodingError"].enumerated() {
+        let ответ = try await КаталогAPI.общий.вызвать("Swift.\(тип).debugDescription(\(тип))",
+            аргументы: ["1": "@" + тип], память: &память)
+        #expect(ответ == ожидания[номер])
+    }
+}
+
+@Test @MainActor func доступностьСвойствОшибок() throws {
+    guard #available(macOS 27.3, *) else { return }
+    let каталог = КаталогAPI.общий
+    let версия = "if #available(macOS 27.3, iOS 26.4, tvOS 26.4, watchOS 26.4, visionOS 26.4, *)"
+    for тип in ["DecodingError", "EncodingError"] {
+        let перевод = try каталог.перевести(["Swift.\(тип).debugDescription(\(тип))"])
+        #expect(перевод.contains(версия), "\(тип)")
+        let контекст = try каталог.перевести(["Swift.\(тип).Context.debugDescription(\(тип).Context)"])
+        #expect(!контекст.contains("iOS 26.4"))
+    }
+    let тип = "Unicode.UTF8.ValidationError.Kind"
+    let перевод = try каталог.перевести(["Swift.\(тип).truncatedScalar()"])
+    #expect(перевод.contains("if #available(macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)"))
+}
+
 @Test @MainActor func доступностьСравненияПредставлений() throws {
     guard #available(macOS 27.3, *) else { return }
     let каталог = КаталогAPI.общий

@@ -150,6 +150,16 @@ for change in 'del(.[0])' '.[0]=.[1]' '.[0]="Swift.Unknown.isTriviallyIdentical(
   fi
 done
 
+properties="$wide/../Availability"
+bash "$properties/сверить.sh" --условия < "$properties/перевод.swift"
+for change in 's/iOS 26\.4/iOS 26.3/g' 's/watchOS 26\.0/watchOS 26.4/g' '/try выполнить(.*\.debugDescription(/d'; do
+  if message=$(sed "$change" "$properties/перевод.swift" | bash "$properties/сверить.sh" --условия 2>&1); then
+    echo "Принята подмена ограничения $change" >&2
+    exit 1
+  fi
+  [[ $message == *"Различаются условия"* ]] || exit 1
+done
+
 pairs() {
   jq -cn --slurpfile direct "$wide/../Radix/проверка.jsonl" --slurpfile expected "$wide/../Radix/ожидание.jsonl" \
     --slurpfile calls "$wide/../RadixFunctions/проверка.jsonl" --slurpfile factory "$wide/../RadixFunctions/ожидание.jsonl" \

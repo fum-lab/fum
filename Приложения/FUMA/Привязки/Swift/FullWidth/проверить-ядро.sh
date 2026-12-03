@@ -89,6 +89,9 @@ results=[]
 sil=[]
 boundaries=[]
 identity=[]
+properties=[]
+translatedProperties='{}'
+propertyDir="$dir/../Availability"
 check "$build" arm64-apple-macos14.0 macosx "${mac[@]}"
 if (( preview )); then exit 0; fi
 if (( devices )); then
@@ -100,6 +103,11 @@ if (( devices )); then
                   -module-cache-path "$build/$sdk-cache" -emit-sil -o /dev/null)
     local code path
     local compiler=(xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}")
+    if [[ $extra == свойства ]]; then
+      "${compiler[@]}" "$propertyDir/перевод.swift"
+      echo "$target свойства SIL OK" >&2
+      return
+    fi
     if [[ $extra != сравнение ]]; then
       "${compiler[@]}" -D FUMA_TUPLES -D FUMA_SEQUENCE "${files[@]}"
       for code in "${sources[@]}"; do
@@ -129,6 +137,11 @@ if (( devices )); then
       compile "$sdk" "$target" полная
       boundaries=$(jq -cn --argjson old "$boundaries" --arg target "$target" '$old + [$target]')
     done
+    for version in "$upper.0" 26.0 26.3 26.4; do
+      target="arm64-apple-$os$version"
+      compile "$sdk" "$target" свойства
+      properties=$(jq -cn --argjson old "$properties" --arg target "$target" '$old + [$target]')
+    done
     for version in 26 27; do
       target="arm64-apple-$os$version.0"
       compile "$sdk" "$target" сравнение
@@ -147,9 +160,19 @@ if (( simulators )); then
       jq -er --arg r "com.apple.CoreSimulator.SimRuntime.$runtime-${version//./-}" \
         '.devices[$r][0].udid // error("нет симулятора " + $r)')
     target="arm64-apple-$os$version-simulator"
-    check "$build/$os" "$target" "$sdk" -target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" \
-      -module-cache-path "$build/$os/cache"
+    args=(-target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$build/$os/cache")
+    check "$build/$os" "$target" "$sdk" "${args[@]}"
+    # Малая сборка не содержит общих модулей. На симуляторе исполняем готовый перевод.
+    exe="$build/$os/перевод-Availability"
+    xcrun --sdk "$sdk" swiftc "${flags[@]}" "${args[@]}" "$propertyDir/перевод.swift" -o "$exe"
+    input="$propertyDir/проверка.jsonl"
+    run "$exe" < "$input" | compare "$target/Availability/перевод" "$input" "$propertyDir/ожидание.jsonl"
+    count=$(jq -es 'length | select(.>0)' "$input")
+    translatedProperties=$(jq -cn --argjson old "$translatedProperties" --arg target "$target" \
+      --argjson count "$count" '$old + {($target):$count}')
   done
 fi
 jq -n --argjson runs "$results" --argjson sil "$sil" --argjson boundaries "$boundaries" --argjson identity "$identity" \
-  '{"исполнение":$runs,"проверкаSIL":$sil,"границыInt128SIL":$boundaries,"границыСравненияSIL":$identity}'
+  --argjson properties "$properties" --argjson translated "$translatedProperties" \
+  '{"исполнение":$runs,"проверкаSIL":$sil,"границыInt128SIL":$boundaries,"границыСравненияSIL":$identity,
+    "границыСвойствSIL":$properties,"переводСвойствНаСимуляторах":$translated}'

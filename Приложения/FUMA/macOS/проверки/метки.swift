@@ -43,6 +43,7 @@ let группы = [
         "Приложения/FUMA/Привязки/Swift/Integers/перевод.swift",
         "Приложения/FUMA/Привязки/Swift/FullWidth/перевод.swift",
         "Приложения/FUMA/Привязки/Swift/FullWidth/все-128.swift",
+        "Приложения/FUMA/Привязки/Swift/Availability/перевод.swift",
         "Приложения/FUMA/Привязки/Swift/Identity/перевод.swift",
         "Приложения/FUMA/Привязки/Swift/Exact/перевод.swift",
         "Приложения/FUMA/Привязки/Swift/Conversions/перевод.swift",

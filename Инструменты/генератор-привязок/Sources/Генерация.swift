@@ -1354,10 +1354,22 @@ struct ДоступностьSwift {
             "Int128": Объявление(вид: "swift.struct", номер: "s:s6Int128V", путь: ["Int128"]),
             "UInt128": Объявление(вид: "swift.struct", номер: "s:s7UInt128V", путь: ["UInt128"]),
             "ByteOrder": Объявление(вид: "swift.enum", номер: "s:s9ByteOrderO", путь: ["ByteOrder"]),
+            "Unicode.UTF8.ValidationError": Объявление(вид: "swift.struct", номер: "s:s7UnicodeO4UTF8O15ValidationErrorV",
+                                                       путь: ["Unicode", "UTF8", "ValidationError"]),
             "Swift.Mirror.DisplayStyle.foreignReference()": Объявление(
                 вид: "swift.enum.case", номер: "s:s6MirrorV12DisplayStyleO16foreignReferenceyA2DmF",
                 путь: ["Mirror", "DisplayStyle", "foreignReference"])
         ]
+        let наносекунды = Привязка(имя: "Swift.Duration.nanoseconds", выражение: "{ Duration.nanoseconds($0) }",
+                                  входы: ["Double"], выход: "Duration")
+        итог[наносекунды.ключ] = Объявление(вид: "swift.type.method", номер: "s:s8DurationV11nanosecondsyABSdFZ",
+            путь: ["Duration", "nanoseconds(_:)"], регистрация: регистрацияSDK(наносекунды, ключ: наносекунды.ключ))
+        for тип in ["DecodingError", "EncodingError"] {
+            let запись = Привязка(имя: "Swift.\(тип).debugDescription",
+                                  выражение: "{ $0.debugDescription }", входы: [тип], выход: "String")
+            итог[запись.ключ] = Объявление(вид: "swift.property", номер: "s:s13\(тип)O16debugDescriptionSSvp",
+                путь: [тип, "debugDescription"], регистрация: регистрацияSDK(запись, ключ: запись.ключ))
+        }
         for (тип, номер) in [
             ("String", "s:SS20isTriviallyIdentical2toSbSS_tF"),
             ("String.UTF16View", "s:SS9UTF16ViewV20isTriviallyIdentical2toSbAB_tF"),
@@ -1406,17 +1418,102 @@ struct ДоступностьSwift {
         версии = итог
     }
 
-    func условие(_ ключ: String, _ выход: String) throws -> String? {
-        let слова = (ключ + " " + выход).split { !$0.isLetter && !$0.isNumber && $0 != "_" }
-        let имена = Set(слова.map(String.init)).union([ключ])
+    // Точка связывает компоненты вложенного типа. Не склеиваем разные аргументы
+    // и не считаем ValidationErrorBox совпадением с ValidationError.
+    func цели(_ ключ: String, _ выход: String) throws -> [ПлатформаApple]? {
+        let пути = (ключ + " " + выход).split { !$0.isLetter && !$0.isNumber && $0 != "_" && $0 != "." }
+        var имена: Set<String> = [ключ]
+        for путь in пути {
+            let имя = путь.hasPrefix("Swift.") ? путь.dropFirst(6) : путь
+            for тип in Self.типы where имя == тип || имя.hasPrefix(тип + ".") {
+                имена.insert(тип)
+            }
+        }
         let наборы = имена.compactMap { версии[$0] }
         guard var цели = наборы.first else { return nil }
         for набор in наборы.dropFirst() {
             for i in цели.indices where набор[i].номер > цели[i].номер { цели[i] = набор[i] }
         }
         цели[0] = try ПлатформаApple("arm64-apple-macos27.3")
-        return цели.условиеДоступности
+        return цели
     }
+
+    func условие(_ ключ: String, _ выход: String) throws -> String? {
+        try цели(ключ, выход)?.условиеДоступности
+    }
+}
+
+struct СверкаСвойствSwift: Encodable {
+    let объявлений: Int
+    let совпало: Int
+    let несколькоОбъявлений: Int
+    let сУсловием: [String]
+}
+
+// Ищем по графу независимо от реестра исключений. Для неспециализированного
+// чтения свойства ключ состоит из пути и, у экземпляра, типа получателя.
+func сверитьСвойстваSwift(_ данные: Data, _ профиль: ДоступностьSwift,
+                          _ записи: [ПроверкаSDK.Регистрация]) throws -> СверкаСвойствSwift {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.module.name == "Swift" else { throw Отказ("Нужен граф Swift") }
+    let минимум = try ["macos27.3", "ios17.0", "tvos17.0", "watchos10.0", "xros1.0"].map {
+        try ПлатформаApple("arm64-apple-" + $0)
+    }
+    let поКлючу = Dictionary(grouping: записи, by: \.ключ)
+    let типы = Dictionary(grouping: граф.symbols.filter {
+        ["swift.struct", "swift.enum", "swift.class", "swift.protocol", "swift.typealias"].contains($0.kind.identifier)
+    }, by: \.pathComponents)
+    var кандидаты = [String: [Граф.Символ]](), ограничения = [String](), пропуски = [String]()
+    var всего = 0
+    for символ in граф.symbols where ["swift.property", "swift.type.property"].contains(символ.kind.identifier) {
+        всего += 1
+        let путь = символ.pathComponents
+        guard путь.count >= 2 else { continue }
+        let вход = символ.kind.identifier == "swift.property" ? путь.dropLast().joined(separator: ".") : ""
+        let ключ = "Swift." + путь.joined(separator: ".") + "(" + вход + ")"
+        if поКлючу[ключ] != nil { кандидаты[ключ, default: []].append(символ) }
+    }
+    var несколько = 0
+    for (ключ, символы) in кандидаты {
+        // Одновременно видны собственное свойство и реализации протоколов.
+        // Проверяем ограничения каждого кандидата, не выбирая первый по порядку.
+        if символы.count > 1 {
+            let номера = Set(символы.compactMap { $0.identifier?.precise })
+            guard номера.count == символы.count, !номера.contains(""),
+                  номера.filter({ !$0.contains("::SYNTHESIZED::") }).count <= 1
+            else { throw Отказ("Неоднозначное объявление " + ключ) }
+            несколько += 1
+        }
+        guard let путь = символы.first?.pathComponents, let выбор = поКлючу[ключ],
+              выбор.count == 1, let запись = выбор.first,
+              let строка = запись.строка.components(separatedBy: "\n").first(where: { $0.hasPrefix("        добавить") })
+        else { throw Отказ("Неоднозначное свойство " + ключ) }
+        let выход = try ПроверкаSDK.Библиотеки.типВыхода(строка, ключ)
+        let цели = try профиль.цели(ключ, выход)
+        let готовая = try ПроверкаSDK.Библиотеки.доступная(запись, профиль)
+        if let цели {
+            guard готовая.строка.contains("условиеApple: \"\(цели.условиеДоступности)\"") else {
+                throw Отказ("Потеряно условие " + ключ)
+            }
+            ограничения.append(ключ)
+        }
+        var проверяемые = символы
+        for длина in 1..<путь.count {
+            guard let владельцы = типы[Array(путь.prefix(длина))] else { continue }
+            guard владельцы.count == 1 else { throw Отказ("Неоднозначный владелец " + ключ) }
+            проверяемые += владельцы
+        }
+        for нижняя in минимум {
+            let граница = цели?.first { $0.домен == нижняя.домен } ?? нижняя
+            let цель = граница.номер > нижняя.номер ? граница : нижняя
+            if проверяемые.contains(where: { ($0.availability ?? []).contains { !$0.доступна(цель) } }) {
+                пропуски.append("\(ключ) на \(цель.домен) \(цель.текст)")
+            }
+        }
+    }
+    guard пропуски.isEmpty else { throw Отказ("Недоступны свойства Swift\n" + пропуски.sorted().joined(separator: "\n")) }
+    return СверкаСвойствSwift(объявлений: всего, совпало: кандидаты.count, несколькоОбъявлений: несколько,
+                                сУсловием: ограничения.sorted())
 }
 
 func профильSwift(_ данные: Data) throws -> Data {
@@ -1425,17 +1522,39 @@ func профильSwift(_ данные: Data) throws -> Data {
     let пути = Dictionary(grouping: граф.symbols, by: \.pathComponents)
     var таблица = [String: [String: String]]()
     for (имя, описание) in ДоступностьSwift.символы {
-        guard let выбор = пути[описание.путь], выбор.count == 1, let символ = выбор.first,
-              символ.kind.identifier == описание.вид, символ.identifier?.precise == описание.номер
+        let группа = пути[описание.путь] ?? []
+        // У статических перегрузок совпадают путь и внешние метки.
+        let выбор = группа.filter { $0.identifier?.precise == описание.номер }
+        guard выбор.count == 1, let символ = выбор.first, символ.kind.identifier == описание.вид,
+              группа.count == 1 || описание.вид == "swift.type.method"
         else { throw Отказ("Неоднозначный или изменённый символ " + имя) }
         if let регистрация = описание.регистрация {
             let тип = описание.путь.dropLast().joined(separator: ".")
-            let разбор = символ.разобрать("Swift", типы: [тип, "Bool"], версия: try ПлатформаApple("arm64-apple-macos27.3"),
-                                         подстановка: nil, связь: nil, кортежи: false)
-            guard case .success(let запись) = разбор, запись.ключ == имя,
-                  символ.functionSignature?.parameters?.map(\.name) == запись.меткиЭкземпляра.dropFirst().map(Optional.some),
+            let цель = try ПлатформаApple("arm64-apple-macos27.3")
+            let совпадения = группа.compactMap { кандидат -> (String?, Привязка)? in
+                let разбор = кандидат.разобрать("Swift", типы: [тип, "Bool", "String", "Double"],
+                                              версия: цель, подстановка: nil, связь: nil, кортежи: false)
+                guard case .success(let запись) = разбор, запись.ключ == имя else { return nil }
+                return (кандидат.identifier?.precise, запись)
+            }
+            guard совпадения.count == 1, let (номер, запись) = совпадения.first, номер == описание.номер,
                   регистрацияSDK(запись, ключ: имя) == регистрация
             else { throw Отказ("Изменилась сигнатура Swift " + имя) }
+            if описание.вид == "swift.property" {
+                let части = символ.declarationFragments ?? []
+                guard let поле = описание.путь.last, части.map(\.spelling).joined() == "var \(поле): String { get }",
+                      части.filter({ $0.kind == "typeIdentifier" }).map(\.preciseIdentifier) == ["s:SS"]
+                else { throw Отказ("Изменилось свойство Swift " + имя) }
+            } else if описание.вид == "swift.type.method" {
+                let входы = символ.functionSignature?.parameters?.flatMap(\.declarationFragments) ?? []
+                let выходы = символ.functionSignature?.returns ?? []
+                guard входы.compactMap(\.preciseIdentifier) == ["s:Sd"],
+                      выходы.compactMap(\.preciseIdentifier) == ["s:s8DurationV"]
+                else { throw Отказ("Изменились типы перегрузки Swift " + имя) }
+            } else {
+                guard символ.functionSignature?.parameters?.map(\.name) == запись.меткиЭкземпляра.dropFirst().map(Optional.some)
+                else { throw Отказ("Изменились метки Swift " + имя) }
+            }
         }
         for (домен, код) in ДоступностьSwift.системы {
             let версии = (символ.availability ?? []).filter {
@@ -3084,6 +3203,16 @@ func исходникBase64(_ данные: Data) throws -> String {
                     : Специализация(тип: пути[2], аргументы: аргументы)
                 let ответ = try охват(граф, версия: версия, специализация: запрос)
                 try FileHandle.standardOutput.write(contentsOf: Data(ответ.utf8))
+                return
+            }
+            if пути.first == "--сверить-свойства-swift" {
+                guard пути.count == 3 else { throw Отказ("--сверить-свойства-swift Swift.symbols.json Библиотеки") }
+                let граф = try Data(contentsOf: URL(fileURLWithPath: пути[1]))
+                let профиль = try ДоступностьSwift(данные: профильSwift(граф))
+                let записи = try ПроверкаSDK.Библиотеки.регистрацииSwift(URL(fileURLWithPath: пути[2]))
+                let итог = try сверитьСвойстваSwift(граф, профиль, записи)
+                guard итог.совпало > 0 else { throw Отказ("Нет совпавших свойств Swift") }
+                try FileHandle.standardOutput.write(contentsOf: документJSON(итог))
                 return
             }
             if пути.first == "--доступность-swift" {

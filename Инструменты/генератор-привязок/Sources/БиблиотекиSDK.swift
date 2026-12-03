@@ -90,6 +90,28 @@ extension ПроверкаSDK.Библиотеки {
         }
     }
 
+    static func типВыхода(_ строка: String, _ ключ: String) throws -> String {
+        let поля = строка.split(separator: "\"", maxSplits: 4, omittingEmptySubsequences: false)
+        guard поля.count == 5, поля[1] == ключ, поля[2] == ", ", !поля[3].isEmpty else {
+            throw Отказ("Неизвестная сигнатура " + ключ)
+        }
+        return String(поля[3])
+    }
+
+    static func регистрацииSwift(_ корень: URL) throws -> [Запись] {
+        let общий = try Манифест(корень)
+        let список = try общий.текст("цели/arm64-apple-macos27.3.txt")
+        var итог = [Запись]()
+        for путь in список.split(separator: "\n").map(String.init) where путь.hasPrefix("Swift/") {
+            guard путь.wholeMatch(of: #/Swift/б[0-9a-f]{24}\.swift/#) != nil else {
+                throw Отказ("Путь библиотеки Swift")
+            }
+            итог += try ПроверкаSDK.регистрации(общий.текст(путь), путь)
+        }
+        guard !итог.isEmpty else { throw Отказ("Нет регистраций Swift") }
+        return итог
+    }
+
     static func доступная(_ запись: Запись, _ профиль: ДоступностьSwift) throws -> Запись {
         // Плагин подключает этот выпуск под общей границей macOS 27.3.
         // У перевода отдельная цель. Учитываем ключ и возвращаемый тип,
@@ -102,14 +124,11 @@ extension ПроверкаSDK.Библиотеки {
         guard let i = строки.firstIndex(where: { $0.hasPrefix("        добавить") }) else {
             throw Отказ("Нет регистрации " + запись.ключ)
         }
-        let поля = строки[i].split(separator: "\"", maxSplits: 4, omittingEmptySubsequences: false)
-        guard поля.count == 5, поля[1] == запись.ключ, поля[2] == ", " else {
-            throw Отказ("Неизвестная сигнатура " + запись.ключ)
-        }
+        let выход = try типВыхода(строки[i], запись.ключ)
         if let ожидаемая = объявление?.регистрация, строки[i] != ожидаемая {
             throw Отказ("Вызов не совпадает с объявлением Swift " + запись.ключ)
         }
-        guard let условие = try профиль.условие(запись.ключ, String(поля[3])) else { return запись }
+        guard let условие = try профиль.условие(запись.ключ, выход) else { return запись }
         guard строки[i].hasSuffix(")"), !строки[i].contains(", начинаяСMacOS:"),
               !строки[i].contains(", условиеApple:") else {
             throw Отказ("Неизвестное условие " + запись.ключ)

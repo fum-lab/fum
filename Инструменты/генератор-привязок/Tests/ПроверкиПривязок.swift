@@ -2645,7 +2645,18 @@ import Testing
             let вход = #"{"name":"to","declarationFragments":[{"spelling":"other: "},{"spelling":"\#(тип)"}]}"#
             return String(основа.dropLast()) + #","functionSignature":{"parameters":[\#(вход)],"returns":[{"spelling":"Bool"}]}}"#
         }
-        let строки = методы + [широкийТип("Int128"), широкийТип("UInt128"),
+        let свойства = ["DecodingError", "EncodingError"].map { тип in
+            let основа = символ([тип, "debugDescription"], "swift.property", "s:s13\(тип)O16debugDescriptionSSvp", 26)
+                .replacingOccurrences(of: #""major":26"#, with: #""major":26,"minor":4"#)
+            return String(основа.dropLast()) + #","declarationFragments":[{"spelling":"var debugDescription: "},{"kind":"typeIdentifier","spelling":"String","preciseIdentifier":"s:SS"},{"spelling":" { get }"}]}"#
+        }
+        let дробная = символ(["Duration", "nanoseconds(_:)"], "swift.type.method", "s:s8DurationV11nanosecondsyABSdFZ", 26)
+        let сигнатура = #","functionSignature":{"parameters":[{"name":"nanoseconds","declarationFragments":[{"spelling":"nanoseconds: "},{"spelling":"Double","preciseIdentifier":"s:Sd"}]}],"returns":[{"spelling":"Duration","preciseIdentifier":"s:s8DurationV"}]}}"#
+        let строки = методы + свойства + [
+            символ(["Duration", "nanoseconds(_:)"], "swift.type.method", "целая-перегрузка", 16),
+            String(дробная.dropLast()) + сигнатура,
+            широкийТип("Int128"), широкийТип("UInt128"),
+            символ(["Unicode", "UTF8", "ValidationError"], "swift.struct", "s:s7UnicodeO4UTF8O15ValidationErrorV", 26),
             символ(["ByteOrder"], "swift.enum", "s:s9ByteOrderO", 27),
             символ(["Mirror", "DisplayStyle", "foreignReference"], "swift.enum.case",
                    "s:s6MirrorV12DisplayStyleO16foreignReferenceyA2DmF", 26)]
@@ -2674,6 +2685,100 @@ import Testing
         for версия in ["27.0, *) {}", "0", "27.0-simulator", "28.0"] {
             let подмена = файл.replacingOccurrences(of: "27.0", with: версия)
             #expect(throws: Отказ.self) { try ДоступностьSwift(данные: Data(подмена.utf8)) }
+        }
+    }
+
+    @Test func дробнаяВерсияСвойстваИВложенныйТип() throws {
+        let граф = графДоступности()
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(граф.utf8)))
+        let версия = "macOS 27.3, iOS 26.4, tvOS 26.4, watchOS 26.4, visionOS 26.4"
+        for тип in ["DecodingError", "EncodingError"] {
+            let ключ = "Swift.\(тип).debugDescription(\(тип))"
+            #expect(try профиль.условие(ключ, "String") == версия)
+            #expect(try профиль.условие("Swift.\(тип).Context.debugDescription(\(тип).Context)", "String") == nil)
+            let выражение = "{ $0.debugDescription } as @Sendable (\(тип)) -> String"
+            let строка = "        добавить(\"\(ключ)\", \"String\", \"\(выражение)\", \(выражение))"
+            let запись = try #require(ПроверкаSDK.регистрации(строка, "свойство").first)
+            #expect(try ПроверкаSDK.Библиотеки.доступная(запись, профиль).строка.contains(версия))
+            let иной = строка.replacingOccurrences(of: "$0.debugDescription", with: "$0.description")
+            let подмена = try #require(ПроверкаSDK.регистрации(иной, "свойство").first)
+            #expect(throws: Отказ.self) { try ПроверкаSDK.Библиотеки.доступная(подмена, профиль) }
+        }
+        let тип = "Unicode.UTF8.ValidationError"
+        let минимум = "macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0"
+        #expect(try профиль.условие("Swift.\(тип).Kind.x()", "Int") == минимум)
+        #expect(try профиль.условие("Swift.x([\(тип)?])", "Int") == минимум)
+        #expect(try профиль.условие("Swift.x()", "Swift.\(тип).Kind?") == минимум)
+        #expect(try профиль.условие("Swift.x(\(тип)Box,Other.ValidationError)", "My\(тип)") == nil)
+        #expect(try профиль.условие("Swift.x(Unicode,UTF8,ValidationError)", "Int") == nil)
+        #expect(try профиль.условие("Swift.x(Other.\(тип))", "Int") == nil)
+        #expect(try профиль.условие("Swift.x(Swift.Int128)", "Int")?.contains("iOS 18.0") == true)
+        #expect(try профиль.условие("Swift.x(Other.Int128)", "Int") == nil)
+        for (до, после) in [("O16debugDescriptionSSvp", "O16debugDescriptionSivp"),
+                            ("var debugDescription:", "var description:"), ("s:SS\"", "s:Si\""),
+                            ("swift.property", "swift.type.property"), ("\"minor\":4", "\"minor\":-1")] {
+            let подмена = граф.replacingOccurrences(of: до, with: после)
+            #expect(подмена != граф)
+            #expect(throws: Отказ.self) { try профильSwift(Data(подмена.utf8)) }
+        }
+    }
+
+    @Test func сверкаНаходитНовоеСвойствоБезРучногоСписка() throws {
+        let граф = графДоступности()
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(граф.utf8)))
+        let ключ = "Swift.Новый.поле(Новый)"
+        let строки = try ПроверкаSDK.регистрации("        добавить(\"\(ключ)\", \"String\", \"f\", f)", "тест")
+        func сверить(_ символы: String) throws -> СверкаСвойствSwift {
+            let данные = Data(#"{"module":{"name":"Swift"},"symbols":[\#(символы)]}"#.utf8)
+            return try сверитьСвойстваSwift(данные, профиль, строки)
+        }
+        let поле = #"{"kind":{"identifier":"swift.property"},"pathComponents":["Новый","поле"],"availability":[{"domain":"iOS","introduced":{"major":17}}]}"#
+        #expect(try сверить(поле).совпало == 1)
+        let позднее = поле.replacingOccurrences(of: #""major":17"#, with: #""major":17,"minor":1"#)
+        #expect(throws: Отказ.self) { try сверить(позднее) }
+        let устарело = поле.replacingOccurrences(of: #""introduced""#, with: #""deprecated""#)
+        #expect(throws: Отказ.self) { try сверить(устарело) }
+        let скрыто = поле.replacingOccurrences(of: #""major":17"#, with: #""major":18"#)
+            .replacingOccurrences(of: "iOS", with: "tvOS")
+        #expect(throws: Отказ.self) { try сверить(скрыто) }
+        let владелец = позднее.replacingOccurrences(of: "swift.property", with: "swift.struct")
+            .replacingOccurrences(of: #","поле""#, with: "")
+        #expect(throws: Отказ.self) { try сверить(поле + "," + владелец) }
+        #expect(throws: Отказ.self) { try сверить(поле + "," + поле) }
+        func сНомером(_ текст: String, _ номер: String) -> String {
+            String(текст.dropLast()) + #","identifier":{"precise":"\#(номер)"}}"#
+        }
+        let своё = сНомером(поле, "s:owner")
+        let общее = сНомером(поле, "s:default::SYNTHESIZED::s:owner")
+        #expect(try сверить(своё + "," + общее).совпало == 1)
+        #expect(throws: Отказ.self) { try сверить(общее + "," + общее) }
+        #expect(throws: Отказ.self) { try сверить(своё + "," + сНомером(позднее, "s:default::SYNTHESIZED::s:owner")) }
+        #expect(try сверить(позднее.replacingOccurrences(of: "Новый", with: "Другой")).совпало == 0)
+    }
+
+    @Test func версияСтатическойПерегрузкиПоИдентификатору() throws {
+        let граф = графДоступности()
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(граф.utf8)))
+        #expect(try профиль.условие("Swift.Duration.nanoseconds(Double)", "Duration") ==
+            "macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0")
+        #expect(try профиль.условие("Swift.Duration.nanoseconds(Int)", "Duration") == nil)
+        #expect(try профиль.условие("Swift.Duration.microseconds(Double)", "Duration") == nil)
+        let номер = "s:s8DurationV11nanosecondsyABSdFZ"
+        let данные = try JSONSerialization.jsonObject(with: Data(граф.utf8))
+        let объект = try #require(данные as? [String: Any])
+        var список = try #require(объект["symbols"] as? [[String: Any]])
+        var дубль = try #require(список.first { ($0["identifier"] as? [String: String])?["precise"] == номер })
+        дубль["identifier"] = ["precise": "другая-операция-с-тем-же-ключом"]
+        список.append(дубль)
+        let повтор = try JSONSerialization.data(withJSONObject: ["module": ["name": "Swift"], "symbols": список] as [String: Any])
+        #expect(throws: Отказ.self) { try профильSwift(повтор) }
+        for (до, после) in [(номер, "нет"), ("целая-перегрузка", номер),
+                            ("nanoseconds(_:)", "nanoseconds(value:)"),
+                            (#""spelling":"Double""#, #""spelling":"Int""#),
+                            ("s:Sd\"", "s:Si\""), ("s:s8DurationV\"", "s:Si\"")] {
+            let подмена = граф.replacingOccurrences(of: до, with: после)
+            #expect(подмена != граф)
+            #expect(throws: Отказ.self) { try профильSwift(Data(подмена.utf8)) }
         }
     }
 
