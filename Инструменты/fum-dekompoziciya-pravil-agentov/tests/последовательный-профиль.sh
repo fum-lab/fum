@@ -41,4 +41,5 @@ with patch.object(Path, "lstat", lambda p: SimpleNamespace(st_mode=stat.S_IFLNK)
 PY
 grep -Fq 'Временная память FUM запрещена' AGENTS.md
 grep -Fq 'времени и лимита LLM' Правила/агентов/последовательная-работа.md
+grep -Fq 'Избегай дублирования кода' Правила/агентов/последовательная-работа.md
 echo 'Проверен последовательный профиль'
