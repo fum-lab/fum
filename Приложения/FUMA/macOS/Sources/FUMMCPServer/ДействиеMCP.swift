@@ -6,13 +6,14 @@ enum ДействиеMCP {
     static var инструмент: JSONObject {
         [
             "name": "fuma_action",
-            "description": "Bind, inspect or remove a FUMA program for AppKit control actions or pointer clicks in this scene. Use an NSControl reference for control (default) or an NSView reference for pointer. The program uses allowed synchronous operations of this connection.",
+            "description": "Bind a FUMA program to an AppKit control or pointer input. For a recorded pointer scene, frame-status lists versions, undo selects the parent, and redo selects the chosen child or an explicit version.",
             "inputSchema": [
                 "type": "object",
                 "additionalProperties": false,
                 "required": ["command", "control"],
                 "properties": [
-                    "command": ["type": "string", "enum": ["bind", "status", "unbind"]],
+                    "command": ["type": "string", "enum": ["bind", "status", "unbind", "frame-status", "undo", "redo"]],
+                    "version": ["type": "string", "format": "uuid"],
                     "control": ["type": "string"],
                     "source": ["type": "string", "enum": ["control", "pointer"]],
                     "program": ["type": "array", "minItems": 1, "maxItems": 16, "items": [
@@ -29,10 +30,16 @@ enum ДействиеMCP {
         ]
     }
 
-    @MainActor static func выполнить(_ вход: JSONObject, сеанс: СеансFUMA) -> (текст: String, ошибка: Bool) {
-        guard let имя = вход["command"] as? String, let команда = СеансFUMA.КомандаДействия(rawValue: имя),
-              let элемент = вход["control"] as? String
+    @MainActor static func выполнить(_ вход: JSONObject, сеанс: СеансFUMA) async -> (текст: String, ошибка: Bool) {
+        guard let имя = вход["command"] as? String, let элемент = вход["control"] as? String
         else { return ("неверные-аргументы", true) }
+        if let команда = СеансFUMA.КомандаКадра(rawValue: имя) {
+            if вход.count == 2 { return await сеанс.версияКадра(команда, элемент: элемент) }
+            guard вход.count == 3, let строка = вход["version"] as? String, let версия = UUID(uuidString: строка)
+            else { return ("неверные-аргументы", true) }
+            return await сеанс.версияКадра(команда, элемент: элемент, версия: версия)
+        }
+        guard let команда = СеансFUMA.КомандаДействия(rawValue: имя) else { return ("неверные-аргументы", true) }
         if команда == .bind {
             let строкаИсточника = вход["source"] == nil ? "control" : вход["source"] as? String
             guard let строкаИсточника, let источник = СеансFUMA.ИсточникДействия(rawValue: строкаИсточника),

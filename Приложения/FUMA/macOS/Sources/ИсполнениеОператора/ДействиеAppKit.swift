@@ -14,6 +14,7 @@ import AppKit
     var значение: ВходСцены?
     var ошибка: String?
     var событие: String?
+    var кадры = ВерсииКадраСцены()
 
     init(вид: NSView, окно: NSWindow, источник: СеансFUMA.ИсточникДействия, программа: ПрограммаСобытияFUMA,
          уведомить: @escaping @MainActor (ДействиеAppKit, ВходСцены) -> Void) {

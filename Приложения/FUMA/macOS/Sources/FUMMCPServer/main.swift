@@ -316,7 +316,7 @@ struct ToolFailure: Error {
 
         #if SWIFT_PACKAGE
         if сцена && name == "fuma_action" {
-            let ответ = ДействиеMCP.выполнить(arguments, сеанс: сеанс)
+            let ответ = await ДействиеMCP.выполнить(arguments, сеанс: сеанс)
             return toolResult(text: ответ.текст, isError: ответ.ошибка)
         }
         #endif
@@ -889,6 +889,8 @@ if параметры.first == "--история-сцены" {
     await КоманднаяИсторияСцены.сверить(параметры)
 } else if параметры.first == "--снимок-кадра-сцены" {
     КоманднаяИсторияСцены.снимок(параметры)
+} else if параметры.first == "--версии-кадра-сцены" {
+    КоманднаяИсторияСцены.версииКадров(параметры)
 } else if параметры.isEmpty {
     await FUMMCPServer().run()
 } else {
