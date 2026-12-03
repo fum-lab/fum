@@ -13,8 +13,10 @@ dir=$swift/Integers
 bash "$base/проверить-перевод.sh" "$fum" Swift Integers >&2
 bash "$base/проверить-перевод.sh" "$fum" Swift >&2
 bash "$base/проверить-перевод.sh" "$fum" Swift FullWidth >&2
+division=$(bash "$swift/FullWidth/сверить-отказы.sh" "$fum")
 bash "$base/сверить-эффекты.sh" "$fum" --основание целое-фиксированной-разрядности |
   jq -e --slurpfile scalar "$dir/проверка.jsonl" --slurpfile scalarExpected "$dir/ожидание.jsonl" \
     --slurpfile overflow "$swift/проверка.jsonl" --slurpfile overflowExpected "$swift/ожидание.jsonl" \
     --slurpfile wide "$swift/FullWidth/проверка.jsonl" --slurpfile wideExpected "$swift/FullWidth/ожидание.jsonl" \
-    -f "$dir/покрытие.jq"
+    -f "$dir/покрытие.jq" |
+  jq -e --argjson division "$division" '. + {"деление": $division}'

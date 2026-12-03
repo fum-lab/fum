@@ -618,6 +618,19 @@ struct Привязка: Hashable {
         return "{ \(проверка); return \(тело) } as \(актор)@Sendable (\(входы.joined(separator: ", "))) throws -> \(выход)"
     }
 
+    // Правило выдаём только для точных встроенных методов с нашими проверками.
+    // Частное двух беззнаковых слов той же ширины всегда представимо при ненулевом делителе.
+    var правилоДеления: String? {
+        guard !изменяет, !ожидает, !возможнаОшибка, доступ == nil,
+              let тип = входы.first, let код = делениеКортежа else { return nil }
+        let широкий = имя == "Swift.\(тип).dividingFullWidth"
+        let метод = широкий ? "{ $0.dividingFullWidth($1) }" : "{ $0.quotientAndRemainder(dividingBy: $1) }"
+        guard выражение == метод, главныйАктор == широкий,
+              ключ == имя + "(" + входы.joined(separator: ",") + ")" else { return nil }
+        let диапазон = широкий || !тип.hasPrefix("U")
+        return "        правило(\(String(reflecting: ключ)), \(String(reflecting: выход)), \(String(reflecting: код)), \(диапазон))"
+    }
+
     var вызов: String {
         if выход.hasPrefix("(quotient:"), let делениеКортежа { return делениеКортежа }
         var функция = выражение
@@ -2100,6 +2113,14 @@ func сгенерировать(_ наборы: [СписокПривязок], 
             if запись.половиннаяТочность { строки.append("        #endif") }
         }
         строки.append("    }")
+    }
+    if let номер {
+        let правила = записи.compactMap(\.правилоДеления)
+        if !правила.isEmpty {
+            строки += ["", "    static func правилаДеления\(номер)(_ правило: (String, String, String, Bool) -> Void) {"]
+            строки += правила
+            строки.append("    }")
+        }
     }
     return (строки + ["}", ""]).joined(separator: "\n")
 }

@@ -1242,6 +1242,13 @@ import Testing
         #expect(метод.выход == "(quotient: Int8, remainder: Int8)")
         #expect(метод.главныйАктор)
         #expect(метод.вызов.contains("POSIXError(.ERANGE)"))
+        let код = try сгенерировать([набор], номер: 42)
+        #expect(код.contains("static func правилаДеления42("))
+        #expect(код.contains("правило(\"\(метод.ключ)\", \"\(метод.выход)\", "))
+        #expect(!код.contains("правило(\"FUMA.Tuple."))
+        let подмена = Привязка(имя: метод.имя, выражение: "{ неизвестная($0, $1) }",
+                              входы: метод.входы, выход: метод.выход, главныйАктор: true)
+        #expect(подмена.правилоДеления == nil)
         for тип in ["Self.Other", "Other.Magnitude", "Self.Magnitude?", "Selfish"] {
             let данные = Data(граф.replacingOccurrences(of: "Self.Magnitude", with: тип).utf8)
             #expect(throws: Отказ.self) {

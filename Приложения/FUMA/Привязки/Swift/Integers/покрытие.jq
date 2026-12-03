@@ -10,13 +10,10 @@ def successful($requests; $answers):
     else error("неоднозначный ответ") end
   end;
 
-# Эти два метода с проверками делителя могут вернуть ошибку API.
-# Чтение полей уже полученной пары остаётся в проверке.
 . as $report |
 [successful($scalar; $scalarExpected),
  successful($overflow; $overflowExpected),
- (successful($wide; $wideExpected) |
-  select(test("^Swift[.]U?Int(8|16|32|64|128)?[.](quotientAndRemainder|dividingFullWidth)[(]") | not))]
+ successful($wide; $wideExpected)]
 | unique as $examples |
 $report."операции" as $names |
 if ($names | type) != "array" or ($names | length) == 0 or $names != ($names | unique)
