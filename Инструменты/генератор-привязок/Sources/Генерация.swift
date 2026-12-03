@@ -2604,6 +2604,10 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try ПроверкаSDK.выпуститьПару(пути)
                 return
             }
+            if пути.first == "--диагностика-sdk" {
+                try ПроверкаSDK.диагностика(пути)
+                return
+            }
             if пути.first == "--публичные-импорты-sdk" {
                 let код = try ПубличныеИмпортыSDK.прочитать(Array(пути.dropFirst()))
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
@@ -2617,7 +2621,8 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try ПроверкаSDK.собратьКаталог(пути)
                 return
             }
-            if let режим = пути.first, ["--проверить-sdk", "--проверить-специализации", "--проверить-ключи"].contains(режим) {
+            if let режим = пути.first, ["--проверить-sdk", "--проверить-специализации", "--проверить-ключи",
+                                        "--перепроверить-группу-sdk"].contains(режим) {
                 try ПроверкаSDK.выполнить(пути)
                 return
             }

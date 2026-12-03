@@ -1,0 +1,22 @@
+{
+  "группы" : [
+    {
+      "поМодулям" : {
+        "CoreAIRuntime" : 30,
+        "RealityCoreRenderer" : 2
+      },
+      "признак" : "владение",
+      "пример" : "CoreAIRuntime.CVMutablePixelBuffer.cleanRect(CoreVideo.CVMutablePixelBuffer)",
+      "статус" : "отклонено",
+      "число" : 32
+    }
+  ],
+  "коллизия" : 0,
+  "модулей" : 2,
+  "неизвестно" : 0,
+  "отклонено" : 32,
+  "отпечаток" : "26ffb8e9eccb7bad5f2828f8ca626a4484bc176bd1bce27487e9529d5f01473c",
+  "проверено" : 0,
+  "схема" : 1,
+  "цель" : "arm64-apple-macos27.3"
+}

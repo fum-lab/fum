@@ -966,6 +966,15 @@ enum ПроверкаSDK {
         }
     }
 
+    static func диагностика(_ пути: [String]) throws {
+        guard пути.count == 2 || пути.count == 4 else {
+            throw Отказ("фум-привязки --диагностика-sdk каталог-SIL [статус признак]")
+        }
+        let сводка = try ДиагностикаSDK.прочитать(URL(fileURLWithPath: пути[1]), стадия: Компилятор.стадия)
+        let данные = try пути.count == 2 ? документJSON(сводка.итог) : документJSON(сводка.ключи(пути[2], пути[3]))
+        try FileHandle.standardOutput.write(contentsOf: данные)
+    }
+
     static func выполнить(_ аргументы: [String]) throws {
         var пути = аргументы
         var предыдущий: URL?
@@ -991,8 +1000,20 @@ enum ПроверкаSDK {
             guard пути.count >= 5 else { throw Отказ("После каталога проверки нужен файл ключей") }
             ключи = try прочитатьКлючи(пути[4])
         }
-        let выбор = план == nil ? Set(пути.dropFirst(ключи == nil ? 4 : 5)) : []
         let данные = try Data(contentsOf: корень.appendingPathComponent("реестр.json"))
+        let выбор: Set<String>
+        if пути[0] == "--перепроверить-группу-sdk" {
+            guard пути.count == 7, предыдущий == nil else {
+                throw Отказ("фум-привязки --перепроверить-группу-sdk SDK реестр новый-каталог прежний-SIL статус признак")
+            }
+            let сводка = try ДиагностикаSDK.прочитать(URL(fileURLWithPath: пути[4]), стадия: Компилятор.стадия,
+                                                    реестрДляПовтора: данные)
+            let список = try сводка.ключи(пути[5], пути[6])
+            ключи = Set(список)
+            выбор = Set(список.map { String($0.prefix { $0 != "." }) })
+        } else {
+            выбор = план == nil ? Set(пути.dropFirst(ключи == nil ? 4 : 5)) : []
+        }
         let реестр = try JSONDecoder().decode(РеестрSDK.self, from: данные)
         let система = try ПлатформаApple(реестр.цель)
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
@@ -1013,6 +1034,7 @@ enum ПроверкаSDK {
         var набор = try собрать(корень, реестр, выбор, версия: система, план: план, ключи: ключи)
         try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
         try данные.write(to: выход.appendingPathComponent("реестр.json"))
+        var диагностика = ДиагностикаSDK(цель: реестр.цель, реестр: данные)
         let группы = Dictionary(grouping: набор.keys.sorted()) { String($0.prefix { $0 != "." }) }
         let компилятор = Компилятор(sdk: sdk, цель: реестр.цель, выход: выход)
         guard let программа = Bundle.main.executableURL else { throw Отказ("Не найден генератор") }
@@ -1075,6 +1097,10 @@ enum ПроверкаSDK {
             let файл = выход.appendingPathComponent(имяОтчёта)
             try результат.write(to: файл, options: .atomic)
             try точка.закрепить(файл, результат)
+            try диагностика.добавить(отчёт.mapValues {
+                guard let исход = $0.исход else { throw Отказ("Неполная проверка") }
+                return исход
+            }, данные: результат)
             let прошли = все.filter { набор[$0]?.исход?.статус == "проверено" }
             struct Источник: Hashable { let граф: String; let зависимости: [String]; let специализация: Специализация? }
             let графы = Dictionary(grouping: прошли) {
@@ -1105,6 +1131,8 @@ enum ПроверкаSDK {
         }
         guard набор.values.allSatisfy({ $0.исход != nil }) else { throw Отказ("Неполная проверка") }
         try документJSON(карточки).write(to: выход.appendingPathComponent("карточки.json"), options: .atomic)
+        try документJSON(диагностика.итог).write(to: выход.appendingPathComponent(ДиагностикаSDK.файл),
+                                                options: .withoutOverwriting)
         try Data((Компилятор.стадия + "\n").utf8)
             .write(to: выход.appendingPathComponent("стадия.txt"), options: .withoutOverwriting)
     }

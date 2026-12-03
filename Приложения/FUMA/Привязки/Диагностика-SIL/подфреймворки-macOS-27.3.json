@@ -1,0 +1,59 @@
+{
+  "группы" : [
+    {
+      "поМодулям" : {
+        "CoreAIRuntime" : 30,
+        "RealityCoreRenderer" : 2
+      },
+      "признак" : "владение",
+      "пример" : "CoreAIRuntime.CVMutablePixelBuffer.cleanRect(CoreVideo.CVMutablePixelBuffer)",
+      "статус" : "отклонено",
+      "число" : 32
+    },
+    {
+      "поМодулям" : {
+        "CoreAIRuntime" : 10
+      },
+      "признак" : "возврат",
+      "пример" : "CoreAIRuntime.InferenceFunction.AsyncMutableViews.init()",
+      "статус" : "отклонено",
+      "число" : 10
+    },
+    {
+      "поМодулям" : {
+        "CoreAIRuntime" : 3,
+        "RealityCoreDeformation" : 5
+      },
+      "признак" : "Copyable",
+      "пример" : "CoreAIRuntime.InferenceFunction.AsyncMutableValue.init(NDArray)",
+      "статус" : "отклонено",
+      "число" : 8
+    },
+    {
+      "поМодулям" : {
+        "CoreAIRuntime" : 3
+      },
+      "признак" : "Escapable",
+      "пример" : "CoreAIRuntime.InferenceFunction.Inputs.insert(InferenceFunction.Inputs,NDArray.RawView,String) mutating",
+      "статус" : "отклонено",
+      "число" : 3
+    },
+    {
+      "поМодулям" : {
+        "CoreAIRuntime" : 1
+      },
+      "признак" : "изоляция",
+      "пример" : "CoreAIRuntime.ComputeStream.currentWorkCompleted(ComputeStream) async",
+      "статус" : "отклонено",
+      "число" : 1
+    }
+  ],
+  "коллизия" : 0,
+  "модулей" : 11,
+  "неизвестно" : 0,
+  "отклонено" : 54,
+  "отпечаток" : "2acdac61e85e3ffd6c9357cdd1343ff546b0db0bab44463db6917f386f580a0e",
+  "проверено" : 1255,
+  "схема" : 1,
+  "цель" : "arm64-apple-macos27.3"
+}
