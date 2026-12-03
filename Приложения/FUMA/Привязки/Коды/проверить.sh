@@ -2,9 +2,6 @@
 # Из корня FUM. Второй аргумент — полное приложение или --выборка.
 set -euo pipefail
 export LC_ALL=C
-[[ $# == 2 || ( $# == 3 && $3 == --добавить ) ]] || exit 2
-gen=$1
-fum=$2
 b=Приложения/FUMA/Привязки
 d=$b/Коды
 s=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
@@ -12,6 +9,48 @@ sim=Приложения/FUMA/Симуляторы
 out=.fum-sdk/arm64-apple-macos27.3/коды-со-строками
 input=$d/проверка.jsonl
 expected=$d/ожидание.jsonl
+# Сначала дожидаемся кода производителя. Точка сохраняет конечные переводы
+# строк при подстановке команды. Все производители выдают текст UTF-8.
+receive(){
+  local part=$1 result
+  shift
+  result=$("$@" && printf .) || return $?
+  printf '%s' "${result%.}" | "$gen" --принять-результат-кодов-sdk "$b" "$part"
+}
+sums(){ (cd "$1" && shasum -a 256 регистрации/*.swift перевод/*.swift); }
+if [[ ${1:-} == --обновить-выпуск || ${1:-} == --сверить-выпуск ]]; then
+  [[ $# == 2 && $2 == /* ]] || { echo "Укажите абсолютный каталог сборки приложения" >&2; exit 2; }
+  mode=$1
+  build=$2
+  gen=.fum-sdk/dispatch-build/debug/фум-привязки
+  fum=$build/debug/fum
+  swift build --scratch-path .fum-sdk/dispatch-build --jobs 3 --product фум-привязки
+  (cd "$b/Библиотеки" && shasum -a 256 -c SHA256SUMS >/dev/null)
+  if [[ $mode == --обновить-выпуск ]]; then
+    "$gen" --обновить-исходники-кодов-sdk Приложения/FUMA
+    receive коды-исходного-выпуска.json "$gen" --остаток-кодов-sdk "$b/Библиотеки"
+  fi
+  "$gen" --сверить-исходники-кодов-sdk Приложения/FUMA
+  swift build --package-path Приложения/FUMA/macOS --scratch-path "$build" --jobs 3 --product fum
+  if [[ $mode == --обновить-выпуск ]]; then
+    bash "$0" "$gen" --выборка --обновить
+    bash "$0" "$gen" "$fum" --обновить
+    receive охват-рантайма-macOS.tsv bash "$b/охват-рантайма.sh" "$fum" --проверить-остаток
+    receive коды-SHA256SUMS bash "$b/собрать-коды.sh" "$gen" "sdk-$(uuidgen)"
+  else
+    bash "$0" "$gen" --выборка
+    bash "$0" "$gen" "$fum"
+    bash "$b/собрать-коды.sh" "$gen" "sdk-$(uuidgen)" | cmp "$b/коды-SHA256SUMS" -
+  fi
+  bash "$b/охват-рантайма.sh" "$fum" --проверить-остаток | cmp "$b/охват-рантайма-macOS.tsv" -
+  bash "$b/проверить-коды.sh" "$gen" "$fum"
+  swift -swift-version 6 Приложения/FUMA/macOS/проверки/метки.swift
+  echo "Выпуск кодов macOS проверен"
+  exit 0
+fi
+[[ $# == 2 || ( $# == 3 && ( $3 == --добавить || $3 == --обновить ) ) ]] || exit 2
+gen=$1
+fum=$2
 add=${3:-}
 mkdir -p "$out"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization
@@ -49,6 +88,11 @@ sources(){
 xcrun --sdk macosx swiftc "${flags[@]}" "${sdk[@]}" -module-name direct "$d/Образец/"*.swift -o "$out/direct"
 valuesSDK=$("$out/direct")
 printf '%s\n' "$valuesSDK" | jq -e 'length>0 and all(.[];type=="string")' >/dev/null
+if [[ $add == --обновить && $fum == --выборка ]]; then
+  receive Коды/значения.json printf '%s\n' "$valuesSDK"
+  receive Коды/проверка.jsonl "$gen" --проверка-кодов-sdk "$b/Библиотеки" вход "$d/значения.json"
+  receive Коды/ожидание.jsonl "$gen" --проверка-кодов-sdk "$b/Библиотеки" ожидание "$d/значения.json"
+fi
 printf '%s\n' "$valuesSDK" | file "$d/значения.json"
 "$gen" --проверка-кодов-sdk "$b/Библиотеки" вход "$d/значения.json" | file "$input"
 "$gen" --проверка-кодов-sdk "$b/Библиотеки" ожидание "$d/значения.json" | file "$expected"
@@ -61,10 +105,12 @@ if [[ $fum == --выборка ]]; then
     "$sim"/{main,ПривязкиAPI}.swift "$c/регистрации/"*.swift -o "$fum"
   src=$c/перевод
   translate < "$input" | sources "$src" '' сборка
-  (cd "$c" && shasum -a 256 регистрации/*.swift перевод/*.swift) | file "$d/выборка-SHA256SUMS"
+  if [[ $add == --обновить ]]; then receive Коды/выборка-SHA256SUMS sums "$c"; fi
+  sums "$c" | file "$d/выборка-SHA256SUMS"
   program=$c/program
 else
   src=$d/Перевод
+  if [[ $add == --обновить ]]; then receive Коды/Перевод translate < "$input"; fi
   translate < "$input" | sources "$src" '' исходник
   sdk=(-target arm64-apple-macos14.0)
   program=$out/program

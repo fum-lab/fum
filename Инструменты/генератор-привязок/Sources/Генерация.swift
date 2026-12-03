@@ -292,8 +292,8 @@ private struct Граф: Decodable {
         let parameters: [Параметр]?
         let returns: [Фрагмент]?
     }
-    struct Доступность: Decodable {
-        struct Версия: Decodable { let major: Int; let minor: Int?; let patch: Int? }
+    struct Доступность: Codable {
+        struct Версия: Codable { let major: Int; let minor: Int?; let patch: Int? }
         let domain: String
         let introduced: Версия?
         let deprecated: Версия?
@@ -301,9 +301,16 @@ private struct Граф: Decodable {
         let isUnconditionallyUnavailable: Bool?
         let isUnconditionallyDeprecated: Bool?
 
+        func относится(_ версия: ПлатформаApple) -> Bool {
+            [версия.домен, "Swift", "*"].contains(domain == "xrOS" ? "visionOS" : domain)
+        }
+
+        func устарела(_ версия: ПлатформаApple) -> Bool {
+            относится(версия) && (deprecated != nil || isUnconditionallyDeprecated == true)
+        }
+
         func доступна(_ версия: ПлатформаApple) -> Bool {
-            let система = domain == "xrOS" ? "visionOS" : domain
-            guard [версия.домен, "Swift", "*"].contains(система) else { return true }
+            guard относится(версия) else { return true }
             guard deprecated == nil, obsoleted == nil, isUnconditionallyUnavailable != true,
                   isUnconditionallyDeprecated != true else { return false }
             guard let introduced else { return true }
@@ -328,6 +335,13 @@ private struct Граф: Decodable {
     }
     let module: Модуль
     let symbols: [Символ]
+
+    // Точный идентификатор Swift из SDK. Этот путь компилируется, но прерывает
+    // процесс. В старом выпуске тот же отказ проверяется по ключу FUMA.
+    func отказИсполнения(_ символ: Символ) -> Bool {
+        module.name == "Accelerate" &&
+            символ.identifier?.precise == "s:10Accelerate6vImageO10BufferTypeO8rawValueAESgSi_tcfc"
+    }
     struct Связь: Decodable {
         let kind: String
         let source: String
@@ -359,6 +373,34 @@ private struct Граф: Decodable {
         }
     }
     let relationships: [Связь]?
+
+    // У члена может не быть собственной пометки. Сначала находим устаревшие
+    // типы и их вложенные типы, затем проверяем владельца и ссылки сигнатуры.
+    func фильтрУстаревших(_ версия: ПлатформаApple) -> (Символ) -> Bool {
+        let типы = symbols.filter { ["swift.struct", "swift.enum", "swift.class", "swift.protocol",
+                                    "swift.typealias", "swift.actor"].contains($0.kind.identifier) }
+        func явно(_ с: Символ) -> Bool {
+            с.availability?.contains { $0.устарела(версия) } == true
+        }
+        let пути = Set(типы.filter(явно).map(\.pathComponents))
+        func поПути(_ с: Символ) -> Bool {
+            !пути.isEmpty && с.pathComponents.indices.contains {
+                пути.contains(Array(с.pathComponents[...$0]))
+            }
+        }
+        let номера = Set(типы.filter(поПути).compactMap { $0.identifier?.precise })
+        let члены = Set((relationships ?? []).filter {
+            $0.kind == "memberOf" && номера.contains($0.target)
+        }.map(\.source))
+        func ссылается(_ части: [Фрагмент]?) -> Bool {
+            части?.contains { $0.preciseIdentifier.map(номера.contains) == true } == true
+        }
+        return { с in
+            явно(с) || поПути(с) || с.identifier.map { члены.contains($0.precise) } == true ||
+            (!номера.isEmpty && (ссылается(с.declarationFragments) || ссылается(с.functionSignature?.returns) ||
+                с.functionSignature?.parameters?.contains { ссылается($0.declarationFragments) } == true))
+        }
+    }
 
     /// Компилятор проверяет Sendable или возможность использования внутри MainActor.
     func типыЗначений(_ версия: ПлатформаApple) -> Set<String> {
@@ -958,7 +1000,10 @@ private extension Граф {
             } else { владельцы[связь.source] = связь }
         }
         let базовые = выбор.contains { $0.kind.identifier == "swift.class" } ? приведения(версия) : [:]
+        let устарел = фильтрУстаревших(версия)
         var записи = выбор.map { символ -> Result<Привязка, Отказ> in
+            if отказИсполнения(символ) { return .failure(Отказ("отказ-исполнения")) }
+            if устарел(символ) { return .failure(Отказ("deprecated")) }
             let ключ = символ.identifier?.precise ?? ""
             if символ.kind.identifier == "swift.class", let приведение = базовые[ключ],
                символ.pathComponents == приведение.входы { return .success(приведение) }
@@ -1023,6 +1068,34 @@ func кандидатыГрафа(_ данные: Data, количество: In
         }
     }
     return граф.операции(граф.symbols, версия: версия).compactMap { try? $0.1.get() }
+}
+
+func срезОбъявлений(_ данные: Data, _ версия: ПлатформаApple, _ число: Int) throws -> [String: [ПланSDK.Запись]] {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.symbols.count == число else { throw Отказ("Число объявлений отличается от реестра") }
+    let устарел = граф.фильтрУстаревших(версия)
+    func номер(_ v: Граф.Доступность.Версия?) -> String? {
+        v.map { "\($0.major).\($0.minor ?? 0).\($0.patch ?? 0)" }
+    }
+    var итог = [String: [ПланSDK.Запись]]()
+    for с in граф.symbols {
+        guard let ключ = с.identifier?.precise, !ключ.isEmpty
+        else { throw Отказ("Отсутствует идентификатор объявления в " + граф.module.name) }
+        let условия = (с.availability ?? []).filter { $0.относится(версия) }
+        let отбор: String
+        if граф.отказИсполнения(с) { отбор = "отказ-исполнения" }
+        else if устарел(с) { отбор = "deprecated" }
+        else { отбор = условия.allSatisfy { $0.доступна(версия) } ? "доступно" : "недоступно" }
+        let версии = условия.map { у in
+            ПланSDK.Условие(домен: у.domain == "xrOS" ? "visionOS" : у.domain,
+                            введено: номер(у.introduced), устарело: номер(у.deprecated), удалено: номер(у.obsoleted),
+                            всегдаУстарело: у.isUnconditionallyDeprecated == true,
+                            всегдаНедоступно: у.isUnconditionallyUnavailable == true)
+        }.sorted { $0.домен < $1.домен }
+        итог[ключ, default: []].append(.init(путь: с.pathComponents, вид: с.kind.identifier,
+            объявление: (с.declarationFragments ?? []).map(\.spelling).joined(), условия: версии, отбор: отбор))
+    }
+    return итог
 }
 
 struct ИтогГрафа: Encodable {
@@ -2212,6 +2285,49 @@ func исходникBase64(_ данные: Data) throws -> String {
                 let данные = try ПроверкаSDK.Библиотеки.отказыРегистраций(
                     URL(fileURLWithPath: пути[1]), пути[2], FileHandle.standardInput.readToEnd() ?? Data())
                 try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
+            if пути.first == "--принять-результат-кодов-sdk" {
+                guard пути.count == 3 else { throw Отказ("Укажите каталог привязок и часть выпуска") }
+                let данные = try FileHandle.standardInput.readToEnd() ?? Data()
+                let число = try ВыпускКодов.принять(URL(fileURLWithPath: пути[1]), пути[2], данные)
+                print("\(пути[2]) — изменено файлов \(число)")
+                return
+            }
+            if пути.first == "--сверить-сборку-sdk" {
+                guard пути.count >= 6 else { throw Отказ("Укажите графы, отчёты SIL, библиотеки, прежнюю цель и модули") }
+                let итог = try ПроверкаSDK.сверитьСборку(пути[1], пути[2], пути[3], пути[4], Array(пути.dropFirst(5)))
+                try FileHandle.standardOutput.write(contentsOf: документJSON(итог))
+                return
+            }
+            if пути.first == "--проверить-изменения-sdk" {
+                guard пути.count >= 6 else { throw Отказ("Нужны SDK, прежние и новые графы, библиотеки, новый каталог SIL и при необходимости модули для повторной проверки") }
+                var план = try ПланSDK.сравнить(пути[2], пути[3], [])
+                var явно = Set(пути.dropFirst(6))
+                for i in план.модули.indices where явно.remove(план.модули[i].имя) != nil {
+                    план.модули[i].пересобрать = true
+                }
+                guard явно.isEmpty else { throw Отказ("Нет модуля " + явно.sorted().joined(separator: ", ")) }
+                try ПланSDK.потребители(&план, URL(fileURLWithPath: пути[4]))
+                let выбор = try ПланSDK.выбор(план)
+                try FileHandle.standardError.write(contentsOf: документJSON([
+                    "проверить": выбор, "безСравнения": план.безСравнения,
+                    "требуютСверки": план.требуютСверки ?? []
+                ]))
+                // В существующей команде пустой список означает проверку всего SDK.
+                if !выбор.isEmpty {
+                    try ПроверкаSDK.выполнить(["--проверить-sdk", пути[1], пути[3], пути[5]] + выбор)
+                    let итог = try ПроверкаSDK.сверитьСборку(пути[3], пути[5], пути[4], план.исходнаяЦель, выбор)
+                    try FileHandle.standardError.write(contentsOf: документJSON(итог))
+                }
+                return
+            }
+            if пути.first == "--план-sdk" {
+                guard пути.count >= 3 else { throw Отказ("Укажите два каталога графов и при необходимости имена модулей") }
+                let библиотеки = пути.count >= 5 && пути[3] == "--библиотеки"
+                var план = try ПланSDK.сравнить(пути[1], пути[2], Array(пути.dropFirst(библиотеки ? 5 : 3)))
+                if библиотеки { try ПланSDK.потребители(&план, URL(fileURLWithPath: пути[4])) }
+                try FileHandle.standardOutput.write(contentsOf: документJSON(план))
                 return
             }
             if пути.first == "--сверить-исходники-кодов-sdk" || пути.first == "--обновить-исходники-кодов-sdk" {

@@ -1,0 +1,194 @@
+import Foundation
+
+/// Сравнение по точному идентификатору внутри одного графа. Отбор по версии
+/// предшествует проверкам формы сигнатуры, компиляции и исполнения.
+enum ПланSDK {
+    struct Условие: Hashable, Encodable {
+        let домен: String
+        let введено: String?
+        let устарело: String?
+        let удалено: String?
+        let всегдаУстарело: Bool
+        let всегдаНедоступно: Bool
+    }
+
+    struct Запись: Hashable, Encodable {
+        let путь: [String]
+        let вид: String
+        let объявление: String
+        let условия: [Условие]
+        let отбор: String
+    }
+
+    struct Изменение: Encodable {
+        let ключ: String
+        let до: [Запись]?
+        let после: [Запись]?
+    }
+
+    private static func частоты(_ группа: [Запись]?) -> [Запись: Int] {
+        (группа ?? []).reduce(into: [:]) { $0[$1, default: 0] += 1 }
+    }
+
+    static func различия(_ до: [String: [Запись]], _ после: [String: [Запись]]) -> [Изменение] {
+        Set(до.keys).union(после.keys).sorted().compactMap { ключ in
+            частоты(до[ключ]) == частоты(после[ключ]) ? nil : Изменение(ключ: ключ, до: до[ключ], после: после[ключ])
+        }
+    }
+
+    enum Режим { case первый, сравнить, пробел }
+
+    static func режим(_ до: РеестрSDK.Модуль?, _ после: РеестрSDK.Модуль?) -> Режим {
+        func есть(_ м: РеестрSDK.Модуль?) -> Bool {
+            guard let м else { return false }
+            return ["получен", "дополнительные-графы"].contains(м.статус) && !м.графы.isEmpty
+        }
+        guard есть(после) else { return .пробел }
+        return есть(до) ? .сравнить : .первый
+    }
+
+    struct Модуль: Encodable {
+        let имя: String
+        let было: String
+        let стало: String
+        var отбор = [String: Int]()
+        var первыйСрез = false
+        var пересобрать = false
+        var изменения = [String: [Изменение]]()
+    }
+
+    struct Отчёт: Encodable {
+        let исходнаяЦель: String
+        let новаяЦель: String
+        let изменилисьНастройкиSDK: Bool
+        var модули = [Модуль]()
+        var безСравнения = [String]()
+        var затронутыеБиблиотеки: [String]?
+        var требуютСверки: [String]?
+    }
+
+    static func выбор(_ отчёт: Отчёт) throws -> [String] {
+        guard let потребители = отчёт.затронутыеБиблиотеки else { throw Отказ("Нет плана библиотек") }
+        let затронуты = Set(отчёт.модули.filter(\.пересобрать).map(\.имя)).union(потребители)
+        let известны = Set(отчёт.модули.map(\.имя)).subtracting(отчёт.безСравнения)
+        let пробелы = затронуты.subtracting(известны)
+        guard пробелы.isEmpty else { throw Отказ("Нет сопоставимых графов: " + пробелы.sorted().joined(separator: ", ")) }
+        return затронуты.sorted()
+    }
+
+    static func замыкание(_ вход: Set<String>, _ связи: [String: Set<String>]) -> [String] {
+        var обратные = [String: Set<String>]()
+        for (имя, импорты) in связи {
+            for источник in импорты { обратные[источник, default: []].insert(имя) }
+        }
+        var итог = вход, очередь = Array(вход)
+        while let имя = очередь.popLast() {
+            for следующий in обратные[имя] ?? [] where итог.insert(следующий).inserted {
+                очередь.append(следующий)
+            }
+        }
+        return итог.sorted()
+    }
+
+    static func потребители(_ отчёт: inout Отчёт, _ каталог: URL) throws {
+        let корень = каталог.resolvingSymlinksInPath()
+        let список = корень.appendingPathComponent("цели/" + отчёт.исходнаяЦель + ".txt")
+        let строки = try String(contentsOf: список, encoding: .utf8).split(separator: "\n")
+        var связи = [String: Set<String>]()
+        for строка in строки where строка != "Основа.swift" && !строка.hasPrefix("цели/") {
+            let части = строка.split(separator: "/", omittingEmptySubsequences: false)
+            let файл = корень.appendingPathComponent(String(строка))
+            guard части.count == 2, !части.contains(".."), !части.contains(""), строка.hasSuffix(".swift"),
+                  файл.resolvingSymlinksInPath().path == файл.path else { throw Отказ("Путь библиотеки") }
+            let текст = try String(contentsOf: файл, encoding: .utf8)
+            guard текст.hasPrefix(меткаПривязок + "\n") else { throw Отказ("Метка библиотеки") }
+            let имя = String(части[0])
+            связи[имя, default: []].formUnion(текст.split(separator: "\n").compactMap { строка in
+                let слова = строка.split(whereSeparator: \.isWhitespace)
+                guard let i = слова.firstIndex(of: "import"), i + 1 < слова.count else { return nil }
+                return String(слова[i + 1])
+            })
+        }
+        guard !связи.isEmpty else { throw Отказ("Нет библиотек цели") }
+        let изменены = Set(отчёт.модули.filter(\.пересобрать).map(\.имя))
+        let сверены = Set(отчёт.модули.map(\.имя)).subtracting(отчёт.безСравнения)
+        let все = Set(связи.keys).union(связи.values.joined())
+        отчёт.затронутыеБиблиотеки = замыкание(изменены, связи).filter { связи[$0] != nil }
+        отчёт.требуютСверки = замыкание(все.subtracting(сверены), связи).filter { связи[$0] != nil }
+    }
+
+    private struct Вход {
+        let каталог: URL
+        let реестр: РеестрSDK
+        let версия: ПлатформаApple
+        var модули = [String: РеестрSDK.Модуль]()
+
+        init(_ путь: String) throws {
+            каталог = URL(fileURLWithPath: путь, isDirectory: true).resolvingSymlinksInPath()
+            реестр = try JSONDecoder().decode(РеестрSDK.self, from: Data(contentsOf: каталог.appendingPathComponent("реестр.json")))
+            версия = try ПлатформаApple(реестр.цель)
+            for м in реестр.модули {
+                guard !м.имя.isEmpty, модули.updateValue(м, forKey: м.имя) == nil
+                else { throw Отказ("Пустое или повторное имя в реестре") }
+            }
+        }
+
+        func данные(_ м: РеестрSDK.Модуль, _ имя: String) throws -> Data? {
+            guard м.графы[имя] != nil else { return nil }
+            let папка = м.каталог ?? м.имя
+            let файл = каталог.appendingPathComponent(папка).appendingPathComponent(имя)
+            guard !папка.isEmpty, ![".", ".."].contains(папка), !папка.contains("/"),
+                  !имя.contains("/"), имя.hasSuffix(".symbols.json"),
+                  файл.resolvingSymlinksInPath().path == файл.path,
+                  try файл.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+            else { throw Отказ("Неверный путь графа " + имя) }
+            return try Data(contentsOf: файл, options: .mappedIfSafe)
+        }
+    }
+
+    static func сравнить(_ старый: String, _ новый: String, _ имена: [String]) throws -> Отчёт {
+        let а = try Вход(старый), б = try Вход(новый)
+        let первая = а.реестр.цель, вторая = б.реестр.цель
+        guard а.версия.sdk == б.версия.sdk, первая.split(separator: "-").first == вторая.split(separator: "-").first
+        else { throw Отказ("Сравнивайте одну архитектуру, систему и среду исполнения") }
+        let все = Set(а.модули.keys).union(б.модули.keys)
+        guard !все.isEmpty, Set(имена).isSubset(of: все), Set(имена).count == имена.count
+        else { throw Отказ("Проверьте выбор модулей") }
+        let смена = а.реестр.версия != б.реестр.версия
+        var отчёт = Отчёт(исходнаяЦель: первая, новаяЦель: вторая, изменилисьНастройкиSDK: смена)
+        for имя in (имена.isEmpty ? Array(все) : имена).sorted() {
+            var модуль = Модуль(имя: имя, было: а.модули[имя]?.статус ?? "нет в реестре",
+                               стало: б.модули[имя]?.статус ?? "нет в реестре")
+            let действие = режим(а.модули[имя], б.модули[имя])
+            guard действие != .пробел, let после = б.модули[имя] else {
+                отчёт.безСравнения.append(имя)
+                отчёт.модули.append(модуль)
+                continue
+            }
+            модуль.первыйСрез = действие == .первый
+            let пустой = РеестрSDK.Модуль(имя: имя, источники: [])
+            let до = модуль.первыйСрез ? пустой : (а.модули[имя] ?? пустой)
+            модуль.пересобрать = модуль.первыйСрез || смена || первая != вторая ||
+                до.статус != после.статус || до.источники.sorted() != после.источники.sorted()
+            for файл in Set(до.графы.keys).union(после.графы.keys).sorted() {
+                let старые = try а.данные(до, файл)
+                let новые = а.каталог == б.каталог ? старые : try б.данные(после, файл)
+                let было = try старые.map { try срезОбъявлений($0, а.версия, до.графы[файл]!) } ?? [:]
+                let повтор = старые == новые && первая == вторая && до.графы[файл] == после.графы[файл]
+                let стало = повтор ? было : try новые.map { try срезОбъявлений($0, б.версия, после.графы[файл]!) } ?? [:]
+                for группа in стало.values {
+                    for запись in группа { модуль.отбор[запись.отбор, default: 0] += 1 }
+                }
+                if !повтор {
+                    модуль.пересобрать = true
+                    // При первом наблюдении нет основания считать каждое API новым.
+                    if модуль.первыйСрез { continue }
+                    let разница = различия(было, стало)
+                    if !разница.isEmpty { модуль.изменения[файл] = разница }
+                }
+            }
+            отчёт.модули.append(модуль)
+        }
+        return отчёт
+    }
+}

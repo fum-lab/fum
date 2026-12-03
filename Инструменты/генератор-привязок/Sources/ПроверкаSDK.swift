@@ -522,6 +522,67 @@ enum ПроверкаSDK {
         print("Общих операций \(ключи.count), частей \(общие.count). Всего \(записиА.count) и \(записиБ.count).")
     }
 
+    struct ДельтаРегистраций: Encodable {
+        var совпало = 0
+        var изменены = [String]()
+        var толькоВБиблиотеке = [String]()
+        var толькоВСборке = [String]()
+    }
+
+    static func дельтаРегистраций(_ старые: [Регистрация], _ новые: [Регистрация]) throws -> ДельтаРегистраций {
+        func индекс(_ список: [Регистрация]) throws -> [String: Регистрация] {
+            try Dictionary(список.map { ($0.ключ, $0) }, uniquingKeysWith: { а, _ in
+                throw Отказ("Повтор регистрации " + а.ключ)
+            })
+        }
+        let а = try индекс(старые), б = try индекс(новые)
+        var итог = ДельтаРегистраций()
+        for ключ in Set(а.keys).union(б.keys).sorted() {
+            if а[ключ] == nil { итог.толькоВСборке.append(ключ) }
+            else if б[ключ] == nil { итог.толькоВБиблиотеке.append(ключ) }
+            else if а[ключ] == б[ключ] { итог.совпало += 1 }
+            else { итог.изменены.append(ключ) }
+        }
+        return итог
+    }
+
+    /// Повторно строим Swift из проверенных карточек в памяти. Сравниваем
+    /// регистрации, поскольку номера частей зависят от состава всего выпуска.
+    static func сверитьСборку(_ графы: String, _ проверка: String, _ каталог: String,
+                              _ цель: String, _ модули: [String]) throws -> ДельтаРегистраций {
+        _ = try ПлатформаApple(цель)
+        let выбор = Set(модули)
+        guard !выбор.isEmpty, выбор.count == модули.count else { throw Отказ("Нужен точный список модулей") }
+        let план = try подготовить(["--собрать-sdk", графы, проверка, проверка])
+        let охват = String(decoding: план.таблица, as: UTF8.self).split(separator: "\n").dropFirst()
+        let проверены = Set(охват.map { String($0.prefix { $0 != "\t" }) })
+        guard проверены == выбор else { throw Отказ("Список модулей не совпал с отчётом SIL") }
+        let реестр = try JSONDecoder().decode(РеестрSDK.self, from: Data(contentsOf:
+            URL(fileURLWithPath: графы).appendingPathComponent("реестр.json")))
+        guard try ПлатформаApple(реестр.цель).sdk == ПлатформаApple(цель).sdk,
+              реестр.цель.split(separator: "-").first == цель.split(separator: "-").first
+        else { throw Отказ("Разные платформы, среды или архитектуры сборки") }
+        let построено = try план.завершить(план.группы)
+        var новые = [Регистрация]()
+        for (имя, данные) in построено where имя.hasPrefix("модуль-") && имя.hasSuffix(".swift") {
+            новые += try регистрации(String(decoding: данные, as: UTF8.self), имя)
+        }
+        guard Set(новые.map(\.модуль)).isSubset(of: выбор) else { throw Отказ("Лишний модуль сборки") }
+        let корень = URL(fileURLWithPath: каталог).resolvingSymlinksInPath()
+        let список = корень.appendingPathComponent("цели/" + цель + ".txt")
+        let пути = try String(contentsOf: список, encoding: .utf8).split(separator: "\n")
+        var старые = [Регистрация]()
+        for путь in пути {
+            let части = путь.split(separator: "/", omittingEmptySubsequences: false)
+            guard части.count == 2, выбор.contains(String(части[0])) else { continue }
+            let файл = корень.appendingPathComponent(String(путь))
+            guard !части.contains(".."), файл.path == файл.resolvingSymlinksInPath().path,
+                  файл.pathExtension == "swift" else { throw Отказ("Путь исходника библиотеки") }
+            старые += try регистрации(String(contentsOf: файл, encoding: .utf8), String(путь))
+        }
+        return try дельтаРегистраций(старые, новые)
+    }
+
     static func собратьКаталог(_ пути: [String]) throws {
         let план = try подготовить(пути)
         let файлы = try план.завершить(план.группы)
