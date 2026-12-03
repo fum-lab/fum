@@ -9,6 +9,6 @@ fi
 
 BUILD_ROOT="${FUM_BUILD_ROOT:?Задайте абсолютный каталог сборки вне Git}"
 PROJECT_HELPER="$BUILD_ROOT/release/fum-mcp"
-swift build --package-path "$ROOT_DIR" --scratch-path "$BUILD_ROOT" -c release --product fum-mcp >&2
+bash "$ROOT_DIR/script/собрать.sh" "$BUILD_ROOT" release fum-mcp >&2
 
 exec "$PROJECT_HELPER" "$@"

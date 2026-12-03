@@ -60,13 +60,12 @@ printf '%s\n' \
 4. **Повторите тесты и соберите приложение.** Проверьте также прежние операции. Если код вынесен в отдельный Swift-файл, включите его в цель приложения в `FUM.xcodeproj` и проверьте сборку Xcode. Подайте одинаковый поток рантайму и скомпилированному переводу, сверьте каждый ответ.
 5. **Запустите новую сборку один раз.** Отправьте запросы из карточки в один открытый поток. Сверьте порядок ответов, каждый `id` и результат или ошибку. Во всех ответах должен быть PID запущенного процесса. Последний запрос должен пройти после ошибки, закрытие ввода — завершить процесс с кодом 0. Если действие меняет состояние, проверьте фактическое изменение. Добавьте в карточку ссылки на код и тесты и сохраните результат проверки в Git.
 
-После подготовки [зависимостей](#зависимости-и-сборка) выполните из корня FUM команду `swift test` на шагах 2 и 4. После успешных тестов выполните `swift build`. В `FUM_BUILD_ROOT` задайте абсолютный путь к каталогу сборки вне Git.
+После подготовки [зависимостей](#зависимости-и-сборка) выполните из корня FUM команду `swift test` на шагах 2 и 4. После успешных тестов запустите [сборку с контролем времени](script/собрать.sh). В `FUM_BUILD_ROOT` задайте абсолютный путь к каталогу сборки вне Git. Если повторная сборка превысит минуту, сверьте [замеры и причины](docs/сборка-привязок.md).
 
 ```sh
 swift test --package-path Приложения/FUMA/macOS --scratch-path "$FUM_BUILD_ROOT" \
   --jobs 2 --filter ПроверкиНативныхВызовов
-swift build --package-path Приложения/FUMA/macOS --scratch-path "$FUM_BUILD_ROOT" \
-  --jobs 2 --product fum
+bash Приложения/FUMA/macOS/script/собрать.sh "$FUM_BUILD_ROOT" debug fum --jobs 2
 ```
 
 ## Зависимости и сборка
@@ -84,7 +83,7 @@ pkg-config --exists mpv
 ```sh
 : "${FUM_BUILD_ROOT:?Задайте абсолютный каталог сборки вне Git}"
 swift test --package-path Приложения/FUMA/macOS --scratch-path "$FUM_BUILD_ROOT" --jobs 2
-swift build --package-path Приложения/FUMA/macOS --scratch-path "$FUM_BUILD_ROOT" --jobs 2 -c release
+bash Приложения/FUMA/macOS/script/собрать.sh "$FUM_BUILD_ROOT" release все --jobs 2
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s Приложения/FUMA/macOS/проверки -p 'test_*.py'
 ```
 
@@ -168,6 +167,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 23:01:28 MSK -->
-<!-- content-sha256: sha256:bcffcb104f50525a72235f207a7cc2a747d02ed3f30bce729528ceb68736344b -->
+<!-- last-content-edit: 2026-12-03 23:23:29 MSK -->
+<!-- content-sha256: sha256:2d8c5168642d4ce9d88e9f09af906c56f1576a75874d35cdfbd5317186e9856c -->
 <!-- FUM-MD-RECENCY:END -->

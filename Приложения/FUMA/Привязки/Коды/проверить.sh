@@ -31,7 +31,7 @@ if [[ ${1:-} == --обновить-выпуск || ${1:-} == --сверить-в
     receive коды-исходного-выпуска.json "$gen" --остаток-кодов-sdk "$b/Библиотеки"
   fi
   "$gen" --сверить-исходники-кодов-sdk Приложения/FUMA
-  swift build --package-path Приложения/FUMA/macOS --scratch-path "$build" --jobs 3 --product fum
+  bash Приложения/FUMA/macOS/script/собрать.sh "$build" debug fum --jobs 3
   if [[ $mode == --обновить-выпуск ]]; then
     bash "$0" "$gen" --выборка --обновить
     bash "$0" "$gen" "$fum" --обновить
