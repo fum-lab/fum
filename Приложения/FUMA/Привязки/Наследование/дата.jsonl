@@ -1,0 +1,19 @@
+{"id":"preDate","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"date","операция":"AppKit.NSDatePicker.init(frame:Foundation.NSRect)","аргументы":{"1":"[[150,72],[180,30]]","сохранить":"date"}}
+{"id":"ymd","операция":"AppKit.NSDatePicker.ElementFlags.yearMonthDay()","аргументы":{"сохранить":"ymd"}}
+{"id":"styleDate","операция":"AppKit.NSDatePicker.Style.textFieldAndStepper()","аргументы":{"сохранить":"styleDate"}}
+{"id":"dateStyle","операция":"AppKit.NSDatePicker.datePickerStyle(NSDatePicker,NSDatePicker.Style) set","аргументы":{"1":"@date","2":"@styleDate"}}
+{"id":"dateParts","операция":"AppKit.NSDatePicker.datePickerElements(NSDatePicker,NSDatePicker.ElementFlags) set","аргументы":{"1":"@date","2":"@ymd"}}
+{"id":"calendar","операция":"AppKit.NSDatePicker.presentsCalendarOverlay(NSDatePicker,Bool) set","аргументы":{"1":"@date","2":"true"}}
+{"id":"dateControl","операция":"AppKit.NSDatePicker(NSDatePicker)->NSControl","аргументы":{"1":"@date","сохранить":"dateControl"}}
+{"id":"dateView","операция":"AppKit.NSControl(NSControl)->NSView","аргументы":{"1":"@dateControl","сохранить":"dateView"}}
+{"id":"attachDate","операция":"AppKit.NSView.addSubview(NSView,NSView)","аргументы":{"1":"@host","2":"@dateView"}}
+{"id":"dateEnabled","операция":"AppKit.NSControl.isEnabled(NSControl)","аргументы":{"1":"@dateControl"}}
+{"id":"calendarEnabled","операция":"AppKit.NSDatePicker.presentsCalendarOverlay(NSDatePicker)","аргументы":{"1":"@date"}}
+{"id":"dateValue","операция":"AppKit.NSDatePicker.dateValue(NSDatePicker)","аргументы":{"1":"@date"}}
+{"id":"activateDate","операция":"AppKit.NSApplication.activate(NSApplication)","аргументы":{"1":"@app"}}
+{"id":"showDate","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displayDate","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visibleDate","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberDate","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"attachedDate","операция":"AppKit.NSView.isDescendant(NSView,NSView)","аргументы":{"1":"@dateView","2":"@host"}}

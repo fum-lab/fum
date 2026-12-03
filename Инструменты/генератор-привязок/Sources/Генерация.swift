@@ -3657,6 +3657,10 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
+            if пути.first == "--обновить-наследуемые-sdk" {
+                try ПроверкаSDK.обновитьНаследуемые(пути)
+                return
+            }
             if пути.first == "--вход-наследуемых-sdk" {
                 let код = try ПроверкаSDK.входНаследуемых(пути)
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))

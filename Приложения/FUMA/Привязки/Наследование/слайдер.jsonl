@@ -1,0 +1,18 @@
+{"id":"slider","операция":"AppKit.NSSlider.init(frame:Foundation.NSRect)","аргументы":{"1":"[[150,230],[180,24]]","сохранить":"slider"}}
+{"id":"sliderControl","операция":"AppKit.NSSlider(NSSlider)->NSControl","аргументы":{"1":"@slider","сохранить":"sliderControl"}}
+{"id":"sliderView","операция":"AppKit.NSControl(NSControl)->NSView","аргументы":{"1":"@sliderControl","сохранить":"sliderView"}}
+{"id":"min","операция":"AppKit.NSSlider.minValue(NSSlider,Double) set","аргументы":{"1":"@slider","2":"0"}}
+{"id":"max","операция":"AppKit.NSSlider.maxValue(NSSlider,Double) set","аргументы":{"1":"@slider","2":"100"}}
+{"id":"insertSlider","операция":"AppKit.NSView.addSubview(NSView,NSView)","аргументы":{"1":"@host","2":"@sliderView"}}
+{"id":"attachedSlider","операция":"AppKit.NSView.isDescendant(NSView,NSView)","аргументы":{"1":"@sliderView","2":"@host"}}
+{"id":"setSlider0","операция":"AppKit.NSControl.doubleValue(NSControl,Double) set","аргументы":{"1":"@sliderControl","2":"0"}}
+{"id":"readSlider0","операция":"AppKit.NSControl.doubleValue(NSControl)","аргументы":{"1":"@sliderControl"}}
+{"id":"setSlider100","операция":"AppKit.NSControl.doubleValue(NSControl,Double) set","аргументы":{"1":"@sliderControl","2":"100"}}
+{"id":"readSlider100","операция":"AppKit.NSControl.doubleValue(NSControl)","аргументы":{"1":"@sliderControl"}}
+{"id":"setSlider50","операция":"AppKit.NSControl.doubleValue(NSControl,Double) set","аргументы":{"1":"@sliderControl","2":"50"}}
+{"id":"readSlider50","операция":"AppKit.NSControl.doubleValue(NSControl)","аргументы":{"1":"@sliderControl"}}
+{"id":"activateSlider","операция":"AppKit.NSApplication.activate(NSApplication)","аргументы":{"1":"@app"}}
+{"id":"showSlider","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displaySlider","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visibleSlider","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberSlider","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}

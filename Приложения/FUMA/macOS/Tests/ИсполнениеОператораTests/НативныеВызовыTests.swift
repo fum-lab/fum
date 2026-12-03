@@ -1021,6 +1021,26 @@ private struct ОтветТеста: Decodable {
         let список = try await каталог.вызвать("Foundation.FileManager.contentsOfDirectory(FileManager,String) throws", аргументы: ["1":"@fs","2":String(decoding: try JSONEncoder().encode(папка), as: UTF8.self)], память: &память)
         #expect(try JSONDecoder().decode([String].self, from: Data(список.utf8)).contains(URL(fileURLWithPath: #filePath).lastPathComponent))
     }
+    #if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+    @Test @available(macOS 27.3, *)
+    func всеПринятыеНаследуемыеЕстьВРантайме() throws {
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let файл = корень.appendingPathComponent("Привязки/Наследование/исходы.json")
+        let группы = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: файл))
+        let обычные = try #require(группы["проверено без изоляции"])
+        let главные = try #require(группы["проверено на MainActor"])
+        let ключи = обычные + главные
+        #expect(!ключи.isEmpty && Set(ключи).count == ключи.count)
+        #expect(ключи.contains("AppKit.NSSlider.init(frame:Foundation.NSRect)"))
+        #expect(ключи.contains("AppKit.NSSlider(NSSlider)->NSControl"))
+        let каталог = КаталогAPI.общий
+        let пропуски = ключи.filter { (try? каталог.ключВызова($0)) != $0 }
+        let число = пропуски.count
+        #expect(число == 0, "Первые пропуски \(пропуски.prefix(5))")
+    }
+    #endif
+
     @Test func общийКаталогMCPРазделяетПоискИДопуск() async throws {
         let сложение = "Swift.Int.+(Int,Int)"
         let вход = ["1":"17", "2":"25"]

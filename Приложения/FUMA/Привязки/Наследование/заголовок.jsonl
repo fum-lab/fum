@@ -1,0 +1,21 @@
+{"id":"beforeFrame","операция":"AppKit.NSWindow.frame(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"beforeLayout","операция":"AppKit.NSWindow.contentLayoutRect(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"titleAccessory","операция":"AppKit.NSTitlebarAccessoryViewController.init()","аргументы":{"сохранить":"titleAccessory"}}
+{"id":"titleVC","операция":"AppKit.NSTitlebarAccessoryViewController(NSTitlebarAccessoryViewController)->NSViewController","аргументы":{"1":"@titleAccessory","сохранить":"titleVC"}}
+{"id":"titleSpace","операция":"AppKit.NSView.init(frame:Foundation.NSRect)","аргументы":{"1":"[[0,0],[480,48]]","сохранить":"titleSpace"}}
+{"id":"setTitleSpace","операция":"AppKit.NSViewController.view(NSViewController,NSView) set","аргументы":{"1":"@titleVC","2":"@titleSpace"}}
+{"id":"fixHeight","операция":"AppKit.NSTitlebarAccessoryViewController.automaticallyAdjustsSize(NSTitlebarAccessoryViewController,Bool) set","аргументы":{"1":"@titleAccessory","2":"false"}}
+{"id":"attachTitle","операция":"AppKit.NSWindow.addTitlebarAccessoryViewController(NSWindow,NSTitlebarAccessoryViewController)","аргументы":{"1":"@window","2":"@titleAccessory"}}
+{"id":"activateDateTitle","операция":"AppKit.NSApplication.activate(NSApplication)","аргументы":{"1":"@app"}}
+{"id":"showDateTitle","операция":"AppKit.NSWindow.orderFrontRegardless(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"displayDateTitle","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visibleDateTitle","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberDateTitle","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"afterFrame","операция":"AppKit.NSWindow.frame(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"afterLayout","операция":"AppKit.NSWindow.contentLayoutRect(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"restoreContent","операция":"AppKit.NSWindow.setContentSize(NSWindow,Foundation.NSSize)","аргументы":{"1":"@window","2":"[480,300]"}}
+{"id":"displayDateTitleFinal","операция":"AppKit.NSWindow.display(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"visibleDateTitleFinal","операция":"AppKit.NSWindow.isVisible(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"numberDateTitleFinal","операция":"AppKit.NSWindow.windowNumber(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"afterFrameFinal","операция":"AppKit.NSWindow.frame(NSWindow)","аргументы":{"1":"@window"}}
+{"id":"afterLayoutFinal","операция":"AppKit.NSWindow.contentLayoutRect(NSWindow)","аргументы":{"1":"@window"}}

@@ -635,7 +635,7 @@ enum ПроверкаSDK {
     }
 
     static func входНаследуемых(_ пути: [String]) throws -> String {
-        guard пути.count == 4 else { throw Отказ("Укажите графы, отчёт SIL и выбранные ключи") }
+        guard (3...4).contains(пути.count) else { throw Отказ("Укажите графы и отчёт SIL. Для адресной диагностики можно добавить файл ключей") }
         let отчёт = URL(fileURLWithPath: пути[2])
         let реестр = try JSONDecoder().decode(РеестрSDK.self, from: Data(contentsOf: отчёт.appendingPathComponent("реестр.json")))
         guard реестр.цель == "arm64-apple-macos27.3",
@@ -643,12 +643,37 @@ enum ПроверкаSDK {
         else { throw Отказ("Для входа macOS 27.3 нужен отчёт SIL этой цели") }
         // Тот же отбор сверяет карточки, графы и выражения с принятыми компилятором.
         // В этом режиме выдаём исходник в stdout, каталог выпуска не записываем.
-        let план = try подготовить(["--собрать-sdk", пути[1], пути[2], пути[2], пути[3]])
+        // По умолчанию подготовить сверяет все принятые выражения каждого модуля.
+        // Файл выборки нужен только для адресного воспроизведения.
+        let план = try подготовить(["--собрать-sdk", пути[1], пути[2], пути[2]] + пути.dropFirst(3))
         guard план.записи.allSatisfy({ запись in
             запись.имя.hasSuffix(".init") || (запись.указыватьВыход && запись.входы.count == 1 &&
                 запись.выражение == "{ $0 as " + запись.выход + " }")
         }) else { throw Отказ("Ожидались инициализаторы или приведения к предку") }
         return try сгенерировать(план.группы.flatMap { $0 }, наследуемыеMacOS: true)
+    }
+
+    static func обновитьНаследуемые(_ пути: [String]) throws {
+        guard пути.count == 4 else { throw Отказ("Укажите графы, отчёт SIL и каталог FUMA") }
+        let каталог = URL(fileURLWithPath: пути[3], isDirectory: true).standardizedFileURL
+        let файл = каталог.appendingPathComponent("macOS/Sources/ИсполнениеОператора/НаследуемыеИнициализаторы.swift")
+        let фм = FileManager.default
+        guard каталог.lastPathComponent == "FUMA",
+              файл.resolvingSymlinksInPath().path == файл.path,
+              фм.fileExists(atPath: каталог.appendingPathComponent("macOS/Package.swift").path)
+        else { throw Отказ("Проверьте каталог назначения FUMA") }
+        let новые = Data(try входНаследуемых(Array(пути.prefix(3))).utf8)
+        if фм.fileExists(atPath: файл.path) {
+            let старые = try Data(contentsOf: файл)
+            guard старые.starts(with: Data((меткаПривязок + "\n").utf8)) else {
+                throw Отказ("Отказ от замены файла без метки генератора")
+            }
+            if старые == новые { print("Без изменений"); return }
+            try новые.write(to: файл, options: .atomic)
+        } else {
+            try новые.write(to: файл, options: .withoutOverwriting)
+        }
+        print("Обновлены наследуемые привязки")
     }
 
     static func собратьКаталог(_ пути: [String]) throws {
