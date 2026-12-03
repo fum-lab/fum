@@ -16,7 +16,7 @@ esac
 test "$#" -le 3
 expected="$b/linux-эталон"
 case "${3:-}" in
-  --кортежи|--полная-разрядность|--текст|--utf16|--sequence|--collection|--edits|--dictionary|--optional)
+  --кортежи|--полная-разрядность|--текст|--utf16|--sequence|--collection|--edits|--dictionary|--optional|--mutation)
     api=Приложения/FUMA/Привязки/Swift
     case "$3" in
       --кортежи) dir="$dir/Swift"; count=362 ;;
@@ -28,6 +28,7 @@ case "${3:-}" in
       --edits) dir="$dir/Edits-v2"; api="$api/Edits"; count=192 ;;
       --dictionary) dir="$dir/Dictionary"; api="$api/Dictionary"; count=260 ;;
       --optional) dir="$dir/Optional"; api="$api/Optional"; count=447 ;;
+      --mutation) dir="$dir/Mutation"; api="$api/Mutation"; count=705 ;;
     esac
     expected="$api/ожидание.jsonl"
     test "$(wc -l <"$expected")" -eq "$count"

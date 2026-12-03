@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import AppKit
+import os
 @testable import ИсполнениеОператора
 
 @Test @MainActor func границыСтрокиОграниченыДлинойUTF16() async throws {
@@ -163,6 +164,33 @@ private struct ОтветТеста: Decodable {
         #expect(try элементыПравки(строка).count == 16384)
         #expect(throws: POSIXError.self) { try элементыПравки(строка + "x") }
         #expect(throws: POSIXError.self) { try элементыПравки([строка, "x"]) }
+    }
+
+    @Test func ошибкаНаВторомКлючеСохраняетВесьСловарь() async throws {
+        let каталог = КаталогAPI.общий
+        var память = ПамятьAPI()
+        let счётчик = OSAllocatedUnfairLock(initialState: 0)
+        typealias Сведение = @Sendable (Int, Int) throws -> Int
+        let функция: @MainActor @Sendable () throws -> Сведение = {
+            return { a, b in
+                let номер = счётчик.withLock { n in n += 1; return n }
+                if номер == 2 { throw POSIXError(.ERANGE) }
+                return a + b
+            }
+        }
+        let создать: @MainActor @Sendable () throws -> [String:Int] = { ["a":1,"b":2] }
+        _ = try память.вызвать(["сохранить":"f"], функция)
+        _ = try память.вызвать(["сохранить":"d"], создать)
+        let ключ = "Swift.Dictionary.merge([String:Int],[String:Int],uniquingKeysWith:(Int,Int)->Int) mutating"
+        do {
+            _ = try await каталог.вызвать(ключ, аргументы: ["1":"@d","2":"@d","3":"@f"], память: &память)
+            Issue.record("Нет отказа на втором ключе")
+        } catch let ошибка as ПамятьAPI.Сбой {
+            #expect(ошибка.домен == NSPOSIXErrorDomain && ошибка.код == 34)
+        }
+        #expect(счётчик.withLock { $0 } == 2)
+        let прочитать: @MainActor @Sendable ([String:Int]) throws -> [String:Int] = { $0 }
+        #expect(try память.вызвать(["1":"@d"], прочитать) == #"{"a":1,"b":2}"#)
     }
 
     @Test func переводПоискаСодержитТипФункцииБезЕёКонструктора() throws {

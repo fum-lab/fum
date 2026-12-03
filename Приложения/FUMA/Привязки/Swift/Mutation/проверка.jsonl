@@ -1,0 +1,705 @@
+{"id":"0","операция":"Swift.Dictionary.init<[String:Int]>()","аргументы":{"сохранить":"table"}}
+{"id":"1","операция":"FUMA.Text.value(String)","аргументы":{"1":"\"ширина\"","сохранить":"key"}}
+{"id":"2","операция":"Swift.Dictionary.updateValue([String:Int],Int,forKey:String) mutating","аргументы":{"1":"@table","2":"42","3":"@key"}}
+{"id":"3","операция":"Swift.Dictionary.updateValue([String:Int],Int,forKey:String) mutating","аргументы":{"1":"@table","2":"84","3":"@key","сохранить":"previous"}}
+{"id":"4","операция":"Swift.Dictionary.subscript([String:Int],String)","аргументы":{"1":"@table","2":"@key"}}
+{"id":"5","операция":"Swift.Dictionary.subscript([String:Int],String,Int?) set","аргументы":{"1":"@table","2":"@key","3":"@previous"}}
+{"id":"6","операция":"Swift.Dictionary.subscript([String:Int],String)","аргументы":{"1":"@table","2":"@key"}}
+{"id":"7","операция":"Swift.Dictionary.updateValue([String:Int],Int,forKey:String) mutating","аргументы":{"1":"@table","2":"13","3":"@key","сохранить":"previous"}}
+{"id":"8","операция":"Swift.Dictionary.updateValue([String:Int],Int,forKey:String) mutating","аргументы":{"1":"{}","2":"13","3":"@key"}}
+{"id":"9","операция":"Swift.Dictionary.updateValue([String:Int],Int,forKey:String) mutating","аргументы":{"1":"@key","2":"13","3":"@key"}}
+{"id":"10","операция":"Swift.Dictionary.subscript([String:Int],String)","аргументы":{"1":"@table","2":"@key"}}
+{"id":"11","операция":"Swift.Dictionary.updateValue([String:Int],Int,forKey:String) mutating","аргументы":{"1":"@table","2":"13","3":"\"h\"","сохранить":"missing"}}
+{"id":"12","операция":"Swift.Dictionary.subscript([String:Int],String,Int?) set","аргументы":{"1":"@table","2":"\"h\"","3":"@missing"}}
+{"id":"13","операция":"Swift.Dictionary.subscript([String:Int],String)","аргументы":{"1":"@table","2":"\"h\""}}
+{"id":"14","операция":"FUMA.Function.or()","аргументы":{"сохранить":"sumBool"}}
+{"id":"15","операция":"FUMA.Function.concat<[Bool]>()","аргументы":{"сохранить":"catBool"}}
+{"id":"16","операция":"Swift.Dictionary.init<[Int:Bool]>()","аргументы":{"сохранить":"dIntBool"}}
+{"id":"17","операция":"Swift.Dictionary.subscript([Int:Bool],Int,default:Bool)","аргументы":{"1":"@dIntBool","2":"1","3":"true"}}
+{"id":"18","операция":"Swift.Dictionary.subscript([Int:Bool],Int,Bool?) set","аргументы":{"1":"@dIntBool","2":"1","3":"false"}}
+{"id":"19","операция":"Swift.Dictionary.updateValue([Int:Bool],Bool,forKey:Int) mutating","аргументы":{"1":"@dIntBool","2":"true","3":"1"}}
+{"id":"20","операция":"Swift.Dictionary.merge([Int:Bool],[Int:Bool],uniquingKeysWith:(Bool,Bool)->Bool) mutating","аргументы":{"1":"@dIntBool","2":"{\"1\":true,\"2\":false}","3":"@sumBool"}}
+{"id":"21","операция":"Swift.Dictionary.subscript([Int:Bool],Int)","аргументы":{"1":"@dIntBool","2":"1"}}
+{"id":"22","операция":"Swift.Dictionary.removeValue([Int:Bool],forKey:Int) mutating","аргументы":{"1":"@dIntBool","2":"1"}}
+{"id":"23","операция":"Swift.Dictionary.removeValue([Int:Bool],forKey:Int) mutating","аргументы":{"1":"@dIntBool","2":"1"}}
+{"id":"24","операция":"Swift.Dictionary.subscript([Int:Bool],Int,Bool?) set","аргументы":{"1":"@dIntBool","2":"1","3":"false"}}
+{"id":"25","операция":"Swift.Dictionary.subscript([Int:Bool],Int,Bool?) set","аргументы":{"1":"@dIntBool","2":"1","3":"null"}}
+{"id":"26","операция":"Swift.Dictionary.subscript([Int:Bool],Int)","аргументы":{"1":"@dIntBool","2":"1"}}
+{"id":"27","операция":"Swift.Dictionary.removeAll([Int:Bool],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntBool","2":"false"}}
+{"id":"28","операция":"Swift.Dictionary.subscript([Int:Bool],Int)","аргументы":{"1":"@dIntBool","2":"2"}}
+{"id":"29","операция":"Swift.Dictionary.init<[Int:[Bool]]>()","аргументы":{"сохранить":"dIntBoolA"}}
+{"id":"30","операция":"Swift.Dictionary.subscript([Int:[Bool]],Int,default:[Bool])","аргументы":{"1":"@dIntBoolA","2":"1","3":"[true]"}}
+{"id":"31","операция":"Swift.Dictionary.subscript([Int:[Bool]],Int,[Bool]?) set","аргументы":{"1":"@dIntBoolA","2":"1","3":"[false]"}}
+{"id":"32","операция":"Swift.Dictionary.updateValue([Int:[Bool]],[Bool],forKey:Int) mutating","аргументы":{"1":"@dIntBoolA","2":"[true]","3":"1"}}
+{"id":"33","операция":"Swift.Dictionary.merge([Int:[Bool]],[Int:[Bool]],uniquingKeysWith:([Bool],[Bool])->[Bool]) mutating","аргументы":{"1":"@dIntBoolA","2":"{\"1\":[true],\"2\":[false]}","3":"@catBool"}}
+{"id":"34","операция":"Swift.Dictionary.subscript([Int:[Bool]],Int)","аргументы":{"1":"@dIntBoolA","2":"1"}}
+{"id":"35","операция":"Swift.Dictionary.removeValue([Int:[Bool]],forKey:Int) mutating","аргументы":{"1":"@dIntBoolA","2":"1"}}
+{"id":"36","операция":"Swift.Dictionary.removeValue([Int:[Bool]],forKey:Int) mutating","аргументы":{"1":"@dIntBoolA","2":"1"}}
+{"id":"37","операция":"Swift.Dictionary.subscript([Int:[Bool]],Int,[Bool]?) set","аргументы":{"1":"@dIntBoolA","2":"1","3":"[]"}}
+{"id":"38","операция":"Swift.Dictionary.subscript([Int:[Bool]],Int,[Bool]?) set","аргументы":{"1":"@dIntBoolA","2":"1","3":"null"}}
+{"id":"39","операция":"Swift.Dictionary.subscript([Int:[Bool]],Int)","аргументы":{"1":"@dIntBoolA","2":"1"}}
+{"id":"40","операция":"Swift.Dictionary.removeAll([Int:[Bool]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntBoolA","2":"true"}}
+{"id":"41","операция":"Swift.Dictionary.subscript([Int:[Bool]],Int)","аргументы":{"1":"@dIntBoolA","2":"2"}}
+{"id":"42","операция":"Swift.Dictionary.init<[String:Bool]>()","аргументы":{"сохранить":"dStringBool"}}
+{"id":"43","операция":"Swift.Dictionary.subscript([String:Bool],String,default:Bool)","аргументы":{"1":"@dStringBool","2":"\"1\"","3":"true"}}
+{"id":"44","операция":"Swift.Dictionary.subscript([String:Bool],String,Bool?) set","аргументы":{"1":"@dStringBool","2":"\"1\"","3":"false"}}
+{"id":"45","операция":"Swift.Dictionary.updateValue([String:Bool],Bool,forKey:String) mutating","аргументы":{"1":"@dStringBool","2":"true","3":"\"1\""}}
+{"id":"46","операция":"Swift.Dictionary.merge([String:Bool],[String:Bool],uniquingKeysWith:(Bool,Bool)->Bool) mutating","аргументы":{"1":"@dStringBool","2":"{\"1\":true,\"2\":false}","3":"@sumBool"}}
+{"id":"47","операция":"Swift.Dictionary.subscript([String:Bool],String)","аргументы":{"1":"@dStringBool","2":"\"1\""}}
+{"id":"48","операция":"Swift.Dictionary.removeValue([String:Bool],forKey:String) mutating","аргументы":{"1":"@dStringBool","2":"\"1\""}}
+{"id":"49","операция":"Swift.Dictionary.removeValue([String:Bool],forKey:String) mutating","аргументы":{"1":"@dStringBool","2":"\"1\""}}
+{"id":"50","операция":"Swift.Dictionary.subscript([String:Bool],String,Bool?) set","аргументы":{"1":"@dStringBool","2":"\"1\"","3":"false"}}
+{"id":"51","операция":"Swift.Dictionary.subscript([String:Bool],String,Bool?) set","аргументы":{"1":"@dStringBool","2":"\"1\"","3":"null"}}
+{"id":"52","операция":"Swift.Dictionary.subscript([String:Bool],String)","аргументы":{"1":"@dStringBool","2":"\"1\""}}
+{"id":"53","операция":"Swift.Dictionary.removeAll([String:Bool],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringBool","2":"false"}}
+{"id":"54","операция":"Swift.Dictionary.subscript([String:Bool],String)","аргументы":{"1":"@dStringBool","2":"\"2\""}}
+{"id":"55","операция":"Swift.Dictionary.init<[String:[Bool]]>()","аргументы":{"сохранить":"dStringBoolA"}}
+{"id":"56","операция":"Swift.Dictionary.subscript([String:[Bool]],String,default:[Bool])","аргументы":{"1":"@dStringBoolA","2":"\"1\"","3":"[true]"}}
+{"id":"57","операция":"Swift.Dictionary.subscript([String:[Bool]],String,[Bool]?) set","аргументы":{"1":"@dStringBoolA","2":"\"1\"","3":"[false]"}}
+{"id":"58","операция":"Swift.Dictionary.updateValue([String:[Bool]],[Bool],forKey:String) mutating","аргументы":{"1":"@dStringBoolA","2":"[true]","3":"\"1\""}}
+{"id":"59","операция":"Swift.Dictionary.merge([String:[Bool]],[String:[Bool]],uniquingKeysWith:([Bool],[Bool])->[Bool]) mutating","аргументы":{"1":"@dStringBoolA","2":"{\"1\":[true],\"2\":[false]}","3":"@catBool"}}
+{"id":"60","операция":"Swift.Dictionary.subscript([String:[Bool]],String)","аргументы":{"1":"@dStringBoolA","2":"\"1\""}}
+{"id":"61","операция":"Swift.Dictionary.removeValue([String:[Bool]],forKey:String) mutating","аргументы":{"1":"@dStringBoolA","2":"\"1\""}}
+{"id":"62","операция":"Swift.Dictionary.removeValue([String:[Bool]],forKey:String) mutating","аргументы":{"1":"@dStringBoolA","2":"\"1\""}}
+{"id":"63","операция":"Swift.Dictionary.subscript([String:[Bool]],String,[Bool]?) set","аргументы":{"1":"@dStringBoolA","2":"\"1\"","3":"[]"}}
+{"id":"64","операция":"Swift.Dictionary.subscript([String:[Bool]],String,[Bool]?) set","аргументы":{"1":"@dStringBoolA","2":"\"1\"","3":"null"}}
+{"id":"65","операция":"Swift.Dictionary.subscript([String:[Bool]],String)","аргументы":{"1":"@dStringBoolA","2":"\"1\""}}
+{"id":"66","операция":"Swift.Dictionary.removeAll([String:[Bool]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringBoolA","2":"true"}}
+{"id":"67","операция":"Swift.Dictionary.subscript([String:[Bool]],String)","аргументы":{"1":"@dStringBoolA","2":"\"2\""}}
+{"id":"68","операция":"FUMA.Function.concat()","аргументы":{"сохранить":"sumString"}}
+{"id":"69","операция":"FUMA.Function.concat<[String]>()","аргументы":{"сохранить":"catString"}}
+{"id":"70","операция":"Swift.Dictionary.init<[Int:String]>()","аргументы":{"сохранить":"dIntString"}}
+{"id":"71","операция":"Swift.Dictionary.subscript([Int:String],Int,default:String)","аргументы":{"1":"@dIntString","2":"1","3":"\"ё\""}}
+{"id":"72","операция":"Swift.Dictionary.subscript([Int:String],Int,String?) set","аргументы":{"1":"@dIntString","2":"1","3":"\"\""}}
+{"id":"73","операция":"Swift.Dictionary.updateValue([Int:String],String,forKey:Int) mutating","аргументы":{"1":"@dIntString","2":"\"ё\"","3":"1"}}
+{"id":"74","операция":"Swift.Dictionary.merge([Int:String],[Int:String],uniquingKeysWith:(String,String)->String) mutating","аргументы":{"1":"@dIntString","2":"{\"1\":\"ё\",\"2\":\"\"}","3":"@sumString"}}
+{"id":"75","операция":"Swift.Dictionary.subscript([Int:String],Int)","аргументы":{"1":"@dIntString","2":"1"}}
+{"id":"76","операция":"Swift.Dictionary.removeValue([Int:String],forKey:Int) mutating","аргументы":{"1":"@dIntString","2":"1"}}
+{"id":"77","операция":"Swift.Dictionary.removeValue([Int:String],forKey:Int) mutating","аргументы":{"1":"@dIntString","2":"1"}}
+{"id":"78","операция":"Swift.Dictionary.subscript([Int:String],Int,String?) set","аргументы":{"1":"@dIntString","2":"1","3":"\"\""}}
+{"id":"79","операция":"Swift.Dictionary.subscript([Int:String],Int,String?) set","аргументы":{"1":"@dIntString","2":"1","3":"null"}}
+{"id":"80","операция":"Swift.Dictionary.subscript([Int:String],Int)","аргументы":{"1":"@dIntString","2":"1"}}
+{"id":"81","операция":"Swift.Dictionary.removeAll([Int:String],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntString","2":"false"}}
+{"id":"82","операция":"Swift.Dictionary.subscript([Int:String],Int)","аргументы":{"1":"@dIntString","2":"2"}}
+{"id":"83","операция":"Swift.Dictionary.init<[Int:[String]]>()","аргументы":{"сохранить":"dIntStringA"}}
+{"id":"84","операция":"Swift.Dictionary.subscript([Int:[String]],Int,default:[String])","аргументы":{"1":"@dIntStringA","2":"1","3":"[\"ё\"]"}}
+{"id":"85","операция":"Swift.Dictionary.subscript([Int:[String]],Int,[String]?) set","аргументы":{"1":"@dIntStringA","2":"1","3":"[\"\"]"}}
+{"id":"86","операция":"Swift.Dictionary.updateValue([Int:[String]],[String],forKey:Int) mutating","аргументы":{"1":"@dIntStringA","2":"[\"ё\"]","3":"1"}}
+{"id":"87","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"{\"1\":[\"ё\"],\"2\":[\"\"]}","3":"@catString"}}
+{"id":"88","операция":"Swift.Dictionary.subscript([Int:[String]],Int)","аргументы":{"1":"@dIntStringA","2":"1"}}
+{"id":"89","операция":"Swift.Dictionary.removeValue([Int:[String]],forKey:Int) mutating","аргументы":{"1":"@dIntStringA","2":"1"}}
+{"id":"90","операция":"Swift.Dictionary.removeValue([Int:[String]],forKey:Int) mutating","аргументы":{"1":"@dIntStringA","2":"1"}}
+{"id":"91","операция":"Swift.Dictionary.subscript([Int:[String]],Int,[String]?) set","аргументы":{"1":"@dIntStringA","2":"1","3":"[]"}}
+{"id":"92","операция":"Swift.Dictionary.subscript([Int:[String]],Int,[String]?) set","аргументы":{"1":"@dIntStringA","2":"1","3":"null"}}
+{"id":"93","операция":"Swift.Dictionary.subscript([Int:[String]],Int)","аргументы":{"1":"@dIntStringA","2":"1"}}
+{"id":"94","операция":"Swift.Dictionary.removeAll([Int:[String]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntStringA","2":"true"}}
+{"id":"95","операция":"Swift.Dictionary.subscript([Int:[String]],Int)","аргументы":{"1":"@dIntStringA","2":"2"}}
+{"id":"96","операция":"Swift.Dictionary.init<[String:String]>()","аргументы":{"сохранить":"dStringString"}}
+{"id":"97","операция":"Swift.Dictionary.subscript([String:String],String,default:String)","аргументы":{"1":"@dStringString","2":"\"1\"","3":"\"ё\""}}
+{"id":"98","операция":"Swift.Dictionary.subscript([String:String],String,String?) set","аргументы":{"1":"@dStringString","2":"\"1\"","3":"\"\""}}
+{"id":"99","операция":"Swift.Dictionary.updateValue([String:String],String,forKey:String) mutating","аргументы":{"1":"@dStringString","2":"\"ё\"","3":"\"1\""}}
+{"id":"100","операция":"Swift.Dictionary.merge([String:String],[String:String],uniquingKeysWith:(String,String)->String) mutating","аргументы":{"1":"@dStringString","2":"{\"1\":\"ё\",\"2\":\"\"}","3":"@sumString"}}
+{"id":"101","операция":"Swift.Dictionary.subscript([String:String],String)","аргументы":{"1":"@dStringString","2":"\"1\""}}
+{"id":"102","операция":"Swift.Dictionary.removeValue([String:String],forKey:String) mutating","аргументы":{"1":"@dStringString","2":"\"1\""}}
+{"id":"103","операция":"Swift.Dictionary.removeValue([String:String],forKey:String) mutating","аргументы":{"1":"@dStringString","2":"\"1\""}}
+{"id":"104","операция":"Swift.Dictionary.subscript([String:String],String,String?) set","аргументы":{"1":"@dStringString","2":"\"1\"","3":"\"\""}}
+{"id":"105","операция":"Swift.Dictionary.subscript([String:String],String,String?) set","аргументы":{"1":"@dStringString","2":"\"1\"","3":"null"}}
+{"id":"106","операция":"Swift.Dictionary.subscript([String:String],String)","аргументы":{"1":"@dStringString","2":"\"1\""}}
+{"id":"107","операция":"Swift.Dictionary.removeAll([String:String],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringString","2":"false"}}
+{"id":"108","операция":"Swift.Dictionary.subscript([String:String],String)","аргументы":{"1":"@dStringString","2":"\"2\""}}
+{"id":"109","операция":"Swift.Dictionary.init<[String:[String]]>()","аргументы":{"сохранить":"dStringStringA"}}
+{"id":"110","операция":"Swift.Dictionary.subscript([String:[String]],String,default:[String])","аргументы":{"1":"@dStringStringA","2":"\"1\"","3":"[\"ё\"]"}}
+{"id":"111","операция":"Swift.Dictionary.subscript([String:[String]],String,[String]?) set","аргументы":{"1":"@dStringStringA","2":"\"1\"","3":"[\"\"]"}}
+{"id":"112","операция":"Swift.Dictionary.updateValue([String:[String]],[String],forKey:String) mutating","аргументы":{"1":"@dStringStringA","2":"[\"ё\"]","3":"\"1\""}}
+{"id":"113","операция":"Swift.Dictionary.merge([String:[String]],[String:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dStringStringA","2":"{\"1\":[\"ё\"],\"2\":[\"\"]}","3":"@catString"}}
+{"id":"114","операция":"Swift.Dictionary.subscript([String:[String]],String)","аргументы":{"1":"@dStringStringA","2":"\"1\""}}
+{"id":"115","операция":"Swift.Dictionary.removeValue([String:[String]],forKey:String) mutating","аргументы":{"1":"@dStringStringA","2":"\"1\""}}
+{"id":"116","операция":"Swift.Dictionary.removeValue([String:[String]],forKey:String) mutating","аргументы":{"1":"@dStringStringA","2":"\"1\""}}
+{"id":"117","операция":"Swift.Dictionary.subscript([String:[String]],String,[String]?) set","аргументы":{"1":"@dStringStringA","2":"\"1\"","3":"[]"}}
+{"id":"118","операция":"Swift.Dictionary.subscript([String:[String]],String,[String]?) set","аргументы":{"1":"@dStringStringA","2":"\"1\"","3":"null"}}
+{"id":"119","операция":"Swift.Dictionary.subscript([String:[String]],String)","аргументы":{"1":"@dStringStringA","2":"\"1\""}}
+{"id":"120","операция":"Swift.Dictionary.removeAll([String:[String]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringStringA","2":"true"}}
+{"id":"121","операция":"Swift.Dictionary.subscript([String:[String]],String)","аргументы":{"1":"@dStringStringA","2":"\"2\""}}
+{"id":"122","операция":"FUMA.Function.add<Int>()","аргументы":{"сохранить":"sumInt"}}
+{"id":"123","операция":"FUMA.Function.concat<[Int]>()","аргументы":{"сохранить":"catInt"}}
+{"id":"124","операция":"Swift.Dictionary.init<[Int:Int]>()","аргументы":{"сохранить":"dIntInt"}}
+{"id":"125","операция":"Swift.Dictionary.subscript([Int:Int],Int,default:Int)","аргументы":{"1":"@dIntInt","2":"1","3":"2"}}
+{"id":"126","операция":"Swift.Dictionary.subscript([Int:Int],Int,Int?) set","аргументы":{"1":"@dIntInt","2":"1","3":"0"}}
+{"id":"127","операция":"Swift.Dictionary.updateValue([Int:Int],Int,forKey:Int) mutating","аргументы":{"1":"@dIntInt","2":"2","3":"1"}}
+{"id":"128","операция":"Swift.Dictionary.merge([Int:Int],[Int:Int],uniquingKeysWith:(Int,Int)->Int) mutating","аргументы":{"1":"@dIntInt","2":"{\"1\":2,\"2\":0}","3":"@sumInt"}}
+{"id":"129","операция":"Swift.Dictionary.subscript([Int:Int],Int)","аргументы":{"1":"@dIntInt","2":"1"}}
+{"id":"130","операция":"Swift.Dictionary.removeValue([Int:Int],forKey:Int) mutating","аргументы":{"1":"@dIntInt","2":"1"}}
+{"id":"131","операция":"Swift.Dictionary.removeValue([Int:Int],forKey:Int) mutating","аргументы":{"1":"@dIntInt","2":"1"}}
+{"id":"132","операция":"Swift.Dictionary.subscript([Int:Int],Int,Int?) set","аргументы":{"1":"@dIntInt","2":"1","3":"0"}}
+{"id":"133","операция":"Swift.Dictionary.subscript([Int:Int],Int,Int?) set","аргументы":{"1":"@dIntInt","2":"1","3":"null"}}
+{"id":"134","операция":"Swift.Dictionary.subscript([Int:Int],Int)","аргументы":{"1":"@dIntInt","2":"1"}}
+{"id":"135","операция":"Swift.Dictionary.removeAll([Int:Int],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntInt","2":"false"}}
+{"id":"136","операция":"Swift.Dictionary.subscript([Int:Int],Int)","аргументы":{"1":"@dIntInt","2":"2"}}
+{"id":"137","операция":"Swift.Dictionary.init<[Int:[Int]]>()","аргументы":{"сохранить":"dIntIntA"}}
+{"id":"138","операция":"Swift.Dictionary.subscript([Int:[Int]],Int,default:[Int])","аргументы":{"1":"@dIntIntA","2":"1","3":"[2]"}}
+{"id":"139","операция":"Swift.Dictionary.subscript([Int:[Int]],Int,[Int]?) set","аргументы":{"1":"@dIntIntA","2":"1","3":"[0]"}}
+{"id":"140","операция":"Swift.Dictionary.updateValue([Int:[Int]],[Int],forKey:Int) mutating","аргументы":{"1":"@dIntIntA","2":"[2]","3":"1"}}
+{"id":"141","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt"}}
+{"id":"142","операция":"Swift.Dictionary.subscript([Int:[Int]],Int)","аргументы":{"1":"@dIntIntA","2":"1"}}
+{"id":"143","операция":"Swift.Dictionary.removeValue([Int:[Int]],forKey:Int) mutating","аргументы":{"1":"@dIntIntA","2":"1"}}
+{"id":"144","операция":"Swift.Dictionary.removeValue([Int:[Int]],forKey:Int) mutating","аргументы":{"1":"@dIntIntA","2":"1"}}
+{"id":"145","операция":"Swift.Dictionary.subscript([Int:[Int]],Int,[Int]?) set","аргументы":{"1":"@dIntIntA","2":"1","3":"[]"}}
+{"id":"146","операция":"Swift.Dictionary.subscript([Int:[Int]],Int,[Int]?) set","аргументы":{"1":"@dIntIntA","2":"1","3":"null"}}
+{"id":"147","операция":"Swift.Dictionary.subscript([Int:[Int]],Int)","аргументы":{"1":"@dIntIntA","2":"1"}}
+{"id":"148","операция":"Swift.Dictionary.removeAll([Int:[Int]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntIntA","2":"true"}}
+{"id":"149","операция":"Swift.Dictionary.subscript([Int:[Int]],Int)","аргументы":{"1":"@dIntIntA","2":"2"}}
+{"id":"150","операция":"Swift.Dictionary.init<[String:Int]>()","аргументы":{"сохранить":"dStringInt"}}
+{"id":"151","операция":"Swift.Dictionary.subscript([String:Int],String,default:Int)","аргументы":{"1":"@dStringInt","2":"\"1\"","3":"2"}}
+{"id":"152","операция":"Swift.Dictionary.subscript([String:Int],String,Int?) set","аргументы":{"1":"@dStringInt","2":"\"1\"","3":"0"}}
+{"id":"153","операция":"Swift.Dictionary.updateValue([String:Int],Int,forKey:String) mutating","аргументы":{"1":"@dStringInt","2":"2","3":"\"1\""}}
+{"id":"154","операция":"Swift.Dictionary.merge([String:Int],[String:Int],uniquingKeysWith:(Int,Int)->Int) mutating","аргументы":{"1":"@dStringInt","2":"{\"1\":2,\"2\":0}","3":"@sumInt"}}
+{"id":"155","операция":"Swift.Dictionary.subscript([String:Int],String)","аргументы":{"1":"@dStringInt","2":"\"1\""}}
+{"id":"156","операция":"Swift.Dictionary.removeValue([String:Int],forKey:String) mutating","аргументы":{"1":"@dStringInt","2":"\"1\""}}
+{"id":"157","операция":"Swift.Dictionary.removeValue([String:Int],forKey:String) mutating","аргументы":{"1":"@dStringInt","2":"\"1\""}}
+{"id":"158","операция":"Swift.Dictionary.subscript([String:Int],String,Int?) set","аргументы":{"1":"@dStringInt","2":"\"1\"","3":"0"}}
+{"id":"159","операция":"Swift.Dictionary.subscript([String:Int],String,Int?) set","аргументы":{"1":"@dStringInt","2":"\"1\"","3":"null"}}
+{"id":"160","операция":"Swift.Dictionary.subscript([String:Int],String)","аргументы":{"1":"@dStringInt","2":"\"1\""}}
+{"id":"161","операция":"Swift.Dictionary.removeAll([String:Int],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringInt","2":"false"}}
+{"id":"162","операция":"Swift.Dictionary.subscript([String:Int],String)","аргументы":{"1":"@dStringInt","2":"\"2\""}}
+{"id":"163","операция":"Swift.Dictionary.init<[String:[Int]]>()","аргументы":{"сохранить":"dStringIntA"}}
+{"id":"164","операция":"Swift.Dictionary.subscript([String:[Int]],String,default:[Int])","аргументы":{"1":"@dStringIntA","2":"\"1\"","3":"[2]"}}
+{"id":"165","операция":"Swift.Dictionary.subscript([String:[Int]],String,[Int]?) set","аргументы":{"1":"@dStringIntA","2":"\"1\"","3":"[0]"}}
+{"id":"166","операция":"Swift.Dictionary.updateValue([String:[Int]],[Int],forKey:String) mutating","аргументы":{"1":"@dStringIntA","2":"[2]","3":"\"1\""}}
+{"id":"167","операция":"Swift.Dictionary.merge([String:[Int]],[String:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dStringIntA","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt"}}
+{"id":"168","операция":"Swift.Dictionary.subscript([String:[Int]],String)","аргументы":{"1":"@dStringIntA","2":"\"1\""}}
+{"id":"169","операция":"Swift.Dictionary.removeValue([String:[Int]],forKey:String) mutating","аргументы":{"1":"@dStringIntA","2":"\"1\""}}
+{"id":"170","операция":"Swift.Dictionary.removeValue([String:[Int]],forKey:String) mutating","аргументы":{"1":"@dStringIntA","2":"\"1\""}}
+{"id":"171","операция":"Swift.Dictionary.subscript([String:[Int]],String,[Int]?) set","аргументы":{"1":"@dStringIntA","2":"\"1\"","3":"[]"}}
+{"id":"172","операция":"Swift.Dictionary.subscript([String:[Int]],String,[Int]?) set","аргументы":{"1":"@dStringIntA","2":"\"1\"","3":"null"}}
+{"id":"173","операция":"Swift.Dictionary.subscript([String:[Int]],String)","аргументы":{"1":"@dStringIntA","2":"\"1\""}}
+{"id":"174","операция":"Swift.Dictionary.removeAll([String:[Int]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringIntA","2":"true"}}
+{"id":"175","операция":"Swift.Dictionary.subscript([String:[Int]],String)","аргументы":{"1":"@dStringIntA","2":"\"2\""}}
+{"id":"176","операция":"FUMA.Function.add<Int8>()","аргументы":{"сохранить":"sumInt8"}}
+{"id":"177","операция":"FUMA.Function.concat<[Int8]>()","аргументы":{"сохранить":"catInt8"}}
+{"id":"178","операция":"Swift.Dictionary.init<[Int:Int8]>()","аргументы":{"сохранить":"dIntInt8"}}
+{"id":"179","операция":"Swift.Dictionary.subscript([Int:Int8],Int,default:Int8)","аргументы":{"1":"@dIntInt8","2":"1","3":"2"}}
+{"id":"180","операция":"Swift.Dictionary.subscript([Int:Int8],Int,Int8?) set","аргументы":{"1":"@dIntInt8","2":"1","3":"0"}}
+{"id":"181","операция":"Swift.Dictionary.updateValue([Int:Int8],Int8,forKey:Int) mutating","аргументы":{"1":"@dIntInt8","2":"2","3":"1"}}
+{"id":"182","операция":"Swift.Dictionary.merge([Int:Int8],[Int:Int8],uniquingKeysWith:(Int8,Int8)->Int8) mutating","аргументы":{"1":"@dIntInt8","2":"{\"1\":2,\"2\":0}","3":"@sumInt8"}}
+{"id":"183","операция":"Swift.Dictionary.subscript([Int:Int8],Int)","аргументы":{"1":"@dIntInt8","2":"1"}}
+{"id":"184","операция":"Swift.Dictionary.removeValue([Int:Int8],forKey:Int) mutating","аргументы":{"1":"@dIntInt8","2":"1"}}
+{"id":"185","операция":"Swift.Dictionary.removeValue([Int:Int8],forKey:Int) mutating","аргументы":{"1":"@dIntInt8","2":"1"}}
+{"id":"186","операция":"Swift.Dictionary.subscript([Int:Int8],Int,Int8?) set","аргументы":{"1":"@dIntInt8","2":"1","3":"0"}}
+{"id":"187","операция":"Swift.Dictionary.subscript([Int:Int8],Int,Int8?) set","аргументы":{"1":"@dIntInt8","2":"1","3":"null"}}
+{"id":"188","операция":"Swift.Dictionary.subscript([Int:Int8],Int)","аргументы":{"1":"@dIntInt8","2":"1"}}
+{"id":"189","операция":"Swift.Dictionary.removeAll([Int:Int8],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntInt8","2":"false"}}
+{"id":"190","операция":"Swift.Dictionary.subscript([Int:Int8],Int)","аргументы":{"1":"@dIntInt8","2":"2"}}
+{"id":"191","операция":"Swift.Dictionary.init<[Int:[Int8]]>()","аргументы":{"сохранить":"dIntInt8A"}}
+{"id":"192","операция":"Swift.Dictionary.subscript([Int:[Int8]],Int,default:[Int8])","аргументы":{"1":"@dIntInt8A","2":"1","3":"[2]"}}
+{"id":"193","операция":"Swift.Dictionary.subscript([Int:[Int8]],Int,[Int8]?) set","аргументы":{"1":"@dIntInt8A","2":"1","3":"[0]"}}
+{"id":"194","операция":"Swift.Dictionary.updateValue([Int:[Int8]],[Int8],forKey:Int) mutating","аргументы":{"1":"@dIntInt8A","2":"[2]","3":"1"}}
+{"id":"195","операция":"Swift.Dictionary.merge([Int:[Int8]],[Int:[Int8]],uniquingKeysWith:([Int8],[Int8])->[Int8]) mutating","аргументы":{"1":"@dIntInt8A","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt8"}}
+{"id":"196","операция":"Swift.Dictionary.subscript([Int:[Int8]],Int)","аргументы":{"1":"@dIntInt8A","2":"1"}}
+{"id":"197","операция":"Swift.Dictionary.removeValue([Int:[Int8]],forKey:Int) mutating","аргументы":{"1":"@dIntInt8A","2":"1"}}
+{"id":"198","операция":"Swift.Dictionary.removeValue([Int:[Int8]],forKey:Int) mutating","аргументы":{"1":"@dIntInt8A","2":"1"}}
+{"id":"199","операция":"Swift.Dictionary.subscript([Int:[Int8]],Int,[Int8]?) set","аргументы":{"1":"@dIntInt8A","2":"1","3":"[]"}}
+{"id":"200","операция":"Swift.Dictionary.subscript([Int:[Int8]],Int,[Int8]?) set","аргументы":{"1":"@dIntInt8A","2":"1","3":"null"}}
+{"id":"201","операция":"Swift.Dictionary.subscript([Int:[Int8]],Int)","аргументы":{"1":"@dIntInt8A","2":"1"}}
+{"id":"202","операция":"Swift.Dictionary.removeAll([Int:[Int8]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntInt8A","2":"true"}}
+{"id":"203","операция":"Swift.Dictionary.subscript([Int:[Int8]],Int)","аргументы":{"1":"@dIntInt8A","2":"2"}}
+{"id":"204","операция":"Swift.Dictionary.init<[String:Int8]>()","аргументы":{"сохранить":"dStringInt8"}}
+{"id":"205","операция":"Swift.Dictionary.subscript([String:Int8],String,default:Int8)","аргументы":{"1":"@dStringInt8","2":"\"1\"","3":"2"}}
+{"id":"206","операция":"Swift.Dictionary.subscript([String:Int8],String,Int8?) set","аргументы":{"1":"@dStringInt8","2":"\"1\"","3":"0"}}
+{"id":"207","операция":"Swift.Dictionary.updateValue([String:Int8],Int8,forKey:String) mutating","аргументы":{"1":"@dStringInt8","2":"2","3":"\"1\""}}
+{"id":"208","операция":"Swift.Dictionary.merge([String:Int8],[String:Int8],uniquingKeysWith:(Int8,Int8)->Int8) mutating","аргументы":{"1":"@dStringInt8","2":"{\"1\":2,\"2\":0}","3":"@sumInt8"}}
+{"id":"209","операция":"Swift.Dictionary.subscript([String:Int8],String)","аргументы":{"1":"@dStringInt8","2":"\"1\""}}
+{"id":"210","операция":"Swift.Dictionary.removeValue([String:Int8],forKey:String) mutating","аргументы":{"1":"@dStringInt8","2":"\"1\""}}
+{"id":"211","операция":"Swift.Dictionary.removeValue([String:Int8],forKey:String) mutating","аргументы":{"1":"@dStringInt8","2":"\"1\""}}
+{"id":"212","операция":"Swift.Dictionary.subscript([String:Int8],String,Int8?) set","аргументы":{"1":"@dStringInt8","2":"\"1\"","3":"0"}}
+{"id":"213","операция":"Swift.Dictionary.subscript([String:Int8],String,Int8?) set","аргументы":{"1":"@dStringInt8","2":"\"1\"","3":"null"}}
+{"id":"214","операция":"Swift.Dictionary.subscript([String:Int8],String)","аргументы":{"1":"@dStringInt8","2":"\"1\""}}
+{"id":"215","операция":"Swift.Dictionary.removeAll([String:Int8],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringInt8","2":"false"}}
+{"id":"216","операция":"Swift.Dictionary.subscript([String:Int8],String)","аргументы":{"1":"@dStringInt8","2":"\"2\""}}
+{"id":"217","операция":"Swift.Dictionary.init<[String:[Int8]]>()","аргументы":{"сохранить":"dStringInt8A"}}
+{"id":"218","операция":"Swift.Dictionary.subscript([String:[Int8]],String,default:[Int8])","аргументы":{"1":"@dStringInt8A","2":"\"1\"","3":"[2]"}}
+{"id":"219","операция":"Swift.Dictionary.subscript([String:[Int8]],String,[Int8]?) set","аргументы":{"1":"@dStringInt8A","2":"\"1\"","3":"[0]"}}
+{"id":"220","операция":"Swift.Dictionary.updateValue([String:[Int8]],[Int8],forKey:String) mutating","аргументы":{"1":"@dStringInt8A","2":"[2]","3":"\"1\""}}
+{"id":"221","операция":"Swift.Dictionary.merge([String:[Int8]],[String:[Int8]],uniquingKeysWith:([Int8],[Int8])->[Int8]) mutating","аргументы":{"1":"@dStringInt8A","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt8"}}
+{"id":"222","операция":"Swift.Dictionary.subscript([String:[Int8]],String)","аргументы":{"1":"@dStringInt8A","2":"\"1\""}}
+{"id":"223","операция":"Swift.Dictionary.removeValue([String:[Int8]],forKey:String) mutating","аргументы":{"1":"@dStringInt8A","2":"\"1\""}}
+{"id":"224","операция":"Swift.Dictionary.removeValue([String:[Int8]],forKey:String) mutating","аргументы":{"1":"@dStringInt8A","2":"\"1\""}}
+{"id":"225","операция":"Swift.Dictionary.subscript([String:[Int8]],String,[Int8]?) set","аргументы":{"1":"@dStringInt8A","2":"\"1\"","3":"[]"}}
+{"id":"226","операция":"Swift.Dictionary.subscript([String:[Int8]],String,[Int8]?) set","аргументы":{"1":"@dStringInt8A","2":"\"1\"","3":"null"}}
+{"id":"227","операция":"Swift.Dictionary.subscript([String:[Int8]],String)","аргументы":{"1":"@dStringInt8A","2":"\"1\""}}
+{"id":"228","операция":"Swift.Dictionary.removeAll([String:[Int8]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringInt8A","2":"true"}}
+{"id":"229","операция":"Swift.Dictionary.subscript([String:[Int8]],String)","аргументы":{"1":"@dStringInt8A","2":"\"2\""}}
+{"id":"230","операция":"FUMA.Function.add<Int16>()","аргументы":{"сохранить":"sumInt16"}}
+{"id":"231","операция":"FUMA.Function.concat<[Int16]>()","аргументы":{"сохранить":"catInt16"}}
+{"id":"232","операция":"Swift.Dictionary.init<[Int:Int16]>()","аргументы":{"сохранить":"dIntInt16"}}
+{"id":"233","операция":"Swift.Dictionary.subscript([Int:Int16],Int,default:Int16)","аргументы":{"1":"@dIntInt16","2":"1","3":"2"}}
+{"id":"234","операция":"Swift.Dictionary.subscript([Int:Int16],Int,Int16?) set","аргументы":{"1":"@dIntInt16","2":"1","3":"0"}}
+{"id":"235","операция":"Swift.Dictionary.updateValue([Int:Int16],Int16,forKey:Int) mutating","аргументы":{"1":"@dIntInt16","2":"2","3":"1"}}
+{"id":"236","операция":"Swift.Dictionary.merge([Int:Int16],[Int:Int16],uniquingKeysWith:(Int16,Int16)->Int16) mutating","аргументы":{"1":"@dIntInt16","2":"{\"1\":2,\"2\":0}","3":"@sumInt16"}}
+{"id":"237","операция":"Swift.Dictionary.subscript([Int:Int16],Int)","аргументы":{"1":"@dIntInt16","2":"1"}}
+{"id":"238","операция":"Swift.Dictionary.removeValue([Int:Int16],forKey:Int) mutating","аргументы":{"1":"@dIntInt16","2":"1"}}
+{"id":"239","операция":"Swift.Dictionary.removeValue([Int:Int16],forKey:Int) mutating","аргументы":{"1":"@dIntInt16","2":"1"}}
+{"id":"240","операция":"Swift.Dictionary.subscript([Int:Int16],Int,Int16?) set","аргументы":{"1":"@dIntInt16","2":"1","3":"0"}}
+{"id":"241","операция":"Swift.Dictionary.subscript([Int:Int16],Int,Int16?) set","аргументы":{"1":"@dIntInt16","2":"1","3":"null"}}
+{"id":"242","операция":"Swift.Dictionary.subscript([Int:Int16],Int)","аргументы":{"1":"@dIntInt16","2":"1"}}
+{"id":"243","операция":"Swift.Dictionary.removeAll([Int:Int16],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntInt16","2":"false"}}
+{"id":"244","операция":"Swift.Dictionary.subscript([Int:Int16],Int)","аргументы":{"1":"@dIntInt16","2":"2"}}
+{"id":"245","операция":"Swift.Dictionary.init<[Int:[Int16]]>()","аргументы":{"сохранить":"dIntInt16A"}}
+{"id":"246","операция":"Swift.Dictionary.subscript([Int:[Int16]],Int,default:[Int16])","аргументы":{"1":"@dIntInt16A","2":"1","3":"[2]"}}
+{"id":"247","операция":"Swift.Dictionary.subscript([Int:[Int16]],Int,[Int16]?) set","аргументы":{"1":"@dIntInt16A","2":"1","3":"[0]"}}
+{"id":"248","операция":"Swift.Dictionary.updateValue([Int:[Int16]],[Int16],forKey:Int) mutating","аргументы":{"1":"@dIntInt16A","2":"[2]","3":"1"}}
+{"id":"249","операция":"Swift.Dictionary.merge([Int:[Int16]],[Int:[Int16]],uniquingKeysWith:([Int16],[Int16])->[Int16]) mutating","аргументы":{"1":"@dIntInt16A","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt16"}}
+{"id":"250","операция":"Swift.Dictionary.subscript([Int:[Int16]],Int)","аргументы":{"1":"@dIntInt16A","2":"1"}}
+{"id":"251","операция":"Swift.Dictionary.removeValue([Int:[Int16]],forKey:Int) mutating","аргументы":{"1":"@dIntInt16A","2":"1"}}
+{"id":"252","операция":"Swift.Dictionary.removeValue([Int:[Int16]],forKey:Int) mutating","аргументы":{"1":"@dIntInt16A","2":"1"}}
+{"id":"253","операция":"Swift.Dictionary.subscript([Int:[Int16]],Int,[Int16]?) set","аргументы":{"1":"@dIntInt16A","2":"1","3":"[]"}}
+{"id":"254","операция":"Swift.Dictionary.subscript([Int:[Int16]],Int,[Int16]?) set","аргументы":{"1":"@dIntInt16A","2":"1","3":"null"}}
+{"id":"255","операция":"Swift.Dictionary.subscript([Int:[Int16]],Int)","аргументы":{"1":"@dIntInt16A","2":"1"}}
+{"id":"256","операция":"Swift.Dictionary.removeAll([Int:[Int16]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntInt16A","2":"true"}}
+{"id":"257","операция":"Swift.Dictionary.subscript([Int:[Int16]],Int)","аргументы":{"1":"@dIntInt16A","2":"2"}}
+{"id":"258","операция":"Swift.Dictionary.init<[String:Int16]>()","аргументы":{"сохранить":"dStringInt16"}}
+{"id":"259","операция":"Swift.Dictionary.subscript([String:Int16],String,default:Int16)","аргументы":{"1":"@dStringInt16","2":"\"1\"","3":"2"}}
+{"id":"260","операция":"Swift.Dictionary.subscript([String:Int16],String,Int16?) set","аргументы":{"1":"@dStringInt16","2":"\"1\"","3":"0"}}
+{"id":"261","операция":"Swift.Dictionary.updateValue([String:Int16],Int16,forKey:String) mutating","аргументы":{"1":"@dStringInt16","2":"2","3":"\"1\""}}
+{"id":"262","операция":"Swift.Dictionary.merge([String:Int16],[String:Int16],uniquingKeysWith:(Int16,Int16)->Int16) mutating","аргументы":{"1":"@dStringInt16","2":"{\"1\":2,\"2\":0}","3":"@sumInt16"}}
+{"id":"263","операция":"Swift.Dictionary.subscript([String:Int16],String)","аргументы":{"1":"@dStringInt16","2":"\"1\""}}
+{"id":"264","операция":"Swift.Dictionary.removeValue([String:Int16],forKey:String) mutating","аргументы":{"1":"@dStringInt16","2":"\"1\""}}
+{"id":"265","операция":"Swift.Dictionary.removeValue([String:Int16],forKey:String) mutating","аргументы":{"1":"@dStringInt16","2":"\"1\""}}
+{"id":"266","операция":"Swift.Dictionary.subscript([String:Int16],String,Int16?) set","аргументы":{"1":"@dStringInt16","2":"\"1\"","3":"0"}}
+{"id":"267","операция":"Swift.Dictionary.subscript([String:Int16],String,Int16?) set","аргументы":{"1":"@dStringInt16","2":"\"1\"","3":"null"}}
+{"id":"268","операция":"Swift.Dictionary.subscript([String:Int16],String)","аргументы":{"1":"@dStringInt16","2":"\"1\""}}
+{"id":"269","операция":"Swift.Dictionary.removeAll([String:Int16],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringInt16","2":"false"}}
+{"id":"270","операция":"Swift.Dictionary.subscript([String:Int16],String)","аргументы":{"1":"@dStringInt16","2":"\"2\""}}
+{"id":"271","операция":"Swift.Dictionary.init<[String:[Int16]]>()","аргументы":{"сохранить":"dStringInt16A"}}
+{"id":"272","операция":"Swift.Dictionary.subscript([String:[Int16]],String,default:[Int16])","аргументы":{"1":"@dStringInt16A","2":"\"1\"","3":"[2]"}}
+{"id":"273","операция":"Swift.Dictionary.subscript([String:[Int16]],String,[Int16]?) set","аргументы":{"1":"@dStringInt16A","2":"\"1\"","3":"[0]"}}
+{"id":"274","операция":"Swift.Dictionary.updateValue([String:[Int16]],[Int16],forKey:String) mutating","аргументы":{"1":"@dStringInt16A","2":"[2]","3":"\"1\""}}
+{"id":"275","операция":"Swift.Dictionary.merge([String:[Int16]],[String:[Int16]],uniquingKeysWith:([Int16],[Int16])->[Int16]) mutating","аргументы":{"1":"@dStringInt16A","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt16"}}
+{"id":"276","операция":"Swift.Dictionary.subscript([String:[Int16]],String)","аргументы":{"1":"@dStringInt16A","2":"\"1\""}}
+{"id":"277","операция":"Swift.Dictionary.removeValue([String:[Int16]],forKey:String) mutating","аргументы":{"1":"@dStringInt16A","2":"\"1\""}}
+{"id":"278","операция":"Swift.Dictionary.removeValue([String:[Int16]],forKey:String) mutating","аргументы":{"1":"@dStringInt16A","2":"\"1\""}}
+{"id":"279","операция":"Swift.Dictionary.subscript([String:[Int16]],String,[Int16]?) set","аргументы":{"1":"@dStringInt16A","2":"\"1\"","3":"[]"}}
+{"id":"280","операция":"Swift.Dictionary.subscript([String:[Int16]],String,[Int16]?) set","аргументы":{"1":"@dStringInt16A","2":"\"1\"","3":"null"}}
+{"id":"281","операция":"Swift.Dictionary.subscript([String:[Int16]],String)","аргументы":{"1":"@dStringInt16A","2":"\"1\""}}
+{"id":"282","операция":"Swift.Dictionary.removeAll([String:[Int16]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringInt16A","2":"true"}}
+{"id":"283","операция":"Swift.Dictionary.subscript([String:[Int16]],String)","аргументы":{"1":"@dStringInt16A","2":"\"2\""}}
+{"id":"284","операция":"FUMA.Function.add<Int32>()","аргументы":{"сохранить":"sumInt32"}}
+{"id":"285","операция":"FUMA.Function.concat<[Int32]>()","аргументы":{"сохранить":"catInt32"}}
+{"id":"286","операция":"Swift.Dictionary.init<[Int:Int32]>()","аргументы":{"сохранить":"dIntInt32"}}
+{"id":"287","операция":"Swift.Dictionary.subscript([Int:Int32],Int,default:Int32)","аргументы":{"1":"@dIntInt32","2":"1","3":"2"}}
+{"id":"288","операция":"Swift.Dictionary.subscript([Int:Int32],Int,Int32?) set","аргументы":{"1":"@dIntInt32","2":"1","3":"0"}}
+{"id":"289","операция":"Swift.Dictionary.updateValue([Int:Int32],Int32,forKey:Int) mutating","аргументы":{"1":"@dIntInt32","2":"2","3":"1"}}
+{"id":"290","операция":"Swift.Dictionary.merge([Int:Int32],[Int:Int32],uniquingKeysWith:(Int32,Int32)->Int32) mutating","аргументы":{"1":"@dIntInt32","2":"{\"1\":2,\"2\":0}","3":"@sumInt32"}}
+{"id":"291","операция":"Swift.Dictionary.subscript([Int:Int32],Int)","аргументы":{"1":"@dIntInt32","2":"1"}}
+{"id":"292","операция":"Swift.Dictionary.removeValue([Int:Int32],forKey:Int) mutating","аргументы":{"1":"@dIntInt32","2":"1"}}
+{"id":"293","операция":"Swift.Dictionary.removeValue([Int:Int32],forKey:Int) mutating","аргументы":{"1":"@dIntInt32","2":"1"}}
+{"id":"294","операция":"Swift.Dictionary.subscript([Int:Int32],Int,Int32?) set","аргументы":{"1":"@dIntInt32","2":"1","3":"0"}}
+{"id":"295","операция":"Swift.Dictionary.subscript([Int:Int32],Int,Int32?) set","аргументы":{"1":"@dIntInt32","2":"1","3":"null"}}
+{"id":"296","операция":"Swift.Dictionary.subscript([Int:Int32],Int)","аргументы":{"1":"@dIntInt32","2":"1"}}
+{"id":"297","операция":"Swift.Dictionary.removeAll([Int:Int32],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntInt32","2":"false"}}
+{"id":"298","операция":"Swift.Dictionary.subscript([Int:Int32],Int)","аргументы":{"1":"@dIntInt32","2":"2"}}
+{"id":"299","операция":"Swift.Dictionary.init<[Int:[Int32]]>()","аргументы":{"сохранить":"dIntInt32A"}}
+{"id":"300","операция":"Swift.Dictionary.subscript([Int:[Int32]],Int,default:[Int32])","аргументы":{"1":"@dIntInt32A","2":"1","3":"[2]"}}
+{"id":"301","операция":"Swift.Dictionary.subscript([Int:[Int32]],Int,[Int32]?) set","аргументы":{"1":"@dIntInt32A","2":"1","3":"[0]"}}
+{"id":"302","операция":"Swift.Dictionary.updateValue([Int:[Int32]],[Int32],forKey:Int) mutating","аргументы":{"1":"@dIntInt32A","2":"[2]","3":"1"}}
+{"id":"303","операция":"Swift.Dictionary.merge([Int:[Int32]],[Int:[Int32]],uniquingKeysWith:([Int32],[Int32])->[Int32]) mutating","аргументы":{"1":"@dIntInt32A","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt32"}}
+{"id":"304","операция":"Swift.Dictionary.subscript([Int:[Int32]],Int)","аргументы":{"1":"@dIntInt32A","2":"1"}}
+{"id":"305","операция":"Swift.Dictionary.removeValue([Int:[Int32]],forKey:Int) mutating","аргументы":{"1":"@dIntInt32A","2":"1"}}
+{"id":"306","операция":"Swift.Dictionary.removeValue([Int:[Int32]],forKey:Int) mutating","аргументы":{"1":"@dIntInt32A","2":"1"}}
+{"id":"307","операция":"Swift.Dictionary.subscript([Int:[Int32]],Int,[Int32]?) set","аргументы":{"1":"@dIntInt32A","2":"1","3":"[]"}}
+{"id":"308","операция":"Swift.Dictionary.subscript([Int:[Int32]],Int,[Int32]?) set","аргументы":{"1":"@dIntInt32A","2":"1","3":"null"}}
+{"id":"309","операция":"Swift.Dictionary.subscript([Int:[Int32]],Int)","аргументы":{"1":"@dIntInt32A","2":"1"}}
+{"id":"310","операция":"Swift.Dictionary.removeAll([Int:[Int32]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntInt32A","2":"true"}}
+{"id":"311","операция":"Swift.Dictionary.subscript([Int:[Int32]],Int)","аргументы":{"1":"@dIntInt32A","2":"2"}}
+{"id":"312","операция":"Swift.Dictionary.init<[String:Int32]>()","аргументы":{"сохранить":"dStringInt32"}}
+{"id":"313","операция":"Swift.Dictionary.subscript([String:Int32],String,default:Int32)","аргументы":{"1":"@dStringInt32","2":"\"1\"","3":"2"}}
+{"id":"314","операция":"Swift.Dictionary.subscript([String:Int32],String,Int32?) set","аргументы":{"1":"@dStringInt32","2":"\"1\"","3":"0"}}
+{"id":"315","операция":"Swift.Dictionary.updateValue([String:Int32],Int32,forKey:String) mutating","аргументы":{"1":"@dStringInt32","2":"2","3":"\"1\""}}
+{"id":"316","операция":"Swift.Dictionary.merge([String:Int32],[String:Int32],uniquingKeysWith:(Int32,Int32)->Int32) mutating","аргументы":{"1":"@dStringInt32","2":"{\"1\":2,\"2\":0}","3":"@sumInt32"}}
+{"id":"317","операция":"Swift.Dictionary.subscript([String:Int32],String)","аргументы":{"1":"@dStringInt32","2":"\"1\""}}
+{"id":"318","операция":"Swift.Dictionary.removeValue([String:Int32],forKey:String) mutating","аргументы":{"1":"@dStringInt32","2":"\"1\""}}
+{"id":"319","операция":"Swift.Dictionary.removeValue([String:Int32],forKey:String) mutating","аргументы":{"1":"@dStringInt32","2":"\"1\""}}
+{"id":"320","операция":"Swift.Dictionary.subscript([String:Int32],String,Int32?) set","аргументы":{"1":"@dStringInt32","2":"\"1\"","3":"0"}}
+{"id":"321","операция":"Swift.Dictionary.subscript([String:Int32],String,Int32?) set","аргументы":{"1":"@dStringInt32","2":"\"1\"","3":"null"}}
+{"id":"322","операция":"Swift.Dictionary.subscript([String:Int32],String)","аргументы":{"1":"@dStringInt32","2":"\"1\""}}
+{"id":"323","операция":"Swift.Dictionary.removeAll([String:Int32],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringInt32","2":"false"}}
+{"id":"324","операция":"Swift.Dictionary.subscript([String:Int32],String)","аргументы":{"1":"@dStringInt32","2":"\"2\""}}
+{"id":"325","операция":"Swift.Dictionary.init<[String:[Int32]]>()","аргументы":{"сохранить":"dStringInt32A"}}
+{"id":"326","операция":"Swift.Dictionary.subscript([String:[Int32]],String,default:[Int32])","аргументы":{"1":"@dStringInt32A","2":"\"1\"","3":"[2]"}}
+{"id":"327","операция":"Swift.Dictionary.subscript([String:[Int32]],String,[Int32]?) set","аргументы":{"1":"@dStringInt32A","2":"\"1\"","3":"[0]"}}
+{"id":"328","операция":"Swift.Dictionary.updateValue([String:[Int32]],[Int32],forKey:String) mutating","аргументы":{"1":"@dStringInt32A","2":"[2]","3":"\"1\""}}
+{"id":"329","операция":"Swift.Dictionary.merge([String:[Int32]],[String:[Int32]],uniquingKeysWith:([Int32],[Int32])->[Int32]) mutating","аргументы":{"1":"@dStringInt32A","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt32"}}
+{"id":"330","операция":"Swift.Dictionary.subscript([String:[Int32]],String)","аргументы":{"1":"@dStringInt32A","2":"\"1\""}}
+{"id":"331","операция":"Swift.Dictionary.removeValue([String:[Int32]],forKey:String) mutating","аргументы":{"1":"@dStringInt32A","2":"\"1\""}}
+{"id":"332","операция":"Swift.Dictionary.removeValue([String:[Int32]],forKey:String) mutating","аргументы":{"1":"@dStringInt32A","2":"\"1\""}}
+{"id":"333","операция":"Swift.Dictionary.subscript([String:[Int32]],String,[Int32]?) set","аргументы":{"1":"@dStringInt32A","2":"\"1\"","3":"[]"}}
+{"id":"334","операция":"Swift.Dictionary.subscript([String:[Int32]],String,[Int32]?) set","аргументы":{"1":"@dStringInt32A","2":"\"1\"","3":"null"}}
+{"id":"335","операция":"Swift.Dictionary.subscript([String:[Int32]],String)","аргументы":{"1":"@dStringInt32A","2":"\"1\""}}
+{"id":"336","операция":"Swift.Dictionary.removeAll([String:[Int32]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringInt32A","2":"true"}}
+{"id":"337","операция":"Swift.Dictionary.subscript([String:[Int32]],String)","аргументы":{"1":"@dStringInt32A","2":"\"2\""}}
+{"id":"338","операция":"FUMA.Function.add<Int64>()","аргументы":{"сохранить":"sumInt64"}}
+{"id":"339","операция":"FUMA.Function.concat<[Int64]>()","аргументы":{"сохранить":"catInt64"}}
+{"id":"340","операция":"Swift.Dictionary.init<[Int:Int64]>()","аргументы":{"сохранить":"dIntInt64"}}
+{"id":"341","операция":"Swift.Dictionary.subscript([Int:Int64],Int,default:Int64)","аргументы":{"1":"@dIntInt64","2":"1","3":"2"}}
+{"id":"342","операция":"Swift.Dictionary.subscript([Int:Int64],Int,Int64?) set","аргументы":{"1":"@dIntInt64","2":"1","3":"0"}}
+{"id":"343","операция":"Swift.Dictionary.updateValue([Int:Int64],Int64,forKey:Int) mutating","аргументы":{"1":"@dIntInt64","2":"2","3":"1"}}
+{"id":"344","операция":"Swift.Dictionary.merge([Int:Int64],[Int:Int64],uniquingKeysWith:(Int64,Int64)->Int64) mutating","аргументы":{"1":"@dIntInt64","2":"{\"1\":2,\"2\":0}","3":"@sumInt64"}}
+{"id":"345","операция":"Swift.Dictionary.subscript([Int:Int64],Int)","аргументы":{"1":"@dIntInt64","2":"1"}}
+{"id":"346","операция":"Swift.Dictionary.removeValue([Int:Int64],forKey:Int) mutating","аргументы":{"1":"@dIntInt64","2":"1"}}
+{"id":"347","операция":"Swift.Dictionary.removeValue([Int:Int64],forKey:Int) mutating","аргументы":{"1":"@dIntInt64","2":"1"}}
+{"id":"348","операция":"Swift.Dictionary.subscript([Int:Int64],Int,Int64?) set","аргументы":{"1":"@dIntInt64","2":"1","3":"0"}}
+{"id":"349","операция":"Swift.Dictionary.subscript([Int:Int64],Int,Int64?) set","аргументы":{"1":"@dIntInt64","2":"1","3":"null"}}
+{"id":"350","операция":"Swift.Dictionary.subscript([Int:Int64],Int)","аргументы":{"1":"@dIntInt64","2":"1"}}
+{"id":"351","операция":"Swift.Dictionary.removeAll([Int:Int64],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntInt64","2":"false"}}
+{"id":"352","операция":"Swift.Dictionary.subscript([Int:Int64],Int)","аргументы":{"1":"@dIntInt64","2":"2"}}
+{"id":"353","операция":"Swift.Dictionary.init<[Int:[Int64]]>()","аргументы":{"сохранить":"dIntInt64A"}}
+{"id":"354","операция":"Swift.Dictionary.subscript([Int:[Int64]],Int,default:[Int64])","аргументы":{"1":"@dIntInt64A","2":"1","3":"[2]"}}
+{"id":"355","операция":"Swift.Dictionary.subscript([Int:[Int64]],Int,[Int64]?) set","аргументы":{"1":"@dIntInt64A","2":"1","3":"[0]"}}
+{"id":"356","операция":"Swift.Dictionary.updateValue([Int:[Int64]],[Int64],forKey:Int) mutating","аргументы":{"1":"@dIntInt64A","2":"[2]","3":"1"}}
+{"id":"357","операция":"Swift.Dictionary.merge([Int:[Int64]],[Int:[Int64]],uniquingKeysWith:([Int64],[Int64])->[Int64]) mutating","аргументы":{"1":"@dIntInt64A","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt64"}}
+{"id":"358","операция":"Swift.Dictionary.subscript([Int:[Int64]],Int)","аргументы":{"1":"@dIntInt64A","2":"1"}}
+{"id":"359","операция":"Swift.Dictionary.removeValue([Int:[Int64]],forKey:Int) mutating","аргументы":{"1":"@dIntInt64A","2":"1"}}
+{"id":"360","операция":"Swift.Dictionary.removeValue([Int:[Int64]],forKey:Int) mutating","аргументы":{"1":"@dIntInt64A","2":"1"}}
+{"id":"361","операция":"Swift.Dictionary.subscript([Int:[Int64]],Int,[Int64]?) set","аргументы":{"1":"@dIntInt64A","2":"1","3":"[]"}}
+{"id":"362","операция":"Swift.Dictionary.subscript([Int:[Int64]],Int,[Int64]?) set","аргументы":{"1":"@dIntInt64A","2":"1","3":"null"}}
+{"id":"363","операция":"Swift.Dictionary.subscript([Int:[Int64]],Int)","аргументы":{"1":"@dIntInt64A","2":"1"}}
+{"id":"364","операция":"Swift.Dictionary.removeAll([Int:[Int64]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntInt64A","2":"true"}}
+{"id":"365","операция":"Swift.Dictionary.subscript([Int:[Int64]],Int)","аргументы":{"1":"@dIntInt64A","2":"2"}}
+{"id":"366","операция":"Swift.Dictionary.init<[String:Int64]>()","аргументы":{"сохранить":"dStringInt64"}}
+{"id":"367","операция":"Swift.Dictionary.subscript([String:Int64],String,default:Int64)","аргументы":{"1":"@dStringInt64","2":"\"1\"","3":"2"}}
+{"id":"368","операция":"Swift.Dictionary.subscript([String:Int64],String,Int64?) set","аргументы":{"1":"@dStringInt64","2":"\"1\"","3":"0"}}
+{"id":"369","операция":"Swift.Dictionary.updateValue([String:Int64],Int64,forKey:String) mutating","аргументы":{"1":"@dStringInt64","2":"2","3":"\"1\""}}
+{"id":"370","операция":"Swift.Dictionary.merge([String:Int64],[String:Int64],uniquingKeysWith:(Int64,Int64)->Int64) mutating","аргументы":{"1":"@dStringInt64","2":"{\"1\":2,\"2\":0}","3":"@sumInt64"}}
+{"id":"371","операция":"Swift.Dictionary.subscript([String:Int64],String)","аргументы":{"1":"@dStringInt64","2":"\"1\""}}
+{"id":"372","операция":"Swift.Dictionary.removeValue([String:Int64],forKey:String) mutating","аргументы":{"1":"@dStringInt64","2":"\"1\""}}
+{"id":"373","операция":"Swift.Dictionary.removeValue([String:Int64],forKey:String) mutating","аргументы":{"1":"@dStringInt64","2":"\"1\""}}
+{"id":"374","операция":"Swift.Dictionary.subscript([String:Int64],String,Int64?) set","аргументы":{"1":"@dStringInt64","2":"\"1\"","3":"0"}}
+{"id":"375","операция":"Swift.Dictionary.subscript([String:Int64],String,Int64?) set","аргументы":{"1":"@dStringInt64","2":"\"1\"","3":"null"}}
+{"id":"376","операция":"Swift.Dictionary.subscript([String:Int64],String)","аргументы":{"1":"@dStringInt64","2":"\"1\""}}
+{"id":"377","операция":"Swift.Dictionary.removeAll([String:Int64],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringInt64","2":"false"}}
+{"id":"378","операция":"Swift.Dictionary.subscript([String:Int64],String)","аргументы":{"1":"@dStringInt64","2":"\"2\""}}
+{"id":"379","операция":"Swift.Dictionary.init<[String:[Int64]]>()","аргументы":{"сохранить":"dStringInt64A"}}
+{"id":"380","операция":"Swift.Dictionary.subscript([String:[Int64]],String,default:[Int64])","аргументы":{"1":"@dStringInt64A","2":"\"1\"","3":"[2]"}}
+{"id":"381","операция":"Swift.Dictionary.subscript([String:[Int64]],String,[Int64]?) set","аргументы":{"1":"@dStringInt64A","2":"\"1\"","3":"[0]"}}
+{"id":"382","операция":"Swift.Dictionary.updateValue([String:[Int64]],[Int64],forKey:String) mutating","аргументы":{"1":"@dStringInt64A","2":"[2]","3":"\"1\""}}
+{"id":"383","операция":"Swift.Dictionary.merge([String:[Int64]],[String:[Int64]],uniquingKeysWith:([Int64],[Int64])->[Int64]) mutating","аргументы":{"1":"@dStringInt64A","2":"{\"1\":[2],\"2\":[0]}","3":"@catInt64"}}
+{"id":"384","операция":"Swift.Dictionary.subscript([String:[Int64]],String)","аргументы":{"1":"@dStringInt64A","2":"\"1\""}}
+{"id":"385","операция":"Swift.Dictionary.removeValue([String:[Int64]],forKey:String) mutating","аргументы":{"1":"@dStringInt64A","2":"\"1\""}}
+{"id":"386","операция":"Swift.Dictionary.removeValue([String:[Int64]],forKey:String) mutating","аргументы":{"1":"@dStringInt64A","2":"\"1\""}}
+{"id":"387","операция":"Swift.Dictionary.subscript([String:[Int64]],String,[Int64]?) set","аргументы":{"1":"@dStringInt64A","2":"\"1\"","3":"[]"}}
+{"id":"388","операция":"Swift.Dictionary.subscript([String:[Int64]],String,[Int64]?) set","аргументы":{"1":"@dStringInt64A","2":"\"1\"","3":"null"}}
+{"id":"389","операция":"Swift.Dictionary.subscript([String:[Int64]],String)","аргументы":{"1":"@dStringInt64A","2":"\"1\""}}
+{"id":"390","операция":"Swift.Dictionary.removeAll([String:[Int64]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringInt64A","2":"true"}}
+{"id":"391","операция":"Swift.Dictionary.subscript([String:[Int64]],String)","аргументы":{"1":"@dStringInt64A","2":"\"2\""}}
+{"id":"392","операция":"FUMA.Function.add<UInt>()","аргументы":{"сохранить":"sumUInt"}}
+{"id":"393","операция":"FUMA.Function.concat<[UInt]>()","аргументы":{"сохранить":"catUInt"}}
+{"id":"394","операция":"Swift.Dictionary.init<[Int:UInt]>()","аргументы":{"сохранить":"dIntUInt"}}
+{"id":"395","операция":"Swift.Dictionary.subscript([Int:UInt],Int,default:UInt)","аргументы":{"1":"@dIntUInt","2":"1","3":"2"}}
+{"id":"396","операция":"Swift.Dictionary.subscript([Int:UInt],Int,UInt?) set","аргументы":{"1":"@dIntUInt","2":"1","3":"0"}}
+{"id":"397","операция":"Swift.Dictionary.updateValue([Int:UInt],UInt,forKey:Int) mutating","аргументы":{"1":"@dIntUInt","2":"2","3":"1"}}
+{"id":"398","операция":"Swift.Dictionary.merge([Int:UInt],[Int:UInt],uniquingKeysWith:(UInt,UInt)->UInt) mutating","аргументы":{"1":"@dIntUInt","2":"{\"1\":2,\"2\":0}","3":"@sumUInt"}}
+{"id":"399","операция":"Swift.Dictionary.subscript([Int:UInt],Int)","аргументы":{"1":"@dIntUInt","2":"1"}}
+{"id":"400","операция":"Swift.Dictionary.removeValue([Int:UInt],forKey:Int) mutating","аргументы":{"1":"@dIntUInt","2":"1"}}
+{"id":"401","операция":"Swift.Dictionary.removeValue([Int:UInt],forKey:Int) mutating","аргументы":{"1":"@dIntUInt","2":"1"}}
+{"id":"402","операция":"Swift.Dictionary.subscript([Int:UInt],Int,UInt?) set","аргументы":{"1":"@dIntUInt","2":"1","3":"0"}}
+{"id":"403","операция":"Swift.Dictionary.subscript([Int:UInt],Int,UInt?) set","аргументы":{"1":"@dIntUInt","2":"1","3":"null"}}
+{"id":"404","операция":"Swift.Dictionary.subscript([Int:UInt],Int)","аргументы":{"1":"@dIntUInt","2":"1"}}
+{"id":"405","операция":"Swift.Dictionary.removeAll([Int:UInt],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUInt","2":"false"}}
+{"id":"406","операция":"Swift.Dictionary.subscript([Int:UInt],Int)","аргументы":{"1":"@dIntUInt","2":"2"}}
+{"id":"407","операция":"Swift.Dictionary.init<[Int:[UInt]]>()","аргументы":{"сохранить":"dIntUIntA"}}
+{"id":"408","операция":"Swift.Dictionary.subscript([Int:[UInt]],Int,default:[UInt])","аргументы":{"1":"@dIntUIntA","2":"1","3":"[2]"}}
+{"id":"409","операция":"Swift.Dictionary.subscript([Int:[UInt]],Int,[UInt]?) set","аргументы":{"1":"@dIntUIntA","2":"1","3":"[0]"}}
+{"id":"410","операция":"Swift.Dictionary.updateValue([Int:[UInt]],[UInt],forKey:Int) mutating","аргументы":{"1":"@dIntUIntA","2":"[2]","3":"1"}}
+{"id":"411","операция":"Swift.Dictionary.merge([Int:[UInt]],[Int:[UInt]],uniquingKeysWith:([UInt],[UInt])->[UInt]) mutating","аргументы":{"1":"@dIntUIntA","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt"}}
+{"id":"412","операция":"Swift.Dictionary.subscript([Int:[UInt]],Int)","аргументы":{"1":"@dIntUIntA","2":"1"}}
+{"id":"413","операция":"Swift.Dictionary.removeValue([Int:[UInt]],forKey:Int) mutating","аргументы":{"1":"@dIntUIntA","2":"1"}}
+{"id":"414","операция":"Swift.Dictionary.removeValue([Int:[UInt]],forKey:Int) mutating","аргументы":{"1":"@dIntUIntA","2":"1"}}
+{"id":"415","операция":"Swift.Dictionary.subscript([Int:[UInt]],Int,[UInt]?) set","аргументы":{"1":"@dIntUIntA","2":"1","3":"[]"}}
+{"id":"416","операция":"Swift.Dictionary.subscript([Int:[UInt]],Int,[UInt]?) set","аргументы":{"1":"@dIntUIntA","2":"1","3":"null"}}
+{"id":"417","операция":"Swift.Dictionary.subscript([Int:[UInt]],Int)","аргументы":{"1":"@dIntUIntA","2":"1"}}
+{"id":"418","операция":"Swift.Dictionary.removeAll([Int:[UInt]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUIntA","2":"true"}}
+{"id":"419","операция":"Swift.Dictionary.subscript([Int:[UInt]],Int)","аргументы":{"1":"@dIntUIntA","2":"2"}}
+{"id":"420","операция":"Swift.Dictionary.init<[String:UInt]>()","аргументы":{"сохранить":"dStringUInt"}}
+{"id":"421","операция":"Swift.Dictionary.subscript([String:UInt],String,default:UInt)","аргументы":{"1":"@dStringUInt","2":"\"1\"","3":"2"}}
+{"id":"422","операция":"Swift.Dictionary.subscript([String:UInt],String,UInt?) set","аргументы":{"1":"@dStringUInt","2":"\"1\"","3":"0"}}
+{"id":"423","операция":"Swift.Dictionary.updateValue([String:UInt],UInt,forKey:String) mutating","аргументы":{"1":"@dStringUInt","2":"2","3":"\"1\""}}
+{"id":"424","операция":"Swift.Dictionary.merge([String:UInt],[String:UInt],uniquingKeysWith:(UInt,UInt)->UInt) mutating","аргументы":{"1":"@dStringUInt","2":"{\"1\":2,\"2\":0}","3":"@sumUInt"}}
+{"id":"425","операция":"Swift.Dictionary.subscript([String:UInt],String)","аргументы":{"1":"@dStringUInt","2":"\"1\""}}
+{"id":"426","операция":"Swift.Dictionary.removeValue([String:UInt],forKey:String) mutating","аргументы":{"1":"@dStringUInt","2":"\"1\""}}
+{"id":"427","операция":"Swift.Dictionary.removeValue([String:UInt],forKey:String) mutating","аргументы":{"1":"@dStringUInt","2":"\"1\""}}
+{"id":"428","операция":"Swift.Dictionary.subscript([String:UInt],String,UInt?) set","аргументы":{"1":"@dStringUInt","2":"\"1\"","3":"0"}}
+{"id":"429","операция":"Swift.Dictionary.subscript([String:UInt],String,UInt?) set","аргументы":{"1":"@dStringUInt","2":"\"1\"","3":"null"}}
+{"id":"430","операция":"Swift.Dictionary.subscript([String:UInt],String)","аргументы":{"1":"@dStringUInt","2":"\"1\""}}
+{"id":"431","операция":"Swift.Dictionary.removeAll([String:UInt],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUInt","2":"false"}}
+{"id":"432","операция":"Swift.Dictionary.subscript([String:UInt],String)","аргументы":{"1":"@dStringUInt","2":"\"2\""}}
+{"id":"433","операция":"Swift.Dictionary.init<[String:[UInt]]>()","аргументы":{"сохранить":"dStringUIntA"}}
+{"id":"434","операция":"Swift.Dictionary.subscript([String:[UInt]],String,default:[UInt])","аргументы":{"1":"@dStringUIntA","2":"\"1\"","3":"[2]"}}
+{"id":"435","операция":"Swift.Dictionary.subscript([String:[UInt]],String,[UInt]?) set","аргументы":{"1":"@dStringUIntA","2":"\"1\"","3":"[0]"}}
+{"id":"436","операция":"Swift.Dictionary.updateValue([String:[UInt]],[UInt],forKey:String) mutating","аргументы":{"1":"@dStringUIntA","2":"[2]","3":"\"1\""}}
+{"id":"437","операция":"Swift.Dictionary.merge([String:[UInt]],[String:[UInt]],uniquingKeysWith:([UInt],[UInt])->[UInt]) mutating","аргументы":{"1":"@dStringUIntA","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt"}}
+{"id":"438","операция":"Swift.Dictionary.subscript([String:[UInt]],String)","аргументы":{"1":"@dStringUIntA","2":"\"1\""}}
+{"id":"439","операция":"Swift.Dictionary.removeValue([String:[UInt]],forKey:String) mutating","аргументы":{"1":"@dStringUIntA","2":"\"1\""}}
+{"id":"440","операция":"Swift.Dictionary.removeValue([String:[UInt]],forKey:String) mutating","аргументы":{"1":"@dStringUIntA","2":"\"1\""}}
+{"id":"441","операция":"Swift.Dictionary.subscript([String:[UInt]],String,[UInt]?) set","аргументы":{"1":"@dStringUIntA","2":"\"1\"","3":"[]"}}
+{"id":"442","операция":"Swift.Dictionary.subscript([String:[UInt]],String,[UInt]?) set","аргументы":{"1":"@dStringUIntA","2":"\"1\"","3":"null"}}
+{"id":"443","операция":"Swift.Dictionary.subscript([String:[UInt]],String)","аргументы":{"1":"@dStringUIntA","2":"\"1\""}}
+{"id":"444","операция":"Swift.Dictionary.removeAll([String:[UInt]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUIntA","2":"true"}}
+{"id":"445","операция":"Swift.Dictionary.subscript([String:[UInt]],String)","аргументы":{"1":"@dStringUIntA","2":"\"2\""}}
+{"id":"446","операция":"FUMA.Function.add<UInt8>()","аргументы":{"сохранить":"sumUInt8"}}
+{"id":"447","операция":"FUMA.Function.concat<[UInt8]>()","аргументы":{"сохранить":"catUInt8"}}
+{"id":"448","операция":"Swift.Dictionary.init<[Int:UInt8]>()","аргументы":{"сохранить":"dIntUInt8"}}
+{"id":"449","операция":"Swift.Dictionary.subscript([Int:UInt8],Int,default:UInt8)","аргументы":{"1":"@dIntUInt8","2":"1","3":"2"}}
+{"id":"450","операция":"Swift.Dictionary.subscript([Int:UInt8],Int,UInt8?) set","аргументы":{"1":"@dIntUInt8","2":"1","3":"0"}}
+{"id":"451","операция":"Swift.Dictionary.updateValue([Int:UInt8],UInt8,forKey:Int) mutating","аргументы":{"1":"@dIntUInt8","2":"2","3":"1"}}
+{"id":"452","операция":"Swift.Dictionary.merge([Int:UInt8],[Int:UInt8],uniquingKeysWith:(UInt8,UInt8)->UInt8) mutating","аргументы":{"1":"@dIntUInt8","2":"{\"1\":2,\"2\":0}","3":"@sumUInt8"}}
+{"id":"453","операция":"Swift.Dictionary.subscript([Int:UInt8],Int)","аргументы":{"1":"@dIntUInt8","2":"1"}}
+{"id":"454","операция":"Swift.Dictionary.removeValue([Int:UInt8],forKey:Int) mutating","аргументы":{"1":"@dIntUInt8","2":"1"}}
+{"id":"455","операция":"Swift.Dictionary.removeValue([Int:UInt8],forKey:Int) mutating","аргументы":{"1":"@dIntUInt8","2":"1"}}
+{"id":"456","операция":"Swift.Dictionary.subscript([Int:UInt8],Int,UInt8?) set","аргументы":{"1":"@dIntUInt8","2":"1","3":"0"}}
+{"id":"457","операция":"Swift.Dictionary.subscript([Int:UInt8],Int,UInt8?) set","аргументы":{"1":"@dIntUInt8","2":"1","3":"null"}}
+{"id":"458","операция":"Swift.Dictionary.subscript([Int:UInt8],Int)","аргументы":{"1":"@dIntUInt8","2":"1"}}
+{"id":"459","операция":"Swift.Dictionary.removeAll([Int:UInt8],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUInt8","2":"false"}}
+{"id":"460","операция":"Swift.Dictionary.subscript([Int:UInt8],Int)","аргументы":{"1":"@dIntUInt8","2":"2"}}
+{"id":"461","операция":"Swift.Dictionary.init<[Int:[UInt8]]>()","аргументы":{"сохранить":"dIntUInt8A"}}
+{"id":"462","операция":"Swift.Dictionary.subscript([Int:[UInt8]],Int,default:[UInt8])","аргументы":{"1":"@dIntUInt8A","2":"1","3":"[2]"}}
+{"id":"463","операция":"Swift.Dictionary.subscript([Int:[UInt8]],Int,[UInt8]?) set","аргументы":{"1":"@dIntUInt8A","2":"1","3":"[0]"}}
+{"id":"464","операция":"Swift.Dictionary.updateValue([Int:[UInt8]],[UInt8],forKey:Int) mutating","аргументы":{"1":"@dIntUInt8A","2":"[2]","3":"1"}}
+{"id":"465","операция":"Swift.Dictionary.merge([Int:[UInt8]],[Int:[UInt8]],uniquingKeysWith:([UInt8],[UInt8])->[UInt8]) mutating","аргументы":{"1":"@dIntUInt8A","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt8"}}
+{"id":"466","операция":"Swift.Dictionary.subscript([Int:[UInt8]],Int)","аргументы":{"1":"@dIntUInt8A","2":"1"}}
+{"id":"467","операция":"Swift.Dictionary.removeValue([Int:[UInt8]],forKey:Int) mutating","аргументы":{"1":"@dIntUInt8A","2":"1"}}
+{"id":"468","операция":"Swift.Dictionary.removeValue([Int:[UInt8]],forKey:Int) mutating","аргументы":{"1":"@dIntUInt8A","2":"1"}}
+{"id":"469","операция":"Swift.Dictionary.subscript([Int:[UInt8]],Int,[UInt8]?) set","аргументы":{"1":"@dIntUInt8A","2":"1","3":"[]"}}
+{"id":"470","операция":"Swift.Dictionary.subscript([Int:[UInt8]],Int,[UInt8]?) set","аргументы":{"1":"@dIntUInt8A","2":"1","3":"null"}}
+{"id":"471","операция":"Swift.Dictionary.subscript([Int:[UInt8]],Int)","аргументы":{"1":"@dIntUInt8A","2":"1"}}
+{"id":"472","операция":"Swift.Dictionary.removeAll([Int:[UInt8]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUInt8A","2":"true"}}
+{"id":"473","операция":"Swift.Dictionary.subscript([Int:[UInt8]],Int)","аргументы":{"1":"@dIntUInt8A","2":"2"}}
+{"id":"474","операция":"Swift.Dictionary.init<[String:UInt8]>()","аргументы":{"сохранить":"dStringUInt8"}}
+{"id":"475","операция":"Swift.Dictionary.subscript([String:UInt8],String,default:UInt8)","аргументы":{"1":"@dStringUInt8","2":"\"1\"","3":"2"}}
+{"id":"476","операция":"Swift.Dictionary.subscript([String:UInt8],String,UInt8?) set","аргументы":{"1":"@dStringUInt8","2":"\"1\"","3":"0"}}
+{"id":"477","операция":"Swift.Dictionary.updateValue([String:UInt8],UInt8,forKey:String) mutating","аргументы":{"1":"@dStringUInt8","2":"2","3":"\"1\""}}
+{"id":"478","операция":"Swift.Dictionary.merge([String:UInt8],[String:UInt8],uniquingKeysWith:(UInt8,UInt8)->UInt8) mutating","аргументы":{"1":"@dStringUInt8","2":"{\"1\":2,\"2\":0}","3":"@sumUInt8"}}
+{"id":"479","операция":"Swift.Dictionary.subscript([String:UInt8],String)","аргументы":{"1":"@dStringUInt8","2":"\"1\""}}
+{"id":"480","операция":"Swift.Dictionary.removeValue([String:UInt8],forKey:String) mutating","аргументы":{"1":"@dStringUInt8","2":"\"1\""}}
+{"id":"481","операция":"Swift.Dictionary.removeValue([String:UInt8],forKey:String) mutating","аргументы":{"1":"@dStringUInt8","2":"\"1\""}}
+{"id":"482","операция":"Swift.Dictionary.subscript([String:UInt8],String,UInt8?) set","аргументы":{"1":"@dStringUInt8","2":"\"1\"","3":"0"}}
+{"id":"483","операция":"Swift.Dictionary.subscript([String:UInt8],String,UInt8?) set","аргументы":{"1":"@dStringUInt8","2":"\"1\"","3":"null"}}
+{"id":"484","операция":"Swift.Dictionary.subscript([String:UInt8],String)","аргументы":{"1":"@dStringUInt8","2":"\"1\""}}
+{"id":"485","операция":"Swift.Dictionary.removeAll([String:UInt8],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUInt8","2":"false"}}
+{"id":"486","операция":"Swift.Dictionary.subscript([String:UInt8],String)","аргументы":{"1":"@dStringUInt8","2":"\"2\""}}
+{"id":"487","операция":"Swift.Dictionary.init<[String:[UInt8]]>()","аргументы":{"сохранить":"dStringUInt8A"}}
+{"id":"488","операция":"Swift.Dictionary.subscript([String:[UInt8]],String,default:[UInt8])","аргументы":{"1":"@dStringUInt8A","2":"\"1\"","3":"[2]"}}
+{"id":"489","операция":"Swift.Dictionary.subscript([String:[UInt8]],String,[UInt8]?) set","аргументы":{"1":"@dStringUInt8A","2":"\"1\"","3":"[0]"}}
+{"id":"490","операция":"Swift.Dictionary.updateValue([String:[UInt8]],[UInt8],forKey:String) mutating","аргументы":{"1":"@dStringUInt8A","2":"[2]","3":"\"1\""}}
+{"id":"491","операция":"Swift.Dictionary.merge([String:[UInt8]],[String:[UInt8]],uniquingKeysWith:([UInt8],[UInt8])->[UInt8]) mutating","аргументы":{"1":"@dStringUInt8A","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt8"}}
+{"id":"492","операция":"Swift.Dictionary.subscript([String:[UInt8]],String)","аргументы":{"1":"@dStringUInt8A","2":"\"1\""}}
+{"id":"493","операция":"Swift.Dictionary.removeValue([String:[UInt8]],forKey:String) mutating","аргументы":{"1":"@dStringUInt8A","2":"\"1\""}}
+{"id":"494","операция":"Swift.Dictionary.removeValue([String:[UInt8]],forKey:String) mutating","аргументы":{"1":"@dStringUInt8A","2":"\"1\""}}
+{"id":"495","операция":"Swift.Dictionary.subscript([String:[UInt8]],String,[UInt8]?) set","аргументы":{"1":"@dStringUInt8A","2":"\"1\"","3":"[]"}}
+{"id":"496","операция":"Swift.Dictionary.subscript([String:[UInt8]],String,[UInt8]?) set","аргументы":{"1":"@dStringUInt8A","2":"\"1\"","3":"null"}}
+{"id":"497","операция":"Swift.Dictionary.subscript([String:[UInt8]],String)","аргументы":{"1":"@dStringUInt8A","2":"\"1\""}}
+{"id":"498","операция":"Swift.Dictionary.removeAll([String:[UInt8]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUInt8A","2":"true"}}
+{"id":"499","операция":"Swift.Dictionary.subscript([String:[UInt8]],String)","аргументы":{"1":"@dStringUInt8A","2":"\"2\""}}
+{"id":"500","операция":"FUMA.Function.add<UInt16>()","аргументы":{"сохранить":"sumUInt16"}}
+{"id":"501","операция":"FUMA.Function.concat<[UInt16]>()","аргументы":{"сохранить":"catUInt16"}}
+{"id":"502","операция":"Swift.Dictionary.init<[Int:UInt16]>()","аргументы":{"сохранить":"dIntUInt16"}}
+{"id":"503","операция":"Swift.Dictionary.subscript([Int:UInt16],Int,default:UInt16)","аргументы":{"1":"@dIntUInt16","2":"1","3":"2"}}
+{"id":"504","операция":"Swift.Dictionary.subscript([Int:UInt16],Int,UInt16?) set","аргументы":{"1":"@dIntUInt16","2":"1","3":"0"}}
+{"id":"505","операция":"Swift.Dictionary.updateValue([Int:UInt16],UInt16,forKey:Int) mutating","аргументы":{"1":"@dIntUInt16","2":"2","3":"1"}}
+{"id":"506","операция":"Swift.Dictionary.merge([Int:UInt16],[Int:UInt16],uniquingKeysWith:(UInt16,UInt16)->UInt16) mutating","аргументы":{"1":"@dIntUInt16","2":"{\"1\":2,\"2\":0}","3":"@sumUInt16"}}
+{"id":"507","операция":"Swift.Dictionary.subscript([Int:UInt16],Int)","аргументы":{"1":"@dIntUInt16","2":"1"}}
+{"id":"508","операция":"Swift.Dictionary.removeValue([Int:UInt16],forKey:Int) mutating","аргументы":{"1":"@dIntUInt16","2":"1"}}
+{"id":"509","операция":"Swift.Dictionary.removeValue([Int:UInt16],forKey:Int) mutating","аргументы":{"1":"@dIntUInt16","2":"1"}}
+{"id":"510","операция":"Swift.Dictionary.subscript([Int:UInt16],Int,UInt16?) set","аргументы":{"1":"@dIntUInt16","2":"1","3":"0"}}
+{"id":"511","операция":"Swift.Dictionary.subscript([Int:UInt16],Int,UInt16?) set","аргументы":{"1":"@dIntUInt16","2":"1","3":"null"}}
+{"id":"512","операция":"Swift.Dictionary.subscript([Int:UInt16],Int)","аргументы":{"1":"@dIntUInt16","2":"1"}}
+{"id":"513","операция":"Swift.Dictionary.removeAll([Int:UInt16],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUInt16","2":"false"}}
+{"id":"514","операция":"Swift.Dictionary.subscript([Int:UInt16],Int)","аргументы":{"1":"@dIntUInt16","2":"2"}}
+{"id":"515","операция":"Swift.Dictionary.init<[Int:[UInt16]]>()","аргументы":{"сохранить":"dIntUInt16A"}}
+{"id":"516","операция":"Swift.Dictionary.subscript([Int:[UInt16]],Int,default:[UInt16])","аргументы":{"1":"@dIntUInt16A","2":"1","3":"[2]"}}
+{"id":"517","операция":"Swift.Dictionary.subscript([Int:[UInt16]],Int,[UInt16]?) set","аргументы":{"1":"@dIntUInt16A","2":"1","3":"[0]"}}
+{"id":"518","операция":"Swift.Dictionary.updateValue([Int:[UInt16]],[UInt16],forKey:Int) mutating","аргументы":{"1":"@dIntUInt16A","2":"[2]","3":"1"}}
+{"id":"519","операция":"Swift.Dictionary.merge([Int:[UInt16]],[Int:[UInt16]],uniquingKeysWith:([UInt16],[UInt16])->[UInt16]) mutating","аргументы":{"1":"@dIntUInt16A","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt16"}}
+{"id":"520","операция":"Swift.Dictionary.subscript([Int:[UInt16]],Int)","аргументы":{"1":"@dIntUInt16A","2":"1"}}
+{"id":"521","операция":"Swift.Dictionary.removeValue([Int:[UInt16]],forKey:Int) mutating","аргументы":{"1":"@dIntUInt16A","2":"1"}}
+{"id":"522","операция":"Swift.Dictionary.removeValue([Int:[UInt16]],forKey:Int) mutating","аргументы":{"1":"@dIntUInt16A","2":"1"}}
+{"id":"523","операция":"Swift.Dictionary.subscript([Int:[UInt16]],Int,[UInt16]?) set","аргументы":{"1":"@dIntUInt16A","2":"1","3":"[]"}}
+{"id":"524","операция":"Swift.Dictionary.subscript([Int:[UInt16]],Int,[UInt16]?) set","аргументы":{"1":"@dIntUInt16A","2":"1","3":"null"}}
+{"id":"525","операция":"Swift.Dictionary.subscript([Int:[UInt16]],Int)","аргументы":{"1":"@dIntUInt16A","2":"1"}}
+{"id":"526","операция":"Swift.Dictionary.removeAll([Int:[UInt16]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUInt16A","2":"true"}}
+{"id":"527","операция":"Swift.Dictionary.subscript([Int:[UInt16]],Int)","аргументы":{"1":"@dIntUInt16A","2":"2"}}
+{"id":"528","операция":"Swift.Dictionary.init<[String:UInt16]>()","аргументы":{"сохранить":"dStringUInt16"}}
+{"id":"529","операция":"Swift.Dictionary.subscript([String:UInt16],String,default:UInt16)","аргументы":{"1":"@dStringUInt16","2":"\"1\"","3":"2"}}
+{"id":"530","операция":"Swift.Dictionary.subscript([String:UInt16],String,UInt16?) set","аргументы":{"1":"@dStringUInt16","2":"\"1\"","3":"0"}}
+{"id":"531","операция":"Swift.Dictionary.updateValue([String:UInt16],UInt16,forKey:String) mutating","аргументы":{"1":"@dStringUInt16","2":"2","3":"\"1\""}}
+{"id":"532","операция":"Swift.Dictionary.merge([String:UInt16],[String:UInt16],uniquingKeysWith:(UInt16,UInt16)->UInt16) mutating","аргументы":{"1":"@dStringUInt16","2":"{\"1\":2,\"2\":0}","3":"@sumUInt16"}}
+{"id":"533","операция":"Swift.Dictionary.subscript([String:UInt16],String)","аргументы":{"1":"@dStringUInt16","2":"\"1\""}}
+{"id":"534","операция":"Swift.Dictionary.removeValue([String:UInt16],forKey:String) mutating","аргументы":{"1":"@dStringUInt16","2":"\"1\""}}
+{"id":"535","операция":"Swift.Dictionary.removeValue([String:UInt16],forKey:String) mutating","аргументы":{"1":"@dStringUInt16","2":"\"1\""}}
+{"id":"536","операция":"Swift.Dictionary.subscript([String:UInt16],String,UInt16?) set","аргументы":{"1":"@dStringUInt16","2":"\"1\"","3":"0"}}
+{"id":"537","операция":"Swift.Dictionary.subscript([String:UInt16],String,UInt16?) set","аргументы":{"1":"@dStringUInt16","2":"\"1\"","3":"null"}}
+{"id":"538","операция":"Swift.Dictionary.subscript([String:UInt16],String)","аргументы":{"1":"@dStringUInt16","2":"\"1\""}}
+{"id":"539","операция":"Swift.Dictionary.removeAll([String:UInt16],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUInt16","2":"false"}}
+{"id":"540","операция":"Swift.Dictionary.subscript([String:UInt16],String)","аргументы":{"1":"@dStringUInt16","2":"\"2\""}}
+{"id":"541","операция":"Swift.Dictionary.init<[String:[UInt16]]>()","аргументы":{"сохранить":"dStringUInt16A"}}
+{"id":"542","операция":"Swift.Dictionary.subscript([String:[UInt16]],String,default:[UInt16])","аргументы":{"1":"@dStringUInt16A","2":"\"1\"","3":"[2]"}}
+{"id":"543","операция":"Swift.Dictionary.subscript([String:[UInt16]],String,[UInt16]?) set","аргументы":{"1":"@dStringUInt16A","2":"\"1\"","3":"[0]"}}
+{"id":"544","операция":"Swift.Dictionary.updateValue([String:[UInt16]],[UInt16],forKey:String) mutating","аргументы":{"1":"@dStringUInt16A","2":"[2]","3":"\"1\""}}
+{"id":"545","операция":"Swift.Dictionary.merge([String:[UInt16]],[String:[UInt16]],uniquingKeysWith:([UInt16],[UInt16])->[UInt16]) mutating","аргументы":{"1":"@dStringUInt16A","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt16"}}
+{"id":"546","операция":"Swift.Dictionary.subscript([String:[UInt16]],String)","аргументы":{"1":"@dStringUInt16A","2":"\"1\""}}
+{"id":"547","операция":"Swift.Dictionary.removeValue([String:[UInt16]],forKey:String) mutating","аргументы":{"1":"@dStringUInt16A","2":"\"1\""}}
+{"id":"548","операция":"Swift.Dictionary.removeValue([String:[UInt16]],forKey:String) mutating","аргументы":{"1":"@dStringUInt16A","2":"\"1\""}}
+{"id":"549","операция":"Swift.Dictionary.subscript([String:[UInt16]],String,[UInt16]?) set","аргументы":{"1":"@dStringUInt16A","2":"\"1\"","3":"[]"}}
+{"id":"550","операция":"Swift.Dictionary.subscript([String:[UInt16]],String,[UInt16]?) set","аргументы":{"1":"@dStringUInt16A","2":"\"1\"","3":"null"}}
+{"id":"551","операция":"Swift.Dictionary.subscript([String:[UInt16]],String)","аргументы":{"1":"@dStringUInt16A","2":"\"1\""}}
+{"id":"552","операция":"Swift.Dictionary.removeAll([String:[UInt16]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUInt16A","2":"true"}}
+{"id":"553","операция":"Swift.Dictionary.subscript([String:[UInt16]],String)","аргументы":{"1":"@dStringUInt16A","2":"\"2\""}}
+{"id":"554","операция":"FUMA.Function.add<UInt32>()","аргументы":{"сохранить":"sumUInt32"}}
+{"id":"555","операция":"FUMA.Function.concat<[UInt32]>()","аргументы":{"сохранить":"catUInt32"}}
+{"id":"556","операция":"Swift.Dictionary.init<[Int:UInt32]>()","аргументы":{"сохранить":"dIntUInt32"}}
+{"id":"557","операция":"Swift.Dictionary.subscript([Int:UInt32],Int,default:UInt32)","аргументы":{"1":"@dIntUInt32","2":"1","3":"2"}}
+{"id":"558","операция":"Swift.Dictionary.subscript([Int:UInt32],Int,UInt32?) set","аргументы":{"1":"@dIntUInt32","2":"1","3":"0"}}
+{"id":"559","операция":"Swift.Dictionary.updateValue([Int:UInt32],UInt32,forKey:Int) mutating","аргументы":{"1":"@dIntUInt32","2":"2","3":"1"}}
+{"id":"560","операция":"Swift.Dictionary.merge([Int:UInt32],[Int:UInt32],uniquingKeysWith:(UInt32,UInt32)->UInt32) mutating","аргументы":{"1":"@dIntUInt32","2":"{\"1\":2,\"2\":0}","3":"@sumUInt32"}}
+{"id":"561","операция":"Swift.Dictionary.subscript([Int:UInt32],Int)","аргументы":{"1":"@dIntUInt32","2":"1"}}
+{"id":"562","операция":"Swift.Dictionary.removeValue([Int:UInt32],forKey:Int) mutating","аргументы":{"1":"@dIntUInt32","2":"1"}}
+{"id":"563","операция":"Swift.Dictionary.removeValue([Int:UInt32],forKey:Int) mutating","аргументы":{"1":"@dIntUInt32","2":"1"}}
+{"id":"564","операция":"Swift.Dictionary.subscript([Int:UInt32],Int,UInt32?) set","аргументы":{"1":"@dIntUInt32","2":"1","3":"0"}}
+{"id":"565","операция":"Swift.Dictionary.subscript([Int:UInt32],Int,UInt32?) set","аргументы":{"1":"@dIntUInt32","2":"1","3":"null"}}
+{"id":"566","операция":"Swift.Dictionary.subscript([Int:UInt32],Int)","аргументы":{"1":"@dIntUInt32","2":"1"}}
+{"id":"567","операция":"Swift.Dictionary.removeAll([Int:UInt32],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUInt32","2":"false"}}
+{"id":"568","операция":"Swift.Dictionary.subscript([Int:UInt32],Int)","аргументы":{"1":"@dIntUInt32","2":"2"}}
+{"id":"569","операция":"Swift.Dictionary.init<[Int:[UInt32]]>()","аргументы":{"сохранить":"dIntUInt32A"}}
+{"id":"570","операция":"Swift.Dictionary.subscript([Int:[UInt32]],Int,default:[UInt32])","аргументы":{"1":"@dIntUInt32A","2":"1","3":"[2]"}}
+{"id":"571","операция":"Swift.Dictionary.subscript([Int:[UInt32]],Int,[UInt32]?) set","аргументы":{"1":"@dIntUInt32A","2":"1","3":"[0]"}}
+{"id":"572","операция":"Swift.Dictionary.updateValue([Int:[UInt32]],[UInt32],forKey:Int) mutating","аргументы":{"1":"@dIntUInt32A","2":"[2]","3":"1"}}
+{"id":"573","операция":"Swift.Dictionary.merge([Int:[UInt32]],[Int:[UInt32]],uniquingKeysWith:([UInt32],[UInt32])->[UInt32]) mutating","аргументы":{"1":"@dIntUInt32A","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt32"}}
+{"id":"574","операция":"Swift.Dictionary.subscript([Int:[UInt32]],Int)","аргументы":{"1":"@dIntUInt32A","2":"1"}}
+{"id":"575","операция":"Swift.Dictionary.removeValue([Int:[UInt32]],forKey:Int) mutating","аргументы":{"1":"@dIntUInt32A","2":"1"}}
+{"id":"576","операция":"Swift.Dictionary.removeValue([Int:[UInt32]],forKey:Int) mutating","аргументы":{"1":"@dIntUInt32A","2":"1"}}
+{"id":"577","операция":"Swift.Dictionary.subscript([Int:[UInt32]],Int,[UInt32]?) set","аргументы":{"1":"@dIntUInt32A","2":"1","3":"[]"}}
+{"id":"578","операция":"Swift.Dictionary.subscript([Int:[UInt32]],Int,[UInt32]?) set","аргументы":{"1":"@dIntUInt32A","2":"1","3":"null"}}
+{"id":"579","операция":"Swift.Dictionary.subscript([Int:[UInt32]],Int)","аргументы":{"1":"@dIntUInt32A","2":"1"}}
+{"id":"580","операция":"Swift.Dictionary.removeAll([Int:[UInt32]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUInt32A","2":"true"}}
+{"id":"581","операция":"Swift.Dictionary.subscript([Int:[UInt32]],Int)","аргументы":{"1":"@dIntUInt32A","2":"2"}}
+{"id":"582","операция":"Swift.Dictionary.init<[String:UInt32]>()","аргументы":{"сохранить":"dStringUInt32"}}
+{"id":"583","операция":"Swift.Dictionary.subscript([String:UInt32],String,default:UInt32)","аргументы":{"1":"@dStringUInt32","2":"\"1\"","3":"2"}}
+{"id":"584","операция":"Swift.Dictionary.subscript([String:UInt32],String,UInt32?) set","аргументы":{"1":"@dStringUInt32","2":"\"1\"","3":"0"}}
+{"id":"585","операция":"Swift.Dictionary.updateValue([String:UInt32],UInt32,forKey:String) mutating","аргументы":{"1":"@dStringUInt32","2":"2","3":"\"1\""}}
+{"id":"586","операция":"Swift.Dictionary.merge([String:UInt32],[String:UInt32],uniquingKeysWith:(UInt32,UInt32)->UInt32) mutating","аргументы":{"1":"@dStringUInt32","2":"{\"1\":2,\"2\":0}","3":"@sumUInt32"}}
+{"id":"587","операция":"Swift.Dictionary.subscript([String:UInt32],String)","аргументы":{"1":"@dStringUInt32","2":"\"1\""}}
+{"id":"588","операция":"Swift.Dictionary.removeValue([String:UInt32],forKey:String) mutating","аргументы":{"1":"@dStringUInt32","2":"\"1\""}}
+{"id":"589","операция":"Swift.Dictionary.removeValue([String:UInt32],forKey:String) mutating","аргументы":{"1":"@dStringUInt32","2":"\"1\""}}
+{"id":"590","операция":"Swift.Dictionary.subscript([String:UInt32],String,UInt32?) set","аргументы":{"1":"@dStringUInt32","2":"\"1\"","3":"0"}}
+{"id":"591","операция":"Swift.Dictionary.subscript([String:UInt32],String,UInt32?) set","аргументы":{"1":"@dStringUInt32","2":"\"1\"","3":"null"}}
+{"id":"592","операция":"Swift.Dictionary.subscript([String:UInt32],String)","аргументы":{"1":"@dStringUInt32","2":"\"1\""}}
+{"id":"593","операция":"Swift.Dictionary.removeAll([String:UInt32],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUInt32","2":"false"}}
+{"id":"594","операция":"Swift.Dictionary.subscript([String:UInt32],String)","аргументы":{"1":"@dStringUInt32","2":"\"2\""}}
+{"id":"595","операция":"Swift.Dictionary.init<[String:[UInt32]]>()","аргументы":{"сохранить":"dStringUInt32A"}}
+{"id":"596","операция":"Swift.Dictionary.subscript([String:[UInt32]],String,default:[UInt32])","аргументы":{"1":"@dStringUInt32A","2":"\"1\"","3":"[2]"}}
+{"id":"597","операция":"Swift.Dictionary.subscript([String:[UInt32]],String,[UInt32]?) set","аргументы":{"1":"@dStringUInt32A","2":"\"1\"","3":"[0]"}}
+{"id":"598","операция":"Swift.Dictionary.updateValue([String:[UInt32]],[UInt32],forKey:String) mutating","аргументы":{"1":"@dStringUInt32A","2":"[2]","3":"\"1\""}}
+{"id":"599","операция":"Swift.Dictionary.merge([String:[UInt32]],[String:[UInt32]],uniquingKeysWith:([UInt32],[UInt32])->[UInt32]) mutating","аргументы":{"1":"@dStringUInt32A","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt32"}}
+{"id":"600","операция":"Swift.Dictionary.subscript([String:[UInt32]],String)","аргументы":{"1":"@dStringUInt32A","2":"\"1\""}}
+{"id":"601","операция":"Swift.Dictionary.removeValue([String:[UInt32]],forKey:String) mutating","аргументы":{"1":"@dStringUInt32A","2":"\"1\""}}
+{"id":"602","операция":"Swift.Dictionary.removeValue([String:[UInt32]],forKey:String) mutating","аргументы":{"1":"@dStringUInt32A","2":"\"1\""}}
+{"id":"603","операция":"Swift.Dictionary.subscript([String:[UInt32]],String,[UInt32]?) set","аргументы":{"1":"@dStringUInt32A","2":"\"1\"","3":"[]"}}
+{"id":"604","операция":"Swift.Dictionary.subscript([String:[UInt32]],String,[UInt32]?) set","аргументы":{"1":"@dStringUInt32A","2":"\"1\"","3":"null"}}
+{"id":"605","операция":"Swift.Dictionary.subscript([String:[UInt32]],String)","аргументы":{"1":"@dStringUInt32A","2":"\"1\""}}
+{"id":"606","операция":"Swift.Dictionary.removeAll([String:[UInt32]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUInt32A","2":"true"}}
+{"id":"607","операция":"Swift.Dictionary.subscript([String:[UInt32]],String)","аргументы":{"1":"@dStringUInt32A","2":"\"2\""}}
+{"id":"608","операция":"FUMA.Function.add<UInt64>()","аргументы":{"сохранить":"sumUInt64"}}
+{"id":"609","операция":"FUMA.Function.concat<[UInt64]>()","аргументы":{"сохранить":"catUInt64"}}
+{"id":"610","операция":"Swift.Dictionary.init<[Int:UInt64]>()","аргументы":{"сохранить":"dIntUInt64"}}
+{"id":"611","операция":"Swift.Dictionary.subscript([Int:UInt64],Int,default:UInt64)","аргументы":{"1":"@dIntUInt64","2":"1","3":"2"}}
+{"id":"612","операция":"Swift.Dictionary.subscript([Int:UInt64],Int,UInt64?) set","аргументы":{"1":"@dIntUInt64","2":"1","3":"0"}}
+{"id":"613","операция":"Swift.Dictionary.updateValue([Int:UInt64],UInt64,forKey:Int) mutating","аргументы":{"1":"@dIntUInt64","2":"2","3":"1"}}
+{"id":"614","операция":"Swift.Dictionary.merge([Int:UInt64],[Int:UInt64],uniquingKeysWith:(UInt64,UInt64)->UInt64) mutating","аргументы":{"1":"@dIntUInt64","2":"{\"1\":2,\"2\":0}","3":"@sumUInt64"}}
+{"id":"615","операция":"Swift.Dictionary.subscript([Int:UInt64],Int)","аргументы":{"1":"@dIntUInt64","2":"1"}}
+{"id":"616","операция":"Swift.Dictionary.removeValue([Int:UInt64],forKey:Int) mutating","аргументы":{"1":"@dIntUInt64","2":"1"}}
+{"id":"617","операция":"Swift.Dictionary.removeValue([Int:UInt64],forKey:Int) mutating","аргументы":{"1":"@dIntUInt64","2":"1"}}
+{"id":"618","операция":"Swift.Dictionary.subscript([Int:UInt64],Int,UInt64?) set","аргументы":{"1":"@dIntUInt64","2":"1","3":"0"}}
+{"id":"619","операция":"Swift.Dictionary.subscript([Int:UInt64],Int,UInt64?) set","аргументы":{"1":"@dIntUInt64","2":"1","3":"null"}}
+{"id":"620","операция":"Swift.Dictionary.subscript([Int:UInt64],Int)","аргументы":{"1":"@dIntUInt64","2":"1"}}
+{"id":"621","операция":"Swift.Dictionary.removeAll([Int:UInt64],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUInt64","2":"false"}}
+{"id":"622","операция":"Swift.Dictionary.subscript([Int:UInt64],Int)","аргументы":{"1":"@dIntUInt64","2":"2"}}
+{"id":"623","операция":"Swift.Dictionary.init<[Int:[UInt64]]>()","аргументы":{"сохранить":"dIntUInt64A"}}
+{"id":"624","операция":"Swift.Dictionary.subscript([Int:[UInt64]],Int,default:[UInt64])","аргументы":{"1":"@dIntUInt64A","2":"1","3":"[2]"}}
+{"id":"625","операция":"Swift.Dictionary.subscript([Int:[UInt64]],Int,[UInt64]?) set","аргументы":{"1":"@dIntUInt64A","2":"1","3":"[0]"}}
+{"id":"626","операция":"Swift.Dictionary.updateValue([Int:[UInt64]],[UInt64],forKey:Int) mutating","аргументы":{"1":"@dIntUInt64A","2":"[2]","3":"1"}}
+{"id":"627","операция":"Swift.Dictionary.merge([Int:[UInt64]],[Int:[UInt64]],uniquingKeysWith:([UInt64],[UInt64])->[UInt64]) mutating","аргументы":{"1":"@dIntUInt64A","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt64"}}
+{"id":"628","операция":"Swift.Dictionary.subscript([Int:[UInt64]],Int)","аргументы":{"1":"@dIntUInt64A","2":"1"}}
+{"id":"629","операция":"Swift.Dictionary.removeValue([Int:[UInt64]],forKey:Int) mutating","аргументы":{"1":"@dIntUInt64A","2":"1"}}
+{"id":"630","операция":"Swift.Dictionary.removeValue([Int:[UInt64]],forKey:Int) mutating","аргументы":{"1":"@dIntUInt64A","2":"1"}}
+{"id":"631","операция":"Swift.Dictionary.subscript([Int:[UInt64]],Int,[UInt64]?) set","аргументы":{"1":"@dIntUInt64A","2":"1","3":"[]"}}
+{"id":"632","операция":"Swift.Dictionary.subscript([Int:[UInt64]],Int,[UInt64]?) set","аргументы":{"1":"@dIntUInt64A","2":"1","3":"null"}}
+{"id":"633","операция":"Swift.Dictionary.subscript([Int:[UInt64]],Int)","аргументы":{"1":"@dIntUInt64A","2":"1"}}
+{"id":"634","операция":"Swift.Dictionary.removeAll([Int:[UInt64]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dIntUInt64A","2":"true"}}
+{"id":"635","операция":"Swift.Dictionary.subscript([Int:[UInt64]],Int)","аргументы":{"1":"@dIntUInt64A","2":"2"}}
+{"id":"636","операция":"Swift.Dictionary.init<[String:UInt64]>()","аргументы":{"сохранить":"dStringUInt64"}}
+{"id":"637","операция":"Swift.Dictionary.subscript([String:UInt64],String,default:UInt64)","аргументы":{"1":"@dStringUInt64","2":"\"1\"","3":"2"}}
+{"id":"638","операция":"Swift.Dictionary.subscript([String:UInt64],String,UInt64?) set","аргументы":{"1":"@dStringUInt64","2":"\"1\"","3":"0"}}
+{"id":"639","операция":"Swift.Dictionary.updateValue([String:UInt64],UInt64,forKey:String) mutating","аргументы":{"1":"@dStringUInt64","2":"2","3":"\"1\""}}
+{"id":"640","операция":"Swift.Dictionary.merge([String:UInt64],[String:UInt64],uniquingKeysWith:(UInt64,UInt64)->UInt64) mutating","аргументы":{"1":"@dStringUInt64","2":"{\"1\":2,\"2\":0}","3":"@sumUInt64"}}
+{"id":"641","операция":"Swift.Dictionary.subscript([String:UInt64],String)","аргументы":{"1":"@dStringUInt64","2":"\"1\""}}
+{"id":"642","операция":"Swift.Dictionary.removeValue([String:UInt64],forKey:String) mutating","аргументы":{"1":"@dStringUInt64","2":"\"1\""}}
+{"id":"643","операция":"Swift.Dictionary.removeValue([String:UInt64],forKey:String) mutating","аргументы":{"1":"@dStringUInt64","2":"\"1\""}}
+{"id":"644","операция":"Swift.Dictionary.subscript([String:UInt64],String,UInt64?) set","аргументы":{"1":"@dStringUInt64","2":"\"1\"","3":"0"}}
+{"id":"645","операция":"Swift.Dictionary.subscript([String:UInt64],String,UInt64?) set","аргументы":{"1":"@dStringUInt64","2":"\"1\"","3":"null"}}
+{"id":"646","операция":"Swift.Dictionary.subscript([String:UInt64],String)","аргументы":{"1":"@dStringUInt64","2":"\"1\""}}
+{"id":"647","операция":"Swift.Dictionary.removeAll([String:UInt64],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUInt64","2":"false"}}
+{"id":"648","операция":"Swift.Dictionary.subscript([String:UInt64],String)","аргументы":{"1":"@dStringUInt64","2":"\"2\""}}
+{"id":"649","операция":"Swift.Dictionary.init<[String:[UInt64]]>()","аргументы":{"сохранить":"dStringUInt64A"}}
+{"id":"650","операция":"Swift.Dictionary.subscript([String:[UInt64]],String,default:[UInt64])","аргументы":{"1":"@dStringUInt64A","2":"\"1\"","3":"[2]"}}
+{"id":"651","операция":"Swift.Dictionary.subscript([String:[UInt64]],String,[UInt64]?) set","аргументы":{"1":"@dStringUInt64A","2":"\"1\"","3":"[0]"}}
+{"id":"652","операция":"Swift.Dictionary.updateValue([String:[UInt64]],[UInt64],forKey:String) mutating","аргументы":{"1":"@dStringUInt64A","2":"[2]","3":"\"1\""}}
+{"id":"653","операция":"Swift.Dictionary.merge([String:[UInt64]],[String:[UInt64]],uniquingKeysWith:([UInt64],[UInt64])->[UInt64]) mutating","аргументы":{"1":"@dStringUInt64A","2":"{\"1\":[2],\"2\":[0]}","3":"@catUInt64"}}
+{"id":"654","операция":"Swift.Dictionary.subscript([String:[UInt64]],String)","аргументы":{"1":"@dStringUInt64A","2":"\"1\""}}
+{"id":"655","операция":"Swift.Dictionary.removeValue([String:[UInt64]],forKey:String) mutating","аргументы":{"1":"@dStringUInt64A","2":"\"1\""}}
+{"id":"656","операция":"Swift.Dictionary.removeValue([String:[UInt64]],forKey:String) mutating","аргументы":{"1":"@dStringUInt64A","2":"\"1\""}}
+{"id":"657","операция":"Swift.Dictionary.subscript([String:[UInt64]],String,[UInt64]?) set","аргументы":{"1":"@dStringUInt64A","2":"\"1\"","3":"[]"}}
+{"id":"658","операция":"Swift.Dictionary.subscript([String:[UInt64]],String,[UInt64]?) set","аргументы":{"1":"@dStringUInt64A","2":"\"1\"","3":"null"}}
+{"id":"659","операция":"Swift.Dictionary.subscript([String:[UInt64]],String)","аргументы":{"1":"@dStringUInt64A","2":"\"1\""}}
+{"id":"660","операция":"Swift.Dictionary.removeAll([String:[UInt64]],keepingCapacity:Bool) mutating","аргументы":{"1":"@dStringUInt64A","2":"true"}}
+{"id":"661","операция":"Swift.Dictionary.subscript([String:[UInt64]],String)","аргументы":{"1":"@dStringUInt64A","2":"\"2\""}}
+{"id":"662","операция":"Swift.Dictionary.merge([String:Int8],[String:Int8],uniquingKeysWith:(Int8,Int8)->Int8) mutating","аргументы":{"1":"@dStringInt8","2":"{\"a\":127,\"b\":8}","3":"@sumInt8"}}
+{"id":"663","операция":"Swift.Dictionary.merge([String:Int8],[String:Int8],uniquingKeysWith:(Int8,Int8)->Int8) mutating","аргументы":{"1":"@dStringInt8","2":"{\"a\":1,\"b\":1,\"c\":9}","3":"@sumInt8"}}
+{"id":"664","операция":"Swift.Dictionary.subscript([String:Int8],String)","аргументы":{"1":"@dStringInt8","2":"\"a\""}}
+{"id":"665","операция":"Swift.Dictionary.subscript([String:Int8],String)","аргументы":{"1":"@dStringInt8","2":"\"b\""}}
+{"id":"666","операция":"Swift.Dictionary.subscript([String:Int8],String)","аргументы":{"1":"@dStringInt8","2":"\"c\""}}
+{"id":"667","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"{\"1\":[\"🙂\"]}","3":"@catString"}}
+{"id":"668","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"669","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"670","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"671","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"672","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"673","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"674","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"675","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"676","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"677","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"678","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"679","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"680","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"681","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"682","операция":"Swift.Dictionary.merge([Int:[String]],[Int:[String]],uniquingKeysWith:([String],[String])->[String]) mutating","аргументы":{"1":"@dIntStringA","2":"@dIntStringA","3":"@catString"}}
+{"id":"683","операция":"FUMA.Function.count<[String]>()","аргументы":{"сохранить":"sizeString"}}
+{"id":"684","операция":"Swift.Dictionary.mapValues([Int:[String]],[String]->Int)","аргументы":{"1":"@dIntStringA","2":"@sizeString"}}
+{"id":"685","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"{\"1\":[1]}","3":"@catInt"}}
+{"id":"686","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"687","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"688","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"689","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"690","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"691","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"692","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"693","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"694","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"695","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"696","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"697","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"698","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"699","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"700","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"701","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"702","операция":"Swift.Dictionary.merge([Int:[Int]],[Int:[Int]],uniquingKeysWith:([Int],[Int])->[Int]) mutating","аргументы":{"1":"@dIntIntA","2":"@dIntIntA","3":"@catInt"}}
+{"id":"703","операция":"FUMA.Function.count<[Int]>()","аргументы":{"сохранить":"sizeInt"}}
+{"id":"704","операция":"Swift.Dictionary.mapValues([Int:[Int]],[Int]->Int)","аргументы":{"1":"@dIntIntA","2":"@sizeInt"}}

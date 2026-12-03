@@ -43,7 +43,7 @@ import Testing
         for _ in 0..<4 { корень.deleteLastPathComponent() }
         let декодер = JSONDecoder()
         var проверены = Set<String>()
-        for набор in ["Sequence", "Collection", "Dictionary", "Optional"] {
+        for набор in ["Sequence", "Collection", "Dictionary", "Optional", "Mutation"] {
             let папка = корень.appendingPathComponent("Приложения/FUMA/Привязки/Swift/" + набор)
             func прочитать<T: Decodable>(_ файл: String, _ тип: T.Type) throws -> [T] {
                 let данные = try Data(contentsOf: папка.appendingPathComponent(файл + ".jsonl"))
@@ -113,6 +113,16 @@ import Testing
            "declarationFragments":[{"spelling":"func compactMap<ElementOfResult>(_ transform: (Self.Element) throws -> ElementOfResult?) rethrows -> [ElementOfResult]"}]},
           {"kind":{"identifier":"swift.init"},"pathComponents":["FixedWidthInteger","init(_:radix:)"],
            "declarationFragments":[{"spelling":"init?<S>(_ text: S, radix: Int = 10) where S : StringProtocol"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Dictionary","updateValue(_:forKey:)"],
+           "declarationFragments":[{"spelling":"@discardableResult mutating func updateValue(_ value: Value, forKey key: Key) -> Value?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Dictionary","merge(_:uniquingKeysWith:)"],
+           "declarationFragments":[{"spelling":"mutating func merge<E>(_ other: [Key : Value], uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) where E : Error"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Dictionary","removeValue(forKey:)"],
+           "declarationFragments":[{"spelling":"@discardableResult mutating func removeValue(forKey key: Key) -> Value?"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Dictionary","removeAll(keepingCapacity:)"],
+           "declarationFragments":[{"spelling":"mutating func removeAll(keepingCapacity keepCapacity: Bool = false)"}]},
+          {"kind":{"identifier":"swift.init"},"pathComponents":["Dictionary","init()"],
+           "declarationFragments":[{"spelling":"init()"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","filter(_:)"],
            "declarationFragments":[{"spelling":"func filter<E>(_ isIncluded: (Self.Element) throws(E) -> Bool) throws(E) -> [Self.Element] where E : Error"}]},
           {"kind":{"identifier":"swift.method"},"pathComponents":["Sequence","first(where:)"],
@@ -136,8 +146,15 @@ import Testing
         #expect(содержит("FUMA.Function.then(UInt8->Int,Int->String)"))
         #expect(!содержит("FUMA.Function.then(String->Int,Int8->Bool)"))
         #expect(содержит("Swift.Sequence.map([UInt8],UInt8->Int)"))
-        let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить(") }.map { $0.split(separator: "\"")[1] }
-        #expect(ключи.count == 1036)
+        let ключи = код.split(separator: "\n").filter { $0.hasPrefix("        добавить") }.map { $0.split(separator: "\"")[1] }
+        #expect(ключи.count == 1384)
+        for имя in ["Swift.Dictionary.init<[String:Int]>()",
+                    "Swift.Dictionary.updateValue([Int:[String]],[String],forKey:Int) mutating",
+                    "Swift.Dictionary.subscript([String:Int],String,Int?) set",
+                    "Swift.Dictionary.merge([String:Int],[String:Int],uniquingKeysWith:(Int,Int)->Int) mutating",
+                    "FUMA.Function.concat<[String]>()"] {
+            #expect(содержит(имя))
+        }
         let проверены = try ключиСУспешнымПримером()
         let безПримера = Set(ключи.map(String.init)).subtracting(проверены)
         #expect(безПримера.isEmpty)
@@ -162,6 +179,7 @@ import Testing
         #expect(!содержит("FUMA.Function.join(Int->Bool,String->Bool,"))
         #expect(Set(ключи).count == ключи.count)
         for (было, стало) in [("Swift", "Other"), ("Sequence", "Other"), ("rethrows", "throws"),
+                              ("mutating func merge<E>", "func merge<E>"), ("removeValue(forKey:)", "remove(_:)"),
                               ("flatMap(_:)", "map(_:)"), ("swift.subscript", "swift.method"),
                               ("compactMapValues(_:)", "other(_:)"), ("radix: Int", "radix: UInt"),
                               ("Dictionary", "Other"), ("merging<E>", "merging<S>"),

@@ -1240,6 +1240,11 @@ func последовательностиSwift(_ данные: Data) throws -> S
         ("Sequence", "count(where:)", "func count<E>(where predicate: (Self.Element) throws(E) -> Bool) throws(E) -> Int where E : Error")
     ]
     let объявления = [
+        ("Dictionary", "updateValue(_:forKey:)", "swift.method", "@discardableResult mutating func updateValue(_ value: Value, forKey key: Key) -> Value?"),
+        ("Dictionary", "merge(_:uniquingKeysWith:)", "swift.method", "mutating func merge<E>(_ other: [Key : Value], uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) where E : Error"),
+        ("Dictionary", "removeValue(forKey:)", "swift.method", "@discardableResult mutating func removeValue(forKey key: Key) -> Value?"),
+        ("Dictionary", "removeAll(keepingCapacity:)", "swift.method", "mutating func removeAll(keepingCapacity keepCapacity: Bool = false)"),
+        ("Dictionary", "init()", "swift.init", "init()"),
         ("Dictionary", "init(grouping:by:)", "swift.init", "init<S, E>(grouping values: S, by keyForValue: (S.Element) throws(E) -> Key) throws(E) where Value == [S.Element], S : Sequence, E : Error"),
         ("Dictionary", "mapValues(_:)", "swift.method", "func mapValues<T, E>(_ transform: (Value) throws(E) -> T) throws(E) -> Dictionary<Key, T> where E : Error"),
         ("Dictionary", "merging(_:uniquingKeysWith:)", "swift.method", "func merging<E>(_ other: [Key : Value], uniquingKeysWith combine: (Value, Value) throws(E) -> Value) throws(E) -> [Key : Value] where E : Error"),
@@ -1306,9 +1311,9 @@ func последовательностиSwift(_ данные: Data) throws -> S
     """
     var строки = [меткаПривязок, "import Foundation", код, "extension КаталогAPI {",
                   "    mutating func подключитьПоследовательности() {"]
-    func добавить(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String]) {
+    func добавить(_ ключ: String, _ выход: String, _ тело: String, _ входы: [String], меняет: Bool = false) {
         let типы = входы.map { $0.hasPrefix("(@Sendable") ? "@escaping " + $0 : $0 }
-        строки.append(регистрацияТекста(ключ, выход, тело, типы, импорт: "Foundation"))
+        строки.append(регистрацияТекста(ключ, выход, тело, типы, импорт: "Foundation", изменяет: меняет))
     }
     func функция(_ a: String, _ b: String) -> String { "ФункцияAPI<\(a), \(b)>" }
     var выходы: [String: Set<String>] = [:]
@@ -1466,6 +1471,36 @@ func последовательностиSwift(_ данные: Data) throws -> S
                 let вход = "[\(k):\(a)]"
                 добавить("Swift.Dictionary.compactMapValues(\(вход),\(a)->\(возможно))", "[\(k):\(t)]",
                          "try $0.compactMapValues($1.вызов)", [вход,f])
+            }
+        }
+    }
+    for t in типы {
+        let массив = "[\(t)]"
+        let проверка = t == "String"
+            ? "var left = 65536; for group in [a,b] { for s in group { let n = s.utf8.count; guard n <= left else { throw POSIXError(.E2BIG) }; left -= n } }; "
+            : ""
+        добавить("FUMA.Function.concat<\(массив)>()", бинарная(массив,массив),
+                 "return { a, b in guard a.count <= 65536, b.count <= 65536 - a.count else { throw POSIXError(.E2BIG) }; \(проверка)return a + b }", [])
+        for k in ключи {
+            for v in [t, массив] {
+                let d = "[\(k):\(v)]"
+                добавить("Swift.Dictionary.init<\(d)>()", d, "\(d)()", [])
+                if v == массив {
+                    добавить("Swift.Dictionary.subscript(\(d),\(k))", v + "?", "$0[$1]", [d,k])
+                    добавить("Swift.Dictionary.subscript(\(d),\(k),default:\(v))", v, "$0[$1, default: $2]", [d,k,v])
+                }
+                добавить("Swift.Dictionary.subscript(\(d),\(k),\(v)?) set", "Void",
+                         "$0[$1] = $2", [d,k,v + "?"], меняет: true)
+                добавить("Swift.Dictionary.updateValue(\(d),\(v),forKey:\(k)) mutating", v + "?",
+                         "$0.updateValue($1, forKey: $2)", [d,v,k], меняет: true)
+                добавить("Swift.Dictionary.removeValue(\(d),forKey:\(k)) mutating", v + "?",
+                         "$0.removeValue(forKey: $1)", [d,k], меняет: true)
+                добавить("Swift.Dictionary.removeAll(\(d),keepingCapacity:Bool) mutating", "Void",
+                         "$0.removeAll(keepingCapacity: $1)", [d,"Bool"], меняет: true)
+                // Swift может изменить несколько значений до ошибки функции. Публикуем только полный результат.
+                добавить("Swift.Dictionary.merge(\(d),\(d),uniquingKeysWith:(\(v),\(v))->\(v)) mutating", "Void",
+                         "var next = $0; try next.merge($1, uniquingKeysWith: $2); $0 = next",
+                         [d,d,бинарная(v,v)], меняет: true)
             }
         }
     }

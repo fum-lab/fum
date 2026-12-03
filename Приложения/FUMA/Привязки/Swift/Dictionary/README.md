@@ -1,5 +1,7 @@
 # Словари Swift с функциями FUMA
 
+[Изменение словаря и возврат прежнего значения](../Mutation/README.md).
+
 [Прочитать значение по ключу и обработать его отсутствие](../Optional/README.md).
 
 ## Подсчитать слова и объединить результаты
@@ -112,6 +114,6 @@ done
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 04:03:02 MSK -->
-<!-- content-sha256: sha256:8384e226cfa6c9fd36ab8fb1551381e575343b39ca514cbb1d2c27de7c42342c -->
+<!-- last-content-edit: 2026-12-03 04:14:31 MSK -->
+<!-- content-sha256: sha256:22be75692b1218fd1d784c5a98bf6cc116b75eccd04fa6fb18ac91e1ac3c2ab5 -->
 <!-- FUM-MD-RECENCY:END -->

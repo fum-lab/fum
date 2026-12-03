@@ -11,6 +11,7 @@ if [[ $# == 1 ]]; then
     --edits) dir=образы-Edits; input=Swift/Edits; compiled=перевод-edits ;;
     --dictionary) dir=образы-Dictionary; input=Swift/Dictionary; compiled=перевод-dictionary ;;
     --optional) dir=образы-Optional; input=Swift/Optional; compiled=перевод-optional ;;
+    --mutation) dir=образы-Mutation; input=Swift/Mutation; compiled=перевод-mutation ;;
     *) exit 2 ;;
   esac
   test "$(uname -m)" = aarch64
