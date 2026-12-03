@@ -34,6 +34,8 @@ extension ОтветШагаСцены {
     private static let типВхода = "fum.вход-сцены"
     private static let типИсхода = "fum.исход-сцены"
     private static let типРедакции = "fum.редакция-обработчика-сцены"
+    private static let типПостроения = "fum.построение-сцены"
+    private static let этапПостроения = "построение"
     private static let этапРедакции = "редакция"
     private static let профиль = "fum.программа-события-сцены.1"
     private let сегмент: Сегмент
@@ -57,6 +59,12 @@ extension ОтветШагаСцены {
         let предыдущая: String?
         let восстановленаИз: String?
         let привязка: ПривязкаОбработчика?
+    }
+
+    private struct СписокПостроений: Encodable {
+        let схема = "fum.список-построений-сцены.1"
+        let неполныйХвост: Bool
+        let версии: [String]
     }
 
     private struct СводкаРедакции: Encodable {
@@ -146,13 +154,59 @@ extension ОтветШагаСцены {
     }
 
     func найтиОбработчик(элемент: String, версия: UUID) throws -> ПривязкаОбработчика? {
+        try найтиОбработчики([элемент: версия])[элемент]
+    }
+
+    func найтиОбработчики(_ выбор: [String: UUID]) throws -> [String: ПривязкаОбработчика] {
         guard !отказ else { throw Ошибка.записьНедоступна }
-        let искомая = версия.uuidString.lowercased()
-        var привязка: ПривязкаОбработчика?
+        guard !выбор.isEmpty else { return [:] }
+        let искомые = выбор.mapValues { $0.uuidString.lowercased() }
+        var найденные: [String: ПривязкаОбработчика] = [:]
         try Self.прочитатьРедакции(сегмент) { редакция in
-            if редакция.элемент == элемент, редакция.версия == искомая { привязка = редакция.привязка }
+            if искомые[редакция.элемент] == редакция.версия {
+                найденные[редакция.элемент] = редакция.привязка
+            }
         }
-        return привязка
+        return найденные
+    }
+
+    func сохранитьПостроение(_ снимок: СнимокПостроенияСцены) throws {
+        try сохранить(снимок.версия, тип: Self.типПостроения, этап: Self.этапПостроения, данные: снимок)
+    }
+
+    func найтиПостроение(_ версия: UUID) throws -> СнимокПостроенияСцены {
+        guard !отказ else { throw Ошибка.записьНедоступна }
+        return try Self.построение(сегмент, версия: версия)
+    }
+
+    private static func построение(_ читатель: Сегмент, версия: UUID) throws -> СнимокПостроенияСцены {
+        let uuid = версия.uuidString.lowercased()
+        let идентификатор = uuid + ":" + этапПостроения
+        guard читатель.записи.contains(where: { версияПостроения($0.описание) == uuid })
+        else { throw ПостроениеСцены.Отказ.нетСнимка }
+        let снимок = try JSONDecoder().decode(СнимокПостроенияСцены.self, from: читатель.извлечь(идентификатор))
+        guard снимок.версия == uuid else { throw ОшибкаКонтейнера.повреждение }
+        return снимок
+    }
+
+    private static func версияПостроения(_ описание: ОписаниеНаблюдения) -> String? {
+        let суффикс = ":" + этапПостроения
+        guard описание.тип == типПостроения, описание.версияСхемы == 1,
+              описание.спецификация == Data(профиль.utf8),
+              описание.идентификатор.hasSuffix(суффикс) else { return nil }
+        let версия = String(описание.идентификатор.dropLast(суффикс.count))
+        guard UUID(uuidString: версия)?.uuidString.lowercased() == версия else { return nil }
+        return версия
+    }
+
+    public static func снимокПостроения(каталог: URL, версия: UUID? = nil) throws -> Data {
+        let читатель = try Сегмент(кореньДанных: каталог, запись: false)
+        defer { читатель.закрыть() }
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
+        if let версия { return try кодировщик.encode(построение(читатель, версия: версия)) }
+        let версии = читатель.записи.compactMap { версияПостроения($0.описание) }
+        return try кодировщик.encode(СписокПостроений(неполныйХвост: читатель.естьХвост, версии: версии))
     }
 
     func начать(элемент: String, источник: String, окно: Int?,

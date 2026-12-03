@@ -169,7 +169,7 @@ struct ToolFailure: Error {
                 "operation": толькоКаталог ? ["type":"string"] as JSONObject : ["type":"string", "enum":СеансFUMA.операции] as JSONObject,
                 "arguments": ["type":"object", "additionalProperties":["type":"string"]] as JSONObject
             ], required: ["operation", "arguments"])
-        ]] + (сцена ? [ДействиеMCP.инструмент] : [])
+        ]] + (сцена ? [ДействиеMCP.инструмент, ПостроениеMCP.инструмент] : [])
         #else
         let дополнительные: [JSONObject] = []
         #endif
@@ -317,6 +317,10 @@ struct ToolFailure: Error {
         #if SWIFT_PACKAGE
         if сцена && name == "fuma_action" {
             let ответ = await ДействиеMCP.выполнить(arguments, сеанс: сеанс)
+            return toolResult(text: ответ.текст, isError: ответ.ошибка)
+        }
+        if сцена && name == "fuma_scene" {
+            let ответ = await ПостроениеMCP.выполнить(arguments, сеанс: сеанс)
             return toolResult(text: ответ.текст, isError: ответ.ошибка)
         }
         #endif
@@ -895,6 +899,8 @@ if параметры.first == "--история-сцены" {
     КоманднаяИсторияСцены.обработчик(параметры)
 } else if параметры.first == "--копия-истории-сцены" {
     КоманднаяИсторияСцены.копия(параметры)
+} else if параметры.first == "--снимок-сцены" {
+    КоманднаяИсторияСцены.построение(параметры)
 } else if параметры.isEmpty {
     await FUMMCPServer().run()
 } else {
