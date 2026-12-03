@@ -89,6 +89,47 @@ extension ПроверкаSDK.Библиотеки {
         }
     }
 
+    struct Дополнение {
+        let модуль: String
+        let имя: String
+        let записи: [Запись]
+    }
+
+    static func модулиДополнений(_ профиль: [String: [String]], _ цель: String) throws -> [String] {
+        guard цель.wholeMatch(of: /[A-Za-z0-9_][A-Za-z0-9_.-]*/) != nil,
+              let имена = профиль[цель], !имена.isEmpty,
+              имена.allSatisfy({ $0.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil }),
+              Set(имена.map { $0.lowercased() }).count == имена.count
+        else { throw Отказ("Неверный профиль дополнений " + цель) }
+        return имена.sorted()
+    }
+
+    static func группыДополнения(_ модуль: String, _ охват: String, _ части: [[Запись]]) throws -> [Дополнение] {
+        let строки = охват.split(separator: "\n")
+        guard строки.count == 2, строки[0] == "модуль\tпроверено\tотклонено\tколлизия\tнеизвестно" else {
+            throw Отказ("Неверный охват дополнения " + модуль)
+        }
+        let поля = строки[1].split(separator: "\t", omittingEmptySubsequences: false)
+        var ключи = Set<String>()
+        guard поля.count == 5, поля[0] == модуль, поля.dropFirst().allSatisfy({ (Int($0) ?? -1) >= 0 }),
+              !части.isEmpty, части.allSatisfy({ !$0.isEmpty }),
+              части.joined().allSatisfy({ $0.модуль == модуль && ключи.insert($0.ключ).inserted }),
+              ключи.count == Int(поля[1]) else { throw Отказ("Состав дополнения " + модуль) }
+        return части.enumerated().map { номер, записи in
+            Дополнение(модуль: модуль, имя: "дополнение_\(модуль)_\(номер)", записи: записи)
+        }
+    }
+
+    static func дополнения(_ база: URL, _ цель: String) throws -> [Дополнение] {
+        let данные = try прочитать(база.appendingPathComponent("дополнения-sdk.json"))
+        let профиль = try JSONDecoder().decode([String: [String]].self, from: данные)
+        return try модулиДополнений(профиль, цель).flatMap { модуль in
+            let путь = база.appendingPathComponent(модуль).appendingPathComponent(цель)
+            let выпуск = try ПроверкаSDK.частиВыпуска(путь)
+            return try группыДополнения(модуль, выпуск.охват, выпуск.части)
+        }
+    }
+
     static func штатные(_ корень: URL, _ профиль: URL, _ прежние: URL, _ выход: URL,
                         дополнительные: [URL] = []) throws {
         let файлПричин = профиль.deletingLastPathComponent().appendingPathComponent("недоступные-символы-macOS.json")
@@ -109,6 +150,23 @@ extension ПроверкаSDK.Библиотеки {
         var модули = Set<String>(), ключи = Set<String>(), вызовы = [String]()
         var файлы = [String: String]()
         let условие = "#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)"
+        func подключить(_ модуль: String, _ записи: [Запись], _ имена: [String]) throws {
+            guard let первая = записи.first, записи.allSatisfy({
+                $0.модуль == модуль && ключи.insert($0.ключ).inserted
+            }) else { throw Отказ("Состав группы " + модуль) }
+            let новые = try дополнение(записи, база: база)
+            let число = имена.count
+            for (i, имя) in имена.enumerated() {
+                guard файлы[имя + ".swift"] == nil else { throw Отказ("Повтор части " + имя) }
+                let от = новые.count * i / число, до = новые.count * (i + 1) / число
+                let доступные = новые[от..<до].filter { причины[$0.ключ] == nil }
+                let текст = часть(имя, первая.импорты, доступные)
+                    .replacingOccurrences(of: "\nextension КаталогAPI {", with: "\n@available(macOS 27.3, *)\nextension КаталогAPI {")
+                файлы[имя + ".swift"] = меткаПривязок + "\n" + условие + "\n"
+                    + текст.dropFirst(меткаПривязок.count + 1) + "#endif\n"
+                вызовы.append("        " + имя + "()")
+            }
+        }
         for путь in список.split(separator: "\n").dropFirst(2).map(String.init) {
             let модуль = String(путь.prefix { $0 != "/" })
             guard let основное = части[модуль] else { continue }
@@ -119,23 +177,13 @@ extension ПроверкаSDK.Библиотеки {
             else { throw Отказ("Имя или число частей " + путь) }
             let группа = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent
             let записи = try ПроверкаSDK.регистрации(общий.текст(путь), путь)
-            guard let первая = записи.first, записи.allSatisfy({
-                $0.модуль == модуль && ключи.insert($0.ключ).inserted
-            }) else { throw Отказ("Состав группы " + путь) }
             модули.insert(модуль)
-            let новые = try дополнение(записи, база: база)
-            for i in 0..<число {
-                let имя = группа + "_\(i)"
-                let от = новые.count * i / число, до = новые.count * (i + 1) / число
-                let доступные = новые[от..<до].filter { причины[$0.ключ] == nil }
-                let текст = часть(имя, первая.импорты, доступные)
-                    .replacingOccurrences(of: "\nextension КаталогAPI {", with: "\n@available(macOS 27.3, *)\nextension КаталогAPI {")
-                файлы[имя + ".swift"] = меткаПривязок + "\n" + условие + "\n"
-                    + текст.dropFirst(меткаПривязок.count + 1) + "#endif\n"
-                вызовы.append("        " + имя + "()")
-            }
+            try подключить(модуль, записи, (0..<число).map { группа + "_" + String($0) })
         }
         guard !части.isEmpty, модули == Set(части.keys) else { throw Отказ("Неполный профиль") }
+        for группа in try дополнения(профиль.deletingLastPathComponent(), "arm64-apple-macos27.3") {
+            try подключить(группа.модуль, группа.записи, [группа.имя])
+        }
         try проверитьИсключения(причины, ключи, база)
         let код = [меткаПривязок, условие, "@available(macOS 27.3, *)", "extension КаталогAPI {",
                    "    mutating func подключитьОбщиеМодули() {"] + вызовы + ["    }", "}", "#endif", ""]

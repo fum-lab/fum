@@ -157,6 +157,12 @@ extension ПроверкаSDK {
     private static let началоКаталога = "extension КаталогAPI {\n    mutating func заполнить() {\n"
 
     private static func выбрать(_ выпуск: URL, ключи: Set<String>?) throws -> Выборка {
+        let выпуск = try частиВыпуска(выпуск, ключи: ключи)
+        return Выборка(основа: выпуск.основа, записи: выпуск.части.flatMap { $0 })
+    }
+
+    static func частиВыпуска(_ выпуск: URL, ключи: Set<String>? = nil) throws
+        -> (основа: String, охват: String, части: [[Регистрация]]) {
         guard ключи?.isEmpty != true else { throw Отказ("Пустая выборка") }
         let библиотека = try Библиотеки.исходники(выпуск)
         func читать(_ имя: String) throws -> Data {
@@ -190,12 +196,12 @@ extension ПроверкаSDK {
             else { throw Отказ("Изменён файл " + имя) }
             return код
         }
-        _ = try проверить("охват.tsv")
+        let охват = try проверить("охват.tsv")
         let основа = try проверить("ПривязкиAPI.swift")
         let начало = началоКаталога
         let хвост = начало + (0..<число).map { "        модуль\($0)()\n" }.joined() + "    }\n}\n"
         guard основа.hasSuffix(хвост) else { throw Отказ("Неизвестный формат каталога") }
-        var осталось = ключи ?? [], записи = [Регистрация]()
+        var осталось = ключи ?? [], части = [[Регистрация]]()
         for имя in имена {
             let часть = try регистрации(проверить(имя), имя, ключи)
             if ключи != nil {
@@ -203,10 +209,10 @@ extension ПроверкаSDK {
                     throw Отказ("Повтор " + запись.ключ)
                 }
             }
-            записи.append(contentsOf: часть)
+            части.append(часть)
         }
         guard осталось.isEmpty else { throw Отказ("В выпуске нет " + осталось.sorted()[0]) }
-        return Выборка(основа: String(основа.dropLast(хвост.count)), записи: записи)
+        return (String(основа.dropLast(хвост.count)), охват, части)
     }
 
     static func регистрации(_ код: String, _ имя: String, _ ключи: Set<String>? = nil) throws -> [Регистрация] {

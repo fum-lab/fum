@@ -1,0 +1,55 @@
+{
+  "sdk": "27.3",
+  "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
+  "модули": {
+    "CoreAIAsset": {
+      "sha256Манифеста": "44e12f7bd782f0301a144bedc7c4cb5197d065cc74e6c2b1744b6c24edcbddb2",
+      "скомпоновано": 76
+    },
+    "CoreAIDelegates": {
+      "sha256Манифеста": "c468119cbee4426621955bf721c1145049926d3e8f3430c9bb8f4bafd2de3d10",
+      "скомпоновано": 55
+    },
+    "CoreAIRuntime": {
+      "sha256Манифеста": "d958f71925593c89a8b48ffc31b8719b5f11a17711bb66e4ea6a9f80c5cdc886",
+      "скомпоновано": 143
+    },
+    "RealityCoreDeformation": {
+      "sha256Манифеста": "b917ceb990c5d875ad898d2b25ce6bff1b3bce3d0efac55b05948dcbcbc0c65b",
+      "скомпоновано": 88
+    },
+    "RealityCoreRenderer": {
+      "sha256Манифеста": "effdabe549f9a3c86dc23912820fdd2f44c5e1c7f6dbf53b61570d84c559ba4b",
+      "скомпоновано": 349
+    },
+    "RealityCoreTextureProcessing": {
+      "sha256Манифеста": "814d89d3966c2a5fd7c9cdee5eafcd61b370b0bafa76947a02beca65351f53e9",
+      "скомпоновано": 7
+    },
+    "RealityFoundationCloth": {
+      "sha256Манифеста": "93f60583f1378bb1f226c82c7e96c130e06895e8e5906065c7ada8da34c75496",
+      "скомпоновано": 281
+    },
+    "ShaderGraph": {
+      "sha256Манифеста": "4622ca87e349f0c927e30fd8af78d20f5a9b006690121ab38ded7ee73565ee59",
+      "скомпоновано": 168
+    }
+  },
+  "рантаймИПеревод": {
+    "CoreAIAsset": {
+      "sha256Входа": "599005e8b99cb248931c7031c2b5649c424d39cfa0b8d8283d7be265d550f48c",
+      "sha256Ожидания": "8674968b287594006f2c0d29d0a5613352c23875addd58b2b981f7be58cd7c68",
+      "совпалоВОбоихРежимах": 6
+    },
+    "ShaderGraph": {
+      "sha256Входа": "02a34ae2baab9eedab00eff0310bc63422659e4d225d9b7c4349d6fceadf6af9",
+      "sha256Ожидания": "66671eedef049b805b55792a7142a932b460dc6c7df58294b1558643761f9649",
+      "совпалоВОбоихРежимах": 5
+    }
+  },
+  "система": "27.3",
+  "скомпоновано": 1167,
+  "схема": 1,
+  "цельВыпуска": "arm64-apple-macos27.3",
+  "цельПеревода": "arm64-apple-macos14.0"
+}

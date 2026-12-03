@@ -73,7 +73,8 @@ swift build --package-path Приложения/FUMA/macOS --scratch-path "$FUM_
 
 ```sh
 brew install mpv pkgconf
-export PKG_CONFIG_PATH="$(brew --prefix mpv)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export PKG_CONFIG_PATH="$(brew --prefix mpv)/lib/pkgconfig:$(brew --prefix libarchive)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+pkg-config --exists mpv
 ```
 
 Эта команда выбирает доступную версию Homebrew, а не закрепляет проверенный bottle. Сборка из корня чистого клона FUM:
@@ -165,6 +166,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 05:34:03 MSK -->
-<!-- content-sha256: sha256:986258eb97878c054976b7350ab53f5816ef49b2fddb6ad49e853b12609f8f78 -->
+<!-- last-content-edit: 2026-12-03 14:24:08 MSK -->
+<!-- content-sha256: sha256:0a9353bf6c7c697c75bec6b473e26df65027fe4c9570da0f742ec0351a54242c -->
 <!-- FUM-MD-RECENCY:END -->

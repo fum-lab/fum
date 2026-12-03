@@ -54,6 +54,53 @@ private struct ОтветТеста: Decodable {
 }
 
 #if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)
+@Test @MainActor func дополненияШтатногоКаталога() async throws {
+    guard #available(macOS 27.3, *) else { return }
+    struct Функция: Decodable { let операция: String; let начинаяСMacOS: String? }
+    struct Страница: Decodable { let функции: [Функция]; let далее: Int? }
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<4 { корень.deleteLastPathComponent() }
+    let база = корень.appendingPathComponent("Привязки")
+    let цель = "arm64-apple-macos27.3"
+    let данные = try Data(contentsOf: база.appendingPathComponent("дополнения-sdk.json"))
+    let профиль = try JSONDecoder().decode([String: [String]].self, from: данные)
+    let модули = try #require(профиль[цель])
+    let каталог = КаталогAPI.общий
+    var память = ПамятьAPI(), всего = 0
+    for модуль in модули {
+        let путь = база.appendingPathComponent(модуль).appendingPathComponent(цель)
+        var ожидаемые = Set<String>()
+        for имя in try FileManager.default.contentsOfDirectory(atPath: путь.path) where имя.hasPrefix("модуль-") && имя.hasSuffix(".swift") {
+            let код = try String(contentsOf: путь.appendingPathComponent(имя), encoding: .utf8)
+            for строка in код.split(separator: "\n") where строка.hasPrefix("        добавить") {
+                let поля = строка.split(separator: "\"", maxSplits: 2)
+                try #require(поля.count == 3)
+                try #require(ожидаемые.insert(String(поля[1])).inserted)
+            }
+        }
+        try #require(!ожидаемые.isEmpty)
+        var найдены = Set<String>(), начало = 0
+        while true {
+            let ответ = try await каталог.вызвать("каталог-функций",
+                аргументы: ["префикс": модуль + ".", "начало": String(начало)], память: &память)
+            let страница = try JSONDecoder().decode(Страница.self, from: Data(ответ.utf8))
+            for запись in страница.функции where ожидаемые.contains(запись.операция) {
+                try #require(запись.начинаяСMacOS == "27.3")
+                try #require(найдены.insert(запись.операция).inserted)
+            }
+            guard let далее = страница.далее else { break }
+            try #require(далее > начало)
+            начало = далее
+        }
+        try #require(найдены.count == ожидаемые.count, "Пропуски в \(модуль)")
+        let файлы = try каталог.исходники(ожидаемые.sorted(), раздельно: true)
+        let части = файлы.filter { $0.key.hasPrefix("часть-") }.values.joined(separator: "\n")
+        #expect(части.components(separatedBy: "if #available(macOS 27.3, *)").count == ожидаемые.count + 1)
+        всего += найдены.count
+    }
+    #expect(всего == 1167)
+}
+
 @Test @MainActor func доступностьПереводаVirtualization() throws {
     guard #available(macOS 27.3, *) else { return }
     let каталог = КаталогAPI.общий

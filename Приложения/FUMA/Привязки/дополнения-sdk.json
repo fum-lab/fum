@@ -1,0 +1,15 @@
+{
+  "arm64-apple-ios27.3": [
+    "ARKitCore"
+  ],
+  "arm64-apple-macos27.3": [
+    "CoreAIAsset",
+    "CoreAIDelegates",
+    "CoreAIRuntime",
+    "RealityCoreDeformation",
+    "RealityCoreRenderer",
+    "RealityCoreTextureProcessing",
+    "RealityFoundationCloth",
+    "ShaderGraph"
+  ]
+}

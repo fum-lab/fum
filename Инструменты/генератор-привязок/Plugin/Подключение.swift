@@ -34,6 +34,26 @@ struct Подключение: BuildToolPlugin {
             let имя = файл.deletingPathExtension().lastPathComponent
             for i in 0..<число { файлы.append(выход.appendingPathComponent(имя + "_\(i).swift")) }
         }
+        // Число частей уже записано в манифесте выпуска. Генератор проверит состав и хэши.
+        let дополнения = база.appendingPathComponent("дополнения-sdk.json")
+        входы.append(дополнения)
+        let цели = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: дополнения))
+        let цель = "arm64-apple-macos27.3"
+        guard let имена = цели[цель], !имена.isEmpty, Set(имена.map { $0.lowercased() }).count == имена.count
+        else { throw Отказ.профиль }
+        for модуль in имена.sorted() {
+            guard модуль.range(of: #"\A[A-Za-z_][A-Za-z0-9_]*\z"#, options: .regularExpression) != nil
+            else { throw Отказ.профиль }
+            let каталог = база.appendingPathComponent(модуль).appendingPathComponent(цель)
+            let суммы = каталог.appendingPathComponent("SHA256SUMS")
+            входы += [суммы, каталог.appendingPathComponent("ПривязкиAPI.swift"), каталог.appendingPathComponent("охват.tsv")]
+            let число = try String(contentsOf: суммы, encoding: .utf8).split(separator: "\n").count - 2
+            guard число > 0 else { throw Отказ.профиль }
+            for i in 0..<число {
+                входы.append(каталог.appendingPathComponent("модуль-\(i).swift"))
+                файлы.append(выход.appendingPathComponent("дополнение_\(модуль)_\(i).swift"))
+            }
+        }
         return [.buildCommand(displayName: "Подключить библиотеки FUMA",
                               executable: try context.tool(named: "ГенераторПривязок").url,
                               arguments: ["--штатные-библиотеки-sdk", корень.path, профиль.path, прежние.path, выход.path]

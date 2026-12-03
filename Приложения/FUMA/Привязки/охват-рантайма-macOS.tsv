@@ -48,6 +48,9 @@ Compression	63	63	63	0	0
 ComputeGraph	528	528	528	0	0
 Contacts	633	642	633	0	9
 ContactsUI	5	5	5	0	0
+CoreAIAsset	0	76	0	0	76
+CoreAIDelegates	0	55	0	0	55
+CoreAIRuntime	0	143	0	0	143
 CoreAudio	707	710	707	0	3
 CoreAudioKit	44	35	34	10	1
 CoreAudioTypes	600	607	600	0	7
@@ -198,7 +201,11 @@ QuartzCore	783	810	783	0	27
 QuickLook	25	25	25	0	0
 QuickLookThumbnailing	74	77	74	0	3
 QuickLookUI	29	30	29	0	1
+RealityCoreDeformation	0	88	0	0	88
+RealityCoreRenderer	0	349	0	0	349
+RealityCoreTextureProcessing	0	7	0	0	7
 RealityFoundation	4044	4044	4044	0	0
+RealityFoundationCloth	0	281	0	0	281
 RealityKit	188	188	188	0	0
 RegexBuilder	24	24	24	0	0
 RelevanceKit	20	20	20	0	0
@@ -218,6 +225,7 @@ SecurityInterface	74	74	74	0	0
 SecurityUI	9	9	9	0	0
 SensitiveContentAnalysis	20	22	20	0	2
 ServiceManagement	33	34	33	0	1
+ShaderGraph	0	168	0	0	168
 SharedWithYou	136	143	136	0	7
 SharedWithYouCore	76	78	76	0	2
 ShazamKit	116	118	116	0	2
