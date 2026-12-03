@@ -1334,6 +1334,42 @@ import Testing
         #expect(throws: (any Error).self) { try Б.общий(карта.subtracting(["охват.tsv"])) }
     }
 
+    @Test func отсутствиеЦелогоВыпускаОбнаруживаетсяПоОбщемуМанифесту() throws {
+        let файлы: Set<String> = ["Основа.swift", "цели/arm64-apple-ios27.3.txt", "цели/arm64-apple-ios27.3.swift"]
+        let цели: Set<String> = ["arm64-apple-ios27.3", "arm64-apple-ios27.3-дополнение"]
+        try ПроверкаSDK.Библиотеки.сверитьЦели(файлы, каталоги: цели)
+        #expect(throws: Отказ.self) {
+            try ПроверкаSDK.Библиотеки.сверитьЦели(файлы, каталоги: цели.subtracting(["arm64-apple-ios27.3"]))
+        }
+        for имя in ["цели/arm64-apple-ios27.3.txt", "цели/arm64-apple-ios27.3.swift"] {
+            #expect(throws: Отказ.self) { try ПроверкаSDK.Библиотеки.сверитьЦели(файлы.subtracting([имя]), каталоги: цели) }
+        }
+    }
+
+    @Test func меткиПроверяютсяПоБайтамКаждогоИсходника() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let помечено = Data((меткаПривязок + "\nimport Foundation\n").utf8)
+        let имена = ["Основа.swift", "Swift/часть.swift", "цели/пример.txt"]
+        var прочитаны = [String]()
+        let число = try Б.числоПомеченных(имена) { имя in
+            прочитаны.append(имя)
+            return имя.hasSuffix(".swift") ? помечено : Data("Основа.swift\n".utf8)
+        }
+        #expect(число == 2)
+        #expect(прочитаны == имена)
+        for подмена in ["", "// @generated другой\n", "\n" + меткаПривязок + "\n", меткаПривязок + " X\n"] {
+            #expect(throws: Отказ.self) {
+                try Б.числоПомеченных(имена) { $0 == "Swift/часть.swift" ? Data(подмена.utf8) : помечено }
+            }
+        }
+        #expect(throws: Отказ.self) {
+            try Б.числоПомеченных(имена) {
+                if $0.hasSuffix(".txt") { throw Отказ("Не совпала сумма списка") }
+                return помечено
+            }
+        }
+    }
+
     @Test func обратныеАдресаБиблиотек() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let вход = [0, 0, 1, 2, 0]

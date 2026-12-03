@@ -2123,6 +2123,12 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try ПроверкаSDK.Библиотеки.штатные(файлы[0], файлы[1], файлы[2], файлы[3])
                 return
             }
+            if пути.first == "--метки-библиотек-sdk" {
+                guard пути.count == 2 else { throw Отказ("Укажите корень выпусков SDK") }
+                let итог = try ПроверкаSDK.Библиотеки.проверитьМетки(URL(fileURLWithPath: пути[1]))
+                print("Общих файлов Swift", итог.общие, "восстановленных файлов Swift", итог.восстановленные)
+                return
+            }
             if пути.first == "--проверить-библиотеку-sdk" {
                 guard (2...3).contains(пути.count),
                       let файлы = try ПроверкаSDK.Библиотеки.исходники(URL(fileURLWithPath: пути[1])) else {

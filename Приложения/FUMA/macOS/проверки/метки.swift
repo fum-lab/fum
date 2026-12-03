@@ -8,6 +8,7 @@ let группы = [
         "Инструменты/генератор-привязок/Sources/ВладельцыСсылок.swift",
         "Инструменты/генератор-привязок/Sources/ИмпортыТипов.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиAPI.swift",
+        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ДанныеBase64.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиОкна.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиБраузера.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Metal513.swift",
@@ -21,6 +22,7 @@ let группы = [
     ],
     [
         "Приложения/FUMA/Симуляторы/apple-перевод.swift",
+        "Приложения/FUMA/Привязки/Foundation/Base64/перевод.swift",
         "Приложения/FUMA/Симуляторы/linux-перевод.swift",
         "Приложения/FUMA/Привязки/окно-Codex/перевод.swift",
         "Приложения/FUMA/Привязки/Браузер/перевод.swift",
@@ -100,7 +102,10 @@ func доля(_ версия: String) throws {
             if номер == "1" { отмечены.insert(путь) }
         }
     }
-    let sdk = все.filter { $0.hasPrefix("Приложения/FUMA/Привязки/arm64-apple-") }
+    let sdk = все.filter {
+        $0.hasPrefix("Приложения/FUMA/Привязки/arm64-apple-") ||
+            $0.hasPrefix("Приложения/FUMA/Привязки/Библиотеки/")
+    }
     func показать(_ имя: String, _ набор: Set<String>) {
         let часть = набор.intersection(отмечены)
         func байты(_ пути: Set<String>) -> Int { пути.reduce(0) { $0 + размеры[$1]! } }
@@ -206,11 +211,17 @@ for (номер, группа) in группы.enumerated() {
 }
 let каталоги = try FileManager.default.contentsOfDirectory(atPath: выпуск.path).filter { $0.hasPrefix("arm64-apple-") }
 guard !каталоги.isEmpty else { exit(1) }
+var компактных = 0
 for имя in каталоги.sorted() {
     let каталог = выпуск.appendingPathComponent(имя)
+    let файлы = try FileManager.default.contentsOfDirectory(atPath: каталог.path)
+    if файлы.contains("библиотека.tsv") {
+        компактных += 1
+        continue
+    }
     let файлСумм = каталог.appendingPathComponent("SHA256SUMS")
     let исходные = try прочитать(файлСумм)
-    var имена = Set(try FileManager.default.contentsOfDirectory(atPath: каталог.path).filter { $0.hasSuffix(".swift") })
+    var имена = Set(файлы.filter { $0.hasSuffix(".swift") })
     имена.insert("охват.tsv")
     var новые = ""
     for строка in String(decoding: исходные, as: UTF8.self).split(separator: "\n") {
@@ -228,5 +239,18 @@ for имя in каталоги.sorted() {
         записи.append((файлСумм, Data(новые.utf8)))
     }
 }
+if компактных > 0 || FileManager.default.fileExists(atPath: выпуск.appendingPathComponent("Библиотеки").path) {
+    // Полные исходные части восстанавливает тот же генератор, который обслуживает потребителей SDK.
+    let процесс = Process()
+    процесс.executableURL = URL(fileURLWithPath: "/usr/bin/swift")
+    процесс.currentDirectoryURL = корень
+    процесс.arguments = ["run", "-c", "release", "--package-path", корень.path,
+                         "фум-привязки", "--метки-библиотек-sdk", выпуск.path]
+    процесс.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0",
+                           "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1"]
+    try процесс.run()
+    процесс.waitUntilExit()
+    guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else { exit(1) }
+}
 for (файл, данные) in записи { try данные.write(to: файл, options: .atomic) }
-print("Файлов Swift", число, "выпусков", каталоги.count, "записей", записи.count)
+print("Отдельных файлов Swift", число, "выпусков", каталоги.count, "из них компактных", компактных, "записей", записи.count)

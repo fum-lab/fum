@@ -222,12 +222,60 @@ extension ПроверкаSDK.Библиотеки {
             }
         }
 
-        func текст(_ имя: String) throws -> String {
+        func данные(_ имя: String) throws -> Data {
             let данные = try прочитать(каталог.appendingPathComponent(имя))
-            guard суммы[имя] == хеш(данные), let код = String(data: данные, encoding: .utf8)
-            else { throw Отказ("Повреждён " + имя) }
+            guard суммы[имя] == хеш(данные) else { throw Отказ("Неверная сумма " + имя) }
+            return данные
+        }
+
+        func текст(_ имя: String) throws -> String {
+            guard let код = try String(data: данные(имя), encoding: .utf8) else { throw Отказ("Повреждён " + имя) }
             return код
         }
+    }
+
+    static func числоПомеченных(_ имена: [String], прочитать: (String) throws -> Data) throws -> Int {
+        let метка = (меткаПривязок + "\n").utf8
+        var число = 0
+        for имя in имена {
+            let данные = try прочитать(имя)
+            if имя.hasSuffix(".swift") {
+                guard данные.starts(with: метка) else { throw Отказ("Неверная метка " + имя) }
+                число += 1
+            }
+        }
+        return число
+    }
+
+    static func сверитьЦели(_ файлы: Set<String>, каталоги: Set<String>) throws {
+        func имена(_ суффикс: String) -> Set<String> {
+            Set(файлы.filter { $0.hasPrefix("цели/") && $0.hasSuffix(суффикс) }
+                .map { String($0.dropFirst("цели/".count).dropLast(суффикс.count)) })
+        }
+        let списки = имена(".txt")
+        guard !списки.isEmpty, списки == имена(".swift") else { throw Отказ("Неполный список точек входа SDK") }
+        let пропуски = списки.subtracting(каталоги)
+        guard пропуски.isEmpty else { throw Отказ("Отсутствуют выпуски: " + пропуски.sorted().joined(separator: ", ")) }
+    }
+
+    static func проверитьМетки(_ корень: URL) throws -> (общие: Int, восстановленные: Int) {
+        let каталог = корень.appendingPathComponent("Библиотеки")
+        let общий = try Манифест(каталог)
+        let имена = try FileManager.default.subpathsOfDirectory(atPath: каталог.path)
+            .filter { $0.hasSuffix(".swift") || $0.hasSuffix(".txt") }
+        guard Set(имена) == Set(общий.суммы.keys), имена.contains("Основа.swift") else {
+            throw Отказ("Состав общей библиотеки расходится с манифестом")
+        }
+        let число = try числоПомеченных(имена.sorted(), прочитать: общий.данные)
+        let цели = try FileManager.default.contentsOfDirectory(atPath: корень.path).filter { $0.hasPrefix("arm64-apple-") }
+        try сверитьЦели(Set(общий.суммы.keys), каталоги: Set(цели))
+        var восстановленные = 0
+        for цель in цели.sorted() {
+            if let файлы = try исходники(корень.appendingPathComponent(цель)) {
+                восстановленные += try числоПомеченных(файлы.keys.sorted()) { файлы[$0]! }
+            }
+        }
+        return (число, восстановленные)
     }
 
     // В карте хранятся только номера исходных частей. Их порядок задаёт список цели.
