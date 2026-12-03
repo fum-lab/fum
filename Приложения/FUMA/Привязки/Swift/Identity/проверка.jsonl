@@ -1,0 +1,96 @@
+{"id":"0","операция":"Swift.Array<Bool>.init()","аргументы":{"сохранить":"v0"}}
+{"id":"1","операция":"Swift.Array<Bool>.isTriviallyIdentical(Array<Bool>,Array<Bool>)","аргументы":{"1":"@v0","2":"@v0"}}
+{"id":"2","операция":"Swift.Array<Double>.init()","аргументы":{"сохранить":"v1"}}
+{"id":"3","операция":"Swift.Array<Double>.isTriviallyIdentical(Array<Double>,Array<Double>)","аргументы":{"1":"@v1","2":"@v1"}}
+{"id":"4","операция":"Swift.Array<Int>.init()","аргументы":{"сохранить":"v2"}}
+{"id":"5","операция":"Swift.Array<Int>.isTriviallyIdentical(Array<Int>,Array<Int>)","аргументы":{"1":"@v2","2":"@v2"}}
+{"id":"6","операция":"Swift.Array<String>.init()","аргументы":{"сохранить":"v3"}}
+{"id":"7","операция":"Swift.Array<String>.isTriviallyIdentical(Array<String>,Array<String>)","аргументы":{"1":"@v3","2":"@v3"}}
+{"id":"8","операция":"Swift.Array<UInt8>.init()","аргументы":{"сохранить":"v4"}}
+{"id":"9","операция":"Swift.Array<UInt8>.isTriviallyIdentical(Array<UInt8>,Array<UInt8>)","аргументы":{"1":"@v4","2":"@v4"}}
+{"id":"10","операция":"Swift.ArraySlice<Bool>.init()","аргументы":{"сохранить":"v5"}}
+{"id":"11","операция":"Swift.ArraySlice<Bool>.isTriviallyIdentical(ArraySlice<Bool>,ArraySlice<Bool>)","аргументы":{"1":"@v5","2":"@v5"}}
+{"id":"12","операция":"Swift.ArraySlice<Double>.init()","аргументы":{"сохранить":"v6"}}
+{"id":"13","операция":"Swift.ArraySlice<Double>.isTriviallyIdentical(ArraySlice<Double>,ArraySlice<Double>)","аргументы":{"1":"@v6","2":"@v6"}}
+{"id":"14","операция":"Swift.ArraySlice<Int>.init()","аргументы":{"сохранить":"v7"}}
+{"id":"15","операция":"Swift.ArraySlice<Int>.isTriviallyIdentical(ArraySlice<Int>,ArraySlice<Int>)","аргументы":{"1":"@v7","2":"@v7"}}
+{"id":"16","операция":"Swift.ArraySlice<String>.init()","аргументы":{"сохранить":"v8"}}
+{"id":"17","операция":"Swift.ArraySlice<String>.isTriviallyIdentical(ArraySlice<String>,ArraySlice<String>)","аргументы":{"1":"@v8","2":"@v8"}}
+{"id":"18","операция":"Swift.ArraySlice<UInt8>.init()","аргументы":{"сохранить":"v9"}}
+{"id":"19","операция":"Swift.ArraySlice<UInt8>.isTriviallyIdentical(ArraySlice<UInt8>,ArraySlice<UInt8>)","аргументы":{"1":"@v9","2":"@v9"}}
+{"id":"20","операция":"Swift.ContiguousArray<Bool>.init()","аргументы":{"сохранить":"v10"}}
+{"id":"21","операция":"Swift.ContiguousArray<Bool>.isTriviallyIdentical(ContiguousArray<Bool>,ContiguousArray<Bool>)","аргументы":{"1":"@v10","2":"@v10"}}
+{"id":"22","операция":"Swift.ContiguousArray<Double>.init()","аргументы":{"сохранить":"v11"}}
+{"id":"23","операция":"Swift.ContiguousArray<Double>.isTriviallyIdentical(ContiguousArray<Double>,ContiguousArray<Double>)","аргументы":{"1":"@v11","2":"@v11"}}
+{"id":"24","операция":"Swift.ContiguousArray<Int>.init()","аргументы":{"сохранить":"v12"}}
+{"id":"25","операция":"Swift.ContiguousArray<Int>.isTriviallyIdentical(ContiguousArray<Int>,ContiguousArray<Int>)","аргументы":{"1":"@v12","2":"@v12"}}
+{"id":"26","операция":"Swift.ContiguousArray<String>.init()","аргументы":{"сохранить":"v13"}}
+{"id":"27","операция":"Swift.ContiguousArray<String>.isTriviallyIdentical(ContiguousArray<String>,ContiguousArray<String>)","аргументы":{"1":"@v13","2":"@v13"}}
+{"id":"28","операция":"Swift.ContiguousArray<UInt8>.init()","аргументы":{"сохранить":"v14"}}
+{"id":"29","операция":"Swift.ContiguousArray<UInt8>.isTriviallyIdentical(ContiguousArray<UInt8>,ContiguousArray<UInt8>)","аргументы":{"1":"@v14","2":"@v14"}}
+{"id":"30","операция":"Swift.Dictionary<Int,Bool>.init()","аргументы":{"сохранить":"v15"}}
+{"id":"31","операция":"Swift.Dictionary<Int,Bool>.isTriviallyIdentical(Dictionary<Int,Bool>,Dictionary<Int, Bool>)","аргументы":{"1":"@v15","2":"@v15"}}
+{"id":"32","операция":"Swift.Dictionary<Int,Double>.init()","аргументы":{"сохранить":"v16"}}
+{"id":"33","операция":"Swift.Dictionary<Int,Double>.isTriviallyIdentical(Dictionary<Int,Double>,Dictionary<Int, Double>)","аргументы":{"1":"@v16","2":"@v16"}}
+{"id":"34","операция":"Swift.Dictionary<Int,Int>.init()","аргументы":{"сохранить":"v17"}}
+{"id":"35","операция":"Swift.Dictionary<Int,Int>.isTriviallyIdentical(Dictionary<Int,Int>,Dictionary<Int, Int>)","аргументы":{"1":"@v17","2":"@v17"}}
+{"id":"36","операция":"Swift.Dictionary<Int,String>.init()","аргументы":{"сохранить":"v18"}}
+{"id":"37","операция":"Swift.Dictionary<Int,String>.isTriviallyIdentical(Dictionary<Int,String>,Dictionary<Int, String>)","аргументы":{"1":"@v18","2":"@v18"}}
+{"id":"38","операция":"Swift.Dictionary<Int,UInt8>.init()","аргументы":{"сохранить":"v19"}}
+{"id":"39","операция":"Swift.Dictionary<Int,UInt8>.isTriviallyIdentical(Dictionary<Int,UInt8>,Dictionary<Int, UInt8>)","аргументы":{"1":"@v19","2":"@v19"}}
+{"id":"40","операция":"Swift.Dictionary<String,Bool>.init()","аргументы":{"сохранить":"v20"}}
+{"id":"41","операция":"Swift.Dictionary<String,Bool>.isTriviallyIdentical(Dictionary<String,Bool>,Dictionary<String, Bool>)","аргументы":{"1":"@v20","2":"@v20"}}
+{"id":"42","операция":"Swift.Dictionary<String,Double>.init()","аргументы":{"сохранить":"v21"}}
+{"id":"43","операция":"Swift.Dictionary<String,Double>.isTriviallyIdentical(Dictionary<String,Double>,Dictionary<String, Double>)","аргументы":{"1":"@v21","2":"@v21"}}
+{"id":"44","операция":"Swift.Dictionary<String,Int>.init()","аргументы":{"сохранить":"v22"}}
+{"id":"45","операция":"Swift.Dictionary<String,Int>.isTriviallyIdentical(Dictionary<String,Int>,Dictionary<String, Int>)","аргументы":{"1":"@v22","2":"@v22"}}
+{"id":"46","операция":"Swift.Dictionary<String,String>.init()","аргументы":{"сохранить":"v23"}}
+{"id":"47","операция":"Swift.Dictionary<String,String>.isTriviallyIdentical(Dictionary<String,String>,Dictionary<String, String>)","аргументы":{"1":"@v23","2":"@v23"}}
+{"id":"48","операция":"Swift.Dictionary<String,UInt8>.init()","аргументы":{"сохранить":"v24"}}
+{"id":"49","операция":"Swift.Dictionary<String,UInt8>.isTriviallyIdentical(Dictionary<String,UInt8>,Dictionary<String, UInt8>)","аргументы":{"1":"@v24","2":"@v24"}}
+{"id":"50","операция":"Swift.Set<Bool>.init()","аргументы":{"сохранить":"v25"}}
+{"id":"51","операция":"Swift.Set<Bool>.isTriviallyIdentical(Set<Bool>,Set<Bool>)","аргументы":{"1":"@v25","2":"@v25"}}
+{"id":"52","операция":"Swift.Set<Double>.init()","аргументы":{"сохранить":"v26"}}
+{"id":"53","операция":"Swift.Set<Double>.isTriviallyIdentical(Set<Double>,Set<Double>)","аргументы":{"1":"@v26","2":"@v26"}}
+{"id":"54","операция":"Swift.Set<Int>.init()","аргументы":{"сохранить":"v27"}}
+{"id":"55","операция":"Swift.Set<Int>.isTriviallyIdentical(Set<Int>,Set<Int>)","аргументы":{"1":"@v27","2":"@v27"}}
+{"id":"56","операция":"Swift.Set<String>.init()","аргументы":{"сохранить":"v28"}}
+{"id":"57","операция":"Swift.Set<String>.isTriviallyIdentical(Set<String>,Set<String>)","аргументы":{"1":"@v28","2":"@v28"}}
+{"id":"58","операция":"Swift.Set<UInt8>.init()","аргументы":{"сохранить":"v29"}}
+{"id":"59","операция":"Swift.Set<UInt8>.isTriviallyIdentical(Set<UInt8>,Set<UInt8>)","аргументы":{"1":"@v29","2":"@v29"}}
+{"id":"60","операция":"Swift.String.+(String,String)","аргументы":{"1":"\"a\"","2":"\"\"","сохранить":"Stringa"}}
+{"id":"61","операция":"Swift.String.+(String,String)","аргументы":{"1":"\"bb\"","2":"\"\"","сохранить":"Stringbb"}}
+{"id":"62","операция":"Swift.String.isTriviallyIdentical(String,String)","аргументы":{"1":"@Stringa","2":"@Stringa"}}
+{"id":"63","операция":"Swift.String.isTriviallyIdentical(String,String)","аргументы":{"1":"@Stringa","2":"@Stringbb"}}
+{"id":"64","операция":"Swift.Substring.init(String)","аргументы":{"1":"\"a\"","сохранить":"Substringa"}}
+{"id":"65","операция":"Swift.Substring.init(String)","аргументы":{"1":"\"bb\"","сохранить":"Substringbb"}}
+{"id":"66","операция":"Swift.Substring.isTriviallyIdentical(Substring,Substring)","аргументы":{"1":"@Substringa","2":"@Substringa"}}
+{"id":"67","операция":"Swift.Substring.isTriviallyIdentical(Substring,Substring)","аргументы":{"1":"@Substringa","2":"@Substringbb"}}
+{"id":"68","операция":"Swift.UnsafeMutableRawBufferPointer.init(start:UnsafeMutableRawPointer?,count:Int)","аргументы":{"1":"null","2":"0","сохранить":"v32"}}
+{"id":"69","операция":"Swift.UnsafeMutableRawBufferPointer.isTriviallyIdentical(UnsafeMutableRawBufferPointer,UnsafeMutableRawBufferPointer)","аргументы":{"1":"@v32","2":"@v32"}}
+{"id":"70","операция":"Swift.UnsafeRawBufferPointer.init(start:UnsafeRawPointer?,count:Int)","аргументы":{"1":"null","2":"0","сохранить":"v33"}}
+{"id":"71","операция":"Swift.UnsafeRawBufferPointer.isTriviallyIdentical(UnsafeRawBufferPointer,UnsafeRawBufferPointer)","аргументы":{"1":"@v33","2":"@v33"}}
+{"id":"72","операция":"Swift.String.utf16(String)","аргументы":{"1":"@Stringa","сохранить":"StringUTF16Viewa"}}
+{"id":"73","операция":"Swift.String.utf16(String)","аргументы":{"1":"@Stringbb","сохранить":"StringUTF16Viewbb"}}
+{"id":"74","операция":"Swift.String.UTF16View.isTriviallyIdentical(String.UTF16View,String.UTF16View)","аргументы":{"1":"@StringUTF16Viewa","2":"@StringUTF16Viewa"}}
+{"id":"75","операция":"Swift.String.UTF16View.isTriviallyIdentical(String.UTF16View,String.UTF16View)","аргументы":{"1":"@StringUTF16Viewa","2":"@StringUTF16Viewbb"}}
+{"id":"76","операция":"Swift.String.utf8(String)","аргументы":{"1":"@Stringa","сохранить":"StringUTF8Viewa"}}
+{"id":"77","операция":"Swift.String.utf8(String)","аргументы":{"1":"@Stringbb","сохранить":"StringUTF8Viewbb"}}
+{"id":"78","операция":"Swift.String.UTF8View.isTriviallyIdentical(String.UTF8View,String.UTF8View)","аргументы":{"1":"@StringUTF8Viewa","2":"@StringUTF8Viewa"}}
+{"id":"79","операция":"Swift.String.UTF8View.isTriviallyIdentical(String.UTF8View,String.UTF8View)","аргументы":{"1":"@StringUTF8Viewa","2":"@StringUTF8Viewbb"}}
+{"id":"80","операция":"Swift.String.unicodeScalars(String)","аргументы":{"1":"@Stringa","сохранить":"StringUnicodeScalarViewa"}}
+{"id":"81","операция":"Swift.String.unicodeScalars(String)","аргументы":{"1":"@Stringbb","сохранить":"StringUnicodeScalarViewbb"}}
+{"id":"82","операция":"Swift.String.UnicodeScalarView.isTriviallyIdentical(String.UnicodeScalarView,String.UnicodeScalarView)","аргументы":{"1":"@StringUnicodeScalarViewa","2":"@StringUnicodeScalarViewa"}}
+{"id":"83","операция":"Swift.String.UnicodeScalarView.isTriviallyIdentical(String.UnicodeScalarView,String.UnicodeScalarView)","аргументы":{"1":"@StringUnicodeScalarViewa","2":"@StringUnicodeScalarViewbb"}}
+{"id":"84","операция":"Swift.Substring.utf16(Substring)","аргументы":{"1":"@Substringa","сохранить":"SubstringUTF16Viewa"}}
+{"id":"85","операция":"Swift.Substring.utf16(Substring)","аргументы":{"1":"@Substringbb","сохранить":"SubstringUTF16Viewbb"}}
+{"id":"86","операция":"Swift.Substring.UTF16View.isTriviallyIdentical(Substring.UTF16View,Substring.UTF16View)","аргументы":{"1":"@SubstringUTF16Viewa","2":"@SubstringUTF16Viewa"}}
+{"id":"87","операция":"Swift.Substring.UTF16View.isTriviallyIdentical(Substring.UTF16View,Substring.UTF16View)","аргументы":{"1":"@SubstringUTF16Viewa","2":"@SubstringUTF16Viewbb"}}
+{"id":"88","операция":"Swift.Substring.utf8(Substring)","аргументы":{"1":"@Substringa","сохранить":"SubstringUTF8Viewa"}}
+{"id":"89","операция":"Swift.Substring.utf8(Substring)","аргументы":{"1":"@Substringbb","сохранить":"SubstringUTF8Viewbb"}}
+{"id":"90","операция":"Swift.Substring.UTF8View.isTriviallyIdentical(Substring.UTF8View,Substring.UTF8View)","аргументы":{"1":"@SubstringUTF8Viewa","2":"@SubstringUTF8Viewa"}}
+{"id":"91","операция":"Swift.Substring.UTF8View.isTriviallyIdentical(Substring.UTF8View,Substring.UTF8View)","аргументы":{"1":"@SubstringUTF8Viewa","2":"@SubstringUTF8Viewbb"}}
+{"id":"92","операция":"Swift.Substring.unicodeScalars(Substring)","аргументы":{"1":"@Substringa","сохранить":"SubstringUnicodeScalarViewa"}}
+{"id":"93","операция":"Swift.Substring.unicodeScalars(Substring)","аргументы":{"1":"@Substringbb","сохранить":"SubstringUnicodeScalarViewbb"}}
+{"id":"94","операция":"Swift.Substring.UnicodeScalarView.isTriviallyIdentical(Substring.UnicodeScalarView,Substring.UnicodeScalarView)","аргументы":{"1":"@SubstringUnicodeScalarViewa","2":"@SubstringUnicodeScalarViewa"}}
+{"id":"95","операция":"Swift.Substring.UnicodeScalarView.isTriviallyIdentical(Substring.UnicodeScalarView,Substring.UnicodeScalarView)","аргументы":{"1":"@SubstringUnicodeScalarViewa","2":"@SubstringUnicodeScalarViewbb"}}

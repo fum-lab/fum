@@ -20,6 +20,62 @@
     "visionOS" : "26.0",
     "watchOS" : "26.0"
   },
+  "Swift.String.UTF16View.isTriviallyIdentical(String.UTF16View,String.UTF16View)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
+  "Swift.String.UTF8View.isTriviallyIdentical(String.UTF8View,String.UTF8View)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
+  "Swift.String.UnicodeScalarView.isTriviallyIdentical(String.UnicodeScalarView,String.UnicodeScalarView)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
+  "Swift.String.isTriviallyIdentical(String,String)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
+  "Swift.Substring.UTF16View.isTriviallyIdentical(Substring.UTF16View,Substring.UTF16View)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
+  "Swift.Substring.UTF8View.isTriviallyIdentical(Substring.UTF8View,Substring.UTF8View)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
+  "Swift.Substring.UnicodeScalarView.isTriviallyIdentical(Substring.UnicodeScalarView,Substring.UnicodeScalarView)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
+  "Swift.Substring.isTriviallyIdentical(Substring,Substring)" : {
+    "iOS" : "27.0",
+    "macOS" : "27.0",
+    "tvOS" : "27.0",
+    "visionOS" : "27.0",
+    "watchOS" : "27.0"
+  },
   "UInt128" : {
     "iOS" : "18.0",
     "macOS" : "15.0",

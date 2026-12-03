@@ -94,7 +94,10 @@ extension ПроверкаSDK.Библиотеки {
         // Плагин подключает этот выпуск под общей границей macOS 27.3.
         // У перевода отдельная цель. Учитываем ключ и возвращаемый тип,
         // сохраняя выражение и возможные директивы #if без изменений.
-        guard запись.модуль == "Swift", ДоступностьSwift.символы.keys.contains(where: { запись.строка.contains($0) }) else { return запись }
+        guard запись.модуль == "Swift" else { return запись }
+        let объявление = ДоступностьSwift.символы[запись.ключ]
+        guard объявление != nil || ДоступностьSwift.типы.contains(where: { запись.строка.contains($0) })
+        else { return запись }
         var строки = запись.строка.components(separatedBy: "\n")
         guard let i = строки.firstIndex(where: { $0.hasPrefix("        добавить") }) else {
             throw Отказ("Нет регистрации " + запись.ключ)
@@ -102,6 +105,9 @@ extension ПроверкаSDK.Библиотеки {
         let поля = строки[i].split(separator: "\"", maxSplits: 4, omittingEmptySubsequences: false)
         guard поля.count == 5, поля[1] == запись.ключ, поля[2] == ", " else {
             throw Отказ("Неизвестная сигнатура " + запись.ключ)
+        }
+        if let ожидаемая = объявление?.регистрация, строки[i] != ожидаемая {
+            throw Отказ("Вызов не совпадает с объявлением Swift " + запись.ключ)
         }
         guard let условие = try профиль.условие(запись.ключ, String(поля[3])) else { return запись }
         guard строки[i].hasSuffix(")"), !строки[i].contains(", начинаяСMacOS:"),

@@ -88,6 +88,7 @@ id=
 results=[]
 sil=[]
 boundaries=[]
+identity=[]
 check "$build" arm64-apple-macos14.0 macosx "${mac[@]}"
 if (( preview )); then exit 0; fi
 if (( devices )); then
@@ -98,16 +99,21 @@ if (( devices )); then
     local device=(-target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)"
                   -module-cache-path "$build/$sdk-cache" -emit-sil -o /dev/null)
     local code path
-    xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -D FUMA_TUPLES -D FUMA_SEQUENCE "${files[@]}"
-    for code in "${sources[@]}"; do
-      printf '%s' "$code" | xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" -
-    done
+    local compiler=(xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}")
+    if [[ $extra != сравнение ]]; then
+      "${compiler[@]}" -D FUMA_TUPLES -D FUMA_SEQUENCE "${files[@]}"
+      for code in "${sources[@]}"; do
+        printf '%s' "$code" | "${compiler[@]}" -
+      done
+    fi
     if [[ $extra == полная ]]; then
       # Эти потоки используют также основную таблицу приложения.
-      for path in "$dir/../Integers" "$dir/../Values"; do
-        xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" "$path/перевод.swift"
+      for path in "$dir"/../{Integers,Values}/перевод.swift "$dir/все-128.swift"; do
+        "${compiler[@]}" "$path"
       done
-      xcrun --sdk "$sdk" swiftc "${flags[@]}" "${device[@]}" "$dir/все-128.swift"
+    fi
+    if [[ $extra == полная || $extra == сравнение ]]; then
+      "${compiler[@]}" "$dir/../Identity/перевод.swift"
     fi
     echo "$target SIL OK" >&2
   }
@@ -122,6 +128,11 @@ if (( devices )); then
       target="arm64-apple-$os$version.0"
       compile "$sdk" "$target" полная
       boundaries=$(jq -cn --argjson old "$boundaries" --arg target "$target" '$old + [$target]')
+    done
+    for version in 26 27; do
+      target="arm64-apple-$os$version.0"
+      compile "$sdk" "$target" сравнение
+      identity=$(jq -cn --argjson old "$identity" --arg target "$target" '$old + [$target]')
     done
   done
 fi
@@ -140,5 +151,5 @@ if (( simulators )); then
       -module-cache-path "$build/$os/cache"
   done
 fi
-jq -n --argjson runs "$results" --argjson sil "$sil" --argjson boundaries "$boundaries" \
-  '{"исполнение":$runs,"проверкаSIL":$sil,"границыInt128SIL":$boundaries}'
+jq -n --argjson runs "$results" --argjson sil "$sil" --argjson boundaries "$boundaries" --argjson identity "$identity" \
+  '{"исполнение":$runs,"проверкаSIL":$sil,"границыInt128SIL":$boundaries,"границыСравненияSIL":$identity}'

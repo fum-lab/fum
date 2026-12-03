@@ -337,6 +337,22 @@ private struct ОтветТеста: Decodable {
 }
 
 #if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)
+@Test @MainActor func доступностьСравненияПредставлений() throws {
+    guard #available(macOS 27.3, *) else { return }
+    let каталог = КаталогAPI.общий
+    let условие = "if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *)"
+    for основа in ["String", "Substring"] {
+        for вид in ["", ".UTF8View", ".UTF16View", ".UnicodeScalarView"] {
+            let тип = основа + вид
+            let ключ = "Swift.\(тип).isTriviallyIdentical(\(тип),\(тип))"
+            let перевод = try каталог.перевести([ключ])
+            #expect(перевод.contains(условие), "\(ключ)")
+        }
+    }
+    let массив = try каталог.перевести(["Swift.Array<Int>.isTriviallyIdentical(Array<Int>,Array<Int>)"])
+    #expect(!массив.contains("iOS 27.0"))
+}
+
 @Test @MainActor func доступностьОбщихЦелых() throws {
     guard #available(macOS 27.3, *) else { return }
     let каталог = КаталогAPI.общий

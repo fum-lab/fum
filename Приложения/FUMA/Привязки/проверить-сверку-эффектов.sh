@@ -139,6 +139,17 @@ for change in 'empty' '.,.' '."результат" |= (fromjson | del(."функ
 done
 # Сравниваем строковые представления больших чисел без перехода через Double.
 wide="$(dirname "$0")/Swift/FullWidth"
+# Порядок страниц не влияет на набор. Повтор и потеря ключа должны останавливать выпуск.
+identity="$wide/../Identity"
+methods=$(jq -cs '[.[]."операция" | select(contains(".isTriviallyIdentical("))] | unique' "$identity/проверка.jsonl")
+jq 'reverse' <<< "$methods" | jq -c -f "$identity/примеры.jq" | jq -c '."вход"' | cmp "$identity/проверка.jsonl" -
+for change in 'del(.[0])' '.[0]=.[1]' '.[0]="Swift.Unknown.isTriviallyIdentical(Int,Int)"'; do
+  if jq "$change" <<< "$methods" | jq -c -f "$identity/примеры.jq" >/dev/null 2>&1; then
+    echo "Принята подмена списка методов $change" >&2
+    exit 1
+  fi
+done
+
 pairs() {
   jq -cn --slurpfile direct "$wide/../Radix/проверка.jsonl" --slurpfile expected "$wide/../Radix/ожидание.jsonl" \
     --slurpfile calls "$wide/../RadixFunctions/проверка.jsonl" --slurpfile factory "$wide/../RadixFunctions/ожидание.jsonl" \

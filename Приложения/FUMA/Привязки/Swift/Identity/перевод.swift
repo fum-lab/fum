@@ -1,0 +1,985 @@
+// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
+import Darwin
+import Foundation
+import Swift
+@MainActor private protocol СостояниеВладенияAPI: AnyObject {
+    var размер: Int? { get }
+    var передано: Bool { get }
+}
+
+@MainActor final class ВладелецAPI<T: ~Copyable>: СостояниеВладенияAPI {
+    private var ресурс: T?
+    private let длина: ((borrowing T) -> Int)?
+    init(_ значение: consuming T, длина: ((borrowing T) -> Int)? = nil) {
+        ресурс = consume значение
+        self.длина = длина
+    }
+    var размер: Int? { передано ? nil : длина?(значение) }
+    var передано: Bool { ресурс == nil }
+
+    // Память проверяет владение до синхронного вызова на том же акторе.
+    var значение: T {
+        _read { yield ресурс! }
+        _modify { yield &ресурс! }
+    }
+    func передать() -> T { ресурс.take()! }
+}
+
+private protocol СоставнаяСсылкаAPI {
+    @MainActor static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self
+}
+
+extension Array: СоставнаяСсылкаAPI {
+    @MainActor fileprivate static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self {
+        guard let имена = try? JSONDecoder().decode([String].self, from: Data(текст.dropFirst().utf8))
+        else { throw ПамятьAPI.Отказ.аргументы }
+        return try имена.map { try памяти.прочитать(Element.self, $0) }
+    }
+}
+
+extension Dictionary: СоставнаяСсылкаAPI where Key == String {
+    @MainActor fileprivate static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self {
+        guard let имена = try? JSONDecoder().decode([String: String].self, from: Data(текст.dropFirst().utf8))
+        else { throw ПамятьAPI.Отказ.аргументы }
+        var итог = Self()
+        // Стабильный порядок нужен и при нескольких разных ошибках ссылок.
+        for (ключ, имя) in имена.sorted(by: { $0.key < $1.key }) {
+            итог.updateValue(try памяти.прочитать(Value.self, имя), forKey: ключ)
+        }
+        return итог
+    }
+}
+
+extension Optional: СоставнаяСсылкаAPI {
+    @MainActor fileprivate static func собрать(_ текст: String, из памяти: ПамятьAPI) throws -> Self {
+        if текст == "null" { return .none }
+        guard текст.hasPrefix("@?") else { throw ПамятьAPI.Отказ.аргументы }
+        return .some(try памяти.прочитать(Wrapped.self, String(текст.dropFirst(2))))
+    }
+}
+
+@MainActor struct ПамятьAPI {
+    struct Сбой: Error, Encodable {
+        let домен: String
+        let код: Int
+    }
+    enum Отказ: String, Error {
+        case аргументы = "неверные-аргументы"
+        case результат = "недопустимый-результат"
+        case имя = "неизвестная-операция"
+        case занято = "имя-занято"
+        case предел = "память-заполнена"
+        case тип = "тип-ссылки"
+        case ссылка = "неизвестная-ссылка"
+        case сохранить = "нужно-сохранить"
+    }
+
+    // Обёртка сохраняет точный тип, включая Optional.none.
+    private struct Ячейка<T> {
+        let значение: T
+        let строкаИндекса: String?
+    }
+    private var ячейки: [String: Any] = [:]
+
+    mutating func освободить(_ аргументы: [String: String]) throws -> String {
+        guard аргументы.count == 1, let имя = аргументы["имя"] else { throw Отказ.аргументы }
+        guard ячейки.removeValue(forKey: имя) != nil else { throw Отказ.ссылка }
+        return "true"
+    }
+
+    static func строка<T: Encodable>(_ значение: T) throws -> String {
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        guard let данные = try? кодировщик.encode(значение) else { throw Отказ.результат }
+        return String(decoding: данные, as: UTF8.self)
+    }
+
+    fileprivate func прочитать<T>(_ тип: T.Type, _ имя: String) throws -> T {
+        guard let ячейка = ячейки[имя] else { throw Отказ.ссылка }
+        guard let точная = ячейка as? Ячейка<T> else { throw Отказ.тип }
+        return точная.значение
+    }
+
+    private func взять<T>(_ тип: T.Type, _ текст: String) throws -> T {
+        if текст.hasPrefix("@[") || текст.hasPrefix("@{") || текст.hasPrefix("@?")
+            || (текст == "null" && !(тип is any Decodable.Type)) {
+            guard let сборка = тип as? any СоставнаяСсылкаAPI.Type,
+                  let значение = try сборка.собрать(текст, из: self) as? T
+            else { throw Отказ.аргументы }
+            return значение
+        }
+        if текст.hasPrefix("@!") {
+            let значение = try прочитать(Optional<T>.self, String(текст.dropFirst(2)))
+            guard let значение else { throw Отказ.аргументы }
+            return значение
+        }
+        if текст.hasPrefix("@") { return try прочитать(тип, String(текст.dropFirst())) }
+        if тип == CFDictionary.self {
+            guard let словарь = (try? JSONSerialization.jsonObject(with: Data(текст.utf8))) as? [String: Any],
+                  let значение = (словарь as CFDictionary) as? T else { throw Отказ.аргументы }
+            return значение
+        }
+        if тип == CFData.self {
+            guard let данные = try? JSONDecoder().decode(Data.self, from: Data(текст.utf8)),
+                  let значение = (данные as CFData) as? T else { throw Отказ.аргументы }
+            return значение
+        }
+        if тип == CFString.self {
+            guard let строка = try? JSONDecoder().decode(String.self, from: Data(текст.utf8)),
+                  let значение = (строка as CFString) as? T else { throw Отказ.аргументы }
+            return значение
+        }
+        guard let декодируемый = тип as? any Decodable.Type,
+              let исходное = try? JSONDecoder().decode(декодируемый, from: Data(текст.utf8)),
+              let значение = исходное as? T else { throw Отказ.аргументы }
+        return значение
+    }
+
+    // Равные по Unicode строки могут иметь разные смещения в UTF-8.
+    private func проверитьИндексы(_ операция: String, _ аргументы: [String: String]) throws -> String? {
+        if операция.hasPrefix("AppKit.IndexPath.item(") || операция.hasPrefix("AppKit.IndexPath.section(") {
+            guard let текст = аргументы["1"], try взять(IndexPath.self, текст).count == 2 else { throw Отказ.аргументы }
+            return nil
+        }
+        let вперёд = "Swift.String.index(String,after:String.Index)"
+        let назад = "Swift.String.index(String,before:String.Index)"
+        let расстояние = "Swift.String.distance(String,String.Index,String.Index)"
+        switch операция {
+        case "Swift.String.startIndex(String)", "Swift.String.endIndex(String)", вперёд, назад, расстояние:
+            break
+        default: return nil
+        }
+        guard let текст = аргументы["1"] else { throw Отказ.аргументы }
+        let строка = try взять(String.self, текст)
+        func индекс(_ номер: String) throws -> String.Index {
+            guard let ссылка = аргументы[номер], ссылка.hasPrefix("@"),
+                  let ячейка = ячейки[String(ссылка.dropFirst())] as? Ячейка<String.Index>,
+                  let исходная = ячейка.строкаИндекса,
+                  исходная.utf8.elementsEqual(строка.utf8) else { throw Отказ.аргументы }
+            return ячейка.значение
+        }
+        if операция == расстояние {
+            _ = try индекс("2")
+            _ = try индекс("3")
+            return nil
+        }
+        if операция == вперёд, try индекс("2") == строка.endIndex { throw Отказ.аргументы }
+        if операция == назад, try индекс("2") == строка.startIndex { throw Отказ.аргументы }
+        return строка
+    }
+
+    mutating func изменить<Первый, each Вход, Выход>(
+        _ аргументы: [String: String],
+        _ функция: @MainActor @Sendable (inout Первый, repeat each Вход) throws -> Выход,
+        операция: String = ""
+    ) throws -> String {
+        guard let ссылка = аргументы["1"], ссылка.hasPrefix("@"),
+              !ссылка.hasPrefix("@?"), !ссылка.hasPrefix("@["), !ссылка.hasPrefix("@{"), !ссылка.hasPrefix("@!")
+        else { throw Отказ.аргументы }
+        let имя = String(ссылка.dropFirst())
+        var новое: Ячейка<Первый>?
+        defer { if let новое { ячейки[имя] = новое } }
+        // Проверка ссылок и места под результат предшествует вызову.
+        return try вызвать(аргументы, { (первый: Первый, остальные: repeat each Вход) throws -> Выход in
+            var значение = первый
+            defer { новое = Ячейка(значение: значение, строкаИндекса: nil) }
+            return try функция(&значение, repeat each остальные)
+        }, операция: операция)
+    }
+
+    private func проверитьБлок(_ операция: String, _ поля: [Any]) throws {
+        let имя = операция.prefix { $0 != "(" }
+        func размер(_ поле: Any) -> Int? {
+            if let блок = поле as? any СостояниеВладенияAPI { return блок.размер }
+            return (поле as? any Collection)?.count
+        }
+        if имя.hasSuffix(".subscript"), поля.count == 2, let индекс = поля[1] as? Int {
+            guard let длина = размер(поля[0]), индекс >= 0, индекс < длина else { throw Отказ.аргументы }
+        } else if имя.hasSuffix(".extend") || имя.hasSuffix(".+=")
+                    || имя.hasSuffix(".+") || имя.hasSuffix(".append") {
+            guard поля.count >= 2 else { throw Отказ.аргументы }
+            if let первый = поля[0] as? any СостояниеВладенияAPI,
+               let второй = поля[1] as? any СостояниеВладенияAPI, первый === второй {
+                throw Отказ.аргументы
+            }
+            if let длина = размер(поля[0]), let прирост = (поля[1] as? Int) ?? размер(поля[1]) {
+                guard прирост >= 0, !длина.addingReportingOverflow(прирост).overflow else { throw Отказ.аргументы }
+            }
+        } else if имя.hasSuffix(".init") || имя.hasSuffix(".makeBlockBuffer") {
+            for поле in поля {
+                if let длина = поле as? Int, длина < 0 { throw Отказ.аргументы }
+            }
+        }
+    }
+
+    // У ArraySlice нижняя граница может отличаться от нуля.
+    private func проверитьСрез<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
+        if операция.hasPrefix("CoreMedia.CMMutableDataBlockBuffer.")
+            || операция.hasPrefix("CoreMedia.CMReadOnlyDataBlockBuffer.") {
+            var поля: [Any] = []
+            for вход in repeat each входы { поля.append(вход) }
+            try проверитьБлок(операция, поля)
+            return
+        }
+        let срез = операция.hasPrefix("Swift.Slice<")
+        let итератор = операция.hasPrefix("Swift.IndexingIterator<")
+        guard итератор || срез || операция.hasPrefix("Swift.Array<") || операция.hasPrefix("Swift.ArraySlice<")
+                || операция.hasPrefix("Swift.ContiguousArray<") else { return }
+        let имя = операция.prefix { $0 != "(" }
+        guard let точка = имя.lastIndex(of: ".") else { return }
+        let метод = имя[имя.index(after: точка)...]
+        switch метод {
+        case "init" where срез && операция.contains(".init(base:"): break
+        case "index", "distance", "removeFirst", "removeLast", "remove", "insert": break
+        case "prefix", "suffix", "dropFirst", "dropLast", "subscript", "removeSubrange", "swapAt", "split": break
+        default: return
+        }
+        var поля: [Any] = []
+        for вход in repeat each входы { поля.append(вход) }
+        if метод == "split" {
+            guard поля.count == 4, let предел = поля[2] as? Int, предел >= 0 else { throw Отказ.аргументы }
+            return
+        }
+        if итератор {
+            // Итератор — Sequence. Для длины части не нужны индексы коллекции.
+            guard поля.count == 2, let длина = поля[1] as? Int, длина >= 0 else { throw Отказ.аргументы }
+            return
+        }
+        guard let массив = поля.first as? any RandomAccessCollection,
+              let начало = массив.startIndex as? Int, let конец = массив.endIndex as? Int
+        else { throw Отказ.аргументы }
+        let позиции = начало...конец
+        if метод == "removeFirst" || метод == "removeLast" {
+            let число = поля.count == 1 ? 1 : поля[1] as? Int
+            guard let число, (0...массив.count).contains(число) else { throw Отказ.аргументы }
+            return
+        }
+        guard поля.count >= 2 else { throw Отказ.аргументы }
+        if метод == "index" || метод == "distance" {
+            guard let i = поля[1] as? Int, позиции.contains(i) else { throw Отказ.аргументы }
+            if метод == "distance" {
+                guard поля.count == 3, let j = поля[2] as? Int, позиции.contains(j) else { throw Отказ.аргументы }
+            } else if поля.count == 2 {
+                guard операция.contains(",after:Int)") ? i < конец : i > начало else { throw Отказ.аргументы }
+            } else {
+                guard let шаг = поля[2] as? Int else { throw Отказ.аргументы }
+                let (j, переполнение) = i.addingReportingOverflow(шаг)
+                guard !переполнение else { throw Отказ.аргументы }
+                if поля.count == 4 {
+                    guard let предел = поля[3] as? Int, позиции.contains(предел) else { throw Отказ.аргументы }
+                    // При пересечении предела Swift возвращает nil.
+                    if (i <= предел && предел < j) || (j < предел && предел <= i) { return }
+                }
+                guard позиции.contains(j) else { throw Отказ.аргументы }
+            }
+            return
+        }
+        if метод == "insert" {
+            guard поля.count == 3, let i = поля[2] as? Int, позиции.contains(i) else { throw Отказ.аргументы }
+            return
+        }
+        if let срез = поля[1] as? Range<Int> {
+            guard начало <= срез.lowerBound, срез.upperBound <= конец else { throw Отказ.аргументы }
+        } else {
+            guard let i = поля[1] as? Int else { throw Отказ.аргументы }
+            if метод == "swapAt" {
+                guard поля.count == 3, let j = поля[2] as? Int,
+                      (начало..<конец).contains(i), (начало..<конец).contains(j) else { throw Отказ.аргументы }
+            } else if метод == "subscript" || метод == "remove" || операция.contains(",through:Int)") {
+                guard (начало..<конец).contains(i) else { throw Отказ.аргументы }
+            } else if операция.contains(",upTo:Int)") || операция.contains(",from:Int)") {
+                guard (начало...конец).contains(i) else { throw Отказ.аргументы }
+            } else if i < 0 { throw Отказ.аргументы }
+        }
+    }
+
+    private func проверитьВектор<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
+        guard операция.hasPrefix("Swift.SIMD") else { return }
+        let имя = операция.prefix { $0 != "(" }
+        guard let точка = имя.lastIndex(of: ".") else { return }
+        let метод = имя[имя.index(after: точка)...]
+        switch метод {
+        case "subscript", "/", "/=", "%", "%=": break
+        default: return
+        }
+        var поля: [Any] = []
+        for вход in repeat each входы { поля.append(вход) }
+        guard поля.count == 2 else { throw Отказ.аргументы }
+        let левый = поля[0] as? any SIMD
+        let правый = поля[1] as? any SIMD
+        if метод == "subscript" {
+            guard let вектор = левый, let i = поля[1] as? Int, (0..<вектор.scalarCount).contains(i)
+            else { throw Отказ.аргументы }
+            return
+        }
+        // Скаляр применяется ко всем компонентам второго операнда.
+        guard let размер = левый?.scalarCount ?? правый?.scalarCount,
+              (правый?.scalarCount ?? размер) == размер else { throw Отказ.аргументы }
+        func проверить<T: FixedWidthInteger>(_ a: T, _ делитель: Any) throws {
+            guard let b = делитель as? T, b != 0, !a.dividedReportingOverflow(by: b).overflow
+            else { throw Отказ.аргументы }
+        }
+        for i in 0..<размер {
+            let a: Any = левый.map { $0[i] as Any } ?? поля[0]
+            guard let целое = a as? any FixedWidthInteger else { return }
+            let b: Any = правый.map { $0[i] as Any } ?? поля[1]
+            try проверить(целое, b)
+        }
+    }
+
+    // Swift прерывает процесс на переполнении. Проверяем уже декодированные операнды.
+    private func проверитьАрифметику<each Вход>(_ операция: String, _ входы: repeat each Вход) throws {
+        let имя = операция.prefix { $0 != "(" }
+        guard let точка = имя.lastIndex(of: ".") else { return }
+        let знак = имя[имя.index(after: точка)...]
+        switch знак {
+        case "+", "-", "*", "/", "%", "+=", "-=", "*=", "/=", "%=": break
+        default: return
+        }
+        var левое: (any FixedWidthInteger)?
+        var правое: Any?
+        for вход in repeat each входы {
+            if левое == nil {
+                guard let число = вход as? any FixedWidthInteger else { return }
+                левое = число
+            } else { правое = вход }
+        }
+        func проверить<T: FixedWidthInteger>(_ a: T) throws {
+            guard let b = правое as? T else {
+                if правое == nil && знак == "-" && T.zero.subtractingReportingOverflow(a).overflow {
+                    throw Отказ.аргументы
+                }
+                return
+            }
+            let ошибка: Bool
+            switch знак {
+            case "+", "+=": ошибка = a.addingReportingOverflow(b).overflow
+            case "-", "-=": ошибка = a.subtractingReportingOverflow(b).overflow
+            case "*", "*=": ошибка = a.multipliedReportingOverflow(by: b).overflow
+            case "/", "/=": ошибка = b == 0 || a.dividedReportingOverflow(by: b).overflow
+            case "%", "%=": ошибка = b == 0 || a.remainderReportingOverflow(dividingBy: b).overflow
+            default: return
+            }
+            if ошибка { throw Отказ.аргументы }
+        }
+        if let левое { try проверить(левое) }
+    }
+
+    private func подготовить<each Вход>(
+        _ аргументы: [String: String], выход: Any.Type, типы: repeat (each Вход).Type
+    ) throws -> (repeat each Вход) {
+        let имя = аргументы["сохранить"]
+        let действие = выход == Void.self
+        guard !действие || имя == nil else { throw Отказ.аргументы }
+        if let имя {
+            guard !имя.isEmpty, имя.utf8.count <= 128,
+                  имя.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) || $0 == "_" || $0 == "-" })
+            else { throw Отказ.аргументы }
+            guard ячейки[имя] == nil else { throw Отказ.занято }
+            guard ячейки.count < 256 else { throw Отказ.предел }
+        } else if !действие && !(выход is any Encodable.Type) {
+            throw Отказ.сохранить
+        }
+
+        var номер = 0
+        func следующий<T>(_ тип: T.Type) throws -> T {
+            номер += 1
+            guard let текст = аргументы[String(номер)] else { throw Отказ.аргументы }
+            let значение = try взять(тип, текст)
+            if let владелец = значение as? any СостояниеВладенияAPI {
+                guard !владелец.передано else { throw Отказ.ссылка }
+            }
+            return значение
+        }
+        let входы = (repeat try следующий((each Вход).self))
+        guard номер + (имя == nil ? 0 : 1) == аргументы.count else { throw Отказ.аргументы }
+        return входы
+    }
+
+    @MainActor mutating func вызвать<each Вход, Выход>(
+        _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход, операция: String = ""
+    ) throws -> String {
+        let входы = try подготовить(аргументы, выход: Выход.self, типы: repeat (each Вход).self)
+        try проверитьАрифметику(операция, repeat each входы)
+        try проверитьСрез(операция, repeat each входы)
+        try проверитьВектор(операция, repeat each входы)
+        let исходная = try проверитьИндексы(операция, аргументы)
+        defer {
+            var номер = 0
+            for вход in repeat each входы {
+                номер += 1
+                if let владелец = вход as? any СостояниеВладенияAPI, владелец.передано,
+                   let ссылка = аргументы[String(номер)], ссылка.hasPrefix("@") {
+                    ячейки.removeValue(forKey: String(ссылка.dropFirst(ссылка.hasPrefix("@!") ? 2 : 1)))
+                }
+            }
+        }
+        let результат: Выход
+        do { результат = try функция(repeat each входы) }
+        catch {
+            let причина = error as NSError
+            throw Сбой(домен: причина.domain, код: причина.code)
+        }
+        return try завершить(результат, имя: аргументы["сохранить"], исходная: исходная)
+    }
+
+    @MainActor mutating func ожидать<each Вход, Выход>(
+        _ аргументы: [String: String], _ функция: @MainActor @Sendable (repeat each Вход) async throws -> Выход, операция: String = ""
+    ) async throws -> String {
+        let входы = try подготовить(аргументы, выход: Выход.self, типы: repeat (each Вход).self)
+        let исходная = try проверитьИндексы(операция, аргументы)
+        let результат: Выход
+        do { результат = try await функция(repeat each входы) }
+        catch {
+            let причина = error as NSError
+            throw Сбой(домен: причина.domain, код: причина.code)
+        }
+        return try завершить(результат, имя: аргументы["сохранить"], исходная: исходная)
+    }
+
+    private mutating func завершить<Выход>(_ результат: Выход, имя: String?, исходная: String?) throws -> String {
+        if Выход.self == Void.self { return "null" }
+        if let имя {
+            let ссылка = try Self.строка("@" + имя)
+            ячейки[имя] = Ячейка(значение: результат, строкаИндекса: исходная)
+            return ссылка
+        }
+        guard let представление = результат as? any Encodable else { throw Отказ.результат }
+        return try Self.строка(представление)
+    }
+}
+struct Запрос: Decodable {
+    let id: String
+    let операция: String
+    let аргументы: [String: String]
+}
+struct Ответ: Encodable {
+    let id: String
+    let процесс = getpid()
+    var результат: String?
+    var ошибка: String?
+    var сбой: ПамятьAPI.Сбой?
+}
+enum Отказ: Error { case поток }
+
+func прочитать(_ имя: String) throws -> Запрос {
+    var строка = Data()
+    while true {
+        let байт = getchar()
+        if байт == 10 { break }
+        guard байт != EOF, строка.count < 4096 else { throw Отказ.поток }
+        строка.append(UInt8(байт))
+    }
+    let декодер = JSONDecoder()
+    let запрос = try декодер.decode(Запрос.self, from: строка)
+    guard запрос.операция == имя, !запрос.id.isEmpty else { throw Отказ.поток }
+
+    return запрос
+}
+
+func обработать(_ имя: String, _ действие: ([String: String]) throws -> String) throws {
+    let запрос = try прочитать(имя)
+    try отправить(запрос, Result { try действие(запрос.аргументы) })
+}
+
+func отправить(_ запрос: Запрос, _ результат: Result<String, any Error>) throws {
+    let кодировщик = JSONEncoder()
+    кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    var ответ = Ответ(id: запрос.id)
+    do {
+        ответ.результат = try результат.get()
+    } catch let причина as ПамятьAPI.Сбой {
+        ответ.ошибка = "ошибка-api"
+        ответ.сбой = причина
+    } catch let отказ as ПамятьAPI.Отказ {
+        ответ.ошибка = отказ.rawValue
+    }
+    try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(ответ) + Data([10]))
+}
+
+@MainActor func выполнить<each Вход, Выход>(
+    _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) throws -> Выход
+) throws {
+    try обработать(имя) { try память.вызвать($0, функция, операция: имя) }
+}
+
+@MainActor func выполнитьОжидание<each Вход, Выход>(
+    _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) async throws -> Выход
+) async throws {
+    let запрос = try прочитать(имя)
+    let результат: Result<String, any Error>
+    do { результат = .success(try await память.ожидать(запрос.аргументы, функция, операция: имя)) }
+    catch { результат = .failure(error) }
+    try отправить(запрос, результат)
+}
+
+@MainActor func выполнитьИзменение<Первый, each Вход, Выход>(
+    _ память: inout ПамятьAPI, _ имя: String,
+    _ функция: @MainActor @Sendable (inout Первый, repeat each Вход) throws -> Выход
+) throws {
+    try обработать(имя) { try память.изменить($0, функция, операция: имя) }
+}
+
+@MainActor func освободить(_ память: inout ПамятьAPI) throws {
+    try обработать("освободить-значение") { try память.освободить($0) }
+}
+@MainActor func часть0(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Array<Bool>.init()", { Array<Bool>() } as @Sendable () -> Array<Bool>)
+    } else {
+        try обработать("Swift.Array<Bool>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Array<Bool>.isTriviallyIdentical(Array<Bool>,Array<Bool>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Array<Bool>, Array<Bool>) -> Bool)
+    } else {
+        try обработать("Swift.Array<Bool>.isTriviallyIdentical(Array<Bool>,Array<Bool>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Array<Double>.init()", { Array<Double>() } as @Sendable () -> Array<Double>)
+    } else {
+        try обработать("Swift.Array<Double>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Array<Double>.isTriviallyIdentical(Array<Double>,Array<Double>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Array<Double>, Array<Double>) -> Bool)
+    } else {
+        try обработать("Swift.Array<Double>.isTriviallyIdentical(Array<Double>,Array<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Swift.Array<Int>.init()", { Array<Int>() } as @Sendable () -> Array<Int>)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Array<Int>.isTriviallyIdentical(Array<Int>,Array<Int>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Array<Int>, Array<Int>) -> Bool)
+    } else {
+        try обработать("Swift.Array<Int>.isTriviallyIdentical(Array<Int>,Array<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Array<String>.init()", { Array<String>() } as @Sendable () -> Array<String>)
+    } else {
+        try обработать("Swift.Array<String>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Array<String>.isTriviallyIdentical(Array<String>,Array<String>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Array<String>, Array<String>) -> Bool)
+    } else {
+        try обработать("Swift.Array<String>.isTriviallyIdentical(Array<String>,Array<String>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Array<UInt8>.init()", { Array<UInt8>() } as @Sendable () -> Array<UInt8>)
+    } else {
+        try обработать("Swift.Array<UInt8>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Array<UInt8>.isTriviallyIdentical(Array<UInt8>,Array<UInt8>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Array<UInt8>, Array<UInt8>) -> Bool)
+    } else {
+        try обработать("Swift.Array<UInt8>.isTriviallyIdentical(Array<UInt8>,Array<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<Bool>.init()", { ArraySlice<Bool>() } as @Sendable () -> ArraySlice<Bool>)
+    } else {
+        try обработать("Swift.ArraySlice<Bool>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<Bool>.isTriviallyIdentical(ArraySlice<Bool>,ArraySlice<Bool>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ArraySlice<Bool>, ArraySlice<Bool>) -> Bool)
+    } else {
+        try обработать("Swift.ArraySlice<Bool>.isTriviallyIdentical(ArraySlice<Bool>,ArraySlice<Bool>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<Double>.init()", { ArraySlice<Double>() } as @Sendable () -> ArraySlice<Double>)
+    } else {
+        try обработать("Swift.ArraySlice<Double>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<Double>.isTriviallyIdentical(ArraySlice<Double>,ArraySlice<Double>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ArraySlice<Double>, ArraySlice<Double>) -> Bool)
+    } else {
+        try обработать("Swift.ArraySlice<Double>.isTriviallyIdentical(ArraySlice<Double>,ArraySlice<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<Int>.init()", { ArraySlice<Int>() } as @Sendable () -> ArraySlice<Int>)
+    } else {
+        try обработать("Swift.ArraySlice<Int>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<Int>.isTriviallyIdentical(ArraySlice<Int>,ArraySlice<Int>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ArraySlice<Int>, ArraySlice<Int>) -> Bool)
+    } else {
+        try обработать("Swift.ArraySlice<Int>.isTriviallyIdentical(ArraySlice<Int>,ArraySlice<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<String>.init()", { ArraySlice<String>() } as @Sendable () -> ArraySlice<String>)
+    } else {
+        try обработать("Swift.ArraySlice<String>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<String>.isTriviallyIdentical(ArraySlice<String>,ArraySlice<String>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ArraySlice<String>, ArraySlice<String>) -> Bool)
+    } else {
+        try обработать("Swift.ArraySlice<String>.isTriviallyIdentical(ArraySlice<String>,ArraySlice<String>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<UInt8>.init()", { ArraySlice<UInt8>() } as @Sendable () -> ArraySlice<UInt8>)
+    } else {
+        try обработать("Swift.ArraySlice<UInt8>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ArraySlice<UInt8>.isTriviallyIdentical(ArraySlice<UInt8>,ArraySlice<UInt8>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ArraySlice<UInt8>, ArraySlice<UInt8>) -> Bool)
+    } else {
+        try обработать("Swift.ArraySlice<UInt8>.isTriviallyIdentical(ArraySlice<UInt8>,ArraySlice<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<Bool>.init()", { ContiguousArray<Bool>() } as @Sendable () -> ContiguousArray<Bool>)
+    } else {
+        try обработать("Swift.ContiguousArray<Bool>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<Bool>.isTriviallyIdentical(ContiguousArray<Bool>,ContiguousArray<Bool>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<Bool>, ContiguousArray<Bool>) -> Bool)
+    } else {
+        try обработать("Swift.ContiguousArray<Bool>.isTriviallyIdentical(ContiguousArray<Bool>,ContiguousArray<Bool>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<Double>.init()", { ContiguousArray<Double>() } as @Sendable () -> ContiguousArray<Double>)
+    } else {
+        try обработать("Swift.ContiguousArray<Double>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<Double>.isTriviallyIdentical(ContiguousArray<Double>,ContiguousArray<Double>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<Double>, ContiguousArray<Double>) -> Bool)
+    } else {
+        try обработать("Swift.ContiguousArray<Double>.isTriviallyIdentical(ContiguousArray<Double>,ContiguousArray<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<Int>.init()", { ContiguousArray<Int>() } as @Sendable () -> ContiguousArray<Int>)
+    } else {
+        try обработать("Swift.ContiguousArray<Int>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<Int>.isTriviallyIdentical(ContiguousArray<Int>,ContiguousArray<Int>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<Int>, ContiguousArray<Int>) -> Bool)
+    } else {
+        try обработать("Swift.ContiguousArray<Int>.isTriviallyIdentical(ContiguousArray<Int>,ContiguousArray<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<String>.init()", { ContiguousArray<String>() } as @Sendable () -> ContiguousArray<String>)
+    } else {
+        try обработать("Swift.ContiguousArray<String>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<String>.isTriviallyIdentical(ContiguousArray<String>,ContiguousArray<String>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<String>, ContiguousArray<String>) -> Bool)
+    } else {
+        try обработать("Swift.ContiguousArray<String>.isTriviallyIdentical(ContiguousArray<String>,ContiguousArray<String>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<UInt8>.init()", { ContiguousArray<UInt8>() } as @Sendable () -> ContiguousArray<UInt8>)
+    } else {
+        try обработать("Swift.ContiguousArray<UInt8>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.ContiguousArray<UInt8>.isTriviallyIdentical(ContiguousArray<UInt8>,ContiguousArray<UInt8>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (ContiguousArray<UInt8>, ContiguousArray<UInt8>) -> Bool)
+    } else {
+        try обработать("Swift.ContiguousArray<UInt8>.isTriviallyIdentical(ContiguousArray<UInt8>,ContiguousArray<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,Bool>.init()", { Dictionary<Int,Bool>() } as @Sendable () -> Dictionary<Int,Bool>)
+    } else {
+        try обработать("Swift.Dictionary<Int,Bool>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,Bool>.isTriviallyIdentical(Dictionary<Int,Bool>,Dictionary<Int, Bool>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<Int,Bool>, Dictionary<Int, Bool>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<Int,Bool>.isTriviallyIdentical(Dictionary<Int,Bool>,Dictionary<Int, Bool>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,Double>.init()", { Dictionary<Int,Double>() } as @Sendable () -> Dictionary<Int,Double>)
+    } else {
+        try обработать("Swift.Dictionary<Int,Double>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,Double>.isTriviallyIdentical(Dictionary<Int,Double>,Dictionary<Int, Double>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<Int,Double>, Dictionary<Int, Double>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<Int,Double>.isTriviallyIdentical(Dictionary<Int,Double>,Dictionary<Int, Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,Int>.init()", { Dictionary<Int,Int>() } as @Sendable () -> Dictionary<Int,Int>)
+    } else {
+        try обработать("Swift.Dictionary<Int,Int>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,Int>.isTriviallyIdentical(Dictionary<Int,Int>,Dictionary<Int, Int>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<Int,Int>, Dictionary<Int, Int>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<Int,Int>.isTriviallyIdentical(Dictionary<Int,Int>,Dictionary<Int, Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,String>.init()", { Dictionary<Int,String>() } as @Sendable () -> Dictionary<Int,String>)
+    } else {
+        try обработать("Swift.Dictionary<Int,String>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,String>.isTriviallyIdentical(Dictionary<Int,String>,Dictionary<Int, String>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<Int,String>, Dictionary<Int, String>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<Int,String>.isTriviallyIdentical(Dictionary<Int,String>,Dictionary<Int, String>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,UInt8>.init()", { Dictionary<Int,UInt8>() } as @Sendable () -> Dictionary<Int,UInt8>)
+    } else {
+        try обработать("Swift.Dictionary<Int,UInt8>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<Int,UInt8>.isTriviallyIdentical(Dictionary<Int,UInt8>,Dictionary<Int, UInt8>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<Int,UInt8>, Dictionary<Int, UInt8>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<Int,UInt8>.isTriviallyIdentical(Dictionary<Int,UInt8>,Dictionary<Int, UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<String,Bool>.init()", { Dictionary<String,Bool>() } as @Sendable () -> Dictionary<String,Bool>)
+    } else {
+        try обработать("Swift.Dictionary<String,Bool>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<String,Bool>.isTriviallyIdentical(Dictionary<String,Bool>,Dictionary<String, Bool>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<String,Bool>, Dictionary<String, Bool>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<String,Bool>.isTriviallyIdentical(Dictionary<String,Bool>,Dictionary<String, Bool>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<String,Double>.init()", { Dictionary<String,Double>() } as @Sendable () -> Dictionary<String,Double>)
+    } else {
+        try обработать("Swift.Dictionary<String,Double>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<String,Double>.isTriviallyIdentical(Dictionary<String,Double>,Dictionary<String, Double>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<String,Double>, Dictionary<String, Double>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<String,Double>.isTriviallyIdentical(Dictionary<String,Double>,Dictionary<String, Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Swift.Dictionary<String,Int>.init()", { Dictionary<String,Int>() } as @Sendable () -> Dictionary<String,Int>)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<String,Int>.isTriviallyIdentical(Dictionary<String,Int>,Dictionary<String, Int>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<String,Int>, Dictionary<String, Int>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<String,Int>.isTriviallyIdentical(Dictionary<String,Int>,Dictionary<String, Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<String,String>.init()", { Dictionary<String,String>() } as @Sendable () -> Dictionary<String,String>)
+    } else {
+        try обработать("Swift.Dictionary<String,String>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<String,String>.isTriviallyIdentical(Dictionary<String,String>,Dictionary<String, String>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<String,String>, Dictionary<String, String>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<String,String>.isTriviallyIdentical(Dictionary<String,String>,Dictionary<String, String>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть48(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<String,UInt8>.init()", { Dictionary<String,UInt8>() } as @Sendable () -> Dictionary<String,UInt8>)
+    } else {
+        try обработать("Swift.Dictionary<String,UInt8>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Dictionary<String,UInt8>.isTriviallyIdentical(Dictionary<String,UInt8>,Dictionary<String, UInt8>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Dictionary<String,UInt8>, Dictionary<String, UInt8>) -> Bool)
+    } else {
+        try обработать("Swift.Dictionary<String,UInt8>.isTriviallyIdentical(Dictionary<String,UInt8>,Dictionary<String, UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<Bool>.init()", { Set<Bool>() } as @Sendable () -> Set<Bool>)
+    } else {
+        try обработать("Swift.Set<Bool>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<Bool>.isTriviallyIdentical(Set<Bool>,Set<Bool>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Set<Bool>, Set<Bool>) -> Bool)
+    } else {
+        try обработать("Swift.Set<Bool>.isTriviallyIdentical(Set<Bool>,Set<Bool>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<Double>.init()", { Set<Double>() } as @Sendable () -> Set<Double>)
+    } else {
+        try обработать("Swift.Set<Double>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<Double>.isTriviallyIdentical(Set<Double>,Set<Double>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Set<Double>, Set<Double>) -> Bool)
+    } else {
+        try обработать("Swift.Set<Double>.isTriviallyIdentical(Set<Double>,Set<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<Int>.init()", { Set<Int>() } as @Sendable () -> Set<Int>)
+    } else {
+        try обработать("Swift.Set<Int>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<Int>.isTriviallyIdentical(Set<Int>,Set<Int>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Set<Int>, Set<Int>) -> Bool)
+    } else {
+        try обработать("Swift.Set<Int>.isTriviallyIdentical(Set<Int>,Set<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<String>.init()", { Set<String>() } as @Sendable () -> Set<String>)
+    } else {
+        try обработать("Swift.Set<String>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<String>.isTriviallyIdentical(Set<String>,Set<String>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Set<String>, Set<String>) -> Bool)
+    } else {
+        try обработать("Swift.Set<String>.isTriviallyIdentical(Set<String>,Set<String>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<UInt8>.init()", { Set<UInt8>() } as @Sendable () -> Set<UInt8>)
+    } else {
+        try обработать("Swift.Set<UInt8>.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Set<UInt8>.isTriviallyIdentical(Set<UInt8>,Set<UInt8>)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Set<UInt8>, Set<UInt8>) -> Bool)
+    } else {
+        try обработать("Swift.Set<UInt8>.isTriviallyIdentical(Set<UInt8>,Set<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.String.+(String,String)", { $0 + $1 } as @Sendable (String, String) -> String)
+    } else {
+        try обработать("Swift.String.+(String,String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.String.+(String,String)", { $0 + $1 } as @Sendable (String, String) -> String)
+    } else {
+        try обработать("Swift.String.+(String,String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.String.isTriviallyIdentical(String,String)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (String, String) -> Bool)
+    } else {
+        try обработать("Swift.String.isTriviallyIdentical(String,String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.String.isTriviallyIdentical(String,String)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (String, String) -> Bool)
+    } else {
+        try обработать("Swift.String.isTriviallyIdentical(String,String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Substring.init(String)", { Substring($0) } as @Sendable (String) -> Substring)
+    } else {
+        try обработать("Swift.Substring.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Substring.init(String)", { Substring($0) } as @Sendable (String) -> Substring)
+    } else {
+        try обработать("Swift.Substring.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.Substring.isTriviallyIdentical(Substring,Substring)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Substring, Substring) -> Bool)
+    } else {
+        try обработать("Swift.Substring.isTriviallyIdentical(Substring,Substring)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.Substring.isTriviallyIdentical(Substring,Substring)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Substring, Substring) -> Bool)
+    } else {
+        try обработать("Swift.Substring.isTriviallyIdentical(Substring,Substring)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.UnsafeMutableRawBufferPointer.init(start:UnsafeMutableRawPointer?,count:Int)", { UnsafeMutableRawBufferPointer(start: $0, count: $1) } as @MainActor @Sendable (UnsafeMutableRawPointer?, Int) -> UnsafeMutableRawBufferPointer)
+    } else {
+        try обработать("Swift.UnsafeMutableRawBufferPointer.init(start:UnsafeMutableRawPointer?,count:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.UnsafeMutableRawBufferPointer.isTriviallyIdentical(UnsafeMutableRawBufferPointer,UnsafeMutableRawBufferPointer)", { $0.isTriviallyIdentical(to: $1) } as @MainActor @Sendable (UnsafeMutableRawBufferPointer, UnsafeMutableRawBufferPointer) -> Bool)
+    } else {
+        try обработать("Swift.UnsafeMutableRawBufferPointer.isTriviallyIdentical(UnsafeMutableRawBufferPointer,UnsafeMutableRawBufferPointer)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.UnsafeRawBufferPointer.init(start:UnsafeRawPointer?,count:Int)", { UnsafeRawBufferPointer(start: $0, count: $1) } as @MainActor @Sendable (UnsafeRawPointer?, Int) -> UnsafeRawBufferPointer)
+    } else {
+        try обработать("Swift.UnsafeRawBufferPointer.init(start:UnsafeRawPointer?,count:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.UnsafeRawBufferPointer.isTriviallyIdentical(UnsafeRawBufferPointer,UnsafeRawBufferPointer)", { $0.isTriviallyIdentical(to: $1) } as @MainActor @Sendable (UnsafeRawBufferPointer, UnsafeRawBufferPointer) -> Bool)
+    } else {
+        try обработать("Swift.UnsafeRawBufferPointer.isTriviallyIdentical(UnsafeRawBufferPointer,UnsafeRawBufferPointer)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Swift.String.utf16(String)", { $0.utf16 } as @Sendable (String) -> String.UTF16View)
+    try выполнить(&память, "Swift.String.utf16(String)", { $0.utf16 } as @Sendable (String) -> String.UTF16View)
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.String.UTF16View.isTriviallyIdentical(String.UTF16View,String.UTF16View)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (String.UTF16View, String.UTF16View) -> Bool)
+    } else {
+        try обработать("Swift.String.UTF16View.isTriviallyIdentical(String.UTF16View,String.UTF16View)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.String.UTF16View.isTriviallyIdentical(String.UTF16View,String.UTF16View)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (String.UTF16View, String.UTF16View) -> Bool)
+    } else {
+        try обработать("Swift.String.UTF16View.isTriviallyIdentical(String.UTF16View,String.UTF16View)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Swift.String.utf8(String)", { $0.utf8 } as @Sendable (String) -> String.UTF8View)
+    try выполнить(&память, "Swift.String.utf8(String)", { $0.utf8 } as @Sendable (String) -> String.UTF8View)
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.String.UTF8View.isTriviallyIdentical(String.UTF8View,String.UTF8View)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (String.UTF8View, String.UTF8View) -> Bool)
+    } else {
+        try обработать("Swift.String.UTF8View.isTriviallyIdentical(String.UTF8View,String.UTF8View)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.String.UTF8View.isTriviallyIdentical(String.UTF8View,String.UTF8View)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (String.UTF8View, String.UTF8View) -> Bool)
+    } else {
+        try обработать("Swift.String.UTF8View.isTriviallyIdentical(String.UTF8View,String.UTF8View)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try выполнить(&память, "Swift.String.unicodeScalars(String)", { $0.unicodeScalars } as @Sendable (String) -> String.UnicodeScalarView)
+    try выполнить(&память, "Swift.String.unicodeScalars(String)", { $0.unicodeScalars } as @Sendable (String) -> String.UnicodeScalarView)
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.String.UnicodeScalarView.isTriviallyIdentical(String.UnicodeScalarView,String.UnicodeScalarView)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (String.UnicodeScalarView, String.UnicodeScalarView) -> Bool)
+    } else {
+        try обработать("Swift.String.UnicodeScalarView.isTriviallyIdentical(String.UnicodeScalarView,String.UnicodeScalarView)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.String.UnicodeScalarView.isTriviallyIdentical(String.UnicodeScalarView,String.UnicodeScalarView)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (String.UnicodeScalarView, String.UnicodeScalarView) -> Bool)
+    } else {
+        try обработать("Swift.String.UnicodeScalarView.isTriviallyIdentical(String.UnicodeScalarView,String.UnicodeScalarView)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Substring.utf16(Substring)", { $0.utf16 } as @Sendable (Substring) -> Substring.UTF16View)
+    } else {
+        try обработать("Swift.Substring.utf16(Substring)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Substring.utf16(Substring)", { $0.utf16 } as @Sendable (Substring) -> Substring.UTF16View)
+    } else {
+        try обработать("Swift.Substring.utf16(Substring)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.Substring.UTF16View.isTriviallyIdentical(Substring.UTF16View,Substring.UTF16View)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Substring.UTF16View, Substring.UTF16View) -> Bool)
+    } else {
+        try обработать("Swift.Substring.UTF16View.isTriviallyIdentical(Substring.UTF16View,Substring.UTF16View)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.Substring.UTF16View.isTriviallyIdentical(Substring.UTF16View,Substring.UTF16View)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Substring.UTF16View, Substring.UTF16View) -> Bool)
+    } else {
+        try обработать("Swift.Substring.UTF16View.isTriviallyIdentical(Substring.UTF16View,Substring.UTF16View)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Substring.utf8(Substring)", { $0.utf8 } as @Sendable (Substring) -> Substring.UTF8View)
+    } else {
+        try обработать("Swift.Substring.utf8(Substring)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Substring.utf8(Substring)", { $0.utf8 } as @Sendable (Substring) -> Substring.UTF8View)
+    } else {
+        try обработать("Swift.Substring.utf8(Substring)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.Substring.UTF8View.isTriviallyIdentical(Substring.UTF8View,Substring.UTF8View)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Substring.UTF8View, Substring.UTF8View) -> Bool)
+    } else {
+        try обработать("Swift.Substring.UTF8View.isTriviallyIdentical(Substring.UTF8View,Substring.UTF8View)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.Substring.UTF8View.isTriviallyIdentical(Substring.UTF8View,Substring.UTF8View)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Substring.UTF8View, Substring.UTF8View) -> Bool)
+    } else {
+        try обработать("Swift.Substring.UTF8View.isTriviallyIdentical(Substring.UTF8View,Substring.UTF8View)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Substring.unicodeScalars(Substring)", { $0.unicodeScalars } as @Sendable (Substring) -> Substring.UnicodeScalarView)
+    } else {
+        try обработать("Swift.Substring.unicodeScalars(Substring)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Substring.unicodeScalars(Substring)", { $0.unicodeScalars } as @Sendable (Substring) -> Substring.UnicodeScalarView)
+    } else {
+        try обработать("Swift.Substring.unicodeScalars(Substring)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.Substring.UnicodeScalarView.isTriviallyIdentical(Substring.UnicodeScalarView,Substring.UnicodeScalarView)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Substring.UnicodeScalarView, Substring.UnicodeScalarView) -> Bool)
+    } else {
+        try обработать("Swift.Substring.UnicodeScalarView.isTriviallyIdentical(Substring.UnicodeScalarView,Substring.UnicodeScalarView)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0, *) {
+        try выполнить(&память, "Swift.Substring.UnicodeScalarView.isTriviallyIdentical(Substring.UnicodeScalarView,Substring.UnicodeScalarView)", { $0.isTriviallyIdentical(to: $1) } as @Sendable (Substring.UnicodeScalarView, Substring.UnicodeScalarView) -> Bool)
+    } else {
+        try обработать("Swift.Substring.UnicodeScalarView.isTriviallyIdentical(Substring.UnicodeScalarView,Substring.UnicodeScalarView)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+do {
+    var память = ПамятьAPI()
+    try часть0(&память)
+    try часть48(&память)
+    guard getchar() == EOF else { throw Отказ.поток }
+} catch {
+    exit(2)
+}

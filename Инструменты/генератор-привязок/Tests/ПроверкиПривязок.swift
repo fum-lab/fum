@@ -2635,7 +2635,17 @@ import Testing
             }.joined(separator: ",")
             return #"{"kind":{"identifier":"\#(вид)"},"identifier":{"precise":"\#(номер)"},"pathComponents":\#(путь),"availability":[\#(версии)]}"#
         }
-        let строки = [широкийТип("Int128"), широкийТип("UInt128"),
+        // Идентификаторы берём из единого реестра. Форму графа и ожидаемые
+        // версии задаём здесь независимо от преобразования в ключ FUMA.
+        let методы = ДоступностьSwift.символы.values.filter { $0.вид == "swift.method" }.map { метод in
+            let путь = метод.путь
+            let тип = путь.dropLast().joined(separator: ".")
+            let номер = метод.номер
+            let основа = символ(путь, "swift.method", номер, тип == "Substring" ? 26 : 27)
+            let вход = #"{"name":"to","declarationFragments":[{"spelling":"other: "},{"spelling":"\#(тип)"}]}"#
+            return String(основа.dropLast()) + #","functionSignature":{"parameters":[\#(вход)],"returns":[{"spelling":"Bool"}]}}"#
+        }
+        let строки = методы + [широкийТип("Int128"), широкийТип("UInt128"),
             символ(["ByteOrder"], "swift.enum", "s:s9ByteOrderO", 27),
             символ(["Mirror", "DisplayStyle", "foreignReference"], "swift.enum.case",
                    "s:s6MirrorV12DisplayStyleO16foreignReferenceyA2DmF", 26)]
@@ -2664,6 +2674,38 @@ import Testing
         for версия in ["27.0, *) {}", "0", "27.0-simulator", "28.0"] {
             let подмена = файл.replacingOccurrences(of: "27.0", with: версия)
             #expect(throws: Отказ.self) { try ДоступностьSwift(данные: Data(подмена.utf8)) }
+        }
+    }
+
+    @Test func одноимённыеМетодыРазличаютсяПоОбъявлению() throws {
+        let граф = графДоступности()
+        let профиль = try ДоступностьSwift(данные: профильSwift(Data(граф.utf8)))
+        let ключ = "Swift.String.isTriviallyIdentical(String,String)"
+        let выражение = "{ $0.isTriviallyIdentical(to: $1) } as @Sendable (String, String) -> Bool"
+        let строка = "        добавить(\"\(ключ)\", \"Bool\", \"\(выражение)\", \(выражение))"
+        let граница = "macOS 27.3, iOS 27.0, tvOS 27.0, watchOS 27.0, visionOS 27.0"
+        func применить(_ текст: String) throws -> String {
+            let записи = try ПроверкаSDK.регистрации(текст, "проверка")
+            let запись = try #require(записи.first)
+            return try ПроверкаSDK.Библиотеки.доступная(запись, профиль).строка
+        }
+        #expect(try применить(строка) == String(строка.dropLast()) + ", начинаяСMacOS: \"27.3\", условиеApple: \"\(граница)\")")
+        #expect(try профиль.условие("Swift.Substring.isTriviallyIdentical(Substring,Substring)", "Bool")?.contains("iOS 26.0") == true)
+        #expect(try профиль.условие("Swift.String.UTF8View.isTriviallyIdentical(String.UTF8View,String.UTF8View)", "Bool") == граница)
+        #expect(try профиль.условие("Swift.String.isTriviallyIdentical(String,Int)", "Bool") == nil)
+        let массив = строка.replacingOccurrences(of: "String", with: "Array<Int>")
+        #expect(try применить(массив) == массив)
+        for (до, после) in [("to:", "with:"), ("Bool", "Int"), ("$1", "$0")] {
+            #expect(throws: Отказ.self) { try применить(строка.replacingOccurrences(of: до, with: после)) }
+        }
+        for (до, после) in [("s:SS20isTriviallyIdentical2toSbSS_tF", "другой"),
+                            ("isTriviallyIdentical(to:)", "isTriviallyIdentical(with:)"),
+                            (#""name":"to""#, #""name":"with""#),
+                            (#""spelling":"String""#, #""spelling":"Int""#),
+                            (#""spelling":"Bool""#, #""spelling":"Int""#)] {
+            let подмена = граф.replacingOccurrences(of: до, with: после)
+            #expect(подмена != граф)
+            #expect(throws: Отказ.self) { try профильSwift(Data(подмена.utf8)) }
         }
     }
 

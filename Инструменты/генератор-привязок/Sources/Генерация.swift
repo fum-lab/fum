@@ -287,7 +287,10 @@ private struct Граф: Decodable {
         let spelling: String
         let kind: String?
     }
-    struct Параметр: Decodable { let declarationFragments: [Фрагмент] }
+    struct Параметр: Decodable {
+        let name: String?
+        let declarationFragments: [Фрагмент]
+    }
     struct Сигнатура: Decodable {
         let parameters: [Параметр]?
         let returns: [Фрагмент]?
@@ -1337,13 +1340,46 @@ func правкиSwift(_ данные: Data) throws -> String {
 // Графы SDK не нужны при сборке приложения. Плагин читает компактную
 // таблицу из выпуска. Тип действует во всей сигнатуре, вариант — по точному ключу.
 struct ДоступностьSwift {
-    static let символы = [
-        "Int128": ("swift.struct", "s:s6Int128V"),
-        "UInt128": ("swift.struct", "s:s7UInt128V"),
-        "ByteOrder": ("swift.enum", "s:s9ByteOrderO"),
-        "Swift.Mirror.DisplayStyle.foreignReference()":
-            ("swift.enum.case", "s:s6MirrorV12DisplayStyleO16foreignReferenceyA2DmF")
-    ]
+    struct Объявление {
+        let вид: String
+        let номер: String
+        let путь: [String]
+        var регистрация: String? = nil
+    }
+
+    // В ключе FUMA нет внешней метки аргумента метода экземпляра.
+    // Сверяем и объявление SDK, и обе формы вызова при подключении библиотеки.
+    static let символы: [String: Объявление] = {
+        var итог = [
+            "Int128": Объявление(вид: "swift.struct", номер: "s:s6Int128V", путь: ["Int128"]),
+            "UInt128": Объявление(вид: "swift.struct", номер: "s:s7UInt128V", путь: ["UInt128"]),
+            "ByteOrder": Объявление(вид: "swift.enum", номер: "s:s9ByteOrderO", путь: ["ByteOrder"]),
+            "Swift.Mirror.DisplayStyle.foreignReference()": Объявление(
+                вид: "swift.enum.case", номер: "s:s6MirrorV12DisplayStyleO16foreignReferenceyA2DmF",
+                путь: ["Mirror", "DisplayStyle", "foreignReference"])
+        ]
+        for (тип, номер) in [
+            ("String", "s:SS20isTriviallyIdentical2toSbSS_tF"),
+            ("String.UTF16View", "s:SS9UTF16ViewV20isTriviallyIdentical2toSbAB_tF"),
+            ("String.UTF8View", "s:SS8UTF8ViewV20isTriviallyIdentical2toSbAB_tF"),
+            ("String.UnicodeScalarView", "s:SS17UnicodeScalarViewV20isTriviallyIdentical2toSbAB_tF"),
+            ("Substring", "s:Ss20isTriviallyIdentical2toSbSs_tF"),
+            ("Substring.UTF16View", "s:Ss9UTF16ViewV20isTriviallyIdentical2toSbAB_tF"),
+            ("Substring.UTF8View", "s:Ss8UTF8ViewV20isTriviallyIdentical2toSbAB_tF"),
+            ("Substring.UnicodeScalarView", "s:Ss17UnicodeScalarViewV20isTriviallyIdentical2toSbAB_tF")
+        ] {
+            let путь = тип.components(separatedBy: ".") + ["isTriviallyIdentical(to:)"]
+            let запись = Привязка(имя: "Swift.\(тип).isTriviallyIdentical",
+                                  выражение: "{ $0.isTriviallyIdentical(to: $1) }",
+                                  входы: [тип, тип], выход: "Bool")
+            итог[запись.ключ] = Объявление(вид: "swift.method", номер: номер, путь: путь,
+                регистрация: регистрацияSDK(запись, ключ: запись.ключ))
+        }
+        return итог
+    }()
+
+    // Полные ключи проверяем через словарь. Только имена типов ищем внутри сигнатур.
+    static let типы = символы.keys.filter { !$0.hasPrefix("Swift.") }
     static let системы = [("macOS", "macos"), ("iOS", "ios"), ("tvOS", "tvos"),
                           ("watchOS", "watchos"), ("visionOS", "xros")]
     private let версии: [String: [ПлатформаApple]]
@@ -1389,10 +1425,18 @@ func профильSwift(_ данные: Data) throws -> Data {
     let пути = Dictionary(grouping: граф.symbols, by: \.pathComponents)
     var таблица = [String: [String: String]]()
     for (имя, описание) in ДоступностьSwift.символы {
-        let путь = имя.hasPrefix("Swift.") ? String(имя.dropFirst(6).dropLast(2)).components(separatedBy: ".") : [имя]
-        guard let выбор = пути[путь], выбор.count == 1, let символ = выбор.first,
-              символ.kind.identifier == описание.0, символ.identifier?.precise == описание.1
+        guard let выбор = пути[описание.путь], выбор.count == 1, let символ = выбор.first,
+              символ.kind.identifier == описание.вид, символ.identifier?.precise == описание.номер
         else { throw Отказ("Неоднозначный или изменённый символ " + имя) }
+        if let регистрация = описание.регистрация {
+            let тип = описание.путь.dropLast().joined(separator: ".")
+            let разбор = символ.разобрать("Swift", типы: [тип, "Bool"], версия: try ПлатформаApple("arm64-apple-macos27.3"),
+                                         подстановка: nil, связь: nil, кортежи: false)
+            guard case .success(let запись) = разбор, запись.ключ == имя,
+                  символ.functionSignature?.parameters?.map(\.name) == запись.меткиЭкземпляра.dropFirst().map(Optional.some),
+                  регистрацияSDK(запись, ключ: имя) == регистрация
+            else { throw Отказ("Изменилась сигнатура Swift " + имя) }
+        }
         for (домен, код) in ДоступностьSwift.системы {
             let версии = (символ.availability ?? []).filter {
                 ($0.domain == "xrOS" ? "visionOS" : $0.domain) == домен
@@ -1408,9 +1452,7 @@ func профильSwift(_ данные: Data) throws -> Data {
             таблица[имя, default: [:]][домен] = цель.текст
         }
     }
-    let кодировщик = JSONEncoder()
-    кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-    let файл = try кодировщик.encode(таблица) + Data([10])
+    let файл = try документJSON(таблица)
     _ = try ДоступностьSwift(данные: файл)
     return файл
 }
