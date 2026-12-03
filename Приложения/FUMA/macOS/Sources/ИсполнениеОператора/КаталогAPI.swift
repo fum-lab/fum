@@ -92,6 +92,7 @@ struct КаталогAPI: Sendable {
         #endif
         #if FUMA_PORTABLE && !FUMA_MACOS
         подключитьСловариFoundation()
+        подключитьМножестваFoundation()
         #endif
         #if FUMA_MACOS
         подключитьОкно()
@@ -105,6 +106,7 @@ struct КаталогAPI: Sendable {
             версияОбщихМодулей = "27.3"
             подключитьОбщиеМодули()
             подключитьСловариFoundation()
+            подключитьМножестваFoundation()
             версияОбщихМодулей = nil
             #endif
             модуль792(); модуль793(); модуль794(); модуль795(); модуль796()

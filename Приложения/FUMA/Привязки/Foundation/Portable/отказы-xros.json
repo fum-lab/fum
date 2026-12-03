@@ -1,0 +1,7 @@
+{
+  "Foundation.URLResourceKey.applicationIsScriptableKey()" : "'applicationIsScriptableKey' is unavailable in visionOS",
+  "Foundation.URLResourceKey.quarantinePropertiesKey()" : "'quarantinePropertiesKey' is unavailable in visionOS",
+  "Foundation.URLResourceKey.tagNamesKey()" : "'tagNamesKey' is unavailable in visionOS",
+  "Foundation.URLResourceValues.applicationIsScriptable(URLResourceValues)" : "value of type 'URLResourceValues' has no member 'applicationIsScriptable'",
+  "Foundation.URLResourceValues.tagNames(URLResourceValues)" : "value of type 'URLResourceValues' has no member 'tagNames'"
+}

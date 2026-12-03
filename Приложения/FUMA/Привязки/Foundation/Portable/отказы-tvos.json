@@ -1,0 +1,7 @@
+{
+  "Foundation.URLResourceKey.applicationIsScriptableKey()" : "'applicationIsScriptableKey' is unavailable in tvOS",
+  "Foundation.URLResourceKey.quarantinePropertiesKey()" : "'quarantinePropertiesKey' is unavailable in tvOS",
+  "Foundation.URLResourceKey.tagNamesKey()" : "'tagNamesKey' is unavailable in tvOS",
+  "Foundation.URLResourceValues.applicationIsScriptable(URLResourceValues)" : "value of type 'URLResourceValues' has no member 'applicationIsScriptable'",
+  "Foundation.URLResourceValues.tagNames(URLResourceValues)" : "value of type 'URLResourceValues' has no member 'tagNames'"
+}

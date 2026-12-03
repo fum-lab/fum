@@ -329,11 +329,36 @@ extension ПроверкаSDK.Библиотеки {
         return try кодировщик.encode(значение) + Data([10])
     }
 
-    // Для простых именованных типов строим словарь из двух массивов ячеек.
-    // Ключи берём только из проверенных регистраций, как и для остальных выражений Swift.
+    private static let имяТипа = #"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*"#
+
+    private static func регистрацияКоллекции(_ операция: String, _ тип: String, _ выражение: String) -> String {
+        "        добавить(\"\(операция)\", \"\(тип)\", \(String(reflecting: выражение)), \(выражение), импорт: \"Foundation\")"
+    }
+
+    private static func исходникКоллекции(_ имя: String, _ строки: Set<String>) -> String {
+        ([меткаПривязок, "import Foundation", "", "extension КаталогAPI {",
+          "    @available(macOS 27.3, *)", "    mutating func подключить\(имя)Foundation() {"]
+            + строки.sorted() + ["    }", "}", ""]).joined(separator: "\n")
+    }
+
+    // Обе коллекции собираются из массивов ссылок по проверенным сигнатурам.
+    static func множества(_ ключи: [String]) throws -> String {
+        let образец = try Regex(#"(?:^|[^A-Za-z0-9_.])(?:Swift\.)?Set<(\#(имяТипа))>"#)
+        var строки = Set<String>()
+        for ключ in ключи {
+            for совпадение in ключ.matches(of: образец) {
+                guard let элемент = совпадение.output[1].substring else { throw Отказ("Нет типа элемента множества") }
+                let тип = "Set<\(элемент)>"
+                let выражение = "{ Set($0) } as @Sendable ([\(элемент)]) -> \(тип)"
+                строки.insert(регистрацияКоллекции("FUMA.Set.fromArray([\(элемент)])", тип, выражение))
+            }
+        }
+        guard !строки.isEmpty else { throw Отказ("В выборке нет множеств с именованными элементами") }
+        return исходникКоллекции("Множества", строки)
+    }
+
     static func словари(_ ключи: [String]) throws -> String {
-        let имя = #"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*"#
-        let образец = try Regex(#"\[(\#(имя)) *: *(\#(имя))\]"#)
+        let образец = try Regex(#"\[(\#(имяТипа)) *: *(\#(имяТипа))\]"#)
         var строки = Set<String>()
         for ключ in ключи {
             for пара in ключ.matches(of: образец) {
@@ -343,19 +368,17 @@ extension ПроверкаSDK.Библиотеки {
                 let тип = "[\(к) : \(з)]"
                 // zip обрезает лишние элементы, а uniqueKeysWithValues аварийно завершает процесс при повторе.
                 let выражение = #"{ keys, values in guard keys.count == values.count else { throw NSError(domain: "FUMA.Dictionary", code: 1) }; var result = \#(тип)(); for (key, value) in zip(keys, values) { guard result.updateValue(value, forKey: key) == nil else { throw NSError(domain: "FUMA.Dictionary", code: 2) } }; return result } as @Sendable ([\#(к)], [\#(з)]) throws -> \#(тип)"#
-                строки.insert("        добавить(\"\(операция)\", \"\(тип)\", \(String(reflecting: выражение)), \(выражение), импорт: \"Foundation\")")
+                строки.insert(регистрацияКоллекции(операция, тип, выражение))
             }
         }
         guard !строки.isEmpty else { throw Отказ("В выборке нет словарей с именованными типами") }
-        return ([меткаПривязок, "import Foundation", "", "extension КаталогAPI {",
-                 "    @available(macOS 27.3, *)", "    mutating func подключитьСловариFoundation() {"]
-            + строки.sorted() + ["    }", "}", ""]).joined(separator: "\n")
+        return исходникКоллекции("Словари", строки)
     }
 
-    static func словариТипов(_ корень: URL, _ файл: URL) throws -> Data {
+    static func коллекцииТипов(_ корень: URL, _ файл: URL, _ собрать: ([String]) throws -> String) throws -> Data {
         let код = try восстановитьТипы(корень, файл)
         let записи = try ПроверкаSDK.регистрации(String(decoding: код, as: UTF8.self), "Foundation")
-        return Data(try словари(записи.map(\.ключ)).utf8)
+        return Data(try собрать(записи.map(\.ключ)).utf8)
     }
 
     static func восстановитьТипы(_ корень: URL, _ файл: URL) throws -> Data {

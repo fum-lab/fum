@@ -2191,10 +2191,12 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
-            if пути.first == "--словари-foundation" {
+            if пути.first == "--словари-foundation" || пути.first == "--множества-foundation" {
                 guard пути.count == 3 else { throw Отказ("Нужны библиотеки и файл ключей Foundation") }
-                let данные = try ПроверкаSDK.Библиотеки.словариТипов(
-                    URL(fileURLWithPath: пути[1]), URL(fileURLWithPath: пути[2]))
+                typealias Б = ПроверкаSDK.Библиотеки
+                let данные = try Б.коллекцииТипов(
+                    URL(fileURLWithPath: пути[1]), URL(fileURLWithPath: пути[2]),
+                    пути.first == "--словари-foundation" ? Б.словари : Б.множества)
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }

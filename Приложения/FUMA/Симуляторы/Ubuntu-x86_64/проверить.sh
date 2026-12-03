@@ -10,9 +10,16 @@ flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static
     "$swiftc" "${flags[@]}" -whole-module-optimization -emit-object "$@" -o "$object"
     "$swiftc" -static-executable "$object" -o "$exe"
 }
-sources=(-module-name fum -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift -D FUMA_PORTABLE)
+sources=(-module-name fum -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift МножестваFoundation.swift -D FUMA_PORTABLE)
 if [[ ${2:-} == --типизация-foundation ]]; then
-    test "$#" = 2
+    if [[ $# != 3 || ! ${3:-} =~ ^[0-9a-f]{64}$ ]]; then
+        echo "Нужна SHA-256 регистраций из файла ключей" >&2
+        exit 2
+    fi
+    if ! printf '%s  Проба.swift\n' "$3" | sha256sum --check --status; then
+        echo "Проба.swift не совпадает с выбранными регистрациями" >&2
+        exit 2
+    fi
     exec "$swiftc" "${flags[@]}" -whole-module-optimization -typecheck -diagnostic-style llvm \
         -no-color-diagnostics "${sources[@]}" Проба.swift
 fi
@@ -39,15 +46,16 @@ fi
 проверитьПереносимыеТипы() {
     local dir=Foundation/Portable source=перевод-типов.swift sha input
     input="$dir/проверка.jsonl"
-    test "$(wc -l <"$input")" -eq 196
-    test "$(wc -l <"$dir/ожидание.jsonl")" -eq 196
+    test "$(wc -l <"$input")" -eq 412
+    test "$(wc -l <"$dir/ожидание.jsonl")" -eq 412
     sha=$(jq -er '.Linux' "$dir/переводы.json")
     ./fum --перевести-вызовы-в-swift <"$input" > "$source"
     test "$(sha256sum < "$source" | cut -d' ' -f1)" = "$sha"
     собратьПрограмму перевод-типов portable.o "$source"
     ./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
     ./перевод-типов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
-    echo "$dir 196/196 $sha"
+    bash "$dir/проверить-файл.sh" ./fum ./перевод-типов
+    echo "$dir 412/412 $sha"
 }
 if [[ ${2:-} == --переносимые-типы ]]; then
     проверитьПереносимыеТипы

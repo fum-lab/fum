@@ -3,6 +3,20 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func переносимыеМножестваВыводятсяИзСигнатур() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let а = "Foundation.X.f(items:Set<X.Name>)"
+        let б = "Foundation.Y.g(Swift.Set<X.Name>,more:Set<UUID>)"
+        let код = try Б.множества([а, б, "Foundation.X.h([String])"])
+        let обратно = try Б.множества([б, а])
+        #expect(код == обратно)
+        #expect(код.components(separatedBy: "FUMA.Set.fromArray([X.Name])").count == 2)
+        #expect(код.contains("FUMA.Set.fromArray([UUID])"))
+        #expect(!код.contains("fromArray([String])"))
+        #expect(throws: Отказ.self) { try Б.множества(["Foundation.X.h(NotSet<String>)"]) }
+        #expect(throws: Отказ.self) { try Б.множества(["Foundation.X.h(Set<X..Name>)"]) }
+    }
+
     @Test func переносимыеСловариВыводятсяИзСигнатур() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let а = "Foundation.X.f(items:[X.Name : X.Value])"
@@ -194,7 +208,7 @@ import Testing
             база.appendingPathComponent("Библиотеки"), папка.appendingPathComponent("ключи.json"))
         let записи = try ПроверкаSDK.регистрации(String(decoding: код, as: UTF8.self), "Foundation")
         let ключи = Set(записи.map(\.ключ))
-        #expect(записи.count == 135 && ключи.count == 135)
+        #expect(записи.count == 328 && ключи.count == 328)
         typealias Б = ПроверкаSDK.Библиотеки
         func причины(_ имя: String) throws -> Set<String> {
             let байты = try Data(contentsOf: папка.appendingPathComponent(имя))
@@ -204,10 +218,16 @@ import Testing
         }
         let отказ = try причины("отказы-linux.json")
         let отложено = try причины("отложено.json")
-        #expect(отказ.count == 80 && отложено.count == 5)
-        #expect(отказ.isDisjoint(with: отложено))
+        let apple = try причины("отказы-ios.json")
+        for цель in ["tvos", "xros", "watchos"] {
+            let другие = try причины("отказы-\(цель).json")
+            #expect(другие == apple)
+        }
+        #expect(отказ.count == 136 && apple.count == 5 && отложено.count == 2)
+        let исключения = отказ.union(apple).union(отложено)
+        #expect(исключения.count == отказ.count + apple.count + отложено.count)
         let выпуск = try Б.типыВыпуска(база.appendingPathComponent("Библиотеки"),
-            ["URL", "URLComponents", "URLQueryItem", "UUID"], исключения: отказ.union(отложено))
+            ["URL", "URLComponents", "URLQueryItem", "UUID", "URLResourceKey", "URLResourceValues"], исключения: исключения)
         let сохранённый = try JSONDecoder().decode(Б.ПереносимыйНабор.self,
             from: Data(contentsOf: папка.appendingPathComponent("ключи.json")))
         #expect(выпуск.ключи == сохранённый.ключи && выпуск.sha256 == сохранённый.sha256)
@@ -218,14 +238,18 @@ import Testing
         }
         let вход = try строки("проверка.jsonl", Вызов.self)
         let выход = try строки("ожидание.jsonl", Ответ.self)
-        let словари = try Б.словариТипов(база.appendingPathComponent("Библиотеки"), папка.appendingPathComponent("ключи.json"))
-        let файл = корень.appendingPathComponent("Приложения/FUMA/macOS/Sources/ИсполнениеОператора/СловариFoundation.swift")
-        let сохранённыеСловари = try Data(contentsOf: файл)
-        #expect(словари == сохранённыеСловари)
-        let сборки = String(decoding: словари, as: UTF8.self)
-            .matches(of: #/добавить\("([^"]+)",/#).map { String($0.1) }
-        #expect(сборки == ["FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws"])
-        #expect(вход.count == 196)
+        func операции(_ файл: String, _ собрать: ([String]) throws -> String) throws -> [String] {
+            let данные = try Б.коллекцииТипов(база.appendingPathComponent("Библиотеки"),
+                папка.appendingPathComponent("ключи.json"), собрать)
+            let путь = корень.appendingPathComponent("Приложения/FUMA/macOS/Sources/ИсполнениеОператора/" + файл)
+            let сохранённые = try Data(contentsOf: путь)
+            #expect(данные == сохранённые)
+            return String(decoding: данные, as: UTF8.self)
+                .matches(of: #/добавить\("([^"]+)",/#).map { String($0.1) }
+        }
+        let сборки = try операции("СловариFoundation.swift", Б.словари) + операции("МножестваFoundation.swift", Б.множества)
+        #expect(сборки == ["FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws", "FUMA.Set.fromArray([URLResourceKey])"])
+        #expect(вход.count == 412)
         #expect(Set(вход.map(\.операция)) == ключи.union(сборки))
         #expect(выход.allSatisfy { ($0.результат != nil) != ($0.ошибка != nil) })
         let успешные = zip(вход, выход).compactMap { вызов, ответ in

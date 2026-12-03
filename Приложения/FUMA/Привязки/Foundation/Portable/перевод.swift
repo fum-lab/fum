@@ -1287,6 +1287,1094 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])") { _ in throw ПамятьAPI.Отказ.имя }
     }
     try выполнить(&память, "Foundation.URL.absoluteString(URL)", { $0.absoluteString } as @Sendable (URL) -> String)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.addedToDirectoryDateKey()", { URLResourceKey.addedToDirectoryDateKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.addedToDirectoryDateKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.attributeModificationDateKey()", { URLResourceKey.attributeModificationDateKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.attributeModificationDateKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.canonicalPathKey()", { URLResourceKey.canonicalPathKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.canonicalPathKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.contentAccessDateKey()", { URLResourceKey.contentAccessDateKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.contentAccessDateKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.contentModificationDateKey()", { URLResourceKey.contentModificationDateKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.contentModificationDateKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.creationDateKey()", { URLResourceKey.creationDateKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.creationDateKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.customIconKey()", { URLResourceKey.customIconKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.customIconKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.documentIdentifierKey()", { URLResourceKey.documentIdentifierKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.documentIdentifierKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.effectiveIconKey()", { URLResourceKey.effectiveIconKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.effectiveIconKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.fileAllocatedSizeKey()", { URLResourceKey.fileAllocatedSizeKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.fileAllocatedSizeKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.fileResourceIdentifierKey()", { URLResourceKey.fileResourceIdentifierKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.fileResourceIdentifierKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.fileResourceTypeKey()", { URLResourceKey.fileResourceTypeKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.fileResourceTypeKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.fileSecurityKey()", { URLResourceKey.fileSecurityKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.fileSecurityKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.fileSizeKey()", { URLResourceKey.fileSizeKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.fileSizeKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.generationIdentifierKey()", { URLResourceKey.generationIdentifierKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.generationIdentifierKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.hasHiddenExtensionKey()", { URLResourceKey.hasHiddenExtensionKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.hasHiddenExtensionKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isAliasFileKey()", { URLResourceKey.isAliasFileKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isAliasFileKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isApplicationKey()", { URLResourceKey.isApplicationKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isApplicationKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isDirectoryKey()", { URLResourceKey.isDirectoryKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isDirectoryKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isExcludedFromBackupKey()", { URLResourceKey.isExcludedFromBackupKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isExcludedFromBackupKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isExecutableKey()", { URLResourceKey.isExecutableKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isExecutableKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isHiddenKey()", { URLResourceKey.isHiddenKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isHiddenKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isMountTriggerKey()", { URLResourceKey.isMountTriggerKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isMountTriggerKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isPackageKey()", { URLResourceKey.isPackageKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isPackageKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isReadableKey()", { URLResourceKey.isReadableKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isReadableKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isRegularFileKey()", { URLResourceKey.isRegularFileKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isRegularFileKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isSymbolicLinkKey()", { URLResourceKey.isSymbolicLinkKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isSymbolicLinkKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isSystemImmutableKey()", { URLResourceKey.isSystemImmutableKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isSystemImmutableKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isUbiquitousItemKey()", { URLResourceKey.isUbiquitousItemKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isUbiquitousItemKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isUserImmutableKey()", { URLResourceKey.isUserImmutableKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isUserImmutableKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isVolumeKey()", { URLResourceKey.isVolumeKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isVolumeKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.isWritableKey()", { URLResourceKey.isWritableKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.isWritableKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.keysOfUnsetValuesKey()", { URLResourceKey.keysOfUnsetValuesKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.keysOfUnsetValuesKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.labelColorKey()", { URLResourceKey.labelColorKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.labelColorKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.labelNumberKey()", { URLResourceKey.labelNumberKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.labelNumberKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.linkCountKey()", { URLResourceKey.linkCountKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.linkCountKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.localizedLabelKey()", { URLResourceKey.localizedLabelKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.localizedLabelKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.localizedNameKey()", { URLResourceKey.localizedNameKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.localizedNameKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.localizedTypeDescriptionKey()", { URLResourceKey.localizedTypeDescriptionKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.localizedTypeDescriptionKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.nameKey()", { URLResourceKey.nameKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.nameKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.parentDirectoryURLKey()", { URLResourceKey.parentDirectoryURLKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.parentDirectoryURLKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.pathKey()", { URLResourceKey.pathKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.pathKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.preferredIOBlockSizeKey()", { URLResourceKey.preferredIOBlockSizeKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.preferredIOBlockSizeKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.totalFileAllocatedSizeKey()", { URLResourceKey.totalFileAllocatedSizeKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.totalFileAllocatedSizeKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть240(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.totalFileSizeKey()", { URLResourceKey.totalFileSizeKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.totalFileSizeKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.ubiquitousItemContainerDisplayNameKey()", { URLResourceKey.ubiquitousItemContainerDisplayNameKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.ubiquitousItemContainerDisplayNameKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.ubiquitousItemDownloadRequestedKey()", { URLResourceKey.ubiquitousItemDownloadRequestedKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.ubiquitousItemDownloadRequestedKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.ubiquitousItemDownloadingErrorKey()", { URLResourceKey.ubiquitousItemDownloadingErrorKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.ubiquitousItemDownloadingErrorKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.ubiquitousItemDownloadingStatusKey()", { URLResourceKey.ubiquitousItemDownloadingStatusKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.ubiquitousItemDownloadingStatusKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.ubiquitousItemHasUnresolvedConflictsKey()", { URLResourceKey.ubiquitousItemHasUnresolvedConflictsKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.ubiquitousItemHasUnresolvedConflictsKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.ubiquitousItemIsDownloadingKey()", { URLResourceKey.ubiquitousItemIsDownloadingKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.ubiquitousItemIsDownloadingKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.ubiquitousItemIsUploadedKey()", { URLResourceKey.ubiquitousItemIsUploadedKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.ubiquitousItemIsUploadedKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.ubiquitousItemIsUploadingKey()", { URLResourceKey.ubiquitousItemIsUploadingKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.ubiquitousItemIsUploadingKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.ubiquitousItemUploadingErrorKey()", { URLResourceKey.ubiquitousItemUploadingErrorKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.ubiquitousItemUploadingErrorKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeAvailableCapacityKey()", { URLResourceKey.volumeAvailableCapacityKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeAvailableCapacityKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeCreationDateKey()", { URLResourceKey.volumeCreationDateKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeCreationDateKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIdentifierKey()", { URLResourceKey.volumeIdentifierKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIdentifierKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsAutomountedKey()", { URLResourceKey.volumeIsAutomountedKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsAutomountedKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsBrowsableKey()", { URLResourceKey.volumeIsBrowsableKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsBrowsableKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsEjectableKey()", { URLResourceKey.volumeIsEjectableKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsEjectableKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsEncryptedKey()", { URLResourceKey.volumeIsEncryptedKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsEncryptedKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsInternalKey()", { URLResourceKey.volumeIsInternalKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsInternalKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsJournalingKey()", { URLResourceKey.volumeIsJournalingKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsJournalingKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsLocalKey()", { URLResourceKey.volumeIsLocalKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsLocalKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsReadOnlyKey()", { URLResourceKey.volumeIsReadOnlyKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsReadOnlyKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsRemovableKey()", { URLResourceKey.volumeIsRemovableKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsRemovableKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeIsRootFileSystemKey()", { URLResourceKey.volumeIsRootFileSystemKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeIsRootFileSystemKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeLocalizedFormatDescriptionKey()", { URLResourceKey.volumeLocalizedFormatDescriptionKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeLocalizedFormatDescriptionKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeLocalizedNameKey()", { URLResourceKey.volumeLocalizedNameKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeLocalizedNameKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeMaximumFileSizeKey()", { URLResourceKey.volumeMaximumFileSizeKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeMaximumFileSizeKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeNameKey()", { URLResourceKey.volumeNameKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeNameKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeResourceCountKey()", { URLResourceKey.volumeResourceCountKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeResourceCountKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsAdvisoryFileLockingKey()", { URLResourceKey.volumeSupportsAdvisoryFileLockingKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsAdvisoryFileLockingKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsCasePreservedNamesKey()", { URLResourceKey.volumeSupportsCasePreservedNamesKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsCasePreservedNamesKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsCaseSensitiveNamesKey()", { URLResourceKey.volumeSupportsCaseSensitiveNamesKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsCaseSensitiveNamesKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsCompressionKey()", { URLResourceKey.volumeSupportsCompressionKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsCompressionKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsExclusiveRenamingKey()", { URLResourceKey.volumeSupportsExclusiveRenamingKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsExclusiveRenamingKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsExtendedSecurityKey()", { URLResourceKey.volumeSupportsExtendedSecurityKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsExtendedSecurityKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsFileCloningKey()", { URLResourceKey.volumeSupportsFileCloningKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsFileCloningKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsHardLinksKey()", { URLResourceKey.volumeSupportsHardLinksKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsHardLinksKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsJournalingKey()", { URLResourceKey.volumeSupportsJournalingKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsJournalingKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsPersistentIDsKey()", { URLResourceKey.volumeSupportsPersistentIDsKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsPersistentIDsKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsRenamingKey()", { URLResourceKey.volumeSupportsRenamingKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsRenamingKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsRootDirectoryDatesKey()", { URLResourceKey.volumeSupportsRootDirectoryDatesKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsRootDirectoryDatesKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsSparseFilesKey()", { URLResourceKey.volumeSupportsSparseFilesKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsSparseFilesKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsSwapRenamingKey()", { URLResourceKey.volumeSupportsSwapRenamingKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsSwapRenamingKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsSymbolicLinksKey()", { URLResourceKey.volumeSupportsSymbolicLinksKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsSymbolicLinksKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsVolumeSizesKey()", { URLResourceKey.volumeSupportsVolumeSizesKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsVolumeSizesKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeSupportsZeroRunsKey()", { URLResourceKey.volumeSupportsZeroRunsKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeSupportsZeroRunsKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeTotalCapacityKey()", { URLResourceKey.volumeTotalCapacityKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeTotalCapacityKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeURLForRemountingKey()", { URLResourceKey.volumeURLForRemountingKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeURLForRemountingKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeURLKey()", { URLResourceKey.volumeURLKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeURLKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть288(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.volumeUUIDStringKey()", { URLResourceKey.volumeUUIDStringKey } as @Sendable () -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.volumeUUIDStringKey()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.init(String)", { URLResourceKey($0) } as @Sendable (String) -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.init(rawValue:String)", { URLResourceKey(rawValue: $0) } as @Sendable (String) -> URLResourceKey)
+    } else {
+        try обработать("Foundation.URLResourceKey.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.!=(URLResourceKey,URLResourceKey)", { $0 != $1 } as @Sendable (URLResourceKey, URLResourceKey) -> Bool)
+    } else {
+        try обработать("Foundation.URLResourceKey.!=(URLResourceKey,URLResourceKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceKey.hashValue(URLResourceKey)", { $0.hashValue } as @Sendable (URLResourceKey) -> Int)
+    } else {
+        try обработать("Foundation.URLResourceKey.hashValue(URLResourceKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.init()", { URLResourceValues() } as @MainActor @Sendable () -> URLResourceValues)
+    } else {
+        try обработать("Foundation.URLResourceValues.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.addedToDirectoryDate(URLResourceValues)", { $0.addedToDirectoryDate } as @MainActor @Sendable (URLResourceValues) -> Date?)
+    } else {
+        try обработать("Foundation.URLResourceValues.addedToDirectoryDate(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.attributeModificationDate(URLResourceValues)", { $0.attributeModificationDate } as @MainActor @Sendable (URLResourceValues) -> Date?)
+    } else {
+        try обработать("Foundation.URLResourceValues.attributeModificationDate(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.canonicalPath(URLResourceValues)", { $0.canonicalPath } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.canonicalPath(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.contentAccessDate(URLResourceValues)", { $0.contentAccessDate } as @MainActor @Sendable (URLResourceValues) -> Date?)
+    } else {
+        try обработать("Foundation.URLResourceValues.contentAccessDate(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.contentModificationDate(URLResourceValues)", { $0.contentModificationDate } as @MainActor @Sendable (URLResourceValues) -> Date?)
+    } else {
+        try обработать("Foundation.URLResourceValues.contentModificationDate(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.creationDate(URLResourceValues)", { $0.creationDate } as @MainActor @Sendable (URLResourceValues) -> Date?)
+    } else {
+        try обработать("Foundation.URLResourceValues.creationDate(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.documentIdentifier(URLResourceValues)", { $0.documentIdentifier } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.documentIdentifier(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.fileAllocatedSize(URLResourceValues)", { $0.fileAllocatedSize } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.fileAllocatedSize(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.fileResourceType(URLResourceValues)", { $0.fileResourceType } as @MainActor @Sendable (URLResourceValues) -> URLFileResourceType?)
+    } else {
+        try обработать("Foundation.URLResourceValues.fileResourceType(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.fileSize(URLResourceValues)", { $0.fileSize } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.fileSize(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.hasHiddenExtension(URLResourceValues)", { $0.hasHiddenExtension } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.hasHiddenExtension(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isAliasFile(URLResourceValues)", { $0.isAliasFile } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isAliasFile(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isApplication(URLResourceValues)", { $0.isApplication } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isApplication(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isDirectory(URLResourceValues)", { $0.isDirectory } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isDirectory(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isExcludedFromBackup(URLResourceValues)", { $0.isExcludedFromBackup } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isExcludedFromBackup(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isExecutable(URLResourceValues)", { $0.isExecutable } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isExecutable(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isHidden(URLResourceValues)", { $0.isHidden } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isHidden(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isMountTrigger(URLResourceValues)", { $0.isMountTrigger } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isMountTrigger(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isPackage(URLResourceValues)", { $0.isPackage } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isPackage(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isReadable(URLResourceValues)", { $0.isReadable } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isReadable(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isRegularFile(URLResourceValues)", { $0.isRegularFile } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isRegularFile(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isSymbolicLink(URLResourceValues)", { $0.isSymbolicLink } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isSymbolicLink(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isSystemImmutable(URLResourceValues)", { $0.isSystemImmutable } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isSystemImmutable(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isUbiquitousItem(URLResourceValues)", { $0.isUbiquitousItem } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isUbiquitousItem(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isUserImmutable(URLResourceValues)", { $0.isUserImmutable } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isUserImmutable(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isVolume(URLResourceValues)", { $0.isVolume } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isVolume(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isWritable(URLResourceValues)", { $0.isWritable } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isWritable(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.labelNumber(URLResourceValues)", { $0.labelNumber } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.labelNumber(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.linkCount(URLResourceValues)", { $0.linkCount } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.linkCount(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.localizedLabel(URLResourceValues)", { $0.localizedLabel } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.localizedLabel(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.localizedName(URLResourceValues)", { $0.localizedName } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.localizedName(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.localizedTypeDescription(URLResourceValues)", { $0.localizedTypeDescription } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.localizedTypeDescription(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.name(URLResourceValues)", { $0.name } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.name(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.parentDirectory(URLResourceValues)", { $0.parentDirectory } as @MainActor @Sendable (URLResourceValues) -> URL?)
+    } else {
+        try обработать("Foundation.URLResourceValues.parentDirectory(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.path(URLResourceValues)", { $0.path } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.path(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.preferredIOBlockSize(URLResourceValues)", { $0.preferredIOBlockSize } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.preferredIOBlockSize(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.totalFileAllocatedSize(URLResourceValues)", { $0.totalFileAllocatedSize } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.totalFileAllocatedSize(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.totalFileSize(URLResourceValues)", { $0.totalFileSize } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.totalFileSize(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.ubiquitousItemContainerDisplayName(URLResourceValues)", { $0.ubiquitousItemContainerDisplayName } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.ubiquitousItemContainerDisplayName(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.ubiquitousItemDownloadRequested(URLResourceValues)", { $0.ubiquitousItemDownloadRequested } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.ubiquitousItemDownloadRequested(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.ubiquitousItemDownloadingError(URLResourceValues)", { $0.ubiquitousItemDownloadingError } as @MainActor @Sendable (URLResourceValues) -> NSError?)
+    } else {
+        try обработать("Foundation.URLResourceValues.ubiquitousItemDownloadingError(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.ubiquitousItemHasUnresolvedConflicts(URLResourceValues)", { $0.ubiquitousItemHasUnresolvedConflicts } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.ubiquitousItemHasUnresolvedConflicts(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть336(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.ubiquitousItemIsDownloading(URLResourceValues)", { $0.ubiquitousItemIsDownloading } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.ubiquitousItemIsDownloading(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.ubiquitousItemIsUploaded(URLResourceValues)", { $0.ubiquitousItemIsUploaded } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.ubiquitousItemIsUploaded(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.ubiquitousItemIsUploading(URLResourceValues)", { $0.ubiquitousItemIsUploading } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.ubiquitousItemIsUploading(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.ubiquitousItemUploadingError(URLResourceValues)", { $0.ubiquitousItemUploadingError } as @MainActor @Sendable (URLResourceValues) -> NSError?)
+    } else {
+        try обработать("Foundation.URLResourceValues.ubiquitousItemUploadingError(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volume(URLResourceValues)", { $0.volume } as @MainActor @Sendable (URLResourceValues) -> URL?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volume(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeAvailableCapacity(URLResourceValues)", { $0.volumeAvailableCapacity } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeAvailableCapacity(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeCreationDate(URLResourceValues)", { $0.volumeCreationDate } as @MainActor @Sendable (URLResourceValues) -> Date?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeCreationDate(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsAutomounted(URLResourceValues)", { $0.volumeIsAutomounted } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsAutomounted(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsBrowsable(URLResourceValues)", { $0.volumeIsBrowsable } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsBrowsable(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsEjectable(URLResourceValues)", { $0.volumeIsEjectable } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsEjectable(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsEncrypted(URLResourceValues)", { $0.volumeIsEncrypted } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsEncrypted(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsInternal(URLResourceValues)", { $0.volumeIsInternal } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsInternal(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsJournaling(URLResourceValues)", { $0.volumeIsJournaling } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsJournaling(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsLocal(URLResourceValues)", { $0.volumeIsLocal } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsLocal(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsReadOnly(URLResourceValues)", { $0.volumeIsReadOnly } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsReadOnly(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsRemovable(URLResourceValues)", { $0.volumeIsRemovable } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsRemovable(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeIsRootFileSystem(URLResourceValues)", { $0.volumeIsRootFileSystem } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeIsRootFileSystem(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeLocalizedFormatDescription(URLResourceValues)", { $0.volumeLocalizedFormatDescription } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeLocalizedFormatDescription(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeLocalizedName(URLResourceValues)", { $0.volumeLocalizedName } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeLocalizedName(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeMaximumFileSize(URLResourceValues)", { $0.volumeMaximumFileSize } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeMaximumFileSize(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeName(URLResourceValues)", { $0.volumeName } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeName(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeResourceCount(URLResourceValues)", { $0.volumeResourceCount } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeResourceCount(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsAdvisoryFileLocking(URLResourceValues)", { $0.volumeSupportsAdvisoryFileLocking } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsAdvisoryFileLocking(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsCasePreservedNames(URLResourceValues)", { $0.volumeSupportsCasePreservedNames } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsCasePreservedNames(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsCaseSensitiveNames(URLResourceValues)", { $0.volumeSupportsCaseSensitiveNames } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsCaseSensitiveNames(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsCompression(URLResourceValues)", { $0.volumeSupportsCompression } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsCompression(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsExtendedSecurity(URLResourceValues)", { $0.volumeSupportsExtendedSecurity } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsExtendedSecurity(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsHardLinks(URLResourceValues)", { $0.volumeSupportsHardLinks } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsHardLinks(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsJournaling(URLResourceValues)", { $0.volumeSupportsJournaling } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsJournaling(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsPersistentIDs(URLResourceValues)", { $0.volumeSupportsPersistentIDs } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsPersistentIDs(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsRenaming(URLResourceValues)", { $0.volumeSupportsRenaming } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsRenaming(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsRootDirectoryDates(URLResourceValues)", { $0.volumeSupportsRootDirectoryDates } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsRootDirectoryDates(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsSparseFiles(URLResourceValues)", { $0.volumeSupportsSparseFiles } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsSparseFiles(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsSymbolicLinks(URLResourceValues)", { $0.volumeSupportsSymbolicLinks } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsSymbolicLinks(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsVolumeSizes(URLResourceValues)", { $0.volumeSupportsVolumeSizes } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsVolumeSizes(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeSupportsZeroRuns(URLResourceValues)", { $0.volumeSupportsZeroRuns } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeSupportsZeroRuns(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeTotalCapacity(URLResourceValues)", { $0.volumeTotalCapacity } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeTotalCapacity(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeURLForRemounting(URLResourceValues)", { $0.volumeURLForRemounting } as @MainActor @Sendable (URLResourceValues) -> URL?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeURLForRemounting(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeUUIDString(URLResourceValues)", { $0.volumeUUIDString } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeUUIDString(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.contentAccessDate(URLResourceValues,Date?) set", { $0.contentAccessDate = $1 } as @MainActor @Sendable (inout URLResourceValues, Date?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.contentAccessDate(URLResourceValues,Date?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.contentAccessDate(URLResourceValues)", { $0.contentAccessDate } as @MainActor @Sendable (URLResourceValues) -> Date?)
+    } else {
+        try обработать("Foundation.URLResourceValues.contentAccessDate(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.contentModificationDate(URLResourceValues,Date?) set", { $0.contentModificationDate = $1 } as @MainActor @Sendable (inout URLResourceValues, Date?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.contentModificationDate(URLResourceValues,Date?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.contentModificationDate(URLResourceValues)", { $0.contentModificationDate } as @MainActor @Sendable (URLResourceValues) -> Date?)
+    } else {
+        try обработать("Foundation.URLResourceValues.contentModificationDate(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.creationDate(URLResourceValues,Date?) set", { $0.creationDate = $1 } as @MainActor @Sendable (inout URLResourceValues, Date?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.creationDate(URLResourceValues,Date?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.creationDate(URLResourceValues)", { $0.creationDate } as @MainActor @Sendable (URLResourceValues) -> Date?)
+    } else {
+        try обработать("Foundation.URLResourceValues.creationDate(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.hasHiddenExtension(URLResourceValues,Bool?) set", { $0.hasHiddenExtension = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.hasHiddenExtension(URLResourceValues,Bool?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.hasHiddenExtension(URLResourceValues)", { $0.hasHiddenExtension } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.hasHiddenExtension(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.isExcludedFromBackup(URLResourceValues,Bool?) set", { $0.isExcludedFromBackup = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.isExcludedFromBackup(URLResourceValues,Bool?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть384(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isExcludedFromBackup(URLResourceValues)", { $0.isExcludedFromBackup } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isExcludedFromBackup(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.isHidden(URLResourceValues,Bool?) set", { $0.isHidden = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.isHidden(URLResourceValues,Bool?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isHidden(URLResourceValues)", { $0.isHidden } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isHidden(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.isPackage(URLResourceValues,Bool?) set", { $0.isPackage = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.isPackage(URLResourceValues,Bool?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isPackage(URLResourceValues)", { $0.isPackage } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isPackage(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.isUserImmutable(URLResourceValues,Bool?) set", { $0.isUserImmutable = $1 } as @MainActor @Sendable (inout URLResourceValues, Bool?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.isUserImmutable(URLResourceValues,Bool?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isUserImmutable(URLResourceValues)", { $0.isUserImmutable } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isUserImmutable(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.labelNumber(URLResourceValues,Int?) set", { $0.labelNumber = $1 } as @MainActor @Sendable (inout URLResourceValues, Int?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.labelNumber(URLResourceValues,Int?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.labelNumber(URLResourceValues)", { $0.labelNumber } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.labelNumber(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.name(URLResourceValues,String?) set", { $0.name = $1 } as @MainActor @Sendable (inout URLResourceValues, String?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.name(URLResourceValues,String?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.name(URLResourceValues)", { $0.name } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.name(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URLResourceValues.volumeName(URLResourceValues,String?) set", { $0.volumeName = $1 } as @MainActor @Sendable (inout URLResourceValues, String?) -> Void)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeName(URLResourceValues,String?) set") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.volumeName(URLResourceValues)", { $0.volumeName } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.volumeName(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Set.fromArray([URLResourceKey])", { Set($0) } as @Sendable ([URLResourceKey]) -> Set<URLResourceKey>)
+    } else {
+        try обработать("FUMA.Set.fromArray([URLResourceKey])") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Set.fromArray([URLResourceKey])", { Set($0) } as @Sendable ([URLResourceKey]) -> Set<URLResourceKey>)
+    } else {
+        try обработать("FUMA.Set.fromArray([URLResourceKey])") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Set.fromArray([URLResourceKey])", { Set($0) } as @Sendable ([URLResourceKey]) -> Set<URLResourceKey>)
+    } else {
+        try обработать("FUMA.Set.fromArray([URLResourceKey])") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "FUMA.Set.fromArray([URLResourceKey])", { Set($0) } as @Sendable ([URLResourceKey]) -> Set<URLResourceKey>)
+    } else {
+        try обработать("FUMA.Set.fromArray([URLResourceKey])") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)", { URL(filePath: $0, directoryHint: $1, relativeTo: $2) } as @Sendable (String, URL.DirectoryHint, URL?) -> URL)
+    } else {
+        try обработать("Foundation.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.checkResourceIsReachable(URL) throws", { try $0.checkResourceIsReachable() } as @Sendable (URL) throws -> Bool)
+    } else {
+        try обработать("Foundation.URL.checkResourceIsReachable(URL) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws", { try $0.resourceValues(forKeys: $1) } as @MainActor @Sendable (URL, Set<URLResourceKey>) throws -> URLResourceValues)
+    } else {
+        try обработать("Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isDirectory(URLResourceValues)", { $0.isDirectory } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isDirectory(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isRegularFile(URLResourceValues)", { $0.isRegularFile } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isRegularFile(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isSymbolicLink(URLResourceValues)", { $0.isSymbolicLink } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isSymbolicLink(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.fileSize(URLResourceValues)", { $0.fileSize } as @MainActor @Sendable (URLResourceValues) -> Int?)
+    } else {
+        try обработать("Foundation.URLResourceValues.fileSize(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.name(URLResourceValues)", { $0.name } as @MainActor @Sendable (URLResourceValues) -> String?)
+    } else {
+        try обработать("Foundation.URLResourceValues.name(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URL.removeCachedResourceValue(URL,URLResourceKey) mutating", { $0.removeCachedResourceValue(forKey: $1) } as @Sendable (inout URL, URLResourceKey) -> Void)
+    } else {
+        try обработать("Foundation.URL.removeCachedResourceValue(URL,URLResourceKey) mutating") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws", { try $0.resourceValues(forKeys: $1) } as @MainActor @Sendable (URL, Set<URLResourceKey>) throws -> URLResourceValues)
+    } else {
+        try обработать("Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLResourceValues.isDirectory(URLResourceValues)", { $0.isDirectory } as @MainActor @Sendable (URLResourceValues) -> Bool?)
+    } else {
+        try обработать("Foundation.URLResourceValues.isDirectory(URLResourceValues)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
 do {
     var память = ПамятьAPI()
@@ -1295,6 +2383,10 @@ do {
     try часть96(&память)
     try часть144(&память)
     try часть192(&память)
+    try часть240(&память)
+    try часть288(&память)
+    try часть336(&память)
+    try часть384(&память)
     guard getchar() == EOF else { throw Отказ.поток }
 } catch {
     exit(2)

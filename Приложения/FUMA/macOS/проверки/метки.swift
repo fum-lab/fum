@@ -11,6 +11,7 @@ let группы = [
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ДанныеBase64.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КодировкиСтрок.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/СловариFoundation.swift",
+        "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/МножестваFoundation.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиОкна.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПривязкиБраузера.swift",
         "Приложения/FUMA/macOS/Sources/ИсполнениеОператора/Metal513.swift",
