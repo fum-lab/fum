@@ -2026,10 +2026,46 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     return (строки + ["}", ""]).joined(separator: "\n")
 }
 
+/// Короткие формы четырёх объявлений Data, у которых SDK задаёт options = [].
+func исходникBase64(_ данные: Data) throws -> String {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard ["Foundation", "FoundationEssentials"].contains(граф.module.name) else {
+        throw Отказ("Ожидается граф Foundation или FoundationEssentials")
+    }
+    let символы = граф.symbols.filter { $0.pathComponents.first == "Data" }
+    var строки = [меткаПривязок, "import Foundation", "", "extension КаталогAPI {", "    mutating func подключитьBase64() {"]
+    func добавить(_ путь: String, _ вид: String, _ объявление: String, _ привязка: Привязка) throws {
+        let совпадения = символы.filter {
+            $0.pathComponents == ["Data", путь] && $0.kind.identifier == вид &&
+                $0.declarationFragments?.map(\.spelling).joined() == объявление
+        }
+        guard совпадения.count == 1 else { throw Отказ("Ожидается одно объявление Data: " + объявление) }
+        let вызов = привязка.вызов
+        строки.append("        добавить(\"\(привязка.ключ)\", \"\(привязка.выход)\", \"\(вызов)\", \(вызов))")
+    }
+    for тип in ["String", "Data"] {
+        let метод = "base64Encoded" + тип
+        try добавить(метод + "(options:)", "swift.method",
+                     "func \(метод)(options: Data.Base64EncodingOptions = []) -> \(тип)",
+                     Привязка(имя: "Foundation.Data." + метод, выражение: "{ $0.\(метод)() }", входы: ["Data"], выход: тип))
+        try добавить("init(base64Encoded:options:)", "swift.init",
+                     "init?(base64Encoded base64\(тип): \(тип), options: Data.Base64DecodingOptions = [])",
+                     Привязка(имя: "Foundation.Data.init", выражение: "{ Data(base64Encoded: $0) }",
+                              входы: [тип], выход: "Data?", метки: ["base64Encoded"]))
+    }
+    return (строки + ["    }", "}", ""]).joined(separator: "\n")
+}
+
 @main enum Генератор {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--base64" {
+                guard пути.count == 2 else { throw Отказ("--base64 граф-Foundation.json") }
+                let код = try исходникBase64(Data(contentsOf: URL(fileURLWithPath: пути[1])))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
             if пути.first == "--поток-api" {
                 guard пути.count == 3 else { throw Отказ("--поток-api поток.swift тип-содержимого.swift") }
                 let поток = try String(contentsOfFile: пути[1], encoding: .utf8)

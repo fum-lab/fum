@@ -3,6 +3,29 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func дляBase64НужныЧетыреОднозначныхОбъявленияСУмолчаниями() throws {
+        let граф = """
+        {"module":{"name":"Foundation"},"symbols":[
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Data","base64EncodedData(options:)"],
+           "declarationFragments":[{"spelling":"func base64EncodedData(options: Data.Base64EncodingOptions = []) -> Data"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["Data","base64EncodedString(options:)"],
+           "declarationFragments":[{"spelling":"func base64EncodedString(options: Data.Base64EncodingOptions = []) -> String"}]},
+          {"kind":{"identifier":"swift.init"},"pathComponents":["Data","init(base64Encoded:options:)"],
+           "declarationFragments":[{"spelling":"init?(base64Encoded base64String: String, options: Data.Base64DecodingOptions = [])"}]},
+          {"kind":{"identifier":"swift.init"},"pathComponents":["Data","init(base64Encoded:options:)"],
+           "declarationFragments":[{"spelling":"init?(base64Encoded base64Data: Data, options: Data.Base64DecodingOptions = [])"}]}]}
+        """
+        let код = try исходникBase64(Data(граф.utf8))
+        #expect(код.components(separatedBy: "        добавить(").count == 5)
+        let linux = граф.replacingOccurrences(of: "\"Foundation\"", with: "\"FoundationEssentials\"")
+        #expect(try исходникBase64(Data(linux.utf8)) == код)
+        for (до, после) in [("Foundation\"", "Other\""), (" = []", ""), ("init?(", "init("),
+                            ("base64Data: Data", "base64String: String")] {
+            let подмена = граф.replacingOccurrences(of: до, with: после)
+            #expect(throws: Отказ.self) { try исходникBase64(Data(подмена.utf8)) }
+        }
+    }
+
     @Test func поставленныйПотокСовпадаетСИсходниками() throws {
         var корень = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { корень.deleteLastPathComponent() }

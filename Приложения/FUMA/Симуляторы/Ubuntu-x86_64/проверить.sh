@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 swiftc=${1:-"$HOME/.local/bin/swiftc"}
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift -o fum
+"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift -o fum
 input=данные/вход.jsonl
 ./fum --перевести-вызовы-в-swift <"$input" | cmp linux-перевод.swift -
 "$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
@@ -42,6 +42,7 @@ sha256sum linux-перевод.swift
     echo "$dir $count/$count $actual"
 }
 проверитьПоток UniformTypeIdentifiers 14 перевод-mime UniformTypeIdentifiers/ожидание-linux.jsonl UniformTypeIdentifiers/Доступность.diff
+проверитьПоток Foundation/Base64 18 перевод-base64 Foundation/Base64/ожидание.jsonl Foundation/Base64/Доступность.diff
 проверитьПоток Swift 362 перевод-кортежей
 проверитьПоток Swift/FullWidth 324 перевод-полной-разрядности
 проверитьПоток Swift/Text 58 перевод-текста

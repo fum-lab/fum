@@ -1,0 +1,15 @@
+--- macOS
++++ Минимальный
+@@ -541,11 +541,7 @@
+     try выполнить(&память, "Foundation.Data.base64EncodedString(Data)", { $0.base64EncodedString() } as @Sendable (Data) -> String)
+     try выполнить(&память, "Foundation.Data.init(base64Encoded:String)", { Data(base64Encoded: $0) } as @Sendable (String) -> Data?)
+     try выполнить(&память, "Foundation.Data.base64EncodedString(Data)", { $0.base64EncodedString() } as @Sendable (Data) -> String)
+-    if #available(macOS 27.3, *) {
+-        try выполнить(&память, "Swift.min<Int>(Int,Int)", { Swift.min($0, $1) } as @Sendable (Int, Int) -> Int)
+-    } else {
+-        try обработать("Swift.min<Int>(Int,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+-    }
++    try выполнить(&память, "Swift.min<Int>(Int,Int)", { Swift.min($0, $1) } as @Sendable (Int, Int) -> Int)
+ }
+ do {
+     var память = ПамятьAPI()
