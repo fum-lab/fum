@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreML
 import Foundation
-@MainActor func часть5457(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6453(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLComputeUnits.all()", { MLComputeUnits.all } as @Sendable () -> MLComputeUnits)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreML.MLComputeUnits.rawValue(MLComputeUnits)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5460(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6456(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLComputeUnits.init(rawValue:Int)", { MLComputeUnits(rawValue: $0) } as @Sendable (Int) -> MLComputeUnits?)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CoreML.MLComputeUnits.rawValue(MLComputeUnits)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5463(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6459(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLFeatureType.dictionary()", { MLFeatureType.dictionary } as @Sendable () -> MLFeatureType)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CoreML.MLFeatureType.rawValue(MLFeatureType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5466(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6462(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLFeatureType.init(rawValue:Int)", { MLFeatureType(rawValue: $0) } as @Sendable (Int) -> MLFeatureType?)
     } else {
@@ -49,7 +49,31 @@ import Foundation
         try обработать("CoreML.MLFeatureType.rawValue(MLFeatureType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5469(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6465(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreML.MLFeatureValue.ImageOption.cropAndScale()", { MLFeatureValue.ImageOption.cropAndScale } as @Sendable () -> MLFeatureValue.ImageOption)
+    } else {
+        try обработать("CoreML.MLFeatureValue.ImageOption.cropAndScale()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreML.MLFeatureValue.ImageOption.rawValue(MLFeatureValue.ImageOption)", { $0.rawValue } as @Sendable (MLFeatureValue.ImageOption) -> String)
+    } else {
+        try обработать("CoreML.MLFeatureValue.ImageOption.rawValue(MLFeatureValue.ImageOption)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6468(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreML.MLFeatureValue.ImageOption.init(rawValue:String)", { MLFeatureValue.ImageOption(rawValue: $0) } as @Sendable (String) -> MLFeatureValue.ImageOption)
+    } else {
+        try обработать("CoreML.MLFeatureValue.ImageOption.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreML.MLFeatureValue.ImageOption.rawValue(MLFeatureValue.ImageOption)", { $0.rawValue } as @Sendable (MLFeatureValue.ImageOption) -> String)
+    } else {
+        try обработать("CoreML.MLFeatureValue.ImageOption.rawValue(MLFeatureValue.ImageOption)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6471(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLImageSizeConstraintType.enumerated()", { MLImageSizeConstraintType.enumerated } as @Sendable () -> MLImageSizeConstraintType)
     } else {
@@ -61,7 +85,7 @@ import Foundation
         try обработать("CoreML.MLImageSizeConstraintType.rawValue(MLImageSizeConstraintType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5472(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6474(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLImageSizeConstraintType.init(rawValue:Int)", { MLImageSizeConstraintType(rawValue: $0) } as @Sendable (Int) -> MLImageSizeConstraintType?)
     } else {
@@ -73,7 +97,7 @@ import Foundation
         try обработать("CoreML.MLImageSizeConstraintType.rawValue(MLImageSizeConstraintType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5475(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6477(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLModelError.Code.customLayer()", { MLModelError.Code.customLayer } as @Sendable () -> MLModelError.Code)
     } else {
@@ -85,7 +109,7 @@ import Foundation
         try обработать("CoreML.MLModelError.Code.rawValue(MLModelError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5478(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6480(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLModelError.Code.init(rawValue:Int)", { MLModelError.Code(rawValue: $0) } as @Sendable (Int) -> MLModelError.Code?)
     } else {
@@ -97,7 +121,31 @@ import Foundation
         try обработать("CoreML.MLModelError.Code.rawValue(MLModelError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5481(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6483(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreML.MLModelMetadataKey.author()", { MLModelMetadataKey.author } as @Sendable () -> MLModelMetadataKey)
+    } else {
+        try обработать("CoreML.MLModelMetadataKey.author()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreML.MLModelMetadataKey.rawValue(MLModelMetadataKey)", { $0.rawValue } as @Sendable (MLModelMetadataKey) -> String)
+    } else {
+        try обработать("CoreML.MLModelMetadataKey.rawValue(MLModelMetadataKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6486(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreML.MLModelMetadataKey.init(rawValue:String)", { MLModelMetadataKey(rawValue: $0) } as @Sendable (String) -> MLModelMetadataKey)
+    } else {
+        try обработать("CoreML.MLModelMetadataKey.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreML.MLModelMetadataKey.rawValue(MLModelMetadataKey)", { $0.rawValue } as @Sendable (MLModelMetadataKey) -> String)
+    } else {
+        try обработать("CoreML.MLModelMetadataKey.rawValue(MLModelMetadataKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6489(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLMultiArrayDataType.double()", { MLMultiArrayDataType.double } as @Sendable () -> MLMultiArrayDataType)
     } else {
@@ -109,7 +157,7 @@ import Foundation
         try обработать("CoreML.MLMultiArrayDataType.rawValue(MLMultiArrayDataType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5484(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6492(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLMultiArrayDataType.init(rawValue:Int)", { MLMultiArrayDataType(rawValue: $0) } as @Sendable (Int) -> MLMultiArrayDataType?)
     } else {
@@ -121,7 +169,7 @@ import Foundation
         try обработать("CoreML.MLMultiArrayDataType.rawValue(MLMultiArrayDataType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5487(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6495(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLMultiArrayShapeConstraintType.enumerated()", { MLMultiArrayShapeConstraintType.enumerated } as @Sendable () -> MLMultiArrayShapeConstraintType)
     } else {
@@ -133,7 +181,7 @@ import Foundation
         try обработать("CoreML.MLMultiArrayShapeConstraintType.rawValue(MLMultiArrayShapeConstraintType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5490(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6498(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLMultiArrayShapeConstraintType.init(rawValue:Int)", { MLMultiArrayShapeConstraintType(rawValue: $0) } as @Sendable (Int) -> MLMultiArrayShapeConstraintType?)
     } else {
@@ -145,7 +193,7 @@ import Foundation
         try обработать("CoreML.MLMultiArrayShapeConstraintType.rawValue(MLMultiArrayShapeConstraintType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5493(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6501(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLOptimizationHints.ReshapeFrequency.frequent()", { MLOptimizationHints.ReshapeFrequency.frequent } as @Sendable () -> MLOptimizationHints.ReshapeFrequency)
     } else {
@@ -157,7 +205,7 @@ import Foundation
         try обработать("CoreML.MLOptimizationHints.ReshapeFrequency.rawValue(MLOptimizationHints.ReshapeFrequency)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5496(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6504(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLOptimizationHints.ReshapeFrequency.init(rawValue:Int)", { MLOptimizationHints.ReshapeFrequency(rawValue: $0) } as @Sendable (Int) -> MLOptimizationHints.ReshapeFrequency?)
     } else {
@@ -169,7 +217,7 @@ import Foundation
         try обработать("CoreML.MLOptimizationHints.ReshapeFrequency.rawValue(MLOptimizationHints.ReshapeFrequency)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5499(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6507(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLOptimizationHints.SpecializationStrategy.fastPrediction()", { MLOptimizationHints.SpecializationStrategy.fastPrediction } as @Sendable () -> MLOptimizationHints.SpecializationStrategy)
     } else {
@@ -181,7 +229,7 @@ import Foundation
         try обработать("CoreML.MLOptimizationHints.SpecializationStrategy.rawValue(MLOptimizationHints.SpecializationStrategy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5502(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6510(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLOptimizationHints.SpecializationStrategy.init(rawValue:Int)", { MLOptimizationHints.SpecializationStrategy(rawValue: $0) } as @Sendable (Int) -> MLOptimizationHints.SpecializationStrategy?)
     } else {
@@ -193,7 +241,7 @@ import Foundation
         try обработать("CoreML.MLOptimizationHints.SpecializationStrategy.rawValue(MLOptimizationHints.SpecializationStrategy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5505(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6513(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLTaskState.cancelling()", { MLTaskState.cancelling } as @Sendable () -> MLTaskState)
     } else {
@@ -205,7 +253,7 @@ import Foundation
         try обработать("CoreML.MLTaskState.rawValue(MLTaskState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5508(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6516(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLTaskState.init(rawValue:Int)", { MLTaskState(rawValue: $0) } as @Sendable (Int) -> MLTaskState?)
     } else {
@@ -217,7 +265,7 @@ import Foundation
         try обработать("CoreML.MLTaskState.rawValue(MLTaskState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5511(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6519(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLUpdateProgressEvent.epochEnd()", { MLUpdateProgressEvent.epochEnd } as @Sendable () -> MLUpdateProgressEvent)
     } else {
@@ -229,7 +277,7 @@ import Foundation
         try обработать("CoreML.MLUpdateProgressEvent.rawValue(MLUpdateProgressEvent)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5514(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6522(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreML.MLUpdateProgressEvent.init(rawValue:Int)", { MLUpdateProgressEvent(rawValue: $0) } as @Sendable (Int) -> MLUpdateProgressEvent)
     } else {

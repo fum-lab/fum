@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CFNetwork
 import Foundation
-@MainActor func часть3654(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4485(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFHostInfoType.addresses()", { CFHostInfoType.addresses } as @Sendable () -> CFHostInfoType)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CFNetwork.CFHostInfoType.rawValue(CFHostInfoType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3657(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4488(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFHostInfoType.init(rawValue:Int32)", { CFHostInfoType(rawValue: $0) } as @Sendable (Int32) -> CFHostInfoType?)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CFNetwork.CFHostInfoType.rawValue(CFHostInfoType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3660(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4491(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetServiceBrowserFlags.isDefault()", { CFNetServiceBrowserFlags.isDefault } as @Sendable () -> CFNetServiceBrowserFlags)
     } else {
@@ -37,14 +37,14 @@ import Foundation
         try обработать("CFNetwork.CFNetServiceBrowserFlags.rawValue(CFNetServiceBrowserFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3664(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4495(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetServiceBrowserFlags.rawValue(CFNetServiceBrowserFlags)", { $0.rawValue } as @Sendable (CFNetServiceBrowserFlags) -> UInt)
     } else {
         try обработать("CFNetwork.CFNetServiceBrowserFlags.rawValue(CFNetServiceBrowserFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3666(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4497(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetServiceMonitorType.TXT()", { CFNetServiceMonitorType.TXT } as @Sendable () -> CFNetServiceMonitorType)
     } else {
@@ -56,7 +56,7 @@ import Foundation
         try обработать("CFNetwork.CFNetServiceMonitorType.rawValue(CFNetServiceMonitorType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3669(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4500(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetServiceMonitorType.init(rawValue:Int32)", { CFNetServiceMonitorType(rawValue: $0) } as @Sendable (Int32) -> CFNetServiceMonitorType?)
     } else {
@@ -68,7 +68,7 @@ import Foundation
         try обработать("CFNetwork.CFNetServiceMonitorType.rawValue(CFNetServiceMonitorType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3672(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4503(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetServiceRegisterFlags.noAutoRename()", { CFNetServiceRegisterFlags.noAutoRename } as @Sendable () -> CFNetServiceRegisterFlags)
     } else {
@@ -80,14 +80,14 @@ import Foundation
         try обработать("CFNetwork.CFNetServiceRegisterFlags.rawValue(CFNetServiceRegisterFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3676(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4507(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetServiceRegisterFlags.rawValue(CFNetServiceRegisterFlags)", { $0.rawValue } as @Sendable (CFNetServiceRegisterFlags) -> UInt)
     } else {
         try обработать("CFNetwork.CFNetServiceRegisterFlags.rawValue(CFNetServiceRegisterFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3678(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4509(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetServicesError.badArgument()", { CFNetServicesError.badArgument } as @Sendable () -> CFNetServicesError)
     } else {
@@ -99,7 +99,7 @@ import Foundation
         try обработать("CFNetwork.CFNetServicesError.rawValue(CFNetServicesError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3681(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4512(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetServicesError.init(rawValue:Int32)", { CFNetServicesError(rawValue: $0) } as @Sendable (Int32) -> CFNetServicesError?)
     } else {
@@ -111,7 +111,7 @@ import Foundation
         try обработать("CFNetwork.CFNetServicesError.rawValue(CFNetServicesError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3684(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4515(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetworkErrors.cfErrorHTTPAuthenticationTypeUnsupported()", { CFNetworkErrors.cfErrorHTTPAuthenticationTypeUnsupported } as @Sendable () -> CFNetworkErrors)
     } else {
@@ -123,7 +123,7 @@ import Foundation
         try обработать("CFNetwork.CFNetworkErrors.rawValue(CFNetworkErrors)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3687(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4518(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFNetworkErrors.init(rawValue:Int32)", { CFNetworkErrors(rawValue: $0) } as @Sendable (Int32) -> CFNetworkErrors?)
     } else {
@@ -135,7 +135,7 @@ import Foundation
         try обработать("CFNetwork.CFNetworkErrors.rawValue(CFNetworkErrors)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3690(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4521(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFStreamErrorHTTP.badURL()", { CFStreamErrorHTTP.badURL } as @Sendable () -> CFStreamErrorHTTP)
     } else {
@@ -147,7 +147,7 @@ import Foundation
         try обработать("CFNetwork.CFStreamErrorHTTP.rawValue(CFStreamErrorHTTP)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3693(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4524(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFStreamErrorHTTP.init(rawValue:Int32)", { CFStreamErrorHTTP(rawValue: $0) } as @Sendable (Int32) -> CFStreamErrorHTTP?)
     } else {
@@ -159,7 +159,7 @@ import Foundation
         try обработать("CFNetwork.CFStreamErrorHTTP.rawValue(CFStreamErrorHTTP)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3696(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4527(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFStreamErrorHTTPAuthentication.badPassword()", { CFStreamErrorHTTPAuthentication.badPassword } as @Sendable () -> CFStreamErrorHTTPAuthentication)
     } else {
@@ -171,7 +171,7 @@ import Foundation
         try обработать("CFNetwork.CFStreamErrorHTTPAuthentication.rawValue(CFStreamErrorHTTPAuthentication)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3699(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4530(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CFNetwork.CFStreamErrorHTTPAuthentication.init(rawValue:Int32)", { CFStreamErrorHTTPAuthentication(rawValue: $0) } as @Sendable (Int32) -> CFStreamErrorHTTPAuthentication?)
     } else {

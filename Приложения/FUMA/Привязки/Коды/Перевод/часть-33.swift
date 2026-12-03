@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CloudKit
 import Foundation
-@MainActor func часть3918(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4767(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKAccountStatus.available()", { CKAccountStatus.available } as @Sendable () -> CKAccountStatus)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CloudKit.CKAccountStatus.rawValue(CKAccountStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3921(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4770(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKAccountStatus.init(rawValue:Int)", { CKAccountStatus(rawValue: $0) } as @Sendable (Int) -> CKAccountStatus?)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CloudKit.CKAccountStatus.rawValue(CKAccountStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3924(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4773(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKContainer.ApplicationPermissions.init(rawValue:UInt)", { CKContainer.ApplicationPermissions(rawValue: $0) } as @Sendable (UInt) -> CKContainer.ApplicationPermissions)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CloudKit.CKContainer.ApplicationPermissions.rawValue(CKContainer.ApplicationPermissions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3927(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4776(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKDatabase.Scope.shared()", { CKDatabase.Scope.shared } as @Sendable () -> CKDatabase.Scope)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("CloudKit.CKDatabase.Scope.rawValue(CKDatabase.Scope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3930(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4779(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKDatabase.Scope.init(rawValue:Int)", { CKDatabase.Scope(rawValue: $0) } as @Sendable (Int) -> CKDatabase.Scope?)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("CloudKit.CKDatabase.Scope.rawValue(CKDatabase.Scope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3933(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4782(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKError.Code.accountTemporarilyUnavailable()", { CKError.Code.accountTemporarilyUnavailable } as @Sendable () -> CKError.Code)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("CloudKit.CKError.Code.rawValue(CKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3936(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4785(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKError.Code.init(rawValue:Int)", { CKError.Code(rawValue: $0) } as @Sendable (Int) -> CKError.Code?)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("CloudKit.CKError.Code.rawValue(CKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3939(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4788(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKModifyRecordsOperation.RecordSavePolicy.allKeys()", { CKModifyRecordsOperation.RecordSavePolicy.allKeys } as @Sendable () -> CKModifyRecordsOperation.RecordSavePolicy)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("CloudKit.CKModifyRecordsOperation.RecordSavePolicy.rawValue(CKModifyRecordsOperation.RecordSavePolicy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3942(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4791(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKModifyRecordsOperation.RecordSavePolicy.init(rawValue:Int)", { CKModifyRecordsOperation.RecordSavePolicy(rawValue: $0) } as @Sendable (Int) -> CKModifyRecordsOperation.RecordSavePolicy?)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("CloudKit.CKModifyRecordsOperation.RecordSavePolicy.rawValue(CKModifyRecordsOperation.RecordSavePolicy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3945(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4794(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKNotification.NotificationType.database()", { CKNotification.NotificationType.database } as @Sendable () -> CKNotification.NotificationType)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("CloudKit.CKNotification.NotificationType.rawValue(CKNotification.NotificationType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3948(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4797(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKNotification.NotificationType.init(rawValue:Int)", { CKNotification.NotificationType(rawValue: $0) } as @Sendable (Int) -> CKNotification.NotificationType?)
     } else {
@@ -133,7 +133,7 @@ import Foundation
         try обработать("CloudKit.CKNotification.NotificationType.rawValue(CKNotification.NotificationType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3951(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4800(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKOperationGroup.TransferSize.gigabytes()", { CKOperationGroup.TransferSize.gigabytes } as @Sendable () -> CKOperationGroup.TransferSize)
     } else {
@@ -145,7 +145,7 @@ import Foundation
         try обработать("CloudKit.CKOperationGroup.TransferSize.rawValue(CKOperationGroup.TransferSize)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3954(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4803(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKOperationGroup.TransferSize.init(rawValue:Int)", { CKOperationGroup.TransferSize(rawValue: $0) } as @Sendable (Int) -> CKOperationGroup.TransferSize?)
     } else {
@@ -157,7 +157,7 @@ import Foundation
         try обработать("CloudKit.CKOperationGroup.TransferSize.rawValue(CKOperationGroup.TransferSize)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3957(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4806(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKQueryNotification.Reason.recordCreated()", { CKQueryNotification.Reason.recordCreated } as @Sendable () -> CKQueryNotification.Reason)
     } else {
@@ -169,7 +169,7 @@ import Foundation
         try обработать("CloudKit.CKQueryNotification.Reason.rawValue(CKQueryNotification.Reason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3960(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4809(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKQueryNotification.Reason.init(rawValue:Int)", { CKQueryNotification.Reason(rawValue: $0) } as @Sendable (Int) -> CKQueryNotification.Reason?)
     } else {
@@ -181,7 +181,7 @@ import Foundation
         try обработать("CloudKit.CKQueryNotification.Reason.rawValue(CKQueryNotification.Reason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3963(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4812(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKQuerySubscription.Options.firesOnRecordCreation()", { CKQuerySubscription.Options.firesOnRecordCreation } as @Sendable () -> CKQuerySubscription.Options)
     } else {
@@ -193,7 +193,7 @@ import Foundation
         try обработать("CloudKit.CKQuerySubscription.Options.rawValue(CKQuerySubscription.Options)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3966(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4815(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKQuerySubscription.Options.init(rawValue:UInt)", { CKQuerySubscription.Options(rawValue: $0) } as @Sendable (UInt) -> CKQuerySubscription.Options)
     } else {
@@ -205,7 +205,7 @@ import Foundation
         try обработать("CloudKit.CKQuerySubscription.Options.rawValue(CKQuerySubscription.Options)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3969(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4818(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKRecord.ReferenceAction.deleteSelf()", { CKRecord.ReferenceAction.deleteSelf } as @Sendable () -> CKRecord.ReferenceAction)
     } else {
@@ -217,7 +217,7 @@ import Foundation
         try обработать("CloudKit.CKRecord.ReferenceAction.rawValue(CKRecord.ReferenceAction)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3972(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4821(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKRecord.ReferenceAction.init(rawValue:UInt)", { CKRecord.ReferenceAction(rawValue: $0) } as @Sendable (UInt) -> CKRecord.ReferenceAction?)
     } else {
@@ -229,7 +229,7 @@ import Foundation
         try обработать("CloudKit.CKRecord.ReferenceAction.rawValue(CKRecord.ReferenceAction)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3975(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4824(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKRecordZone.Capabilities.atomic()", { CKRecordZone.Capabilities.atomic } as @Sendable () -> CKRecordZone.Capabilities)
     } else {
@@ -241,7 +241,7 @@ import Foundation
         try обработать("CloudKit.CKRecordZone.Capabilities.rawValue(CKRecordZone.Capabilities)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3978(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4827(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKRecordZone.Capabilities.init(rawValue:UInt)", { CKRecordZone.Capabilities(rawValue: $0) } as @Sendable (UInt) -> CKRecordZone.Capabilities)
     } else {
@@ -253,7 +253,7 @@ import Foundation
         try обработать("CloudKit.CKRecordZone.Capabilities.rawValue(CKRecordZone.Capabilities)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3981(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4830(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKRecordZone.EncryptionScope.perRecord()", { CKRecordZone.EncryptionScope.perRecord } as @Sendable () -> CKRecordZone.EncryptionScope)
     } else {
@@ -265,7 +265,7 @@ import Foundation
         try обработать("CloudKit.CKRecordZone.EncryptionScope.rawValue(CKRecordZone.EncryptionScope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3984(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4833(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKRecordZone.EncryptionScope.init(rawValue:Int)", { CKRecordZone.EncryptionScope(rawValue: $0) } as @Sendable (Int) -> CKRecordZone.EncryptionScope?)
     } else {
@@ -277,7 +277,7 @@ import Foundation
         try обработать("CloudKit.CKRecordZone.EncryptionScope.rawValue(CKRecordZone.EncryptionScope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3987(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4836(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKShare.ParticipantAcceptanceStatus.accepted()", { CKShare.ParticipantAcceptanceStatus.accepted } as @Sendable () -> CKShare.ParticipantAcceptanceStatus)
     } else {
@@ -289,7 +289,7 @@ import Foundation
         try обработать("CloudKit.CKShare.ParticipantAcceptanceStatus.rawValue(CKShare.ParticipantAcceptanceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3990(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4839(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKShare.ParticipantAcceptanceStatus.init(rawValue:Int)", { CKShare.ParticipantAcceptanceStatus(rawValue: $0) } as @Sendable (Int) -> CKShare.ParticipantAcceptanceStatus?)
     } else {
@@ -301,7 +301,7 @@ import Foundation
         try обработать("CloudKit.CKShare.ParticipantAcceptanceStatus.rawValue(CKShare.ParticipantAcceptanceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3993(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4842(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKShare.ParticipantPermission.none()", { CKShare.ParticipantPermission.none } as @Sendable () -> CKShare.ParticipantPermission)
     } else {
@@ -313,7 +313,7 @@ import Foundation
         try обработать("CloudKit.CKShare.ParticipantPermission.rawValue(CKShare.ParticipantPermission)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3996(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4845(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKShare.ParticipantPermission.init(rawValue:Int)", { CKShare.ParticipantPermission(rawValue: $0) } as @Sendable (Int) -> CKShare.ParticipantPermission?)
     } else {
@@ -325,7 +325,7 @@ import Foundation
         try обработать("CloudKit.CKShare.ParticipantPermission.rawValue(CKShare.ParticipantPermission)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3999(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4848(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKShare.ParticipantRole.administrator()", { CKShare.ParticipantRole.administrator } as @Sendable () -> CKShare.ParticipantRole)
     } else {
@@ -337,7 +337,7 @@ import Foundation
         try обработать("CloudKit.CKShare.ParticipantRole.rawValue(CKShare.ParticipantRole)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4002(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4851(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKShare.ParticipantRole.init(rawValue:Int)", { CKShare.ParticipantRole(rawValue: $0) } as @Sendable (Int) -> CKShare.ParticipantRole?)
     } else {
@@ -349,7 +349,7 @@ import Foundation
         try обработать("CloudKit.CKShare.ParticipantRole.rawValue(CKShare.ParticipantRole)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4005(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4854(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSharingParticipantAccessOption.any()", { CKSharingParticipantAccessOption.any } as @Sendable () -> CKSharingParticipantAccessOption)
     } else {
@@ -361,7 +361,7 @@ import Foundation
         try обработать("CloudKit.CKSharingParticipantAccessOption.rawValue(CKSharingParticipantAccessOption)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4008(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4857(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSharingParticipantAccessOption.init(rawValue:UInt)", { CKSharingParticipantAccessOption(rawValue: $0) } as @Sendable (UInt) -> CKSharingParticipantAccessOption)
     } else {
@@ -373,7 +373,7 @@ import Foundation
         try обработать("CloudKit.CKSharingParticipantAccessOption.rawValue(CKSharingParticipantAccessOption)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4011(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4860(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSharingParticipantPermissionOption.any()", { CKSharingParticipantPermissionOption.any } as @Sendable () -> CKSharingParticipantPermissionOption)
     } else {
@@ -385,7 +385,7 @@ import Foundation
         try обработать("CloudKit.CKSharingParticipantPermissionOption.rawValue(CKSharingParticipantPermissionOption)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4014(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4863(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSharingParticipantPermissionOption.init(rawValue:UInt)", { CKSharingParticipantPermissionOption(rawValue: $0) } as @Sendable (UInt) -> CKSharingParticipantPermissionOption)
     } else {
@@ -397,7 +397,7 @@ import Foundation
         try обработать("CloudKit.CKSharingParticipantPermissionOption.rawValue(CKSharingParticipantPermissionOption)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4017(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4866(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSubscription.SubscriptionType.database()", { CKSubscription.SubscriptionType.database } as @Sendable () -> CKSubscription.SubscriptionType)
     } else {
@@ -409,7 +409,7 @@ import Foundation
         try обработать("CloudKit.CKSubscription.SubscriptionType.rawValue(CKSubscription.SubscriptionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4020(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4869(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSubscription.SubscriptionType.init(rawValue:Int)", { CKSubscription.SubscriptionType(rawValue: $0) } as @Sendable (Int) -> CKSubscription.SubscriptionType?)
     } else {
@@ -421,7 +421,7 @@ import Foundation
         try обработать("CloudKit.CKSubscription.SubscriptionType.rawValue(CKSubscription.SubscriptionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4023(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4872(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEngineAccountChangeType.signIn()", { CKSyncEngineAccountChangeType.signIn } as @Sendable () -> CKSyncEngineAccountChangeType)
     } else {
@@ -433,7 +433,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEngineAccountChangeType.rawValue(CKSyncEngineAccountChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4026(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4875(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEngineAccountChangeType.init(rawValue:Int)", { CKSyncEngineAccountChangeType(rawValue: $0) } as @Sendable (Int) -> CKSyncEngineAccountChangeType?)
     } else {
@@ -445,7 +445,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEngineAccountChangeType.rawValue(CKSyncEngineAccountChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4029(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4878(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEngineEventType.accountChange()", { CKSyncEngineEventType.accountChange } as @Sendable () -> CKSyncEngineEventType)
     } else {
@@ -457,7 +457,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEngineEventType.rawValue(CKSyncEngineEventType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4032(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4881(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEngineEventType.init(rawValue:Int)", { CKSyncEngineEventType(rawValue: $0) } as @Sendable (Int) -> CKSyncEngineEventType?)
     } else {
@@ -469,7 +469,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEngineEventType.rawValue(CKSyncEngineEventType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4035(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4884(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEnginePendingDatabaseChangeType.deleteZone()", { CKSyncEnginePendingDatabaseChangeType.deleteZone } as @Sendable () -> CKSyncEnginePendingDatabaseChangeType)
     } else {
@@ -481,7 +481,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEnginePendingDatabaseChangeType.rawValue(CKSyncEnginePendingDatabaseChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4038(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4887(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEnginePendingDatabaseChangeType.init(rawValue:Int)", { CKSyncEnginePendingDatabaseChangeType(rawValue: $0) } as @Sendable (Int) -> CKSyncEnginePendingDatabaseChangeType?)
     } else {
@@ -493,7 +493,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEnginePendingDatabaseChangeType.rawValue(CKSyncEnginePendingDatabaseChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4041(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4890(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEnginePendingRecordZoneChangeType.deleteRecord()", { CKSyncEnginePendingRecordZoneChangeType.deleteRecord } as @Sendable () -> CKSyncEnginePendingRecordZoneChangeType)
     } else {
@@ -505,7 +505,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEnginePendingRecordZoneChangeType.rawValue(CKSyncEnginePendingRecordZoneChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4044(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4893(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEnginePendingRecordZoneChangeType.init(rawValue:Int)", { CKSyncEnginePendingRecordZoneChangeType(rawValue: $0) } as @Sendable (Int) -> CKSyncEnginePendingRecordZoneChangeType?)
     } else {
@@ -517,7 +517,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEnginePendingRecordZoneChangeType.rawValue(CKSyncEnginePendingRecordZoneChangeType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4047(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4896(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEngineSyncReason.manual()", { CKSyncEngineSyncReason.manual } as @Sendable () -> CKSyncEngineSyncReason)
     } else {
@@ -529,7 +529,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEngineSyncReason.rawValue(CKSyncEngineSyncReason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4050(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4899(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEngineSyncReason.init(rawValue:Int)", { CKSyncEngineSyncReason(rawValue: $0) } as @Sendable (Int) -> CKSyncEngineSyncReason?)
     } else {
@@ -541,7 +541,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEngineSyncReason.rawValue(CKSyncEngineSyncReason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4053(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4902(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEngineZoneDeletionReason.deleted()", { CKSyncEngineZoneDeletionReason.deleted } as @Sendable () -> CKSyncEngineZoneDeletionReason)
     } else {
@@ -553,7 +553,7 @@ import Foundation
         try обработать("CloudKit.CKSyncEngineZoneDeletionReason.rawValue(CKSyncEngineZoneDeletionReason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4056(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4905(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CloudKit.CKSyncEngineZoneDeletionReason.init(rawValue:Int)", { CKSyncEngineZoneDeletionReason(rawValue: $0) } as @Sendable (Int) -> CKSyncEngineZoneDeletionReason?)
     } else {

@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CUPS
 import Foundation
-@MainActor func часть3702(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4533(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_adv_e.init(rawValue:UInt32)", { cups_adv_e(rawValue: $0) } as @Sendable (UInt32) -> cups_adv_e)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CUPS.cups_adv_e.rawValue(cups_adv_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3705(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4536(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_backend_e.init(rawValue:UInt32)", { cups_backend_e(rawValue: $0) } as @Sendable (UInt32) -> cups_backend_e)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CUPS.cups_backend_e.rawValue(cups_backend_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3708(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4539(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_bool_e.init(rawValue:UInt32)", { cups_bool_e(rawValue: $0) } as @Sendable (UInt32) -> cups_bool_e)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CUPS.cups_bool_e.rawValue(cups_bool_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3711(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4542(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_cspace_e.init(rawValue:UInt32)", { cups_cspace_e(rawValue: $0) } as @Sendable (UInt32) -> cups_cspace_e)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("CUPS.cups_cspace_e.rawValue(cups_cspace_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3714(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4545(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_cut_e.init(rawValue:UInt32)", { cups_cut_e(rawValue: $0) } as @Sendable (UInt32) -> cups_cut_e)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("CUPS.cups_cut_e.rawValue(cups_cut_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3717(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4548(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_edge_e.init(rawValue:UInt32)", { cups_edge_e(rawValue: $0) } as @Sendable (UInt32) -> cups_edge_e)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("CUPS.cups_edge_e.rawValue(cups_edge_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3720(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4551(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_encoding_e.init(rawValue:Int32)", { cups_encoding_e(rawValue: $0) } as @Sendable (Int32) -> cups_encoding_e)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("CUPS.cups_encoding_e.rawValue(cups_encoding_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3723(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4554(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_jog_e.init(rawValue:UInt32)", { cups_jog_e(rawValue: $0) } as @Sendable (UInt32) -> cups_jog_e)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("CUPS.cups_jog_e.rawValue(cups_jog_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3726(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4557(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_mode_e.init(rawValue:UInt32)", { cups_mode_e(rawValue: $0) } as @Sendable (UInt32) -> cups_mode_e)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("CUPS.cups_mode_e.rawValue(cups_mode_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3729(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4560(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_order_e.init(rawValue:UInt32)", { cups_order_e(rawValue: $0) } as @Sendable (UInt32) -> cups_order_e)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("CUPS.cups_order_e.rawValue(cups_order_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3732(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4563(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_orient_e.init(rawValue:UInt32)", { cups_orient_e(rawValue: $0) } as @Sendable (UInt32) -> cups_orient_e)
     } else {
@@ -133,7 +133,7 @@ import Foundation
         try обработать("CUPS.cups_orient_e.rawValue(cups_orient_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3735(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4566(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_ptype_e.init(rawValue:UInt32)", { cups_ptype_e(rawValue: $0) } as @Sendable (UInt32) -> cups_ptype_e)
     } else {
@@ -145,7 +145,7 @@ import Foundation
         try обработать("CUPS.cups_ptype_e.rawValue(cups_ptype_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3738(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4569(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_sc_bidi_e.init(rawValue:UInt32)", { cups_sc_bidi_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_bidi_e)
     } else {
@@ -157,7 +157,7 @@ import Foundation
         try обработать("CUPS.cups_sc_bidi_e.rawValue(cups_sc_bidi_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3741(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4572(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_sc_command_e.init(rawValue:UInt32)", { cups_sc_command_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_command_e)
     } else {
@@ -169,7 +169,7 @@ import Foundation
         try обработать("CUPS.cups_sc_command_e.rawValue(cups_sc_command_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3744(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4575(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_sc_connected_e.init(rawValue:UInt32)", { cups_sc_connected_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_connected_e)
     } else {
@@ -181,7 +181,7 @@ import Foundation
         try обработать("CUPS.cups_sc_connected_e.rawValue(cups_sc_connected_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3747(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4578(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_sc_state_e.init(rawValue:UInt32)", { cups_sc_state_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_state_e)
     } else {
@@ -193,7 +193,7 @@ import Foundation
         try обработать("CUPS.cups_sc_state_e.rawValue(cups_sc_state_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3750(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4581(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.cups_sc_status_e.init(rawValue:UInt32)", { cups_sc_status_e(rawValue: $0) } as @Sendable (UInt32) -> cups_sc_status_e)
     } else {
@@ -205,7 +205,7 @@ import Foundation
         try обработать("CUPS.cups_sc_status_e.rawValue(cups_sc_status_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3753(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4584(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_auth_e.init(rawValue:UInt32)", { http_auth_e(rawValue: $0) } as @Sendable (UInt32) -> http_auth_e)
     } else {
@@ -217,7 +217,7 @@ import Foundation
         try обработать("CUPS.http_auth_e.rawValue(http_auth_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3756(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4587(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_encoding_e.init(rawValue:UInt32)", { http_encoding_e(rawValue: $0) } as @Sendable (UInt32) -> http_encoding_e)
     } else {
@@ -229,7 +229,7 @@ import Foundation
         try обработать("CUPS.http_encoding_e.rawValue(http_encoding_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3759(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4590(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_encryption_e.init(rawValue:UInt32)", { http_encryption_e(rawValue: $0) } as @Sendable (UInt32) -> http_encryption_e)
     } else {
@@ -241,7 +241,7 @@ import Foundation
         try обработать("CUPS.http_encryption_e.rawValue(http_encryption_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3762(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4593(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_field_e.init(rawValue:Int32)", { http_field_e(rawValue: $0) } as @Sendable (Int32) -> http_field_e)
     } else {
@@ -253,7 +253,7 @@ import Foundation
         try обработать("CUPS.http_field_e.rawValue(http_field_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3765(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4596(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_keepalive_e.init(rawValue:UInt32)", { http_keepalive_e(rawValue: $0) } as @Sendable (UInt32) -> http_keepalive_e)
     } else {
@@ -265,7 +265,7 @@ import Foundation
         try обработать("CUPS.http_keepalive_e.rawValue(http_keepalive_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3768(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4599(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_state_e.init(rawValue:Int32)", { http_state_e(rawValue: $0) } as @Sendable (Int32) -> http_state_e)
     } else {
@@ -277,7 +277,7 @@ import Foundation
         try обработать("CUPS.http_state_e.rawValue(http_state_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3771(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4602(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_status_e.init(rawValue:Int32)", { http_status_e(rawValue: $0) } as @Sendable (Int32) -> http_status_e)
     } else {
@@ -289,7 +289,7 @@ import Foundation
         try обработать("CUPS.http_status_e.rawValue(http_status_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3774(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4605(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_trust_e.init(rawValue:UInt32)", { http_trust_e(rawValue: $0) } as @Sendable (UInt32) -> http_trust_e)
     } else {
@@ -301,7 +301,7 @@ import Foundation
         try обработать("CUPS.http_trust_e.rawValue(http_trust_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3777(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4608(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_uri_coding_e.init(rawValue:UInt32)", { http_uri_coding_e(rawValue: $0) } as @Sendable (UInt32) -> http_uri_coding_e)
     } else {
@@ -313,7 +313,7 @@ import Foundation
         try обработать("CUPS.http_uri_coding_e.rawValue(http_uri_coding_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3780(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4611(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_uri_status_e.init(rawValue:Int32)", { http_uri_status_e(rawValue: $0) } as @Sendable (Int32) -> http_uri_status_e)
     } else {
@@ -325,7 +325,7 @@ import Foundation
         try обработать("CUPS.http_uri_status_e.rawValue(http_uri_status_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3783(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4614(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.http_version_e.init(rawValue:UInt32)", { http_version_e(rawValue: $0) } as @Sendable (UInt32) -> http_version_e)
     } else {
@@ -337,7 +337,7 @@ import Foundation
         try обработать("CUPS.http_version_e.rawValue(http_version_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3786(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4617(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_dstate_e.init(rawValue:UInt32)", { ipp_dstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_dstate_e)
     } else {
@@ -349,7 +349,7 @@ import Foundation
         try обработать("CUPS.ipp_dstate_e.rawValue(ipp_dstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3789(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4620(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_finishings_e.init(rawValue:UInt32)", { ipp_finishings_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_finishings_e)
     } else {
@@ -361,7 +361,7 @@ import Foundation
         try обработать("CUPS.ipp_finishings_e.rawValue(ipp_finishings_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3792(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4623(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_jcollate_e.init(rawValue:UInt32)", { ipp_jcollate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_jcollate_e)
     } else {
@@ -373,7 +373,7 @@ import Foundation
         try обработать("CUPS.ipp_jcollate_e.rawValue(ipp_jcollate_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3795(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4626(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_jstate_e.init(rawValue:UInt32)", { ipp_jstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_jstate_e)
     } else {
@@ -385,7 +385,7 @@ import Foundation
         try обработать("CUPS.ipp_jstate_e.rawValue(ipp_jstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3798(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4629(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_op_e.init(rawValue:Int32)", { ipp_op_e(rawValue: $0) } as @Sendable (Int32) -> ipp_op_e)
     } else {
@@ -397,7 +397,7 @@ import Foundation
         try обработать("CUPS.ipp_op_e.rawValue(ipp_op_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3801(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4632(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_orient_e.init(rawValue:UInt32)", { ipp_orient_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_orient_e)
     } else {
@@ -409,7 +409,7 @@ import Foundation
         try обработать("CUPS.ipp_orient_e.rawValue(ipp_orient_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3804(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4635(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_pstate_e.init(rawValue:UInt32)", { ipp_pstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_pstate_e)
     } else {
@@ -421,7 +421,7 @@ import Foundation
         try обработать("CUPS.ipp_pstate_e.rawValue(ipp_pstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3807(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4638(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_quality_e.init(rawValue:UInt32)", { ipp_quality_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_quality_e)
     } else {
@@ -433,7 +433,7 @@ import Foundation
         try обработать("CUPS.ipp_quality_e.rawValue(ipp_quality_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3810(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4641(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_res_e.init(rawValue:UInt32)", { ipp_res_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_res_e)
     } else {
@@ -445,7 +445,7 @@ import Foundation
         try обработать("CUPS.ipp_res_e.rawValue(ipp_res_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3813(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4644(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_rstate_e.init(rawValue:UInt32)", { ipp_rstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_rstate_e)
     } else {
@@ -457,7 +457,7 @@ import Foundation
         try обработать("CUPS.ipp_rstate_e.rawValue(ipp_rstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3816(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4647(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_sstate_e.init(rawValue:UInt32)", { ipp_sstate_e(rawValue: $0) } as @Sendable (UInt32) -> ipp_sstate_e)
     } else {
@@ -469,7 +469,7 @@ import Foundation
         try обработать("CUPS.ipp_sstate_e.rawValue(ipp_sstate_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3819(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4650(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_state_e.init(rawValue:Int32)", { ipp_state_e(rawValue: $0) } as @Sendable (Int32) -> ipp_state_e)
     } else {
@@ -481,7 +481,7 @@ import Foundation
         try обработать("CUPS.ipp_state_e.rawValue(ipp_state_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3822(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4653(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_status_e.init(rawValue:Int32)", { ipp_status_e(rawValue: $0) } as @Sendable (Int32) -> ipp_status_e)
     } else {
@@ -493,7 +493,7 @@ import Foundation
         try обработать("CUPS.ipp_status_e.rawValue(ipp_status_e)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3825(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4656(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CUPS.ipp_tag_e.init(rawValue:Int32)", { ipp_tag_e(rawValue: $0) } as @Sendable (Int32) -> ipp_tag_e)
     } else {

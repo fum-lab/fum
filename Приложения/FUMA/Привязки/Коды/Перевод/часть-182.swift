@@ -1,39 +1,20 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import Tcl
-@MainActor func часть16284(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Tcl.Tcl_PathType.init(rawValue:UInt32)", { Tcl_PathType(rawValue: $0) } as @Sendable (UInt32) -> Tcl_PathType)
-    } else {
-        try обработать("Tcl.Tcl_PathType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Tcl.Tcl_PathType.rawValue(Tcl_PathType)", { $0.rawValue } as @Sendable (Tcl_PathType) -> UInt32)
-    } else {
-        try обработать("Tcl.Tcl_PathType.rawValue(Tcl_PathType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+import SpriteKit
+import SwiftUI
+@MainActor func часть18105(_ память: inout ПамятьAPI) throws {
+    try выполнить(&память, "SpriteKit.SpriteView.DebugOptions.showsDrawCount()", { SpriteView.DebugOptions.showsDrawCount } as @Sendable () -> SpriteView.DebugOptions)
+    try выполнить(&память, "SpriteKit.SpriteView.DebugOptions.rawValue(SpriteView.DebugOptions)", { $0.rawValue } as @Sendable (SpriteView.DebugOptions) -> Int)
 }
-@MainActor func часть16287(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Tcl.Tcl_QueuePosition.init(rawValue:UInt32)", { Tcl_QueuePosition(rawValue: $0) } as @Sendable (UInt32) -> Tcl_QueuePosition)
-    } else {
-        try обработать("Tcl.Tcl_QueuePosition.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Tcl.Tcl_QueuePosition.rawValue(Tcl_QueuePosition)", { $0.rawValue } as @Sendable (Tcl_QueuePosition) -> UInt32)
-    } else {
-        try обработать("Tcl.Tcl_QueuePosition.rawValue(Tcl_QueuePosition)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть18108(_ память: inout ПамятьAPI) throws {
+    try выполнить(&память, "SpriteKit.SpriteView.DebugOptions.init(rawValue:Int)", { SpriteView.DebugOptions(rawValue: $0) } as @Sendable (Int) -> SpriteView.DebugOptions)
+    try выполнить(&память, "SpriteKit.SpriteView.DebugOptions.rawValue(SpriteView.DebugOptions)", { $0.rawValue } as @Sendable (SpriteView.DebugOptions) -> Int)
 }
-@MainActor func часть16290(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Tcl.Tcl_ValueType.init(rawValue:UInt32)", { Tcl_ValueType(rawValue: $0) } as @Sendable (UInt32) -> Tcl_ValueType)
-    } else {
-        try обработать("Tcl.Tcl_ValueType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Tcl.Tcl_ValueType.rawValue(Tcl_ValueType)", { $0.rawValue } as @Sendable (Tcl_ValueType) -> UInt32)
-    } else {
-        try обработать("Tcl.Tcl_ValueType.rawValue(Tcl_ValueType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть18111(_ память: inout ПамятьAPI) throws {
+    try выполнить(&память, "SpriteKit.SpriteView.Options.allowsTransparency()", { SpriteView.Options.allowsTransparency } as @Sendable () -> SpriteView.Options)
+    try выполнить(&память, "SpriteKit.SpriteView.Options.rawValue(SpriteView.Options)", { $0.rawValue } as @Sendable (SpriteView.Options) -> Int)
+}
+@MainActor func часть18114(_ память: inout ПамятьAPI) throws {
+    try выполнить(&память, "SpriteKit.SpriteView.Options.init(rawValue:Int)", { SpriteView.Options(rawValue: $0) } as @Sendable (Int) -> SpriteView.Options)
+    try выполнить(&память, "SpriteKit.SpriteView.Options.rawValue(SpriteView.Options)", { $0.rawValue } as @Sendable (SpriteView.Options) -> Int)
 }

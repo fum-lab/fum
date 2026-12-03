@@ -16,6 +16,7 @@ extension КаталогAPI {
         добавить("Accessibility.AXCustomContent.Importance.rawValue(AXCustomContent.Importance)", "UInt", "{ $0.rawValue } as @Sendable (AXCustomContent.Importance) -> UInt", { $0.rawValue } as @Sendable (AXCustomContent.Importance) -> UInt)
         добавить("Accessibility.AXNumericDataAxisDescriptor.ScaleType.rawValue(AXNumericDataAxisDescriptor.ScaleType)", "Int", "{ $0.rawValue } as @Sendable (AXNumericDataAxisDescriptor.ScaleType) -> Int", { $0.rawValue } as @Sendable (AXNumericDataAxisDescriptor.ScaleType) -> Int)
         добавить("Accessibility.AccessibilitySettings.Feature.rawValue(AccessibilitySettings.Feature)", "Int", "{ $0.rawValue } as @Sendable (AccessibilitySettings.Feature) -> Int", { $0.rawValue } as @Sendable (AccessibilitySettings.Feature) -> Int)
+        добавить("Accessibility.AccessibilityTechnology.rawValue(AccessibilityTechnology)", "String", "{ $0.rawValue } as @Sendable (AccessibilityTechnology) -> String", { $0.rawValue } as @Sendable (AccessibilityTechnology) -> String)
     }
 }
 #endif

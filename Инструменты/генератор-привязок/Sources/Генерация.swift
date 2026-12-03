@@ -2214,12 +2214,19 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
+            if пути.first == "--сверить-исходники-кодов-sdk" || пути.first == "--обновить-исходники-кодов-sdk" {
+                guard пути.count == 2 else { throw Отказ("Укажите каталог приложения FUMA") }
+                let число = try ПроверкаSDK.Библиотеки.обновитьЧасти(
+                    URL(fileURLWithPath: пути[1], isDirectory: true), запись: пути[0] == "--обновить-исходники-кодов-sdk")
+                print("Изменено файлов: \(число)")
+                return
+            }
             if пути.first == "--проверка-кодов-sdk" {
                 guard пути.count == 4, ["вход", "ожидание"].contains(пути[2]) else {
-                    throw Отказ("Укажите библиотеки, вход/ожидание и файл чисел SDK")
+                    throw Отказ("Укажите библиотеки, вход/ожидание и файл значений SDK")
                 }
-                let числа = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[3])))
-                let пара = try ПроверкаSDK.Библиотеки.проверкаКодов(URL(fileURLWithPath: пути[1]), числа)
+                let значения = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[3])))
+                let пара = try ПроверкаSDK.Библиотеки.проверкаКодов(URL(fileURLWithPath: пути[1]), значения)
                 try FileHandle.standardOutput.write(contentsOf: пути[2] == "вход" ? пара.вход : пара.ожидание)
                 return
             }

@@ -1,27 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import DeviceCheck
+import DeclaredAgeRange
 import Foundation
-@MainActor func часть6333(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7446(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "DeviceCheck.DCError.Code.featureUnsupported()", { DCError.Code.featureUnsupported } as @Sendable () -> DCError.Code)
+        try выполнить(&память, "DeclaredAgeRange.AgeRangeService.ParentalControls.communicationLimits()", { AgeRangeService.ParentalControls.communicationLimits } as @Sendable () -> AgeRangeService.ParentalControls)
     } else {
-        try обработать("DeviceCheck.DCError.Code.featureUnsupported()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("DeclaredAgeRange.AgeRangeService.ParentalControls.communicationLimits()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "DeviceCheck.DCError.Code.rawValue(DCError.Code)", { $0.rawValue } as @Sendable (DCError.Code) -> Int)
+        try выполнить(&память, "DeclaredAgeRange.AgeRangeService.ParentalControls.rawValue(AgeRangeService.ParentalControls)", { $0.rawValue } as @Sendable (AgeRangeService.ParentalControls) -> Int)
     } else {
-        try обработать("DeviceCheck.DCError.Code.rawValue(DCError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("DeclaredAgeRange.AgeRangeService.ParentalControls.rawValue(AgeRangeService.ParentalControls)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6336(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7449(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "DeviceCheck.DCError.Code.init(rawValue:Int)", { DCError.Code(rawValue: $0) } as @Sendable (Int) -> DCError.Code?)
+        try выполнить(&память, "DeclaredAgeRange.AgeRangeService.ParentalControls.init(rawValue:Int)", { AgeRangeService.ParentalControls(rawValue: $0) } as @Sendable (Int) -> AgeRangeService.ParentalControls)
     } else {
-        try обработать("DeviceCheck.DCError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("DeclaredAgeRange.AgeRangeService.ParentalControls.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "DeviceCheck.DCError.Code.rawValue(DCError.Code)", { $0.rawValue } as @Sendable (DCError.Code) -> Int)
+        try выполнить(&память, "DeclaredAgeRange.AgeRangeService.ParentalControls.rawValue(AgeRangeService.ParentalControls)", { $0.rawValue } as @Sendable (AgeRangeService.ParentalControls) -> Int)
     } else {
-        try обработать("DeviceCheck.DCError.Code.rawValue(DCError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("DeclaredAgeRange.AgeRangeService.ParentalControls.rawValue(AgeRangeService.ParentalControls)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

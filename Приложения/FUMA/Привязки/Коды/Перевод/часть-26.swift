@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import BrowserEngineKit
 import Foundation
-@MainActor func часть3618(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4449(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BEAccessibilityContainerType.alert()", { BEAccessibilityContainerType.alert } as @Sendable () -> BEAccessibilityContainerType)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("BrowserEngineKit.BEAccessibilityContainerType.rawValue(BEAccessibilityContainerType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3621(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4452(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BEAccessibilityContainerType.init(rawValue:UInt)", { BEAccessibilityContainerType(rawValue: $0) } as @Sendable (UInt) -> BEAccessibilityContainerType)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("BrowserEngineKit.BEAccessibilityContainerType.rawValue(BEAccessibilityContainerType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3624(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4455(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BEAccessibilityOrientation.horizontal()", { BEAccessibilityOrientation.horizontal } as @Sendable () -> BEAccessibilityOrientation)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("BrowserEngineKit.BEAccessibilityOrientation.rawValue(BEAccessibilityOrientation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3627(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4458(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BEAccessibilityOrientation.init(rawValue:Int)", { BEAccessibilityOrientation(rawValue: $0) } as @Sendable (Int) -> BEAccessibilityOrientation?)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("BrowserEngineKit.BEAccessibilityOrientation.rawValue(BEAccessibilityOrientation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3630(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4461(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BEAccessibilityPressedState.mixed()", { BEAccessibilityPressedState.mixed } as @Sendable () -> BEAccessibilityPressedState)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("BrowserEngineKit.BEAccessibilityPressedState.rawValue(BEAccessibilityPressedState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3633(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4464(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BEAccessibilityPressedState.init(rawValue:Int)", { BEAccessibilityPressedState(rawValue: $0) } as @Sendable (Int) -> BEAccessibilityPressedState?)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("BrowserEngineKit.BEAccessibilityPressedState.rawValue(BEAccessibilityPressedState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3636(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4467(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BEGestureType.doubleTap()", { BEGestureType.doubleTap } as @Sendable () -> BEGestureType)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("BrowserEngineKit.BEGestureType.rawValue(BEGestureType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3639(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4470(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BEGestureType.init(rawValue:Int)", { BEGestureType(rawValue: $0) } as @Sendable (Int) -> BEGestureType?)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("BrowserEngineKit.BEGestureType.rawValue(BEGestureType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3642(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4473(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BESelectionFlags.phraseBoundaryChanged()", { BESelectionFlags.phraseBoundaryChanged } as @Sendable () -> BESelectionFlags)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("BrowserEngineKit.BESelectionFlags.rawValue(BESelectionFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3645(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4476(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BESelectionFlags.init(rawValue:UInt)", { BESelectionFlags(rawValue: $0) } as @Sendable (UInt) -> BESelectionFlags)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("BrowserEngineKit.BESelectionFlags.rawValue(BESelectionFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3648(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4479(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BESelectionTouchPhase.ended()", { BESelectionTouchPhase.ended } as @Sendable () -> BESelectionTouchPhase)
     } else {
@@ -133,7 +133,7 @@ import Foundation
         try обработать("BrowserEngineKit.BESelectionTouchPhase.rawValue(BESelectionTouchPhase)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3651(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4482(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "BrowserEngineKit.BESelectionTouchPhase.init(rawValue:Int)", { BESelectionTouchPhase(rawValue: $0) } as @Sendable (Int) -> BESelectionTouchPhase?)
     } else {

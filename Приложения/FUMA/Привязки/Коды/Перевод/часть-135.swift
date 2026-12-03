@@ -1,75 +1,52 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import OSAKit
-@MainActor func часть14007(_ память: inout ПамятьAPI) throws {
+import MusicKit
+import SwiftUI
+@MainActor func часть15378(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSALanguageFeatures.supportsAECoercion()", { OSALanguageFeatures.supportsAECoercion } as @Sendable () -> OSALanguageFeatures)
+        try выполнить(&память, "MusicKit.MusicSubscriptionOffer.Action.subscribe()", { MusicSubscriptionOffer.Action.subscribe } as @Sendable () -> MusicSubscriptionOffer.Action)
     } else {
-        try обработать("OSAKit.OSALanguageFeatures.supportsAECoercion()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MusicKit.MusicSubscriptionOffer.Action.subscribe()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSALanguageFeatures.rawValue(OSALanguageFeatures)", { $0.rawValue } as @Sendable (OSALanguageFeatures) -> UInt)
+        try выполнить(&память, "MusicKit.MusicSubscriptionOffer.Action.rawValue(MusicSubscriptionOffer.Action)", { $0.rawValue } as @Sendable (MusicSubscriptionOffer.Action) -> String)
     } else {
-        try обработать("OSAKit.OSALanguageFeatures.rawValue(OSALanguageFeatures)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14010(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSALanguageFeatures.init(rawValue:UInt)", { OSALanguageFeatures(rawValue: $0) } as @Sendable (UInt) -> OSALanguageFeatures)
-    } else {
-        try обработать("OSAKit.OSALanguageFeatures.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSALanguageFeatures.rawValue(OSALanguageFeatures)", { $0.rawValue } as @Sendable (OSALanguageFeatures) -> UInt)
-    } else {
-        try обработать("OSAKit.OSALanguageFeatures.rawValue(OSALanguageFeatures)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MusicKit.MusicSubscriptionOffer.Action.rawValue(MusicSubscriptionOffer.Action)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14013(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15381(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSAScriptState.recording()", { OSAScriptState.recording } as @Sendable () -> OSAScriptState)
+        try выполнить(&память, "MusicKit.MusicSubscriptionOffer.Action.init(rawValue:String)", { MusicSubscriptionOffer.Action(rawValue: $0) } as @Sendable (String) -> MusicSubscriptionOffer.Action)
     } else {
-        try обработать("OSAKit.OSAScriptState.recording()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MusicKit.MusicSubscriptionOffer.Action.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSAScriptState.rawValue(OSAScriptState)", { $0.rawValue } as @Sendable (OSAScriptState) -> Int)
+        try выполнить(&память, "MusicKit.MusicSubscriptionOffer.Action.rawValue(MusicSubscriptionOffer.Action)", { $0.rawValue } as @Sendable (MusicSubscriptionOffer.Action) -> String)
     } else {
-        try обработать("OSAKit.OSAScriptState.rawValue(OSAScriptState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14016(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSAScriptState.init(rawValue:Int)", { OSAScriptState(rawValue: $0) } as @Sendable (Int) -> OSAScriptState?)
-    } else {
-        try обработать("OSAKit.OSAScriptState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSAScriptState.rawValue(OSAScriptState)", { $0.rawValue } as @Sendable (OSAScriptState) -> Int)
-    } else {
-        try обработать("OSAKit.OSAScriptState.rawValue(OSAScriptState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MusicKit.MusicSubscriptionOffer.Action.rawValue(MusicSubscriptionOffer.Action)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14019(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15384(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSAStorageOptions.compileIntoContext()", { OSAStorageOptions.compileIntoContext } as @Sendable () -> OSAStorageOptions)
+        try выполнить(&память, "MusicKit.MusicSubscriptionOffer.MessageIdentifier.addMusic()", { MusicSubscriptionOffer.MessageIdentifier.addMusic } as @Sendable () -> MusicSubscriptionOffer.MessageIdentifier)
     } else {
-        try обработать("OSAKit.OSAStorageOptions.compileIntoContext()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MusicKit.MusicSubscriptionOffer.MessageIdentifier.addMusic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSAStorageOptions.rawValue(OSAStorageOptions)", { $0.rawValue } as @Sendable (OSAStorageOptions) -> UInt)
+        try выполнить(&память, "MusicKit.MusicSubscriptionOffer.MessageIdentifier.rawValue(MusicSubscriptionOffer.MessageIdentifier)", { $0.rawValue } as @Sendable (MusicSubscriptionOffer.MessageIdentifier) -> String)
     } else {
-        try обработать("OSAKit.OSAStorageOptions.rawValue(OSAStorageOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MusicKit.MusicSubscriptionOffer.MessageIdentifier.rawValue(MusicSubscriptionOffer.MessageIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14022(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15387(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSAStorageOptions.init(rawValue:UInt)", { OSAStorageOptions(rawValue: $0) } as @Sendable (UInt) -> OSAStorageOptions)
+        try выполнить(&память, "MusicKit.MusicSubscriptionOffer.MessageIdentifier.init(rawValue:String)", { MusicSubscriptionOffer.MessageIdentifier(rawValue: $0) } as @Sendable (String) -> MusicSubscriptionOffer.MessageIdentifier)
     } else {
-        try обработать("OSAKit.OSAStorageOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MusicKit.MusicSubscriptionOffer.MessageIdentifier.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "OSAKit.OSAStorageOptions.rawValue(OSAStorageOptions)", { $0.rawValue } as @Sendable (OSAStorageOptions) -> UInt)
+        try выполнить(&память, "MusicKit.MusicSubscriptionOffer.MessageIdentifier.rawValue(MusicSubscriptionOffer.MessageIdentifier)", { $0.rawValue } as @Sendable (MusicSubscriptionOffer.MessageIdentifier) -> String)
     } else {
-        try обработать("OSAKit.OSAStorageOptions.rawValue(OSAStorageOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MusicKit.MusicSubscriptionOffer.MessageIdentifier.rawValue(MusicSubscriptionOffer.MessageIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

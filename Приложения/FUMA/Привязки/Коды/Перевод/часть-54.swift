@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreMIDI
 import Foundation
-@MainActor func часть5289(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6273(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICICategoryOptions.processInquirySupported()", { MIDICICategoryOptions.processInquirySupported } as @Sendable () -> MIDICICategoryOptions)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICICategoryOptions.rawValue(MIDICICategoryOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5292(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6276(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICICategoryOptions.init(rawValue:MIDIUInteger7)", { MIDICICategoryOptions(rawValue: $0) } as @Sendable (MIDIUInteger7) -> MIDICICategoryOptions)
     } else {
@@ -25,7 +25,31 @@ import Foundation
         try обработать("CoreMIDI.MIDICICategoryOptions.rawValue(MIDICICategoryOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5295(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6279(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMIDI.MIDICIDeviceManager.DictionaryKey.deviceObject()", { MIDICIDeviceManager.DictionaryKey.deviceObject } as @Sendable () -> MIDICIDeviceManager.DictionaryKey)
+    } else {
+        try обработать("CoreMIDI.MIDICIDeviceManager.DictionaryKey.deviceObject()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMIDI.MIDICIDeviceManager.DictionaryKey.rawValue(MIDICIDeviceManager.DictionaryKey)", { $0.rawValue } as @Sendable (MIDICIDeviceManager.DictionaryKey) -> String)
+    } else {
+        try обработать("CoreMIDI.MIDICIDeviceManager.DictionaryKey.rawValue(MIDICIDeviceManager.DictionaryKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6282(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMIDI.MIDICIDeviceManager.DictionaryKey.init(rawValue:String)", { MIDICIDeviceManager.DictionaryKey(rawValue: $0) } as @Sendable (String) -> MIDICIDeviceManager.DictionaryKey)
+    } else {
+        try обработать("CoreMIDI.MIDICIDeviceManager.DictionaryKey.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMIDI.MIDICIDeviceManager.DictionaryKey.rawValue(MIDICIDeviceManager.DictionaryKey)", { $0.rawValue } as @Sendable (MIDICIDeviceManager.DictionaryKey) -> String)
+    } else {
+        try обработать("CoreMIDI.MIDICIDeviceManager.DictionaryKey.rawValue(MIDICIDeviceManager.DictionaryKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6285(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIDeviceType.legacyMIDI1()", { MIDICIDeviceType.legacyMIDI1 } as @Sendable () -> MIDICIDeviceType)
     } else {
@@ -37,7 +61,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIDeviceType.rawValue(MIDICIDeviceType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5298(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6288(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIDeviceType.init(rawValue:UInt8)", { MIDICIDeviceType(rawValue: $0) } as @Sendable (UInt8) -> MIDICIDeviceType?)
     } else {
@@ -49,7 +73,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIDeviceType.rawValue(MIDICIDeviceType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5301(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6291(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIManagementMessageType.discovery()", { MIDICIManagementMessageType.discovery } as @Sendable () -> MIDICIManagementMessageType)
     } else {
@@ -61,7 +85,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIManagementMessageType.rawValue(MIDICIManagementMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5304(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6294(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIManagementMessageType.init(rawValue:MIDIUInteger7)", { MIDICIManagementMessageType(rawValue: $0) } as @Sendable (MIDIUInteger7) -> MIDICIManagementMessageType?)
     } else {
@@ -73,7 +97,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIManagementMessageType.rawValue(MIDICIManagementMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5307(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6297(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIProcessInquiryMessageType.endOfMIDIMessageReport()", { MIDICIProcessInquiryMessageType.endOfMIDIMessageReport } as @Sendable () -> MIDICIProcessInquiryMessageType)
     } else {
@@ -85,7 +109,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIProcessInquiryMessageType.rawValue(MIDICIProcessInquiryMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5310(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6300(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIProcessInquiryMessageType.init(rawValue:MIDIUInteger7)", { MIDICIProcessInquiryMessageType(rawValue: $0) } as @Sendable (MIDIUInteger7) -> MIDICIProcessInquiryMessageType?)
     } else {
@@ -97,7 +121,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIProcessInquiryMessageType.rawValue(MIDICIProcessInquiryMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5313(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6303(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIProfileMessageType.detailsInquiry()", { MIDICIProfileMessageType.detailsInquiry } as @Sendable () -> MIDICIProfileMessageType)
     } else {
@@ -109,7 +133,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIProfileMessageType.rawValue(MIDICIProfileMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5316(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6306(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIProfileMessageType.init(rawValue:MIDIUInteger7)", { MIDICIProfileMessageType(rawValue: $0) } as @Sendable (MIDIUInteger7) -> MIDICIProfileMessageType?)
     } else {
@@ -121,7 +145,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIProfileMessageType.rawValue(MIDICIProfileMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5319(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6309(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIProfileType.functionBlock()", { MIDICIProfileType.functionBlock } as @Sendable () -> MIDICIProfileType)
     } else {
@@ -133,7 +157,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIProfileType.rawValue(MIDICIProfileType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5322(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6312(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIProfileType.init(rawValue:UInt8)", { MIDICIProfileType(rawValue: $0) } as @Sendable (UInt8) -> MIDICIProfileType?)
     } else {
@@ -145,7 +169,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIProfileType.rawValue(MIDICIProfileType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5325(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6315(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIPropertyExchangeMessageType.inquiryGetPropertyData()", { MIDICIPropertyExchangeMessageType.inquiryGetPropertyData } as @Sendable () -> MIDICIPropertyExchangeMessageType)
     } else {
@@ -157,7 +181,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIPropertyExchangeMessageType.rawValue(MIDICIPropertyExchangeMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5328(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6318(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIPropertyExchangeMessageType.init(rawValue:MIDIUInteger7)", { MIDICIPropertyExchangeMessageType(rawValue: $0) } as @Sendable (MIDIUInteger7) -> MIDICIPropertyExchangeMessageType?)
     } else {
@@ -169,7 +193,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIPropertyExchangeMessageType.rawValue(MIDICIPropertyExchangeMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5331(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6321(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICIPropertyExchangeRequestID.init(rawValue:UInt8)", { MIDICIPropertyExchangeRequestID(rawValue: $0) } as @Sendable (UInt8) -> MIDICIPropertyExchangeRequestID)
     } else {
@@ -181,7 +205,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICIPropertyExchangeRequestID.rawValue(MIDICIPropertyExchangeRequestID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5334(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6324(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICVStatus.assignableControl()", { MIDICVStatus.assignableControl } as @Sendable () -> MIDICVStatus)
     } else {
@@ -193,7 +217,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICVStatus.rawValue(MIDICVStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5337(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6327(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDICVStatus.init(rawValue:UInt32)", { MIDICVStatus(rawValue: $0) } as @Sendable (UInt32) -> MIDICVStatus?)
     } else {
@@ -205,7 +229,7 @@ import Foundation
         try обработать("CoreMIDI.MIDICVStatus.rawValue(MIDICVStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5340(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6330(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIMessageType.channelVoice1()", { MIDIMessageType.channelVoice1 } as @Sendable () -> MIDIMessageType)
     } else {
@@ -217,7 +241,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIMessageType.rawValue(MIDIMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5343(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6333(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIMessageType.init(rawValue:UInt32)", { MIDIMessageType(rawValue: $0) } as @Sendable (UInt32) -> MIDIMessageType?)
     } else {
@@ -229,7 +253,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIMessageType.rawValue(MIDIMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5346(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6336(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDINetworkConnectionPolicy.anyone()", { MIDINetworkConnectionPolicy.anyone } as @Sendable () -> MIDINetworkConnectionPolicy)
     } else {
@@ -241,7 +265,7 @@ import Foundation
         try обработать("CoreMIDI.MIDINetworkConnectionPolicy.rawValue(MIDINetworkConnectionPolicy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5349(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6339(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDINetworkConnectionPolicy.init(rawValue:UInt)", { MIDINetworkConnectionPolicy(rawValue: $0) } as @Sendable (UInt) -> MIDINetworkConnectionPolicy?)
     } else {
@@ -253,7 +277,7 @@ import Foundation
         try обработать("CoreMIDI.MIDINetworkConnectionPolicy.rawValue(MIDINetworkConnectionPolicy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5352(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6342(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDINoteAttribute.manufacturerSpecific()", { MIDINoteAttribute.manufacturerSpecific } as @Sendable () -> MIDINoteAttribute)
     } else {
@@ -265,7 +289,7 @@ import Foundation
         try обработать("CoreMIDI.MIDINoteAttribute.rawValue(MIDINoteAttribute)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5355(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6345(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDINoteAttribute.init(rawValue:UInt8)", { MIDINoteAttribute(rawValue: $0) } as @Sendable (UInt8) -> MIDINoteAttribute?)
     } else {
@@ -277,7 +301,7 @@ import Foundation
         try обработать("CoreMIDI.MIDINoteAttribute.rawValue(MIDINoteAttribute)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5358(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6348(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDINotificationMessageID.msgIOError()", { MIDINotificationMessageID.msgIOError } as @Sendable () -> MIDINotificationMessageID)
     } else {
@@ -289,7 +313,7 @@ import Foundation
         try обработать("CoreMIDI.MIDINotificationMessageID.rawValue(MIDINotificationMessageID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5361(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6351(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDINotificationMessageID.init(rawValue:Int32)", { MIDINotificationMessageID(rawValue: $0) } as @Sendable (Int32) -> MIDINotificationMessageID?)
     } else {
@@ -301,7 +325,7 @@ import Foundation
         try обработать("CoreMIDI.MIDINotificationMessageID.rawValue(MIDINotificationMessageID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5364(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6354(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIObjectType.destination()", { MIDIObjectType.destination } as @Sendable () -> MIDIObjectType)
     } else {
@@ -313,7 +337,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIObjectType.rawValue(MIDIObjectType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5367(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6357(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIObjectType.init(rawValue:Int32)", { MIDIObjectType(rawValue: $0) } as @Sendable (Int32) -> MIDIObjectType?)
     } else {
@@ -325,7 +349,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIObjectType.rawValue(MIDIObjectType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5370(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6360(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIPerNoteManagementOptions.detach()", { MIDIPerNoteManagementOptions.detach } as @Sendable () -> MIDIPerNoteManagementOptions)
     } else {
@@ -337,7 +361,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIPerNoteManagementOptions.rawValue(MIDIPerNoteManagementOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5373(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6363(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIPerNoteManagementOptions.init(rawValue:UInt8)", { MIDIPerNoteManagementOptions(rawValue: $0) } as @Sendable (UInt8) -> MIDIPerNoteManagementOptions)
     } else {
@@ -349,7 +373,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIPerNoteManagementOptions.rawValue(MIDIPerNoteManagementOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5376(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6366(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIProgramChangeOptions.bankValid()", { MIDIProgramChangeOptions.bankValid } as @Sendable () -> MIDIProgramChangeOptions)
     } else {
@@ -361,7 +385,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIProgramChangeOptions.rawValue(MIDIProgramChangeOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5379(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6369(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIProgramChangeOptions.init(rawValue:UInt8)", { MIDIProgramChangeOptions(rawValue: $0) } as @Sendable (UInt8) -> MIDIProgramChangeOptions)
     } else {
@@ -373,7 +397,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIProgramChangeOptions.rawValue(MIDIProgramChangeOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5382(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6372(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIProtocolID.init(rawValue:Int32)", { MIDIProtocolID(rawValue: $0) } as @Sendable (Int32) -> MIDIProtocolID?)
     } else {
@@ -385,7 +409,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIProtocolID.rawValue(MIDIProtocolID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5385(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6375(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDISysExStatus.complete()", { MIDISysExStatus.complete } as @Sendable () -> MIDISysExStatus)
     } else {
@@ -397,7 +421,7 @@ import Foundation
         try обработать("CoreMIDI.MIDISysExStatus.rawValue(MIDISysExStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5388(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6378(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDISysExStatus.init(rawValue:UInt32)", { MIDISysExStatus(rawValue: $0) } as @Sendable (UInt32) -> MIDISysExStatus?)
     } else {
@@ -409,7 +433,7 @@ import Foundation
         try обработать("CoreMIDI.MIDISysExStatus.rawValue(MIDISysExStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5391(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6381(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDISystemStatus.statusActiveSending()", { MIDISystemStatus.statusActiveSending } as @Sendable () -> MIDISystemStatus)
     } else {
@@ -421,7 +445,7 @@ import Foundation
         try обработать("CoreMIDI.MIDISystemStatus.rawValue(MIDISystemStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5394(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6384(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDISystemStatus.init(rawValue:UInt32)", { MIDISystemStatus(rawValue: $0) } as @Sendable (UInt32) -> MIDISystemStatus?)
     } else {
@@ -433,7 +457,7 @@ import Foundation
         try обработать("CoreMIDI.MIDISystemStatus.rawValue(MIDISystemStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5397(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6387(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDITransformControlType.controlType_14Bit()", { MIDITransformControlType.controlType_14Bit } as @Sendable () -> MIDITransformControlType)
     } else {
@@ -445,7 +469,7 @@ import Foundation
         try обработать("CoreMIDI.MIDITransformControlType.rawValue(MIDITransformControlType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5400(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6390(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDITransformControlType.init(rawValue:UInt8)", { MIDITransformControlType(rawValue: $0) } as @Sendable (UInt8) -> MIDITransformControlType?)
     } else {
@@ -457,7 +481,7 @@ import Foundation
         try обработать("CoreMIDI.MIDITransformControlType.rawValue(MIDITransformControlType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5403(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6393(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDITransformType.add()", { MIDITransformType.add } as @Sendable () -> MIDITransformType)
     } else {
@@ -469,7 +493,7 @@ import Foundation
         try обработать("CoreMIDI.MIDITransformType.rawValue(MIDITransformType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5406(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6396(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDITransformType.init(rawValue:UInt16)", { MIDITransformType(rawValue: $0) } as @Sendable (UInt16) -> MIDITransformType?)
     } else {
@@ -481,7 +505,7 @@ import Foundation
         try обработать("CoreMIDI.MIDITransformType.rawValue(MIDITransformType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5409(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6399(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPCIObjectBackingType.driverDevice()", { MIDIUMPCIObjectBackingType.driverDevice } as @Sendable () -> MIDIUMPCIObjectBackingType)
     } else {
@@ -493,7 +517,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPCIObjectBackingType.rawValue(MIDIUMPCIObjectBackingType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5412(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6402(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPCIObjectBackingType.init(rawValue:UInt8)", { MIDIUMPCIObjectBackingType(rawValue: $0) } as @Sendable (UInt8) -> MIDIUMPCIObjectBackingType?)
     } else {
@@ -505,7 +529,31 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPCIObjectBackingType.rawValue(MIDIUMPCIObjectBackingType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5415(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6405(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMIDI.MIDIUMPEndpointManager.DictionaryKey.endpointObject()", { MIDIUMPEndpointManager.DictionaryKey.endpointObject } as @Sendable () -> MIDIUMPEndpointManager.DictionaryKey)
+    } else {
+        try обработать("CoreMIDI.MIDIUMPEndpointManager.DictionaryKey.endpointObject()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMIDI.MIDIUMPEndpointManager.DictionaryKey.rawValue(MIDIUMPEndpointManager.DictionaryKey)", { $0.rawValue } as @Sendable (MIDIUMPEndpointManager.DictionaryKey) -> String)
+    } else {
+        try обработать("CoreMIDI.MIDIUMPEndpointManager.DictionaryKey.rawValue(MIDIUMPEndpointManager.DictionaryKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6408(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMIDI.MIDIUMPEndpointManager.DictionaryKey.init(rawValue:String)", { MIDIUMPEndpointManager.DictionaryKey(rawValue: $0) } as @Sendable (String) -> MIDIUMPEndpointManager.DictionaryKey)
+    } else {
+        try обработать("CoreMIDI.MIDIUMPEndpointManager.DictionaryKey.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMIDI.MIDIUMPEndpointManager.DictionaryKey.rawValue(MIDIUMPEndpointManager.DictionaryKey)", { $0.rawValue } as @Sendable (MIDIUMPEndpointManager.DictionaryKey) -> String)
+    } else {
+        try обработать("CoreMIDI.MIDIUMPEndpointManager.DictionaryKey.rawValue(MIDIUMPEndpointManager.DictionaryKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6411(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPFunctionBlockDirection.bidirectional()", { MIDIUMPFunctionBlockDirection.bidirectional } as @Sendable () -> MIDIUMPFunctionBlockDirection)
     } else {
@@ -517,7 +565,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPFunctionBlockDirection.rawValue(MIDIUMPFunctionBlockDirection)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5418(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6414(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPFunctionBlockDirection.init(rawValue:Int32)", { MIDIUMPFunctionBlockDirection(rawValue: $0) } as @Sendable (Int32) -> MIDIUMPFunctionBlockDirection?)
     } else {
@@ -529,7 +577,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPFunctionBlockDirection.rawValue(MIDIUMPFunctionBlockDirection)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5421(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6417(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPFunctionBlockMIDI1Info.notMIDI1()", { MIDIUMPFunctionBlockMIDI1Info.notMIDI1 } as @Sendable () -> MIDIUMPFunctionBlockMIDI1Info)
     } else {
@@ -541,7 +589,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPFunctionBlockMIDI1Info.rawValue(MIDIUMPFunctionBlockMIDI1Info)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5424(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6420(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPFunctionBlockMIDI1Info.init(rawValue:Int32)", { MIDIUMPFunctionBlockMIDI1Info(rawValue: $0) } as @Sendable (Int32) -> MIDIUMPFunctionBlockMIDI1Info?)
     } else {
@@ -553,7 +601,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPFunctionBlockMIDI1Info.rawValue(MIDIUMPFunctionBlockMIDI1Info)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5427(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6423(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPFunctionBlockUIHint.receiver()", { MIDIUMPFunctionBlockUIHint.receiver } as @Sendable () -> MIDIUMPFunctionBlockUIHint)
     } else {
@@ -565,7 +613,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPFunctionBlockUIHint.rawValue(MIDIUMPFunctionBlockUIHint)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5430(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6426(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPFunctionBlockUIHint.init(rawValue:Int32)", { MIDIUMPFunctionBlockUIHint(rawValue: $0) } as @Sendable (Int32) -> MIDIUMPFunctionBlockUIHint?)
     } else {
@@ -577,7 +625,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPFunctionBlockUIHint.rawValue(MIDIUMPFunctionBlockUIHint)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5433(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6429(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPProtocolOptions.midi1()", { MIDIUMPProtocolOptions.midi1 } as @Sendable () -> MIDIUMPProtocolOptions)
     } else {
@@ -589,7 +637,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPProtocolOptions.rawValue(MIDIUMPProtocolOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5436(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6432(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUMPProtocolOptions.init(rawValue:MIDIUInteger4)", { MIDIUMPProtocolOptions(rawValue: $0) } as @Sendable (MIDIUInteger4) -> MIDIUMPProtocolOptions)
     } else {
@@ -601,7 +649,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUMPProtocolOptions.rawValue(MIDIUMPProtocolOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5439(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6435(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUtilityStatus.NOOP()", { MIDIUtilityStatus.NOOP } as @Sendable () -> MIDIUtilityStatus)
     } else {
@@ -613,7 +661,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUtilityStatus.rawValue(MIDIUtilityStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5442(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6438(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.MIDIUtilityStatus.init(rawValue:UInt32)", { MIDIUtilityStatus(rawValue: $0) } as @Sendable (UInt32) -> MIDIUtilityStatus?)
     } else {
@@ -625,7 +673,7 @@ import Foundation
         try обработать("CoreMIDI.MIDIUtilityStatus.rawValue(MIDIUtilityStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5445(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6441(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.UMPStreamMessageFormat.complete()", { UMPStreamMessageFormat.complete } as @Sendable () -> UMPStreamMessageFormat)
     } else {
@@ -637,7 +685,7 @@ import Foundation
         try обработать("CoreMIDI.UMPStreamMessageFormat.rawValue(UMPStreamMessageFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5448(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6444(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.UMPStreamMessageFormat.init(rawValue:UInt8)", { UMPStreamMessageFormat(rawValue: $0) } as @Sendable (UInt8) -> UMPStreamMessageFormat?)
     } else {
@@ -649,7 +697,7 @@ import Foundation
         try обработать("CoreMIDI.UMPStreamMessageFormat.rawValue(UMPStreamMessageFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5451(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6447(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.UMPStreamMessageStatus.deviceIdentityNotification()", { UMPStreamMessageStatus.deviceIdentityNotification } as @Sendable () -> UMPStreamMessageStatus)
     } else {
@@ -661,7 +709,7 @@ import Foundation
         try обработать("CoreMIDI.UMPStreamMessageStatus.rawValue(UMPStreamMessageStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5454(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6450(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMIDI.UMPStreamMessageStatus.init(rawValue:UInt32)", { UMPStreamMessageStatus(rawValue: $0) } as @Sendable (UInt32) -> UMPStreamMessageStatus?)
     } else {

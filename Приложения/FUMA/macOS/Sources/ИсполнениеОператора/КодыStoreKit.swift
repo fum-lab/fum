@@ -12,6 +12,9 @@ extension КаталогAPI {
 
     @available(macOS 27.3, *)
     private mutating func часть0() {
+        добавить("StoreKit.SKCloudServiceSetupAction.rawValue(SKCloudServiceSetupAction)", "String", "{ $0.rawValue } as @Sendable (SKCloudServiceSetupAction) -> String", { $0.rawValue } as @Sendable (SKCloudServiceSetupAction) -> String)
+        добавить("StoreKit.SKCloudServiceSetupMessageIdentifier.rawValue(SKCloudServiceSetupMessageIdentifier)", "String", "{ $0.rawValue } as @Sendable (SKCloudServiceSetupMessageIdentifier) -> String", { $0.rawValue } as @Sendable (SKCloudServiceSetupMessageIdentifier) -> String)
+        добавить("StoreKit.SKCloudServiceSetupOptionsKey.rawValue(SKCloudServiceSetupOptionsKey)", "String", "{ $0.rawValue } as @Sendable (SKCloudServiceSetupOptionsKey) -> String", { $0.rawValue } as @Sendable (SKCloudServiceSetupOptionsKey) -> String)
         добавить("StoreKit.SKError.Code.rawValue(SKError.Code)", "Int", "{ $0.rawValue } as @Sendable (SKError.Code) -> Int", { $0.rawValue } as @Sendable (SKError.Code) -> Int)
     }
 }

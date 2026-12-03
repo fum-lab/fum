@@ -1,99 +1,51 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import QuartzCore
-@MainActor func часть14859(_ память: inout ПамятьAPI) throws {
+import PencilKit
+@MainActor func часть16473(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAAutoresizingMask.layerHeightSizable()", { CAAutoresizingMask.layerHeightSizable } as @Sendable () -> CAAutoresizingMask)
+        try выполнить(&память, "PencilKit.PKContentVersion.latest()", { PKContentVersion.latest } as @Sendable () -> PKContentVersion)
     } else {
-        try обработать("QuartzCore.CAAutoresizingMask.layerHeightSizable()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PencilKit.PKContentVersion.latest()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAAutoresizingMask.rawValue(CAAutoresizingMask)", { $0.rawValue } as @Sendable (CAAutoresizingMask) -> UInt32)
+        try выполнить(&память, "PencilKit.PKContentVersion.rawValue(PKContentVersion)", { $0.rawValue } as @Sendable (PKContentVersion) -> Int)
     } else {
-        try обработать("QuartzCore.CAAutoresizingMask.rawValue(CAAutoresizingMask)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14862(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAAutoresizingMask.init(rawValue:UInt32)", { CAAutoresizingMask(rawValue: $0) } as @Sendable (UInt32) -> CAAutoresizingMask)
-    } else {
-        try обработать("QuartzCore.CAAutoresizingMask.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAAutoresizingMask.rawValue(CAAutoresizingMask)", { $0.rawValue } as @Sendable (CAAutoresizingMask) -> UInt32)
-    } else {
-        try обработать("QuartzCore.CAAutoresizingMask.rawValue(CAAutoresizingMask)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PencilKit.PKContentVersion.rawValue(PKContentVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14865(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16476(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAConstraintAttribute.height()", { CAConstraintAttribute.height } as @Sendable () -> CAConstraintAttribute)
+        try выполнить(&память, "PencilKit.PKContentVersion.init(rawValue:Int)", { PKContentVersion(rawValue: $0) } as @Sendable (Int) -> PKContentVersion?)
     } else {
-        try обработать("QuartzCore.CAConstraintAttribute.height()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PencilKit.PKContentVersion.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)", { $0.rawValue } as @Sendable (CAConstraintAttribute) -> Int32)
+        try выполнить(&память, "PencilKit.PKContentVersion.rawValue(PKContentVersion)", { $0.rawValue } as @Sendable (PKContentVersion) -> Int)
     } else {
-        try обработать("QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14868(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAConstraintAttribute.init(rawValue:Int32)", { CAConstraintAttribute(rawValue: $0) } as @Sendable (Int32) -> CAConstraintAttribute?)
-    } else {
-        try обработать("QuartzCore.CAConstraintAttribute.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)", { $0.rawValue } as @Sendable (CAConstraintAttribute) -> Int32)
-    } else {
-        try обработать("QuartzCore.CAConstraintAttribute.rawValue(CAConstraintAttribute)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PencilKit.PKContentVersion.rawValue(PKContentVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14871(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16479(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CACornerMask.layerMaxXMaxYCorner()", { CACornerMask.layerMaxXMaxYCorner } as @Sendable () -> CACornerMask)
+        try выполнить(&память, "PencilKit.PKInkingTool.InkType.crayon()", { PKInkingTool.InkType.crayon } as @MainActor @Sendable () -> PKInkingTool.InkType)
     } else {
-        try обработать("QuartzCore.CACornerMask.layerMaxXMaxYCorner()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PencilKit.PKInkingTool.InkType.crayon()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CACornerMask.rawValue(CACornerMask)", { $0.rawValue } as @Sendable (CACornerMask) -> UInt)
+        try выполнить(&память, "PencilKit.PKInkingTool.InkType.rawValue(PKInkingTool.InkType)", { $0.rawValue } as @MainActor @Sendable (PKInkingTool.InkType) -> String)
     } else {
-        try обработать("QuartzCore.CACornerMask.rawValue(CACornerMask)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14874(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CACornerMask.init(rawValue:UInt)", { CACornerMask(rawValue: $0) } as @Sendable (UInt) -> CACornerMask)
-    } else {
-        try обработать("QuartzCore.CACornerMask.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CACornerMask.rawValue(CACornerMask)", { $0.rawValue } as @Sendable (CACornerMask) -> UInt)
-    } else {
-        try обработать("QuartzCore.CACornerMask.rawValue(CACornerMask)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PencilKit.PKInkingTool.InkType.rawValue(PKInkingTool.InkType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14877(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16482(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAEdgeAntialiasingMask.layerBottomEdge()", { CAEdgeAntialiasingMask.layerBottomEdge } as @Sendable () -> CAEdgeAntialiasingMask)
+        try выполнить(&память, "PencilKit.PKInkingTool.InkType.init(rawValue:String)", { PKInkingTool.InkType(rawValue: $0) } as @MainActor @Sendable (String) -> PKInkingTool.InkType?)
     } else {
-        try обработать("QuartzCore.CAEdgeAntialiasingMask.layerBottomEdge()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PencilKit.PKInkingTool.InkType.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAEdgeAntialiasingMask.rawValue(CAEdgeAntialiasingMask)", { $0.rawValue } as @Sendable (CAEdgeAntialiasingMask) -> UInt32)
+        try выполнить(&память, "PencilKit.PKInkingTool.InkType.rawValue(PKInkingTool.InkType)", { $0.rawValue } as @MainActor @Sendable (PKInkingTool.InkType) -> String)
     } else {
-        try обработать("QuartzCore.CAEdgeAntialiasingMask.rawValue(CAEdgeAntialiasingMask)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14880(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAEdgeAntialiasingMask.init(rawValue:UInt32)", { CAEdgeAntialiasingMask(rawValue: $0) } as @Sendable (UInt32) -> CAEdgeAntialiasingMask)
-    } else {
-        try обработать("QuartzCore.CAEdgeAntialiasingMask.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuartzCore.CAEdgeAntialiasingMask.rawValue(CAEdgeAntialiasingMask)", { $0.rawValue } as @Sendable (CAEdgeAntialiasingMask) -> UInt32)
-    } else {
-        try обработать("QuartzCore.CAEdgeAntialiasingMask.rawValue(CAEdgeAntialiasingMask)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PencilKit.PKInkingTool.InkType.rawValue(PKInkingTool.InkType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

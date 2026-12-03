@@ -13,6 +13,7 @@ extension КаталогAPI {
     @available(macOS 27.3, *)
     private mutating func часть0() {
         добавить("ShazamKit.SHError.Code.rawValue(SHError.Code)", "Int", "{ $0.rawValue } as @Sendable (SHError.Code) -> Int", { $0.rawValue } as @Sendable (SHError.Code) -> Int)
+        добавить("ShazamKit.SHMediaItemProperty.rawValue(SHMediaItemProperty)", "String", "{ $0.rawValue } as @Sendable (SHMediaItemProperty) -> String", { $0.rawValue } as @Sendable (SHMediaItemProperty) -> String)
     }
 }
 #endif

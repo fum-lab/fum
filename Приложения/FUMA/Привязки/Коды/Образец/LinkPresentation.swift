@@ -2,6 +2,6 @@
 import Foundation
 import LinkPresentation
 
-@MainActor func примерLinkPresentation(_ числа: inout [String: String]) {
-    числа["LinkPresentation.LPError.Code.init(rawValue:Int)"] = String(LPError.Code.metadataFetchCancelled.rawValue as Int)
+@MainActor func примерLinkPresentation(_ значения: inout [String: String]) {
+    значения["LinkPresentation.LPError.Code.init(rawValue:Int)"] = String(LPError.Code.metadataFetchCancelled.rawValue as Int)
 }

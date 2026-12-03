@@ -1,28 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import StoreKit
-import SwiftUI
-@MainActor func часть15903(_ память: inout ПамятьAPI) throws {
+import Social
+@MainActor func часть17940(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "StoreKit.Product.SubscriptionRelationship.all()", { Product.SubscriptionRelationship.all } as @MainActor @Sendable () -> Product.SubscriptionRelationship)
+        try выполнить(&память, "Social.SLRequestMethod.DELETE()", { SLRequestMethod.DELETE } as @Sendable () -> SLRequestMethod)
     } else {
-        try обработать("StoreKit.Product.SubscriptionRelationship.all()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Social.SLRequestMethod.DELETE()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "StoreKit.Product.SubscriptionRelationship.rawValue(Product.SubscriptionRelationship)", { $0.rawValue } as @MainActor @Sendable (Product.SubscriptionRelationship) -> Int)
+        try выполнить(&память, "Social.SLRequestMethod.rawValue(SLRequestMethod)", { $0.rawValue } as @Sendable (SLRequestMethod) -> Int)
     } else {
-        try обработать("StoreKit.Product.SubscriptionRelationship.rawValue(Product.SubscriptionRelationship)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Social.SLRequestMethod.rawValue(SLRequestMethod)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть15906(_ память: inout ПамятьAPI) throws {
+@MainActor func часть17943(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "StoreKit.Product.SubscriptionRelationship.init(rawValue:Int)", { Product.SubscriptionRelationship(rawValue: $0) } as @MainActor @Sendable (Int) -> Product.SubscriptionRelationship)
+        try выполнить(&память, "Social.SLRequestMethod.init(rawValue:Int)", { SLRequestMethod(rawValue: $0) } as @Sendable (Int) -> SLRequestMethod?)
     } else {
-        try обработать("StoreKit.Product.SubscriptionRelationship.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Social.SLRequestMethod.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "StoreKit.Product.SubscriptionRelationship.rawValue(Product.SubscriptionRelationship)", { $0.rawValue } as @MainActor @Sendable (Product.SubscriptionRelationship) -> Int)
+        try выполнить(&память, "Social.SLRequestMethod.rawValue(SLRequestMethod)", { $0.rawValue } as @Sendable (SLRequestMethod) -> Int)
     } else {
-        try обработать("StoreKit.Product.SubscriptionRelationship.rawValue(Product.SubscriptionRelationship)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Social.SLRequestMethod.rawValue(SLRequestMethod)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

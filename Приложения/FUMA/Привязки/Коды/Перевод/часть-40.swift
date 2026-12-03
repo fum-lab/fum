@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreAudioKit
 import Foundation
-@MainActor func часть4233(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5142(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreAudioKit.AUGenericViewDisplayFlags.viewParametersDisplayFlag()", { AUGenericViewDisplayFlags.viewParametersDisplayFlag } as @Sendable () -> AUGenericViewDisplayFlags)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreAudioKit.AUGenericViewDisplayFlags.rawValue(AUGenericViewDisplayFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4236(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5145(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreAudioKit.AUGenericViewDisplayFlags.init(rawValue:UInt32)", { AUGenericViewDisplayFlags(rawValue: $0) } as @Sendable (UInt32) -> AUGenericViewDisplayFlags)
     } else {

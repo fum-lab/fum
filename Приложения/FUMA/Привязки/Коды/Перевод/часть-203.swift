@@ -1,15 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import networkext
-@MainActor func часть17175(_ память: inout ПамятьAPI) throws {
+import WorkoutKit
+@MainActor func часть19416(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "networkext.ne_socket_attribution_t.init(rawValue:UInt32)", { ne_socket_attribution_t(rawValue: $0) } as @Sendable (UInt32) -> ne_socket_attribution_t)
+        try выполнить(&память, "WorkoutKit.WorkoutScheduler.AuthorizationState.authorized()", { WorkoutScheduler.AuthorizationState.authorized } as @MainActor @Sendable () -> WorkoutScheduler.AuthorizationState)
     } else {
-        try обработать("networkext.ne_socket_attribution_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("WorkoutKit.WorkoutScheduler.AuthorizationState.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "networkext.ne_socket_attribution_t.rawValue(ne_socket_attribution_t)", { $0.rawValue } as @Sendable (ne_socket_attribution_t) -> UInt32)
+        try выполнить(&память, "WorkoutKit.WorkoutScheduler.AuthorizationState.rawValue(WorkoutScheduler.AuthorizationState)", { $0.rawValue } as @MainActor @Sendable (WorkoutScheduler.AuthorizationState) -> Int)
     } else {
-        try обработать("networkext.ne_socket_attribution_t.rawValue(ne_socket_attribution_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("WorkoutKit.WorkoutScheduler.AuthorizationState.rawValue(WorkoutScheduler.AuthorizationState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19419(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "WorkoutKit.WorkoutScheduler.AuthorizationState.init(rawValue:Int)", { WorkoutScheduler.AuthorizationState(rawValue: $0) } as @MainActor @Sendable (Int) -> WorkoutScheduler.AuthorizationState?)
+    } else {
+        try обработать("WorkoutKit.WorkoutScheduler.AuthorizationState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "WorkoutKit.WorkoutScheduler.AuthorizationState.rawValue(WorkoutScheduler.AuthorizationState)", { $0.rawValue } as @MainActor @Sendable (WorkoutScheduler.AuthorizationState) -> Int)
+    } else {
+        try обработать("WorkoutKit.WorkoutScheduler.AuthorizationState.rawValue(WorkoutScheduler.AuthorizationState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

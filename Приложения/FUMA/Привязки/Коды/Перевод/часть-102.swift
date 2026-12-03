@@ -1,15 +1,15 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import IOKit
-@MainActor func часть9210(_ память: inout ПамятьAPI) throws {
+import IOBluetoothUI
+@MainActor func часть10725(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOKit.IOURLError.init(rawValue:Int32)", { IOURLError(rawValue: $0) } as @Sendable (Int32) -> IOURLError)
+        try выполнить(&память, "IOBluetoothUI.BluetoothKeyboardReturnType.init(rawValue:UInt32)", { BluetoothKeyboardReturnType(rawValue: $0) } as @Sendable (UInt32) -> BluetoothKeyboardReturnType)
     } else {
-        try обработать("IOKit.IOURLError.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOBluetoothUI.BluetoothKeyboardReturnType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOKit.IOURLError.rawValue(IOURLError)", { $0.rawValue } as @Sendable (IOURLError) -> Int32)
+        try выполнить(&память, "IOBluetoothUI.BluetoothKeyboardReturnType.rawValue(BluetoothKeyboardReturnType)", { $0.rawValue } as @Sendable (BluetoothKeyboardReturnType) -> UInt32)
     } else {
-        try обработать("IOKit.IOURLError.rawValue(IOURLError)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOBluetoothUI.BluetoothKeyboardReturnType.rawValue(BluetoothKeyboardReturnType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

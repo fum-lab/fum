@@ -2,6 +2,6 @@
 import Foundation
 import PreferencePanes
 
-@MainActor func примерPreferencePanes(_ числа: inout [String: String]) {
-    числа["PreferencePanes.NSPreferencePaneUnselectReply.init(rawValue:UInt)"] = String(NSPreferencePaneUnselectReply.unselectCancel.rawValue as UInt)
+@MainActor func примерPreferencePanes(_ значения: inout [String: String]) {
+    значения["PreferencePanes.NSPreferencePaneUnselectReply.init(rawValue:UInt)"] = String(NSPreferencePaneUnselectReply.unselectCancel.rawValue as UInt)
 }

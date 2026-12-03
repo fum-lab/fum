@@ -2,7 +2,7 @@
 import ApplicationServices
 import CoreFoundation
 import Foundation
-@MainActor func часть2979(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3714(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXPriority.init(rawValue:CoreFoundation.CFIndex)", { AXPriority(rawValue: $0) } as @Sendable (CoreFoundation.CFIndex) -> AXPriority?)
     } else {

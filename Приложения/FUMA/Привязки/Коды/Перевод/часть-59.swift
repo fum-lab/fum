@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreServices
 import Foundation
-@MainActor func часть5676(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6708(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreServices.MDLabelDomain.init(rawValue:UInt32)", { MDLabelDomain(rawValue: $0) } as @Sendable (UInt32) -> MDLabelDomain)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreServices.MDLabelDomain.rawValue(MDLabelDomain)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5679(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6711(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreServices.MDQueryOptionFlags.init(rawValue:UInt32)", { MDQueryOptionFlags(rawValue: $0) } as @Sendable (UInt32) -> MDQueryOptionFlags)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CoreServices.MDQueryOptionFlags.rawValue(MDQueryOptionFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5682(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6714(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreServices.MDQuerySortOptionFlags.init(rawValue:UInt32)", { MDQuerySortOptionFlags(rawValue: $0) } as @Sendable (UInt32) -> MDQuerySortOptionFlags)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CoreServices.MDQuerySortOptionFlags.rawValue(MDQuerySortOptionFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5685(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6717(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreServices.SKDocumentIndexState.init(rawValue:UInt32)", { SKDocumentIndexState(rawValue: $0) } as @Sendable (UInt32) -> SKDocumentIndexState)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("CoreServices.SKDocumentIndexState.rawValue(SKDocumentIndexState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5688(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6720(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreServices.SKIndexType.init(rawValue:UInt32)", { SKIndexType(rawValue: $0) } as @Sendable (UInt32) -> SKIndexType)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("CoreServices.SKIndexType.rawValue(SKIndexType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5691(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6723(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreServices.SKSearchType.init(rawValue:UInt32)", { SKSearchType(rawValue: $0) } as @Sendable (UInt32) -> SKSearchType)
     } else {

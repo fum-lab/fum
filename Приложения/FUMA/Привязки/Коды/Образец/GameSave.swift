@@ -2,6 +2,6 @@
 import Foundation
 import GameSave
 
-@MainActor func примерGameSave(_ числа: inout [String: String]) {
-    числа["GameSave.GSSyncState.init(rawValue:Int)"] = String(GSSyncState.closed.rawValue as Int)
+@MainActor func примерGameSave(_ значения: inout [String: String]) {
+    значения["GameSave.GSSyncState.init(rawValue:Int)"] = String(GSSyncState.closed.rawValue as Int)
 }

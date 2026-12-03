@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreBluetooth
 import Foundation
-@MainActor func часть4281(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5190(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBATTError.Code.attributeNotFound()", { CBATTError.Code.attributeNotFound } as @Sendable () -> CBATTError.Code)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreBluetooth.CBATTError.Code.rawValue(CBATTError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4284(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5193(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBATTError.Code.init(rawValue:Int)", { CBATTError.Code(rawValue: $0) } as @Sendable (Int) -> CBATTError.Code?)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CoreBluetooth.CBATTError.Code.rawValue(CBATTError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4287(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5196(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBAttributePermissions.readEncryptionRequired()", { CBAttributePermissions.readEncryptionRequired } as @Sendable () -> CBAttributePermissions)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CoreBluetooth.CBAttributePermissions.rawValue(CBAttributePermissions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4290(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5199(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBAttributePermissions.init(rawValue:UInt)", { CBAttributePermissions(rawValue: $0) } as @Sendable (UInt) -> CBAttributePermissions)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("CoreBluetooth.CBAttributePermissions.rawValue(CBAttributePermissions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4293(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5202(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBCentralManager.Feature.init(rawValue:UInt)", { CBCentralManager.Feature(rawValue: $0) } as @Sendable (UInt) -> CBCentralManager.Feature)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("CoreBluetooth.CBCentralManager.Feature.rawValue(CBCentralManager.Feature)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4296(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5205(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBCharacteristicProperties.authenticatedSignedWrites()", { CBCharacteristicProperties.authenticatedSignedWrites } as @Sendable () -> CBCharacteristicProperties)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("CoreBluetooth.CBCharacteristicProperties.rawValue(CBCharacteristicProperties)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4299(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5208(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBCharacteristicProperties.init(rawValue:UInt)", { CBCharacteristicProperties(rawValue: $0) } as @Sendable (UInt) -> CBCharacteristicProperties)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("CoreBluetooth.CBCharacteristicProperties.rawValue(CBCharacteristicProperties)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4302(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5211(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBCharacteristicWriteType.withResponse()", { CBCharacteristicWriteType.withResponse } as @Sendable () -> CBCharacteristicWriteType)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("CoreBluetooth.CBCharacteristicWriteType.rawValue(CBCharacteristicWriteType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4305(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5214(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBCharacteristicWriteType.init(rawValue:Int)", { CBCharacteristicWriteType(rawValue: $0) } as @Sendable (Int) -> CBCharacteristicWriteType?)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("CoreBluetooth.CBCharacteristicWriteType.rawValue(CBCharacteristicWriteType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4308(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5217(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBConnectionEvent.peerConnected()", { CBConnectionEvent.peerConnected } as @Sendable () -> CBConnectionEvent)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("CoreBluetooth.CBConnectionEvent.rawValue(CBConnectionEvent)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4311(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5220(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBConnectionEvent.init(rawValue:Int)", { CBConnectionEvent(rawValue: $0) } as @Sendable (Int) -> CBConnectionEvent?)
     } else {
@@ -133,7 +133,19 @@ import Foundation
         try обработать("CoreBluetooth.CBConnectionEvent.rawValue(CBConnectionEvent)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4314(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5223(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreBluetooth.CBConnectionEventMatchingOption.init(rawValue:String)", { CBConnectionEventMatchingOption(rawValue: $0) } as @Sendable (String) -> CBConnectionEventMatchingOption)
+    } else {
+        try обработать("CoreBluetooth.CBConnectionEventMatchingOption.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreBluetooth.CBConnectionEventMatchingOption.rawValue(CBConnectionEventMatchingOption)", { $0.rawValue } as @Sendable (CBConnectionEventMatchingOption) -> String)
+    } else {
+        try обработать("CoreBluetooth.CBConnectionEventMatchingOption.rawValue(CBConnectionEventMatchingOption)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5226(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBError.Code.alreadyAdvertising()", { CBError.Code.alreadyAdvertising } as @Sendable () -> CBError.Code)
     } else {
@@ -145,7 +157,7 @@ import Foundation
         try обработать("CoreBluetooth.CBError.Code.rawValue(CBError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4317(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5229(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBError.Code.init(rawValue:Int)", { CBError.Code(rawValue: $0) } as @Sendable (Int) -> CBError.Code?)
     } else {
@@ -157,7 +169,7 @@ import Foundation
         try обработать("CoreBluetooth.CBError.Code.rawValue(CBError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4320(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5232(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBManagerAuthorization.allowedAlways()", { CBManagerAuthorization.allowedAlways } as @Sendable () -> CBManagerAuthorization)
     } else {
@@ -169,7 +181,7 @@ import Foundation
         try обработать("CoreBluetooth.CBManagerAuthorization.rawValue(CBManagerAuthorization)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4323(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5235(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBManagerAuthorization.init(rawValue:Int)", { CBManagerAuthorization(rawValue: $0) } as @Sendable (Int) -> CBManagerAuthorization?)
     } else {
@@ -181,7 +193,7 @@ import Foundation
         try обработать("CoreBluetooth.CBManagerAuthorization.rawValue(CBManagerAuthorization)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4326(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5238(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBManagerState.poweredOff()", { CBManagerState.poweredOff } as @Sendable () -> CBManagerState)
     } else {
@@ -193,7 +205,7 @@ import Foundation
         try обработать("CoreBluetooth.CBManagerState.rawValue(CBManagerState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4329(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5241(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBManagerState.init(rawValue:Int)", { CBManagerState(rawValue: $0) } as @Sendable (Int) -> CBManagerState?)
     } else {
@@ -205,7 +217,7 @@ import Foundation
         try обработать("CoreBluetooth.CBManagerState.rawValue(CBManagerState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4332(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5244(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBPeripheralManagerConnectionLatency.high()", { CBPeripheralManagerConnectionLatency.high } as @Sendable () -> CBPeripheralManagerConnectionLatency)
     } else {
@@ -217,7 +229,7 @@ import Foundation
         try обработать("CoreBluetooth.CBPeripheralManagerConnectionLatency.rawValue(CBPeripheralManagerConnectionLatency)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4335(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5247(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBPeripheralManagerConnectionLatency.init(rawValue:Int)", { CBPeripheralManagerConnectionLatency(rawValue: $0) } as @Sendable (Int) -> CBPeripheralManagerConnectionLatency?)
     } else {
@@ -229,7 +241,7 @@ import Foundation
         try обработать("CoreBluetooth.CBPeripheralManagerConnectionLatency.rawValue(CBPeripheralManagerConnectionLatency)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4338(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5250(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBPeripheralState.connected()", { CBPeripheralState.connected } as @Sendable () -> CBPeripheralState)
     } else {
@@ -241,7 +253,7 @@ import Foundation
         try обработать("CoreBluetooth.CBPeripheralState.rawValue(CBPeripheralState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4341(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5253(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreBluetooth.CBPeripheralState.init(rawValue:Int)", { CBPeripheralState(rawValue: $0) } as @Sendable (Int) -> CBPeripheralState?)
     } else {

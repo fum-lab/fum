@@ -33,6 +33,7 @@ extension КаталогAPI {
         добавить("PHASE.PHASESoundEvent.SeekHandlerReason.rawValue(PHASESoundEvent.SeekHandlerReason)", "Int", "{ $0.rawValue } as @Sendable (PHASESoundEvent.SeekHandlerReason) -> Int", { $0.rawValue } as @Sendable (PHASESoundEvent.SeekHandlerReason) -> Int)
         добавить("PHASE.PHASESoundEvent.StartHandlerReason.rawValue(PHASESoundEvent.StartHandlerReason)", "Int", "{ $0.rawValue } as @Sendable (PHASESoundEvent.StartHandlerReason) -> Int", { $0.rawValue } as @Sendable (PHASESoundEvent.StartHandlerReason) -> Int)
         добавить("PHASE.PHASESoundEventError.Code.rawValue(PHASESoundEventError.Code)", "Int", "{ $0.rawValue } as @Sendable (PHASESoundEventError.Code) -> Int", { $0.rawValue } as @Sendable (PHASESoundEventError.Code) -> Int)
+        добавить("PHASE.PHASESpatialCategory.rawValue(PHASESpatialCategory)", "String", "{ $0.rawValue } as @Sendable (PHASESpatialCategory) -> String", { $0.rawValue } as @Sendable (PHASESpatialCategory) -> String)
         добавить("PHASE.PHASESpatialPipeline.Flags.rawValue(PHASESpatialPipeline.Flags)", "UInt", "{ $0.rawValue } as @Sendable (PHASESpatialPipeline.Flags) -> UInt", { $0.rawValue } as @Sendable (PHASESpatialPipeline.Flags) -> UInt)
         добавить("PHASE.PHASESpatializationMode.rawValue(PHASESpatializationMode)", "Int", "{ $0.rawValue } as @Sendable (PHASESpatializationMode) -> Int", { $0.rawValue } as @Sendable (PHASESpatializationMode) -> Int)
     }

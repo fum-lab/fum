@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import AddressBook
 import Foundation
-@MainActor func часть1011(_ память: inout ПамятьAPI) throws {
+@MainActor func часть1305(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AddressBook.ABPeoplePickerSelectionBehavior.init(rawValue:UInt32)", { ABPeoplePickerSelectionBehavior(rawValue: $0) } as @Sendable (UInt32) -> ABPeoplePickerSelectionBehavior)
     } else {

@@ -12,6 +12,7 @@ extension КаталогAPI {
 
     @available(macOS 27.3, *)
     private mutating func часть0() {
+        добавить("SensitiveContentAnalysis.SCSensitivityAnalysis.ContentType.rawValue(SCSensitivityAnalysis.ContentType)", "String", "{ $0.rawValue } as @Sendable (SCSensitivityAnalysis.ContentType) -> String", { $0.rawValue } as @Sendable (SCSensitivityAnalysis.ContentType) -> String)
         добавить("SensitiveContentAnalysis.SCSensitivityAnalysisPolicy.rawValue(SCSensitivityAnalysisPolicy)", "Int", "{ $0.rawValue } as @Sendable (SCSensitivityAnalysisPolicy) -> Int", { $0.rawValue } as @Sendable (SCSensitivityAnalysisPolicy) -> Int)
     }
 }

@@ -1,147 +1,99 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import tidy
-@MainActor func часть17220(_ память: inout ПамятьAPI) throws {
+import hvf
+@MainActor func часть19437(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.Bool.init(rawValue:UInt32)", { Bool(rawValue: $0) } as @Sendable (UInt32) -> Bool)
+        try выполнить(&память, "hvf.AxisExtremum.maximum()", { AxisExtremum.maximum } as @MainActor @Sendable () -> AxisExtremum)
     } else {
-        try обработать("tidy.Bool.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.AxisExtremum.maximum()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.Bool.rawValue(Bool)", { $0.rawValue } as @Sendable (Bool) -> UInt32)
+        try выполнить(&память, "hvf.AxisExtremum.rawValue(AxisExtremum)", { $0.rawValue } as @MainActor @Sendable (AxisExtremum) -> Int)
     } else {
-        try обработать("tidy.Bool.rawValue(Bool)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть17223(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyAttrId.init(rawValue:UInt32)", { TidyAttrId(rawValue: $0) } as @Sendable (UInt32) -> TidyAttrId)
-    } else {
-        try обработать("tidy.TidyAttrId.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyAttrId.rawValue(TidyAttrId)", { $0.rawValue } as @Sendable (TidyAttrId) -> UInt32)
-    } else {
-        try обработать("tidy.TidyAttrId.rawValue(TidyAttrId)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.AxisExtremum.rawValue(AxisExtremum)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17226(_ память: inout ПамятьAPI) throws {
+@MainActor func часть19440(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyConfigCategory.init(rawValue:UInt32)", { TidyConfigCategory(rawValue: $0) } as @Sendable (UInt32) -> TidyConfigCategory)
+        try выполнить(&память, "hvf.AxisExtremum.init(rawValue:Int)", { AxisExtremum(rawValue: $0) } as @MainActor @Sendable (Int) -> AxisExtremum?)
     } else {
-        try обработать("tidy.TidyConfigCategory.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.AxisExtremum.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyConfigCategory.rawValue(TidyConfigCategory)", { $0.rawValue } as @Sendable (TidyConfigCategory) -> UInt32)
+        try выполнить(&память, "hvf.AxisExtremum.rawValue(AxisExtremum)", { $0.rawValue } as @MainActor @Sendable (AxisExtremum) -> Int)
     } else {
-        try обработать("tidy.TidyConfigCategory.rawValue(TidyConfigCategory)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть17229(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyDoctypeModes.init(rawValue:UInt32)", { TidyDoctypeModes(rawValue: $0) } as @Sendable (UInt32) -> TidyDoctypeModes)
-    } else {
-        try обработать("tidy.TidyDoctypeModes.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyDoctypeModes.rawValue(TidyDoctypeModes)", { $0.rawValue } as @Sendable (TidyDoctypeModes) -> UInt32)
-    } else {
-        try обработать("tidy.TidyDoctypeModes.rawValue(TidyDoctypeModes)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.AxisExtremum.rawValue(AxisExtremum)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17232(_ память: inout ПамятьAPI) throws {
+@MainActor func часть19443(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyDupAttrModes.init(rawValue:UInt32)", { TidyDupAttrModes(rawValue: $0) } as @Sendable (UInt32) -> TidyDupAttrModes)
+        try выполнить(&память, "hvf.PointCoordinate.xOrParallel()", { PointCoordinate.xOrParallel } as @MainActor @Sendable () -> PointCoordinate)
     } else {
-        try обработать("tidy.TidyDupAttrModes.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.PointCoordinate.xOrParallel()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyDupAttrModes.rawValue(TidyDupAttrModes)", { $0.rawValue } as @Sendable (TidyDupAttrModes) -> UInt32)
+        try выполнить(&память, "hvf.PointCoordinate.rawValue(PointCoordinate)", { $0.rawValue } as @MainActor @Sendable (PointCoordinate) -> Int)
     } else {
-        try обработать("tidy.TidyDupAttrModes.rawValue(TidyDupAttrModes)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть17235(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyLineEnding.init(rawValue:UInt32)", { TidyLineEnding(rawValue: $0) } as @Sendable (UInt32) -> TidyLineEnding)
-    } else {
-        try обработать("tidy.TidyLineEnding.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyLineEnding.rawValue(TidyLineEnding)", { $0.rawValue } as @Sendable (TidyLineEnding) -> UInt32)
-    } else {
-        try обработать("tidy.TidyLineEnding.rawValue(TidyLineEnding)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.PointCoordinate.rawValue(PointCoordinate)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17238(_ память: inout ПамятьAPI) throws {
+@MainActor func часть19446(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyNodeType.init(rawValue:UInt32)", { TidyNodeType(rawValue: $0) } as @Sendable (UInt32) -> TidyNodeType)
+        try выполнить(&память, "hvf.PointCoordinate.init(rawValue:Int)", { PointCoordinate(rawValue: $0) } as @MainActor @Sendable (Int) -> PointCoordinate?)
     } else {
-        try обработать("tidy.TidyNodeType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.PointCoordinate.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyNodeType.rawValue(TidyNodeType)", { $0.rawValue } as @Sendable (TidyNodeType) -> UInt32)
+        try выполнить(&память, "hvf.PointCoordinate.rawValue(PointCoordinate)", { $0.rawValue } as @MainActor @Sendable (PointCoordinate) -> Int)
     } else {
-        try обработать("tidy.TidyNodeType.rawValue(TidyNodeType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть17241(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyOptionId.init(rawValue:UInt32)", { TidyOptionId(rawValue: $0) } as @Sendable (UInt32) -> TidyOptionId)
-    } else {
-        try обработать("tidy.TidyOptionId.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyOptionId.rawValue(TidyOptionId)", { $0.rawValue } as @Sendable (TidyOptionId) -> UInt32)
-    } else {
-        try обработать("tidy.TidyOptionId.rawValue(TidyOptionId)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.PointCoordinate.rawValue(PointCoordinate)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17244(_ память: inout ПамятьAPI) throws {
+@MainActor func часть19449(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyOptionType.init(rawValue:UInt32)", { TidyOptionType(rawValue: $0) } as @Sendable (UInt32) -> TidyOptionType)
+        try выполнить(&память, "hvf.SegmentBlendType.corner()", { SegmentBlendType.corner } as @MainActor @Sendable () -> SegmentBlendType)
     } else {
-        try обработать("tidy.TidyOptionType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.SegmentBlendType.corner()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyOptionType.rawValue(TidyOptionType)", { $0.rawValue } as @Sendable (TidyOptionType) -> UInt32)
+        try выполнить(&память, "hvf.SegmentBlendType.rawValue(SegmentBlendType)", { $0.rawValue } as @MainActor @Sendable (SegmentBlendType) -> UInt8)
     } else {
-        try обработать("tidy.TidyOptionType.rawValue(TidyOptionType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть17247(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyReportLevel.init(rawValue:UInt32)", { TidyReportLevel(rawValue: $0) } as @Sendable (UInt32) -> TidyReportLevel)
-    } else {
-        try обработать("tidy.TidyReportLevel.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyReportLevel.rawValue(TidyReportLevel)", { $0.rawValue } as @Sendable (TidyReportLevel) -> UInt32)
-    } else {
-        try обработать("tidy.TidyReportLevel.rawValue(TidyReportLevel)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.SegmentBlendType.rawValue(SegmentBlendType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17250(_ память: inout ПамятьAPI) throws {
+@MainActor func часть19452(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyTagId.init(rawValue:UInt32)", { TidyTagId(rawValue: $0) } as @Sendable (UInt32) -> TidyTagId)
+        try выполнить(&память, "hvf.SegmentBlendType.init(rawValue:UInt8)", { SegmentBlendType(rawValue: $0) } as @MainActor @Sendable (UInt8) -> SegmentBlendType?)
     } else {
-        try обработать("tidy.TidyTagId.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.SegmentBlendType.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyTagId.rawValue(TidyTagId)", { $0.rawValue } as @Sendable (TidyTagId) -> UInt32)
+        try выполнить(&память, "hvf.SegmentBlendType.rawValue(SegmentBlendType)", { $0.rawValue } as @MainActor @Sendable (SegmentBlendType) -> UInt8)
     } else {
-        try обработать("tidy.TidyTagId.rawValue(TidyTagId)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.SegmentBlendType.rawValue(SegmentBlendType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17253(_ память: inout ПамятьAPI) throws {
+@MainActor func часть19455(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyTriState.init(rawValue:UInt32)", { TidyTriState(rawValue: $0) } as @Sendable (UInt32) -> TidyTriState)
+        try выполнить(&память, "hvf.SegmentPoint.off()", { SegmentPoint.off } as @MainActor @Sendable () -> SegmentPoint)
     } else {
-        try обработать("tidy.TidyTriState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.SegmentPoint.off()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "tidy.TidyTriState.rawValue(TidyTriState)", { $0.rawValue } as @Sendable (TidyTriState) -> UInt32)
+        try выполнить(&память, "hvf.SegmentPoint.rawValue(SegmentPoint)", { $0.rawValue } as @MainActor @Sendable (SegmentPoint) -> Int)
     } else {
-        try обработать("tidy.TidyTriState.rawValue(TidyTriState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("hvf.SegmentPoint.rawValue(SegmentPoint)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19458(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "hvf.SegmentPoint.init(rawValue:Int)", { SegmentPoint(rawValue: $0) } as @MainActor @Sendable (Int) -> SegmentPoint?)
+    } else {
+        try обработать("hvf.SegmentPoint.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "hvf.SegmentPoint.rawValue(SegmentPoint)", { $0.rawValue } as @MainActor @Sendable (SegmentPoint) -> Int)
+    } else {
+        try обработать("hvf.SegmentPoint.rawValue(SegmentPoint)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

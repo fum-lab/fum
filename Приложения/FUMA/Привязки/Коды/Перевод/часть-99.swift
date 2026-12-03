@@ -1,327 +1,219 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import ICU
-@MainActor func часть8799(_ память: inout ПамятьAPI) throws {
+import Hypervisor
+@MainActor func часть10263(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UBidiPairedBracketType.init(rawValue:UInt32)", { UBidiPairedBracketType(rawValue: $0) } as @Sendable (UInt32) -> UBidiPairedBracketType)
+        try выполнить(&память, "Hypervisor.hv_cache_type_t.init(rawValue:UInt32)", { hv_cache_type_t(rawValue: $0) } as @Sendable (UInt32) -> hv_cache_type_t)
     } else {
-        try обработать("ICU.UBidiPairedBracketType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_cache_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UBidiPairedBracketType.rawValue(UBidiPairedBracketType)", { $0.rawValue } as @Sendable (UBidiPairedBracketType) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_cache_type_t.rawValue(hv_cache_type_t)", { $0.rawValue } as @Sendable (hv_cache_type_t) -> UInt32)
     } else {
-        try обработать("ICU.UBidiPairedBracketType.rawValue(UBidiPairedBracketType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8802(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UBlockCode.init(rawValue:Int32)", { UBlockCode(rawValue: $0) } as @Sendable (Int32) -> UBlockCode)
-    } else {
-        try обработать("ICU.UBlockCode.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UBlockCode.rawValue(UBlockCode)", { $0.rawValue } as @Sendable (UBlockCode) -> Int32)
-    } else {
-        try обработать("ICU.UBlockCode.rawValue(UBlockCode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_cache_type_t.rawValue(hv_cache_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8805(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10266(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCPMapRangeOption.init(rawValue:UInt32)", { UCPMapRangeOption(rawValue: $0) } as @Sendable (UInt32) -> UCPMapRangeOption)
+        try выполнить(&память, "Hypervisor.hv_exit_reason_t.init(rawValue:UInt32)", { hv_exit_reason_t(rawValue: $0) } as @Sendable (UInt32) -> hv_exit_reason_t)
     } else {
-        try обработать("ICU.UCPMapRangeOption.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_exit_reason_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCPMapRangeOption.rawValue(UCPMapRangeOption)", { $0.rawValue } as @Sendable (UCPMapRangeOption) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_exit_reason_t.rawValue(hv_exit_reason_t)", { $0.rawValue } as @Sendable (hv_exit_reason_t) -> UInt32)
     } else {
-        try обработать("ICU.UCPMapRangeOption.rawValue(UCPMapRangeOption)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8808(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCharCategory.init(rawValue:UInt32)", { UCharCategory(rawValue: $0) } as @Sendable (UInt32) -> UCharCategory)
-    } else {
-        try обработать("ICU.UCharCategory.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCharCategory.rawValue(UCharCategory)", { $0.rawValue } as @Sendable (UCharCategory) -> UInt32)
-    } else {
-        try обработать("ICU.UCharCategory.rawValue(UCharCategory)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_exit_reason_t.rawValue(hv_exit_reason_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8811(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10269(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCharDirection.init(rawValue:UInt32)", { UCharDirection(rawValue: $0) } as @Sendable (UInt32) -> UCharDirection)
+        try выполнить(&память, "Hypervisor.hv_feature_reg_t.init(rawValue:UInt32)", { hv_feature_reg_t(rawValue: $0) } as @Sendable (UInt32) -> hv_feature_reg_t)
     } else {
-        try обработать("ICU.UCharDirection.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_feature_reg_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCharDirection.rawValue(UCharDirection)", { $0.rawValue } as @Sendable (UCharDirection) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_feature_reg_t.rawValue(hv_feature_reg_t)", { $0.rawValue } as @Sendable (hv_feature_reg_t) -> UInt32)
     } else {
-        try обработать("ICU.UCharDirection.rawValue(UCharDirection)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8814(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCharIteratorOrigin.init(rawValue:UInt32)", { UCharIteratorOrigin(rawValue: $0) } as @Sendable (UInt32) -> UCharIteratorOrigin)
-    } else {
-        try обработать("ICU.UCharIteratorOrigin.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCharIteratorOrigin.rawValue(UCharIteratorOrigin)", { $0.rawValue } as @Sendable (UCharIteratorOrigin) -> UInt32)
-    } else {
-        try обработать("ICU.UCharIteratorOrigin.rawValue(UCharIteratorOrigin)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_feature_reg_t.rawValue(hv_feature_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8817(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10272(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCharNameChoice.init(rawValue:UInt32)", { UCharNameChoice(rawValue: $0) } as @Sendable (UInt32) -> UCharNameChoice)
+        try выполнить(&память, "Hypervisor.hv_gic_distributor_reg_t.init(rawValue:UInt16)", { hv_gic_distributor_reg_t(rawValue: $0) } as @Sendable (UInt16) -> hv_gic_distributor_reg_t)
     } else {
-        try обработать("ICU.UCharNameChoice.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_distributor_reg_t.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UCharNameChoice.rawValue(UCharNameChoice)", { $0.rawValue } as @Sendable (UCharNameChoice) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_gic_distributor_reg_t.rawValue(hv_gic_distributor_reg_t)", { $0.rawValue } as @Sendable (hv_gic_distributor_reg_t) -> UInt16)
     } else {
-        try обработать("ICU.UCharNameChoice.rawValue(UCharNameChoice)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8820(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UDecompositionType.init(rawValue:UInt32)", { UDecompositionType(rawValue: $0) } as @Sendable (UInt32) -> UDecompositionType)
-    } else {
-        try обработать("ICU.UDecompositionType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UDecompositionType.rawValue(UDecompositionType)", { $0.rawValue } as @Sendable (UDecompositionType) -> UInt32)
-    } else {
-        try обработать("ICU.UDecompositionType.rawValue(UDecompositionType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_distributor_reg_t.rawValue(hv_gic_distributor_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8823(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10275(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UEastAsianWidth.init(rawValue:UInt32)", { UEastAsianWidth(rawValue: $0) } as @Sendable (UInt32) -> UEastAsianWidth)
+        try выполнить(&память, "Hypervisor.hv_gic_icc_reg_t.init(rawValue:UInt16)", { hv_gic_icc_reg_t(rawValue: $0) } as @Sendable (UInt16) -> hv_gic_icc_reg_t)
     } else {
-        try обработать("ICU.UEastAsianWidth.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_icc_reg_t.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UEastAsianWidth.rawValue(UEastAsianWidth)", { $0.rawValue } as @Sendable (UEastAsianWidth) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_gic_icc_reg_t.rawValue(hv_gic_icc_reg_t)", { $0.rawValue } as @Sendable (hv_gic_icc_reg_t) -> UInt16)
     } else {
-        try обработать("ICU.UEastAsianWidth.rawValue(UEastAsianWidth)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8826(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UErrorCode.init(rawValue:Int32)", { UErrorCode(rawValue: $0) } as @Sendable (Int32) -> UErrorCode)
-    } else {
-        try обработать("ICU.UErrorCode.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UErrorCode.rawValue(UErrorCode)", { $0.rawValue } as @Sendable (UErrorCode) -> Int32)
-    } else {
-        try обработать("ICU.UErrorCode.rawValue(UErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_icc_reg_t.rawValue(hv_gic_icc_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8829(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10278(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UGraphemeClusterBreak.init(rawValue:UInt32)", { UGraphemeClusterBreak(rawValue: $0) } as @Sendable (UInt32) -> UGraphemeClusterBreak)
+        try выполнить(&память, "Hypervisor.hv_gic_ich_reg_t.init(rawValue:UInt16)", { hv_gic_ich_reg_t(rawValue: $0) } as @Sendable (UInt16) -> hv_gic_ich_reg_t)
     } else {
-        try обработать("ICU.UGraphemeClusterBreak.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_ich_reg_t.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UGraphemeClusterBreak.rawValue(UGraphemeClusterBreak)", { $0.rawValue } as @Sendable (UGraphemeClusterBreak) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_gic_ich_reg_t.rawValue(hv_gic_ich_reg_t)", { $0.rawValue } as @Sendable (hv_gic_ich_reg_t) -> UInt16)
     } else {
-        try обработать("ICU.UGraphemeClusterBreak.rawValue(UGraphemeClusterBreak)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8832(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UHangulSyllableType.init(rawValue:UInt32)", { UHangulSyllableType(rawValue: $0) } as @Sendable (UInt32) -> UHangulSyllableType)
-    } else {
-        try обработать("ICU.UHangulSyllableType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UHangulSyllableType.rawValue(UHangulSyllableType)", { $0.rawValue } as @Sendable (UHangulSyllableType) -> UInt32)
-    } else {
-        try обработать("ICU.UHangulSyllableType.rawValue(UHangulSyllableType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_ich_reg_t.rawValue(hv_gic_ich_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8835(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10281(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIdentifierStatus.init(rawValue:UInt32)", { UIdentifierStatus(rawValue: $0) } as @Sendable (UInt32) -> UIdentifierStatus)
+        try выполнить(&память, "Hypervisor.hv_gic_icv_reg_t.init(rawValue:UInt16)", { hv_gic_icv_reg_t(rawValue: $0) } as @Sendable (UInt16) -> hv_gic_icv_reg_t)
     } else {
-        try обработать("ICU.UIdentifierStatus.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_icv_reg_t.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIdentifierStatus.rawValue(UIdentifierStatus)", { $0.rawValue } as @Sendable (UIdentifierStatus) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_gic_icv_reg_t.rawValue(hv_gic_icv_reg_t)", { $0.rawValue } as @Sendable (hv_gic_icv_reg_t) -> UInt16)
     } else {
-        try обработать("ICU.UIdentifierStatus.rawValue(UIdentifierStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8838(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIdentifierType.init(rawValue:UInt32)", { UIdentifierType(rawValue: $0) } as @Sendable (UInt32) -> UIdentifierType)
-    } else {
-        try обработать("ICU.UIdentifierType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIdentifierType.rawValue(UIdentifierType)", { $0.rawValue } as @Sendable (UIdentifierType) -> UInt32)
-    } else {
-        try обработать("ICU.UIdentifierType.rawValue(UIdentifierType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_icv_reg_t.rawValue(hv_gic_icv_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8841(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10284(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIndicConjunctBreak.init(rawValue:UInt32)", { UIndicConjunctBreak(rawValue: $0) } as @Sendable (UInt32) -> UIndicConjunctBreak)
+        try выполнить(&память, "Hypervisor.hv_gic_intid_t.init(rawValue:UInt16)", { hv_gic_intid_t(rawValue: $0) } as @Sendable (UInt16) -> hv_gic_intid_t)
     } else {
-        try обработать("ICU.UIndicConjunctBreak.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_intid_t.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIndicConjunctBreak.rawValue(UIndicConjunctBreak)", { $0.rawValue } as @Sendable (UIndicConjunctBreak) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_gic_intid_t.rawValue(hv_gic_intid_t)", { $0.rawValue } as @Sendable (hv_gic_intid_t) -> UInt16)
     } else {
-        try обработать("ICU.UIndicConjunctBreak.rawValue(UIndicConjunctBreak)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8844(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIndicPositionalCategory.init(rawValue:UInt32)", { UIndicPositionalCategory(rawValue: $0) } as @Sendable (UInt32) -> UIndicPositionalCategory)
-    } else {
-        try обработать("ICU.UIndicPositionalCategory.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIndicPositionalCategory.rawValue(UIndicPositionalCategory)", { $0.rawValue } as @Sendable (UIndicPositionalCategory) -> UInt32)
-    } else {
-        try обработать("ICU.UIndicPositionalCategory.rawValue(UIndicPositionalCategory)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_intid_t.rawValue(hv_gic_intid_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8847(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10287(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIndicSyllabicCategory.init(rawValue:UInt32)", { UIndicSyllabicCategory(rawValue: $0) } as @Sendable (UInt32) -> UIndicSyllabicCategory)
+        try выполнить(&память, "Hypervisor.hv_gic_msi_reg_t.init(rawValue:UInt16)", { hv_gic_msi_reg_t(rawValue: $0) } as @Sendable (UInt16) -> hv_gic_msi_reg_t)
     } else {
-        try обработать("ICU.UIndicSyllabicCategory.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_msi_reg_t.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UIndicSyllabicCategory.rawValue(UIndicSyllabicCategory)", { $0.rawValue } as @Sendable (UIndicSyllabicCategory) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_gic_msi_reg_t.rawValue(hv_gic_msi_reg_t)", { $0.rawValue } as @Sendable (hv_gic_msi_reg_t) -> UInt16)
     } else {
-        try обработать("ICU.UIndicSyllabicCategory.rawValue(UIndicSyllabicCategory)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8850(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UJoiningGroup.init(rawValue:UInt32)", { UJoiningGroup(rawValue: $0) } as @Sendable (UInt32) -> UJoiningGroup)
-    } else {
-        try обработать("ICU.UJoiningGroup.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UJoiningGroup.rawValue(UJoiningGroup)", { $0.rawValue } as @Sendable (UJoiningGroup) -> UInt32)
-    } else {
-        try обработать("ICU.UJoiningGroup.rawValue(UJoiningGroup)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_msi_reg_t.rawValue(hv_gic_msi_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8853(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10290(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UJoiningType.init(rawValue:UInt32)", { UJoiningType(rawValue: $0) } as @Sendable (UInt32) -> UJoiningType)
+        try выполнить(&память, "Hypervisor.hv_gic_redistributor_reg_t.init(rawValue:UInt32)", { hv_gic_redistributor_reg_t(rawValue: $0) } as @Sendable (UInt32) -> hv_gic_redistributor_reg_t)
     } else {
-        try обработать("ICU.UJoiningType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_redistributor_reg_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UJoiningType.rawValue(UJoiningType)", { $0.rawValue } as @Sendable (UJoiningType) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_gic_redistributor_reg_t.rawValue(hv_gic_redistributor_reg_t)", { $0.rawValue } as @Sendable (hv_gic_redistributor_reg_t) -> UInt32)
     } else {
-        try обработать("ICU.UJoiningType.rawValue(UJoiningType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8856(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.ULineBreak.init(rawValue:UInt32)", { ULineBreak(rawValue: $0) } as @Sendable (UInt32) -> ULineBreak)
-    } else {
-        try обработать("ICU.ULineBreak.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.ULineBreak.rawValue(ULineBreak)", { $0.rawValue } as @Sendable (ULineBreak) -> UInt32)
-    } else {
-        try обработать("ICU.ULineBreak.rawValue(ULineBreak)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_gic_redistributor_reg_t.rawValue(hv_gic_redistributor_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8859(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10293(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UNumericType.init(rawValue:UInt32)", { UNumericType(rawValue: $0) } as @Sendable (UInt32) -> UNumericType)
+        try выполнить(&память, "Hypervisor.hv_interrupt_type_t.init(rawValue:UInt32)", { hv_interrupt_type_t(rawValue: $0) } as @Sendable (UInt32) -> hv_interrupt_type_t)
     } else {
-        try обработать("ICU.UNumericType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_interrupt_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UNumericType.rawValue(UNumericType)", { $0.rawValue } as @Sendable (UNumericType) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_interrupt_type_t.rawValue(hv_interrupt_type_t)", { $0.rawValue } as @Sendable (hv_interrupt_type_t) -> UInt32)
     } else {
-        try обработать("ICU.UNumericType.rawValue(UNumericType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8862(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UProperty.init(rawValue:Int32)", { UProperty(rawValue: $0) } as @Sendable (Int32) -> UProperty)
-    } else {
-        try обработать("ICU.UProperty.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UProperty.rawValue(UProperty)", { $0.rawValue } as @Sendable (UProperty) -> Int32)
-    } else {
-        try обработать("ICU.UProperty.rawValue(UProperty)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_interrupt_type_t.rawValue(hv_interrupt_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8865(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10296(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UPropertyNameChoice.init(rawValue:UInt32)", { UPropertyNameChoice(rawValue: $0) } as @Sendable (UInt32) -> UPropertyNameChoice)
+        try выполнить(&память, "Hypervisor.hv_ipa_granule_t.init(rawValue:UInt32)", { hv_ipa_granule_t(rawValue: $0) } as @Sendable (UInt32) -> hv_ipa_granule_t)
     } else {
-        try обработать("ICU.UPropertyNameChoice.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_ipa_granule_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UPropertyNameChoice.rawValue(UPropertyNameChoice)", { $0.rawValue } as @Sendable (UPropertyNameChoice) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_ipa_granule_t.rawValue(hv_ipa_granule_t)", { $0.rawValue } as @Sendable (hv_ipa_granule_t) -> UInt32)
     } else {
-        try обработать("ICU.UPropertyNameChoice.rawValue(UPropertyNameChoice)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8868(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.URegexpFlag.init(rawValue:UInt32)", { URegexpFlag(rawValue: $0) } as @Sendable (UInt32) -> URegexpFlag)
-    } else {
-        try обработать("ICU.URegexpFlag.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.URegexpFlag.rawValue(URegexpFlag)", { $0.rawValue } as @Sendable (URegexpFlag) -> UInt32)
-    } else {
-        try обработать("ICU.URegexpFlag.rawValue(URegexpFlag)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_ipa_granule_t.rawValue(hv_ipa_granule_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8871(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10299(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.USentenceBreak.init(rawValue:UInt32)", { USentenceBreak(rawValue: $0) } as @Sendable (UInt32) -> USentenceBreak)
+        try выполнить(&память, "Hypervisor.hv_reg_t.init(rawValue:UInt32)", { hv_reg_t(rawValue: $0) } as @Sendable (UInt32) -> hv_reg_t)
     } else {
-        try обработать("ICU.USentenceBreak.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_reg_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.USentenceBreak.rawValue(USentenceBreak)", { $0.rawValue } as @Sendable (USentenceBreak) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_reg_t.rawValue(hv_reg_t)", { $0.rawValue } as @Sendable (hv_reg_t) -> UInt32)
     } else {
-        try обработать("ICU.USentenceBreak.rawValue(USentenceBreak)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8874(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UVerticalOrientation.init(rawValue:UInt32)", { UVerticalOrientation(rawValue: $0) } as @Sendable (UInt32) -> UVerticalOrientation)
-    } else {
-        try обработать("ICU.UVerticalOrientation.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UVerticalOrientation.rawValue(UVerticalOrientation)", { $0.rawValue } as @Sendable (UVerticalOrientation) -> UInt32)
-    } else {
-        try обработать("ICU.UVerticalOrientation.rawValue(UVerticalOrientation)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_reg_t.rawValue(hv_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8877(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10302(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UWordBreakValues.init(rawValue:UInt32)", { UWordBreakValues(rawValue: $0) } as @Sendable (UInt32) -> UWordBreakValues)
+        try выполнить(&память, "Hypervisor.hv_simd_fp_reg_t.init(rawValue:UInt32)", { hv_simd_fp_reg_t(rawValue: $0) } as @Sendable (UInt32) -> hv_simd_fp_reg_t)
     } else {
-        try обработать("ICU.UWordBreakValues.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_simd_fp_reg_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ICU.UWordBreakValues.rawValue(UWordBreakValues)", { $0.rawValue } as @Sendable (UWordBreakValues) -> UInt32)
+        try выполнить(&память, "Hypervisor.hv_simd_fp_reg_t.rawValue(hv_simd_fp_reg_t)", { $0.rawValue } as @Sendable (hv_simd_fp_reg_t) -> UInt32)
     } else {
-        try обработать("ICU.UWordBreakValues.rawValue(UWordBreakValues)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Hypervisor.hv_simd_fp_reg_t.rawValue(hv_simd_fp_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10305(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Hypervisor.hv_sme_p_reg_t.init(rawValue:UInt32)", { hv_sme_p_reg_t(rawValue: $0) } as @Sendable (UInt32) -> hv_sme_p_reg_t)
+    } else {
+        try обработать("Hypervisor.hv_sme_p_reg_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Hypervisor.hv_sme_p_reg_t.rawValue(hv_sme_p_reg_t)", { $0.rawValue } as @Sendable (hv_sme_p_reg_t) -> UInt32)
+    } else {
+        try обработать("Hypervisor.hv_sme_p_reg_t.rawValue(hv_sme_p_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10308(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Hypervisor.hv_sme_z_reg_t.init(rawValue:UInt32)", { hv_sme_z_reg_t(rawValue: $0) } as @Sendable (UInt32) -> hv_sme_z_reg_t)
+    } else {
+        try обработать("Hypervisor.hv_sme_z_reg_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Hypervisor.hv_sme_z_reg_t.rawValue(hv_sme_z_reg_t)", { $0.rawValue } as @Sendable (hv_sme_z_reg_t) -> UInt32)
+    } else {
+        try обработать("Hypervisor.hv_sme_z_reg_t.rawValue(hv_sme_z_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10311(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Hypervisor.hv_sys_reg_t.init(rawValue:UInt16)", { hv_sys_reg_t(rawValue: $0) } as @Sendable (UInt16) -> hv_sys_reg_t)
+    } else {
+        try обработать("Hypervisor.hv_sys_reg_t.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Hypervisor.hv_sys_reg_t.rawValue(hv_sys_reg_t)", { $0.rawValue } as @Sendable (hv_sys_reg_t) -> UInt16)
+    } else {
+        try обработать("Hypervisor.hv_sys_reg_t.rawValue(hv_sys_reg_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10314(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Hypervisor.hv_tlbi_op_t.init(rawValue:UInt16)", { hv_tlbi_op_t(rawValue: $0) } as @Sendable (UInt16) -> hv_tlbi_op_t)
+    } else {
+        try обработать("Hypervisor.hv_tlbi_op_t.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Hypervisor.hv_tlbi_op_t.rawValue(hv_tlbi_op_t)", { $0.rawValue } as @Sendable (hv_tlbi_op_t) -> UInt16)
+    } else {
+        try обработать("Hypervisor.hv_tlbi_op_t.rawValue(hv_tlbi_op_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

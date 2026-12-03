@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CarKey
 import Foundation
-@MainActor func часть3828(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4659(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CarKey.ActionIdentifier.init(rawValue:Int)", { ActionIdentifier(rawValue: $0) } as @MainActor @Sendable (Int) -> ActionIdentifier)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CarKey.ActionIdentifier.rawValue(ActionIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3831(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4662(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CarKey.ExecutionStatus.init(rawValue:Int)", { ExecutionStatus(rawValue: $0) } as @Sendable (Int) -> ExecutionStatus)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CarKey.ExecutionStatus.rawValue(ExecutionStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3834(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4665(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CarKey.FunctionIdentifier.init(rawValue:Int)", { FunctionIdentifier(rawValue: $0) } as @MainActor @Sendable (Int) -> FunctionIdentifier)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CarKey.FunctionIdentifier.rawValue(FunctionIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3837(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4668(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CarKey.FunctionStatus.init(rawValue:Int)", { FunctionStatus(rawValue: $0) } as @MainActor @Sendable (Int) -> FunctionStatus)
     } else {

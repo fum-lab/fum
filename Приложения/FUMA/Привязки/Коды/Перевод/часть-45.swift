@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreFoundation
 import Foundation
-@MainActor func часть4452(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5376(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFCalendarUnit.day()", { CFCalendarUnit.day } as @Sendable () -> CFCalendarUnit)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreFoundation.CFCalendarUnit.rawValue(CFCalendarUnit)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4455(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5379(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFCalendarUnit.init(rawValue:CFOptionFlags)", { CFCalendarUnit(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFCalendarUnit)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CoreFoundation.CFCalendarUnit.rawValue(CFCalendarUnit)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4458(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5382(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFCharacterSetPredefinedSet.alphaNumeric()", { CFCharacterSetPredefinedSet.alphaNumeric } as @Sendable () -> CFCharacterSetPredefinedSet)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CoreFoundation.CFCharacterSetPredefinedSet.rawValue(CFCharacterSetPredefinedSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4461(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5385(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFCharacterSetPredefinedSet.init(rawValue:CFIndex)", { CFCharacterSetPredefinedSet(rawValue: $0) } as @Sendable (CFIndex) -> CFCharacterSetPredefinedSet?)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("CoreFoundation.CFCharacterSetPredefinedSet.rawValue(CFCharacterSetPredefinedSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4464(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5388(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFComparisonResult.compareEqualTo()", { CFComparisonResult.compareEqualTo } as @Sendable () -> CFComparisonResult)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("CoreFoundation.CFComparisonResult.rawValue(CFComparisonResult)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4467(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5391(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFComparisonResult.init(rawValue:CFIndex)", { CFComparisonResult(rawValue: $0) } as @Sendable (CFIndex) -> CFComparisonResult?)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("CoreFoundation.CFComparisonResult.rawValue(CFComparisonResult)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4470(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5394(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFDataSearchFlags.anchored()", { CFDataSearchFlags.anchored } as @Sendable () -> CFDataSearchFlags)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("CoreFoundation.CFDataSearchFlags.rawValue(CFDataSearchFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4473(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5397(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFDataSearchFlags.init(rawValue:CFOptionFlags)", { CFDataSearchFlags(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFDataSearchFlags)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("CoreFoundation.CFDataSearchFlags.rawValue(CFDataSearchFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4476(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5400(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFDateFormatterStyle.fullStyle()", { CFDateFormatterStyle.fullStyle } as @Sendable () -> CFDateFormatterStyle)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("CoreFoundation.CFDateFormatterStyle.rawValue(CFDateFormatterStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4479(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5403(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFDateFormatterStyle.init(rawValue:CFIndex)", { CFDateFormatterStyle(rawValue: $0) } as @Sendable (CFIndex) -> CFDateFormatterStyle?)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("CoreFoundation.CFDateFormatterStyle.rawValue(CFDateFormatterStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4482(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5406(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFFileSecurityClearOptions.accessControlList()", { CFFileSecurityClearOptions.accessControlList } as @Sendable () -> CFFileSecurityClearOptions)
     } else {
@@ -133,7 +133,7 @@ import Foundation
         try обработать("CoreFoundation.CFFileSecurityClearOptions.rawValue(CFFileSecurityClearOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4485(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5409(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFFileSecurityClearOptions.init(rawValue:CFOptionFlags)", { CFFileSecurityClearOptions(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFFileSecurityClearOptions)
     } else {
@@ -145,7 +145,7 @@ import Foundation
         try обработать("CoreFoundation.CFFileSecurityClearOptions.rawValue(CFFileSecurityClearOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4488(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5412(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFGregorianUnitFlags.init(rawValue:CFOptionFlags)", { CFGregorianUnitFlags(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFGregorianUnitFlags)
     } else {
@@ -157,7 +157,7 @@ import Foundation
         try обработать("CoreFoundation.CFGregorianUnitFlags.rawValue(CFGregorianUnitFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4491(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5415(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFISO8601DateFormatOptions.withColonSeparatorInTime()", { CFISO8601DateFormatOptions.withColonSeparatorInTime } as @Sendable () -> CFISO8601DateFormatOptions)
     } else {
@@ -169,7 +169,7 @@ import Foundation
         try обработать("CoreFoundation.CFISO8601DateFormatOptions.rawValue(CFISO8601DateFormatOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4494(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5418(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFISO8601DateFormatOptions.init(rawValue:CFOptionFlags)", { CFISO8601DateFormatOptions(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFISO8601DateFormatOptions)
     } else {
@@ -181,7 +181,7 @@ import Foundation
         try обработать("CoreFoundation.CFISO8601DateFormatOptions.rawValue(CFISO8601DateFormatOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4497(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5421(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFLocaleLanguageDirection.bottomToTop()", { CFLocaleLanguageDirection.bottomToTop } as @Sendable () -> CFLocaleLanguageDirection)
     } else {
@@ -193,7 +193,7 @@ import Foundation
         try обработать("CoreFoundation.CFLocaleLanguageDirection.rawValue(CFLocaleLanguageDirection)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4500(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5424(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFLocaleLanguageDirection.init(rawValue:CFIndex)", { CFLocaleLanguageDirection(rawValue: $0) } as @Sendable (CFIndex) -> CFLocaleLanguageDirection?)
     } else {
@@ -205,7 +205,7 @@ import Foundation
         try обработать("CoreFoundation.CFLocaleLanguageDirection.rawValue(CFLocaleLanguageDirection)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4503(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5427(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNotificationSuspensionBehavior.coalesce()", { CFNotificationSuspensionBehavior.coalesce } as @Sendable () -> CFNotificationSuspensionBehavior)
     } else {
@@ -217,7 +217,7 @@ import Foundation
         try обработать("CoreFoundation.CFNotificationSuspensionBehavior.rawValue(CFNotificationSuspensionBehavior)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4506(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5430(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNotificationSuspensionBehavior.init(rawValue:CFIndex)", { CFNotificationSuspensionBehavior(rawValue: $0) } as @Sendable (CFIndex) -> CFNotificationSuspensionBehavior?)
     } else {
@@ -229,7 +229,7 @@ import Foundation
         try обработать("CoreFoundation.CFNotificationSuspensionBehavior.rawValue(CFNotificationSuspensionBehavior)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4509(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5433(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberFormatterOptionFlags.parseIntegersOnly()", { CFNumberFormatterOptionFlags.parseIntegersOnly } as @Sendable () -> CFNumberFormatterOptionFlags)
     } else {
@@ -241,7 +241,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberFormatterOptionFlags.rawValue(CFNumberFormatterOptionFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4512(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5436(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberFormatterOptionFlags.init(rawValue:CFOptionFlags)", { CFNumberFormatterOptionFlags(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFNumberFormatterOptionFlags)
     } else {
@@ -253,7 +253,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberFormatterOptionFlags.rawValue(CFNumberFormatterOptionFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4515(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5439(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberFormatterPadPosition.afterPrefix()", { CFNumberFormatterPadPosition.afterPrefix } as @Sendable () -> CFNumberFormatterPadPosition)
     } else {
@@ -265,7 +265,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberFormatterPadPosition.rawValue(CFNumberFormatterPadPosition)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4518(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5442(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberFormatterPadPosition.init(rawValue:CFIndex)", { CFNumberFormatterPadPosition(rawValue: $0) } as @Sendable (CFIndex) -> CFNumberFormatterPadPosition?)
     } else {
@@ -277,7 +277,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberFormatterPadPosition.rawValue(CFNumberFormatterPadPosition)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4521(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5445(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberFormatterRoundingMode.roundCeiling()", { CFNumberFormatterRoundingMode.roundCeiling } as @Sendable () -> CFNumberFormatterRoundingMode)
     } else {
@@ -289,7 +289,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberFormatterRoundingMode.rawValue(CFNumberFormatterRoundingMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4524(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5448(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberFormatterRoundingMode.init(rawValue:CFIndex)", { CFNumberFormatterRoundingMode(rawValue: $0) } as @Sendable (CFIndex) -> CFNumberFormatterRoundingMode?)
     } else {
@@ -301,7 +301,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberFormatterRoundingMode.rawValue(CFNumberFormatterRoundingMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4527(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5451(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberFormatterStyle.currencyAccountingStyle()", { CFNumberFormatterStyle.currencyAccountingStyle } as @Sendable () -> CFNumberFormatterStyle)
     } else {
@@ -313,7 +313,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberFormatterStyle.rawValue(CFNumberFormatterStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4530(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5454(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberFormatterStyle.init(rawValue:CFIndex)", { CFNumberFormatterStyle(rawValue: $0) } as @Sendable (CFIndex) -> CFNumberFormatterStyle?)
     } else {
@@ -325,7 +325,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberFormatterStyle.rawValue(CFNumberFormatterStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4533(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5457(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberType.cfIndexType()", { CFNumberType.cfIndexType } as @Sendable () -> CFNumberType)
     } else {
@@ -337,7 +337,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberType.rawValue(CFNumberType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4536(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5460(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFNumberType.init(rawValue:CFIndex)", { CFNumberType(rawValue: $0) } as @Sendable (CFIndex) -> CFNumberType?)
     } else {
@@ -349,7 +349,7 @@ import Foundation
         try обработать("CoreFoundation.CFNumberType.rawValue(CFNumberType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4539(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5463(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFPropertyListFormat.binaryFormat_v1_0()", { CFPropertyListFormat.binaryFormat_v1_0 } as @Sendable () -> CFPropertyListFormat)
     } else {
@@ -361,7 +361,7 @@ import Foundation
         try обработать("CoreFoundation.CFPropertyListFormat.rawValue(CFPropertyListFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4542(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5466(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFPropertyListFormat.init(rawValue:CFIndex)", { CFPropertyListFormat(rawValue: $0) } as @Sendable (CFIndex) -> CFPropertyListFormat?)
     } else {
@@ -373,7 +373,7 @@ import Foundation
         try обработать("CoreFoundation.CFPropertyListFormat.rawValue(CFPropertyListFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4545(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5469(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFPropertyListMutabilityOptions.mutableContainers()", { CFPropertyListMutabilityOptions.mutableContainers } as @Sendable () -> CFPropertyListMutabilityOptions)
     } else {
@@ -385,7 +385,7 @@ import Foundation
         try обработать("CoreFoundation.CFPropertyListMutabilityOptions.rawValue(CFPropertyListMutabilityOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4548(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5472(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFPropertyListMutabilityOptions.init(rawValue:CFOptionFlags)", { CFPropertyListMutabilityOptions(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFPropertyListMutabilityOptions)
     } else {
@@ -397,7 +397,7 @@ import Foundation
         try обработать("CoreFoundation.CFPropertyListMutabilityOptions.rawValue(CFPropertyListMutabilityOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4551(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5475(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFRunLoopActivity.afterWaiting()", { CFRunLoopActivity.afterWaiting } as @Sendable () -> CFRunLoopActivity)
     } else {
@@ -409,7 +409,7 @@ import Foundation
         try обработать("CoreFoundation.CFRunLoopActivity.rawValue(CFRunLoopActivity)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4554(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5478(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFRunLoopActivity.init(rawValue:CFOptionFlags)", { CFRunLoopActivity(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFRunLoopActivity)
     } else {
@@ -421,7 +421,7 @@ import Foundation
         try обработать("CoreFoundation.CFRunLoopActivity.rawValue(CFRunLoopActivity)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4557(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5481(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFRunLoopRunResult.finished()", { CFRunLoopRunResult.finished } as @Sendable () -> CFRunLoopRunResult)
     } else {
@@ -433,7 +433,7 @@ import Foundation
         try обработать("CoreFoundation.CFRunLoopRunResult.rawValue(CFRunLoopRunResult)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4560(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5484(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFRunLoopRunResult.init(rawValue:Int32)", { CFRunLoopRunResult(rawValue: $0) } as @Sendable (Int32) -> CFRunLoopRunResult?)
     } else {
@@ -445,7 +445,7 @@ import Foundation
         try обработать("CoreFoundation.CFRunLoopRunResult.rawValue(CFRunLoopRunResult)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4563(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5487(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFSocketCallBackType.acceptCallBack()", { CFSocketCallBackType.acceptCallBack } as @Sendable () -> CFSocketCallBackType)
     } else {
@@ -457,7 +457,7 @@ import Foundation
         try обработать("CoreFoundation.CFSocketCallBackType.rawValue(CFSocketCallBackType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4566(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5490(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFSocketCallBackType.init(rawValue:CFOptionFlags)", { CFSocketCallBackType(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFSocketCallBackType)
     } else {
@@ -469,7 +469,7 @@ import Foundation
         try обработать("CoreFoundation.CFSocketCallBackType.rawValue(CFSocketCallBackType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4569(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5493(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFSocketError.error()", { CFSocketError.error } as @Sendable () -> CFSocketError)
     } else {
@@ -481,7 +481,7 @@ import Foundation
         try обработать("CoreFoundation.CFSocketError.rawValue(CFSocketError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4572(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5496(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFSocketError.init(rawValue:CFIndex)", { CFSocketError(rawValue: $0) } as @Sendable (CFIndex) -> CFSocketError?)
     } else {
@@ -493,7 +493,7 @@ import Foundation
         try обработать("CoreFoundation.CFSocketError.rawValue(CFSocketError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4575(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5499(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStreamErrorDomain.POSIX()", { CFStreamErrorDomain.POSIX } as @Sendable () -> CFStreamErrorDomain)
     } else {
@@ -505,7 +505,7 @@ import Foundation
         try обработать("CoreFoundation.CFStreamErrorDomain.rawValue(CFStreamErrorDomain)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4578(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5502(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStreamErrorDomain.init(rawValue:CFIndex)", { CFStreamErrorDomain(rawValue: $0) } as @Sendable (CFIndex) -> CFStreamErrorDomain?)
     } else {
@@ -517,7 +517,7 @@ import Foundation
         try обработать("CoreFoundation.CFStreamErrorDomain.rawValue(CFStreamErrorDomain)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4581(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5505(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStreamEventType.canAcceptBytes()", { CFStreamEventType.canAcceptBytes } as @Sendable () -> CFStreamEventType)
     } else {
@@ -529,7 +529,7 @@ import Foundation
         try обработать("CoreFoundation.CFStreamEventType.rawValue(CFStreamEventType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4584(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5508(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStreamEventType.init(rawValue:CFOptionFlags)", { CFStreamEventType(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFStreamEventType)
     } else {
@@ -541,7 +541,7 @@ import Foundation
         try обработать("CoreFoundation.CFStreamEventType.rawValue(CFStreamEventType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4587(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5511(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStreamStatus.atEnd()", { CFStreamStatus.atEnd } as @Sendable () -> CFStreamStatus)
     } else {
@@ -553,7 +553,7 @@ import Foundation
         try обработать("CoreFoundation.CFStreamStatus.rawValue(CFStreamStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4590(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5514(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStreamStatus.init(rawValue:CFIndex)", { CFStreamStatus(rawValue: $0) } as @Sendable (CFIndex) -> CFStreamStatus?)
     } else {
@@ -565,7 +565,7 @@ import Foundation
         try обработать("CoreFoundation.CFStreamStatus.rawValue(CFStreamStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4593(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5517(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringBuiltInEncodings.ASCII()", { CFStringBuiltInEncodings.ASCII } as @Sendable () -> CFStringBuiltInEncodings)
     } else {
@@ -577,7 +577,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringBuiltInEncodings.rawValue(CFStringBuiltInEncodings)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4596(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5520(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringBuiltInEncodings.init(rawValue:CFStringEncoding)", { CFStringBuiltInEncodings(rawValue: $0) } as @Sendable (CFStringEncoding) -> CFStringBuiltInEncodings?)
     } else {
@@ -589,7 +589,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringBuiltInEncodings.rawValue(CFStringBuiltInEncodings)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4599(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5523(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringCompareFlags.compareAnchored()", { CFStringCompareFlags.compareAnchored } as @Sendable () -> CFStringCompareFlags)
     } else {
@@ -601,7 +601,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringCompareFlags.rawValue(CFStringCompareFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4602(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5526(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringCompareFlags.init(rawValue:CFOptionFlags)", { CFStringCompareFlags(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFStringCompareFlags)
     } else {
@@ -613,7 +613,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringCompareFlags.rawValue(CFStringCompareFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4605(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5529(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringEncodings.ANSEL()", { CFStringEncodings.ANSEL } as @Sendable () -> CFStringEncodings)
     } else {
@@ -625,7 +625,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringEncodings.rawValue(CFStringEncodings)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4608(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5532(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringEncodings.init(rawValue:CFIndex)", { CFStringEncodings(rawValue: $0) } as @Sendable (CFIndex) -> CFStringEncodings?)
     } else {
@@ -637,7 +637,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringEncodings.rawValue(CFStringEncodings)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4611(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5535(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringNormalizationForm.C()", { CFStringNormalizationForm.C } as @Sendable () -> CFStringNormalizationForm)
     } else {
@@ -649,7 +649,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringNormalizationForm.rawValue(CFStringNormalizationForm)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4614(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5538(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringNormalizationForm.init(rawValue:CFIndex)", { CFStringNormalizationForm(rawValue: $0) } as @Sendable (CFIndex) -> CFStringNormalizationForm?)
     } else {
@@ -661,7 +661,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringNormalizationForm.rawValue(CFStringNormalizationForm)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4617(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5541(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringTokenizerTokenType.hasDerivedSubTokensMask()", { CFStringTokenizerTokenType.hasDerivedSubTokensMask } as @Sendable () -> CFStringTokenizerTokenType)
     } else {
@@ -673,7 +673,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringTokenizerTokenType.rawValue(CFStringTokenizerTokenType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4620(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5544(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFStringTokenizerTokenType.init(rawValue:CFOptionFlags)", { CFStringTokenizerTokenType(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFStringTokenizerTokenType)
     } else {
@@ -685,7 +685,7 @@ import Foundation
         try обработать("CoreFoundation.CFStringTokenizerTokenType.rawValue(CFStringTokenizerTokenType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4623(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5547(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFTimeZoneNameStyle.daylightSaving()", { CFTimeZoneNameStyle.daylightSaving } as @Sendable () -> CFTimeZoneNameStyle)
     } else {
@@ -697,7 +697,7 @@ import Foundation
         try обработать("CoreFoundation.CFTimeZoneNameStyle.rawValue(CFTimeZoneNameStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4626(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5550(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFTimeZoneNameStyle.init(rawValue:CFIndex)", { CFTimeZoneNameStyle(rawValue: $0) } as @Sendable (CFIndex) -> CFTimeZoneNameStyle?)
     } else {
@@ -709,7 +709,7 @@ import Foundation
         try обработать("CoreFoundation.CFTimeZoneNameStyle.rawValue(CFTimeZoneNameStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4629(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5553(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLBookmarkCreationOptions.minimalBookmarkMask()", { CFURLBookmarkCreationOptions.minimalBookmarkMask } as @Sendable () -> CFURLBookmarkCreationOptions)
     } else {
@@ -721,7 +721,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLBookmarkCreationOptions.rawValue(CFURLBookmarkCreationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4632(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5556(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLBookmarkCreationOptions.init(rawValue:CFOptionFlags)", { CFURLBookmarkCreationOptions(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFURLBookmarkCreationOptions)
     } else {
@@ -733,7 +733,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLBookmarkCreationOptions.rawValue(CFURLBookmarkCreationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4635(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5559(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLBookmarkResolutionOptions.cfBookmarkResolutionWithoutMountingMask()", { CFURLBookmarkResolutionOptions.cfBookmarkResolutionWithoutMountingMask } as @Sendable () -> CFURLBookmarkResolutionOptions)
     } else {
@@ -745,7 +745,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLBookmarkResolutionOptions.rawValue(CFURLBookmarkResolutionOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4638(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5562(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLBookmarkResolutionOptions.init(rawValue:CFOptionFlags)", { CFURLBookmarkResolutionOptions(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFURLBookmarkResolutionOptions)
     } else {
@@ -757,7 +757,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLBookmarkResolutionOptions.rawValue(CFURLBookmarkResolutionOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4641(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5565(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLComponentType.fragment()", { CFURLComponentType.fragment } as @Sendable () -> CFURLComponentType)
     } else {
@@ -769,7 +769,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLComponentType.rawValue(CFURLComponentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4644(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5568(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLComponentType.init(rawValue:CFIndex)", { CFURLComponentType(rawValue: $0) } as @Sendable (CFIndex) -> CFURLComponentType?)
     } else {
@@ -781,7 +781,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLComponentType.rawValue(CFURLComponentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4647(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5571(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLEnumeratorOptions.descendRecursively()", { CFURLEnumeratorOptions.descendRecursively } as @Sendable () -> CFURLEnumeratorOptions)
     } else {
@@ -793,7 +793,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLEnumeratorOptions.rawValue(CFURLEnumeratorOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4650(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5574(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLEnumeratorOptions.init(rawValue:CFOptionFlags)", { CFURLEnumeratorOptions(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFURLEnumeratorOptions)
     } else {
@@ -805,7 +805,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLEnumeratorOptions.rawValue(CFURLEnumeratorOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4653(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5577(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLEnumeratorResult.directoryPostOrderSuccess()", { CFURLEnumeratorResult.directoryPostOrderSuccess } as @Sendable () -> CFURLEnumeratorResult)
     } else {
@@ -817,7 +817,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLEnumeratorResult.rawValue(CFURLEnumeratorResult)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4656(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5580(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLEnumeratorResult.init(rawValue:CFIndex)", { CFURLEnumeratorResult(rawValue: $0) } as @Sendable (CFIndex) -> CFURLEnumeratorResult?)
     } else {
@@ -829,7 +829,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLEnumeratorResult.rawValue(CFURLEnumeratorResult)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4659(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5583(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLPathStyle.cfurlWindowsPathStyle()", { CFURLPathStyle.cfurlWindowsPathStyle } as @Sendable () -> CFURLPathStyle)
     } else {
@@ -841,7 +841,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLPathStyle.rawValue(CFURLPathStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4662(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5586(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFURLPathStyle.init(rawValue:CFIndex)", { CFURLPathStyle(rawValue: $0) } as @Sendable (CFIndex) -> CFURLPathStyle?)
     } else {
@@ -853,7 +853,7 @@ import Foundation
         try обработать("CoreFoundation.CFURLPathStyle.rawValue(CFURLPathStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4665(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5589(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFXMLEntityTypeCode.character()", { CFXMLEntityTypeCode.character } as @Sendable () -> CFXMLEntityTypeCode)
     } else {
@@ -865,7 +865,7 @@ import Foundation
         try обработать("CoreFoundation.CFXMLEntityTypeCode.rawValue(CFXMLEntityTypeCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4668(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5592(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFXMLEntityTypeCode.init(rawValue:CFIndex)", { CFXMLEntityTypeCode(rawValue: $0) } as @Sendable (CFIndex) -> CFXMLEntityTypeCode?)
     } else {
@@ -877,7 +877,7 @@ import Foundation
         try обработать("CoreFoundation.CFXMLEntityTypeCode.rawValue(CFXMLEntityTypeCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4671(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5595(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFXMLNodeTypeCode.attribute()", { CFXMLNodeTypeCode.attribute } as @Sendable () -> CFXMLNodeTypeCode)
     } else {
@@ -889,7 +889,7 @@ import Foundation
         try обработать("CoreFoundation.CFXMLNodeTypeCode.rawValue(CFXMLNodeTypeCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4674(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5598(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFXMLNodeTypeCode.init(rawValue:CFIndex)", { CFXMLNodeTypeCode(rawValue: $0) } as @Sendable (CFIndex) -> CFXMLNodeTypeCode?)
     } else {
@@ -901,7 +901,7 @@ import Foundation
         try обработать("CoreFoundation.CFXMLNodeTypeCode.rawValue(CFXMLNodeTypeCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4677(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5601(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFXMLParserOptions.addImpliedAttributes()", { CFXMLParserOptions.addImpliedAttributes } as @Sendable () -> CFXMLParserOptions)
     } else {
@@ -913,7 +913,7 @@ import Foundation
         try обработать("CoreFoundation.CFXMLParserOptions.rawValue(CFXMLParserOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4680(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5604(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFXMLParserOptions.init(rawValue:CFOptionFlags)", { CFXMLParserOptions(rawValue: $0) } as @Sendable (CFOptionFlags) -> CFXMLParserOptions)
     } else {
@@ -925,7 +925,7 @@ import Foundation
         try обработать("CoreFoundation.CFXMLParserOptions.rawValue(CFXMLParserOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4683(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5607(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFXMLParserStatusCode.errorElementlessDocument()", { CFXMLParserStatusCode.errorElementlessDocument } as @Sendable () -> CFXMLParserStatusCode)
     } else {
@@ -937,7 +937,7 @@ import Foundation
         try обработать("CoreFoundation.CFXMLParserStatusCode.rawValue(CFXMLParserStatusCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4686(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5610(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CFXMLParserStatusCode.init(rawValue:CFIndex)", { CFXMLParserStatusCode(rawValue: $0) } as @Sendable (CFIndex) -> CFXMLParserStatusCode)
     } else {
@@ -949,7 +949,7 @@ import Foundation
         try обработать("CoreFoundation.CFXMLParserStatusCode.rawValue(CFXMLParserStatusCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4689(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5613(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CGRectEdge.maxXEdge()", { CGRectEdge.maxXEdge } as @Sendable () -> CGRectEdge)
     } else {
@@ -961,7 +961,7 @@ import Foundation
         try обработать("CoreFoundation.CGRectEdge.rawValue(CGRectEdge)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4692(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5616(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreFoundation.CGRectEdge.init(rawValue:UInt32)", { CGRectEdge(rawValue: $0) } as @Sendable (UInt32) -> CGRectEdge?)
     } else {

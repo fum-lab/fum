@@ -1,243 +1,99 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import MediaPlayer
-@MainActor func часть12318(_ память: inout ПамятьAPI) throws {
+import MediaExtension
+@MainActor func часть13944(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPChangeLanguageOptionSetting.none()", { MPChangeLanguageOptionSetting.none } as @Sendable () -> MPChangeLanguageOptionSetting)
+        try выполнить(&память, "MediaExtension.MEDecodeFrameStatus.frameDropped()", { MEDecodeFrameStatus.frameDropped } as @Sendable () -> MEDecodeFrameStatus)
     } else {
-        try обработать("MediaPlayer.MPChangeLanguageOptionSetting.none()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEDecodeFrameStatus.frameDropped()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPChangeLanguageOptionSetting.rawValue(MPChangeLanguageOptionSetting)", { $0.rawValue } as @Sendable (MPChangeLanguageOptionSetting) -> Int)
+        try выполнить(&память, "MediaExtension.MEDecodeFrameStatus.rawValue(MEDecodeFrameStatus)", { $0.rawValue } as @Sendable (MEDecodeFrameStatus) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPChangeLanguageOptionSetting.rawValue(MPChangeLanguageOptionSetting)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12321(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPChangeLanguageOptionSetting.init(rawValue:Int)", { MPChangeLanguageOptionSetting(rawValue: $0) } as @Sendable (Int) -> MPChangeLanguageOptionSetting?)
-    } else {
-        try обработать("MediaPlayer.MPChangeLanguageOptionSetting.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPChangeLanguageOptionSetting.rawValue(MPChangeLanguageOptionSetting)", { $0.rawValue } as @Sendable (MPChangeLanguageOptionSetting) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPChangeLanguageOptionSetting.rawValue(MPChangeLanguageOptionSetting)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEDecodeFrameStatus.rawValue(MEDecodeFrameStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12324(_ память: inout ПамятьAPI) throws {
+@MainActor func часть13947(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPError.Code.cancelled()", { MPError.Code.cancelled } as @Sendable () -> MPError.Code)
+        try выполнить(&память, "MediaExtension.MEDecodeFrameStatus.init(rawValue:UInt)", { MEDecodeFrameStatus(rawValue: $0) } as @Sendable (UInt) -> MEDecodeFrameStatus)
     } else {
-        try обработать("MediaPlayer.MPError.Code.cancelled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEDecodeFrameStatus.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPError.Code.rawValue(MPError.Code)", { $0.rawValue } as @Sendable (MPError.Code) -> Int)
+        try выполнить(&память, "MediaExtension.MEDecodeFrameStatus.rawValue(MEDecodeFrameStatus)", { $0.rawValue } as @Sendable (MEDecodeFrameStatus) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPError.Code.rawValue(MPError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12327(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPError.Code.init(rawValue:Int)", { MPError.Code(rawValue: $0) } as @Sendable (Int) -> MPError.Code?)
-    } else {
-        try обработать("MediaPlayer.MPError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPError.Code.rawValue(MPError.Code)", { $0.rawValue } as @Sendable (MPError.Code) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPError.Code.rawValue(MPError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEDecodeFrameStatus.rawValue(MEDecodeFrameStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12330(_ память: inout ПамятьAPI) throws {
+@MainActor func часть13950(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPMediaType.any()", { MPMediaType.any } as @Sendable () -> MPMediaType)
+        try выполнить(&память, "MediaExtension.MEError.Code.allocationFailure()", { MEError.Code.allocationFailure } as @Sendable () -> MEError.Code)
     } else {
-        try обработать("MediaPlayer.MPMediaType.any()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEError.Code.allocationFailure()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPMediaType.rawValue(MPMediaType)", { $0.rawValue } as @Sendable (MPMediaType) -> UInt)
+        try выполнить(&память, "MediaExtension.MEError.Code.rawValue(MEError.Code)", { $0.rawValue } as @Sendable (MEError.Code) -> Int)
     } else {
-        try обработать("MediaPlayer.MPMediaType.rawValue(MPMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12333(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPMediaType.init(rawValue:UInt)", { MPMediaType(rawValue: $0) } as @Sendable (UInt) -> MPMediaType)
-    } else {
-        try обработать("MediaPlayer.MPMediaType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPMediaType.rawValue(MPMediaType)", { $0.rawValue } as @Sendable (MPMediaType) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPMediaType.rawValue(MPMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEError.Code.rawValue(MEError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12336(_ память: inout ПамятьAPI) throws {
+@MainActor func часть13953(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoLanguageOptionType.audible()", { MPNowPlayingInfoLanguageOptionType.audible } as @Sendable () -> MPNowPlayingInfoLanguageOptionType)
+        try выполнить(&память, "MediaExtension.MEError.Code.init(rawValue:Int)", { MEError.Code(rawValue: $0) } as @Sendable (Int) -> MEError.Code?)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoLanguageOptionType.audible()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoLanguageOptionType.rawValue(MPNowPlayingInfoLanguageOptionType)", { $0.rawValue } as @Sendable (MPNowPlayingInfoLanguageOptionType) -> UInt)
+        try выполнить(&память, "MediaExtension.MEError.Code.rawValue(MEError.Code)", { $0.rawValue } as @Sendable (MEError.Code) -> Int)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoLanguageOptionType.rawValue(MPNowPlayingInfoLanguageOptionType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12339(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoLanguageOptionType.init(rawValue:UInt)", { MPNowPlayingInfoLanguageOptionType(rawValue: $0) } as @Sendable (UInt) -> MPNowPlayingInfoLanguageOptionType?)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoLanguageOptionType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoLanguageOptionType.rawValue(MPNowPlayingInfoLanguageOptionType)", { $0.rawValue } as @Sendable (MPNowPlayingInfoLanguageOptionType) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoLanguageOptionType.rawValue(MPNowPlayingInfoLanguageOptionType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEError.Code.rawValue(MEError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12342(_ память: inout ПамятьAPI) throws {
+@MainActor func часть13956(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoMediaType.audio()", { MPNowPlayingInfoMediaType.audio } as @Sendable () -> MPNowPlayingInfoMediaType)
+        try выполнить(&память, "MediaExtension.MEFileInfo.FragmentsStatus.containsFragments()", { MEFileInfo.FragmentsStatus.containsFragments } as @Sendable () -> MEFileInfo.FragmentsStatus)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoMediaType.audio()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEFileInfo.FragmentsStatus.containsFragments()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoMediaType.rawValue(MPNowPlayingInfoMediaType)", { $0.rawValue } as @Sendable (MPNowPlayingInfoMediaType) -> UInt)
+        try выполнить(&память, "MediaExtension.MEFileInfo.FragmentsStatus.rawValue(MEFileInfo.FragmentsStatus)", { $0.rawValue } as @Sendable (MEFileInfo.FragmentsStatus) -> Int)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoMediaType.rawValue(MPNowPlayingInfoMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12345(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoMediaType.init(rawValue:UInt)", { MPNowPlayingInfoMediaType(rawValue: $0) } as @Sendable (UInt) -> MPNowPlayingInfoMediaType?)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoMediaType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingInfoMediaType.rawValue(MPNowPlayingInfoMediaType)", { $0.rawValue } as @Sendable (MPNowPlayingInfoMediaType) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingInfoMediaType.rawValue(MPNowPlayingInfoMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEFileInfo.FragmentsStatus.rawValue(MEFileInfo.FragmentsStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12348(_ память: inout ПамятьAPI) throws {
+@MainActor func часть13959(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingPlaybackState.interrupted()", { MPNowPlayingPlaybackState.interrupted } as @Sendable () -> MPNowPlayingPlaybackState)
+        try выполнить(&память, "MediaExtension.MEFileInfo.FragmentsStatus.init(rawValue:Int)", { MEFileInfo.FragmentsStatus(rawValue: $0) } as @Sendable (Int) -> MEFileInfo.FragmentsStatus?)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingPlaybackState.interrupted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEFileInfo.FragmentsStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingPlaybackState.rawValue(MPNowPlayingPlaybackState)", { $0.rawValue } as @Sendable (MPNowPlayingPlaybackState) -> UInt)
+        try выполнить(&память, "MediaExtension.MEFileInfo.FragmentsStatus.rawValue(MEFileInfo.FragmentsStatus)", { $0.rawValue } as @Sendable (MEFileInfo.FragmentsStatus) -> Int)
     } else {
-        try обработать("MediaPlayer.MPNowPlayingPlaybackState.rawValue(MPNowPlayingPlaybackState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12351(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingPlaybackState.init(rawValue:UInt)", { MPNowPlayingPlaybackState(rawValue: $0) } as @Sendable (UInt) -> MPNowPlayingPlaybackState?)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingPlaybackState.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPNowPlayingPlaybackState.rawValue(MPNowPlayingPlaybackState)", { $0.rawValue } as @Sendable (MPNowPlayingPlaybackState) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPNowPlayingPlaybackState.rawValue(MPNowPlayingPlaybackState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEFileInfo.FragmentsStatus.rawValue(MEFileInfo.FragmentsStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12354(_ память: inout ПамятьAPI) throws {
+@MainActor func часть13962(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRemoteCommandHandlerStatus.commandFailed()", { MPRemoteCommandHandlerStatus.commandFailed } as @Sendable () -> MPRemoteCommandHandlerStatus)
+        try выполнить(&память, "MediaExtension.MEFormatReaderParseAdditionalFragmentsStatus.fragmentAdded()", { MEFormatReaderParseAdditionalFragmentsStatus.fragmentAdded } as @Sendable () -> MEFormatReaderParseAdditionalFragmentsStatus)
     } else {
-        try обработать("MediaPlayer.MPRemoteCommandHandlerStatus.commandFailed()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEFormatReaderParseAdditionalFragmentsStatus.fragmentAdded()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRemoteCommandHandlerStatus.rawValue(MPRemoteCommandHandlerStatus)", { $0.rawValue } as @Sendable (MPRemoteCommandHandlerStatus) -> Int)
+        try выполнить(&память, "MediaExtension.MEFormatReaderParseAdditionalFragmentsStatus.rawValue(MEFormatReaderParseAdditionalFragmentsStatus)", { $0.rawValue } as @Sendable (MEFormatReaderParseAdditionalFragmentsStatus) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPRemoteCommandHandlerStatus.rawValue(MPRemoteCommandHandlerStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12357(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRemoteCommandHandlerStatus.init(rawValue:Int)", { MPRemoteCommandHandlerStatus(rawValue: $0) } as @Sendable (Int) -> MPRemoteCommandHandlerStatus?)
-    } else {
-        try обработать("MediaPlayer.MPRemoteCommandHandlerStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRemoteCommandHandlerStatus.rawValue(MPRemoteCommandHandlerStatus)", { $0.rawValue } as @Sendable (MPRemoteCommandHandlerStatus) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPRemoteCommandHandlerStatus.rawValue(MPRemoteCommandHandlerStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEFormatReaderParseAdditionalFragmentsStatus.rawValue(MEFormatReaderParseAdditionalFragmentsStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть12360(_ память: inout ПамятьAPI) throws {
+@MainActor func часть13965(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRepeatType.all()", { MPRepeatType.all } as @Sendable () -> MPRepeatType)
+        try выполнить(&память, "MediaExtension.MEFormatReaderParseAdditionalFragmentsStatus.init(rawValue:UInt)", { MEFormatReaderParseAdditionalFragmentsStatus(rawValue: $0) } as @Sendable (UInt) -> MEFormatReaderParseAdditionalFragmentsStatus)
     } else {
-        try обработать("MediaPlayer.MPRepeatType.all()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEFormatReaderParseAdditionalFragmentsStatus.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRepeatType.rawValue(MPRepeatType)", { $0.rawValue } as @Sendable (MPRepeatType) -> Int)
+        try выполнить(&память, "MediaExtension.MEFormatReaderParseAdditionalFragmentsStatus.rawValue(MEFormatReaderParseAdditionalFragmentsStatus)", { $0.rawValue } as @Sendable (MEFormatReaderParseAdditionalFragmentsStatus) -> UInt)
     } else {
-        try обработать("MediaPlayer.MPRepeatType.rawValue(MPRepeatType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12363(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRepeatType.init(rawValue:Int)", { MPRepeatType(rawValue: $0) } as @Sendable (Int) -> MPRepeatType?)
-    } else {
-        try обработать("MediaPlayer.MPRepeatType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPRepeatType.rawValue(MPRepeatType)", { $0.rawValue } as @Sendable (MPRepeatType) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPRepeatType.rawValue(MPRepeatType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12366(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPSeekCommandEventType.beginSeeking()", { MPSeekCommandEventType.beginSeeking } as @Sendable () -> MPSeekCommandEventType)
-    } else {
-        try обработать("MediaPlayer.MPSeekCommandEventType.beginSeeking()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPSeekCommandEventType.rawValue(MPSeekCommandEventType)", { $0.rawValue } as @Sendable (MPSeekCommandEventType) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPSeekCommandEventType.rawValue(MPSeekCommandEventType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12369(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPSeekCommandEventType.init(rawValue:UInt)", { MPSeekCommandEventType(rawValue: $0) } as @Sendable (UInt) -> MPSeekCommandEventType?)
-    } else {
-        try обработать("MediaPlayer.MPSeekCommandEventType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPSeekCommandEventType.rawValue(MPSeekCommandEventType)", { $0.rawValue } as @Sendable (MPSeekCommandEventType) -> UInt)
-    } else {
-        try обработать("MediaPlayer.MPSeekCommandEventType.rawValue(MPSeekCommandEventType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12372(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPShuffleType.collections()", { MPShuffleType.collections } as @Sendable () -> MPShuffleType)
-    } else {
-        try обработать("MediaPlayer.MPShuffleType.collections()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPShuffleType.rawValue(MPShuffleType)", { $0.rawValue } as @Sendable (MPShuffleType) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPShuffleType.rawValue(MPShuffleType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть12375(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPShuffleType.init(rawValue:Int)", { MPShuffleType(rawValue: $0) } as @Sendable (Int) -> MPShuffleType?)
-    } else {
-        try обработать("MediaPlayer.MPShuffleType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MediaPlayer.MPShuffleType.rawValue(MPShuffleType)", { $0.rawValue } as @Sendable (MPShuffleType) -> Int)
-    } else {
-        try обработать("MediaPlayer.MPShuffleType.rawValue(MPShuffleType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MediaExtension.MEFormatReaderParseAdditionalFragmentsStatus.rawValue(MEFormatReaderParseAdditionalFragmentsStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

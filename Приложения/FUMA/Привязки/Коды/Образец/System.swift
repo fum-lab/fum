@@ -2,7 +2,7 @@
 import Foundation
 import System
 
-@MainActor func примерSystem(_ числа: inout [String: String]) {
+@MainActor func примерSystem(_ значения: inout [String: String]) {
     let _: UInt32.Type = CInterop.FileFlags.self
-    числа["System.FileFlags.init(rawValue:CInterop.FileFlags)"] = String(FileFlags.archived.rawValue as UInt32)
+    значения["System.FileFlags.init(rawValue:CInterop.FileFlags)"] = String(FileFlags.archived.rawValue as UInt32)
 }

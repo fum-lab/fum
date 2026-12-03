@@ -24,6 +24,7 @@ extension КаталогAPI {
         добавить("GameController.GCDevicePhysicalInputElementChange.rawValue(GCDevicePhysicalInputElementChange)", "Int", "{ $0.rawValue } as @Sendable (GCDevicePhysicalInputElementChange) -> Int", { $0.rawValue } as @Sendable (GCDevicePhysicalInputElementChange) -> Int)
         добавить("GameController.GCDualSenseAdaptiveTrigger.Mode.rawValue(GCDualSenseAdaptiveTrigger.Mode)", "Int", "{ $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Mode) -> Int", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Mode) -> Int)
         добавить("GameController.GCDualSenseAdaptiveTrigger.Status.rawValue(GCDualSenseAdaptiveTrigger.Status)", "Int", "{ $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Status) -> Int", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Status) -> Int)
+        добавить("GameController.GCHapticsLocality.rawValue(GCHapticsLocality)", "String", "{ $0.rawValue } as @Sendable (GCHapticsLocality) -> String", { $0.rawValue } as @Sendable (GCHapticsLocality) -> String)
         добавить("GameController.GCKeyCode.rawValue(GCKeyCode)", "Int", "{ $0.rawValue } as @Sendable (GCKeyCode) -> Int", { $0.rawValue } as @Sendable (GCKeyCode) -> Int)
         добавить("GameController.GCPhysicalInputSourceDirection.rawValue(GCPhysicalInputSourceDirection)", "UInt", "{ $0.rawValue } as @Sendable (GCPhysicalInputSourceDirection) -> UInt", { $0.rawValue } as @Sendable (GCPhysicalInputSourceDirection) -> UInt)
     }

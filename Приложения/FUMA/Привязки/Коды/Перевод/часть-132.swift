@@ -1,171 +1,87 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import NaturalLanguage
-@MainActor func часть13638(_ память: inout ПамятьAPI) throws {
+import MetricKit
+@MainActor func часть15234(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLContextualEmbedding.AssetsResult.available()", { NLContextualEmbedding.AssetsResult.available } as @Sendable () -> NLContextualEmbedding.AssetsResult)
+        try выполнить(&память, "MetricKit.CrashDiagnostic.TerminationCategory.abnormal()", { CrashDiagnostic.TerminationCategory.abnormal } as @Sendable () -> CrashDiagnostic.TerminationCategory)
     } else {
-        try обработать("NaturalLanguage.NLContextualEmbedding.AssetsResult.available()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.CrashDiagnostic.TerminationCategory.abnormal()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLContextualEmbedding.AssetsResult.rawValue(NLContextualEmbedding.AssetsResult)", { $0.rawValue } as @Sendable (NLContextualEmbedding.AssetsResult) -> Int)
+        try выполнить(&память, "MetricKit.CrashDiagnostic.TerminationCategory.rawValue(CrashDiagnostic.TerminationCategory)", { $0.rawValue } as @Sendable (CrashDiagnostic.TerminationCategory) -> String)
     } else {
-        try обработать("NaturalLanguage.NLContextualEmbedding.AssetsResult.rawValue(NLContextualEmbedding.AssetsResult)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13641(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLContextualEmbedding.AssetsResult.init(rawValue:Int)", { NLContextualEmbedding.AssetsResult(rawValue: $0) } as @Sendable (Int) -> NLContextualEmbedding.AssetsResult?)
-    } else {
-        try обработать("NaturalLanguage.NLContextualEmbedding.AssetsResult.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLContextualEmbedding.AssetsResult.rawValue(NLContextualEmbedding.AssetsResult)", { $0.rawValue } as @Sendable (NLContextualEmbedding.AssetsResult) -> Int)
-    } else {
-        try обработать("NaturalLanguage.NLContextualEmbedding.AssetsResult.rawValue(NLContextualEmbedding.AssetsResult)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.CrashDiagnostic.TerminationCategory.rawValue(CrashDiagnostic.TerminationCategory)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13644(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15237(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLDistanceType.cosine()", { NLDistanceType.cosine } as @Sendable () -> NLDistanceType)
+        try выполнить(&память, "MetricKit.CrashDiagnostic.TerminationCategory.init(rawValue:String)", { CrashDiagnostic.TerminationCategory(rawValue: $0) } as @Sendable (String) -> CrashDiagnostic.TerminationCategory)
     } else {
-        try обработать("NaturalLanguage.NLDistanceType.cosine()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.CrashDiagnostic.TerminationCategory.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLDistanceType.rawValue(NLDistanceType)", { $0.rawValue } as @Sendable (NLDistanceType) -> Int)
+        try выполнить(&память, "MetricKit.CrashDiagnostic.TerminationCategory.rawValue(CrashDiagnostic.TerminationCategory)", { $0.rawValue } as @Sendable (CrashDiagnostic.TerminationCategory) -> String)
     } else {
-        try обработать("NaturalLanguage.NLDistanceType.rawValue(NLDistanceType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13647(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLDistanceType.init(rawValue:Int)", { NLDistanceType(rawValue: $0) } as @Sendable (Int) -> NLDistanceType?)
-    } else {
-        try обработать("NaturalLanguage.NLDistanceType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLDistanceType.rawValue(NLDistanceType)", { $0.rawValue } as @Sendable (NLDistanceType) -> Int)
-    } else {
-        try обработать("NaturalLanguage.NLDistanceType.rawValue(NLDistanceType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.CrashDiagnostic.TerminationCategory.rawValue(CrashDiagnostic.TerminationCategory)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13650(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15240(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLModel.ModelType.classifier()", { NLModel.ModelType.classifier } as @Sendable () -> NLModel.ModelType)
+        try выполнить(&память, "MetricKit.CrashDiagnostic.TerminationReason.init(rawValue:String)", { CrashDiagnostic.TerminationReason(rawValue: $0) } as @Sendable (String) -> CrashDiagnostic.TerminationReason)
     } else {
-        try обработать("NaturalLanguage.NLModel.ModelType.classifier()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.CrashDiagnostic.TerminationReason.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLModel.ModelType.rawValue(NLModel.ModelType)", { $0.rawValue } as @Sendable (NLModel.ModelType) -> Int)
+        try выполнить(&память, "MetricKit.CrashDiagnostic.TerminationReason.rawValue(CrashDiagnostic.TerminationReason)", { $0.rawValue } as @Sendable (CrashDiagnostic.TerminationReason) -> String)
     } else {
-        try обработать("NaturalLanguage.NLModel.ModelType.rawValue(NLModel.ModelType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13653(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLModel.ModelType.init(rawValue:Int)", { NLModel.ModelType(rawValue: $0) } as @Sendable (Int) -> NLModel.ModelType?)
-    } else {
-        try обработать("NaturalLanguage.NLModel.ModelType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLModel.ModelType.rawValue(NLModel.ModelType)", { $0.rawValue } as @Sendable (NLModel.ModelType) -> Int)
-    } else {
-        try обработать("NaturalLanguage.NLModel.ModelType.rawValue(NLModel.ModelType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.CrashDiagnostic.TerminationReason.rawValue(CrashDiagnostic.TerminationReason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13656(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15243(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTagger.AssetsResult.available()", { NLTagger.AssetsResult.available } as @Sendable () -> NLTagger.AssetsResult)
+        try выполнить(&память, "MetricKit.LaunchTaskID.init(rawValue:String)", { LaunchTaskID(rawValue: $0) } as @Sendable (String) -> LaunchTaskID)
     } else {
-        try обработать("NaturalLanguage.NLTagger.AssetsResult.available()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.LaunchTaskID.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTagger.AssetsResult.rawValue(NLTagger.AssetsResult)", { $0.rawValue } as @Sendable (NLTagger.AssetsResult) -> Int)
+        try выполнить(&память, "MetricKit.LaunchTaskID.rawValue(LaunchTaskID)", { $0.rawValue } as @Sendable (LaunchTaskID) -> String)
     } else {
-        try обработать("NaturalLanguage.NLTagger.AssetsResult.rawValue(NLTagger.AssetsResult)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13659(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTagger.AssetsResult.init(rawValue:Int)", { NLTagger.AssetsResult(rawValue: $0) } as @Sendable (Int) -> NLTagger.AssetsResult?)
-    } else {
-        try обработать("NaturalLanguage.NLTagger.AssetsResult.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTagger.AssetsResult.rawValue(NLTagger.AssetsResult)", { $0.rawValue } as @Sendable (NLTagger.AssetsResult) -> Int)
-    } else {
-        try обработать("NaturalLanguage.NLTagger.AssetsResult.rawValue(NLTagger.AssetsResult)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.LaunchTaskID.rawValue(LaunchTaskID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13662(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15246(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTagger.Options.joinContractions()", { NLTagger.Options.joinContractions } as @Sendable () -> NLTagger.Options)
+        try выполнить(&память, "MetricKit.MetricManager.LaunchTaskError.Reason.duplicateTask()", { MetricManager.LaunchTaskError.Reason.duplicateTask } as @Sendable () -> MetricManager.LaunchTaskError.Reason)
     } else {
-        try обработать("NaturalLanguage.NLTagger.Options.joinContractions()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.MetricManager.LaunchTaskError.Reason.duplicateTask()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTagger.Options.rawValue(NLTagger.Options)", { $0.rawValue } as @Sendable (NLTagger.Options) -> UInt)
+        try выполнить(&память, "MetricKit.MetricManager.LaunchTaskError.Reason.rawValue(MetricManager.LaunchTaskError.Reason)", { $0.rawValue } as @Sendable (MetricManager.LaunchTaskError.Reason) -> Int)
     } else {
-        try обработать("NaturalLanguage.NLTagger.Options.rawValue(NLTagger.Options)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13665(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTagger.Options.init(rawValue:UInt)", { NLTagger.Options(rawValue: $0) } as @Sendable (UInt) -> NLTagger.Options)
-    } else {
-        try обработать("NaturalLanguage.NLTagger.Options.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTagger.Options.rawValue(NLTagger.Options)", { $0.rawValue } as @Sendable (NLTagger.Options) -> UInt)
-    } else {
-        try обработать("NaturalLanguage.NLTagger.Options.rawValue(NLTagger.Options)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.MetricManager.LaunchTaskError.Reason.rawValue(MetricManager.LaunchTaskError.Reason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13668(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15249(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTokenUnit.document()", { NLTokenUnit.document } as @Sendable () -> NLTokenUnit)
+        try выполнить(&память, "MetricKit.MetricManager.LaunchTaskError.Reason.init(rawValue:Int)", { MetricManager.LaunchTaskError.Reason(rawValue: $0) } as @Sendable (Int) -> MetricManager.LaunchTaskError.Reason?)
     } else {
-        try обработать("NaturalLanguage.NLTokenUnit.document()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.MetricManager.LaunchTaskError.Reason.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTokenUnit.rawValue(NLTokenUnit)", { $0.rawValue } as @Sendable (NLTokenUnit) -> Int)
+        try выполнить(&память, "MetricKit.MetricManager.LaunchTaskError.Reason.rawValue(MetricManager.LaunchTaskError.Reason)", { $0.rawValue } as @Sendable (MetricManager.LaunchTaskError.Reason) -> Int)
     } else {
-        try обработать("NaturalLanguage.NLTokenUnit.rawValue(NLTokenUnit)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13671(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTokenUnit.init(rawValue:Int)", { NLTokenUnit(rawValue: $0) } as @Sendable (Int) -> NLTokenUnit?)
-    } else {
-        try обработать("NaturalLanguage.NLTokenUnit.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTokenUnit.rawValue(NLTokenUnit)", { $0.rawValue } as @Sendable (NLTokenUnit) -> Int)
-    } else {
-        try обработать("NaturalLanguage.NLTokenUnit.rawValue(NLTokenUnit)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.MetricManager.LaunchTaskError.Reason.rawValue(MetricManager.LaunchTaskError.Reason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13674(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15252(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTokenizer.Attributes.emoji()", { NLTokenizer.Attributes.emoji } as @Sendable () -> NLTokenizer.Attributes)
+        try выполнить(&память, "MetricKit.StateReportingDomain.init(rawValue:String)", { StateReportingDomain(rawValue: $0) } as @Sendable (String) -> StateReportingDomain)
     } else {
-        try обработать("NaturalLanguage.NLTokenizer.Attributes.emoji()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.StateReportingDomain.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTokenizer.Attributes.rawValue(NLTokenizer.Attributes)", { $0.rawValue } as @Sendable (NLTokenizer.Attributes) -> UInt)
+        try выполнить(&память, "MetricKit.StateReportingDomain.rawValue(StateReportingDomain)", { $0.rawValue } as @Sendable (StateReportingDomain) -> String)
     } else {
-        try обработать("NaturalLanguage.NLTokenizer.Attributes.rawValue(NLTokenizer.Attributes)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13677(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTokenizer.Attributes.init(rawValue:UInt)", { NLTokenizer.Attributes(rawValue: $0) } as @Sendable (UInt) -> NLTokenizer.Attributes)
-    } else {
-        try обработать("NaturalLanguage.NLTokenizer.Attributes.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "NaturalLanguage.NLTokenizer.Attributes.rawValue(NLTokenizer.Attributes)", { $0.rawValue } as @Sendable (NLTokenizer.Attributes) -> UInt)
-    } else {
-        try обработать("NaturalLanguage.NLTokenizer.Attributes.rawValue(NLTokenizer.Attributes)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("MetricKit.StateReportingDomain.rawValue(StateReportingDomain)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

@@ -9,7 +9,7 @@ b=Приложения/FUMA/Привязки
 d=$b/Коды
 s=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 sim=Приложения/FUMA/Симуляторы
-out=.fum-sdk/arm64-apple-macos27.3/проверенные-коды
+out=.fum-sdk/arm64-apple-macos27.3/коды-со-строками
 input=$d/проверка.jsonl
 expected=$d/ожидание.jsonl
 add=${3:-}
@@ -47,11 +47,11 @@ sources(){
 "$gen" --файлы-кодов-sdk "$b/Библиотеки" | sources "$s" Коды исходник
 "$gen" --образец-кодов-sdk "$b/Библиотеки" | sources "$d/Образец" '' исходник
 xcrun --sdk macosx swiftc "${flags[@]}" "${sdk[@]}" -module-name direct "$d/Образец/"*.swift -o "$out/direct"
-numbers=$("$out/direct")
-printf '%s\n' "$numbers" | jq -e 'length>0 and all(.[];test("^-?[0-9]+$"))' >/dev/null
-printf '%s\n' "$numbers" | file "$d/числа.json"
-"$gen" --проверка-кодов-sdk "$b/Библиотеки" вход "$d/числа.json" | file "$input"
-"$gen" --проверка-кодов-sdk "$b/Библиотеки" ожидание "$d/числа.json" | file "$expected"
+valuesSDK=$("$out/direct")
+printf '%s\n' "$valuesSDK" | jq -e 'length>0 and all(.[];type=="string")' >/dev/null
+printf '%s\n' "$valuesSDK" | file "$d/значения.json"
+"$gen" --проверка-кодов-sdk "$b/Библиотеки" вход "$d/значения.json" | file "$input"
+"$gen" --проверка-кодов-sdk "$b/Библиотеки" ожидание "$d/значения.json" | file "$expected"
 translate(){ "$fum" --перевести-вызовы-в-swift --файлы; }
 if [[ $fum == --выборка ]]; then
   c=$out/выборка
@@ -83,17 +83,28 @@ reject 2 "FUMA: отказ потока нативных вызовов: имя"
 printf '%s\n' "$request" | "$fum" --поток-нативных-вызовов |
   jq -es 'length==1 and .[0].id=="x" and .[0]."ошибка"=="неизвестная-операция"' >/dev/null
 xcrun --sdk macosx swiftc "${flags[@]}" "${sdk[@]}" -module-name translated "$src/"*.swift -o "$program"
-# Убираем аргумент каждого чтения после конструктора. Дополнительно меняем один код
-# пикселя в отдельном потоке. Порядок и имена операций во всех трёх случаях одинаковы.
+# Меняем только аргументы. Во всех режимах исходники перевода должны совпадать.
 variant(){
-  jq -cS -n --arg mode "$1" --arg field "$2" --slurpfile q "$input" --slurpfile a "$expected" --slurpfile numbers "$d/числа.json" '
+  jq -cS -n --arg mode "$1" --arg field "$2" --slurpfile q "$input" --slurpfile a "$expected" --slurpfile valuesSDK "$d/значения.json" '
     def ctor: ."операция"|contains(".init(rawValue:");
     def pixel: ."операция"=="Metal.MTLPixelFormat.init(rawValue:UInt)";
-    if ($q|map(select(ctor))|length)!=($numbers[0]|length) or ($q|length)!=($a|length) or
+    def tag: ."операция"=="Foundation.NSLinguisticTag.init(rawValue:String)";
+    def textCtor: ctor and (."операция"|endswith("(rawValue:String)"));
+    ("@a/е\u0308🙂\n\"\\"|tojson) as $text |
+    if ([$q[]|select(tag and ."аргументы"."1"!=$text)]|length)!=1 or
+       ($q|map(select(ctor))|length)!=($valuesSDK[0]|length) or ($q|length)!=($a|length) or
        ([$q[]|select(pixel and ."аргументы"."1"!="80")]|length)!=1 then error("состав") else . end |
     range(0;$q|length) as $i | $q[$i] as $r |
     (if $i==0 then {"операция":""} else $q[$i-1] end) as $p |
     if $a[$i].id != $r.id then error("порядок")
+    elif $mode=="строка" and ($r|tag) and $field=="вход" then $r|."аргументы"."1"=$text
+    elif $mode=="строка" and ($p|tag) and $field=="ответы" then $a[$i]|."результат"=$text
+    elif $mode=="тип" and ($r|textCtor) then
+      if $field=="вход" then $r|."аргументы"."1"="42"
+      else {id:$r.id,"ошибка":"неверные-аргументы"} end
+    elif $mode=="тип" and $field=="ответы" and
+         (($p|textCtor) or ($i>=2 and ($q[$i-2]|textCtor))) then
+      {id:$r.id,"ошибка":"неизвестная-ссылка"}
     elif $mode=="отказ" and ($p|ctor) then
       if ($r."операция"|contains(".rawValue(")|not) then error("чтение")
       elif $field=="вход" then $r|."аргументы"={}
@@ -112,7 +123,7 @@ check(){
     variant "$mode" вход | "$@" | jq -cS 'del(."процесс")' | cmp <(printf '%s\n' "$answers") -
   fi
 }
-for mode in исходный цвет отказ; do
+for mode in исходный цвет строка тип отказ; do
   if [[ $mode != исходный ]]; then variant "$mode" вход | translate | sources "$src" '' сверка; fi
   check "$mode" "$fum" --поток-нативных-вызовов
   check "$mode" "$program"

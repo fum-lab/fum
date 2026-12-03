@@ -2,7 +2,7 @@
 import CoreFoundation
 import Foundation
 import GameController
-@MainActor func часть8130(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9561(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "GameController.GCKeyCode.init(rawValue:CoreFoundation.CFIndex)", { GCKeyCode(rawValue: $0) } as @Sendable (CoreFoundation.CFIndex) -> GCKeyCode)
     } else {

@@ -1,195 +1,195 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import kcdata
-@MainActor func часть16965(_ память: inout ПамятьAPI) throws {
+import Virtualization
+@MainActor func часть18915(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.KCDATA_SUBTYPE_TYPES.init(rawValue:UInt32)", { KCDATA_SUBTYPE_TYPES(rawValue: $0) } as @Sendable (UInt32) -> KCDATA_SUBTYPE_TYPES)
+        try выполнить(&память, "Virtualization.VZDiskImageCachingMode.automatic()", { VZDiskImageCachingMode.automatic } as @Sendable () -> VZDiskImageCachingMode)
     } else {
-        try обработать("kcdata.KCDATA_SUBTYPE_TYPES.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskImageCachingMode.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.KCDATA_SUBTYPE_TYPES.rawValue(KCDATA_SUBTYPE_TYPES)", { $0.rawValue } as @Sendable (KCDATA_SUBTYPE_TYPES) -> UInt32)
+        try выполнить(&память, "Virtualization.VZDiskImageCachingMode.rawValue(VZDiskImageCachingMode)", { $0.rawValue } as @Sendable (VZDiskImageCachingMode) -> Int)
     } else {
-        try обработать("kcdata.KCDATA_SUBTYPE_TYPES.rawValue(KCDATA_SUBTYPE_TYPES)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16968(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.coalition_flags.init(rawValue:UInt32)", { coalition_flags(rawValue: $0) } as @Sendable (UInt32) -> coalition_flags)
-    } else {
-        try обработать("kcdata.coalition_flags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.coalition_flags.rawValue(coalition_flags)", { $0.rawValue } as @Sendable (coalition_flags) -> UInt32)
-    } else {
-        try обработать("kcdata.coalition_flags.rawValue(coalition_flags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskImageCachingMode.rawValue(VZDiskImageCachingMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16971(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18918(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.dyld_shared_cache_flags.init(rawValue:UInt32)", { dyld_shared_cache_flags(rawValue: $0) } as @Sendable (UInt32) -> dyld_shared_cache_flags)
+        try выполнить(&память, "Virtualization.VZDiskImageCachingMode.init(rawValue:Int)", { VZDiskImageCachingMode(rawValue: $0) } as @Sendable (Int) -> VZDiskImageCachingMode?)
     } else {
-        try обработать("kcdata.dyld_shared_cache_flags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskImageCachingMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.dyld_shared_cache_flags.rawValue(dyld_shared_cache_flags)", { $0.rawValue } as @Sendable (dyld_shared_cache_flags) -> UInt32)
+        try выполнить(&память, "Virtualization.VZDiskImageCachingMode.rawValue(VZDiskImageCachingMode)", { $0.rawValue } as @Sendable (VZDiskImageCachingMode) -> Int)
     } else {
-        try обработать("kcdata.dyld_shared_cache_flags.rawValue(dyld_shared_cache_flags)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16974(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.exclave_addressspace_flags.init(rawValue:UInt64)", { exclave_addressspace_flags(rawValue: $0) } as @Sendable (UInt64) -> exclave_addressspace_flags)
-    } else {
-        try обработать("kcdata.exclave_addressspace_flags.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.exclave_addressspace_flags.rawValue(exclave_addressspace_flags)", { $0.rawValue } as @Sendable (exclave_addressspace_flags) -> UInt64)
-    } else {
-        try обработать("kcdata.exclave_addressspace_flags.rawValue(exclave_addressspace_flags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskImageCachingMode.rawValue(VZDiskImageCachingMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16977(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18921(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.exclave_ipcstackentry_flags.init(rawValue:UInt64)", { exclave_ipcstackentry_flags(rawValue: $0) } as @Sendable (UInt64) -> exclave_ipcstackentry_flags)
+        try выполнить(&память, "Virtualization.VZDiskImageSynchronizationMode.fsync()", { VZDiskImageSynchronizationMode.fsync } as @Sendable () -> VZDiskImageSynchronizationMode)
     } else {
-        try обработать("kcdata.exclave_ipcstackentry_flags.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskImageSynchronizationMode.fsync()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.exclave_ipcstackentry_flags.rawValue(exclave_ipcstackentry_flags)", { $0.rawValue } as @Sendable (exclave_ipcstackentry_flags) -> UInt64)
+        try выполнить(&память, "Virtualization.VZDiskImageSynchronizationMode.rawValue(VZDiskImageSynchronizationMode)", { $0.rawValue } as @Sendable (VZDiskImageSynchronizationMode) -> Int)
     } else {
-        try обработать("kcdata.exclave_ipcstackentry_flags.rawValue(exclave_ipcstackentry_flags)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16980(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.exclave_scresult_flags.init(rawValue:UInt64)", { exclave_scresult_flags(rawValue: $0) } as @Sendable (UInt64) -> exclave_scresult_flags)
-    } else {
-        try обработать("kcdata.exclave_scresult_flags.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.exclave_scresult_flags.rawValue(exclave_scresult_flags)", { $0.rawValue } as @Sendable (exclave_scresult_flags) -> UInt64)
-    } else {
-        try обработать("kcdata.exclave_scresult_flags.rawValue(exclave_scresult_flags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskImageSynchronizationMode.rawValue(VZDiskImageSynchronizationMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16983(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18924(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.exclave_textlayout_flags.init(rawValue:UInt64)", { exclave_textlayout_flags(rawValue: $0) } as @Sendable (UInt64) -> exclave_textlayout_flags)
+        try выполнить(&память, "Virtualization.VZDiskImageSynchronizationMode.init(rawValue:Int)", { VZDiskImageSynchronizationMode(rawValue: $0) } as @Sendable (Int) -> VZDiskImageSynchronizationMode?)
     } else {
-        try обработать("kcdata.exclave_textlayout_flags.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskImageSynchronizationMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.exclave_textlayout_flags.rawValue(exclave_textlayout_flags)", { $0.rawValue } as @Sendable (exclave_textlayout_flags) -> UInt64)
+        try выполнить(&память, "Virtualization.VZDiskImageSynchronizationMode.rawValue(VZDiskImageSynchronizationMode)", { $0.rawValue } as @Sendable (VZDiskImageSynchronizationMode) -> Int)
     } else {
-        try обработать("kcdata.exclave_textlayout_flags.rawValue(exclave_textlayout_flags)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16986(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mis_compressor_mode.init(rawValue:UInt32)", { mis_compressor_mode(rawValue: $0) } as @Sendable (UInt32) -> mis_compressor_mode)
-    } else {
-        try обработать("kcdata.mis_compressor_mode.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mis_compressor_mode.rawValue(mis_compressor_mode)", { $0.rawValue } as @Sendable (mis_compressor_mode) -> UInt32)
-    } else {
-        try обработать("kcdata.mis_compressor_mode.rawValue(mis_compressor_mode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskImageSynchronizationMode.rawValue(VZDiskImageSynchronizationMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16989(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18927(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mte_info_cell_state_t.MTE_INFO_STATE_ACTIVATING()", { mte_info_cell_state_t.MTE_INFO_STATE_ACTIVATING } as @Sendable () -> mte_info_cell_state_t)
+        try выполнить(&память, "Virtualization.VZDiskSynchronizationMode.full()", { VZDiskSynchronizationMode.full } as @Sendable () -> VZDiskSynchronizationMode)
     } else {
-        try обработать("kcdata.mte_info_cell_state_t.MTE_INFO_STATE_ACTIVATING()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskSynchronizationMode.full()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mte_info_cell_state_t.rawValue(mte_info_cell_state_t)", { $0.rawValue } as @Sendable (mte_info_cell_state_t) -> UInt8)
+        try выполнить(&память, "Virtualization.VZDiskSynchronizationMode.rawValue(VZDiskSynchronizationMode)", { $0.rawValue } as @Sendable (VZDiskSynchronizationMode) -> Int)
     } else {
-        try обработать("kcdata.mte_info_cell_state_t.rawValue(mte_info_cell_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16992(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mte_info_cell_state_t.init(rawValue:UInt8)", { mte_info_cell_state_t(rawValue: $0) } as @Sendable (UInt8) -> mte_info_cell_state_t?)
-    } else {
-        try обработать("kcdata.mte_info_cell_state_t.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.mte_info_cell_state_t.rawValue(mte_info_cell_state_t)", { $0.rawValue } as @Sendable (mte_info_cell_state_t) -> UInt8)
-    } else {
-        try обработать("kcdata.mte_info_cell_state_t.rawValue(mte_info_cell_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskSynchronizationMode.rawValue(VZDiskSynchronizationMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16995(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18930(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.task_exec_flags.init(rawValue:UInt64)", { task_exec_flags(rawValue: $0) } as @Sendable (UInt64) -> task_exec_flags)
+        try выполнить(&память, "Virtualization.VZDiskSynchronizationMode.init(rawValue:Int)", { VZDiskSynchronizationMode(rawValue: $0) } as @Sendable (Int) -> VZDiskSynchronizationMode?)
     } else {
-        try обработать("kcdata.task_exec_flags.init(rawValue:UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskSynchronizationMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.task_exec_flags.rawValue(task_exec_flags)", { $0.rawValue } as @Sendable (task_exec_flags) -> UInt64)
+        try выполнить(&память, "Virtualization.VZDiskSynchronizationMode.rawValue(VZDiskSynchronizationMode)", { $0.rawValue } as @Sendable (VZDiskSynchronizationMode) -> Int)
     } else {
-        try обработать("kcdata.task_exec_flags.rawValue(task_exec_flags)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16998(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.task_snapshot_flags.init(rawValue:UInt)", { task_snapshot_flags(rawValue: $0) } as @Sendable (UInt) -> task_snapshot_flags)
-    } else {
-        try обработать("kcdata.task_snapshot_flags.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.task_snapshot_flags.rawValue(task_snapshot_flags)", { $0.rawValue } as @Sendable (task_snapshot_flags) -> UInt)
-    } else {
-        try обработать("kcdata.task_snapshot_flags.rawValue(task_snapshot_flags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZDiskSynchronizationMode.rawValue(VZDiskSynchronizationMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17001(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18933(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.task_transition_type.init(rawValue:UInt32)", { task_transition_type(rawValue: $0) } as @Sendable (UInt32) -> task_transition_type)
+        try выполнить(&память, "Virtualization.VZEFIVariableStore.InitializationOptions.allowOverwrite()", { VZEFIVariableStore.InitializationOptions.allowOverwrite } as @Sendable () -> VZEFIVariableStore.InitializationOptions)
     } else {
-        try обработать("kcdata.task_transition_type.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZEFIVariableStore.InitializationOptions.allowOverwrite()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.task_transition_type.rawValue(task_transition_type)", { $0.rawValue } as @Sendable (task_transition_type) -> UInt32)
+        try выполнить(&память, "Virtualization.VZEFIVariableStore.InitializationOptions.rawValue(VZEFIVariableStore.InitializationOptions)", { $0.rawValue } as @Sendable (VZEFIVariableStore.InitializationOptions) -> UInt)
     } else {
-        try обработать("kcdata.task_transition_type.rawValue(task_transition_type)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть17004(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.thread_exclaves_flags.init(rawValue:UInt32)", { thread_exclaves_flags(rawValue: $0) } as @Sendable (UInt32) -> thread_exclaves_flags)
-    } else {
-        try обработать("kcdata.thread_exclaves_flags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.thread_exclaves_flags.rawValue(thread_exclaves_flags)", { $0.rawValue } as @Sendable (thread_exclaves_flags) -> UInt32)
-    } else {
-        try обработать("kcdata.thread_exclaves_flags.rawValue(thread_exclaves_flags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZEFIVariableStore.InitializationOptions.rawValue(VZEFIVariableStore.InitializationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17007(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18936(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.thread_group_flags.init(rawValue:UInt32)", { thread_group_flags(rawValue: $0) } as @Sendable (UInt32) -> thread_group_flags)
+        try выполнить(&память, "Virtualization.VZEFIVariableStore.InitializationOptions.init(rawValue:UInt)", { VZEFIVariableStore.InitializationOptions(rawValue: $0) } as @Sendable (UInt) -> VZEFIVariableStore.InitializationOptions)
     } else {
-        try обработать("kcdata.thread_group_flags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZEFIVariableStore.InitializationOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.thread_group_flags.rawValue(thread_group_flags)", { $0.rawValue } as @Sendable (thread_group_flags) -> UInt32)
+        try выполнить(&память, "Virtualization.VZEFIVariableStore.InitializationOptions.rawValue(VZEFIVariableStore.InitializationOptions)", { $0.rawValue } as @Sendable (VZEFIVariableStore.InitializationOptions) -> UInt)
     } else {
-        try обработать("kcdata.thread_group_flags.rawValue(thread_group_flags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZEFIVariableStore.InitializationOptions.rawValue(VZEFIVariableStore.InitializationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17010(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18939(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.thread_snapshot_flags.init(rawValue:UInt32)", { thread_snapshot_flags(rawValue: $0) } as @Sendable (UInt32) -> thread_snapshot_flags)
+        try выполнить(&память, "Virtualization.VZError.Code.deviceAlreadyAttached()", { VZError.Code.deviceAlreadyAttached } as @Sendable () -> VZError.Code)
     } else {
-        try обработать("kcdata.thread_snapshot_flags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZError.Code.deviceAlreadyAttached()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "kcdata.thread_snapshot_flags.rawValue(thread_snapshot_flags)", { $0.rawValue } as @Sendable (thread_snapshot_flags) -> UInt32)
+        try выполнить(&память, "Virtualization.VZError.Code.rawValue(VZError.Code)", { $0.rawValue } as @Sendable (VZError.Code) -> Int)
     } else {
-        try обработать("kcdata.thread_snapshot_flags.rawValue(thread_snapshot_flags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Virtualization.VZError.Code.rawValue(VZError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18942(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZError.Code.init(rawValue:Int)", { VZError.Code(rawValue: $0) } as @Sendable (Int) -> VZError.Code?)
+    } else {
+        try обработать("Virtualization.VZError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZError.Code.rawValue(VZError.Code)", { $0.rawValue } as @Sendable (VZError.Code) -> Int)
+    } else {
+        try обработать("Virtualization.VZError.Code.rawValue(VZError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18945(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZLinuxRosettaAvailability.installed()", { VZLinuxRosettaAvailability.installed } as @Sendable () -> VZLinuxRosettaAvailability)
+    } else {
+        try обработать("Virtualization.VZLinuxRosettaAvailability.installed()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZLinuxRosettaAvailability.rawValue(VZLinuxRosettaAvailability)", { $0.rawValue } as @Sendable (VZLinuxRosettaAvailability) -> Int)
+    } else {
+        try обработать("Virtualization.VZLinuxRosettaAvailability.rawValue(VZLinuxRosettaAvailability)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18948(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZLinuxRosettaAvailability.init(rawValue:Int)", { VZLinuxRosettaAvailability(rawValue: $0) } as @Sendable (Int) -> VZLinuxRosettaAvailability?)
+    } else {
+        try обработать("Virtualization.VZLinuxRosettaAvailability.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZLinuxRosettaAvailability.rawValue(VZLinuxRosettaAvailability)", { $0.rawValue } as @Sendable (VZLinuxRosettaAvailability) -> Int)
+    } else {
+        try обработать("Virtualization.VZLinuxRosettaAvailability.rawValue(VZLinuxRosettaAvailability)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18951(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZMacAuxiliaryStorage.InitializationOptions.allowOverwrite()", { VZMacAuxiliaryStorage.InitializationOptions.allowOverwrite } as @Sendable () -> VZMacAuxiliaryStorage.InitializationOptions)
+    } else {
+        try обработать("Virtualization.VZMacAuxiliaryStorage.InitializationOptions.allowOverwrite()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZMacAuxiliaryStorage.InitializationOptions.rawValue(VZMacAuxiliaryStorage.InitializationOptions)", { $0.rawValue } as @Sendable (VZMacAuxiliaryStorage.InitializationOptions) -> UInt)
+    } else {
+        try обработать("Virtualization.VZMacAuxiliaryStorage.InitializationOptions.rawValue(VZMacAuxiliaryStorage.InitializationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18954(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZMacAuxiliaryStorage.InitializationOptions.init(rawValue:UInt)", { VZMacAuxiliaryStorage.InitializationOptions(rawValue: $0) } as @Sendable (UInt) -> VZMacAuxiliaryStorage.InitializationOptions)
+    } else {
+        try обработать("Virtualization.VZMacAuxiliaryStorage.InitializationOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZMacAuxiliaryStorage.InitializationOptions.rawValue(VZMacAuxiliaryStorage.InitializationOptions)", { $0.rawValue } as @Sendable (VZMacAuxiliaryStorage.InitializationOptions) -> UInt)
+    } else {
+        try обработать("Virtualization.VZMacAuxiliaryStorage.InitializationOptions.rawValue(VZMacAuxiliaryStorage.InitializationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18957(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZVirtualMachine.State.error()", { VZVirtualMachine.State.error } as @Sendable () -> VZVirtualMachine.State)
+    } else {
+        try обработать("Virtualization.VZVirtualMachine.State.error()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZVirtualMachine.State.rawValue(VZVirtualMachine.State)", { $0.rawValue } as @Sendable (VZVirtualMachine.State) -> Int)
+    } else {
+        try обработать("Virtualization.VZVirtualMachine.State.rawValue(VZVirtualMachine.State)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18960(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZVirtualMachine.State.init(rawValue:Int)", { VZVirtualMachine.State(rawValue: $0) } as @Sendable (Int) -> VZVirtualMachine.State?)
+    } else {
+        try обработать("Virtualization.VZVirtualMachine.State.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Virtualization.VZVirtualMachine.State.rawValue(VZVirtualMachine.State)", { $0.rawValue } as @Sendable (VZVirtualMachine.State) -> Int)
+    } else {
+        try обработать("Virtualization.VZVirtualMachine.State.rawValue(VZVirtualMachine.State)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

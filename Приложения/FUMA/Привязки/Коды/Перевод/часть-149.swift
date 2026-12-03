@@ -1,27 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import PreferencePanes
-@MainActor func часть14817(_ память: inout ПамятьAPI) throws {
+import ParavirtualizedGraphics
+@MainActor func часть16242(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PreferencePanes.NSPreferencePaneUnselectReply.unselectCancel()", { NSPreferencePaneUnselectReply.unselectCancel } as @Sendable () -> NSPreferencePaneUnselectReply)
+        try выполнить(&память, "ParavirtualizedGraphics.PGResumeErrorCode.incompatibleDevice()", { PGResumeErrorCode.incompatibleDevice } as @Sendable () -> PGResumeErrorCode)
     } else {
-        try обработать("PreferencePanes.NSPreferencePaneUnselectReply.unselectCancel()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ParavirtualizedGraphics.PGResumeErrorCode.incompatibleDevice()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PreferencePanes.NSPreferencePaneUnselectReply.rawValue(NSPreferencePaneUnselectReply)", { $0.rawValue } as @Sendable (NSPreferencePaneUnselectReply) -> UInt)
+        try выполнить(&память, "ParavirtualizedGraphics.PGResumeErrorCode.rawValue(PGResumeErrorCode)", { $0.rawValue } as @Sendable (PGResumeErrorCode) -> UInt)
     } else {
-        try обработать("PreferencePanes.NSPreferencePaneUnselectReply.rawValue(NSPreferencePaneUnselectReply)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ParavirtualizedGraphics.PGResumeErrorCode.rawValue(PGResumeErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14820(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16245(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PreferencePanes.NSPreferencePaneUnselectReply.init(rawValue:UInt)", { NSPreferencePaneUnselectReply(rawValue: $0) } as @Sendable (UInt) -> NSPreferencePaneUnselectReply?)
+        try выполнить(&память, "ParavirtualizedGraphics.PGResumeErrorCode.init(rawValue:UInt)", { PGResumeErrorCode(rawValue: $0) } as @Sendable (UInt) -> PGResumeErrorCode?)
     } else {
-        try обработать("PreferencePanes.NSPreferencePaneUnselectReply.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ParavirtualizedGraphics.PGResumeErrorCode.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PreferencePanes.NSPreferencePaneUnselectReply.rawValue(NSPreferencePaneUnselectReply)", { $0.rawValue } as @Sendable (NSPreferencePaneUnselectReply) -> UInt)
+        try выполнить(&память, "ParavirtualizedGraphics.PGResumeErrorCode.rawValue(PGResumeErrorCode)", { $0.rawValue } as @Sendable (PGResumeErrorCode) -> UInt)
     } else {
-        try обработать("PreferencePanes.NSPreferencePaneUnselectReply.rawValue(NSPreferencePaneUnselectReply)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ParavirtualizedGraphics.PGResumeErrorCode.rawValue(PGResumeErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

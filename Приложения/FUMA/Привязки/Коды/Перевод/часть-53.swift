@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreLocation
 import Foundation
-@MainActor func часть5247(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6231(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLAccuracyAuthorization.fullAccuracy()", { CLAccuracyAuthorization.fullAccuracy } as @Sendable () -> CLAccuracyAuthorization)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreLocation.CLAccuracyAuthorization.rawValue(CLAccuracyAuthorization)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5250(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6234(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLAccuracyAuthorization.init(rawValue:Int)", { CLAccuracyAuthorization(rawValue: $0) } as @Sendable (Int) -> CLAccuracyAuthorization?)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CoreLocation.CLAccuracyAuthorization.rawValue(CLAccuracyAuthorization)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5253(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6237(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLActivityType.airborne()", { CLActivityType.airborne } as @Sendable () -> CLActivityType)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CoreLocation.CLActivityType.rawValue(CLActivityType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5256(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6240(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLActivityType.init(rawValue:Int)", { CLActivityType(rawValue: $0) } as @Sendable (Int) -> CLActivityType?)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("CoreLocation.CLActivityType.rawValue(CLActivityType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5259(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6243(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLAuthorizationStatus.authorized()", { CLAuthorizationStatus.authorized } as @Sendable () -> CLAuthorizationStatus)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("CoreLocation.CLAuthorizationStatus.rawValue(CLAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5262(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6246(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLAuthorizationStatus.init(rawValue:Int32)", { CLAuthorizationStatus(rawValue: $0) } as @Sendable (Int32) -> CLAuthorizationStatus?)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("CoreLocation.CLAuthorizationStatus.rawValue(CLAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5265(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6249(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLDeviceOrientation.faceDown()", { CLDeviceOrientation.faceDown } as @Sendable () -> CLDeviceOrientation)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("CoreLocation.CLDeviceOrientation.rawValue(CLDeviceOrientation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5268(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6252(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLDeviceOrientation.init(rawValue:Int32)", { CLDeviceOrientation(rawValue: $0) } as @Sendable (Int32) -> CLDeviceOrientation?)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("CoreLocation.CLDeviceOrientation.rawValue(CLDeviceOrientation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5271(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6255(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLError.Code.deferredAccuracyTooLow()", { CLError.Code.deferredAccuracyTooLow } as @Sendable () -> CLError.Code)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("CoreLocation.CLError.Code.rawValue(CLError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5274(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6258(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLError.Code.init(rawValue:Int)", { CLError.Code(rawValue: $0) } as @Sendable (Int) -> CLError.Code?)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("CoreLocation.CLError.Code.rawValue(CLError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5277(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6261(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLProximity.far()", { CLProximity.far } as @Sendable () -> CLProximity)
     } else {
@@ -133,7 +133,7 @@ import Foundation
         try обработать("CoreLocation.CLProximity.rawValue(CLProximity)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5280(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6264(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLProximity.init(rawValue:Int)", { CLProximity(rawValue: $0) } as @Sendable (Int) -> CLProximity?)
     } else {
@@ -145,7 +145,7 @@ import Foundation
         try обработать("CoreLocation.CLProximity.rawValue(CLProximity)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5283(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6267(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLRegionState.inside()", { CLRegionState.inside } as @Sendable () -> CLRegionState)
     } else {
@@ -157,7 +157,7 @@ import Foundation
         try обработать("CoreLocation.CLRegionState.rawValue(CLRegionState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5286(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6270(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreLocation.CLRegionState.init(rawValue:Int)", { CLRegionState(rawValue: $0) } as @Sendable (Int) -> CLRegionState?)
     } else {

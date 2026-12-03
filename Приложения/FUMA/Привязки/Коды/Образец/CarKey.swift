@@ -2,9 +2,9 @@
 import CarKey
 import Foundation
 
-@MainActor func примерCarKey(_ числа: inout [String: String]) {
-    числа["CarKey.ActionIdentifier.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in ActionIdentifier(rawValue: n).rawValue }
-    числа["CarKey.ExecutionStatus.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in ExecutionStatus(rawValue: n).rawValue }
-    числа["CarKey.FunctionIdentifier.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in FunctionIdentifier(rawValue: n).rawValue }
-    числа["CarKey.FunctionStatus.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in FunctionStatus(rawValue: n).rawValue }
+@MainActor func примерCarKey(_ значения: inout [String: String]) {
+    значения["CarKey.ActionIdentifier.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in ActionIdentifier(rawValue: n).rawValue }
+    значения["CarKey.ExecutionStatus.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in ExecutionStatus(rawValue: n).rawValue }
+    значения["CarKey.FunctionIdentifier.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in FunctionIdentifier(rawValue: n).rawValue }
+    значения["CarKey.FunctionStatus.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in FunctionStatus(rawValue: n).rawValue }
 }

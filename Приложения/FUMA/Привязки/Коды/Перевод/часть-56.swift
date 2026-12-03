@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreMedia
 import Foundation
-@MainActor func часть5517(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6525(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMAttachmentBearerAttachments.Mode.shouldNotPropagate()", { CMAttachmentBearerAttachments.Mode.shouldNotPropagate } as @Sendable () -> CMAttachmentBearerAttachments.Mode)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreMedia.CMAttachmentBearerAttachments.Mode.rawValue(CMAttachmentBearerAttachments.Mode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5520(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6528(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMAttachmentBearerAttachments.Mode.init(rawValue:CMAttachmentMode)", { CMAttachmentBearerAttachments.Mode(rawValue: $0) } as @Sendable (CMAttachmentMode) -> CMAttachmentBearerAttachments.Mode?)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CoreMedia.CMAttachmentBearerAttachments.Mode.rawValue(CMAttachmentBearerAttachments.Mode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5523(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6531(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMBlockBuffer.Flags.alwaysCopyData()", { CMBlockBuffer.Flags.alwaysCopyData } as @Sendable () -> CMBlockBuffer.Flags)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CoreMedia.CMBlockBuffer.Flags.rawValue(CMBlockBuffer.Flags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5526(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6534(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMBlockBuffer.Flags.init(rawValue:UInt32)", { CMBlockBuffer.Flags(rawValue: $0) } as @Sendable (UInt32) -> CMBlockBuffer.Flags)
     } else {
@@ -49,7 +49,55 @@ import Foundation
         try обработать("CoreMedia.CMBlockBuffer.Flags.rawValue(CMBlockBuffer.Flags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5529(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6537(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMDroppedFrameReason.Info.cameraModeSwitch()", { CMDroppedFrameReason.Info.cameraModeSwitch } as @Sendable () -> CMDroppedFrameReason.Info)
+    } else {
+        try обработать("CoreMedia.CMDroppedFrameReason.Info.cameraModeSwitch()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMDroppedFrameReason.Info.rawValue(CMDroppedFrameReason.Info)", { $0.rawValue } as @Sendable (CMDroppedFrameReason.Info) -> String)
+    } else {
+        try обработать("CoreMedia.CMDroppedFrameReason.Info.rawValue(CMDroppedFrameReason.Info)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6540(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMDroppedFrameReason.Info.init(rawValue:String)", { CMDroppedFrameReason.Info(rawValue: $0) } as @Sendable (String) -> CMDroppedFrameReason.Info?)
+    } else {
+        try обработать("CoreMedia.CMDroppedFrameReason.Info.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMDroppedFrameReason.Info.rawValue(CMDroppedFrameReason.Info)", { $0.rawValue } as @Sendable (CMDroppedFrameReason.Info) -> String)
+    } else {
+        try обработать("CoreMedia.CMDroppedFrameReason.Info.rawValue(CMDroppedFrameReason.Info)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6543(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMDroppedFrameReason.discontinuity()", { CMDroppedFrameReason.discontinuity } as @Sendable () -> CMDroppedFrameReason)
+    } else {
+        try обработать("CoreMedia.CMDroppedFrameReason.discontinuity()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMDroppedFrameReason.rawValue(CMDroppedFrameReason)", { $0.rawValue } as @Sendable (CMDroppedFrameReason) -> String)
+    } else {
+        try обработать("CoreMedia.CMDroppedFrameReason.rawValue(CMDroppedFrameReason)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6546(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMDroppedFrameReason.init(rawValue:String)", { CMDroppedFrameReason(rawValue: $0) } as @Sendable (String) -> CMDroppedFrameReason?)
+    } else {
+        try обработать("CoreMedia.CMDroppedFrameReason.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMDroppedFrameReason.rawValue(CMDroppedFrameReason)", { $0.rawValue } as @Sendable (CMDroppedFrameReason) -> String)
+    } else {
+        try обработать("CoreMedia.CMDroppedFrameReason.rawValue(CMDroppedFrameReason)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6549(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.EqualityMask.all()", { CMFormatDescription.EqualityMask.all } as @Sendable () -> CMFormatDescription.EqualityMask)
     } else {
@@ -61,7 +109,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.EqualityMask.rawValue(CMFormatDescription.EqualityMask)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5532(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6552(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.EqualityMask.init(rawValue:CMAudioFormatDescriptionMask)", { CMFormatDescription.EqualityMask(rawValue: $0) } as @Sendable (CMAudioFormatDescriptionMask) -> CMFormatDescription.EqualityMask)
     } else {
@@ -73,7 +121,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.EqualityMask.rawValue(CMFormatDescription.EqualityMask)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5535(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6555(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.Extensions.Value.FontFace.all()", { CMFormatDescription.Extensions.Value.FontFace.all } as @Sendable () -> CMFormatDescription.Extensions.Value.FontFace)
     } else {
@@ -85,7 +133,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.Extensions.Value.FontFace.rawValue(CMFormatDescription.Extensions.Value.FontFace)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5538(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6558(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.Extensions.Value.FontFace.init(rawValue:UInt8)", { CMFormatDescription.Extensions.Value.FontFace(rawValue: $0) } as @Sendable (UInt8) -> CMFormatDescription.Extensions.Value.FontFace)
     } else {
@@ -97,7 +145,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.Extensions.Value.FontFace.rawValue(CMFormatDescription.Extensions.Value.FontFace)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5541(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6561(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.Extensions.Value.MPEG2VideoProfile.hdv_1080i50()", { CMFormatDescription.Extensions.Value.MPEG2VideoProfile.hdv_1080i50 } as @Sendable () -> CMFormatDescription.Extensions.Value.MPEG2VideoProfile)
     } else {
@@ -109,7 +157,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.Extensions.Value.MPEG2VideoProfile.rawValue(CMFormatDescription.Extensions.Value.MPEG2VideoProfile)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5544(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6564(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.Extensions.Value.MPEG2VideoProfile.init(rawValue:Int32)", { CMFormatDescription.Extensions.Value.MPEG2VideoProfile(rawValue: $0) } as @Sendable (Int32) -> CMFormatDescription.Extensions.Value.MPEG2VideoProfile)
     } else {
@@ -121,7 +169,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.Extensions.Value.MPEG2VideoProfile.rawValue(CMFormatDescription.Extensions.Value.MPEG2VideoProfile)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5547(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6567(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.Extensions.Value.TextDisplayFlags.allSubtitlesForced()", { CMFormatDescription.Extensions.Value.TextDisplayFlags.allSubtitlesForced } as @Sendable () -> CMFormatDescription.Extensions.Value.TextDisplayFlags)
     } else {
@@ -133,7 +181,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.Extensions.Value.TextDisplayFlags.rawValue(CMFormatDescription.Extensions.Value.TextDisplayFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5550(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6570(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.Extensions.Value.TextDisplayFlags.init(rawValue:CMTextDisplayFlags)", { CMFormatDescription.Extensions.Value.TextDisplayFlags(rawValue: $0) } as @Sendable (CMTextDisplayFlags) -> CMFormatDescription.Extensions.Value.TextDisplayFlags)
     } else {
@@ -145,7 +193,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.Extensions.Value.TextDisplayFlags.rawValue(CMFormatDescription.Extensions.Value.TextDisplayFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5553(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6573(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.Extensions.Value.TextJustification.bottom()", { CMFormatDescription.Extensions.Value.TextJustification.bottom } as @Sendable () -> CMFormatDescription.Extensions.Value.TextJustification)
     } else {
@@ -157,7 +205,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.Extensions.Value.TextJustification.rawValue(CMFormatDescription.Extensions.Value.TextJustification)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5556(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6576(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.Extensions.Value.TextJustification.init(rawValue:Int8)", { CMFormatDescription.Extensions.Value.TextJustification(rawValue: $0) } as @Sendable (Int8) -> CMFormatDescription.Extensions.Value.TextJustification)
     } else {
@@ -169,7 +217,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.Extensions.Value.TextJustification.rawValue(CMFormatDescription.Extensions.Value.TextJustification)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5559(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6579(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.TimeCode.Flag.dropFrame()", { CMFormatDescription.TimeCode.Flag.dropFrame } as @Sendable () -> CMFormatDescription.TimeCode.Flag)
     } else {
@@ -181,7 +229,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.TimeCode.Flag.rawValue(CMFormatDescription.TimeCode.Flag)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5562(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6582(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMFormatDescription.TimeCode.Flag.init(rawValue:UInt32)", { CMFormatDescription.TimeCode.Flag(rawValue: $0) } as @Sendable (UInt32) -> CMFormatDescription.TimeCode.Flag)
     } else {
@@ -193,7 +241,7 @@ import Foundation
         try обработать("CoreMedia.CMFormatDescription.TimeCode.Flag.rawValue(CMFormatDescription.TimeCode.Flag)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5565(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6585(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMPackingType.none()", { CMPackingType.none } as @Sendable () -> CMPackingType)
     } else {
@@ -205,7 +253,7 @@ import Foundation
         try обработать("CoreMedia.CMPackingType.rawValue(CMPackingType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5568(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6588(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMPackingType.init(rawValue:UInt64)", { CMPackingType(rawValue: $0) } as @Sendable (UInt64) -> CMPackingType?)
     } else {
@@ -217,7 +265,7 @@ import Foundation
         try обработать("CoreMedia.CMPackingType.rawValue(CMPackingType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5571(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6591(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMProjectionType.equirectangular()", { CMProjectionType.equirectangular } as @Sendable () -> CMProjectionType)
     } else {
@@ -229,7 +277,7 @@ import Foundation
         try обработать("CoreMedia.CMProjectionType.rawValue(CMProjectionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5574(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6594(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMProjectionType.init(rawValue:UInt64)", { CMProjectionType(rawValue: $0) } as @Sendable (UInt64) -> CMProjectionType?)
     } else {
@@ -241,7 +289,7 @@ import Foundation
         try обработать("CoreMedia.CMProjectionType.rawValue(CMProjectionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5577(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6597(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMSampleBuffer.Flags.audioBufferListAssure16ByteAlignment()", { CMSampleBuffer.Flags.audioBufferListAssure16ByteAlignment } as @Sendable () -> CMSampleBuffer.Flags)
     } else {
@@ -253,7 +301,7 @@ import Foundation
         try обработать("CoreMedia.CMSampleBuffer.Flags.rawValue(CMSampleBuffer.Flags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5580(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6600(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMSampleBuffer.Flags.init(rawValue:UInt32)", { CMSampleBuffer.Flags(rawValue: $0) } as @Sendable (UInt32) -> CMSampleBuffer.Flags)
     } else {
@@ -265,7 +313,7 @@ import Foundation
         try обработать("CoreMedia.CMSampleBuffer.Flags.rawValue(CMSampleBuffer.Flags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5583(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6603(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMStereoViewComponents.leftEye()", { CMStereoViewComponents.leftEye } as @Sendable () -> CMStereoViewComponents)
     } else {
@@ -277,7 +325,7 @@ import Foundation
         try обработать("CoreMedia.CMStereoViewComponents.rawValue(CMStereoViewComponents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5586(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6606(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMStereoViewComponents.init(rawValue:UInt64)", { CMStereoViewComponents(rawValue: $0) } as @Sendable (UInt64) -> CMStereoViewComponents)
     } else {
@@ -289,7 +337,7 @@ import Foundation
         try обработать("CoreMedia.CMStereoViewComponents.rawValue(CMStereoViewComponents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5589(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6609(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMStereoViewInterpretationOptions.additionalViews()", { CMStereoViewInterpretationOptions.additionalViews } as @Sendable () -> CMStereoViewInterpretationOptions)
     } else {
@@ -301,7 +349,7 @@ import Foundation
         try обработать("CoreMedia.CMStereoViewInterpretationOptions.rawValue(CMStereoViewInterpretationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5592(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6612(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMStereoViewInterpretationOptions.init(rawValue:UInt64)", { CMStereoViewInterpretationOptions(rawValue: $0) } as @Sendable (UInt64) -> CMStereoViewInterpretationOptions)
     } else {
@@ -313,7 +361,31 @@ import Foundation
         try обработать("CoreMedia.CMStereoViewInterpretationOptions.rawValue(CMStereoViewInterpretationOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5595(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6615(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMStillImageLensStabilization.active()", { CMStillImageLensStabilization.active } as @Sendable () -> CMStillImageLensStabilization)
+    } else {
+        try обработать("CoreMedia.CMStillImageLensStabilization.active()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMStillImageLensStabilization.rawValue(CMStillImageLensStabilization)", { $0.rawValue } as @Sendable (CMStillImageLensStabilization) -> String)
+    } else {
+        try обработать("CoreMedia.CMStillImageLensStabilization.rawValue(CMStillImageLensStabilization)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6618(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMStillImageLensStabilization.init(rawValue:String)", { CMStillImageLensStabilization(rawValue: $0) } as @Sendable (String) -> CMStillImageLensStabilization?)
+    } else {
+        try обработать("CoreMedia.CMStillImageLensStabilization.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreMedia.CMStillImageLensStabilization.rawValue(CMStillImageLensStabilization)", { $0.rawValue } as @Sendable (CMStillImageLensStabilization) -> String)
+    } else {
+        try обработать("CoreMedia.CMStillImageLensStabilization.rawValue(CMStillImageLensStabilization)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6621(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMTimeFlags.hasBeenRounded()", { CMTimeFlags.hasBeenRounded } as @Sendable () -> CMTimeFlags)
     } else {
@@ -325,7 +397,7 @@ import Foundation
         try обработать("CoreMedia.CMTimeFlags.rawValue(CMTimeFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5598(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6624(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMTimeFlags.init(rawValue:UInt32)", { CMTimeFlags(rawValue: $0) } as @Sendable (UInt32) -> CMTimeFlags)
     } else {
@@ -337,7 +409,7 @@ import Foundation
         try обработать("CoreMedia.CMTimeFlags.rawValue(CMTimeFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5601(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6627(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMTimeRoundingMethod.default()", { CMTimeRoundingMethod.default } as @Sendable () -> CMTimeRoundingMethod)
     } else {
@@ -349,7 +421,7 @@ import Foundation
         try обработать("CoreMedia.CMTimeRoundingMethod.rawValue(CMTimeRoundingMethod)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5604(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6630(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMedia.CMTimeRoundingMethod.init(rawValue:UInt32)", { CMTimeRoundingMethod(rawValue: $0) } as @Sendable (UInt32) -> CMTimeRoundingMethod?)
     } else {

@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreSpotlight
 import Foundation
-@MainActor func часть5694(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6726(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSIndexError.Code.indexUnavailableError()", { CSIndexError.Code.indexUnavailableError } as @Sendable () -> CSIndexError.Code)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreSpotlight.CSIndexError.Code.rawValue(CSIndexError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5697(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6729(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSIndexError.Code.init(rawValue:Int)", { CSIndexError.Code(rawValue: $0) } as @Sendable (Int) -> CSIndexError.Code?)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CoreSpotlight.CSIndexError.Code.rawValue(CSIndexError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5700(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6732(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSSearchQueryContext.SourceOptions.allowMail()", { CSSearchQueryContext.SourceOptions.allowMail } as @Sendable () -> CSSearchQueryContext.SourceOptions)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CoreSpotlight.CSSearchQueryContext.SourceOptions.rawValue(CSSearchQueryContext.SourceOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5703(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6735(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSSearchQueryContext.SourceOptions.init(rawValue:UInt)", { CSSearchQueryContext.SourceOptions(rawValue: $0) } as @Sendable (UInt) -> CSSearchQueryContext.SourceOptions)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("CoreSpotlight.CSSearchQueryContext.SourceOptions.rawValue(CSSearchQueryContext.SourceOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5706(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6738(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSSearchQueryError.Code.cancelled()", { CSSearchQueryError.Code.cancelled } as @Sendable () -> CSSearchQueryError.Code)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("CoreSpotlight.CSSearchQueryError.Code.rawValue(CSSearchQueryError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5709(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6741(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSSearchQueryError.Code.init(rawValue:Int)", { CSSearchQueryError.Code(rawValue: $0) } as @Sendable (Int) -> CSSearchQueryError.Code?)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("CoreSpotlight.CSSearchQueryError.Code.rawValue(CSSearchQueryError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5712(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6744(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSSearchableItem.UpdateListenerOptions.priority()", { CSSearchableItem.UpdateListenerOptions.priority } as @Sendable () -> CSSearchableItem.UpdateListenerOptions)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("CoreSpotlight.CSSearchableItem.UpdateListenerOptions.rawValue(CSSearchableItem.UpdateListenerOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5715(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6747(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSSearchableItem.UpdateListenerOptions.init(rawValue:UInt)", { CSSearchableItem.UpdateListenerOptions(rawValue: $0) } as @Sendable (UInt) -> CSSearchableItem.UpdateListenerOptions)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("CoreSpotlight.CSSearchableItem.UpdateListenerOptions.rawValue(CSSearchableItem.UpdateListenerOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5718(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6750(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSSuggestion.SuggestionKind.custom()", { CSSuggestion.SuggestionKind.custom } as @Sendable () -> CSSuggestion.SuggestionKind)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("CoreSpotlight.CSSuggestion.SuggestionKind.rawValue(CSSuggestion.SuggestionKind)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5721(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6753(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSSuggestion.SuggestionKind.init(rawValue:Int)", { CSSuggestion.SuggestionKind(rawValue: $0) } as @Sendable (Int) -> CSSuggestion.SuggestionKind?)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("CoreSpotlight.CSSuggestion.SuggestionKind.rawValue(CSSuggestion.SuggestionKind)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5724(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6756(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSUserQuery.UserInteractionKind.default()", { CSUserQuery.UserInteractionKind.default } as @Sendable () -> CSUserQuery.UserInteractionKind)
     } else {
@@ -133,7 +133,7 @@ import Foundation
         try обработать("CoreSpotlight.CSUserQuery.UserInteractionKind.rawValue(CSUserQuery.UserInteractionKind)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5727(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6759(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreSpotlight.CSUserQuery.UserInteractionKind.init(rawValue:Int)", { CSUserQuery.UserInteractionKind(rawValue: $0) } as @Sendable (Int) -> CSUserQuery.UserInteractionKind?)
     } else {
@@ -143,5 +143,29 @@ import Foundation
         try выполнить(&память, "CoreSpotlight.CSUserQuery.UserInteractionKind.rawValue(CSUserQuery.UserInteractionKind)", { $0.rawValue } as @Sendable (CSUserQuery.UserInteractionKind) -> Int)
     } else {
         try обработать("CoreSpotlight.CSUserQuery.UserInteractionKind.rawValue(CSUserQuery.UserInteractionKind)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6768(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreSpotlight.SearchableItemAttribute.accountHandles()", { SearchableItemAttribute.accountHandles } as @Sendable () -> SearchableItemAttribute)
+    } else {
+        try обработать("CoreSpotlight.SearchableItemAttribute.accountHandles()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreSpotlight.SearchableItemAttribute.rawValue(SearchableItemAttribute)", { $0.rawValue } as @Sendable (SearchableItemAttribute) -> String)
+    } else {
+        try обработать("CoreSpotlight.SearchableItemAttribute.rawValue(SearchableItemAttribute)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6771(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreSpotlight.SearchableItemAttribute.init(rawValue:String)", { SearchableItemAttribute(rawValue: $0) } as @Sendable (String) -> SearchableItemAttribute)
+    } else {
+        try обработать("CoreSpotlight.SearchableItemAttribute.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "CoreSpotlight.SearchableItemAttribute.rawValue(SearchableItemAttribute)", { $0.rawValue } as @Sendable (SearchableItemAttribute) -> String)
+    } else {
+        try обработать("CoreSpotlight.SearchableItemAttribute.rawValue(SearchableItemAttribute)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

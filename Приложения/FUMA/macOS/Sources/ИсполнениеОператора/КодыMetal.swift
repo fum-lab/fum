@@ -50,6 +50,8 @@ extension КаталогAPI {
         добавить("Metal.MTLCommandBufferErrorOption.rawValue(MTLCommandBufferErrorOption)", "UInt", "{ $0.rawValue } as @Sendable (MTLCommandBufferErrorOption) -> UInt", { $0.rawValue } as @Sendable (MTLCommandBufferErrorOption) -> UInt)
         добавить("Metal.MTLCommandBufferStatus.rawValue(MTLCommandBufferStatus)", "UInt", "{ $0.rawValue } as @Sendable (MTLCommandBufferStatus) -> UInt", { $0.rawValue } as @Sendable (MTLCommandBufferStatus) -> UInt)
         добавить("Metal.MTLCommandEncoderErrorState.rawValue(MTLCommandEncoderErrorState)", "Int", "{ $0.rawValue } as @Sendable (MTLCommandEncoderErrorState) -> Int", { $0.rawValue } as @Sendable (MTLCommandEncoderErrorState) -> Int)
+        добавить("Metal.MTLCommonCounter.rawValue(MTLCommonCounter)", "String", "{ $0.rawValue } as @Sendable (MTLCommonCounter) -> String", { $0.rawValue } as @Sendable (MTLCommonCounter) -> String)
+        добавить("Metal.MTLCommonCounterSet.rawValue(MTLCommonCounterSet)", "String", "{ $0.rawValue } as @Sendable (MTLCommonCounterSet) -> String", { $0.rawValue } as @Sendable (MTLCommonCounterSet) -> String)
         добавить("Metal.MTLCompareFunction.rawValue(MTLCompareFunction)", "UInt", "{ $0.rawValue } as @Sendable (MTLCompareFunction) -> UInt", { $0.rawValue } as @Sendable (MTLCompareFunction) -> UInt)
         добавить("Metal.MTLCompileSymbolVisibility.rawValue(MTLCompileSymbolVisibility)", "Int", "{ $0.rawValue } as @Sendable (MTLCompileSymbolVisibility) -> Int", { $0.rawValue } as @Sendable (MTLCompileSymbolVisibility) -> Int)
         добавить("Metal.MTLContentionRelief.rawValue(MTLContentionRelief)", "Int", "{ $0.rawValue } as @Sendable (MTLContentionRelief) -> Int", { $0.rawValue } as @Sendable (MTLContentionRelief) -> Int)
@@ -60,12 +62,12 @@ extension КаталогAPI {
         добавить("Metal.MTLCurveEndCaps.rawValue(MTLCurveEndCaps)", "Int", "{ $0.rawValue } as @Sendable (MTLCurveEndCaps) -> Int", { $0.rawValue } as @Sendable (MTLCurveEndCaps) -> Int)
         добавить("Metal.MTLCurveType.rawValue(MTLCurveType)", "Int", "{ $0.rawValue } as @Sendable (MTLCurveType) -> Int", { $0.rawValue } as @Sendable (MTLCurveType) -> Int)
         добавить("Metal.MTLDataType.rawValue(MTLDataType)", "UInt", "{ $0.rawValue } as @Sendable (MTLDataType) -> UInt", { $0.rawValue } as @Sendable (MTLDataType) -> UInt)
-        добавить("Metal.MTLDepthClipMode.rawValue(MTLDepthClipMode)", "UInt", "{ $0.rawValue } as @Sendable (MTLDepthClipMode) -> UInt", { $0.rawValue } as @Sendable (MTLDepthClipMode) -> UInt)
-        добавить("Metal.MTLDeviceError.Code.rawValue(MTLDeviceError.Code)", "Int", "{ $0.rawValue } as @Sendable (MTLDeviceError.Code) -> Int", { $0.rawValue } as @Sendable (MTLDeviceError.Code) -> Int)
     }
 
     @available(macOS 27.3, *)
     private mutating func часть48() {
+        добавить("Metal.MTLDepthClipMode.rawValue(MTLDepthClipMode)", "UInt", "{ $0.rawValue } as @Sendable (MTLDepthClipMode) -> UInt", { $0.rawValue } as @Sendable (MTLDepthClipMode) -> UInt)
+        добавить("Metal.MTLDeviceError.Code.rawValue(MTLDeviceError.Code)", "Int", "{ $0.rawValue } as @Sendable (MTLDeviceError.Code) -> Int", { $0.rawValue } as @Sendable (MTLDeviceError.Code) -> Int)
         добавить("Metal.MTLDispatchType.rawValue(MTLDispatchType)", "UInt", "{ $0.rawValue } as @Sendable (MTLDispatchType) -> UInt", { $0.rawValue } as @Sendable (MTLDispatchType) -> UInt)
         добавить("Metal.MTLDynamicLibraryError.Code.rawValue(MTLDynamicLibraryError.Code)", "UInt", "{ $0.rawValue } as @Sendable (MTLDynamicLibraryError.Code) -> UInt", { $0.rawValue } as @Sendable (MTLDynamicLibraryError.Code) -> UInt)
         добавить("Metal.MTLFloatingPointConversionRoundingMode.rawValue(MTLFloatingPointConversionRoundingMode)", "Int", "{ $0.rawValue } as @Sendable (MTLFloatingPointConversionRoundingMode) -> Int", { $0.rawValue } as @Sendable (MTLFloatingPointConversionRoundingMode) -> Int)
@@ -112,12 +114,12 @@ extension КаталогAPI {
         добавить("Metal.MTLSamplerAddressMode.rawValue(MTLSamplerAddressMode)", "UInt", "{ $0.rawValue } as @Sendable (MTLSamplerAddressMode) -> UInt", { $0.rawValue } as @Sendable (MTLSamplerAddressMode) -> UInt)
         добавить("Metal.MTLSamplerBorderColor.rawValue(MTLSamplerBorderColor)", "UInt", "{ $0.rawValue } as @Sendable (MTLSamplerBorderColor) -> UInt", { $0.rawValue } as @Sendable (MTLSamplerBorderColor) -> UInt)
         добавить("Metal.MTLSamplerMinMagFilter.rawValue(MTLSamplerMinMagFilter)", "UInt", "{ $0.rawValue } as @Sendable (MTLSamplerMinMagFilter) -> UInt", { $0.rawValue } as @Sendable (MTLSamplerMinMagFilter) -> UInt)
-        добавить("Metal.MTLSamplerMipFilter.rawValue(MTLSamplerMipFilter)", "UInt", "{ $0.rawValue } as @Sendable (MTLSamplerMipFilter) -> UInt", { $0.rawValue } as @Sendable (MTLSamplerMipFilter) -> UInt)
-        добавить("Metal.MTLSamplerReductionMode.rawValue(MTLSamplerReductionMode)", "UInt", "{ $0.rawValue } as @Sendable (MTLSamplerReductionMode) -> UInt", { $0.rawValue } as @Sendable (MTLSamplerReductionMode) -> UInt)
     }
 
     @available(macOS 27.3, *)
     private mutating func часть96() {
+        добавить("Metal.MTLSamplerMipFilter.rawValue(MTLSamplerMipFilter)", "UInt", "{ $0.rawValue } as @Sendable (MTLSamplerMipFilter) -> UInt", { $0.rawValue } as @Sendable (MTLSamplerMipFilter) -> UInt)
+        добавить("Metal.MTLSamplerReductionMode.rawValue(MTLSamplerReductionMode)", "UInt", "{ $0.rawValue } as @Sendable (MTLSamplerReductionMode) -> UInt", { $0.rawValue } as @Sendable (MTLSamplerReductionMode) -> UInt)
         добавить("Metal.MTLShaderValidation.rawValue(MTLShaderValidation)", "Int", "{ $0.rawValue } as @Sendable (MTLShaderValidation) -> Int", { $0.rawValue } as @Sendable (MTLShaderValidation) -> Int)
         добавить("Metal.MTLSparsePageSize.rawValue(MTLSparsePageSize)", "Int", "{ $0.rawValue } as @Sendable (MTLSparsePageSize) -> Int", { $0.rawValue } as @Sendable (MTLSparsePageSize) -> Int)
         добавить("Metal.MTLSparseTextureMappingMode.rawValue(MTLSparseTextureMappingMode)", "UInt", "{ $0.rawValue } as @Sendable (MTLSparseTextureMappingMode) -> UInt", { $0.rawValue } as @Sendable (MTLSparseTextureMappingMode) -> UInt)

@@ -1,27 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import QuickLookUI
-@MainActor func часть14904(_ память: inout ПамятьAPI) throws {
+import PreferencePanes
+@MainActor func часть16770(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuickLookUI.QLPreviewViewStyle.compact()", { QLPreviewViewStyle.compact } as @Sendable () -> QLPreviewViewStyle)
+        try выполнить(&память, "PreferencePanes.NSPreferencePaneUnselectReply.unselectCancel()", { NSPreferencePaneUnselectReply.unselectCancel } as @Sendable () -> NSPreferencePaneUnselectReply)
     } else {
-        try обработать("QuickLookUI.QLPreviewViewStyle.compact()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PreferencePanes.NSPreferencePaneUnselectReply.unselectCancel()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuickLookUI.QLPreviewViewStyle.rawValue(QLPreviewViewStyle)", { $0.rawValue } as @Sendable (QLPreviewViewStyle) -> UInt)
+        try выполнить(&память, "PreferencePanes.NSPreferencePaneUnselectReply.rawValue(NSPreferencePaneUnselectReply)", { $0.rawValue } as @Sendable (NSPreferencePaneUnselectReply) -> UInt)
     } else {
-        try обработать("QuickLookUI.QLPreviewViewStyle.rawValue(QLPreviewViewStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PreferencePanes.NSPreferencePaneUnselectReply.rawValue(NSPreferencePaneUnselectReply)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14907(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16773(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuickLookUI.QLPreviewViewStyle.init(rawValue:UInt)", { QLPreviewViewStyle(rawValue: $0) } as @Sendable (UInt) -> QLPreviewViewStyle?)
+        try выполнить(&память, "PreferencePanes.NSPreferencePaneUnselectReply.init(rawValue:UInt)", { NSPreferencePaneUnselectReply(rawValue: $0) } as @Sendable (UInt) -> NSPreferencePaneUnselectReply?)
     } else {
-        try обработать("QuickLookUI.QLPreviewViewStyle.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PreferencePanes.NSPreferencePaneUnselectReply.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "QuickLookUI.QLPreviewViewStyle.rawValue(QLPreviewViewStyle)", { $0.rawValue } as @Sendable (QLPreviewViewStyle) -> UInt)
+        try выполнить(&память, "PreferencePanes.NSPreferencePaneUnselectReply.rawValue(NSPreferencePaneUnselectReply)", { $0.rawValue } as @Sendable (NSPreferencePaneUnselectReply) -> UInt)
     } else {
-        try обработать("QuickLookUI.QLPreviewViewStyle.rawValue(QLPreviewViewStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PreferencePanes.NSPreferencePaneUnselectReply.rawValue(NSPreferencePaneUnselectReply)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

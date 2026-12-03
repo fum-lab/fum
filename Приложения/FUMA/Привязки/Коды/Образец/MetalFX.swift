@@ -2,6 +2,6 @@
 import Foundation
 import MetalFX
 
-@MainActor func примерMetalFX(_ числа: inout [String: String]) {
-    числа["MetalFX.MTLFXSpatialScalerColorProcessingMode.init(rawValue:Int)"] = String(MTLFXSpatialScalerColorProcessingMode.hdr.rawValue as Int)
+@MainActor func примерMetalFX(_ значения: inout [String: String]) {
+    значения["MetalFX.MTLFXSpatialScalerColorProcessingMode.init(rawValue:Int)"] = String(MTLFXSpatialScalerColorProcessingMode.hdr.rawValue as Int)
 }

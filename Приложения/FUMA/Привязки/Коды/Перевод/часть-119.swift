@@ -1,28 +1,15 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import MapKit
-import SwiftUI
-@MainActor func часть10029(_ память: inout ПамятьAPI) throws {
+import ManagedApp
+@MainActor func часть11550(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MapKit.MapInteractionModes.all()", { MapInteractionModes.all } as @MainActor @Sendable () -> MapInteractionModes)
+        try выполнить(&память, "ManagedApp.ManagedAppConfigurationDecodingErrorCode.init(rawValue:Int)", { ManagedAppConfigurationDecodingErrorCode(rawValue: $0) } as @Sendable (Int) -> ManagedAppConfigurationDecodingErrorCode?)
     } else {
-        try обработать("MapKit.MapInteractionModes.all()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ManagedApp.ManagedAppConfigurationDecodingErrorCode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MapKit.MapInteractionModes.rawValue(MapInteractionModes)", { $0.rawValue } as @MainActor @Sendable (MapInteractionModes) -> Int)
+        try выполнить(&память, "ManagedApp.ManagedAppConfigurationDecodingErrorCode.rawValue(ManagedAppConfigurationDecodingErrorCode)", { $0.rawValue } as @Sendable (ManagedAppConfigurationDecodingErrorCode) -> Int)
     } else {
-        try обработать("MapKit.MapInteractionModes.rawValue(MapInteractionModes)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть10032(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MapKit.MapInteractionModes.init(rawValue:Int)", { MapInteractionModes(rawValue: $0) } as @MainActor @Sendable (Int) -> MapInteractionModes)
-    } else {
-        try обработать("MapKit.MapInteractionModes.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MapKit.MapInteractionModes.rawValue(MapInteractionModes)", { $0.rawValue } as @MainActor @Sendable (MapInteractionModes) -> Int)
-    } else {
-        try обработать("MapKit.MapInteractionModes.rawValue(MapInteractionModes)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ManagedApp.ManagedAppConfigurationDecodingErrorCode.rawValue(ManagedAppConfigurationDecodingErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

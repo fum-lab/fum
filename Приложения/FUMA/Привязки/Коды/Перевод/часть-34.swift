@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import ColorSync
 import Foundation
-@MainActor func часть4059(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4908(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ColorSync.ColorSyncAlphaInfo.init(rawValue:UInt32)", { ColorSyncAlphaInfo(rawValue: $0) } as @Sendable (UInt32) -> ColorSyncAlphaInfo)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("ColorSync.ColorSyncAlphaInfo.rawValue(ColorSyncAlphaInfo)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4062(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4911(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ColorSync.ColorSyncDataDepth.init(rawValue:UInt32)", { ColorSyncDataDepth(rawValue: $0) } as @Sendable (UInt32) -> ColorSyncDataDepth)
     } else {

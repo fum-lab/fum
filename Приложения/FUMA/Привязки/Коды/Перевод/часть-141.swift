@@ -1,387 +1,147 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import PDFKit
-@MainActor func часть14100(_ память: inout ПамятьAPI) throws {
+import OSLog
+@MainActor func часть15831(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFAccessPermissions.allowsCommenting()", { PDFAccessPermissions.allowsCommenting } as @Sendable () -> PDFAccessPermissions)
+        try выполнить(&память, "OSLog.OSLogEntry.StoreCategory.longTerm1()", { OSLogEntry.StoreCategory.longTerm1 } as @Sendable () -> OSLogEntry.StoreCategory)
     } else {
-        try обработать("PDFKit.PDFAccessPermissions.allowsCommenting()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntry.StoreCategory.longTerm1()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFAccessPermissions.rawValue(PDFAccessPermissions)", { $0.rawValue } as @Sendable (PDFAccessPermissions) -> UInt)
+        try выполнить(&память, "OSLog.OSLogEntry.StoreCategory.rawValue(OSLogEntry.StoreCategory)", { $0.rawValue } as @Sendable (OSLogEntry.StoreCategory) -> Int)
     } else {
-        try обработать("PDFKit.PDFAccessPermissions.rawValue(PDFAccessPermissions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14103(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFAccessPermissions.init(rawValue:UInt)", { PDFAccessPermissions(rawValue: $0) } as @Sendable (UInt) -> PDFAccessPermissions?)
-    } else {
-        try обработать("PDFKit.PDFAccessPermissions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFAccessPermissions.rawValue(PDFAccessPermissions)", { $0.rawValue } as @Sendable (PDFAccessPermissions) -> UInt)
-    } else {
-        try обработать("PDFKit.PDFAccessPermissions.rawValue(PDFAccessPermissions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntry.StoreCategory.rawValue(OSLogEntry.StoreCategory)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14106(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15834(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFActionNamedName.find()", { PDFActionNamedName.find } as @Sendable () -> PDFActionNamedName)
+        try выполнить(&память, "OSLog.OSLogEntry.StoreCategory.init(rawValue:Int)", { OSLogEntry.StoreCategory(rawValue: $0) } as @Sendable (Int) -> OSLogEntry.StoreCategory?)
     } else {
-        try обработать("PDFKit.PDFActionNamedName.find()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntry.StoreCategory.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFActionNamedName.rawValue(PDFActionNamedName)", { $0.rawValue } as @Sendable (PDFActionNamedName) -> Int)
+        try выполнить(&память, "OSLog.OSLogEntry.StoreCategory.rawValue(OSLogEntry.StoreCategory)", { $0.rawValue } as @Sendable (OSLogEntry.StoreCategory) -> Int)
     } else {
-        try обработать("PDFKit.PDFActionNamedName.rawValue(PDFActionNamedName)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14109(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFActionNamedName.init(rawValue:Int)", { PDFActionNamedName(rawValue: $0) } as @Sendable (Int) -> PDFActionNamedName?)
-    } else {
-        try обработать("PDFKit.PDFActionNamedName.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFActionNamedName.rawValue(PDFActionNamedName)", { $0.rawValue } as @Sendable (PDFActionNamedName) -> Int)
-    } else {
-        try обработать("PDFKit.PDFActionNamedName.rawValue(PDFActionNamedName)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntry.StoreCategory.rawValue(OSLogEntry.StoreCategory)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14112(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15837(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFAreaOfInterest.annotationArea()", { PDFAreaOfInterest.annotationArea } as @Sendable () -> PDFAreaOfInterest)
+        try выполнить(&память, "OSLog.OSLogEntryLog.Level.debug()", { OSLogEntryLog.Level.debug } as @Sendable () -> OSLogEntryLog.Level)
     } else {
-        try обработать("PDFKit.PDFAreaOfInterest.annotationArea()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntryLog.Level.debug()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFAreaOfInterest.rawValue(PDFAreaOfInterest)", { $0.rawValue } as @Sendable (PDFAreaOfInterest) -> Int)
+        try выполнить(&память, "OSLog.OSLogEntryLog.Level.rawValue(OSLogEntryLog.Level)", { $0.rawValue } as @Sendable (OSLogEntryLog.Level) -> Int)
     } else {
-        try обработать("PDFKit.PDFAreaOfInterest.rawValue(PDFAreaOfInterest)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14115(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFAreaOfInterest.init(rawValue:Int)", { PDFAreaOfInterest(rawValue: $0) } as @Sendable (Int) -> PDFAreaOfInterest)
-    } else {
-        try обработать("PDFKit.PDFAreaOfInterest.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFAreaOfInterest.rawValue(PDFAreaOfInterest)", { $0.rawValue } as @Sendable (PDFAreaOfInterest) -> Int)
-    } else {
-        try обработать("PDFKit.PDFAreaOfInterest.rawValue(PDFAreaOfInterest)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntryLog.Level.rawValue(OSLogEntryLog.Level)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14118(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15840(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFBorderStyle.beveled()", { PDFBorderStyle.beveled } as @Sendable () -> PDFBorderStyle)
+        try выполнить(&память, "OSLog.OSLogEntryLog.Level.init(rawValue:Int)", { OSLogEntryLog.Level(rawValue: $0) } as @Sendable (Int) -> OSLogEntryLog.Level?)
     } else {
-        try обработать("PDFKit.PDFBorderStyle.beveled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntryLog.Level.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFBorderStyle.rawValue(PDFBorderStyle)", { $0.rawValue } as @Sendable (PDFBorderStyle) -> Int)
+        try выполнить(&память, "OSLog.OSLogEntryLog.Level.rawValue(OSLogEntryLog.Level)", { $0.rawValue } as @Sendable (OSLogEntryLog.Level) -> Int)
     } else {
-        try обработать("PDFKit.PDFBorderStyle.rawValue(PDFBorderStyle)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14121(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFBorderStyle.init(rawValue:Int)", { PDFBorderStyle(rawValue: $0) } as @Sendable (Int) -> PDFBorderStyle?)
-    } else {
-        try обработать("PDFKit.PDFBorderStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFBorderStyle.rawValue(PDFBorderStyle)", { $0.rawValue } as @Sendable (PDFBorderStyle) -> Int)
-    } else {
-        try обработать("PDFKit.PDFBorderStyle.rawValue(PDFBorderStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntryLog.Level.rawValue(OSLogEntryLog.Level)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14124(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15843(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayBox.artBox()", { PDFDisplayBox.artBox } as @Sendable () -> PDFDisplayBox)
+        try выполнить(&память, "OSLog.OSLogEntrySignpost.SignpostType.event()", { OSLogEntrySignpost.SignpostType.event } as @Sendable () -> OSLogEntrySignpost.SignpostType)
     } else {
-        try обработать("PDFKit.PDFDisplayBox.artBox()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntrySignpost.SignpostType.event()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayBox.rawValue(PDFDisplayBox)", { $0.rawValue } as @Sendable (PDFDisplayBox) -> Int)
+        try выполнить(&память, "OSLog.OSLogEntrySignpost.SignpostType.rawValue(OSLogEntrySignpost.SignpostType)", { $0.rawValue } as @Sendable (OSLogEntrySignpost.SignpostType) -> Int)
     } else {
-        try обработать("PDFKit.PDFDisplayBox.rawValue(PDFDisplayBox)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14127(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayBox.init(rawValue:Int)", { PDFDisplayBox(rawValue: $0) } as @Sendable (Int) -> PDFDisplayBox?)
-    } else {
-        try обработать("PDFKit.PDFDisplayBox.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayBox.rawValue(PDFDisplayBox)", { $0.rawValue } as @Sendable (PDFDisplayBox) -> Int)
-    } else {
-        try обработать("PDFKit.PDFDisplayBox.rawValue(PDFDisplayBox)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntrySignpost.SignpostType.rawValue(OSLogEntrySignpost.SignpostType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14130(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15846(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayDirection.horizontal()", { PDFDisplayDirection.horizontal } as @Sendable () -> PDFDisplayDirection)
+        try выполнить(&память, "OSLog.OSLogEntrySignpost.SignpostType.init(rawValue:Int)", { OSLogEntrySignpost.SignpostType(rawValue: $0) } as @Sendable (Int) -> OSLogEntrySignpost.SignpostType?)
     } else {
-        try обработать("PDFKit.PDFDisplayDirection.horizontal()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntrySignpost.SignpostType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayDirection.rawValue(PDFDisplayDirection)", { $0.rawValue } as @Sendable (PDFDisplayDirection) -> Int)
+        try выполнить(&память, "OSLog.OSLogEntrySignpost.SignpostType.rawValue(OSLogEntrySignpost.SignpostType)", { $0.rawValue } as @Sendable (OSLogEntrySignpost.SignpostType) -> Int)
     } else {
-        try обработать("PDFKit.PDFDisplayDirection.rawValue(PDFDisplayDirection)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14133(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayDirection.init(rawValue:Int)", { PDFDisplayDirection(rawValue: $0) } as @Sendable (Int) -> PDFDisplayDirection?)
-    } else {
-        try обработать("PDFKit.PDFDisplayDirection.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayDirection.rawValue(PDFDisplayDirection)", { $0.rawValue } as @Sendable (PDFDisplayDirection) -> Int)
-    } else {
-        try обработать("PDFKit.PDFDisplayDirection.rawValue(PDFDisplayDirection)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEntrySignpost.SignpostType.rawValue(OSLogEntrySignpost.SignpostType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14136(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15849(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayMode.singlePage()", { PDFDisplayMode.singlePage } as @Sendable () -> PDFDisplayMode)
+        try выполнить(&память, "OSLog.OSLogEnumerator.Options.reverse()", { OSLogEnumerator.Options.reverse } as @Sendable () -> OSLogEnumerator.Options)
     } else {
-        try обработать("PDFKit.PDFDisplayMode.singlePage()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEnumerator.Options.reverse()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayMode.rawValue(PDFDisplayMode)", { $0.rawValue } as @Sendable (PDFDisplayMode) -> Int)
+        try выполнить(&память, "OSLog.OSLogEnumerator.Options.rawValue(OSLogEnumerator.Options)", { $0.rawValue } as @Sendable (OSLogEnumerator.Options) -> UInt)
     } else {
-        try обработать("PDFKit.PDFDisplayMode.rawValue(PDFDisplayMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14139(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayMode.init(rawValue:Int)", { PDFDisplayMode(rawValue: $0) } as @Sendable (Int) -> PDFDisplayMode?)
-    } else {
-        try обработать("PDFKit.PDFDisplayMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDisplayMode.rawValue(PDFDisplayMode)", { $0.rawValue } as @Sendable (PDFDisplayMode) -> Int)
-    } else {
-        try обработать("PDFKit.PDFDisplayMode.rawValue(PDFDisplayMode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEnumerator.Options.rawValue(OSLogEnumerator.Options)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14142(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15852(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDocumentPermissions.none()", { PDFDocumentPermissions.none } as @Sendable () -> PDFDocumentPermissions)
+        try выполнить(&память, "OSLog.OSLogEnumerator.Options.init(rawValue:UInt)", { OSLogEnumerator.Options(rawValue: $0) } as @Sendable (UInt) -> OSLogEnumerator.Options)
     } else {
-        try обработать("PDFKit.PDFDocumentPermissions.none()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEnumerator.Options.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDocumentPermissions.rawValue(PDFDocumentPermissions)", { $0.rawValue } as @Sendable (PDFDocumentPermissions) -> Int)
+        try выполнить(&память, "OSLog.OSLogEnumerator.Options.rawValue(OSLogEnumerator.Options)", { $0.rawValue } as @Sendable (OSLogEnumerator.Options) -> UInt)
     } else {
-        try обработать("PDFKit.PDFDocumentPermissions.rawValue(PDFDocumentPermissions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14145(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDocumentPermissions.init(rawValue:Int)", { PDFDocumentPermissions(rawValue: $0) } as @Sendable (Int) -> PDFDocumentPermissions?)
-    } else {
-        try обработать("PDFKit.PDFDocumentPermissions.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFDocumentPermissions.rawValue(PDFDocumentPermissions)", { $0.rawValue } as @Sendable (PDFDocumentPermissions) -> Int)
-    } else {
-        try обработать("PDFKit.PDFDocumentPermissions.rawValue(PDFDocumentPermissions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogEnumerator.Options.rawValue(OSLogEnumerator.Options)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14148(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15855(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFInterpolationQuality.high()", { PDFInterpolationQuality.high } as @Sendable () -> PDFInterpolationQuality)
+        try выполнить(&память, "OSLog.OSLogMessageComponent.ArgumentCategory.data()", { OSLogMessageComponent.ArgumentCategory.data } as @Sendable () -> OSLogMessageComponent.ArgumentCategory)
     } else {
-        try обработать("PDFKit.PDFInterpolationQuality.high()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogMessageComponent.ArgumentCategory.data()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFInterpolationQuality.rawValue(PDFInterpolationQuality)", { $0.rawValue } as @Sendable (PDFInterpolationQuality) -> Int)
+        try выполнить(&память, "OSLog.OSLogMessageComponent.ArgumentCategory.rawValue(OSLogMessageComponent.ArgumentCategory)", { $0.rawValue } as @Sendable (OSLogMessageComponent.ArgumentCategory) -> Int)
     } else {
-        try обработать("PDFKit.PDFInterpolationQuality.rawValue(PDFInterpolationQuality)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14151(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFInterpolationQuality.init(rawValue:Int)", { PDFInterpolationQuality(rawValue: $0) } as @Sendable (Int) -> PDFInterpolationQuality?)
-    } else {
-        try обработать("PDFKit.PDFInterpolationQuality.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFInterpolationQuality.rawValue(PDFInterpolationQuality)", { $0.rawValue } as @Sendable (PDFInterpolationQuality) -> Int)
-    } else {
-        try обработать("PDFKit.PDFInterpolationQuality.rawValue(PDFInterpolationQuality)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogMessageComponent.ArgumentCategory.rawValue(OSLogMessageComponent.ArgumentCategory)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14154(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15858(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFLineStyle.circle()", { PDFLineStyle.circle } as @Sendable () -> PDFLineStyle)
+        try выполнить(&память, "OSLog.OSLogMessageComponent.ArgumentCategory.init(rawValue:Int)", { OSLogMessageComponent.ArgumentCategory(rawValue: $0) } as @Sendable (Int) -> OSLogMessageComponent.ArgumentCategory?)
     } else {
-        try обработать("PDFKit.PDFLineStyle.circle()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogMessageComponent.ArgumentCategory.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFLineStyle.rawValue(PDFLineStyle)", { $0.rawValue } as @Sendable (PDFLineStyle) -> Int)
+        try выполнить(&память, "OSLog.OSLogMessageComponent.ArgumentCategory.rawValue(OSLogMessageComponent.ArgumentCategory)", { $0.rawValue } as @Sendable (OSLogMessageComponent.ArgumentCategory) -> Int)
     } else {
-        try обработать("PDFKit.PDFLineStyle.rawValue(PDFLineStyle)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14157(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFLineStyle.init(rawValue:Int)", { PDFLineStyle(rawValue: $0) } as @Sendable (Int) -> PDFLineStyle?)
-    } else {
-        try обработать("PDFKit.PDFLineStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFLineStyle.rawValue(PDFLineStyle)", { $0.rawValue } as @Sendable (PDFLineStyle) -> Int)
-    } else {
-        try обработать("PDFKit.PDFLineStyle.rawValue(PDFLineStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogMessageComponent.ArgumentCategory.rawValue(OSLogMessageComponent.ArgumentCategory)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14160(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15861(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFMarkupType.highlight()", { PDFMarkupType.highlight } as @Sendable () -> PDFMarkupType)
+        try выполнить(&память, "OSLog.OSLogStore.Scope.currentProcessIdentifier()", { OSLogStore.Scope.currentProcessIdentifier } as @Sendable () -> OSLogStore.Scope)
     } else {
-        try обработать("PDFKit.PDFMarkupType.highlight()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogStore.Scope.currentProcessIdentifier()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFMarkupType.rawValue(PDFMarkupType)", { $0.rawValue } as @Sendable (PDFMarkupType) -> Int)
+        try выполнить(&память, "OSLog.OSLogStore.Scope.rawValue(OSLogStore.Scope)", { $0.rawValue } as @Sendable (OSLogStore.Scope) -> Int)
     } else {
-        try обработать("PDFKit.PDFMarkupType.rawValue(PDFMarkupType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14163(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFMarkupType.init(rawValue:Int)", { PDFMarkupType(rawValue: $0) } as @Sendable (Int) -> PDFMarkupType?)
-    } else {
-        try обработать("PDFKit.PDFMarkupType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFMarkupType.rawValue(PDFMarkupType)", { $0.rawValue } as @Sendable (PDFMarkupType) -> Int)
-    } else {
-        try обработать("PDFKit.PDFMarkupType.rawValue(PDFMarkupType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogStore.Scope.rawValue(OSLogStore.Scope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14166(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15864(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFPrintScalingMode.pageScaleDownToFit()", { PDFPrintScalingMode.pageScaleDownToFit } as @Sendable () -> PDFPrintScalingMode)
+        try выполнить(&память, "OSLog.OSLogStore.Scope.init(rawValue:Int)", { OSLogStore.Scope(rawValue: $0) } as @Sendable (Int) -> OSLogStore.Scope?)
     } else {
-        try обработать("PDFKit.PDFPrintScalingMode.pageScaleDownToFit()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogStore.Scope.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFPrintScalingMode.rawValue(PDFPrintScalingMode)", { $0.rawValue } as @Sendable (PDFPrintScalingMode) -> Int)
+        try выполнить(&память, "OSLog.OSLogStore.Scope.rawValue(OSLogStore.Scope)", { $0.rawValue } as @Sendable (OSLogStore.Scope) -> Int)
     } else {
-        try обработать("PDFKit.PDFPrintScalingMode.rawValue(PDFPrintScalingMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14169(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFPrintScalingMode.init(rawValue:Int)", { PDFPrintScalingMode(rawValue: $0) } as @Sendable (Int) -> PDFPrintScalingMode?)
-    } else {
-        try обработать("PDFKit.PDFPrintScalingMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFPrintScalingMode.rawValue(PDFPrintScalingMode)", { $0.rawValue } as @Sendable (PDFPrintScalingMode) -> Int)
-    } else {
-        try обработать("PDFKit.PDFPrintScalingMode.rawValue(PDFPrintScalingMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14172(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFSelectionGranularity.character()", { PDFSelectionGranularity.character } as @Sendable () -> PDFSelectionGranularity)
-    } else {
-        try обработать("PDFKit.PDFSelectionGranularity.character()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFSelectionGranularity.rawValue(PDFSelectionGranularity)", { $0.rawValue } as @Sendable (PDFSelectionGranularity) -> UInt)
-    } else {
-        try обработать("PDFKit.PDFSelectionGranularity.rawValue(PDFSelectionGranularity)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14175(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFSelectionGranularity.init(rawValue:UInt)", { PDFSelectionGranularity(rawValue: $0) } as @Sendable (UInt) -> PDFSelectionGranularity?)
-    } else {
-        try обработать("PDFKit.PDFSelectionGranularity.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFSelectionGranularity.rawValue(PDFSelectionGranularity)", { $0.rawValue } as @Sendable (PDFSelectionGranularity) -> UInt)
-    } else {
-        try обработать("PDFKit.PDFSelectionGranularity.rawValue(PDFSelectionGranularity)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14178(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFTextAnnotationIconType.comment()", { PDFTextAnnotationIconType.comment } as @Sendable () -> PDFTextAnnotationIconType)
-    } else {
-        try обработать("PDFKit.PDFTextAnnotationIconType.comment()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFTextAnnotationIconType.rawValue(PDFTextAnnotationIconType)", { $0.rawValue } as @Sendable (PDFTextAnnotationIconType) -> Int)
-    } else {
-        try обработать("PDFKit.PDFTextAnnotationIconType.rawValue(PDFTextAnnotationIconType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14181(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFTextAnnotationIconType.init(rawValue:Int)", { PDFTextAnnotationIconType(rawValue: $0) } as @Sendable (Int) -> PDFTextAnnotationIconType?)
-    } else {
-        try обработать("PDFKit.PDFTextAnnotationIconType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFTextAnnotationIconType.rawValue(PDFTextAnnotationIconType)", { $0.rawValue } as @Sendable (PDFTextAnnotationIconType) -> Int)
-    } else {
-        try обработать("PDFKit.PDFTextAnnotationIconType.rawValue(PDFTextAnnotationIconType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14184(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFWidgetCellState.mixedState()", { PDFWidgetCellState.mixedState } as @Sendable () -> PDFWidgetCellState)
-    } else {
-        try обработать("PDFKit.PDFWidgetCellState.mixedState()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFWidgetCellState.rawValue(PDFWidgetCellState)", { $0.rawValue } as @Sendable (PDFWidgetCellState) -> Int)
-    } else {
-        try обработать("PDFKit.PDFWidgetCellState.rawValue(PDFWidgetCellState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14187(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFWidgetCellState.init(rawValue:Int)", { PDFWidgetCellState(rawValue: $0) } as @Sendable (Int) -> PDFWidgetCellState?)
-    } else {
-        try обработать("PDFKit.PDFWidgetCellState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFWidgetCellState.rawValue(PDFWidgetCellState)", { $0.rawValue } as @Sendable (PDFWidgetCellState) -> Int)
-    } else {
-        try обработать("PDFKit.PDFWidgetCellState.rawValue(PDFWidgetCellState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14190(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFWidgetControlType.checkBoxControl()", { PDFWidgetControlType.checkBoxControl } as @Sendable () -> PDFWidgetControlType)
-    } else {
-        try обработать("PDFKit.PDFWidgetControlType.checkBoxControl()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFWidgetControlType.rawValue(PDFWidgetControlType)", { $0.rawValue } as @Sendable (PDFWidgetControlType) -> Int)
-    } else {
-        try обработать("PDFKit.PDFWidgetControlType.rawValue(PDFWidgetControlType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14193(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFWidgetControlType.init(rawValue:Int)", { PDFWidgetControlType(rawValue: $0) } as @Sendable (Int) -> PDFWidgetControlType?)
-    } else {
-        try обработать("PDFKit.PDFWidgetControlType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "PDFKit.PDFWidgetControlType.rawValue(PDFWidgetControlType)", { $0.rawValue } as @Sendable (PDFWidgetControlType) -> Int)
-    } else {
-        try обработать("PDFKit.PDFWidgetControlType.rawValue(PDFWidgetControlType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OSLog.OSLogStore.Scope.rawValue(OSLogStore.Scope)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

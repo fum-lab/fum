@@ -34,7 +34,9 @@ extension КаталогAPI {
         добавить("Intents.INMessageReactionType.rawValue(INMessageReactionType)", "Int", "{ $0.rawValue } as @Sendable (INMessageReactionType) -> Int", { $0.rawValue } as @Sendable (INMessageReactionType) -> Int)
         добавить("Intents.INOutgoingMessageType.rawValue(INOutgoingMessageType)", "Int", "{ $0.rawValue } as @Sendable (INOutgoingMessageType) -> Int", { $0.rawValue } as @Sendable (INOutgoingMessageType) -> Int)
         добавить("Intents.INPaymentMethodType.rawValue(INPaymentMethodType)", "Int", "{ $0.rawValue } as @Sendable (INPaymentMethodType) -> Int", { $0.rawValue } as @Sendable (INPaymentMethodType) -> Int)
+        добавить("Intents.INPersonHandleLabel.rawValue(INPersonHandleLabel)", "String", "{ $0.rawValue } as @Sendable (INPersonHandleLabel) -> String", { $0.rawValue } as @Sendable (INPersonHandleLabel) -> String)
         добавить("Intents.INPersonHandleType.rawValue(INPersonHandleType)", "Int", "{ $0.rawValue } as @Sendable (INPersonHandleType) -> Int", { $0.rawValue } as @Sendable (INPersonHandleType) -> Int)
+        добавить("Intents.INPersonRelationship.rawValue(INPersonRelationship)", "String", "{ $0.rawValue } as @Sendable (INPersonRelationship) -> String", { $0.rawValue } as @Sendable (INPersonRelationship) -> String)
         добавить("Intents.INPersonSuggestionType.rawValue(INPersonSuggestionType)", "Int", "{ $0.rawValue } as @Sendable (INPersonSuggestionType) -> Int", { $0.rawValue } as @Sendable (INPersonSuggestionType) -> Int)
         добавить("Intents.INRecurrenceFrequency.rawValue(INRecurrenceFrequency)", "Int", "{ $0.rawValue } as @Sendable (INRecurrenceFrequency) -> Int", { $0.rawValue } as @Sendable (INRecurrenceFrequency) -> Int)
         добавить("Intents.INReservationActionType.rawValue(INReservationActionType)", "Int", "{ $0.rawValue } as @Sendable (INReservationActionType) -> Int", { $0.rawValue } as @Sendable (INReservationActionType) -> Int)
@@ -47,6 +49,7 @@ extension КаталогAPI {
         добавить("Intents.INSticker.StickerType.rawValue(INSticker.StickerType)", "Int", "{ $0.rawValue } as @Sendable (INSticker.StickerType) -> Int", { $0.rawValue } as @Sendable (INSticker.StickerType) -> Int)
         добавить("Intents.INTicketedEventCategory.rawValue(INTicketedEventCategory)", "Int", "{ $0.rawValue } as @Sendable (INTicketedEventCategory) -> Int", { $0.rawValue } as @Sendable (INTicketedEventCategory) -> Int)
         добавить("Intents.INUnsendMessagesIntentResponseCode.rawValue(INUnsendMessagesIntentResponseCode)", "Int", "{ $0.rawValue } as @Sendable (INUnsendMessagesIntentResponseCode) -> Int", { $0.rawValue } as @Sendable (INUnsendMessagesIntentResponseCode) -> Int)
+        добавить("Intents.INWorkoutNameIdentifier.rawValue(INWorkoutNameIdentifier)", "String", "{ $0.rawValue } as @Sendable (INWorkoutNameIdentifier) -> String", { $0.rawValue } as @Sendable (INWorkoutNameIdentifier) -> String)
     }
 }
 #endif

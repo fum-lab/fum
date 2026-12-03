@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import CoreMotion
 import Foundation
-@MainActor func часть5625(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6657(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMAttitudeReferenceFrame.xArbitraryCorrectedZVertical()", { CMAttitudeReferenceFrame.xArbitraryCorrectedZVertical } as @Sendable () -> CMAttitudeReferenceFrame)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("CoreMotion.CMAttitudeReferenceFrame.rawValue(CMAttitudeReferenceFrame)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5628(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6660(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMAttitudeReferenceFrame.init(rawValue:UInt)", { CMAttitudeReferenceFrame(rawValue: $0) } as @Sendable (UInt) -> CMAttitudeReferenceFrame)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("CoreMotion.CMAttitudeReferenceFrame.rawValue(CMAttitudeReferenceFrame)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5631(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6663(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMAuthorizationStatus.authorized()", { CMAuthorizationStatus.authorized } as @Sendable () -> CMAuthorizationStatus)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("CoreMotion.CMAuthorizationStatus.rawValue(CMAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5634(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6666(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMAuthorizationStatus.init(rawValue:Int)", { CMAuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> CMAuthorizationStatus?)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("CoreMotion.CMAuthorizationStatus.rawValue(CMAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5637(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6669(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMDeviceMotion.SensorLocation.headphoneLeft()", { CMDeviceMotion.SensorLocation.headphoneLeft } as @Sendable () -> CMDeviceMotion.SensorLocation)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("CoreMotion.CMDeviceMotion.SensorLocation.rawValue(CMDeviceMotion.SensorLocation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5640(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6672(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMDeviceMotion.SensorLocation.init(rawValue:Int)", { CMDeviceMotion.SensorLocation(rawValue: $0) } as @Sendable (Int) -> CMDeviceMotion.SensorLocation?)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("CoreMotion.CMDeviceMotion.SensorLocation.rawValue(CMDeviceMotion.SensorLocation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5643(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6675(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMError.init(rawValue:UInt32)", { CMError(rawValue: $0) } as @Sendable (UInt32) -> CMError)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("CoreMotion.CMError.rawValue(CMError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5646(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6678(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMHeadphoneActivityManager.Status.connected()", { CMHeadphoneActivityManager.Status.connected } as @Sendable () -> CMHeadphoneActivityManager.Status)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("CoreMotion.CMHeadphoneActivityManager.Status.rawValue(CMHeadphoneActivityManager.Status)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5649(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6681(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMHeadphoneActivityManager.Status.init(rawValue:Int)", { CMHeadphoneActivityManager.Status(rawValue: $0) } as @Sendable (Int) -> CMHeadphoneActivityManager.Status?)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("CoreMotion.CMHeadphoneActivityManager.Status.rawValue(CMHeadphoneActivityManager.Status)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5652(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6684(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMMagneticFieldCalibrationAccuracy.high()", { CMMagneticFieldCalibrationAccuracy.high } as @Sendable () -> CMMagneticFieldCalibrationAccuracy)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("CoreMotion.CMMagneticFieldCalibrationAccuracy.rawValue(CMMagneticFieldCalibrationAccuracy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5655(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6687(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMMagneticFieldCalibrationAccuracy.init(rawValue:Int32)", { CMMagneticFieldCalibrationAccuracy(rawValue: $0) } as @Sendable (Int32) -> CMMagneticFieldCalibrationAccuracy?)
     } else {
@@ -133,7 +133,7 @@ import Foundation
         try обработать("CoreMotion.CMMagneticFieldCalibrationAccuracy.rawValue(CMMagneticFieldCalibrationAccuracy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5658(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6690(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMMotionActivityConfidence.high()", { CMMotionActivityConfidence.high } as @Sendable () -> CMMotionActivityConfidence)
     } else {
@@ -145,7 +145,7 @@ import Foundation
         try обработать("CoreMotion.CMMotionActivityConfidence.rawValue(CMMotionActivityConfidence)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5661(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6693(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMMotionActivityConfidence.init(rawValue:Int)", { CMMotionActivityConfidence(rawValue: $0) } as @Sendable (Int) -> CMMotionActivityConfidence?)
     } else {
@@ -157,7 +157,7 @@ import Foundation
         try обработать("CoreMotion.CMMotionActivityConfidence.rawValue(CMMotionActivityConfidence)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5664(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6696(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMOdometerOriginDevice.local()", { CMOdometerOriginDevice.local } as @Sendable () -> CMOdometerOriginDevice)
     } else {
@@ -169,7 +169,7 @@ import Foundation
         try обработать("CoreMotion.CMOdometerOriginDevice.rawValue(CMOdometerOriginDevice)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5667(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6699(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMOdometerOriginDevice.init(rawValue:Int)", { CMOdometerOriginDevice(rawValue: $0) } as @Sendable (Int) -> CMOdometerOriginDevice?)
     } else {
@@ -181,7 +181,7 @@ import Foundation
         try обработать("CoreMotion.CMOdometerOriginDevice.rawValue(CMOdometerOriginDevice)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5670(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6702(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMPedometerEventType.pause()", { CMPedometerEventType.pause } as @Sendable () -> CMPedometerEventType)
     } else {
@@ -193,7 +193,7 @@ import Foundation
         try обработать("CoreMotion.CMPedometerEventType.rawValue(CMPedometerEventType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5673(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6705(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "CoreMotion.CMPedometerEventType.init(rawValue:Int)", { CMPedometerEventType(rawValue: $0) } as @Sendable (Int) -> CMPedometerEventType?)
     } else {

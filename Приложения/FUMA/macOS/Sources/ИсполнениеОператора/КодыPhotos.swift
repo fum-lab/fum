@@ -37,6 +37,7 @@ extension КаталогAPI {
         добавить("Photos.PHImageRequestOptionsResizeMode.rawValue(PHImageRequestOptionsResizeMode)", "Int", "{ $0.rawValue } as @Sendable (PHImageRequestOptionsResizeMode) -> Int", { $0.rawValue } as @Sendable (PHImageRequestOptionsResizeMode) -> Int)
         добавить("Photos.PHImageRequestOptionsVersion.rawValue(PHImageRequestOptionsVersion)", "Int", "{ $0.rawValue } as @Sendable (PHImageRequestOptionsVersion) -> Int", { $0.rawValue } as @Sendable (PHImageRequestOptionsVersion) -> Int)
         добавить("Photos.PHLivePhotoEditingErrorCode.rawValue(PHLivePhotoEditingErrorCode)", "Int", "{ $0.rawValue } as @Sendable (PHLivePhotoEditingErrorCode) -> Int", { $0.rawValue } as @Sendable (PHLivePhotoEditingErrorCode) -> Int)
+        добавить("Photos.PHLivePhotoEditingOption.rawValue(PHLivePhotoEditingOption)", "String", "{ $0.rawValue } as @Sendable (PHLivePhotoEditingOption) -> String", { $0.rawValue } as @Sendable (PHLivePhotoEditingOption) -> String)
         добавить("Photos.PHLivePhotoFrameType.rawValue(PHLivePhotoFrameType)", "Int", "{ $0.rawValue } as @Sendable (PHLivePhotoFrameType) -> Int", { $0.rawValue } as @Sendable (PHLivePhotoFrameType) -> Int)
         добавить("Photos.PHObjectType.rawValue(PHObjectType)", "Int", "{ $0.rawValue } as @Sendable (PHObjectType) -> Int", { $0.rawValue } as @Sendable (PHObjectType) -> Int)
         добавить("Photos.PHPhotosError.Code.rawValue(PHPhotosError.Code)", "Int", "{ $0.rawValue } as @Sendable (PHPhotosError.Code) -> Int", { $0.rawValue } as @Sendable (PHPhotosError.Code) -> Int)

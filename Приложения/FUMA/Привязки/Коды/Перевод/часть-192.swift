@@ -1,27 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import WorkoutKit
-@MainActor func часть16866(_ память: inout ПамятьAPI) throws {
+import UniformTypeIdentifiers
+@MainActor func часть18657(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WorkoutKit.WorkoutScheduler.AuthorizationState.authorized()", { WorkoutScheduler.AuthorizationState.authorized } as @MainActor @Sendable () -> WorkoutScheduler.AuthorizationState)
+        try выполнить(&память, "UniformTypeIdentifiers.UTTagClass.filenameExtension()", { UTTagClass.filenameExtension } as @MainActor @Sendable () -> UTTagClass)
     } else {
-        try обработать("WorkoutKit.WorkoutScheduler.AuthorizationState.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("UniformTypeIdentifiers.UTTagClass.filenameExtension()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WorkoutKit.WorkoutScheduler.AuthorizationState.rawValue(WorkoutScheduler.AuthorizationState)", { $0.rawValue } as @MainActor @Sendable (WorkoutScheduler.AuthorizationState) -> Int)
+        try выполнить(&память, "UniformTypeIdentifiers.UTTagClass.rawValue(UTTagClass)", { $0.rawValue } as @MainActor @Sendable (UTTagClass) -> String)
     } else {
-        try обработать("WorkoutKit.WorkoutScheduler.AuthorizationState.rawValue(WorkoutScheduler.AuthorizationState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("UniformTypeIdentifiers.UTTagClass.rawValue(UTTagClass)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16869(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18660(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WorkoutKit.WorkoutScheduler.AuthorizationState.init(rawValue:Int)", { WorkoutScheduler.AuthorizationState(rawValue: $0) } as @MainActor @Sendable (Int) -> WorkoutScheduler.AuthorizationState?)
+        try выполнить(&память, "UniformTypeIdentifiers.UTTagClass.init(rawValue:String)", { UTTagClass(rawValue: $0) } as @MainActor @Sendable (String) -> UTTagClass)
     } else {
-        try обработать("WorkoutKit.WorkoutScheduler.AuthorizationState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("UniformTypeIdentifiers.UTTagClass.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WorkoutKit.WorkoutScheduler.AuthorizationState.rawValue(WorkoutScheduler.AuthorizationState)", { $0.rawValue } as @MainActor @Sendable (WorkoutScheduler.AuthorizationState) -> Int)
+        try выполнить(&память, "UniformTypeIdentifiers.UTTagClass.rawValue(UTTagClass)", { $0.rawValue } as @MainActor @Sendable (UTTagClass) -> String)
     } else {
-        try обработать("WorkoutKit.WorkoutScheduler.AuthorizationState.rawValue(WorkoutScheduler.AuthorizationState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("UniformTypeIdentifiers.UTTagClass.rawValue(UTTagClass)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

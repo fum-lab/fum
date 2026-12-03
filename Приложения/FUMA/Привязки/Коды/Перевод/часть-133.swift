@@ -1,495 +1,411 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import Network
-@MainActor func часть13680(_ память: inout ПамятьAPI) throws {
+import ModelIO
+@MainActor func часть15255(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.IPv6Address.Scope.global()", { IPv6Address.Scope.global } as @MainActor @Sendable () -> IPv6Address.Scope)
+        try выполнить(&память, "ModelIO.MDLAnimatedValueInterpolation.constant()", { MDLAnimatedValueInterpolation.constant } as @Sendable () -> MDLAnimatedValueInterpolation)
     } else {
-        try обработать("Network.IPv6Address.Scope.global()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLAnimatedValueInterpolation.constant()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.IPv6Address.Scope.rawValue(IPv6Address.Scope)", { $0.rawValue } as @MainActor @Sendable (IPv6Address.Scope) -> UInt8)
+        try выполнить(&память, "ModelIO.MDLAnimatedValueInterpolation.rawValue(MDLAnimatedValueInterpolation)", { $0.rawValue } as @Sendable (MDLAnimatedValueInterpolation) -> UInt)
     } else {
-        try обработать("Network.IPv6Address.Scope.rawValue(IPv6Address.Scope)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13683(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.IPv6Address.Scope.init(rawValue:UInt8)", { IPv6Address.Scope(rawValue: $0) } as @MainActor @Sendable (UInt8) -> IPv6Address.Scope?)
-    } else {
-        try обработать("Network.IPv6Address.Scope.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.IPv6Address.Scope.rawValue(IPv6Address.Scope)", { $0.rawValue } as @MainActor @Sendable (IPv6Address.Scope) -> UInt8)
-    } else {
-        try обработать("Network.IPv6Address.Scope.rawValue(IPv6Address.Scope)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLAnimatedValueInterpolation.rawValue(MDLAnimatedValueInterpolation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13686(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15258(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWBrowser.Result.Change.Flags.identical()", { NWBrowser.Result.Change.Flags.identical } as @Sendable () -> NWBrowser.Result.Change.Flags)
+        try выполнить(&память, "ModelIO.MDLAnimatedValueInterpolation.init(rawValue:UInt)", { MDLAnimatedValueInterpolation(rawValue: $0) } as @Sendable (UInt) -> MDLAnimatedValueInterpolation?)
     } else {
-        try обработать("Network.NWBrowser.Result.Change.Flags.identical()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLAnimatedValueInterpolation.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWBrowser.Result.Change.Flags.rawValue(NWBrowser.Result.Change.Flags)", { $0.rawValue } as @Sendable (NWBrowser.Result.Change.Flags) -> UInt8)
+        try выполнить(&память, "ModelIO.MDLAnimatedValueInterpolation.rawValue(MDLAnimatedValueInterpolation)", { $0.rawValue } as @Sendable (MDLAnimatedValueInterpolation) -> UInt)
     } else {
-        try обработать("Network.NWBrowser.Result.Change.Flags.rawValue(NWBrowser.Result.Change.Flags)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13689(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWBrowser.Result.Change.Flags.init(rawValue:UInt8)", { NWBrowser.Result.Change.Flags(rawValue: $0) } as @Sendable (UInt8) -> NWBrowser.Result.Change.Flags)
-    } else {
-        try обработать("Network.NWBrowser.Result.Change.Flags.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWBrowser.Result.Change.Flags.rawValue(NWBrowser.Result.Change.Flags)", { $0.rawValue } as @Sendable (NWBrowser.Result.Change.Flags) -> UInt8)
-    } else {
-        try обработать("Network.NWBrowser.Result.Change.Flags.rawValue(NWBrowser.Result.Change.Flags)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLAnimatedValueInterpolation.rawValue(MDLAnimatedValueInterpolation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13692(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15261(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWEndpoint.Port.any()", { NWEndpoint.Port.any } as @Sendable () -> NWEndpoint.Port)
+        try выполнить(&память, "ModelIO.MDLCameraProjection.orthographic()", { MDLCameraProjection.orthographic } as @Sendable () -> MDLCameraProjection)
     } else {
-        try обработать("Network.NWEndpoint.Port.any()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLCameraProjection.orthographic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWEndpoint.Port.rawValue(NWEndpoint.Port)", { $0.rawValue } as @Sendable (NWEndpoint.Port) -> UInt16)
+        try выполнить(&память, "ModelIO.MDLCameraProjection.rawValue(MDLCameraProjection)", { $0.rawValue } as @Sendable (MDLCameraProjection) -> UInt)
     } else {
-        try обработать("Network.NWEndpoint.Port.rawValue(NWEndpoint.Port)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13695(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWEndpoint.Port.init(rawValue:UInt16)", { NWEndpoint.Port(rawValue: $0) } as @Sendable (UInt16) -> NWEndpoint.Port?)
-    } else {
-        try обработать("Network.NWEndpoint.Port.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWEndpoint.Port.rawValue(NWEndpoint.Port)", { $0.rawValue } as @Sendable (NWEndpoint.Port) -> UInt16)
-    } else {
-        try обработать("Network.NWEndpoint.Port.rawValue(NWEndpoint.Port)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLCameraProjection.rawValue(MDLCameraProjection)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13698(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15264(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWProtocolWebSocket.CloseCode.Defined.abnormalClosure()", { NWProtocolWebSocket.CloseCode.Defined.abnormalClosure } as @Sendable () -> NWProtocolWebSocket.CloseCode.Defined)
+        try выполнить(&память, "ModelIO.MDLCameraProjection.init(rawValue:UInt)", { MDLCameraProjection(rawValue: $0) } as @Sendable (UInt) -> MDLCameraProjection?)
     } else {
-        try обработать("Network.NWProtocolWebSocket.CloseCode.Defined.abnormalClosure()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLCameraProjection.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWProtocolWebSocket.CloseCode.Defined.rawValue(NWProtocolWebSocket.CloseCode.Defined)", { $0.rawValue } as @Sendable (NWProtocolWebSocket.CloseCode.Defined) -> UInt16)
+        try выполнить(&память, "ModelIO.MDLCameraProjection.rawValue(MDLCameraProjection)", { $0.rawValue } as @Sendable (MDLCameraProjection) -> UInt)
     } else {
-        try обработать("Network.NWProtocolWebSocket.CloseCode.Defined.rawValue(NWProtocolWebSocket.CloseCode.Defined)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13701(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWProtocolWebSocket.CloseCode.Defined.init(rawValue:UInt16)", { NWProtocolWebSocket.CloseCode.Defined(rawValue: $0) } as @Sendable (UInt16) -> NWProtocolWebSocket.CloseCode.Defined?)
-    } else {
-        try обработать("Network.NWProtocolWebSocket.CloseCode.Defined.init(rawValue:UInt16)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWProtocolWebSocket.CloseCode.Defined.rawValue(NWProtocolWebSocket.CloseCode.Defined)", { $0.rawValue } as @Sendable (NWProtocolWebSocket.CloseCode.Defined) -> UInt16)
-    } else {
-        try обработать("Network.NWProtocolWebSocket.CloseCode.Defined.rawValue(NWProtocolWebSocket.CloseCode.Defined)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLCameraProjection.rawValue(MDLCameraProjection)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13704(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15267(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWProtocolWebSocket.Opcode.binary()", { NWProtocolWebSocket.Opcode.binary } as @Sendable () -> NWProtocolWebSocket.Opcode)
+        try выполнить(&память, "ModelIO.MDLDataPrecision.double()", { MDLDataPrecision.double } as @Sendable () -> MDLDataPrecision)
     } else {
-        try обработать("Network.NWProtocolWebSocket.Opcode.binary()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLDataPrecision.double()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWProtocolWebSocket.Opcode.rawValue(NWProtocolWebSocket.Opcode)", { $0.rawValue } as @Sendable (NWProtocolWebSocket.Opcode) -> UInt8)
+        try выполнить(&память, "ModelIO.MDLDataPrecision.rawValue(MDLDataPrecision)", { $0.rawValue } as @Sendable (MDLDataPrecision) -> UInt)
     } else {
-        try обработать("Network.NWProtocolWebSocket.Opcode.rawValue(NWProtocolWebSocket.Opcode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13707(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWProtocolWebSocket.Opcode.init(rawValue:UInt8)", { NWProtocolWebSocket.Opcode(rawValue: $0) } as @Sendable (UInt8) -> NWProtocolWebSocket.Opcode?)
-    } else {
-        try обработать("Network.NWProtocolWebSocket.Opcode.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.NWProtocolWebSocket.Opcode.rawValue(NWProtocolWebSocket.Opcode)", { $0.rawValue } as @Sendable (NWProtocolWebSocket.Opcode) -> UInt8)
-    } else {
-        try обработать("Network.NWProtocolWebSocket.Opcode.rawValue(NWProtocolWebSocket.Opcode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLDataPrecision.rawValue(MDLDataPrecision)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13710(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15270(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_browser_state_t.init(rawValue:UInt32)", { nw_browser_state_t(rawValue: $0) } as @Sendable (UInt32) -> nw_browser_state_t)
+        try выполнить(&память, "ModelIO.MDLDataPrecision.init(rawValue:UInt)", { MDLDataPrecision(rawValue: $0) } as @Sendable (UInt) -> MDLDataPrecision?)
     } else {
-        try обработать("Network.nw_browser_state_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLDataPrecision.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_browser_state_t.rawValue(nw_browser_state_t)", { $0.rawValue } as @Sendable (nw_browser_state_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLDataPrecision.rawValue(MDLDataPrecision)", { $0.rawValue } as @Sendable (MDLDataPrecision) -> UInt)
     } else {
-        try обработать("Network.nw_browser_state_t.rawValue(nw_browser_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13713(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_connection_group_state_t.init(rawValue:UInt32)", { nw_connection_group_state_t(rawValue: $0) } as @Sendable (UInt32) -> nw_connection_group_state_t)
-    } else {
-        try обработать("Network.nw_connection_group_state_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_connection_group_state_t.rawValue(nw_connection_group_state_t)", { $0.rawValue } as @Sendable (nw_connection_group_state_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_connection_group_state_t.rawValue(nw_connection_group_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLDataPrecision.rawValue(MDLDataPrecision)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13716(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15273(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_connection_state_t.init(rawValue:UInt32)", { nw_connection_state_t(rawValue: $0) } as @Sendable (UInt32) -> nw_connection_state_t)
+        try выполнить(&память, "ModelIO.MDLGeometryType.lines()", { MDLGeometryType.lines } as @Sendable () -> MDLGeometryType)
     } else {
-        try обработать("Network.nw_connection_state_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLGeometryType.lines()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_connection_state_t.rawValue(nw_connection_state_t)", { $0.rawValue } as @Sendable (nw_connection_state_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLGeometryType.rawValue(MDLGeometryType)", { $0.rawValue } as @Sendable (MDLGeometryType) -> Int)
     } else {
-        try обработать("Network.nw_connection_state_t.rawValue(nw_connection_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13719(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_data_transfer_report_state_t.init(rawValue:UInt32)", { nw_data_transfer_report_state_t(rawValue: $0) } as @Sendable (UInt32) -> nw_data_transfer_report_state_t)
-    } else {
-        try обработать("Network.nw_data_transfer_report_state_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_data_transfer_report_state_t.rawValue(nw_data_transfer_report_state_t)", { $0.rawValue } as @Sendable (nw_data_transfer_report_state_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_data_transfer_report_state_t.rawValue(nw_data_transfer_report_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLGeometryType.rawValue(MDLGeometryType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13722(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15276(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_endpoint_type_t.init(rawValue:UInt32)", { nw_endpoint_type_t(rawValue: $0) } as @Sendable (UInt32) -> nw_endpoint_type_t)
+        try выполнить(&память, "ModelIO.MDLGeometryType.init(rawValue:Int)", { MDLGeometryType(rawValue: $0) } as @Sendable (Int) -> MDLGeometryType?)
     } else {
-        try обработать("Network.nw_endpoint_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLGeometryType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_endpoint_type_t.rawValue(nw_endpoint_type_t)", { $0.rawValue } as @Sendable (nw_endpoint_type_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLGeometryType.rawValue(MDLGeometryType)", { $0.rawValue } as @Sendable (MDLGeometryType) -> Int)
     } else {
-        try обработать("Network.nw_endpoint_type_t.rawValue(nw_endpoint_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13725(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_error_domain_t.init(rawValue:UInt32)", { nw_error_domain_t(rawValue: $0) } as @Sendable (UInt32) -> nw_error_domain_t)
-    } else {
-        try обработать("Network.nw_error_domain_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_error_domain_t.rawValue(nw_error_domain_t)", { $0.rawValue } as @Sendable (nw_error_domain_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_error_domain_t.rawValue(nw_error_domain_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLGeometryType.rawValue(MDLGeometryType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13728(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15279(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ethernet_channel_state_t.init(rawValue:UInt32)", { nw_ethernet_channel_state_t(rawValue: $0) } as @Sendable (UInt32) -> nw_ethernet_channel_state_t)
+        try выполнить(&память, "ModelIO.MDLIndexBitDepth.invalid()", { MDLIndexBitDepth.invalid } as @Sendable () -> MDLIndexBitDepth)
     } else {
-        try обработать("Network.nw_ethernet_channel_state_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLIndexBitDepth.invalid()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ethernet_channel_state_t.rawValue(nw_ethernet_channel_state_t)", { $0.rawValue } as @Sendable (nw_ethernet_channel_state_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLIndexBitDepth.rawValue(MDLIndexBitDepth)", { $0.rawValue } as @Sendable (MDLIndexBitDepth) -> UInt)
     } else {
-        try обработать("Network.nw_ethernet_channel_state_t.rawValue(nw_ethernet_channel_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13731(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_framer_start_result_t.init(rawValue:UInt32)", { nw_framer_start_result_t(rawValue: $0) } as @Sendable (UInt32) -> nw_framer_start_result_t)
-    } else {
-        try обработать("Network.nw_framer_start_result_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_framer_start_result_t.rawValue(nw_framer_start_result_t)", { $0.rawValue } as @Sendable (nw_framer_start_result_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_framer_start_result_t.rawValue(nw_framer_start_result_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLIndexBitDepth.rawValue(MDLIndexBitDepth)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13734(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15282(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_interface_radio_type_t.init(rawValue:UInt32)", { nw_interface_radio_type_t(rawValue: $0) } as @Sendable (UInt32) -> nw_interface_radio_type_t)
+        try выполнить(&память, "ModelIO.MDLIndexBitDepth.init(rawValue:UInt)", { MDLIndexBitDepth(rawValue: $0) } as @Sendable (UInt) -> MDLIndexBitDepth?)
     } else {
-        try обработать("Network.nw_interface_radio_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLIndexBitDepth.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_interface_radio_type_t.rawValue(nw_interface_radio_type_t)", { $0.rawValue } as @Sendable (nw_interface_radio_type_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLIndexBitDepth.rawValue(MDLIndexBitDepth)", { $0.rawValue } as @Sendable (MDLIndexBitDepth) -> UInt)
     } else {
-        try обработать("Network.nw_interface_radio_type_t.rawValue(nw_interface_radio_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13737(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_interface_type_t.init(rawValue:UInt32)", { nw_interface_type_t(rawValue: $0) } as @Sendable (UInt32) -> nw_interface_type_t)
-    } else {
-        try обработать("Network.nw_interface_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_interface_type_t.rawValue(nw_interface_type_t)", { $0.rawValue } as @Sendable (nw_interface_type_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_interface_type_t.rawValue(nw_interface_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLIndexBitDepth.rawValue(MDLIndexBitDepth)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13740(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15285(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ip_ecn_flag_t.init(rawValue:UInt32)", { nw_ip_ecn_flag_t(rawValue: $0) } as @Sendable (UInt32) -> nw_ip_ecn_flag_t)
+        try выполнить(&память, "ModelIO.MDLLightType.ambient()", { MDLLightType.ambient } as @Sendable () -> MDLLightType)
     } else {
-        try обработать("Network.nw_ip_ecn_flag_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLLightType.ambient()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ip_ecn_flag_t.rawValue(nw_ip_ecn_flag_t)", { $0.rawValue } as @Sendable (nw_ip_ecn_flag_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLLightType.rawValue(MDLLightType)", { $0.rawValue } as @Sendable (MDLLightType) -> UInt)
     } else {
-        try обработать("Network.nw_ip_ecn_flag_t.rawValue(nw_ip_ecn_flag_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13743(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ip_local_address_preference_t.init(rawValue:UInt32)", { nw_ip_local_address_preference_t(rawValue: $0) } as @Sendable (UInt32) -> nw_ip_local_address_preference_t)
-    } else {
-        try обработать("Network.nw_ip_local_address_preference_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ip_local_address_preference_t.rawValue(nw_ip_local_address_preference_t)", { $0.rawValue } as @Sendable (nw_ip_local_address_preference_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_ip_local_address_preference_t.rawValue(nw_ip_local_address_preference_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLLightType.rawValue(MDLLightType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13746(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15288(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ip_version_t.init(rawValue:UInt32)", { nw_ip_version_t(rawValue: $0) } as @Sendable (UInt32) -> nw_ip_version_t)
+        try выполнить(&память, "ModelIO.MDLLightType.init(rawValue:UInt)", { MDLLightType(rawValue: $0) } as @Sendable (UInt) -> MDLLightType?)
     } else {
-        try обработать("Network.nw_ip_version_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLLightType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ip_version_t.rawValue(nw_ip_version_t)", { $0.rawValue } as @Sendable (nw_ip_version_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLLightType.rawValue(MDLLightType)", { $0.rawValue } as @Sendable (MDLLightType) -> UInt)
     } else {
-        try обработать("Network.nw_ip_version_t.rawValue(nw_ip_version_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13749(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_link_quality_t.init(rawValue:UInt8)", { nw_link_quality_t(rawValue: $0) } as @Sendable (UInt8) -> nw_link_quality_t)
-    } else {
-        try обработать("Network.nw_link_quality_t.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_link_quality_t.rawValue(nw_link_quality_t)", { $0.rawValue } as @Sendable (nw_link_quality_t) -> UInt8)
-    } else {
-        try обработать("Network.nw_link_quality_t.rawValue(nw_link_quality_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLLightType.rawValue(MDLLightType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13752(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15291(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_listener_state_t.init(rawValue:UInt32)", { nw_listener_state_t(rawValue: $0) } as @Sendable (UInt32) -> nw_listener_state_t)
+        try выполнить(&память, "ModelIO.MDLMaterialFace.back()", { MDLMaterialFace.back } as @Sendable () -> MDLMaterialFace)
     } else {
-        try обработать("Network.nw_listener_state_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialFace.back()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_listener_state_t.rawValue(nw_listener_state_t)", { $0.rawValue } as @Sendable (nw_listener_state_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLMaterialFace.rawValue(MDLMaterialFace)", { $0.rawValue } as @Sendable (MDLMaterialFace) -> UInt)
     } else {
-        try обработать("Network.nw_listener_state_t.rawValue(nw_listener_state_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13755(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_multipath_service_t.init(rawValue:UInt32)", { nw_multipath_service_t(rawValue: $0) } as @Sendable (UInt32) -> nw_multipath_service_t)
-    } else {
-        try обработать("Network.nw_multipath_service_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_multipath_service_t.rawValue(nw_multipath_service_t)", { $0.rawValue } as @Sendable (nw_multipath_service_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_multipath_service_t.rawValue(nw_multipath_service_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialFace.rawValue(MDLMaterialFace)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13758(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15294(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_multipath_version_t.init(rawValue:Int32)", { nw_multipath_version_t(rawValue: $0) } as @Sendable (Int32) -> nw_multipath_version_t)
+        try выполнить(&память, "ModelIO.MDLMaterialFace.init(rawValue:UInt)", { MDLMaterialFace(rawValue: $0) } as @Sendable (UInt) -> MDLMaterialFace?)
     } else {
-        try обработать("Network.nw_multipath_version_t.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialFace.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_multipath_version_t.rawValue(nw_multipath_version_t)", { $0.rawValue } as @Sendable (nw_multipath_version_t) -> Int32)
+        try выполнить(&память, "ModelIO.MDLMaterialFace.rawValue(MDLMaterialFace)", { $0.rawValue } as @Sendable (MDLMaterialFace) -> UInt)
     } else {
-        try обработать("Network.nw_multipath_version_t.rawValue(nw_multipath_version_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13761(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_attribution_t.developer()", { nw_parameters_attribution_t.developer } as @Sendable () -> nw_parameters_attribution_t)
-    } else {
-        try обработать("Network.nw_parameters_attribution_t.developer()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_attribution_t.rawValue(nw_parameters_attribution_t)", { $0.rawValue } as @Sendable (nw_parameters_attribution_t) -> UInt8)
-    } else {
-        try обработать("Network.nw_parameters_attribution_t.rawValue(nw_parameters_attribution_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialFace.rawValue(MDLMaterialFace)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13764(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15297(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_attribution_t.init(rawValue:UInt8)", { nw_parameters_attribution_t(rawValue: $0) } as @Sendable (UInt8) -> nw_parameters_attribution_t?)
+        try выполнить(&память, "ModelIO.MDLMaterialMipMapFilterMode.linear()", { MDLMaterialMipMapFilterMode.linear } as @Sendable () -> MDLMaterialMipMapFilterMode)
     } else {
-        try обработать("Network.nw_parameters_attribution_t.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialMipMapFilterMode.linear()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_attribution_t.rawValue(nw_parameters_attribution_t)", { $0.rawValue } as @Sendable (nw_parameters_attribution_t) -> UInt8)
+        try выполнить(&память, "ModelIO.MDLMaterialMipMapFilterMode.rawValue(MDLMaterialMipMapFilterMode)", { $0.rawValue } as @Sendable (MDLMaterialMipMapFilterMode) -> UInt)
     } else {
-        try обработать("Network.nw_parameters_attribution_t.rawValue(nw_parameters_attribution_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13767(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_expired_dns_behavior_t.init(rawValue:UInt32)", { nw_parameters_expired_dns_behavior_t(rawValue: $0) } as @Sendable (UInt32) -> nw_parameters_expired_dns_behavior_t)
-    } else {
-        try обработать("Network.nw_parameters_expired_dns_behavior_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_parameters_expired_dns_behavior_t.rawValue(nw_parameters_expired_dns_behavior_t)", { $0.rawValue } as @Sendable (nw_parameters_expired_dns_behavior_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_parameters_expired_dns_behavior_t.rawValue(nw_parameters_expired_dns_behavior_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialMipMapFilterMode.rawValue(MDLMaterialMipMapFilterMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13770(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15300(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_path_status_t.init(rawValue:UInt32)", { nw_path_status_t(rawValue: $0) } as @Sendable (UInt32) -> nw_path_status_t)
+        try выполнить(&память, "ModelIO.MDLMaterialMipMapFilterMode.init(rawValue:UInt)", { MDLMaterialMipMapFilterMode(rawValue: $0) } as @Sendable (UInt) -> MDLMaterialMipMapFilterMode?)
     } else {
-        try обработать("Network.nw_path_status_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialMipMapFilterMode.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_path_status_t.rawValue(nw_path_status_t)", { $0.rawValue } as @Sendable (nw_path_status_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLMaterialMipMapFilterMode.rawValue(MDLMaterialMipMapFilterMode)", { $0.rawValue } as @Sendable (MDLMaterialMipMapFilterMode) -> UInt)
     } else {
-        try обработать("Network.nw_path_status_t.rawValue(nw_path_status_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13773(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_path_unsatisfied_reason_t.init(rawValue:UInt32)", { nw_path_unsatisfied_reason_t(rawValue: $0) } as @Sendable (UInt32) -> nw_path_unsatisfied_reason_t)
-    } else {
-        try обработать("Network.nw_path_unsatisfied_reason_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_path_unsatisfied_reason_t.rawValue(nw_path_unsatisfied_reason_t)", { $0.rawValue } as @Sendable (nw_path_unsatisfied_reason_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_path_unsatisfied_reason_t.rawValue(nw_path_unsatisfied_reason_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialMipMapFilterMode.rawValue(MDLMaterialMipMapFilterMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13776(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15303(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_quic_stream_type_t.init(rawValue:UInt32)", { nw_quic_stream_type_t(rawValue: $0) } as @Sendable (UInt32) -> nw_quic_stream_type_t)
+        try выполнить(&память, "ModelIO.MDLMaterialPropertyType.URL()", { MDLMaterialPropertyType.URL } as @Sendable () -> MDLMaterialPropertyType)
     } else {
-        try обработать("Network.nw_quic_stream_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialPropertyType.URL()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_quic_stream_type_t.rawValue(nw_quic_stream_type_t)", { $0.rawValue } as @Sendable (nw_quic_stream_type_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLMaterialPropertyType.rawValue(MDLMaterialPropertyType)", { $0.rawValue } as @Sendable (MDLMaterialPropertyType) -> UInt)
     } else {
-        try обработать("Network.nw_quic_stream_type_t.rawValue(nw_quic_stream_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13779(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_report_resolution_protocol_t.init(rawValue:UInt32)", { nw_report_resolution_protocol_t(rawValue: $0) } as @Sendable (UInt32) -> nw_report_resolution_protocol_t)
-    } else {
-        try обработать("Network.nw_report_resolution_protocol_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_report_resolution_protocol_t.rawValue(nw_report_resolution_protocol_t)", { $0.rawValue } as @Sendable (nw_report_resolution_protocol_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_report_resolution_protocol_t.rawValue(nw_report_resolution_protocol_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialPropertyType.rawValue(MDLMaterialPropertyType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13782(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15306(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_report_resolution_source_t.init(rawValue:UInt32)", { nw_report_resolution_source_t(rawValue: $0) } as @Sendable (UInt32) -> nw_report_resolution_source_t)
+        try выполнить(&память, "ModelIO.MDLMaterialPropertyType.init(rawValue:UInt)", { MDLMaterialPropertyType(rawValue: $0) } as @Sendable (UInt) -> MDLMaterialPropertyType?)
     } else {
-        try обработать("Network.nw_report_resolution_source_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialPropertyType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_report_resolution_source_t.rawValue(nw_report_resolution_source_t)", { $0.rawValue } as @Sendable (nw_report_resolution_source_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLMaterialPropertyType.rawValue(MDLMaterialPropertyType)", { $0.rawValue } as @Sendable (MDLMaterialPropertyType) -> UInt)
     } else {
-        try обработать("Network.nw_report_resolution_source_t.rawValue(nw_report_resolution_source_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13785(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_service_class_t.init(rawValue:UInt32)", { nw_service_class_t(rawValue: $0) } as @Sendable (UInt32) -> nw_service_class_t)
-    } else {
-        try обработать("Network.nw_service_class_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_service_class_t.rawValue(nw_service_class_t)", { $0.rawValue } as @Sendable (nw_service_class_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_service_class_t.rawValue(nw_service_class_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialPropertyType.rawValue(MDLMaterialPropertyType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13788(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15309(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_txt_record_find_key_t.init(rawValue:UInt32)", { nw_txt_record_find_key_t(rawValue: $0) } as @Sendable (UInt32) -> nw_txt_record_find_key_t)
+        try выполнить(&память, "ModelIO.MDLMaterialSemantic.ambientOcclusion()", { MDLMaterialSemantic.ambientOcclusion } as @Sendable () -> MDLMaterialSemantic)
     } else {
-        try обработать("Network.nw_txt_record_find_key_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialSemantic.ambientOcclusion()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_txt_record_find_key_t.rawValue(nw_txt_record_find_key_t)", { $0.rawValue } as @Sendable (nw_txt_record_find_key_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLMaterialSemantic.rawValue(MDLMaterialSemantic)", { $0.rawValue } as @Sendable (MDLMaterialSemantic) -> UInt)
     } else {
-        try обработать("Network.nw_txt_record_find_key_t.rawValue(nw_txt_record_find_key_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13791(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ws_close_code_t.init(rawValue:UInt32)", { nw_ws_close_code_t(rawValue: $0) } as @Sendable (UInt32) -> nw_ws_close_code_t)
-    } else {
-        try обработать("Network.nw_ws_close_code_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ws_close_code_t.rawValue(nw_ws_close_code_t)", { $0.rawValue } as @Sendable (nw_ws_close_code_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_ws_close_code_t.rawValue(nw_ws_close_code_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialSemantic.rawValue(MDLMaterialSemantic)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13794(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15312(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ws_opcode_t.init(rawValue:Int32)", { nw_ws_opcode_t(rawValue: $0) } as @Sendable (Int32) -> nw_ws_opcode_t)
+        try выполнить(&память, "ModelIO.MDLMaterialSemantic.init(rawValue:UInt)", { MDLMaterialSemantic(rawValue: $0) } as @Sendable (UInt) -> MDLMaterialSemantic?)
     } else {
-        try обработать("Network.nw_ws_opcode_t.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialSemantic.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ws_opcode_t.rawValue(nw_ws_opcode_t)", { $0.rawValue } as @Sendable (nw_ws_opcode_t) -> Int32)
+        try выполнить(&память, "ModelIO.MDLMaterialSemantic.rawValue(MDLMaterialSemantic)", { $0.rawValue } as @Sendable (MDLMaterialSemantic) -> UInt)
     } else {
-        try обработать("Network.nw_ws_opcode_t.rawValue(nw_ws_opcode_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть13797(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ws_response_status_t.init(rawValue:UInt32)", { nw_ws_response_status_t(rawValue: $0) } as @Sendable (UInt32) -> nw_ws_response_status_t)
-    } else {
-        try обработать("Network.nw_ws_response_status_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ws_response_status_t.rawValue(nw_ws_response_status_t)", { $0.rawValue } as @Sendable (nw_ws_response_status_t) -> UInt32)
-    } else {
-        try обработать("Network.nw_ws_response_status_t.rawValue(nw_ws_response_status_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialSemantic.rawValue(MDLMaterialSemantic)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть13800(_ память: inout ПамятьAPI) throws {
+@MainActor func часть15315(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ws_version_t.init(rawValue:UInt32)", { nw_ws_version_t(rawValue: $0) } as @Sendable (UInt32) -> nw_ws_version_t)
+        try выполнить(&память, "ModelIO.MDLMaterialTextureFilterMode.linear()", { MDLMaterialTextureFilterMode.linear } as @Sendable () -> MDLMaterialTextureFilterMode)
     } else {
-        try обработать("Network.nw_ws_version_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialTextureFilterMode.linear()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Network.nw_ws_version_t.rawValue(nw_ws_version_t)", { $0.rawValue } as @Sendable (nw_ws_version_t) -> UInt32)
+        try выполнить(&память, "ModelIO.MDLMaterialTextureFilterMode.rawValue(MDLMaterialTextureFilterMode)", { $0.rawValue } as @Sendable (MDLMaterialTextureFilterMode) -> UInt)
     } else {
-        try обработать("Network.nw_ws_version_t.rawValue(nw_ws_version_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ModelIO.MDLMaterialTextureFilterMode.rawValue(MDLMaterialTextureFilterMode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15318(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMaterialTextureFilterMode.init(rawValue:UInt)", { MDLMaterialTextureFilterMode(rawValue: $0) } as @Sendable (UInt) -> MDLMaterialTextureFilterMode?)
+    } else {
+        try обработать("ModelIO.MDLMaterialTextureFilterMode.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMaterialTextureFilterMode.rawValue(MDLMaterialTextureFilterMode)", { $0.rawValue } as @Sendable (MDLMaterialTextureFilterMode) -> UInt)
+    } else {
+        try обработать("ModelIO.MDLMaterialTextureFilterMode.rawValue(MDLMaterialTextureFilterMode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15321(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMaterialTextureWrapMode.clamp()", { MDLMaterialTextureWrapMode.clamp } as @Sendable () -> MDLMaterialTextureWrapMode)
+    } else {
+        try обработать("ModelIO.MDLMaterialTextureWrapMode.clamp()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMaterialTextureWrapMode.rawValue(MDLMaterialTextureWrapMode)", { $0.rawValue } as @Sendable (MDLMaterialTextureWrapMode) -> UInt)
+    } else {
+        try обработать("ModelIO.MDLMaterialTextureWrapMode.rawValue(MDLMaterialTextureWrapMode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15324(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMaterialTextureWrapMode.init(rawValue:UInt)", { MDLMaterialTextureWrapMode(rawValue: $0) } as @Sendable (UInt) -> MDLMaterialTextureWrapMode?)
+    } else {
+        try обработать("ModelIO.MDLMaterialTextureWrapMode.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMaterialTextureWrapMode.rawValue(MDLMaterialTextureWrapMode)", { $0.rawValue } as @Sendable (MDLMaterialTextureWrapMode) -> UInt)
+    } else {
+        try обработать("ModelIO.MDLMaterialTextureWrapMode.rawValue(MDLMaterialTextureWrapMode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15327(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMeshBufferType.custom()", { MDLMeshBufferType.custom } as @Sendable () -> MDLMeshBufferType)
+    } else {
+        try обработать("ModelIO.MDLMeshBufferType.custom()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMeshBufferType.rawValue(MDLMeshBufferType)", { $0.rawValue } as @Sendable (MDLMeshBufferType) -> UInt)
+    } else {
+        try обработать("ModelIO.MDLMeshBufferType.rawValue(MDLMeshBufferType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15330(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMeshBufferType.init(rawValue:UInt)", { MDLMeshBufferType(rawValue: $0) } as @Sendable (UInt) -> MDLMeshBufferType?)
+    } else {
+        try обработать("ModelIO.MDLMeshBufferType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLMeshBufferType.rawValue(MDLMeshBufferType)", { $0.rawValue } as @Sendable (MDLMeshBufferType) -> UInt)
+    } else {
+        try обработать("ModelIO.MDLMeshBufferType.rawValue(MDLMeshBufferType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15333(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLProbePlacement.irradianceDistribution()", { MDLProbePlacement.irradianceDistribution } as @Sendable () -> MDLProbePlacement)
+    } else {
+        try обработать("ModelIO.MDLProbePlacement.irradianceDistribution()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLProbePlacement.rawValue(MDLProbePlacement)", { $0.rawValue } as @Sendable (MDLProbePlacement) -> Int)
+    } else {
+        try обработать("ModelIO.MDLProbePlacement.rawValue(MDLProbePlacement)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15336(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLProbePlacement.init(rawValue:Int)", { MDLProbePlacement(rawValue: $0) } as @Sendable (Int) -> MDLProbePlacement?)
+    } else {
+        try обработать("ModelIO.MDLProbePlacement.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLProbePlacement.rawValue(MDLProbePlacement)", { $0.rawValue } as @Sendable (MDLProbePlacement) -> Int)
+    } else {
+        try обработать("ModelIO.MDLProbePlacement.rawValue(MDLProbePlacement)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15339(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLTextureChannelEncoding.float16()", { MDLTextureChannelEncoding.float16 } as @Sendable () -> MDLTextureChannelEncoding)
+    } else {
+        try обработать("ModelIO.MDLTextureChannelEncoding.float16()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLTextureChannelEncoding.rawValue(MDLTextureChannelEncoding)", { $0.rawValue } as @Sendable (MDLTextureChannelEncoding) -> Int)
+    } else {
+        try обработать("ModelIO.MDLTextureChannelEncoding.rawValue(MDLTextureChannelEncoding)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15342(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLTextureChannelEncoding.init(rawValue:Int)", { MDLTextureChannelEncoding(rawValue: $0) } as @Sendable (Int) -> MDLTextureChannelEncoding?)
+    } else {
+        try обработать("ModelIO.MDLTextureChannelEncoding.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLTextureChannelEncoding.rawValue(MDLTextureChannelEncoding)", { $0.rawValue } as @Sendable (MDLTextureChannelEncoding) -> Int)
+    } else {
+        try обработать("ModelIO.MDLTextureChannelEncoding.rawValue(MDLTextureChannelEncoding)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15345(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLTransformOpRotationOrder.XYZ()", { MDLTransformOpRotationOrder.XYZ } as @Sendable () -> MDLTransformOpRotationOrder)
+    } else {
+        try обработать("ModelIO.MDLTransformOpRotationOrder.XYZ()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLTransformOpRotationOrder.rawValue(MDLTransformOpRotationOrder)", { $0.rawValue } as @Sendable (MDLTransformOpRotationOrder) -> UInt)
+    } else {
+        try обработать("ModelIO.MDLTransformOpRotationOrder.rawValue(MDLTransformOpRotationOrder)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15348(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLTransformOpRotationOrder.init(rawValue:UInt)", { MDLTransformOpRotationOrder(rawValue: $0) } as @Sendable (UInt) -> MDLTransformOpRotationOrder?)
+    } else {
+        try обработать("ModelIO.MDLTransformOpRotationOrder.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLTransformOpRotationOrder.rawValue(MDLTransformOpRotationOrder)", { $0.rawValue } as @Sendable (MDLTransformOpRotationOrder) -> UInt)
+    } else {
+        try обработать("ModelIO.MDLTransformOpRotationOrder.rawValue(MDLTransformOpRotationOrder)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15351(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLVertexFormat.char()", { MDLVertexFormat.char } as @Sendable () -> MDLVertexFormat)
+    } else {
+        try обработать("ModelIO.MDLVertexFormat.char()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLVertexFormat.rawValue(MDLVertexFormat)", { $0.rawValue } as @Sendable (MDLVertexFormat) -> UInt)
+    } else {
+        try обработать("ModelIO.MDLVertexFormat.rawValue(MDLVertexFormat)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть15354(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLVertexFormat.init(rawValue:UInt)", { MDLVertexFormat(rawValue: $0) } as @Sendable (UInt) -> MDLVertexFormat?)
+    } else {
+        try обработать("ModelIO.MDLVertexFormat.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ModelIO.MDLVertexFormat.rawValue(MDLVertexFormat)", { $0.rawValue } as @Sendable (MDLVertexFormat) -> UInt)
+    } else {
+        try обработать("ModelIO.MDLVertexFormat.rawValue(MDLVertexFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

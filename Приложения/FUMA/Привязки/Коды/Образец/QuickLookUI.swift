@@ -2,6 +2,6 @@
 import Foundation
 import QuickLookUI
 
-@MainActor func примерQuickLookUI(_ числа: inout [String: String]) {
-    числа["QuickLookUI.QLPreviewViewStyle.init(rawValue:UInt)"] = String(QLPreviewViewStyle.compact.rawValue as UInt)
+@MainActor func примерQuickLookUI(_ значения: inout [String: String]) {
+    значения["QuickLookUI.QLPreviewViewStyle.init(rawValue:UInt)"] = String(QLPreviewViewStyle.compact.rawValue as UInt)
 }

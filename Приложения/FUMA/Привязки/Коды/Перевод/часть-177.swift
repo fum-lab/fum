@@ -1,111 +1,51 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import Swift
-@MainActor func часть15927(_ память: inout ПамятьAPI) throws {
+import SoundAnalysis
+@MainActor func часть17946(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.FloatingPointSign.minus()", { FloatingPointSign.minus } as @Sendable () -> FloatingPointSign)
+        try выполнить(&память, "SoundAnalysis.SNClassifierIdentifier.version1()", { SNClassifierIdentifier.version1 } as @Sendable () -> SNClassifierIdentifier)
     } else {
-        try обработать("Swift.FloatingPointSign.minus()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SoundAnalysis.SNClassifierIdentifier.version1()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.FloatingPointSign.rawValue(FloatingPointSign)", { $0.rawValue } as @Sendable (FloatingPointSign) -> Int)
+        try выполнить(&память, "SoundAnalysis.SNClassifierIdentifier.rawValue(SNClassifierIdentifier)", { $0.rawValue } as @Sendable (SNClassifierIdentifier) -> String)
     } else {
-        try обработать("Swift.FloatingPointSign.rawValue(FloatingPointSign)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть15930(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.FloatingPointSign.init(rawValue:Int)", { FloatingPointSign(rawValue: $0) } as @Sendable (Int) -> FloatingPointSign?)
-    } else {
-        try обработать("Swift.FloatingPointSign.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.FloatingPointSign.rawValue(FloatingPointSign)", { $0.rawValue } as @Sendable (FloatingPointSign) -> Int)
-    } else {
-        try обработать("Swift.FloatingPointSign.rawValue(FloatingPointSign)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SoundAnalysis.SNClassifierIdentifier.rawValue(SNClassifierIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть15933(_ память: inout ПамятьAPI) throws {
+@MainActor func часть17949(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.JobPriority.init(rawValue:JobPriority.RawValue)", { JobPriority(rawValue: $0) } as @Sendable (JobPriority.RawValue) -> JobPriority)
+        try выполнить(&память, "SoundAnalysis.SNClassifierIdentifier.init(rawValue:String)", { SNClassifierIdentifier(rawValue: $0) } as @Sendable (String) -> SNClassifierIdentifier)
     } else {
-        try обработать("Swift.JobPriority.init(rawValue:JobPriority.RawValue)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SoundAnalysis.SNClassifierIdentifier.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.JobPriority.rawValue(JobPriority)", { $0.rawValue } as @Sendable (JobPriority) -> JobPriority.RawValue)
+        try выполнить(&память, "SoundAnalysis.SNClassifierIdentifier.rawValue(SNClassifierIdentifier)", { $0.rawValue } as @Sendable (SNClassifierIdentifier) -> String)
     } else {
-        try обработать("Swift.JobPriority.rawValue(JobPriority)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть15936(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.TaskPriority.background()", { TaskPriority.background } as @Sendable () -> TaskPriority)
-    } else {
-        try обработать("Swift.TaskPriority.background()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.TaskPriority.rawValue(TaskPriority)", { $0.rawValue } as @Sendable (TaskPriority) -> UInt8)
-    } else {
-        try обработать("Swift.TaskPriority.rawValue(TaskPriority)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SoundAnalysis.SNClassifierIdentifier.rawValue(SNClassifierIdentifier)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть15939(_ память: inout ПамятьAPI) throws {
+@MainActor func часть17952(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.TaskPriority.init(rawValue:UInt8)", { TaskPriority(rawValue: $0) } as @Sendable (UInt8) -> TaskPriority)
+        try выполнить(&память, "SoundAnalysis.SNError.Code.invalidFile()", { SNError.Code.invalidFile } as @Sendable () -> SNError.Code)
     } else {
-        try обработать("Swift.TaskPriority.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SoundAnalysis.SNError.Code.invalidFile()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.TaskPriority.rawValue(TaskPriority)", { $0.rawValue } as @Sendable (TaskPriority) -> UInt8)
+        try выполнить(&память, "SoundAnalysis.SNError.Code.rawValue(SNError.Code)", { $0.rawValue } as @Sendable (SNError.Code) -> Int)
     } else {
-        try обработать("Swift.TaskPriority.rawValue(TaskPriority)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть15942(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.Unicode.CanonicalCombiningClass.above()", { Unicode.CanonicalCombiningClass.above } as @Sendable () -> Unicode.CanonicalCombiningClass)
-    } else {
-        try обработать("Swift.Unicode.CanonicalCombiningClass.above()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.Unicode.CanonicalCombiningClass.rawValue(Unicode.CanonicalCombiningClass)", { $0.rawValue } as @Sendable (Unicode.CanonicalCombiningClass) -> UInt8)
-    } else {
-        try обработать("Swift.Unicode.CanonicalCombiningClass.rawValue(Unicode.CanonicalCombiningClass)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SoundAnalysis.SNError.Code.rawValue(SNError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть15945(_ память: inout ПамятьAPI) throws {
+@MainActor func часть17955(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.Unicode.CanonicalCombiningClass.init(rawValue:UInt8)", { Unicode.CanonicalCombiningClass(rawValue: $0) } as @Sendable (UInt8) -> Unicode.CanonicalCombiningClass)
+        try выполнить(&память, "SoundAnalysis.SNError.Code.init(rawValue:Int)", { SNError.Code(rawValue: $0) } as @Sendable (Int) -> SNError.Code?)
     } else {
-        try обработать("Swift.Unicode.CanonicalCombiningClass.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SoundAnalysis.SNError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.Unicode.CanonicalCombiningClass.rawValue(Unicode.CanonicalCombiningClass)", { $0.rawValue } as @Sendable (Unicode.CanonicalCombiningClass) -> UInt8)
+        try выполнить(&память, "SoundAnalysis.SNError.Code.rawValue(SNError.Code)", { $0.rawValue } as @Sendable (SNError.Code) -> Int)
     } else {
-        try обработать("Swift.Unicode.CanonicalCombiningClass.rawValue(Unicode.CanonicalCombiningClass)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть15948(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.invalidNonSurrogateCodePointByte()", { Unicode.UTF8.ValidationError.Kind.invalidNonSurrogateCodePointByte } as @Sendable () -> Unicode.UTF8.ValidationError.Kind)
-    } else {
-        try обработать("Swift.Unicode.UTF8.ValidationError.Kind.invalidNonSurrogateCodePointByte()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)", { $0.rawValue } as @Sendable (Unicode.UTF8.ValidationError.Kind) -> UInt8)
-    } else {
-        try обработать("Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть15951(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.init(rawValue:UInt8)", { Unicode.UTF8.ValidationError.Kind(rawValue: $0) } as @Sendable (UInt8) -> Unicode.UTF8.ValidationError.Kind?)
-    } else {
-        try обработать("Swift.Unicode.UTF8.ValidationError.Kind.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)", { $0.rawValue } as @Sendable (Unicode.UTF8.ValidationError.Kind) -> UInt8)
-    } else {
-        try обработать("Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SoundAnalysis.SNError.Code.rawValue(SNError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

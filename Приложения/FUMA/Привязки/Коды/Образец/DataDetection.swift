@@ -2,6 +2,6 @@
 import DataDetection
 import Foundation
 
-@MainActor func примерDataDetection(_ числа: inout [String: String]) {
-    числа["DataDetection.DataDetector.MatchType.init(rawValue:UInt64)"] = String(DataDetector.MatchType.all.rawValue as UInt64)
+@MainActor func примерDataDetection(_ значения: inout [String: String]) {
+    значения["DataDetection.DataDetector.MatchType.init(rawValue:UInt64)"] = String(DataDetector.MatchType.all.rawValue as UInt64)
 }

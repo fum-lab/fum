@@ -2,6 +2,6 @@
 import Foundation
 import OpenDirectory
 
-@MainActor func примерOpenDirectory(_ числа: inout [String: String]) {
-    числа["OpenDirectory.ODFrameworkErrors.init(rawValue:UInt32)"] = подобрать { (n: UInt32) -> UInt32? in ODFrameworkErrors(rawValue: n).rawValue }
+@MainActor func примерOpenDirectory(_ значения: inout [String: String]) {
+    значения["OpenDirectory.ODFrameworkErrors.init(rawValue:UInt32)"] = подобрать { (n: UInt32) -> UInt32? in ODFrameworkErrors(rawValue: n).rawValue }
 }

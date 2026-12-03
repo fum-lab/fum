@@ -1,51 +1,27 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import JavaScriptCore
-@MainActor func часть9744(_ память: inout ПамятьAPI) throws {
+import IntentsUI
+@MainActor func часть11376(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "JavaScriptCore.JSRelationCondition.equal()", { JSRelationCondition.equal } as @Sendable () -> JSRelationCondition)
+        try выполнить(&память, "IntentsUI.INUIAddVoiceShortcutButtonStyle.automatic()", { INUIAddVoiceShortcutButtonStyle.automatic } as @Sendable () -> INUIAddVoiceShortcutButtonStyle)
     } else {
-        try обработать("JavaScriptCore.JSRelationCondition.equal()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IntentsUI.INUIAddVoiceShortcutButtonStyle.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "JavaScriptCore.JSRelationCondition.rawValue(JSRelationCondition)", { $0.rawValue } as @Sendable (JSRelationCondition) -> UInt32)
+        try выполнить(&память, "IntentsUI.INUIAddVoiceShortcutButtonStyle.rawValue(INUIAddVoiceShortcutButtonStyle)", { $0.rawValue } as @Sendable (INUIAddVoiceShortcutButtonStyle) -> UInt)
     } else {
-        try обработать("JavaScriptCore.JSRelationCondition.rawValue(JSRelationCondition)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9747(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "JavaScriptCore.JSRelationCondition.init(rawValue:UInt32)", { JSRelationCondition(rawValue: $0) } as @Sendable (UInt32) -> JSRelationCondition?)
-    } else {
-        try обработать("JavaScriptCore.JSRelationCondition.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "JavaScriptCore.JSRelationCondition.rawValue(JSRelationCondition)", { $0.rawValue } as @Sendable (JSRelationCondition) -> UInt32)
-    } else {
-        try обработать("JavaScriptCore.JSRelationCondition.rawValue(JSRelationCondition)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IntentsUI.INUIAddVoiceShortcutButtonStyle.rawValue(INUIAddVoiceShortcutButtonStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9750(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11379(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "JavaScriptCore.JSType.init(rawValue:UInt32)", { JSType(rawValue: $0) } as @Sendable (UInt32) -> JSType)
+        try выполнить(&память, "IntentsUI.INUIAddVoiceShortcutButtonStyle.init(rawValue:UInt)", { INUIAddVoiceShortcutButtonStyle(rawValue: $0) } as @Sendable (UInt) -> INUIAddVoiceShortcutButtonStyle?)
     } else {
-        try обработать("JavaScriptCore.JSType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IntentsUI.INUIAddVoiceShortcutButtonStyle.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "JavaScriptCore.JSType.rawValue(JSType)", { $0.rawValue } as @Sendable (JSType) -> UInt32)
+        try выполнить(&память, "IntentsUI.INUIAddVoiceShortcutButtonStyle.rawValue(INUIAddVoiceShortcutButtonStyle)", { $0.rawValue } as @Sendable (INUIAddVoiceShortcutButtonStyle) -> UInt)
     } else {
-        try обработать("JavaScriptCore.JSType.rawValue(JSType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9753(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "JavaScriptCore.JSTypedArrayType.init(rawValue:UInt32)", { JSTypedArrayType(rawValue: $0) } as @Sendable (UInt32) -> JSTypedArrayType)
-    } else {
-        try обработать("JavaScriptCore.JSTypedArrayType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "JavaScriptCore.JSTypedArrayType.rawValue(JSTypedArrayType)", { $0.rawValue } as @Sendable (JSTypedArrayType) -> UInt32)
-    } else {
-        try обработать("JavaScriptCore.JSTypedArrayType.rawValue(JSTypedArrayType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IntentsUI.INUIAddVoiceShortcutButtonStyle.rawValue(INUIAddVoiceShortcutButtonStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

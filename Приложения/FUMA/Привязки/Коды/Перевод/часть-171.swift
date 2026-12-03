@@ -1,52 +1,51 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import SpatialPreview
-import USDKit
-@MainActor func часть15747(_ память: inout ПамятьAPI) throws {
+import SensitiveContentAnalysis
+@MainActor func часть17862(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SpatialPreview.USDPreviewSession.OptimizationSteps.compressed()", { USDPreviewSession.OptimizationSteps.compressed } as @Sendable () -> USDPreviewSession.OptimizationSteps)
+        try выполнить(&память, "SensitiveContentAnalysis.SCSensitivityAnalysis.ContentType.goreOrViolence()", { SCSensitivityAnalysis.ContentType.goreOrViolence } as @Sendable () -> SCSensitivityAnalysis.ContentType)
     } else {
-        try обработать("SpatialPreview.USDPreviewSession.OptimizationSteps.compressed()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SensitiveContentAnalysis.SCSensitivityAnalysis.ContentType.goreOrViolence()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SpatialPreview.USDPreviewSession.OptimizationSteps.rawValue(USDPreviewSession.OptimizationSteps)", { $0.rawValue } as @Sendable (USDPreviewSession.OptimizationSteps) -> Int)
+        try выполнить(&память, "SensitiveContentAnalysis.SCSensitivityAnalysis.ContentType.rawValue(SCSensitivityAnalysis.ContentType)", { $0.rawValue } as @Sendable (SCSensitivityAnalysis.ContentType) -> String)
     } else {
-        try обработать("SpatialPreview.USDPreviewSession.OptimizationSteps.rawValue(USDPreviewSession.OptimizationSteps)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть15750(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SpatialPreview.USDPreviewSession.OptimizationSteps.init(rawValue:Int)", { USDPreviewSession.OptimizationSteps(rawValue: $0) } as @Sendable (Int) -> USDPreviewSession.OptimizationSteps)
-    } else {
-        try обработать("SpatialPreview.USDPreviewSession.OptimizationSteps.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SpatialPreview.USDPreviewSession.OptimizationSteps.rawValue(USDPreviewSession.OptimizationSteps)", { $0.rawValue } as @Sendable (USDPreviewSession.OptimizationSteps) -> Int)
-    } else {
-        try обработать("SpatialPreview.USDPreviewSession.OptimizationSteps.rawValue(USDPreviewSession.OptimizationSteps)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SensitiveContentAnalysis.SCSensitivityAnalysis.ContentType.rawValue(SCSensitivityAnalysis.ContentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть15753(_ память: inout ПамятьAPI) throws {
+@MainActor func часть17865(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SpatialPreview.USDPreviewSession.SpatialViewerOptions.annotations()", { USDPreviewSession.SpatialViewerOptions.annotations } as @Sendable () -> USDPreviewSession.SpatialViewerOptions)
+        try выполнить(&память, "SensitiveContentAnalysis.SCSensitivityAnalysis.ContentType.init(rawValue:String)", { SCSensitivityAnalysis.ContentType(rawValue: $0) } as @Sendable (String) -> SCSensitivityAnalysis.ContentType)
     } else {
-        try обработать("SpatialPreview.USDPreviewSession.SpatialViewerOptions.annotations()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SensitiveContentAnalysis.SCSensitivityAnalysis.ContentType.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SpatialPreview.USDPreviewSession.SpatialViewerOptions.rawValue(USDPreviewSession.SpatialViewerOptions)", { $0.rawValue } as @Sendable (USDPreviewSession.SpatialViewerOptions) -> Int)
+        try выполнить(&память, "SensitiveContentAnalysis.SCSensitivityAnalysis.ContentType.rawValue(SCSensitivityAnalysis.ContentType)", { $0.rawValue } as @Sendable (SCSensitivityAnalysis.ContentType) -> String)
     } else {
-        try обработать("SpatialPreview.USDPreviewSession.SpatialViewerOptions.rawValue(USDPreviewSession.SpatialViewerOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SensitiveContentAnalysis.SCSensitivityAnalysis.ContentType.rawValue(SCSensitivityAnalysis.ContentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть15756(_ память: inout ПамятьAPI) throws {
+@MainActor func часть17868(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SpatialPreview.USDPreviewSession.SpatialViewerOptions.init(rawValue:Int)", { USDPreviewSession.SpatialViewerOptions(rawValue: $0) } as @Sendable (Int) -> USDPreviewSession.SpatialViewerOptions)
+        try выполнить(&память, "SensitiveContentAnalysis.SCSensitivityAnalysisPolicy.descriptiveInterventions()", { SCSensitivityAnalysisPolicy.descriptiveInterventions } as @Sendable () -> SCSensitivityAnalysisPolicy)
     } else {
-        try обработать("SpatialPreview.USDPreviewSession.SpatialViewerOptions.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SensitiveContentAnalysis.SCSensitivityAnalysisPolicy.descriptiveInterventions()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SpatialPreview.USDPreviewSession.SpatialViewerOptions.rawValue(USDPreviewSession.SpatialViewerOptions)", { $0.rawValue } as @Sendable (USDPreviewSession.SpatialViewerOptions) -> Int)
+        try выполнить(&память, "SensitiveContentAnalysis.SCSensitivityAnalysisPolicy.rawValue(SCSensitivityAnalysisPolicy)", { $0.rawValue } as @Sendable (SCSensitivityAnalysisPolicy) -> Int)
     } else {
-        try обработать("SpatialPreview.USDPreviewSession.SpatialViewerOptions.rawValue(USDPreviewSession.SpatialViewerOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SensitiveContentAnalysis.SCSensitivityAnalysisPolicy.rawValue(SCSensitivityAnalysisPolicy)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть17871(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SensitiveContentAnalysis.SCSensitivityAnalysisPolicy.init(rawValue:Int)", { SCSensitivityAnalysisPolicy(rawValue: $0) } as @Sendable (Int) -> SCSensitivityAnalysisPolicy?)
+    } else {
+        try обработать("SensitiveContentAnalysis.SCSensitivityAnalysisPolicy.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SensitiveContentAnalysis.SCSensitivityAnalysisPolicy.rawValue(SCSensitivityAnalysisPolicy)", { $0.rawValue } as @Sendable (SCSensitivityAnalysisPolicy) -> Int)
+    } else {
+        try обработать("SensitiveContentAnalysis.SCSensitivityAnalysisPolicy.rawValue(SCSensitivityAnalysisPolicy)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

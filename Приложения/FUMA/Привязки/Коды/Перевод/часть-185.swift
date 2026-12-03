@@ -1,147 +1,123 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import VideoSubscriberAccount
-@MainActor func часть16365(_ память: inout ПамятьAPI) throws {
+import Swift
+@MainActor func часть18276(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSAccountAccessStatus.denied()", { VSAccountAccessStatus.denied } as @Sendable () -> VSAccountAccessStatus)
+        try выполнить(&память, "Swift.CodingUserInfoKey.init(rawValue:String)", { CodingUserInfoKey(rawValue: $0) } as @Sendable (String) -> CodingUserInfoKey?)
     } else {
-        try обработать("VideoSubscriberAccount.VSAccountAccessStatus.denied()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.CodingUserInfoKey.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSAccountAccessStatus.rawValue(VSAccountAccessStatus)", { $0.rawValue } as @Sendable (VSAccountAccessStatus) -> Int)
+        try выполнить(&память, "Swift.CodingUserInfoKey.rawValue(CodingUserInfoKey)", { $0.rawValue } as @Sendable (CodingUserInfoKey) -> String)
     } else {
-        try обработать("VideoSubscriberAccount.VSAccountAccessStatus.rawValue(VSAccountAccessStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16368(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSAccountAccessStatus.init(rawValue:Int)", { VSAccountAccessStatus(rawValue: $0) } as @Sendable (Int) -> VSAccountAccessStatus?)
-    } else {
-        try обработать("VideoSubscriberAccount.VSAccountAccessStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSAccountAccessStatus.rawValue(VSAccountAccessStatus)", { $0.rawValue } as @Sendable (VSAccountAccessStatus) -> Int)
-    } else {
-        try обработать("VideoSubscriberAccount.VSAccountAccessStatus.rawValue(VSAccountAccessStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.CodingUserInfoKey.rawValue(CodingUserInfoKey)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16371(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18279(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSError.Code.accessNotGranted()", { VSError.Code.accessNotGranted } as @Sendable () -> VSError.Code)
+        try выполнить(&память, "Swift.FloatingPointSign.minus()", { FloatingPointSign.minus } as @Sendable () -> FloatingPointSign)
     } else {
-        try обработать("VideoSubscriberAccount.VSError.Code.accessNotGranted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.FloatingPointSign.minus()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSError.Code.rawValue(VSError.Code)", { $0.rawValue } as @Sendable (VSError.Code) -> Int)
+        try выполнить(&память, "Swift.FloatingPointSign.rawValue(FloatingPointSign)", { $0.rawValue } as @Sendable (FloatingPointSign) -> Int)
     } else {
-        try обработать("VideoSubscriberAccount.VSError.Code.rawValue(VSError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16374(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSError.Code.init(rawValue:Int)", { VSError.Code(rawValue: $0) } as @Sendable (Int) -> VSError.Code?)
-    } else {
-        try обработать("VideoSubscriberAccount.VSError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSError.Code.rawValue(VSError.Code)", { $0.rawValue } as @Sendable (VSError.Code) -> Int)
-    } else {
-        try обработать("VideoSubscriberAccount.VSError.Code.rawValue(VSError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.FloatingPointSign.rawValue(FloatingPointSign)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16377(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18282(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSSubscriptionAccessLevel.freeWithAccount()", { VSSubscriptionAccessLevel.freeWithAccount } as @Sendable () -> VSSubscriptionAccessLevel)
+        try выполнить(&память, "Swift.FloatingPointSign.init(rawValue:Int)", { FloatingPointSign(rawValue: $0) } as @Sendable (Int) -> FloatingPointSign?)
     } else {
-        try обработать("VideoSubscriberAccount.VSSubscriptionAccessLevel.freeWithAccount()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.FloatingPointSign.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSSubscriptionAccessLevel.rawValue(VSSubscriptionAccessLevel)", { $0.rawValue } as @Sendable (VSSubscriptionAccessLevel) -> Int)
+        try выполнить(&память, "Swift.FloatingPointSign.rawValue(FloatingPointSign)", { $0.rawValue } as @Sendable (FloatingPointSign) -> Int)
     } else {
-        try обработать("VideoSubscriberAccount.VSSubscriptionAccessLevel.rawValue(VSSubscriptionAccessLevel)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16380(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSSubscriptionAccessLevel.init(rawValue:Int)", { VSSubscriptionAccessLevel(rawValue: $0) } as @Sendable (Int) -> VSSubscriptionAccessLevel?)
-    } else {
-        try обработать("VideoSubscriberAccount.VSSubscriptionAccessLevel.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSSubscriptionAccessLevel.rawValue(VSSubscriptionAccessLevel)", { $0.rawValue } as @Sendable (VSSubscriptionAccessLevel) -> Int)
-    } else {
-        try обработать("VideoSubscriberAccount.VSSubscriptionAccessLevel.rawValue(VSSubscriptionAccessLevel)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.FloatingPointSign.rawValue(FloatingPointSign)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16383(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18285(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccount.AccountType.free()", { VSUserAccount.AccountType.free } as @Sendable () -> VSUserAccount.AccountType)
+        try выполнить(&память, "Swift.JobPriority.init(rawValue:JobPriority.RawValue)", { JobPriority(rawValue: $0) } as @Sendable (JobPriority.RawValue) -> JobPriority)
     } else {
-        try обработать("VideoSubscriberAccount.VSUserAccount.AccountType.free()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.JobPriority.init(rawValue:JobPriority.RawValue)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccount.AccountType.rawValue(VSUserAccount.AccountType)", { $0.rawValue } as @Sendable (VSUserAccount.AccountType) -> Int)
+        try выполнить(&память, "Swift.JobPriority.rawValue(JobPriority)", { $0.rawValue } as @Sendable (JobPriority) -> JobPriority.RawValue)
     } else {
-        try обработать("VideoSubscriberAccount.VSUserAccount.AccountType.rawValue(VSUserAccount.AccountType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16386(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccount.AccountType.init(rawValue:Int)", { VSUserAccount.AccountType(rawValue: $0) } as @Sendable (Int) -> VSUserAccount.AccountType?)
-    } else {
-        try обработать("VideoSubscriberAccount.VSUserAccount.AccountType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccount.AccountType.rawValue(VSUserAccount.AccountType)", { $0.rawValue } as @Sendable (VSUserAccount.AccountType) -> Int)
-    } else {
-        try обработать("VideoSubscriberAccount.VSUserAccount.AccountType.rawValue(VSUserAccount.AccountType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.JobPriority.rawValue(JobPriority)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16389(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18288(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccount.OriginatingDeviceCategory.mobile()", { VSUserAccount.OriginatingDeviceCategory.mobile } as @Sendable () -> VSUserAccount.OriginatingDeviceCategory)
+        try выполнить(&память, "Swift.TaskPriority.background()", { TaskPriority.background } as @Sendable () -> TaskPriority)
     } else {
-        try обработать("VideoSubscriberAccount.VSUserAccount.OriginatingDeviceCategory.mobile()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.TaskPriority.background()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccount.OriginatingDeviceCategory.rawValue(VSUserAccount.OriginatingDeviceCategory)", { $0.rawValue } as @Sendable (VSUserAccount.OriginatingDeviceCategory) -> Int)
+        try выполнить(&память, "Swift.TaskPriority.rawValue(TaskPriority)", { $0.rawValue } as @Sendable (TaskPriority) -> UInt8)
     } else {
-        try обработать("VideoSubscriberAccount.VSUserAccount.OriginatingDeviceCategory.rawValue(VSUserAccount.OriginatingDeviceCategory)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16392(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccount.OriginatingDeviceCategory.init(rawValue:Int)", { VSUserAccount.OriginatingDeviceCategory(rawValue: $0) } as @Sendable (Int) -> VSUserAccount.OriginatingDeviceCategory?)
-    } else {
-        try обработать("VideoSubscriberAccount.VSUserAccount.OriginatingDeviceCategory.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccount.OriginatingDeviceCategory.rawValue(VSUserAccount.OriginatingDeviceCategory)", { $0.rawValue } as @Sendable (VSUserAccount.OriginatingDeviceCategory) -> Int)
-    } else {
-        try обработать("VideoSubscriberAccount.VSUserAccount.OriginatingDeviceCategory.rawValue(VSUserAccount.OriginatingDeviceCategory)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.TaskPriority.rawValue(TaskPriority)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16395(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18291(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccountManager.QueryOptions.allDevices()", { VSUserAccountManager.QueryOptions.allDevices } as @Sendable () -> VSUserAccountManager.QueryOptions)
+        try выполнить(&память, "Swift.TaskPriority.init(rawValue:UInt8)", { TaskPriority(rawValue: $0) } as @Sendable (UInt8) -> TaskPriority)
     } else {
-        try обработать("VideoSubscriberAccount.VSUserAccountManager.QueryOptions.allDevices()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.TaskPriority.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccountManager.QueryOptions.rawValue(VSUserAccountManager.QueryOptions)", { $0.rawValue } as @Sendable (VSUserAccountManager.QueryOptions) -> Int)
+        try выполнить(&память, "Swift.TaskPriority.rawValue(TaskPriority)", { $0.rawValue } as @Sendable (TaskPriority) -> UInt8)
     } else {
-        try обработать("VideoSubscriberAccount.VSUserAccountManager.QueryOptions.rawValue(VSUserAccountManager.QueryOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.TaskPriority.rawValue(TaskPriority)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16398(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18294(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccountManager.QueryOptions.init(rawValue:Int)", { VSUserAccountManager.QueryOptions(rawValue: $0) } as @Sendable (Int) -> VSUserAccountManager.QueryOptions)
+        try выполнить(&память, "Swift.Unicode.CanonicalCombiningClass.above()", { Unicode.CanonicalCombiningClass.above } as @Sendable () -> Unicode.CanonicalCombiningClass)
     } else {
-        try обработать("VideoSubscriberAccount.VSUserAccountManager.QueryOptions.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.Unicode.CanonicalCombiningClass.above()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "VideoSubscriberAccount.VSUserAccountManager.QueryOptions.rawValue(VSUserAccountManager.QueryOptions)", { $0.rawValue } as @Sendable (VSUserAccountManager.QueryOptions) -> Int)
+        try выполнить(&память, "Swift.Unicode.CanonicalCombiningClass.rawValue(Unicode.CanonicalCombiningClass)", { $0.rawValue } as @Sendable (Unicode.CanonicalCombiningClass) -> UInt8)
     } else {
-        try обработать("VideoSubscriberAccount.VSUserAccountManager.QueryOptions.rawValue(VSUserAccountManager.QueryOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.Unicode.CanonicalCombiningClass.rawValue(Unicode.CanonicalCombiningClass)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18297(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Unicode.CanonicalCombiningClass.init(rawValue:UInt8)", { Unicode.CanonicalCombiningClass(rawValue: $0) } as @Sendable (UInt8) -> Unicode.CanonicalCombiningClass)
+    } else {
+        try обработать("Swift.Unicode.CanonicalCombiningClass.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Unicode.CanonicalCombiningClass.rawValue(Unicode.CanonicalCombiningClass)", { $0.rawValue } as @Sendable (Unicode.CanonicalCombiningClass) -> UInt8)
+    } else {
+        try обработать("Swift.Unicode.CanonicalCombiningClass.rawValue(Unicode.CanonicalCombiningClass)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18300(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.invalidNonSurrogateCodePointByte()", { Unicode.UTF8.ValidationError.Kind.invalidNonSurrogateCodePointByte } as @Sendable () -> Unicode.UTF8.ValidationError.Kind)
+    } else {
+        try обработать("Swift.Unicode.UTF8.ValidationError.Kind.invalidNonSurrogateCodePointByte()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)", { $0.rawValue } as @Sendable (Unicode.UTF8.ValidationError.Kind) -> UInt8)
+    } else {
+        try обработать("Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть18303(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.init(rawValue:UInt8)", { Unicode.UTF8.ValidationError.Kind(rawValue: $0) } as @Sendable (UInt8) -> Unicode.UTF8.ValidationError.Kind?)
+    } else {
+        try обработать("Swift.Unicode.UTF8.ValidationError.Kind.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)", { $0.rawValue } as @Sendable (Unicode.UTF8.ValidationError.Kind) -> UInt8)
+    } else {
+        try обработать("Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

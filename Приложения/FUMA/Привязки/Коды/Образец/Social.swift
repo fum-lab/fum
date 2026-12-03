@@ -2,6 +2,6 @@
 import Foundation
 import Social
 
-@MainActor func примерSocial(_ числа: inout [String: String]) {
-    числа["Social.SLRequestMethod.init(rawValue:Int)"] = String(SLRequestMethod.DELETE.rawValue as Int)
+@MainActor func примерSocial(_ значения: inout [String: String]) {
+    значения["Social.SLRequestMethod.init(rawValue:Int)"] = String(SLRequestMethod.DELETE.rawValue as Int)
 }

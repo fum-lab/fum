@@ -1,255 +1,219 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import IOUSBHost
-@MainActor func часть9261(_ память: inout ПамятьAPI) throws {
+import IOSurface
+@MainActor func часть10731(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostAbortOption.asynchronous()", { IOUSBHostAbortOption.asynchronous } as @Sendable () -> IOUSBHostAbortOption)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentName.alpha()", { IOSurfaceComponentName.alpha } as @Sendable () -> IOSurfaceComponentName)
     } else {
-        try обработать("IOUSBHost.IOUSBHostAbortOption.asynchronous()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentName.alpha()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostAbortOption.rawValue(IOUSBHostAbortOption)", { $0.rawValue } as @Sendable (IOUSBHostAbortOption) -> UInt)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentName.rawValue(IOSurfaceComponentName)", { $0.rawValue } as @Sendable (IOSurfaceComponentName) -> Int32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostAbortOption.rawValue(IOUSBHostAbortOption)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9264(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostAbortOption.init(rawValue:UInt)", { IOUSBHostAbortOption(rawValue: $0) } as @Sendable (UInt) -> IOUSBHostAbortOption?)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostAbortOption.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostAbortOption.rawValue(IOUSBHostAbortOption)", { $0.rawValue } as @Sendable (IOUSBHostAbortOption) -> UInt)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostAbortOption.rawValue(IOUSBHostAbortOption)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentName.rawValue(IOSurfaceComponentName)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9267(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10734(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIControllerState.init(rawValue:UInt32)", { IOUSBHostCIControllerState(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCIControllerState)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentName.init(rawValue:Int32)", { IOSurfaceComponentName(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceComponentName?)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIControllerState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentName.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIControllerState.rawValue(IOUSBHostCIControllerState)", { $0.rawValue } as @Sendable (IOUSBHostCIControllerState) -> UInt32)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentName.rawValue(IOSurfaceComponentName)", { $0.rawValue } as @Sendable (IOSurfaceComponentName) -> Int32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIControllerState.rawValue(IOUSBHostCIControllerState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9270(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIDeviceSpeed.init(rawValue:UInt32)", { IOUSBHostCIDeviceSpeed(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCIDeviceSpeed)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCIDeviceSpeed.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIDeviceSpeed.rawValue(IOUSBHostCIDeviceSpeed)", { $0.rawValue } as @Sendable (IOUSBHostCIDeviceSpeed) -> UInt32)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCIDeviceSpeed.rawValue(IOUSBHostCIDeviceSpeed)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentName.rawValue(IOSurfaceComponentName)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9273(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10737(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIDeviceState.init(rawValue:UInt32)", { IOUSBHostCIDeviceState(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCIDeviceState)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentRange.fullRange()", { IOSurfaceComponentRange.fullRange } as @Sendable () -> IOSurfaceComponentRange)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIDeviceState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentRange.fullRange()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIDeviceState.rawValue(IOUSBHostCIDeviceState)", { $0.rawValue } as @Sendable (IOUSBHostCIDeviceState) -> UInt32)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentRange.rawValue(IOSurfaceComponentRange)", { $0.rawValue } as @Sendable (IOSurfaceComponentRange) -> Int32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIDeviceState.rawValue(IOUSBHostCIDeviceState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9276(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIEndpointState.init(rawValue:UInt32)", { IOUSBHostCIEndpointState(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCIEndpointState)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCIEndpointState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIEndpointState.rawValue(IOUSBHostCIEndpointState)", { $0.rawValue } as @Sendable (IOUSBHostCIEndpointState) -> UInt32)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCIEndpointState.rawValue(IOUSBHostCIEndpointState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentRange.rawValue(IOSurfaceComponentRange)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9279(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10740(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIExceptionType.init(rawValue:UInt32)", { IOUSBHostCIExceptionType(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCIExceptionType)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentRange.init(rawValue:Int32)", { IOSurfaceComponentRange(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceComponentRange?)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIExceptionType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentRange.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIExceptionType.rawValue(IOUSBHostCIExceptionType)", { $0.rawValue } as @Sendable (IOUSBHostCIExceptionType) -> UInt32)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentRange.rawValue(IOSurfaceComponentRange)", { $0.rawValue } as @Sendable (IOSurfaceComponentRange) -> Int32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIExceptionType.rawValue(IOUSBHostCIExceptionType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9282(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCILinkState.init(rawValue:UInt32)", { IOUSBHostCILinkState(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCILinkState)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCILinkState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCILinkState.rawValue(IOUSBHostCILinkState)", { $0.rawValue } as @Sendable (IOUSBHostCILinkState) -> UInt32)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCILinkState.rawValue(IOUSBHostCILinkState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentRange.rawValue(IOSurfaceComponentRange)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9285(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10743(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIMessageStatus.init(rawValue:UInt32)", { IOUSBHostCIMessageStatus(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCIMessageStatus)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentType.float()", { IOSurfaceComponentType.float } as @Sendable () -> IOSurfaceComponentType)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIMessageStatus.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentType.float()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIMessageStatus.rawValue(IOUSBHostCIMessageStatus)", { $0.rawValue } as @Sendable (IOUSBHostCIMessageStatus) -> UInt32)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentType.rawValue(IOSurfaceComponentType)", { $0.rawValue } as @Sendable (IOSurfaceComponentType) -> Int32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIMessageStatus.rawValue(IOUSBHostCIMessageStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9288(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIMessageType.init(rawValue:UInt32)", { IOUSBHostCIMessageType(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCIMessageType)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCIMessageType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIMessageType.rawValue(IOUSBHostCIMessageType)", { $0.rawValue } as @Sendable (IOUSBHostCIMessageType) -> UInt32)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCIMessageType.rawValue(IOUSBHostCIMessageType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentType.rawValue(IOSurfaceComponentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9291(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10746(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIPortState.init(rawValue:UInt32)", { IOUSBHostCIPortState(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCIPortState)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentType.init(rawValue:Int32)", { IOSurfaceComponentType(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceComponentType?)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIPortState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentType.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIPortState.rawValue(IOUSBHostCIPortState)", { $0.rawValue } as @Sendable (IOUSBHostCIPortState) -> UInt32)
+        try выполнить(&память, "IOSurface.IOSurfaceComponentType.rawValue(IOSurfaceComponentType)", { $0.rawValue } as @Sendable (IOSurfaceComponentType) -> Int32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostCIPortState.rawValue(IOUSBHostCIPortState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9294(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIUserClientVersion.init(rawValue:UInt32)", { IOUSBHostCIUserClientVersion(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostCIUserClientVersion)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCIUserClientVersion.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostCIUserClientVersion.rawValue(IOUSBHostCIUserClientVersion)", { $0.rawValue } as @Sendable (IOUSBHostCIUserClientVersion) -> UInt32)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostCIUserClientVersion.rawValue(IOUSBHostCIUserClientVersion)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceComponentType.rawValue(IOSurfaceComponentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9297(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10749(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransactionOptions.wrap()", { IOUSBHostIsochronousTransactionOptions.wrap } as @Sendable () -> IOUSBHostIsochronousTransactionOptions)
+        try выполнить(&память, "IOSurface.IOSurfaceLockOptions.avoidSync()", { IOSurfaceLockOptions.avoidSync } as @Sendable () -> IOSurfaceLockOptions)
     } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransactionOptions.wrap()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceLockOptions.avoidSync()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransactionOptions.rawValue(IOUSBHostIsochronousTransactionOptions)", { $0.rawValue } as @Sendable (IOUSBHostIsochronousTransactionOptions) -> UInt32)
+        try выполнить(&память, "IOSurface.IOSurfaceLockOptions.rawValue(IOSurfaceLockOptions)", { $0.rawValue } as @Sendable (IOSurfaceLockOptions) -> UInt32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransactionOptions.rawValue(IOUSBHostIsochronousTransactionOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9300(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransactionOptions.init(rawValue:UInt32)", { IOUSBHostIsochronousTransactionOptions(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostIsochronousTransactionOptions)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransactionOptions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransactionOptions.rawValue(IOUSBHostIsochronousTransactionOptions)", { $0.rawValue } as @Sendable (IOUSBHostIsochronousTransactionOptions) -> UInt32)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransactionOptions.rawValue(IOUSBHostIsochronousTransactionOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceLockOptions.rawValue(IOSurfaceLockOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9303(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10752(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransferOptions.init(rawValue:UInt32)", { IOUSBHostIsochronousTransferOptions(rawValue: $0) } as @Sendable (UInt32) -> IOUSBHostIsochronousTransferOptions)
+        try выполнить(&память, "IOSurface.IOSurfaceLockOptions.init(rawValue:UInt32)", { IOSurfaceLockOptions(rawValue: $0) } as @Sendable (UInt32) -> IOSurfaceLockOptions)
     } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransferOptions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceLockOptions.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostIsochronousTransferOptions.rawValue(IOUSBHostIsochronousTransferOptions)", { $0.rawValue } as @Sendable (IOUSBHostIsochronousTransferOptions) -> UInt32)
+        try выполнить(&память, "IOSurface.IOSurfaceLockOptions.rawValue(IOSurfaceLockOptions)", { $0.rawValue } as @Sendable (IOSurfaceLockOptions) -> UInt32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostIsochronousTransferOptions.rawValue(IOUSBHostIsochronousTransferOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9306(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDataOptions.kernelUserShared()", { IOUSBHostObjectDataOptions.kernelUserShared } as @Sendable () -> IOUSBHostObjectDataOptions)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDataOptions.kernelUserShared()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDataOptions.rawValue(IOUSBHostObjectDataOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectDataOptions) -> UInt)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDataOptions.rawValue(IOUSBHostObjectDataOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceLockOptions.rawValue(IOSurfaceLockOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9309(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10755(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDataOptions.init(rawValue:UInt)", { IOUSBHostObjectDataOptions(rawValue: $0) } as @Sendable (UInt) -> IOUSBHostObjectDataOptions)
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerFlags.noFootprint()", { IOSurfaceMemoryLedgerFlags.noFootprint } as @Sendable () -> IOSurfaceMemoryLedgerFlags)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDataOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceMemoryLedgerFlags.noFootprint()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDataOptions.rawValue(IOUSBHostObjectDataOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectDataOptions) -> UInt)
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerFlags.rawValue(IOSurfaceMemoryLedgerFlags)", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerFlags) -> UInt32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDataOptions.rawValue(IOUSBHostObjectDataOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9312(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDestroyOptions.deviceSurrender()", { IOUSBHostObjectDestroyOptions.deviceSurrender } as @Sendable () -> IOUSBHostObjectDestroyOptions)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDestroyOptions.deviceSurrender()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDestroyOptions.rawValue(IOUSBHostObjectDestroyOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectDestroyOptions) -> UInt)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDestroyOptions.rawValue(IOUSBHostObjectDestroyOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceMemoryLedgerFlags.rawValue(IOSurfaceMemoryLedgerFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9315(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10758(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDestroyOptions.init(rawValue:UInt)", { IOUSBHostObjectDestroyOptions(rawValue: $0) } as @Sendable (UInt) -> IOUSBHostObjectDestroyOptions)
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerFlags.init(rawValue:UInt32)", { IOSurfaceMemoryLedgerFlags(rawValue: $0) } as @Sendable (UInt32) -> IOSurfaceMemoryLedgerFlags)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDestroyOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceMemoryLedgerFlags.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectDestroyOptions.rawValue(IOUSBHostObjectDestroyOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectDestroyOptions) -> UInt)
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerFlags.rawValue(IOSurfaceMemoryLedgerFlags)", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerFlags) -> UInt32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectDestroyOptions.rawValue(IOUSBHostObjectDestroyOptions)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9318(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectInitOptions.deviceCapture()", { IOUSBHostObjectInitOptions.deviceCapture } as @Sendable () -> IOUSBHostObjectInitOptions)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectInitOptions.deviceCapture()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectInitOptions.rawValue(IOUSBHostObjectInitOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectInitOptions) -> UInt)
-    } else {
-        try обработать("IOUSBHost.IOUSBHostObjectInitOptions.rawValue(IOUSBHostObjectInitOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceMemoryLedgerFlags.rawValue(IOSurfaceMemoryLedgerFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9321(_ память: inout ПамятьAPI) throws {
+@MainActor func часть10761(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectInitOptions.init(rawValue:UInt)", { IOUSBHostObjectInitOptions(rawValue: $0) } as @Sendable (UInt) -> IOUSBHostObjectInitOptions)
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerTags.graphics()", { IOSurfaceMemoryLedgerTags.graphics } as @Sendable () -> IOSurfaceMemoryLedgerTags)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectInitOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceMemoryLedgerTags.graphics()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "IOUSBHost.IOUSBHostObjectInitOptions.rawValue(IOUSBHostObjectInitOptions)", { $0.rawValue } as @Sendable (IOUSBHostObjectInitOptions) -> UInt)
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerTags.rawValue(IOSurfaceMemoryLedgerTags)", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerTags) -> Int32)
     } else {
-        try обработать("IOUSBHost.IOUSBHostObjectInitOptions.rawValue(IOUSBHostObjectInitOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("IOSurface.IOSurfaceMemoryLedgerTags.rawValue(IOSurfaceMemoryLedgerTags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10764(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerTags.init(rawValue:Int32)", { IOSurfaceMemoryLedgerTags(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceMemoryLedgerTags?)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerTags.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceMemoryLedgerTags.rawValue(IOSurfaceMemoryLedgerTags)", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerTags) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceMemoryLedgerTags.rawValue(IOSurfaceMemoryLedgerTags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10767(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePropertyKey.allocSize()", { IOSurfacePropertyKey.allocSize } as @Sendable () -> IOSurfacePropertyKey)
+    } else {
+        try обработать("IOSurface.IOSurfacePropertyKey.allocSize()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePropertyKey.rawValue(IOSurfacePropertyKey)", { $0.rawValue } as @Sendable (IOSurfacePropertyKey) -> String)
+    } else {
+        try обработать("IOSurface.IOSurfacePropertyKey.rawValue(IOSurfacePropertyKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10770(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePropertyKey.init(rawValue:String)", { IOSurfacePropertyKey(rawValue: $0) } as @Sendable (String) -> IOSurfacePropertyKey)
+    } else {
+        try обработать("IOSurface.IOSurfacePropertyKey.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePropertyKey.rawValue(IOSurfacePropertyKey)", { $0.rawValue } as @Sendable (IOSurfacePropertyKey) -> String)
+    } else {
+        try обработать("IOSurface.IOSurfacePropertyKey.rawValue(IOSurfacePropertyKey)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10773(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePurgeabilityState.purgeableEmpty()", { IOSurfacePurgeabilityState.purgeableEmpty } as @Sendable () -> IOSurfacePurgeabilityState)
+    } else {
+        try обработать("IOSurface.IOSurfacePurgeabilityState.purgeableEmpty()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePurgeabilityState.rawValue(IOSurfacePurgeabilityState)", { $0.rawValue } as @Sendable (IOSurfacePurgeabilityState) -> UInt32)
+    } else {
+        try обработать("IOSurface.IOSurfacePurgeabilityState.rawValue(IOSurfacePurgeabilityState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10776(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePurgeabilityState.init(rawValue:UInt32)", { IOSurfacePurgeabilityState(rawValue: $0) } as @Sendable (UInt32) -> IOSurfacePurgeabilityState)
+    } else {
+        try обработать("IOSurface.IOSurfacePurgeabilityState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfacePurgeabilityState.rawValue(IOSurfacePurgeabilityState)", { $0.rawValue } as @Sendable (IOSurfacePurgeabilityState) -> UInt32)
+    } else {
+        try обработать("IOSurface.IOSurfacePurgeabilityState.rawValue(IOSurfacePurgeabilityState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10779(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceSubsampling.subsampling411()", { IOSurfaceSubsampling.subsampling411 } as @Sendable () -> IOSurfaceSubsampling)
+    } else {
+        try обработать("IOSurface.IOSurfaceSubsampling.subsampling411()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceSubsampling.rawValue(IOSurfaceSubsampling)", { $0.rawValue } as @Sendable (IOSurfaceSubsampling) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceSubsampling.rawValue(IOSurfaceSubsampling)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть10782(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceSubsampling.init(rawValue:Int32)", { IOSurfaceSubsampling(rawValue: $0) } as @Sendable (Int32) -> IOSurfaceSubsampling?)
+    } else {
+        try обработать("IOSurface.IOSurfaceSubsampling.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "IOSurface.IOSurfaceSubsampling.rawValue(IOSurfaceSubsampling)", { $0.rawValue } as @Sendable (IOSurfaceSubsampling) -> Int32)
+    } else {
+        try обработать("IOSurface.IOSurfaceSubsampling.rawValue(IOSurfaceSubsampling)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

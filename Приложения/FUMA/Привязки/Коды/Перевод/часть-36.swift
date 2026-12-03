@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Compression
 import Foundation
-@MainActor func часть4125(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4974(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Compression.compression_algorithm.init(rawValue:UInt32)", { compression_algorithm(rawValue: $0) } as @Sendable (UInt32) -> compression_algorithm)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("Compression.compression_algorithm.rawValue(compression_algorithm)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4128(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4977(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Compression.compression_status.init(rawValue:Int32)", { compression_status(rawValue: $0) } as @Sendable (Int32) -> compression_status)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("Compression.compression_status.rawValue(compression_status)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4131(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4980(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Compression.compression_stream_flags.init(rawValue:UInt32)", { compression_stream_flags(rawValue: $0) } as @Sendable (UInt32) -> compression_stream_flags)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("Compression.compression_stream_flags.rawValue(compression_stream_flags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4134(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4983(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Compression.compression_stream_operation.init(rawValue:UInt32)", { compression_stream_operation(rawValue: $0) } as @Sendable (UInt32) -> compression_stream_operation)
     } else {

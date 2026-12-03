@@ -2,6 +2,6 @@
 import AppTrackingTransparency
 import Foundation
 
-@MainActor func примерAppTrackingTransparency(_ числа: inout [String: String]) {
-    числа["AppTrackingTransparency.ATTrackingManager.AuthorizationStatus.init(rawValue:UInt)"] = String(ATTrackingManager.AuthorizationStatus.authorized.rawValue as UInt)
+@MainActor func примерAppTrackingTransparency(_ значения: inout [String: String]) {
+    значения["AppTrackingTransparency.ATTrackingManager.AuthorizationStatus.init(rawValue:UInt)"] = String(ATTrackingManager.AuthorizationStatus.authorized.rawValue as UInt)
 }

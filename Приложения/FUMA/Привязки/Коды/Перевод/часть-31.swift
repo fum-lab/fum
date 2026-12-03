@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Cinematic
 import Foundation
-@MainActor func часть3840(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4671(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNCinematicCapability.needsPreprocessing()", { CNCinematicCapability.needsPreprocessing } as @Sendable () -> CNCinematicCapability)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("Cinematic.CNCinematicCapability.rawValue(CNCinematicCapability)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3843(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4674(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNCinematicCapability.init(rawValue:Int)", { CNCinematicCapability(rawValue: $0) } as @Sendable (Int) -> CNCinematicCapability?)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("Cinematic.CNCinematicCapability.rawValue(CNCinematicCapability)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3846(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4677(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNCinematicError.Code.cancelled()", { CNCinematicError.Code.cancelled } as @Sendable () -> CNCinematicError.Code)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("Cinematic.CNCinematicError.Code.rawValue(CNCinematicError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3849(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4680(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNCinematicError.Code.init(rawValue:Int)", { CNCinematicError.Code(rawValue: $0) } as @Sendable (Int) -> CNCinematicError.Code?)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("Cinematic.CNCinematicError.Code.rawValue(CNCinematicError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3852(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4683(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNCinematicResourceVersion.version1()", { CNCinematicResourceVersion.version1 } as @Sendable () -> CNCinematicResourceVersion)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("Cinematic.CNCinematicResourceVersion.rawValue(CNCinematicResourceVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3855(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4686(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNCinematicResourceVersion.init(rawValue:Int)", { CNCinematicResourceVersion(rawValue: $0) } as @Sendable (Int) -> CNCinematicResourceVersion?)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("Cinematic.CNCinematicResourceVersion.rawValue(CNCinematicResourceVersion)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3858(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4689(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNDetectionGroupID.init(rawValue:Int64)", { CNDetectionGroupID(rawValue: $0) } as @Sendable (Int64) -> CNDetectionGroupID)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("Cinematic.CNDetectionGroupID.rawValue(CNDetectionGroupID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3861(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4692(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNDetectionID.init(rawValue:Int64)", { CNDetectionID(rawValue: $0) } as @Sendable (Int64) -> CNDetectionID)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("Cinematic.CNDetectionID.rawValue(CNDetectionID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3864(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4695(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNDetectionType.autoFocus()", { CNDetectionType.autoFocus } as @Sendable () -> CNDetectionType)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("Cinematic.CNDetectionType.rawValue(CNDetectionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3867(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4698(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNDetectionType.init(rawValue:Int)", { CNDetectionType(rawValue: $0) } as @Sendable (Int) -> CNDetectionType?)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("Cinematic.CNDetectionType.rawValue(CNDetectionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3870(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4701(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNRenderingQuality.export()", { CNRenderingQuality.export } as @Sendable () -> CNRenderingQuality)
     } else {
@@ -133,7 +133,7 @@ import Foundation
         try обработать("Cinematic.CNRenderingQuality.rawValue(CNRenderingQuality)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3873(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4704(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNRenderingQuality.init(rawValue:Int)", { CNRenderingQuality(rawValue: $0) } as @Sendable (Int) -> CNRenderingQuality?)
     } else {
@@ -145,7 +145,7 @@ import Foundation
         try обработать("Cinematic.CNRenderingQuality.rawValue(CNRenderingQuality)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3876(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4707(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNResourceStatus.needsDownloading()", { CNResourceStatus.needsDownloading } as @Sendable () -> CNResourceStatus)
     } else {
@@ -157,7 +157,7 @@ import Foundation
         try обработать("Cinematic.CNResourceStatus.rawValue(CNResourceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3879(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4710(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNResourceStatus.init(rawValue:Int)", { CNResourceStatus(rawValue: $0) } as @Sendable (Int) -> CNResourceStatus?)
     } else {
@@ -169,7 +169,7 @@ import Foundation
         try обработать("Cinematic.CNResourceStatus.rawValue(CNResourceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3882(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4713(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNSpatialAudioContentType.spatial()", { CNSpatialAudioContentType.spatial } as @Sendable () -> CNSpatialAudioContentType)
     } else {
@@ -181,7 +181,7 @@ import Foundation
         try обработать("Cinematic.CNSpatialAudioContentType.rawValue(CNSpatialAudioContentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3885(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4716(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNSpatialAudioContentType.init(rawValue:Int)", { CNSpatialAudioContentType(rawValue: $0) } as @Sendable (Int) -> CNSpatialAudioContentType?)
     } else {
@@ -193,7 +193,7 @@ import Foundation
         try обработать("Cinematic.CNSpatialAudioContentType.rawValue(CNSpatialAudioContentType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3888(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4719(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNSpatialAudioRenderingStyle.cinematic()", { CNSpatialAudioRenderingStyle.cinematic } as @Sendable () -> CNSpatialAudioRenderingStyle)
     } else {
@@ -205,7 +205,7 @@ import Foundation
         try обработать("Cinematic.CNSpatialAudioRenderingStyle.rawValue(CNSpatialAudioRenderingStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3891(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4722(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Cinematic.CNSpatialAudioRenderingStyle.init(rawValue:Int)", { CNSpatialAudioRenderingStyle(rawValue: $0) } as @Sendable (Int) -> CNSpatialAudioRenderingStyle?)
     } else {

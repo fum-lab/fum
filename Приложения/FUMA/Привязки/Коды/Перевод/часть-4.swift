@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import AVKit
 import Foundation
-@MainActor func часть660(_ память: inout ПамятьAPI) throws {
+@MainActor func часть936(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVCaptureViewControlsStyle.default()", { AVCaptureViewControlsStyle.default } as @Sendable () -> AVCaptureViewControlsStyle)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("AVKit.AVCaptureViewControlsStyle.rawValue(AVCaptureViewControlsStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть663(_ память: inout ПамятьAPI) throws {
+@MainActor func часть939(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVCaptureViewControlsStyle.init(rawValue:Int)", { AVCaptureViewControlsStyle(rawValue: $0) } as @Sendable (Int) -> AVCaptureViewControlsStyle?)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("AVKit.AVCaptureViewControlsStyle.rawValue(AVCaptureViewControlsStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть666(_ память: inout ПамятьAPI) throws {
+@MainActor func часть942(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVDisplayDynamicRange.automatic()", { AVDisplayDynamicRange.automatic } as @Sendable () -> AVDisplayDynamicRange)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("AVKit.AVDisplayDynamicRange.rawValue(AVDisplayDynamicRange)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть669(_ память: inout ПамятьAPI) throws {
+@MainActor func часть945(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVDisplayDynamicRange.init(rawValue:Int)", { AVDisplayDynamicRange(rawValue: $0) } as @Sendable (Int) -> AVDisplayDynamicRange?)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("AVKit.AVDisplayDynamicRange.rawValue(AVDisplayDynamicRange)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть672(_ память: inout ПамятьAPI) throws {
+@MainActor func часть948(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVLegibleMediaOptionsMenuController.MenuContents.all()", { AVLegibleMediaOptionsMenuController.MenuContents.all } as @Sendable () -> AVLegibleMediaOptionsMenuController.MenuContents)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("AVKit.AVLegibleMediaOptionsMenuController.MenuContents.rawValue(AVLegibleMediaOptionsMenuController.MenuContents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть675(_ память: inout ПамятьAPI) throws {
+@MainActor func часть951(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVLegibleMediaOptionsMenuController.MenuContents.init(rawValue:Int)", { AVLegibleMediaOptionsMenuController.MenuContents(rawValue: $0) } as @Sendable (Int) -> AVLegibleMediaOptionsMenuController.MenuContents)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("AVKit.AVLegibleMediaOptionsMenuController.MenuContents.rawValue(AVLegibleMediaOptionsMenuController.MenuContents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть678(_ память: inout ПамятьAPI) throws {
+@MainActor func часть954(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVLegibleMediaOptionsMenuController.StateChangeReason.languageMismatch()", { AVLegibleMediaOptionsMenuController.StateChangeReason.languageMismatch } as @Sendable () -> AVLegibleMediaOptionsMenuController.StateChangeReason)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("AVKit.AVLegibleMediaOptionsMenuController.StateChangeReason.rawValue(AVLegibleMediaOptionsMenuController.StateChangeReason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть681(_ память: inout ПамятьAPI) throws {
+@MainActor func часть957(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVLegibleMediaOptionsMenuController.StateChangeReason.init(rawValue:Int)", { AVLegibleMediaOptionsMenuController.StateChangeReason(rawValue: $0) } as @Sendable (Int) -> AVLegibleMediaOptionsMenuController.StateChangeReason?)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("AVKit.AVLegibleMediaOptionsMenuController.StateChangeReason.rawValue(AVLegibleMediaOptionsMenuController.StateChangeReason)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть684(_ память: inout ПамятьAPI) throws {
+@MainActor func часть960(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVPlayerViewControlsStyle.default()", { AVPlayerViewControlsStyle.default } as @Sendable () -> AVPlayerViewControlsStyle)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("AVKit.AVPlayerViewControlsStyle.rawValue(AVPlayerViewControlsStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть687(_ память: inout ПамятьAPI) throws {
+@MainActor func часть963(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVPlayerViewControlsStyle.init(rawValue:Int)", { AVPlayerViewControlsStyle(rawValue: $0) } as @Sendable (Int) -> AVPlayerViewControlsStyle?)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("AVKit.AVPlayerViewControlsStyle.rawValue(AVPlayerViewControlsStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть690(_ память: inout ПамятьAPI) throws {
+@MainActor func часть966(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVPlayerViewTrimResult.cancelButton()", { AVPlayerViewTrimResult.cancelButton } as @Sendable () -> AVPlayerViewTrimResult)
     } else {
@@ -133,7 +133,7 @@ import Foundation
         try обработать("AVKit.AVPlayerViewTrimResult.rawValue(AVPlayerViewTrimResult)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть693(_ память: inout ПамятьAPI) throws {
+@MainActor func часть969(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVPlayerViewTrimResult.init(rawValue:Int)", { AVPlayerViewTrimResult(rawValue: $0) } as @Sendable (Int) -> AVPlayerViewTrimResult?)
     } else {
@@ -145,7 +145,7 @@ import Foundation
         try обработать("AVKit.AVPlayerViewTrimResult.rawValue(AVPlayerViewTrimResult)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть696(_ память: inout ПамятьAPI) throws {
+@MainActor func часть972(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVRoutePickerView.ButtonState.active()", { AVRoutePickerView.ButtonState.active } as @Sendable () -> AVRoutePickerView.ButtonState)
     } else {
@@ -157,7 +157,7 @@ import Foundation
         try обработать("AVKit.AVRoutePickerView.ButtonState.rawValue(AVRoutePickerView.ButtonState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть699(_ память: inout ПамятьAPI) throws {
+@MainActor func часть975(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVRoutePickerView.ButtonState.init(rawValue:Int)", { AVRoutePickerView.ButtonState(rawValue: $0) } as @Sendable (Int) -> AVRoutePickerView.ButtonState?)
     } else {
@@ -169,7 +169,7 @@ import Foundation
         try обработать("AVKit.AVRoutePickerView.ButtonState.rawValue(AVRoutePickerView.ButtonState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть702(_ память: inout ПамятьAPI) throws {
+@MainActor func часть978(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVVideoFrameAnalysisType.default()", { AVVideoFrameAnalysisType.default } as @Sendable () -> AVVideoFrameAnalysisType)
     } else {
@@ -181,7 +181,7 @@ import Foundation
         try обработать("AVKit.AVVideoFrameAnalysisType.rawValue(AVVideoFrameAnalysisType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть705(_ память: inout ПамятьAPI) throws {
+@MainActor func часть981(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "AVKit.AVVideoFrameAnalysisType.init(rawValue:UInt)", { AVVideoFrameAnalysisType(rawValue: $0) } as @Sendable (UInt) -> AVVideoFrameAnalysisType)
     } else {

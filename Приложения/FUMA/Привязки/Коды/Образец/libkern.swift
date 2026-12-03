@@ -2,6 +2,6 @@
 import Foundation
 import libkern
 
-@MainActor func примерlibkern(_ числа: inout [String: String]) {
-    числа["libkern.OSThermalPressureLevel.init(rawValue:UInt32)"] = подобрать { (n: UInt32) -> UInt32? in OSThermalPressureLevel(rawValue: n).rawValue }
+@MainActor func примерlibkern(_ значения: inout [String: String]) {
+    значения["libkern.OSThermalPressureLevel.init(rawValue:UInt32)"] = подобрать { (n: UInt32) -> UInt32? in OSThermalPressureLevel(rawValue: n).rawValue }
 }

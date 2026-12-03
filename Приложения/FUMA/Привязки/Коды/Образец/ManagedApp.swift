@@ -2,6 +2,6 @@
 import Foundation
 import ManagedApp
 
-@MainActor func примерManagedApp(_ числа: inout [String: String]) {
-    числа["ManagedApp.ManagedAppConfigurationDecodingErrorCode.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in ManagedAppConfigurationDecodingErrorCode(rawValue: n)?.rawValue }
+@MainActor func примерManagedApp(_ значения: inout [String: String]) {
+    значения["ManagedApp.ManagedAppConfigurationDecodingErrorCode.init(rawValue:Int)"] = подобрать { (n: Int) -> Int? in ManagedAppConfigurationDecodingErrorCode(rawValue: n)?.rawValue }
 }

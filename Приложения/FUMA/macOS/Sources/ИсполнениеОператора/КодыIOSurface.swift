@@ -18,6 +18,7 @@ extension КаталогAPI {
         добавить("IOSurface.IOSurfaceLockOptions.rawValue(IOSurfaceLockOptions)", "UInt32", "{ $0.rawValue } as @Sendable (IOSurfaceLockOptions) -> UInt32", { $0.rawValue } as @Sendable (IOSurfaceLockOptions) -> UInt32)
         добавить("IOSurface.IOSurfaceMemoryLedgerFlags.rawValue(IOSurfaceMemoryLedgerFlags)", "UInt32", "{ $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerFlags) -> UInt32", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerFlags) -> UInt32)
         добавить("IOSurface.IOSurfaceMemoryLedgerTags.rawValue(IOSurfaceMemoryLedgerTags)", "Int32", "{ $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerTags) -> Int32", { $0.rawValue } as @Sendable (IOSurfaceMemoryLedgerTags) -> Int32)
+        добавить("IOSurface.IOSurfacePropertyKey.rawValue(IOSurfacePropertyKey)", "String", "{ $0.rawValue } as @Sendable (IOSurfacePropertyKey) -> String", { $0.rawValue } as @Sendable (IOSurfacePropertyKey) -> String)
         добавить("IOSurface.IOSurfacePurgeabilityState.rawValue(IOSurfacePurgeabilityState)", "UInt32", "{ $0.rawValue } as @Sendable (IOSurfacePurgeabilityState) -> UInt32", { $0.rawValue } as @Sendable (IOSurfacePurgeabilityState) -> UInt32)
         добавить("IOSurface.IOSurfaceSubsampling.rawValue(IOSurfaceSubsampling)", "Int32", "{ $0.rawValue } as @Sendable (IOSurfaceSubsampling) -> Int32", { $0.rawValue } as @Sendable (IOSurfaceSubsampling) -> Int32)
     }

@@ -290,7 +290,7 @@ extension ПроверкаSDK.Библиотеки {
         var каталог = try выбранные(корень, модули, ключи)
         if сКодами {
             let нужны = Set(ключи.subtracting(каталог.keys).map { String($0.prefix { $0 != "." }) })
-            for код in try числовыеКоды(выбранные(корень, нужны, nil), нужны: ключи) where код.новое {
+            for код in try доступныеКоды(выбранные(корень, нужны, nil), нужны: ключи) where код.новое {
                 каталог[код.чтение.ключ] = код.чтение
             }
         }
@@ -496,7 +496,8 @@ extension ПроверкаSDK.Библиотеки {
         "System": ["CInterop.FileFlags": "UInt32"]
     ]
 
-    private static func целоеИмя(_ имя: String, _ модуль: String) -> String? {
+    private static func типКода(_ имя: String, _ модуль: String) -> String? {
+        if имя == "String" { return имя }
         if имя.wholeMatch(of: /U?Int(?:8|16|32|64)?/) != nil { return имя }
         return целыеИмена[модуль]?[имя]
     }
@@ -504,7 +505,7 @@ extension ПроверкаSDK.Библиотеки {
     private struct Код {
         let вход: String
         let тип: String
-        let число: String
+        let основа: String
         let создать: String
         let необязательный: Bool
         let чтение: Запись
@@ -518,6 +519,7 @@ extension ПроверкаSDK.Библиотеки {
 
     private enum РазборКода {
         case другой
+        case нетСвойства
         case недоступен(String)
         case отказ(String)
         case готов(Код)
@@ -534,7 +536,7 @@ extension ПроверкаSDK.Библиотеки {
             }
             guard let запись = каталог[ключ], let поля = ключ.wholeMatch(of: форма)?.output,
                   let м = поля[1].substring, let т = поля[2].substring, let ч = поля[3].substring,
-                  let число = целоеИмя(String(ч), String(м)) else {
+                  let основа = типКода(String(ч), String(м)) else {
                 итог[ключ] = .другой
                 continue
             }
@@ -548,11 +550,17 @@ extension ПроверкаSDK.Библиотеки {
             }
             let необязательный = запись.строка.contains("добавить(\"\(ключ)\", \"\(тип)?\",")
             if let прежняя = каталог[имя] {
-                let результаты = [число] + (целыеИмена[String(м)] ?? [:]).compactMap { $0.value == число ? $0.key : nil }
+                let результаты = [основа] + (целыеИмена[String(м)] ?? [:]).compactMap { $0.value == основа ? $0.key : nil }
                 guard результаты.contains(where: { прежняя.строка.contains("добавить(\"\(имя)\", \"\($0)\",") }),
                       [тип, тип + "?"].contains(where: { запись.строка.contains("добавить(\"\(ключ)\", \"\($0)\",") })
                 else { итог[ключ] = .отказ("несовместимая пара " + имя); continue }
-                итог[ключ] = .готов(Код(вход: вход, тип: тип, число: число, создать: ключ, необязательный: необязательный, чтение: прежняя, новое: false))
+                итог[ключ] = .готов(Код(вход: вход, тип: тип, основа: основа, создать: ключ, необязательный: необязательный, чтение: прежняя, новое: false))
+                continue
+            }
+            // В SDK 27.3 RenderLayer имеет init?(rawValue:), но не объявляет само свойство.
+            // Сохраняем конструктор в обычном каталоге.
+            if ключ == "RealityFoundation.RenderLayer.init(rawValue:String)" {
+                итог[ключ] = .нетСвойства
                 continue
             }
             let условие = запись.строка.hasPrefix("        #if arch(arm64)\n")
@@ -571,20 +579,20 @@ extension ПроверкаSDK.Библиотеки {
                 }
             }
             guard результат != nil else { итог[ключ] = .отказ("неизвестная сигнатура"); continue }
-            let выход = типыЧтения[ключ] ?? число
+            let выход = типыЧтения[ключ] ?? основа
             let выражение = "{ $0.rawValue } as @Sendable (\(тип)) -> \(выход)"
             let строка = "        добавить(\"\(имя)\", \"\(выход)\", \"\(выражение)\", \(выражение))"
             let новая = Запись(ключ: имя, строка: условие ? "        #if arch(arm64)\n\(строка)\n        #endif" : строка,
                                импорты: запись.импорты)
-            итог[ключ] = .готов(Код(вход: вход, тип: тип, число: число, создать: ключ, необязательный: необязательный, чтение: новая, новое: true))
+            итог[ключ] = .готов(Код(вход: вход, тип: тип, основа: основа, создать: ключ, необязательный: необязательный, чтение: новая, новое: true))
         }
         return итог
     }
 
-    private static func числовыеКоды(_ каталог: [String: Запись], нужны: Set<String>? = nil) throws -> [Код] {
+    private static func доступныеКоды(_ каталог: [String: Запись], нужны: Set<String>? = nil) throws -> [Код] {
         try разборКодов(каталог, нужны: нужны).sorted { $0.key < $1.key }.compactMap { ключ, итог in
             switch итог {
-            case .другой, .недоступен: return nil
+            case .другой, .нетСвойства, .недоступен: return nil
             case .отказ(let причина): throw Отказ(ключ + " — " + причина)
             case .готов(let код): return код
             }
@@ -595,6 +603,7 @@ extension ПроверкаSDK.Библиотеки {
         try разборКодов(каталог).mapValues { итог in
             switch итог {
             case .другой: return "другая сигнатура"
+            case .нетСвойства: return "нет свойства rawValue в SDK 27.3"
             case .недоступен(let причина): return "недоступен — " + причина
             case .отказ(let причина): return "отказ — " + причина
             case .готов(let код): return код.новое ? "выводится" : "уже есть"
@@ -645,14 +654,71 @@ extension ПроверкаSDK.Библиотеки {
         return файлы
     }
 
+    // Состав обеих групп проверяем до первой записи. Устаревшие файлы сохраняем
+    // для явного решения, иначе SwiftPM продолжит компилировать их вместе с новыми.
+    static func изменённыеЧасти(_ новые: [String: Data], _ старые: [String: Data]) throws -> [String] {
+        let лишние = Set(старые.keys).subtracting(новые.keys).sorted()
+        guard лишние.isEmpty else { throw Отказ("Лишние исходники: " + лишние.joined(separator: ", ")) }
+        guard !новые.isEmpty, Set(новые.keys.map { $0.lowercased() }).count == новые.count
+        else { throw Отказ("Пустой набор или повтор имени исходника") }
+        let начало = (меткаПривязок + "\n").utf8
+        for (имя, текст) in новые {
+            guard имя.wholeMatch(of: /(?:Коды)?[A-Za-z_][A-Za-z0-9_]*\.swift/) != nil,
+                  текст.starts(with: начало), старые[имя]?.starts(with: начало) != false
+            else { throw Отказ("Проверьте имя и метку исходника " + имя) }
+        }
+        return новые.keys.filter { новые[$0] != старые[$0] }.sorted()
+    }
+
+    static func обновитьЧасти(_ приложение: URL, запись: Bool) throws -> Int {
+        let фм = FileManager.default
+        let база = приложение.appendingPathComponent("Привязки/Библиотеки")
+        let группы = [
+            ("macOS/Sources/ИсполнениеОператора", "Коды", try файлыКодов(база)),
+            ("Привязки/Коды/Образец", "", try образецКодов(база))
+        ]
+        var план: [(URL, Data?, Data)] = []
+        for (путь, префикс, тексты) in группы {
+            let папка = приложение.appendingPathComponent(путь).standardizedFileURL
+            guard папка.resolvingSymlinksInPath().path == папка.path,
+                  тексты.keys.allSatisfy({ $0.hasPrefix(префикс) })
+            else { throw Отказ("Проверьте каталог исходников " + путь) }
+            var старые = [String: Data]()
+            for имя in try фм.contentsOfDirectory(atPath: папка.path)
+                where имя.hasPrefix(префикс) && имя.hasSuffix(".swift") {
+                let файл = папка.appendingPathComponent(имя)
+                let свойства = try фм.attributesOfItem(atPath: файл.path)
+                guard свойства[.type] as? FileAttributeType == .typeRegular
+                else { throw Отказ("Ожидался обычный файл " + имя) }
+                старые[имя] = try Data(contentsOf: файл)
+            }
+            let новые = тексты.mapValues { Data($0.utf8) }
+            for имя in try изменённыеЧасти(новые, старые) {
+                план.append((папка.appendingPathComponent(имя), старые[имя], новые[имя]!))
+            }
+        }
+        if !запись && !план.isEmpty {
+            throw Отказ("Требуют обновления: " + план.map { $0.0.lastPathComponent }.joined(separator: ", "))
+        }
+        for (файл, старое, новое) in план {
+            if let старое {
+                guard try Data(contentsOf: файл) == старое else { throw Отказ("Изменился " + файл.lastPathComponent) }
+                try новое.write(to: файл, options: .atomic)
+            } else {
+                try новое.write(to: файл, options: .withoutOverwriting)
+            }
+        }
+        return план.count
+    }
+
     private struct ПримерКода {
         let код: Код
         let свойство: String?
-        var результат: String { типыЧтения[код.создать] ?? код.число }
+        var результат: String { типыЧтения[код.создать] ?? код.основа }
     }
 
     private static func примерыКодов(_ каталог: [String: Запись]) throws -> [ПримерКода] {
-        let группы = Dictionary(grouping: try числовыеКоды(каталог), by: { $0.чтение.модуль })
+        let группы = Dictionary(grouping: try доступныеКоды(каталог), by: { $0.чтение.модуль })
         let модули = Dictionary(grouping: каталог.values, by: \.модуль)
         var итог = [ПримерКода]()
         for модуль in группы.keys.sorted() {
@@ -673,62 +739,84 @@ extension ПроверкаSDK.Библиотеки {
         var основа = [меткаПривязок, """
         import Foundation
 
-        func подобрать<T: FixedWidthInteger, U: FixedWidthInteger>(_ создать: (T) -> U?) -> String {
+        func подобрать<T: FixedWidthInteger, U: FixedWidthInteger>(_ создать: (T) -> U?) -> String? {
             for n in [1, 0, 2, 3, -1, 4, 8, 16, 32, 64, 128, 256, 512, 1024] {
                 if let x = T(exactly: n), let y = создать(x), String(y) == String(x) { return String(y) }
             }
-            return "?"
+            return nil
         }
 
-        var числа = [String: String]()
+        func подобрать(_ создать: (String) -> String?) -> String? {
+            for x in ["@!a/Ё🙂\\n\\"\\\\", "4:2:0", "I0000000000000001", "FUMA", "1", ""] {
+                if let y = создать(x), y.utf8.elementsEqual(x.utf8) { return y }
+            }
+            return nil
+        }
+
+        var значения = [String: String]()
         """]
         for модуль in группы.keys.sorted() {
             let примеры = группы[модуль]!
             let импорты = Set(примеры.flatMap { $0.код.чтение.импорты }).sorted()
-            var строки = [меткаПривязок] + импорты + ["", "@MainActor func пример\(модуль)(_ числа: inout [String: String]) {"]
+            var строки = [меткаПривязок] + импорты + ["", "@MainActor func пример\(модуль)(_ значения: inout [String: String]) {"]
             for (имя, число) in (целыеИмена[модуль] ?? [:]).sorted(by: { $0.key < $1.key }) {
                 строки.append("    let _: \(число).Type = \(имя).self")
             }
             for пример in примеры {
                 let код = пример.код
-                let слева = "    числа[\"\(код.создать)\"] = "
+                let слева = "    значения[\"\(код.создать)\"] = "
                 if let ключ = пример.свойство {
                     let выражение = ключ.dropFirst(модуль.count + 1).dropLast(2)
                     строки.append(слева + "String(\(выражение).rawValue as \(пример.результат))")
                 } else {
                     let знак = код.необязательный ? "?" : ""
-                    строки.append(слева + "подобрать { (n: \(код.число)) -> \(пример.результат)? in \(код.тип)(rawValue: n)\(знак).rawValue }")
+                    строки.append(слева + "подобрать { (n: \(код.основа)) -> \(пример.результат)? in \(код.тип)(rawValue: n)\(знак).rawValue }")
                 }
             }
             файлы[модуль + ".swift"] = (строки + ["}", ""]).joined(separator: "\n")
-            основа.append("пример\(модуль)(&числа)")
+            основа.append("пример\(модуль)(&значения)")
         }
-        основа += ["let кодировщик = JSONEncoder()",
+        let количество = группы.values.reduce(0) { $0 + $1.count }
+        основа += ["guard значения.count == \(количество) else {",
+                   "    try FileHandle.standardError.write(contentsOf: Data(\"Неполный образец SDK\\n\".utf8))",
+                   "    exit(2)",
+                   "}",
+                   "let кодировщик = JSONEncoder()",
                    "кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]",
-                   "try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(числа) + Data([10]))", ""]
+                   "try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(значения) + Data([10]))", ""]
         guard файлы["main.swift"] == nil else { throw Отказ("Повтор main.swift") }
         файлы["main.swift"] = основа.joined(separator: "\n")
         return файлы
     }
 
-    static func проверкаКодов(_ корень: URL, _ числа: [String: String]) throws -> (вход: Data, ожидание: Data) {
+    static func проверкаКодов(_ корень: URL, _ значения: [String: String]) throws -> (вход: Data, ожидание: Data) {
         let каталог = try каталогКодов(корень)
         let примеры = try примерыКодов(каталог)
-        guard числа.count == примеры.count else { throw Отказ("Неполный или избыточный набор чисел SDK") }
+        guard значения.count == примеры.count else { throw Отказ("Неполный или избыточный набор значений SDK") }
         var библиотека = каталог.mapValues(\.строка)
         for пример in примеры { библиотека[пример.код.чтение.ключ] = пример.код.чтение.строка }
         var поток = ПотокПроверок(библиотека)
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.withoutEscapingSlashes]
         for пример in примеры {
             let код = пример.код
-            guard let число = числа[код.создать], целое(число, код.число), целое(число, пример.результат)
-            else { throw Отказ("Нужен представимый код SDK " + код.создать) }
+            guard let значение = значения[код.создать] else { throw Отказ("Нет кода SDK " + код.создать) }
+            let литерал: String
+            if код.основа == "String" {
+                // Внутреннее значение — JSON. Кавычки отличают строку от ссылки @a.
+                литерал = String(decoding: try кодировщик.encode(значение), as: UTF8.self)
+            } else {
+                guard целое(значение, код.основа), целое(значение, пример.результат)
+                else { throw Отказ("Нужен представимый код SDK " + код.создать) }
+                литерал = значение
+            }
             if let ключ = пример.свойство {
                 try поток.сохранить(ключ, "a")
-                try поток.вызов(код.чтение.ключ, ["1": "@a"], число)
+                try поток.вызов(код.чтение.ключ, ["1": "@a"], литерал)
                 try поток.вызов("освободить-значение", ["имя": "a"], "true")
             }
-            try поток.сохранить(код.создать, "a", ["1": число])
-            try поток.вызов(код.чтение.ключ, ["1": код.необязательный ? "@!a" : "@a"], число)
+            try поток.сохранить(код.создать, "a", ["1": литерал])
+            try поток.вызов(код.чтение.ключ, ["1": код.необязательный ? "@!a" : "@a"], литерал)
             try поток.вызов("освободить-значение", ["имя": "a"], "true")
         }
         return (поток.вход, поток.ожидание)
@@ -765,15 +853,15 @@ extension ПроверкаSDK.Библиотеки {
             let входКонструктора: String?
         }
         let каталог = try выбранные(корень, [модуль], nil)
-        let все = try числовыеКоды(каталог)
+        let все = try доступныеКоды(каталог)
         // Исходная серия с именованными значениями охватывает явные целые сигнатуры.
-        // Отдельный образец всего выпуска проверяет также псевдонимы.
-        let коды = все.filter { $0.вход == $0.число }
-        if let иной = коды.first(where: { (типыЧтения[$0.создать] ?? $0.число) != $0.число }) {
+        // Образец всего выпуска проверяет также строки и псевдонимы.
+        let коды = все.filter { $0.основа != "String" && $0.вход == $0.основа }
+        if let иной = коды.first(where: { (типыЧтения[$0.создать] ?? $0.основа) != $0.основа }) {
             throw Отказ("Для обратного хода нужен конструктор с типом свойства " + иной.чтение.ключ)
         }
         let новые = все.filter(\.новое).map(\.чтение)
-        guard !новые.isEmpty else { throw Отказ("Нет новых числовых свойств " + модуль) }
+        guard !новые.isEmpty else { throw Отказ("Нет новых свойств " + модуль) }
         let код = часть("подключитьКоды" + модуль, Set(новые.flatMap(\.импорты)).sorted(), новые, выпуск: true)
         var библиотека = каталог.mapValues(\.строка)
         for запись in новые { библиотека[запись.ключ] = запись.строка }
@@ -789,7 +877,7 @@ extension ПроверкаSDK.Библиотеки {
             for ключ in ключи {
                 try поток.сохранить(ключ, "a")
                 if let эталон = остаток.removeValue(forKey: ключ) {
-                    guard целое(эталон, код.число) else { throw Отказ("Неверное число " + ключ) }
+                    guard целое(эталон, код.основа) else { throw Отказ("Неверное число " + ключ) }
                     try поток.вызов(чтение, ["1": "@a"], эталон)
                 }
                 try поток.сохранить(чтение, "n", ["1": "@a"])
@@ -800,7 +888,7 @@ extension ПроверкаSDK.Библиотеки {
             // Для необязательного результата нужен явно известный допустимый код.
             let число = остаток.removeValue(forKey: код.создать) ?? (ключи.isEmpty && !код.необязательный ? "0" : nil)
             if let число {
-                guard целое(число, код.число) else { throw Отказ("Неверный вход " + код.создать) }
+                guard целое(число, код.основа) else { throw Отказ("Неверный вход " + код.создать) }
                 try поток.сохранить(код.создать, "a", ["1": число])
                 try поток.вызов(чтение, ["1": код.необязательный ? "@!a" : "@a"], число)
                 try поток.вызов("освободить-значение", ["имя": "a"], "true")

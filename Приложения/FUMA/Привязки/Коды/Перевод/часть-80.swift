@@ -1,459 +1,471 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import EventKit
+import EndpointSecurity
 import Foundation
-@MainActor func часть6585(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7593(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmProximity.enter()", { EKAlarmProximity.enter } as @Sendable () -> EKAlarmProximity)
+        try выполнить(&память, "EndpointSecurity.es_action_type_t.init(rawValue:UInt32)", { es_action_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_action_type_t)
     } else {
-        try обработать("EventKit.EKAlarmProximity.enter()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_action_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmProximity.rawValue(EKAlarmProximity)", { $0.rawValue } as @Sendable (EKAlarmProximity) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_action_type_t.rawValue(es_action_type_t)", { $0.rawValue } as @Sendable (es_action_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKAlarmProximity.rawValue(EKAlarmProximity)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6588(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmProximity.init(rawValue:Int)", { EKAlarmProximity(rawValue: $0) } as @Sendable (Int) -> EKAlarmProximity?)
-    } else {
-        try обработать("EventKit.EKAlarmProximity.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmProximity.rawValue(EKAlarmProximity)", { $0.rawValue } as @Sendable (EKAlarmProximity) -> Int)
-    } else {
-        try обработать("EventKit.EKAlarmProximity.rawValue(EKAlarmProximity)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_action_type_t.rawValue(es_action_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6591(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7596(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmType.audio()", { EKAlarmType.audio } as @Sendable () -> EKAlarmType)
+        try выполнить(&память, "EndpointSecurity.es_address_type_t.init(rawValue:UInt32)", { es_address_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_address_type_t)
     } else {
-        try обработать("EventKit.EKAlarmType.audio()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_address_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmType.rawValue(EKAlarmType)", { $0.rawValue } as @Sendable (EKAlarmType) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_address_type_t.rawValue(es_address_type_t)", { $0.rawValue } as @Sendable (es_address_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKAlarmType.rawValue(EKAlarmType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6594(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmType.init(rawValue:Int)", { EKAlarmType(rawValue: $0) } as @Sendable (Int) -> EKAlarmType?)
-    } else {
-        try обработать("EventKit.EKAlarmType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAlarmType.rawValue(EKAlarmType)", { $0.rawValue } as @Sendable (EKAlarmType) -> Int)
-    } else {
-        try обработать("EventKit.EKAlarmType.rawValue(EKAlarmType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_address_type_t.rawValue(es_address_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6597(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7599(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAuthorizationStatus.denied()", { EKAuthorizationStatus.denied } as @Sendable () -> EKAuthorizationStatus)
+        try выполнить(&память, "EndpointSecurity.es_auth_result_t.init(rawValue:UInt32)", { es_auth_result_t(rawValue: $0) } as @Sendable (UInt32) -> es_auth_result_t)
     } else {
-        try обработать("EventKit.EKAuthorizationStatus.denied()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_auth_result_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAuthorizationStatus.rawValue(EKAuthorizationStatus)", { $0.rawValue } as @Sendable (EKAuthorizationStatus) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_auth_result_t.rawValue(es_auth_result_t)", { $0.rawValue } as @Sendable (es_auth_result_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKAuthorizationStatus.rawValue(EKAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6600(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAuthorizationStatus.init(rawValue:Int)", { EKAuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> EKAuthorizationStatus?)
-    } else {
-        try обработать("EventKit.EKAuthorizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKAuthorizationStatus.rawValue(EKAuthorizationStatus)", { $0.rawValue } as @Sendable (EKAuthorizationStatus) -> Int)
-    } else {
-        try обработать("EventKit.EKAuthorizationStatus.rawValue(EKAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_auth_result_t.rawValue(es_auth_result_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6603(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7602(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarEventAvailabilityMask.busy()", { EKCalendarEventAvailabilityMask.busy } as @Sendable () -> EKCalendarEventAvailabilityMask)
+        try выполнить(&память, "EndpointSecurity.es_authentication_type_t.init(rawValue:UInt32)", { es_authentication_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_authentication_type_t)
     } else {
-        try обработать("EventKit.EKCalendarEventAvailabilityMask.busy()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_authentication_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarEventAvailabilityMask.rawValue(EKCalendarEventAvailabilityMask)", { $0.rawValue } as @Sendable (EKCalendarEventAvailabilityMask) -> UInt)
+        try выполнить(&память, "EndpointSecurity.es_authentication_type_t.rawValue(es_authentication_type_t)", { $0.rawValue } as @Sendable (es_authentication_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKCalendarEventAvailabilityMask.rawValue(EKCalendarEventAvailabilityMask)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6606(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarEventAvailabilityMask.init(rawValue:UInt)", { EKCalendarEventAvailabilityMask(rawValue: $0) } as @Sendable (UInt) -> EKCalendarEventAvailabilityMask)
-    } else {
-        try обработать("EventKit.EKCalendarEventAvailabilityMask.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarEventAvailabilityMask.rawValue(EKCalendarEventAvailabilityMask)", { $0.rawValue } as @Sendable (EKCalendarEventAvailabilityMask) -> UInt)
-    } else {
-        try обработать("EventKit.EKCalendarEventAvailabilityMask.rawValue(EKCalendarEventAvailabilityMask)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_authentication_type_t.rawValue(es_authentication_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6609(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7605(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarType.birthday()", { EKCalendarType.birthday } as @Sendable () -> EKCalendarType)
+        try выполнить(&память, "EndpointSecurity.es_authorization_rule_class_t.init(rawValue:UInt32)", { es_authorization_rule_class_t(rawValue: $0) } as @Sendable (UInt32) -> es_authorization_rule_class_t)
     } else {
-        try обработать("EventKit.EKCalendarType.birthday()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_authorization_rule_class_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarType.rawValue(EKCalendarType)", { $0.rawValue } as @Sendable (EKCalendarType) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_authorization_rule_class_t.rawValue(es_authorization_rule_class_t)", { $0.rawValue } as @Sendable (es_authorization_rule_class_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKCalendarType.rawValue(EKCalendarType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6612(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarType.init(rawValue:Int)", { EKCalendarType(rawValue: $0) } as @Sendable (Int) -> EKCalendarType?)
-    } else {
-        try обработать("EventKit.EKCalendarType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKCalendarType.rawValue(EKCalendarType)", { $0.rawValue } as @Sendable (EKCalendarType) -> Int)
-    } else {
-        try обработать("EventKit.EKCalendarType.rawValue(EKCalendarType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_authorization_rule_class_t.rawValue(es_authorization_rule_class_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6615(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7608(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityMask.event()", { EKEntityMask.event } as @Sendable () -> EKEntityMask)
+        try выполнить(&память, "EndpointSecurity.es_auto_unlock_type_t.init(rawValue:UInt32)", { es_auto_unlock_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_auto_unlock_type_t)
     } else {
-        try обработать("EventKit.EKEntityMask.event()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_auto_unlock_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityMask.rawValue(EKEntityMask)", { $0.rawValue } as @Sendable (EKEntityMask) -> UInt)
+        try выполнить(&память, "EndpointSecurity.es_auto_unlock_type_t.rawValue(es_auto_unlock_type_t)", { $0.rawValue } as @Sendable (es_auto_unlock_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKEntityMask.rawValue(EKEntityMask)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6618(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityMask.init(rawValue:UInt)", { EKEntityMask(rawValue: $0) } as @Sendable (UInt) -> EKEntityMask)
-    } else {
-        try обработать("EventKit.EKEntityMask.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityMask.rawValue(EKEntityMask)", { $0.rawValue } as @Sendable (EKEntityMask) -> UInt)
-    } else {
-        try обработать("EventKit.EKEntityMask.rawValue(EKEntityMask)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_auto_unlock_type_t.rawValue(es_auto_unlock_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6621(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7611(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityType.event()", { EKEntityType.event } as @Sendable () -> EKEntityType)
+        try выполнить(&память, "EndpointSecurity.es_bootstrap_target_type_t.init(rawValue:UInt32)", { es_bootstrap_target_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_bootstrap_target_type_t)
     } else {
-        try обработать("EventKit.EKEntityType.event()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_bootstrap_target_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityType.rawValue(EKEntityType)", { $0.rawValue } as @Sendable (EKEntityType) -> UInt)
+        try выполнить(&память, "EndpointSecurity.es_bootstrap_target_type_t.rawValue(es_bootstrap_target_type_t)", { $0.rawValue } as @Sendable (es_bootstrap_target_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKEntityType.rawValue(EKEntityType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6624(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityType.init(rawValue:UInt)", { EKEntityType(rawValue: $0) } as @Sendable (UInt) -> EKEntityType?)
-    } else {
-        try обработать("EventKit.EKEntityType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEntityType.rawValue(EKEntityType)", { $0.rawValue } as @Sendable (EKEntityType) -> UInt)
-    } else {
-        try обработать("EventKit.EKEntityType.rawValue(EKEntityType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_bootstrap_target_type_t.rawValue(es_bootstrap_target_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6627(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7614(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKError.Code.alarmGreaterThanRecurrence()", { EKError.Code.alarmGreaterThanRecurrence } as @Sendable () -> EKError.Code)
+        try выполнить(&память, "EndpointSecurity.es_btm_item_type_t.init(rawValue:UInt32)", { es_btm_item_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_btm_item_type_t)
     } else {
-        try обработать("EventKit.EKError.Code.alarmGreaterThanRecurrence()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_btm_item_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKError.Code.rawValue(EKError.Code)", { $0.rawValue } as @Sendable (EKError.Code) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_btm_item_type_t.rawValue(es_btm_item_type_t)", { $0.rawValue } as @Sendable (es_btm_item_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKError.Code.rawValue(EKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6630(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKError.Code.init(rawValue:Int)", { EKError.Code(rawValue: $0) } as @Sendable (Int) -> EKError.Code?)
-    } else {
-        try обработать("EventKit.EKError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKError.Code.rawValue(EKError.Code)", { $0.rawValue } as @Sendable (EKError.Code) -> Int)
-    } else {
-        try обработать("EventKit.EKError.Code.rawValue(EKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_btm_item_type_t.rawValue(es_btm_item_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6633(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7617(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventAvailability.busy()", { EKEventAvailability.busy } as @Sendable () -> EKEventAvailability)
+        try выполнить(&память, "EndpointSecurity.es_clear_cache_result_t.init(rawValue:UInt32)", { es_clear_cache_result_t(rawValue: $0) } as @Sendable (UInt32) -> es_clear_cache_result_t)
     } else {
-        try обработать("EventKit.EKEventAvailability.busy()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_clear_cache_result_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventAvailability.rawValue(EKEventAvailability)", { $0.rawValue } as @Sendable (EKEventAvailability) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_clear_cache_result_t.rawValue(es_clear_cache_result_t)", { $0.rawValue } as @Sendable (es_clear_cache_result_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKEventAvailability.rawValue(EKEventAvailability)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6636(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventAvailability.init(rawValue:Int)", { EKEventAvailability(rawValue: $0) } as @Sendable (Int) -> EKEventAvailability?)
-    } else {
-        try обработать("EventKit.EKEventAvailability.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventAvailability.rawValue(EKEventAvailability)", { $0.rawValue } as @Sendable (EKEventAvailability) -> Int)
-    } else {
-        try обработать("EventKit.EKEventAvailability.rawValue(EKEventAvailability)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_clear_cache_result_t.rawValue(es_clear_cache_result_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6639(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7620(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventStatus.canceled()", { EKEventStatus.canceled } as @Sendable () -> EKEventStatus)
+        try выполнить(&память, "EndpointSecurity.es_coalition_task_role_t.init(rawValue:UInt32)", { es_coalition_task_role_t(rawValue: $0) } as @Sendable (UInt32) -> es_coalition_task_role_t)
     } else {
-        try обработать("EventKit.EKEventStatus.canceled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_coalition_task_role_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventStatus.rawValue(EKEventStatus)", { $0.rawValue } as @Sendable (EKEventStatus) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_coalition_task_role_t.rawValue(es_coalition_task_role_t)", { $0.rawValue } as @Sendable (es_coalition_task_role_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKEventStatus.rawValue(EKEventStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6642(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventStatus.init(rawValue:Int)", { EKEventStatus(rawValue: $0) } as @Sendable (Int) -> EKEventStatus?)
-    } else {
-        try обработать("EventKit.EKEventStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKEventStatus.rawValue(EKEventStatus)", { $0.rawValue } as @Sendable (EKEventStatus) -> Int)
-    } else {
-        try обработать("EventKit.EKEventStatus.rawValue(EKEventStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_coalition_task_role_t.rawValue(es_coalition_task_role_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6645(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7623(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantRole.chair()", { EKParticipantRole.chair } as @Sendable () -> EKParticipantRole)
+        try выполнить(&память, "EndpointSecurity.es_cs_validation_category_t.init(rawValue:UInt32)", { es_cs_validation_category_t(rawValue: $0) } as @Sendable (UInt32) -> es_cs_validation_category_t)
     } else {
-        try обработать("EventKit.EKParticipantRole.chair()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_cs_validation_category_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantRole.rawValue(EKParticipantRole)", { $0.rawValue } as @Sendable (EKParticipantRole) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_cs_validation_category_t.rawValue(es_cs_validation_category_t)", { $0.rawValue } as @Sendable (es_cs_validation_category_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKParticipantRole.rawValue(EKParticipantRole)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6648(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantRole.init(rawValue:Int)", { EKParticipantRole(rawValue: $0) } as @Sendable (Int) -> EKParticipantRole?)
-    } else {
-        try обработать("EventKit.EKParticipantRole.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantRole.rawValue(EKParticipantRole)", { $0.rawValue } as @Sendable (EKParticipantRole) -> Int)
-    } else {
-        try обработать("EventKit.EKParticipantRole.rawValue(EKParticipantRole)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_cs_validation_category_t.rawValue(es_cs_validation_category_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6651(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7626(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantScheduleStatus.cannotDeliver()", { EKParticipantScheduleStatus.cannotDeliver } as @Sendable () -> EKParticipantScheduleStatus)
+        try выполнить(&память, "EndpointSecurity.es_deadline_miss_mode_t.init(rawValue:UInt32)", { es_deadline_miss_mode_t(rawValue: $0) } as @Sendable (UInt32) -> es_deadline_miss_mode_t)
     } else {
-        try обработать("EventKit.EKParticipantScheduleStatus.cannotDeliver()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_deadline_miss_mode_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantScheduleStatus.rawValue(EKParticipantScheduleStatus)", { $0.rawValue } as @Sendable (EKParticipantScheduleStatus) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_deadline_miss_mode_t.rawValue(es_deadline_miss_mode_t)", { $0.rawValue } as @Sendable (es_deadline_miss_mode_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKParticipantScheduleStatus.rawValue(EKParticipantScheduleStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6654(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantScheduleStatus.init(rawValue:Int)", { EKParticipantScheduleStatus(rawValue: $0) } as @Sendable (Int) -> EKParticipantScheduleStatus?)
-    } else {
-        try обработать("EventKit.EKParticipantScheduleStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantScheduleStatus.rawValue(EKParticipantScheduleStatus)", { $0.rawValue } as @Sendable (EKParticipantScheduleStatus) -> Int)
-    } else {
-        try обработать("EventKit.EKParticipantScheduleStatus.rawValue(EKParticipantScheduleStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_deadline_miss_mode_t.rawValue(es_deadline_miss_mode_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6657(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7629(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantStatus.accepted()", { EKParticipantStatus.accepted } as @Sendable () -> EKParticipantStatus)
+        try выполнить(&память, "EndpointSecurity.es_destination_type_t.init(rawValue:UInt32)", { es_destination_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_destination_type_t)
     } else {
-        try обработать("EventKit.EKParticipantStatus.accepted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_destination_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantStatus.rawValue(EKParticipantStatus)", { $0.rawValue } as @Sendable (EKParticipantStatus) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_destination_type_t.rawValue(es_destination_type_t)", { $0.rawValue } as @Sendable (es_destination_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKParticipantStatus.rawValue(EKParticipantStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6660(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantStatus.init(rawValue:Int)", { EKParticipantStatus(rawValue: $0) } as @Sendable (Int) -> EKParticipantStatus?)
-    } else {
-        try обработать("EventKit.EKParticipantStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantStatus.rawValue(EKParticipantStatus)", { $0.rawValue } as @Sendable (EKParticipantStatus) -> Int)
-    } else {
-        try обработать("EventKit.EKParticipantStatus.rawValue(EKParticipantStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_destination_type_t.rawValue(es_destination_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6663(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7632(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantType.group()", { EKParticipantType.group } as @Sendable () -> EKParticipantType)
+        try выполнить(&память, "EndpointSecurity.es_event_type_t.init(rawValue:UInt32)", { es_event_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_event_type_t)
     } else {
-        try обработать("EventKit.EKParticipantType.group()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_event_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantType.rawValue(EKParticipantType)", { $0.rawValue } as @Sendable (EKParticipantType) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_event_type_t.rawValue(es_event_type_t)", { $0.rawValue } as @Sendable (es_event_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKParticipantType.rawValue(EKParticipantType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6666(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantType.init(rawValue:Int)", { EKParticipantType(rawValue: $0) } as @Sendable (Int) -> EKParticipantType?)
-    } else {
-        try обработать("EventKit.EKParticipantType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKParticipantType.rawValue(EKParticipantType)", { $0.rawValue } as @Sendable (EKParticipantType) -> Int)
-    } else {
-        try обработать("EventKit.EKParticipantType.rawValue(EKParticipantType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_event_type_t.rawValue(es_event_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6669(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7635(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKRecurrenceFrequency.daily()", { EKRecurrenceFrequency.daily } as @Sendable () -> EKRecurrenceFrequency)
+        try выполнить(&память, "EndpointSecurity.es_gatekeeper_user_override_file_type_t.init(rawValue:UInt32)", { es_gatekeeper_user_override_file_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_gatekeeper_user_override_file_type_t)
     } else {
-        try обработать("EventKit.EKRecurrenceFrequency.daily()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_gatekeeper_user_override_file_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKRecurrenceFrequency.rawValue(EKRecurrenceFrequency)", { $0.rawValue } as @Sendable (EKRecurrenceFrequency) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_gatekeeper_user_override_file_type_t.rawValue(es_gatekeeper_user_override_file_type_t)", { $0.rawValue } as @Sendable (es_gatekeeper_user_override_file_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKRecurrenceFrequency.rawValue(EKRecurrenceFrequency)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6672(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKRecurrenceFrequency.init(rawValue:Int)", { EKRecurrenceFrequency(rawValue: $0) } as @Sendable (Int) -> EKRecurrenceFrequency?)
-    } else {
-        try обработать("EventKit.EKRecurrenceFrequency.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKRecurrenceFrequency.rawValue(EKRecurrenceFrequency)", { $0.rawValue } as @Sendable (EKRecurrenceFrequency) -> Int)
-    } else {
-        try обработать("EventKit.EKRecurrenceFrequency.rawValue(EKRecurrenceFrequency)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_gatekeeper_user_override_file_type_t.rawValue(es_gatekeeper_user_override_file_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6675(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7638(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKReminderPriority.high()", { EKReminderPriority.high } as @Sendable () -> EKReminderPriority)
+        try выполнить(&память, "EndpointSecurity.es_get_task_type_t.init(rawValue:UInt32)", { es_get_task_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_get_task_type_t)
     } else {
-        try обработать("EventKit.EKReminderPriority.high()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_get_task_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKReminderPriority.rawValue(EKReminderPriority)", { $0.rawValue } as @Sendable (EKReminderPriority) -> UInt)
+        try выполнить(&память, "EndpointSecurity.es_get_task_type_t.rawValue(es_get_task_type_t)", { $0.rawValue } as @Sendable (es_get_task_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKReminderPriority.rawValue(EKReminderPriority)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6678(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKReminderPriority.init(rawValue:UInt)", { EKReminderPriority(rawValue: $0) } as @Sendable (UInt) -> EKReminderPriority?)
-    } else {
-        try обработать("EventKit.EKReminderPriority.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKReminderPriority.rawValue(EKReminderPriority)", { $0.rawValue } as @Sendable (EKReminderPriority) -> UInt)
-    } else {
-        try обработать("EventKit.EKReminderPriority.rawValue(EKReminderPriority)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_get_task_type_t.rawValue(es_get_task_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6681(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7641(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSourceType.birthdays()", { EKSourceType.birthdays } as @Sendable () -> EKSourceType)
+        try выполнить(&память, "EndpointSecurity.es_mount_disposition_t.init(rawValue:UInt32)", { es_mount_disposition_t(rawValue: $0) } as @Sendable (UInt32) -> es_mount_disposition_t)
     } else {
-        try обработать("EventKit.EKSourceType.birthdays()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_mount_disposition_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSourceType.rawValue(EKSourceType)", { $0.rawValue } as @Sendable (EKSourceType) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_mount_disposition_t.rawValue(es_mount_disposition_t)", { $0.rawValue } as @Sendable (es_mount_disposition_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKSourceType.rawValue(EKSourceType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6684(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSourceType.init(rawValue:Int)", { EKSourceType(rawValue: $0) } as @Sendable (Int) -> EKSourceType?)
-    } else {
-        try обработать("EventKit.EKSourceType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSourceType.rawValue(EKSourceType)", { $0.rawValue } as @Sendable (EKSourceType) -> Int)
-    } else {
-        try обработать("EventKit.EKSourceType.rawValue(EKSourceType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_mount_disposition_t.rawValue(es_mount_disposition_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6687(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7644(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSpan.futureEvents()", { EKSpan.futureEvents } as @Sendable () -> EKSpan)
+        try выполнить(&память, "EndpointSecurity.es_mute_inversion_type_t.init(rawValue:UInt32)", { es_mute_inversion_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_mute_inversion_type_t)
     } else {
-        try обработать("EventKit.EKSpan.futureEvents()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_mute_inversion_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSpan.rawValue(EKSpan)", { $0.rawValue } as @Sendable (EKSpan) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_mute_inversion_type_t.rawValue(es_mute_inversion_type_t)", { $0.rawValue } as @Sendable (es_mute_inversion_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKSpan.rawValue(EKSpan)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6690(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSpan.init(rawValue:Int)", { EKSpan(rawValue: $0) } as @Sendable (Int) -> EKSpan?)
-    } else {
-        try обработать("EventKit.EKSpan.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKSpan.rawValue(EKSpan)", { $0.rawValue } as @Sendable (EKSpan) -> Int)
-    } else {
-        try обработать("EventKit.EKSpan.rawValue(EKSpan)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_mute_inversion_type_t.rawValue(es_mute_inversion_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6693(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7647(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKWeekday.friday()", { EKWeekday.friday } as @Sendable () -> EKWeekday)
+        try выполнить(&память, "EndpointSecurity.es_mute_inverted_return_t.init(rawValue:UInt32)", { es_mute_inverted_return_t(rawValue: $0) } as @Sendable (UInt32) -> es_mute_inverted_return_t)
     } else {
-        try обработать("EventKit.EKWeekday.friday()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_mute_inverted_return_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKWeekday.rawValue(EKWeekday)", { $0.rawValue } as @Sendable (EKWeekday) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_mute_inverted_return_t.rawValue(es_mute_inverted_return_t)", { $0.rawValue } as @Sendable (es_mute_inverted_return_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKWeekday.rawValue(EKWeekday)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_mute_inverted_return_t.rawValue(es_mute_inverted_return_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6696(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7650(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKWeekday.init(rawValue:Int)", { EKWeekday(rawValue: $0) } as @Sendable (Int) -> EKWeekday?)
+        try выполнить(&память, "EndpointSecurity.es_mute_path_type_t.init(rawValue:UInt32)", { es_mute_path_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_mute_path_type_t)
     } else {
-        try обработать("EventKit.EKWeekday.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_mute_path_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "EventKit.EKWeekday.rawValue(EKWeekday)", { $0.rawValue } as @Sendable (EKWeekday) -> Int)
+        try выполнить(&память, "EndpointSecurity.es_mute_path_type_t.rawValue(es_mute_path_type_t)", { $0.rawValue } as @Sendable (es_mute_path_type_t) -> UInt32)
     } else {
-        try обработать("EventKit.EKWeekday.rawValue(EKWeekday)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("EndpointSecurity.es_mute_path_type_t.rawValue(es_mute_path_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7653(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_new_client_result_t.init(rawValue:UInt32)", { es_new_client_result_t(rawValue: $0) } as @Sendable (UInt32) -> es_new_client_result_t)
+    } else {
+        try обработать("EndpointSecurity.es_new_client_result_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_new_client_result_t.rawValue(es_new_client_result_t)", { $0.rawValue } as @Sendable (es_new_client_result_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_new_client_result_t.rawValue(es_new_client_result_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7656(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_od_account_type_t.init(rawValue:UInt32)", { es_od_account_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_od_account_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_od_account_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_od_account_type_t.rawValue(es_od_account_type_t)", { $0.rawValue } as @Sendable (es_od_account_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_od_account_type_t.rawValue(es_od_account_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7659(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_od_member_type_t.init(rawValue:UInt32)", { es_od_member_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_od_member_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_od_member_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_od_member_type_t.rawValue(es_od_member_type_t)", { $0.rawValue } as @Sendable (es_od_member_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_od_member_type_t.rawValue(es_od_member_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7662(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_od_record_type_t.init(rawValue:UInt32)", { es_od_record_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_od_record_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_od_record_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_od_record_type_t.rawValue(es_od_record_type_t)", { $0.rawValue } as @Sendable (es_od_record_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_od_record_type_t.rawValue(es_od_record_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7665(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_openssh_login_result_type_t.init(rawValue:UInt32)", { es_openssh_login_result_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_openssh_login_result_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_openssh_login_result_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_openssh_login_result_type_t.rawValue(es_openssh_login_result_type_t)", { $0.rawValue } as @Sendable (es_openssh_login_result_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_openssh_login_result_type_t.rawValue(es_openssh_login_result_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7668(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_proc_check_type_t.init(rawValue:UInt32)", { es_proc_check_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_proc_check_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_proc_check_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_proc_check_type_t.rawValue(es_proc_check_type_t)", { $0.rawValue } as @Sendable (es_proc_check_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_proc_check_type_t.rawValue(es_proc_check_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7671(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_proc_suspend_resume_type_t.init(rawValue:UInt32)", { es_proc_suspend_resume_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_proc_suspend_resume_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_proc_suspend_resume_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_proc_suspend_resume_type_t.rawValue(es_proc_suspend_resume_type_t)", { $0.rawValue } as @Sendable (es_proc_suspend_resume_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_proc_suspend_resume_type_t.rawValue(es_proc_suspend_resume_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7674(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_profile_source_t.init(rawValue:UInt32)", { es_profile_source_t(rawValue: $0) } as @Sendable (UInt32) -> es_profile_source_t)
+    } else {
+        try обработать("EndpointSecurity.es_profile_source_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_profile_source_t.rawValue(es_profile_source_t)", { $0.rawValue } as @Sendable (es_profile_source_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_profile_source_t.rawValue(es_profile_source_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7677(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_respond_result_t.init(rawValue:UInt32)", { es_respond_result_t(rawValue: $0) } as @Sendable (UInt32) -> es_respond_result_t)
+    } else {
+        try обработать("EndpointSecurity.es_respond_result_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_respond_result_t.rawValue(es_respond_result_t)", { $0.rawValue } as @Sendable (es_respond_result_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_respond_result_t.rawValue(es_respond_result_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7680(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_result_type_t.init(rawValue:UInt32)", { es_result_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_result_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_result_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_result_type_t.rawValue(es_result_type_t)", { $0.rawValue } as @Sendable (es_result_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_result_type_t.rawValue(es_result_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7683(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_return_t.init(rawValue:UInt32)", { es_return_t(rawValue: $0) } as @Sendable (UInt32) -> es_return_t)
+    } else {
+        try обработать("EndpointSecurity.es_return_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_return_t.rawValue(es_return_t)", { $0.rawValue } as @Sendable (es_return_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_return_t.rawValue(es_return_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7686(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_set_or_clear_t.init(rawValue:UInt32)", { es_set_or_clear_t(rawValue: $0) } as @Sendable (UInt32) -> es_set_or_clear_t)
+    } else {
+        try обработать("EndpointSecurity.es_set_or_clear_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_set_or_clear_t.rawValue(es_set_or_clear_t)", { $0.rawValue } as @Sendable (es_set_or_clear_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_set_or_clear_t.rawValue(es_set_or_clear_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7689(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_sudo_plugin_type_t.init(rawValue:UInt32)", { es_sudo_plugin_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_sudo_plugin_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_sudo_plugin_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_sudo_plugin_type_t.rawValue(es_sudo_plugin_type_t)", { $0.rawValue } as @Sendable (es_sudo_plugin_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_sudo_plugin_type_t.rawValue(es_sudo_plugin_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7692(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_tcc_authorization_reason_t.init(rawValue:UInt32)", { es_tcc_authorization_reason_t(rawValue: $0) } as @Sendable (UInt32) -> es_tcc_authorization_reason_t)
+    } else {
+        try обработать("EndpointSecurity.es_tcc_authorization_reason_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_tcc_authorization_reason_t.rawValue(es_tcc_authorization_reason_t)", { $0.rawValue } as @Sendable (es_tcc_authorization_reason_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_tcc_authorization_reason_t.rawValue(es_tcc_authorization_reason_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7695(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_tcc_authorization_right_t.init(rawValue:UInt32)", { es_tcc_authorization_right_t(rawValue: $0) } as @Sendable (UInt32) -> es_tcc_authorization_right_t)
+    } else {
+        try обработать("EndpointSecurity.es_tcc_authorization_right_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_tcc_authorization_right_t.rawValue(es_tcc_authorization_right_t)", { $0.rawValue } as @Sendable (es_tcc_authorization_right_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_tcc_authorization_right_t.rawValue(es_tcc_authorization_right_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7698(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_tcc_event_type_t.init(rawValue:UInt32)", { es_tcc_event_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_tcc_event_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_tcc_event_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_tcc_event_type_t.rawValue(es_tcc_event_type_t)", { $0.rawValue } as @Sendable (es_tcc_event_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_tcc_event_type_t.rawValue(es_tcc_event_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7701(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_tcc_identity_type_t.init(rawValue:UInt32)", { es_tcc_identity_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_tcc_identity_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_tcc_identity_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_tcc_identity_type_t.rawValue(es_tcc_identity_type_t)", { $0.rawValue } as @Sendable (es_tcc_identity_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_tcc_identity_type_t.rawValue(es_tcc_identity_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7704(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_touchid_mode_t.init(rawValue:UInt32)", { es_touchid_mode_t(rawValue: $0) } as @Sendable (UInt32) -> es_touchid_mode_t)
+    } else {
+        try обработать("EndpointSecurity.es_touchid_mode_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_touchid_mode_t.rawValue(es_touchid_mode_t)", { $0.rawValue } as @Sendable (es_touchid_mode_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_touchid_mode_t.rawValue(es_touchid_mode_t)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть7707(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_xpc_domain_type_t.init(rawValue:UInt32)", { es_xpc_domain_type_t(rawValue: $0) } as @Sendable (UInt32) -> es_xpc_domain_type_t)
+    } else {
+        try обработать("EndpointSecurity.es_xpc_domain_type_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "EndpointSecurity.es_xpc_domain_type_t.rawValue(es_xpc_domain_type_t)", { $0.rawValue } as @Sendable (es_xpc_domain_type_t) -> UInt32)
+    } else {
+        try обработать("EndpointSecurity.es_xpc_domain_type_t.rawValue(es_xpc_domain_type_t)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

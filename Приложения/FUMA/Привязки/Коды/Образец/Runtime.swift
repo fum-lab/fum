@@ -2,7 +2,7 @@
 import Foundation
 import Runtime
 
-@MainActor func примерRuntime(_ числа: inout [String: String]) {
-    числа["Runtime.Backtrace.SymbolicationOptions.init(rawValue:Int)"] = String(Backtrace.SymbolicationOptions.default.rawValue as Int)
-    числа["Runtime.SectionCharacteristics.init(rawValue:UInt32)"] = String(SectionCharacteristics.code.rawValue as UInt32)
+@MainActor func примерRuntime(_ значения: inout [String: String]) {
+    значения["Runtime.Backtrace.SymbolicationOptions.init(rawValue:Int)"] = String(Backtrace.SymbolicationOptions.default.rawValue as Int)
+    значения["Runtime.SectionCharacteristics.init(rawValue:UInt32)"] = String(SectionCharacteristics.code.rawValue as UInt32)
 }

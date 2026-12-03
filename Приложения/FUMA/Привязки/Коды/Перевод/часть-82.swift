@@ -1,99 +1,51 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
-import ExternalAccessory
+import ExecutionPolicy
 import Foundation
-@MainActor func часть6711(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7824(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EABluetoothAccessoryPickerError.Code.alreadyConnected()", { EABluetoothAccessoryPickerError.Code.alreadyConnected } as @Sendable () -> EABluetoothAccessoryPickerError.Code)
+        try выполнить(&память, "ExecutionPolicy.EPDeveloperToolStatus.authorized()", { EPDeveloperToolStatus.authorized } as @Sendable () -> EPDeveloperToolStatus)
     } else {
-        try обработать("ExternalAccessory.EABluetoothAccessoryPickerError.Code.alreadyConnected()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ExecutionPolicy.EPDeveloperToolStatus.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EABluetoothAccessoryPickerError.Code.rawValue(EABluetoothAccessoryPickerError.Code)", { $0.rawValue } as @Sendable (EABluetoothAccessoryPickerError.Code) -> Int)
+        try выполнить(&память, "ExecutionPolicy.EPDeveloperToolStatus.rawValue(EPDeveloperToolStatus)", { $0.rawValue } as @Sendable (EPDeveloperToolStatus) -> Int)
     } else {
-        try обработать("ExternalAccessory.EABluetoothAccessoryPickerError.Code.rawValue(EABluetoothAccessoryPickerError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6714(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EABluetoothAccessoryPickerError.Code.init(rawValue:Int)", { EABluetoothAccessoryPickerError.Code(rawValue: $0) } as @Sendable (Int) -> EABluetoothAccessoryPickerError.Code?)
-    } else {
-        try обработать("ExternalAccessory.EABluetoothAccessoryPickerError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EABluetoothAccessoryPickerError.Code.rawValue(EABluetoothAccessoryPickerError.Code)", { $0.rawValue } as @Sendable (EABluetoothAccessoryPickerError.Code) -> Int)
-    } else {
-        try обработать("ExternalAccessory.EABluetoothAccessoryPickerError.Code.rawValue(EABluetoothAccessoryPickerError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ExecutionPolicy.EPDeveloperToolStatus.rawValue(EPDeveloperToolStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6717(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7827(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.configuring()", { EAWiFiUnconfiguredAccessoryBrowserState.configuring } as @Sendable () -> EAWiFiUnconfiguredAccessoryBrowserState)
+        try выполнить(&память, "ExecutionPolicy.EPDeveloperToolStatus.init(rawValue:Int)", { EPDeveloperToolStatus(rawValue: $0) } as @Sendable (Int) -> EPDeveloperToolStatus?)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.configuring()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ExecutionPolicy.EPDeveloperToolStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.rawValue(EAWiFiUnconfiguredAccessoryBrowserState)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryBrowserState) -> Int)
+        try выполнить(&память, "ExecutionPolicy.EPDeveloperToolStatus.rawValue(EPDeveloperToolStatus)", { $0.rawValue } as @Sendable (EPDeveloperToolStatus) -> Int)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.rawValue(EAWiFiUnconfiguredAccessoryBrowserState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6720(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.init(rawValue:Int)", { EAWiFiUnconfiguredAccessoryBrowserState(rawValue: $0) } as @Sendable (Int) -> EAWiFiUnconfiguredAccessoryBrowserState?)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.rawValue(EAWiFiUnconfiguredAccessoryBrowserState)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryBrowserState) -> Int)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryBrowserState.rawValue(EAWiFiUnconfiguredAccessoryBrowserState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ExecutionPolicy.EPDeveloperToolStatus.rawValue(EPDeveloperToolStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6723(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7830(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.failed()", { EAWiFiUnconfiguredAccessoryConfigurationStatus.failed } as @Sendable () -> EAWiFiUnconfiguredAccessoryConfigurationStatus)
+        try выполнить(&память, "ExecutionPolicy.EPError.Code.generic()", { EPError.Code.generic } as @Sendable () -> EPError.Code)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.failed()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ExecutionPolicy.EPError.Code.generic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.rawValue(EAWiFiUnconfiguredAccessoryConfigurationStatus)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryConfigurationStatus) -> Int)
+        try выполнить(&память, "ExecutionPolicy.EPError.Code.rawValue(EPError.Code)", { $0.rawValue } as @Sendable (EPError.Code) -> Int)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.rawValue(EAWiFiUnconfiguredAccessoryConfigurationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6726(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.init(rawValue:Int)", { EAWiFiUnconfiguredAccessoryConfigurationStatus(rawValue: $0) } as @Sendable (Int) -> EAWiFiUnconfiguredAccessoryConfigurationStatus?)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.rawValue(EAWiFiUnconfiguredAccessoryConfigurationStatus)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryConfigurationStatus) -> Int)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryConfigurationStatus.rawValue(EAWiFiUnconfiguredAccessoryConfigurationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ExecutionPolicy.EPError.Code.rawValue(EPError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6729(_ память: inout ПамятьAPI) throws {
+@MainActor func часть7833(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.propertySupportsAirPlay()", { EAWiFiUnconfiguredAccessoryProperties.propertySupportsAirPlay } as @Sendable () -> EAWiFiUnconfiguredAccessoryProperties)
+        try выполнить(&память, "ExecutionPolicy.EPError.Code.init(rawValue:Int)", { EPError.Code(rawValue: $0) } as @Sendable (Int) -> EPError.Code?)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.propertySupportsAirPlay()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ExecutionPolicy.EPError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.rawValue(EAWiFiUnconfiguredAccessoryProperties)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryProperties) -> UInt)
+        try выполнить(&память, "ExecutionPolicy.EPError.Code.rawValue(EPError.Code)", { $0.rawValue } as @Sendable (EPError.Code) -> Int)
     } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.rawValue(EAWiFiUnconfiguredAccessoryProperties)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть6732(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.init(rawValue:UInt)", { EAWiFiUnconfiguredAccessoryProperties(rawValue: $0) } as @Sendable (UInt) -> EAWiFiUnconfiguredAccessoryProperties)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.rawValue(EAWiFiUnconfiguredAccessoryProperties)", { $0.rawValue } as @Sendable (EAWiFiUnconfiguredAccessoryProperties) -> UInt)
-    } else {
-        try обработать("ExternalAccessory.EAWiFiUnconfiguredAccessoryProperties.rawValue(EAWiFiUnconfiguredAccessoryProperties)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ExecutionPolicy.EPError.Code.rawValue(EPError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

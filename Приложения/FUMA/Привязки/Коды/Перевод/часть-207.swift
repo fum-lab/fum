@@ -1,75 +1,219 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import vmnet
-@MainActor func часть17256(_ память: inout ПамятьAPI) throws {
+import iTunesLibrary
+@MainActor func часть19461(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.interface_event_t.VMNET_INTERFACE_PACKETS_AVAILABLE()", { interface_event_t.VMNET_INTERFACE_PACKETS_AVAILABLE } as @Sendable () -> interface_event_t)
+        try выполнить(&память, "iTunesLibrary.ITLibArtworkFormat.BMP()", { ITLibArtworkFormat.BMP } as @Sendable () -> ITLibArtworkFormat)
     } else {
-        try обработать("vmnet.interface_event_t.VMNET_INTERFACE_PACKETS_AVAILABLE()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("iTunesLibrary.ITLibArtworkFormat.BMP()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.interface_event_t.rawValue(interface_event_t)", { $0.rawValue } as @Sendable (interface_event_t) -> UInt32)
+        try выполнить(&память, "iTunesLibrary.ITLibArtworkFormat.rawValue(ITLibArtworkFormat)", { $0.rawValue } as @Sendable (ITLibArtworkFormat) -> UInt)
     } else {
-        try обработать("vmnet.interface_event_t.rawValue(interface_event_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть17259(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.interface_event_t.init(rawValue:UInt32)", { interface_event_t(rawValue: $0) } as @Sendable (UInt32) -> interface_event_t)
-    } else {
-        try обработать("vmnet.interface_event_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.interface_event_t.rawValue(interface_event_t)", { $0.rawValue } as @Sendable (interface_event_t) -> UInt32)
-    } else {
-        try обработать("vmnet.interface_event_t.rawValue(interface_event_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("iTunesLibrary.ITLibArtworkFormat.rawValue(ITLibArtworkFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17262(_ память: inout ПамятьAPI) throws {
+@MainActor func часть19464(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.operating_modes_t.VMNET_BRIDGED_MODE()", { operating_modes_t.VMNET_BRIDGED_MODE } as @Sendable () -> operating_modes_t)
+        try выполнить(&память, "iTunesLibrary.ITLibArtworkFormat.init(rawValue:UInt)", { ITLibArtworkFormat(rawValue: $0) } as @Sendable (UInt) -> ITLibArtworkFormat?)
     } else {
-        try обработать("vmnet.operating_modes_t.VMNET_BRIDGED_MODE()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("iTunesLibrary.ITLibArtworkFormat.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.operating_modes_t.rawValue(operating_modes_t)", { $0.rawValue } as @Sendable (operating_modes_t) -> UInt32)
+        try выполнить(&память, "iTunesLibrary.ITLibArtworkFormat.rawValue(ITLibArtworkFormat)", { $0.rawValue } as @Sendable (ITLibArtworkFormat) -> UInt)
     } else {
-        try обработать("vmnet.operating_modes_t.rawValue(operating_modes_t)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть17265(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.operating_modes_t.init(rawValue:UInt32)", { operating_modes_t(rawValue: $0) } as @Sendable (UInt32) -> operating_modes_t?)
-    } else {
-        try обработать("vmnet.operating_modes_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.operating_modes_t.rawValue(operating_modes_t)", { $0.rawValue } as @Sendable (operating_modes_t) -> UInt32)
-    } else {
-        try обработать("vmnet.operating_modes_t.rawValue(operating_modes_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("iTunesLibrary.ITLibArtworkFormat.rawValue(ITLibArtworkFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17268(_ память: inout ПамятьAPI) throws {
+@MainActor func часть19467(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.vmnet_return_t.VMNET_BUFFER_EXHAUSTED()", { vmnet_return_t.VMNET_BUFFER_EXHAUSTED } as @Sendable () -> vmnet_return_t)
+        try выполнить(&память, "iTunesLibrary.ITLibDistinguishedPlaylistKind.kind90sMusic()", { ITLibDistinguishedPlaylistKind.kind90sMusic } as @Sendable () -> ITLibDistinguishedPlaylistKind)
     } else {
-        try обработать("vmnet.vmnet_return_t.VMNET_BUFFER_EXHAUSTED()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("iTunesLibrary.ITLibDistinguishedPlaylistKind.kind90sMusic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.vmnet_return_t.rawValue(vmnet_return_t)", { $0.rawValue } as @Sendable (vmnet_return_t) -> UInt32)
+        try выполнить(&память, "iTunesLibrary.ITLibDistinguishedPlaylistKind.rawValue(ITLibDistinguishedPlaylistKind)", { $0.rawValue } as @Sendable (ITLibDistinguishedPlaylistKind) -> UInt)
     } else {
-        try обработать("vmnet.vmnet_return_t.rawValue(vmnet_return_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("iTunesLibrary.ITLibDistinguishedPlaylistKind.rawValue(ITLibDistinguishedPlaylistKind)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть17271(_ память: inout ПамятьAPI) throws {
+@MainActor func часть19470(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.vmnet_return_t.init(rawValue:UInt32)", { vmnet_return_t(rawValue: $0) } as @Sendable (UInt32) -> vmnet_return_t?)
+        try выполнить(&память, "iTunesLibrary.ITLibDistinguishedPlaylistKind.init(rawValue:UInt)", { ITLibDistinguishedPlaylistKind(rawValue: $0) } as @Sendable (UInt) -> ITLibDistinguishedPlaylistKind?)
     } else {
-        try обработать("vmnet.vmnet_return_t.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("iTunesLibrary.ITLibDistinguishedPlaylistKind.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "vmnet.vmnet_return_t.rawValue(vmnet_return_t)", { $0.rawValue } as @Sendable (vmnet_return_t) -> UInt32)
+        try выполнить(&память, "iTunesLibrary.ITLibDistinguishedPlaylistKind.rawValue(ITLibDistinguishedPlaylistKind)", { $0.rawValue } as @Sendable (ITLibDistinguishedPlaylistKind) -> UInt)
     } else {
-        try обработать("vmnet.vmnet_return_t.rawValue(vmnet_return_t)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("iTunesLibrary.ITLibDistinguishedPlaylistKind.rawValue(ITLibDistinguishedPlaylistKind)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19473(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibExportFeature.none()", { ITLibExportFeature.none } as @Sendable () -> ITLibExportFeature)
+    } else {
+        try обработать("iTunesLibrary.ITLibExportFeature.none()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibExportFeature.rawValue(ITLibExportFeature)", { $0.rawValue } as @Sendable (ITLibExportFeature) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibExportFeature.rawValue(ITLibExportFeature)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19476(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibExportFeature.init(rawValue:UInt)", { ITLibExportFeature(rawValue: $0) } as @Sendable (UInt) -> ITLibExportFeature?)
+    } else {
+        try обработать("iTunesLibrary.ITLibExportFeature.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibExportFeature.rawValue(ITLibExportFeature)", { $0.rawValue } as @Sendable (ITLibExportFeature) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibExportFeature.rawValue(ITLibExportFeature)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19479(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibInitOptions.lazyLoadData()", { ITLibInitOptions.lazyLoadData } as @Sendable () -> ITLibInitOptions)
+    } else {
+        try обработать("iTunesLibrary.ITLibInitOptions.lazyLoadData()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibInitOptions.rawValue(ITLibInitOptions)", { $0.rawValue } as @Sendable (ITLibInitOptions) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibInitOptions.rawValue(ITLibInitOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19482(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibInitOptions.init(rawValue:UInt)", { ITLibInitOptions(rawValue: $0) } as @Sendable (UInt) -> ITLibInitOptions?)
+    } else {
+        try обработать("iTunesLibrary.ITLibInitOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibInitOptions.rawValue(ITLibInitOptions)", { $0.rawValue } as @Sendable (ITLibInitOptions) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibInitOptions.rawValue(ITLibInitOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19485(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemLocationType.URL()", { ITLibMediaItemLocationType.URL } as @Sendable () -> ITLibMediaItemLocationType)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemLocationType.URL()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemLocationType.rawValue(ITLibMediaItemLocationType)", { $0.rawValue } as @Sendable (ITLibMediaItemLocationType) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemLocationType.rawValue(ITLibMediaItemLocationType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19488(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemLocationType.init(rawValue:UInt)", { ITLibMediaItemLocationType(rawValue: $0) } as @Sendable (UInt) -> ITLibMediaItemLocationType?)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemLocationType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemLocationType.rawValue(ITLibMediaItemLocationType)", { $0.rawValue } as @Sendable (ITLibMediaItemLocationType) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemLocationType.rawValue(ITLibMediaItemLocationType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19491(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemLyricsContentRating.clean()", { ITLibMediaItemLyricsContentRating.clean } as @Sendable () -> ITLibMediaItemLyricsContentRating)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemLyricsContentRating.clean()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemLyricsContentRating.rawValue(ITLibMediaItemLyricsContentRating)", { $0.rawValue } as @Sendable (ITLibMediaItemLyricsContentRating) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemLyricsContentRating.rawValue(ITLibMediaItemLyricsContentRating)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19494(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemLyricsContentRating.init(rawValue:UInt)", { ITLibMediaItemLyricsContentRating(rawValue: $0) } as @Sendable (UInt) -> ITLibMediaItemLyricsContentRating?)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemLyricsContentRating.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemLyricsContentRating.rawValue(ITLibMediaItemLyricsContentRating)", { $0.rawValue } as @Sendable (ITLibMediaItemLyricsContentRating) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemLyricsContentRating.rawValue(ITLibMediaItemLyricsContentRating)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19497(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemMediaKind.kindAlertTone()", { ITLibMediaItemMediaKind.kindAlertTone } as @Sendable () -> ITLibMediaItemMediaKind)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemMediaKind.kindAlertTone()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemMediaKind.rawValue(ITLibMediaItemMediaKind)", { $0.rawValue } as @Sendable (ITLibMediaItemMediaKind) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemMediaKind.rawValue(ITLibMediaItemMediaKind)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19500(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemMediaKind.init(rawValue:UInt)", { ITLibMediaItemMediaKind(rawValue: $0) } as @Sendable (UInt) -> ITLibMediaItemMediaKind?)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemMediaKind.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemMediaKind.rawValue(ITLibMediaItemMediaKind)", { $0.rawValue } as @Sendable (ITLibMediaItemMediaKind) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemMediaKind.rawValue(ITLibMediaItemMediaKind)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19503(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemPlayStatus.none()", { ITLibMediaItemPlayStatus.none } as @Sendable () -> ITLibMediaItemPlayStatus)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemPlayStatus.none()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemPlayStatus.rawValue(ITLibMediaItemPlayStatus)", { $0.rawValue } as @Sendable (ITLibMediaItemPlayStatus) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemPlayStatus.rawValue(ITLibMediaItemPlayStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19506(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemPlayStatus.init(rawValue:UInt)", { ITLibMediaItemPlayStatus(rawValue: $0) } as @Sendable (UInt) -> ITLibMediaItemPlayStatus?)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemPlayStatus.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibMediaItemPlayStatus.rawValue(ITLibMediaItemPlayStatus)", { $0.rawValue } as @Sendable (ITLibMediaItemPlayStatus) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibMediaItemPlayStatus.rawValue(ITLibMediaItemPlayStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19509(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibPlaylistKind.folder()", { ITLibPlaylistKind.folder } as @Sendable () -> ITLibPlaylistKind)
+    } else {
+        try обработать("iTunesLibrary.ITLibPlaylistKind.folder()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibPlaylistKind.rawValue(ITLibPlaylistKind)", { $0.rawValue } as @Sendable (ITLibPlaylistKind) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibPlaylistKind.rawValue(ITLibPlaylistKind)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть19512(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibPlaylistKind.init(rawValue:UInt)", { ITLibPlaylistKind(rawValue: $0) } as @Sendable (UInt) -> ITLibPlaylistKind?)
+    } else {
+        try обработать("iTunesLibrary.ITLibPlaylistKind.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "iTunesLibrary.ITLibPlaylistKind.rawValue(ITLibPlaylistKind)", { $0.rawValue } as @Sendable (ITLibPlaylistKind) -> UInt)
+    } else {
+        try обработать("iTunesLibrary.ITLibPlaylistKind.rawValue(ITLibPlaylistKind)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

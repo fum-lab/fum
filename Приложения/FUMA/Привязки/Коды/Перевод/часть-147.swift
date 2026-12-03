@@ -1,735 +1,579 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import Photos
-@MainActor func часть14553(_ память: inout ПамятьAPI) throws {
+import PHASE
+@MainActor func часть16068(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAccessLevel.addOnly()", { PHAccessLevel.addOnly } as @Sendable () -> PHAccessLevel)
+        try выполнить(&память, "PHASE.PHASEAsset.AssetType.resident()", { PHASEAsset.AssetType.resident } as @Sendable () -> PHASEAsset.AssetType)
     } else {
-        try обработать("Photos.PHAccessLevel.addOnly()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAsset.AssetType.resident()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAccessLevel.rawValue(PHAccessLevel)", { $0.rawValue } as @Sendable (PHAccessLevel) -> Int)
+        try выполнить(&память, "PHASE.PHASEAsset.AssetType.rawValue(PHASEAsset.AssetType)", { $0.rawValue } as @Sendable (PHASEAsset.AssetType) -> Int)
     } else {
-        try обработать("Photos.PHAccessLevel.rawValue(PHAccessLevel)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14556(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAccessLevel.init(rawValue:Int)", { PHAccessLevel(rawValue: $0) } as @Sendable (Int) -> PHAccessLevel?)
-    } else {
-        try обработать("Photos.PHAccessLevel.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAccessLevel.rawValue(PHAccessLevel)", { $0.rawValue } as @Sendable (PHAccessLevel) -> Int)
-    } else {
-        try обработать("Photos.PHAccessLevel.rawValue(PHAccessLevel)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAsset.AssetType.rawValue(PHASEAsset.AssetType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14559(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16071(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.AdjustmentsState.cameraAutoAdjusted()", { PHAsset.AdjustmentsState.cameraAutoAdjusted } as @Sendable () -> PHAsset.AdjustmentsState)
+        try выполнить(&память, "PHASE.PHASEAsset.AssetType.init(rawValue:Int)", { PHASEAsset.AssetType(rawValue: $0) } as @Sendable (Int) -> PHASEAsset.AssetType?)
     } else {
-        try обработать("Photos.PHAsset.AdjustmentsState.cameraAutoAdjusted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAsset.AssetType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.AdjustmentsState.rawValue(PHAsset.AdjustmentsState)", { $0.rawValue } as @Sendable (PHAsset.AdjustmentsState) -> Int)
+        try выполнить(&память, "PHASE.PHASEAsset.AssetType.rawValue(PHASEAsset.AssetType)", { $0.rawValue } as @Sendable (PHASEAsset.AssetType) -> Int)
     } else {
-        try обработать("Photos.PHAsset.AdjustmentsState.rawValue(PHAsset.AdjustmentsState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14562(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.AdjustmentsState.init(rawValue:Int)", { PHAsset.AdjustmentsState(rawValue: $0) } as @Sendable (Int) -> PHAsset.AdjustmentsState?)
-    } else {
-        try обработать("Photos.PHAsset.AdjustmentsState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.AdjustmentsState.rawValue(PHAsset.AdjustmentsState)", { $0.rawValue } as @Sendable (PHAsset.AdjustmentsState) -> Int)
-    } else {
-        try обработать("Photos.PHAsset.AdjustmentsState.rawValue(PHAsset.AdjustmentsState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAsset.AssetType.rawValue(PHASEAsset.AssetType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14565(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16074(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.OriginalResourceChoice.compressed()", { PHAsset.OriginalResourceChoice.compressed } as @Sendable () -> PHAsset.OriginalResourceChoice)
+        try выполнить(&память, "PHASE.PHASEAssetError.Code.alreadyExists()", { PHASEAssetError.Code.alreadyExists } as @Sendable () -> PHASEAssetError.Code)
     } else {
-        try обработать("Photos.PHAsset.OriginalResourceChoice.compressed()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAssetError.Code.alreadyExists()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.OriginalResourceChoice.rawValue(PHAsset.OriginalResourceChoice)", { $0.rawValue } as @Sendable (PHAsset.OriginalResourceChoice) -> Int)
+        try выполнить(&память, "PHASE.PHASEAssetError.Code.rawValue(PHASEAssetError.Code)", { $0.rawValue } as @Sendable (PHASEAssetError.Code) -> Int)
     } else {
-        try обработать("Photos.PHAsset.OriginalResourceChoice.rawValue(PHAsset.OriginalResourceChoice)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14568(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.OriginalResourceChoice.init(rawValue:Int)", { PHAsset.OriginalResourceChoice(rawValue: $0) } as @Sendable (Int) -> PHAsset.OriginalResourceChoice?)
-    } else {
-        try обработать("Photos.PHAsset.OriginalResourceChoice.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.OriginalResourceChoice.rawValue(PHAsset.OriginalResourceChoice)", { $0.rawValue } as @Sendable (PHAsset.OriginalResourceChoice) -> Int)
-    } else {
-        try обработать("Photos.PHAsset.OriginalResourceChoice.rawValue(PHAsset.OriginalResourceChoice)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAssetError.Code.rawValue(PHASEAssetError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14571(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16077(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.PlaybackStyle.image()", { PHAsset.PlaybackStyle.image } as @Sendable () -> PHAsset.PlaybackStyle)
+        try выполнить(&память, "PHASE.PHASEAssetError.Code.init(rawValue:Int)", { PHASEAssetError.Code(rawValue: $0) } as @Sendable (Int) -> PHASEAssetError.Code?)
     } else {
-        try обработать("Photos.PHAsset.PlaybackStyle.image()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAssetError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.PlaybackStyle.rawValue(PHAsset.PlaybackStyle)", { $0.rawValue } as @Sendable (PHAsset.PlaybackStyle) -> Int)
+        try выполнить(&память, "PHASE.PHASEAssetError.Code.rawValue(PHASEAssetError.Code)", { $0.rawValue } as @Sendable (PHASEAssetError.Code) -> Int)
     } else {
-        try обработать("Photos.PHAsset.PlaybackStyle.rawValue(PHAsset.PlaybackStyle)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14574(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.PlaybackStyle.init(rawValue:Int)", { PHAsset.PlaybackStyle(rawValue: $0) } as @Sendable (Int) -> PHAsset.PlaybackStyle?)
-    } else {
-        try обработать("Photos.PHAsset.PlaybackStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.PlaybackStyle.rawValue(PHAsset.PlaybackStyle)", { $0.rawValue } as @Sendable (PHAsset.PlaybackStyle) -> Int)
-    } else {
-        try обработать("Photos.PHAsset.PlaybackStyle.rawValue(PHAsset.PlaybackStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAssetError.Code.rawValue(PHASEAssetError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14577(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16080(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.PlaybackVariation.autoloop()", { PHAsset.PlaybackVariation.autoloop } as @Sendable () -> PHAsset.PlaybackVariation)
+        try выполнить(&память, "PHASE.PHASEAutomaticHeadTrackingFlags.orientation()", { PHASEAutomaticHeadTrackingFlags.orientation } as @Sendable () -> PHASEAutomaticHeadTrackingFlags)
     } else {
-        try обработать("Photos.PHAsset.PlaybackVariation.autoloop()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAutomaticHeadTrackingFlags.orientation()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.PlaybackVariation.rawValue(PHAsset.PlaybackVariation)", { $0.rawValue } as @Sendable (PHAsset.PlaybackVariation) -> Int)
+        try выполнить(&память, "PHASE.PHASEAutomaticHeadTrackingFlags.rawValue(PHASEAutomaticHeadTrackingFlags)", { $0.rawValue } as @Sendable (PHASEAutomaticHeadTrackingFlags) -> UInt)
     } else {
-        try обработать("Photos.PHAsset.PlaybackVariation.rawValue(PHAsset.PlaybackVariation)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14580(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.PlaybackVariation.init(rawValue:Int)", { PHAsset.PlaybackVariation(rawValue: $0) } as @Sendable (Int) -> PHAsset.PlaybackVariation?)
-    } else {
-        try обработать("Photos.PHAsset.PlaybackVariation.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.PlaybackVariation.rawValue(PHAsset.PlaybackVariation)", { $0.rawValue } as @Sendable (PHAsset.PlaybackVariation) -> Int)
-    } else {
-        try обработать("Photos.PHAsset.PlaybackVariation.rawValue(PHAsset.PlaybackVariation)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAutomaticHeadTrackingFlags.rawValue(PHASEAutomaticHeadTrackingFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14583(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16083(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.Rating.five()", { PHAsset.Rating.five } as @Sendable () -> PHAsset.Rating)
+        try выполнить(&память, "PHASE.PHASEAutomaticHeadTrackingFlags.init(rawValue:UInt)", { PHASEAutomaticHeadTrackingFlags(rawValue: $0) } as @Sendable (UInt) -> PHASEAutomaticHeadTrackingFlags)
     } else {
-        try обработать("Photos.PHAsset.Rating.five()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAutomaticHeadTrackingFlags.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.Rating.rawValue(PHAsset.Rating)", { $0.rawValue } as @Sendable (PHAsset.Rating) -> Int)
+        try выполнить(&память, "PHASE.PHASEAutomaticHeadTrackingFlags.rawValue(PHASEAutomaticHeadTrackingFlags)", { $0.rawValue } as @Sendable (PHASEAutomaticHeadTrackingFlags) -> UInt)
     } else {
-        try обработать("Photos.PHAsset.Rating.rawValue(PHAsset.Rating)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14586(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.Rating.init(rawValue:Int)", { PHAsset.Rating(rawValue: $0) } as @Sendable (Int) -> PHAsset.Rating?)
-    } else {
-        try обработать("Photos.PHAsset.Rating.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAsset.Rating.rawValue(PHAsset.Rating)", { $0.rawValue } as @Sendable (PHAsset.Rating) -> Int)
-    } else {
-        try обработать("Photos.PHAsset.Rating.rawValue(PHAsset.Rating)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEAutomaticHeadTrackingFlags.rawValue(PHASEAutomaticHeadTrackingFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14589(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16086(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetBurstSelectionType.autoPick()", { PHAssetBurstSelectionType.autoPick } as @Sendable () -> PHAssetBurstSelectionType)
+        try выполнить(&память, "PHASE.PHASECalibrationMode.absoluteSpl()", { PHASECalibrationMode.absoluteSpl } as @Sendable () -> PHASECalibrationMode)
     } else {
-        try обработать("Photos.PHAssetBurstSelectionType.autoPick()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECalibrationMode.absoluteSpl()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetBurstSelectionType.rawValue(PHAssetBurstSelectionType)", { $0.rawValue } as @Sendable (PHAssetBurstSelectionType) -> UInt)
+        try выполнить(&память, "PHASE.PHASECalibrationMode.rawValue(PHASECalibrationMode)", { $0.rawValue } as @Sendable (PHASECalibrationMode) -> Int)
     } else {
-        try обработать("Photos.PHAssetBurstSelectionType.rawValue(PHAssetBurstSelectionType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14592(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetBurstSelectionType.init(rawValue:UInt)", { PHAssetBurstSelectionType(rawValue: $0) } as @Sendable (UInt) -> PHAssetBurstSelectionType)
-    } else {
-        try обработать("Photos.PHAssetBurstSelectionType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetBurstSelectionType.rawValue(PHAssetBurstSelectionType)", { $0.rawValue } as @Sendable (PHAssetBurstSelectionType) -> UInt)
-    } else {
-        try обработать("Photos.PHAssetBurstSelectionType.rawValue(PHAssetBurstSelectionType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECalibrationMode.rawValue(PHASECalibrationMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14595(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16089(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetCollectionSubtype.albumCloudShared()", { PHAssetCollectionSubtype.albumCloudShared } as @Sendable () -> PHAssetCollectionSubtype)
+        try выполнить(&память, "PHASE.PHASECalibrationMode.init(rawValue:Int)", { PHASECalibrationMode(rawValue: $0) } as @Sendable (Int) -> PHASECalibrationMode?)
     } else {
-        try обработать("Photos.PHAssetCollectionSubtype.albumCloudShared()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECalibrationMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetCollectionSubtype.rawValue(PHAssetCollectionSubtype)", { $0.rawValue } as @Sendable (PHAssetCollectionSubtype) -> Int)
+        try выполнить(&память, "PHASE.PHASECalibrationMode.rawValue(PHASECalibrationMode)", { $0.rawValue } as @Sendable (PHASECalibrationMode) -> Int)
     } else {
-        try обработать("Photos.PHAssetCollectionSubtype.rawValue(PHAssetCollectionSubtype)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14598(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetCollectionSubtype.init(rawValue:Int)", { PHAssetCollectionSubtype(rawValue: $0) } as @Sendable (Int) -> PHAssetCollectionSubtype?)
-    } else {
-        try обработать("Photos.PHAssetCollectionSubtype.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetCollectionSubtype.rawValue(PHAssetCollectionSubtype)", { $0.rawValue } as @Sendable (PHAssetCollectionSubtype) -> Int)
-    } else {
-        try обработать("Photos.PHAssetCollectionSubtype.rawValue(PHAssetCollectionSubtype)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECalibrationMode.rawValue(PHASECalibrationMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14601(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16092(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetCollectionType.album()", { PHAssetCollectionType.album } as @Sendable () -> PHAssetCollectionType)
+        try выполнить(&память, "PHASE.PHASECullOption.doNotCull()", { PHASECullOption.doNotCull } as @Sendable () -> PHASECullOption)
     } else {
-        try обработать("Photos.PHAssetCollectionType.album()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECullOption.doNotCull()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetCollectionType.rawValue(PHAssetCollectionType)", { $0.rawValue } as @Sendable (PHAssetCollectionType) -> Int)
+        try выполнить(&память, "PHASE.PHASECullOption.rawValue(PHASECullOption)", { $0.rawValue } as @Sendable (PHASECullOption) -> Int)
     } else {
-        try обработать("Photos.PHAssetCollectionType.rawValue(PHAssetCollectionType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14604(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetCollectionType.init(rawValue:Int)", { PHAssetCollectionType(rawValue: $0) } as @Sendable (Int) -> PHAssetCollectionType?)
-    } else {
-        try обработать("Photos.PHAssetCollectionType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetCollectionType.rawValue(PHAssetCollectionType)", { $0.rawValue } as @Sendable (PHAssetCollectionType) -> Int)
-    } else {
-        try обработать("Photos.PHAssetCollectionType.rawValue(PHAssetCollectionType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECullOption.rawValue(PHASECullOption)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14607(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16095(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetEditOperation.content()", { PHAssetEditOperation.content } as @Sendable () -> PHAssetEditOperation)
+        try выполнить(&память, "PHASE.PHASECullOption.init(rawValue:Int)", { PHASECullOption(rawValue: $0) } as @Sendable (Int) -> PHASECullOption?)
     } else {
-        try обработать("Photos.PHAssetEditOperation.content()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECullOption.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetEditOperation.rawValue(PHAssetEditOperation)", { $0.rawValue } as @Sendable (PHAssetEditOperation) -> Int)
+        try выполнить(&память, "PHASE.PHASECullOption.rawValue(PHASECullOption)", { $0.rawValue } as @Sendable (PHASECullOption) -> Int)
     } else {
-        try обработать("Photos.PHAssetEditOperation.rawValue(PHAssetEditOperation)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14610(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetEditOperation.init(rawValue:Int)", { PHAssetEditOperation(rawValue: $0) } as @Sendable (Int) -> PHAssetEditOperation?)
-    } else {
-        try обработать("Photos.PHAssetEditOperation.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetEditOperation.rawValue(PHAssetEditOperation)", { $0.rawValue } as @Sendable (PHAssetEditOperation) -> Int)
-    } else {
-        try обработать("Photos.PHAssetEditOperation.rawValue(PHAssetEditOperation)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECullOption.rawValue(PHASECullOption)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14613(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16098(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetMediaSubtype.photoAnimation()", { PHAssetMediaSubtype.photoAnimation } as @Sendable () -> PHAssetMediaSubtype)
+        try выполнить(&память, "PHASE.PHASECurveType.cubed()", { PHASECurveType.cubed } as @Sendable () -> PHASECurveType)
     } else {
-        try обработать("Photos.PHAssetMediaSubtype.photoAnimation()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECurveType.cubed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetMediaSubtype.rawValue(PHAssetMediaSubtype)", { $0.rawValue } as @Sendable (PHAssetMediaSubtype) -> UInt)
+        try выполнить(&память, "PHASE.PHASECurveType.rawValue(PHASECurveType)", { $0.rawValue } as @Sendable (PHASECurveType) -> Int)
     } else {
-        try обработать("Photos.PHAssetMediaSubtype.rawValue(PHAssetMediaSubtype)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14616(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetMediaSubtype.init(rawValue:UInt)", { PHAssetMediaSubtype(rawValue: $0) } as @Sendable (UInt) -> PHAssetMediaSubtype)
-    } else {
-        try обработать("Photos.PHAssetMediaSubtype.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetMediaSubtype.rawValue(PHAssetMediaSubtype)", { $0.rawValue } as @Sendable (PHAssetMediaSubtype) -> UInt)
-    } else {
-        try обработать("Photos.PHAssetMediaSubtype.rawValue(PHAssetMediaSubtype)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECurveType.rawValue(PHASECurveType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14619(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16101(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetMediaType.audio()", { PHAssetMediaType.audio } as @Sendable () -> PHAssetMediaType)
+        try выполнить(&память, "PHASE.PHASECurveType.init(rawValue:Int)", { PHASECurveType(rawValue: $0) } as @Sendable (Int) -> PHASECurveType?)
     } else {
-        try обработать("Photos.PHAssetMediaType.audio()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECurveType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetMediaType.rawValue(PHAssetMediaType)", { $0.rawValue } as @Sendable (PHAssetMediaType) -> Int)
+        try выполнить(&память, "PHASE.PHASECurveType.rawValue(PHASECurveType)", { $0.rawValue } as @Sendable (PHASECurveType) -> Int)
     } else {
-        try обработать("Photos.PHAssetMediaType.rawValue(PHAssetMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14622(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetMediaType.init(rawValue:Int)", { PHAssetMediaType(rawValue: $0) } as @Sendable (Int) -> PHAssetMediaType?)
-    } else {
-        try обработать("Photos.PHAssetMediaType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetMediaType.rawValue(PHAssetMediaType)", { $0.rawValue } as @Sendable (PHAssetMediaType) -> Int)
-    } else {
-        try обработать("Photos.PHAssetMediaType.rawValue(PHAssetMediaType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASECurveType.rawValue(PHASECurveType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14625(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16104(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceType.adjustmentBasePairedVideo()", { PHAssetResourceType.adjustmentBasePairedVideo } as @Sendable () -> PHAssetResourceType)
+        try выполнить(&память, "PHASE.PHASEEngine.UpdateMode.automatic()", { PHASEEngine.UpdateMode.automatic } as @Sendable () -> PHASEEngine.UpdateMode)
     } else {
-        try обработать("Photos.PHAssetResourceType.adjustmentBasePairedVideo()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEEngine.UpdateMode.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceType.rawValue(PHAssetResourceType)", { $0.rawValue } as @Sendable (PHAssetResourceType) -> Int)
+        try выполнить(&память, "PHASE.PHASEEngine.UpdateMode.rawValue(PHASEEngine.UpdateMode)", { $0.rawValue } as @Sendable (PHASEEngine.UpdateMode) -> Int)
     } else {
-        try обработать("Photos.PHAssetResourceType.rawValue(PHAssetResourceType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14628(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceType.init(rawValue:Int)", { PHAssetResourceType(rawValue: $0) } as @Sendable (Int) -> PHAssetResourceType?)
-    } else {
-        try обработать("Photos.PHAssetResourceType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceType.rawValue(PHAssetResourceType)", { $0.rawValue } as @Sendable (PHAssetResourceType) -> Int)
-    } else {
-        try обработать("Photos.PHAssetResourceType.rawValue(PHAssetResourceType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEEngine.UpdateMode.rawValue(PHASEEngine.UpdateMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14631(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16107(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceUploadJob.Action.acknowledge()", { PHAssetResourceUploadJob.Action.acknowledge } as @Sendable () -> PHAssetResourceUploadJob.Action)
+        try выполнить(&память, "PHASE.PHASEEngine.UpdateMode.init(rawValue:Int)", { PHASEEngine.UpdateMode(rawValue: $0) } as @Sendable (Int) -> PHASEEngine.UpdateMode?)
     } else {
-        try обработать("Photos.PHAssetResourceUploadJob.Action.acknowledge()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEEngine.UpdateMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceUploadJob.Action.rawValue(PHAssetResourceUploadJob.Action)", { $0.rawValue } as @Sendable (PHAssetResourceUploadJob.Action) -> Int)
+        try выполнить(&память, "PHASE.PHASEEngine.UpdateMode.rawValue(PHASEEngine.UpdateMode)", { $0.rawValue } as @Sendable (PHASEEngine.UpdateMode) -> Int)
     } else {
-        try обработать("Photos.PHAssetResourceUploadJob.Action.rawValue(PHAssetResourceUploadJob.Action)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14634(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceUploadJob.Action.init(rawValue:Int)", { PHAssetResourceUploadJob.Action(rawValue: $0) } as @Sendable (Int) -> PHAssetResourceUploadJob.Action?)
-    } else {
-        try обработать("Photos.PHAssetResourceUploadJob.Action.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceUploadJob.Action.rawValue(PHAssetResourceUploadJob.Action)", { $0.rawValue } as @Sendable (PHAssetResourceUploadJob.Action) -> Int)
-    } else {
-        try обработать("Photos.PHAssetResourceUploadJob.Action.rawValue(PHAssetResourceUploadJob.Action)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEEngine.UpdateMode.rawValue(PHASEEngine.UpdateMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14637(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16110(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceUploadJob.State.cancelled()", { PHAssetResourceUploadJob.State.cancelled } as @Sendable () -> PHAssetResourceUploadJob.State)
+        try выполнить(&память, "PHASE.PHASEError.Code.initializeFailed()", { PHASEError.Code.initializeFailed } as @Sendable () -> PHASEError.Code)
     } else {
-        try обработать("Photos.PHAssetResourceUploadJob.State.cancelled()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEError.Code.initializeFailed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceUploadJob.State.rawValue(PHAssetResourceUploadJob.State)", { $0.rawValue } as @Sendable (PHAssetResourceUploadJob.State) -> Int)
+        try выполнить(&память, "PHASE.PHASEError.Code.rawValue(PHASEError.Code)", { $0.rawValue } as @Sendable (PHASEError.Code) -> Int)
     } else {
-        try обработать("Photos.PHAssetResourceUploadJob.State.rawValue(PHAssetResourceUploadJob.State)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14640(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceUploadJob.State.init(rawValue:Int)", { PHAssetResourceUploadJob.State(rawValue: $0) } as @Sendable (Int) -> PHAssetResourceUploadJob.State?)
-    } else {
-        try обработать("Photos.PHAssetResourceUploadJob.State.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetResourceUploadJob.State.rawValue(PHAssetResourceUploadJob.State)", { $0.rawValue } as @Sendable (PHAssetResourceUploadJob.State) -> Int)
-    } else {
-        try обработать("Photos.PHAssetResourceUploadJob.State.rawValue(PHAssetResourceUploadJob.State)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEError.Code.rawValue(PHASEError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14643(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16113(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetSourceType.typeCloudShared()", { PHAssetSourceType.typeCloudShared } as @Sendable () -> PHAssetSourceType)
+        try выполнить(&память, "PHASE.PHASEError.Code.init(rawValue:Int)", { PHASEError.Code(rawValue: $0) } as @Sendable (Int) -> PHASEError.Code?)
     } else {
-        try обработать("Photos.PHAssetSourceType.typeCloudShared()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetSourceType.rawValue(PHAssetSourceType)", { $0.rawValue } as @Sendable (PHAssetSourceType) -> UInt)
+        try выполнить(&память, "PHASE.PHASEError.Code.rawValue(PHASEError.Code)", { $0.rawValue } as @Sendable (PHASEError.Code) -> Int)
     } else {
-        try обработать("Photos.PHAssetSourceType.rawValue(PHAssetSourceType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14646(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetSourceType.init(rawValue:UInt)", { PHAssetSourceType(rawValue: $0) } as @Sendable (UInt) -> PHAssetSourceType)
-    } else {
-        try обработать("Photos.PHAssetSourceType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAssetSourceType.rawValue(PHAssetSourceType)", { $0.rawValue } as @Sendable (PHAssetSourceType) -> UInt)
-    } else {
-        try обработать("Photos.PHAssetSourceType.rawValue(PHAssetSourceType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEError.Code.rawValue(PHASEError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14649(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16116(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAuthorizationStatus.authorized()", { PHAuthorizationStatus.authorized } as @Sendable () -> PHAuthorizationStatus)
+        try выполнить(&память, "PHASE.PHASEMaterialPreset.brick()", { PHASEMaterialPreset.brick } as @Sendable () -> PHASEMaterialPreset)
     } else {
-        try обработать("Photos.PHAuthorizationStatus.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEMaterialPreset.brick()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAuthorizationStatus.rawValue(PHAuthorizationStatus)", { $0.rawValue } as @Sendable (PHAuthorizationStatus) -> Int)
+        try выполнить(&память, "PHASE.PHASEMaterialPreset.rawValue(PHASEMaterialPreset)", { $0.rawValue } as @Sendable (PHASEMaterialPreset) -> Int)
     } else {
-        try обработать("Photos.PHAuthorizationStatus.rawValue(PHAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14652(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAuthorizationStatus.init(rawValue:Int)", { PHAuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> PHAuthorizationStatus?)
-    } else {
-        try обработать("Photos.PHAuthorizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHAuthorizationStatus.rawValue(PHAuthorizationStatus)", { $0.rawValue } as @Sendable (PHAuthorizationStatus) -> Int)
-    } else {
-        try обработать("Photos.PHAuthorizationStatus.rawValue(PHAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEMaterialPreset.rawValue(PHASEMaterialPreset)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14655(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16119(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHBackgroundResourceUploadProcessingResult.completed()", { PHBackgroundResourceUploadProcessingResult.completed } as @MainActor @Sendable () -> PHBackgroundResourceUploadProcessingResult)
+        try выполнить(&память, "PHASE.PHASEMaterialPreset.init(rawValue:Int)", { PHASEMaterialPreset(rawValue: $0) } as @Sendable (Int) -> PHASEMaterialPreset?)
     } else {
-        try обработать("Photos.PHBackgroundResourceUploadProcessingResult.completed()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEMaterialPreset.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHBackgroundResourceUploadProcessingResult.rawValue(PHBackgroundResourceUploadProcessingResult)", { $0.rawValue } as @MainActor @Sendable (PHBackgroundResourceUploadProcessingResult) -> Int)
+        try выполнить(&память, "PHASE.PHASEMaterialPreset.rawValue(PHASEMaterialPreset)", { $0.rawValue } as @Sendable (PHASEMaterialPreset) -> Int)
     } else {
-        try обработать("Photos.PHBackgroundResourceUploadProcessingResult.rawValue(PHBackgroundResourceUploadProcessingResult)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14658(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHBackgroundResourceUploadProcessingResult.init(rawValue:Int)", { PHBackgroundResourceUploadProcessingResult(rawValue: $0) } as @MainActor @Sendable (Int) -> PHBackgroundResourceUploadProcessingResult?)
-    } else {
-        try обработать("Photos.PHBackgroundResourceUploadProcessingResult.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHBackgroundResourceUploadProcessingResult.rawValue(PHBackgroundResourceUploadProcessingResult)", { $0.rawValue } as @MainActor @Sendable (PHBackgroundResourceUploadProcessingResult) -> Int)
-    } else {
-        try обработать("Photos.PHBackgroundResourceUploadProcessingResult.rawValue(PHBackgroundResourceUploadProcessingResult)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEMaterialPreset.rawValue(PHASEMaterialPreset)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14661(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16122(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionEditOperation.addContent()", { PHCollectionEditOperation.addContent } as @Sendable () -> PHCollectionEditOperation)
+        try выполнить(&память, "PHASE.PHASEMedium.Preset.air()", { PHASEMedium.Preset.air } as @Sendable () -> PHASEMedium.Preset)
     } else {
-        try обработать("Photos.PHCollectionEditOperation.addContent()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEMedium.Preset.air()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionEditOperation.rawValue(PHCollectionEditOperation)", { $0.rawValue } as @Sendable (PHCollectionEditOperation) -> Int)
+        try выполнить(&память, "PHASE.PHASEMedium.Preset.rawValue(PHASEMedium.Preset)", { $0.rawValue } as @Sendable (PHASEMedium.Preset) -> Int)
     } else {
-        try обработать("Photos.PHCollectionEditOperation.rawValue(PHCollectionEditOperation)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14664(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionEditOperation.init(rawValue:Int)", { PHCollectionEditOperation(rawValue: $0) } as @Sendable (Int) -> PHCollectionEditOperation?)
-    } else {
-        try обработать("Photos.PHCollectionEditOperation.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionEditOperation.rawValue(PHCollectionEditOperation)", { $0.rawValue } as @Sendable (PHCollectionEditOperation) -> Int)
-    } else {
-        try обработать("Photos.PHCollectionEditOperation.rawValue(PHCollectionEditOperation)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEMedium.Preset.rawValue(PHASEMedium.Preset)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14667(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16125(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionListSubtype.any()", { PHCollectionListSubtype.any } as @Sendable () -> PHCollectionListSubtype)
+        try выполнить(&память, "PHASE.PHASEMedium.Preset.init(rawValue:Int)", { PHASEMedium.Preset(rawValue: $0) } as @Sendable (Int) -> PHASEMedium.Preset?)
     } else {
-        try обработать("Photos.PHCollectionListSubtype.any()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEMedium.Preset.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionListSubtype.rawValue(PHCollectionListSubtype)", { $0.rawValue } as @Sendable (PHCollectionListSubtype) -> Int)
+        try выполнить(&память, "PHASE.PHASEMedium.Preset.rawValue(PHASEMedium.Preset)", { $0.rawValue } as @Sendable (PHASEMedium.Preset) -> Int)
     } else {
-        try обработать("Photos.PHCollectionListSubtype.rawValue(PHCollectionListSubtype)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14670(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionListSubtype.init(rawValue:Int)", { PHCollectionListSubtype(rawValue: $0) } as @Sendable (Int) -> PHCollectionListSubtype?)
-    } else {
-        try обработать("Photos.PHCollectionListSubtype.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionListSubtype.rawValue(PHCollectionListSubtype)", { $0.rawValue } as @Sendable (PHCollectionListSubtype) -> Int)
-    } else {
-        try обработать("Photos.PHCollectionListSubtype.rawValue(PHCollectionListSubtype)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEMedium.Preset.rawValue(PHASEMedium.Preset)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14673(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16128(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionListType.folder()", { PHCollectionListType.folder } as @Sendable () -> PHCollectionListType)
+        try выполнить(&память, "PHASE.PHASENormalizationMode.dynamic()", { PHASENormalizationMode.dynamic } as @Sendable () -> PHASENormalizationMode)
     } else {
-        try обработать("Photos.PHCollectionListType.folder()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASENormalizationMode.dynamic()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionListType.rawValue(PHCollectionListType)", { $0.rawValue } as @Sendable (PHCollectionListType) -> Int)
+        try выполнить(&память, "PHASE.PHASENormalizationMode.rawValue(PHASENormalizationMode)", { $0.rawValue } as @Sendable (PHASENormalizationMode) -> Int)
     } else {
-        try обработать("Photos.PHCollectionListType.rawValue(PHCollectionListType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14676(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionListType.init(rawValue:Int)", { PHCollectionListType(rawValue: $0) } as @Sendable (Int) -> PHCollectionListType?)
-    } else {
-        try обработать("Photos.PHCollectionListType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHCollectionListType.rawValue(PHCollectionListType)", { $0.rawValue } as @Sendable (PHCollectionListType) -> Int)
-    } else {
-        try обработать("Photos.PHCollectionListType.rawValue(PHCollectionListType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASENormalizationMode.rawValue(PHASENormalizationMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14679(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16131(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageContentMode.aspectFill()", { PHImageContentMode.aspectFill } as @Sendable () -> PHImageContentMode)
+        try выполнить(&память, "PHASE.PHASENormalizationMode.init(rawValue:Int)", { PHASENormalizationMode(rawValue: $0) } as @Sendable (Int) -> PHASENormalizationMode?)
     } else {
-        try обработать("Photos.PHImageContentMode.aspectFill()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASENormalizationMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageContentMode.rawValue(PHImageContentMode)", { $0.rawValue } as @Sendable (PHImageContentMode) -> Int)
+        try выполнить(&память, "PHASE.PHASENormalizationMode.rawValue(PHASENormalizationMode)", { $0.rawValue } as @Sendable (PHASENormalizationMode) -> Int)
     } else {
-        try обработать("Photos.PHImageContentMode.rawValue(PHImageContentMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14682(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageContentMode.init(rawValue:Int)", { PHImageContentMode(rawValue: $0) } as @Sendable (Int) -> PHImageContentMode?)
-    } else {
-        try обработать("Photos.PHImageContentMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageContentMode.rawValue(PHImageContentMode)", { $0.rawValue } as @Sendable (PHImageContentMode) -> Int)
-    } else {
-        try обработать("Photos.PHImageContentMode.rawValue(PHImageContentMode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASENormalizationMode.rawValue(PHASENormalizationMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14685(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16134(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsDeliveryMode.fastFormat()", { PHImageRequestOptionsDeliveryMode.fastFormat } as @Sendable () -> PHImageRequestOptionsDeliveryMode)
+        try выполнить(&память, "PHASE.PHASEPlaybackMode.looping()", { PHASEPlaybackMode.looping } as @Sendable () -> PHASEPlaybackMode)
     } else {
-        try обработать("Photos.PHImageRequestOptionsDeliveryMode.fastFormat()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPlaybackMode.looping()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsDeliveryMode.rawValue(PHImageRequestOptionsDeliveryMode)", { $0.rawValue } as @Sendable (PHImageRequestOptionsDeliveryMode) -> Int)
+        try выполнить(&память, "PHASE.PHASEPlaybackMode.rawValue(PHASEPlaybackMode)", { $0.rawValue } as @Sendable (PHASEPlaybackMode) -> Int)
     } else {
-        try обработать("Photos.PHImageRequestOptionsDeliveryMode.rawValue(PHImageRequestOptionsDeliveryMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14688(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsDeliveryMode.init(rawValue:Int)", { PHImageRequestOptionsDeliveryMode(rawValue: $0) } as @Sendable (Int) -> PHImageRequestOptionsDeliveryMode?)
-    } else {
-        try обработать("Photos.PHImageRequestOptionsDeliveryMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsDeliveryMode.rawValue(PHImageRequestOptionsDeliveryMode)", { $0.rawValue } as @Sendable (PHImageRequestOptionsDeliveryMode) -> Int)
-    } else {
-        try обработать("Photos.PHImageRequestOptionsDeliveryMode.rawValue(PHImageRequestOptionsDeliveryMode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPlaybackMode.rawValue(PHASEPlaybackMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14691(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16137(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsResizeMode.exact()", { PHImageRequestOptionsResizeMode.exact } as @Sendable () -> PHImageRequestOptionsResizeMode)
+        try выполнить(&память, "PHASE.PHASEPlaybackMode.init(rawValue:Int)", { PHASEPlaybackMode(rawValue: $0) } as @Sendable (Int) -> PHASEPlaybackMode?)
     } else {
-        try обработать("Photos.PHImageRequestOptionsResizeMode.exact()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPlaybackMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsResizeMode.rawValue(PHImageRequestOptionsResizeMode)", { $0.rawValue } as @Sendable (PHImageRequestOptionsResizeMode) -> Int)
+        try выполнить(&память, "PHASE.PHASEPlaybackMode.rawValue(PHASEPlaybackMode)", { $0.rawValue } as @Sendable (PHASEPlaybackMode) -> Int)
     } else {
-        try обработать("Photos.PHImageRequestOptionsResizeMode.rawValue(PHImageRequestOptionsResizeMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14694(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsResizeMode.init(rawValue:Int)", { PHImageRequestOptionsResizeMode(rawValue: $0) } as @Sendable (Int) -> PHImageRequestOptionsResizeMode?)
-    } else {
-        try обработать("Photos.PHImageRequestOptionsResizeMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsResizeMode.rawValue(PHImageRequestOptionsResizeMode)", { $0.rawValue } as @Sendable (PHImageRequestOptionsResizeMode) -> Int)
-    } else {
-        try обработать("Photos.PHImageRequestOptionsResizeMode.rawValue(PHImageRequestOptionsResizeMode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPlaybackMode.rawValue(PHASEPlaybackMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14697(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16140(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsVersion.current()", { PHImageRequestOptionsVersion.current } as @Sendable () -> PHImageRequestOptionsVersion)
+        try выполнить(&память, "PHASE.PHASEPushStreamBufferOptions.default()", { PHASEPushStreamBufferOptions.default } as @Sendable () -> PHASEPushStreamBufferOptions)
     } else {
-        try обработать("Photos.PHImageRequestOptionsVersion.current()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPushStreamBufferOptions.default()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsVersion.rawValue(PHImageRequestOptionsVersion)", { $0.rawValue } as @Sendable (PHImageRequestOptionsVersion) -> Int)
+        try выполнить(&память, "PHASE.PHASEPushStreamBufferOptions.rawValue(PHASEPushStreamBufferOptions)", { $0.rawValue } as @Sendable (PHASEPushStreamBufferOptions) -> UInt)
     } else {
-        try обработать("Photos.PHImageRequestOptionsVersion.rawValue(PHImageRequestOptionsVersion)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14700(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsVersion.init(rawValue:Int)", { PHImageRequestOptionsVersion(rawValue: $0) } as @Sendable (Int) -> PHImageRequestOptionsVersion?)
-    } else {
-        try обработать("Photos.PHImageRequestOptionsVersion.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHImageRequestOptionsVersion.rawValue(PHImageRequestOptionsVersion)", { $0.rawValue } as @Sendable (PHImageRequestOptionsVersion) -> Int)
-    } else {
-        try обработать("Photos.PHImageRequestOptionsVersion.rawValue(PHImageRequestOptionsVersion)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPushStreamBufferOptions.rawValue(PHASEPushStreamBufferOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14703(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16143(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHLivePhotoEditingErrorCode.init(rawValue:Int)", { PHLivePhotoEditingErrorCode(rawValue: $0) } as @Sendable (Int) -> PHLivePhotoEditingErrorCode?)
+        try выполнить(&память, "PHASE.PHASEPushStreamBufferOptions.init(rawValue:UInt)", { PHASEPushStreamBufferOptions(rawValue: $0) } as @Sendable (UInt) -> PHASEPushStreamBufferOptions)
     } else {
-        try обработать("Photos.PHLivePhotoEditingErrorCode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPushStreamBufferOptions.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHLivePhotoEditingErrorCode.rawValue(PHLivePhotoEditingErrorCode)", { $0.rawValue } as @Sendable (PHLivePhotoEditingErrorCode) -> Int)
+        try выполнить(&память, "PHASE.PHASEPushStreamBufferOptions.rawValue(PHASEPushStreamBufferOptions)", { $0.rawValue } as @Sendable (PHASEPushStreamBufferOptions) -> UInt)
     } else {
-        try обработать("Photos.PHLivePhotoEditingErrorCode.rawValue(PHLivePhotoEditingErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14706(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHLivePhotoFrameType.photo()", { PHLivePhotoFrameType.photo } as @Sendable () -> PHLivePhotoFrameType)
-    } else {
-        try обработать("Photos.PHLivePhotoFrameType.photo()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHLivePhotoFrameType.rawValue(PHLivePhotoFrameType)", { $0.rawValue } as @Sendable (PHLivePhotoFrameType) -> Int)
-    } else {
-        try обработать("Photos.PHLivePhotoFrameType.rawValue(PHLivePhotoFrameType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPushStreamBufferOptions.rawValue(PHASEPushStreamBufferOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14709(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16146(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHLivePhotoFrameType.init(rawValue:Int)", { PHLivePhotoFrameType(rawValue: $0) } as @Sendable (Int) -> PHLivePhotoFrameType?)
+        try выполнить(&память, "PHASE.PHASEPushStreamCompletionCallbackCondition.dataRendered()", { PHASEPushStreamCompletionCallbackCondition.dataRendered } as @Sendable () -> PHASEPushStreamCompletionCallbackCondition)
     } else {
-        try обработать("Photos.PHLivePhotoFrameType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPushStreamCompletionCallbackCondition.dataRendered()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHLivePhotoFrameType.rawValue(PHLivePhotoFrameType)", { $0.rawValue } as @Sendable (PHLivePhotoFrameType) -> Int)
+        try выполнить(&память, "PHASE.PHASEPushStreamCompletionCallbackCondition.rawValue(PHASEPushStreamCompletionCallbackCondition)", { $0.rawValue } as @Sendable (PHASEPushStreamCompletionCallbackCondition) -> Int)
     } else {
-        try обработать("Photos.PHLivePhotoFrameType.rawValue(PHLivePhotoFrameType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14712(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHObjectType.asset()", { PHObjectType.asset } as @Sendable () -> PHObjectType)
-    } else {
-        try обработать("Photos.PHObjectType.asset()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHObjectType.rawValue(PHObjectType)", { $0.rawValue } as @Sendable (PHObjectType) -> Int)
-    } else {
-        try обработать("Photos.PHObjectType.rawValue(PHObjectType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPushStreamCompletionCallbackCondition.rawValue(PHASEPushStreamCompletionCallbackCondition)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14715(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16149(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHObjectType.init(rawValue:Int)", { PHObjectType(rawValue: $0) } as @Sendable (Int) -> PHObjectType?)
+        try выполнить(&память, "PHASE.PHASEPushStreamCompletionCallbackCondition.init(rawValue:Int)", { PHASEPushStreamCompletionCallbackCondition(rawValue: $0) } as @Sendable (Int) -> PHASEPushStreamCompletionCallbackCondition?)
     } else {
-        try обработать("Photos.PHObjectType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPushStreamCompletionCallbackCondition.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHObjectType.rawValue(PHObjectType)", { $0.rawValue } as @Sendable (PHObjectType) -> Int)
+        try выполнить(&память, "PHASE.PHASEPushStreamCompletionCallbackCondition.rawValue(PHASEPushStreamCompletionCallbackCondition)", { $0.rawValue } as @Sendable (PHASEPushStreamCompletionCallbackCondition) -> Int)
     } else {
-        try обработать("Photos.PHObjectType.rawValue(PHObjectType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14718(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHPhotosError.Code.accessRestricted()", { PHPhotosError.Code.accessRestricted } as @Sendable () -> PHPhotosError.Code)
-    } else {
-        try обработать("Photos.PHPhotosError.Code.accessRestricted()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHPhotosError.Code.rawValue(PHPhotosError.Code)", { $0.rawValue } as @Sendable (PHPhotosError.Code) -> Int)
-    } else {
-        try обработать("Photos.PHPhotosError.Code.rawValue(PHPhotosError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEPushStreamCompletionCallbackCondition.rawValue(PHASEPushStreamCompletionCallbackCondition)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14721(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16152(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHPhotosError.Code.init(rawValue:Int)", { PHPhotosError.Code(rawValue: $0) } as @Sendable (Int) -> PHPhotosError.Code?)
+        try выполнить(&память, "PHASE.PHASEReverbPreset.cathedral()", { PHASEReverbPreset.cathedral } as @Sendable () -> PHASEReverbPreset)
     } else {
-        try обработать("Photos.PHPhotosError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEReverbPreset.cathedral()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHPhotosError.Code.rawValue(PHPhotosError.Code)", { $0.rawValue } as @Sendable (PHPhotosError.Code) -> Int)
+        try выполнить(&память, "PHASE.PHASEReverbPreset.rawValue(PHASEReverbPreset)", { $0.rawValue } as @Sendable (PHASEReverbPreset) -> Int)
     } else {
-        try обработать("Photos.PHPhotosError.Code.rawValue(PHPhotosError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14724(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHVideoRequestOptionsDeliveryMode.automatic()", { PHVideoRequestOptionsDeliveryMode.automatic } as @Sendable () -> PHVideoRequestOptionsDeliveryMode)
-    } else {
-        try обработать("Photos.PHVideoRequestOptionsDeliveryMode.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHVideoRequestOptionsDeliveryMode.rawValue(PHVideoRequestOptionsDeliveryMode)", { $0.rawValue } as @Sendable (PHVideoRequestOptionsDeliveryMode) -> Int)
-    } else {
-        try обработать("Photos.PHVideoRequestOptionsDeliveryMode.rawValue(PHVideoRequestOptionsDeliveryMode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEReverbPreset.rawValue(PHASEReverbPreset)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14727(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16155(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHVideoRequestOptionsDeliveryMode.init(rawValue:Int)", { PHVideoRequestOptionsDeliveryMode(rawValue: $0) } as @Sendable (Int) -> PHVideoRequestOptionsDeliveryMode?)
+        try выполнить(&память, "PHASE.PHASEReverbPreset.init(rawValue:Int)", { PHASEReverbPreset(rawValue: $0) } as @Sendable (Int) -> PHASEReverbPreset?)
     } else {
-        try обработать("Photos.PHVideoRequestOptionsDeliveryMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEReverbPreset.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHVideoRequestOptionsDeliveryMode.rawValue(PHVideoRequestOptionsDeliveryMode)", { $0.rawValue } as @Sendable (PHVideoRequestOptionsDeliveryMode) -> Int)
+        try выполнить(&память, "PHASE.PHASEReverbPreset.rawValue(PHASEReverbPreset)", { $0.rawValue } as @Sendable (PHASEReverbPreset) -> Int)
     } else {
-        try обработать("Photos.PHVideoRequestOptionsDeliveryMode.rawValue(PHVideoRequestOptionsDeliveryMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14730(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHVideoRequestOptionsVersion.current()", { PHVideoRequestOptionsVersion.current } as @Sendable () -> PHVideoRequestOptionsVersion)
-    } else {
-        try обработать("Photos.PHVideoRequestOptionsVersion.current()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHVideoRequestOptionsVersion.rawValue(PHVideoRequestOptionsVersion)", { $0.rawValue } as @Sendable (PHVideoRequestOptionsVersion) -> Int)
-    } else {
-        try обработать("Photos.PHVideoRequestOptionsVersion.rawValue(PHVideoRequestOptionsVersion)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASEReverbPreset.rawValue(PHASEReverbPreset)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть14733(_ память: inout ПамятьAPI) throws {
+@MainActor func часть16158(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHVideoRequestOptionsVersion.init(rawValue:Int)", { PHVideoRequestOptionsVersion(rawValue: $0) } as @Sendable (Int) -> PHVideoRequestOptionsVersion?)
+        try выполнить(&память, "PHASE.PHASESoundEvent.PrepareHandlerReason.failure()", { PHASESoundEvent.PrepareHandlerReason.failure } as @Sendable () -> PHASESoundEvent.PrepareHandlerReason)
     } else {
-        try обработать("Photos.PHVideoRequestOptionsVersion.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASESoundEvent.PrepareHandlerReason.failure()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Photos.PHVideoRequestOptionsVersion.rawValue(PHVideoRequestOptionsVersion)", { $0.rawValue } as @Sendable (PHVideoRequestOptionsVersion) -> Int)
+        try выполнить(&память, "PHASE.PHASESoundEvent.PrepareHandlerReason.rawValue(PHASESoundEvent.PrepareHandlerReason)", { $0.rawValue } as @Sendable (PHASESoundEvent.PrepareHandlerReason) -> Int)
     } else {
-        try обработать("Photos.PHVideoRequestOptionsVersion.rawValue(PHVideoRequestOptionsVersion)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("PHASE.PHASESoundEvent.PrepareHandlerReason.rawValue(PHASESoundEvent.PrepareHandlerReason)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16161(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.PrepareHandlerReason.init(rawValue:Int)", { PHASESoundEvent.PrepareHandlerReason(rawValue: $0) } as @Sendable (Int) -> PHASESoundEvent.PrepareHandlerReason?)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.PrepareHandlerReason.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.PrepareHandlerReason.rawValue(PHASESoundEvent.PrepareHandlerReason)", { $0.rawValue } as @Sendable (PHASESoundEvent.PrepareHandlerReason) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.PrepareHandlerReason.rawValue(PHASESoundEvent.PrepareHandlerReason)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16164(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.PrepareState.prepareInProgress()", { PHASESoundEvent.PrepareState.prepareInProgress } as @Sendable () -> PHASESoundEvent.PrepareState)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.PrepareState.prepareInProgress()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.PrepareState.rawValue(PHASESoundEvent.PrepareState)", { $0.rawValue } as @Sendable (PHASESoundEvent.PrepareState) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.PrepareState.rawValue(PHASESoundEvent.PrepareState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16167(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.PrepareState.init(rawValue:Int)", { PHASESoundEvent.PrepareState(rawValue: $0) } as @Sendable (Int) -> PHASESoundEvent.PrepareState?)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.PrepareState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.PrepareState.rawValue(PHASESoundEvent.PrepareState)", { $0.rawValue } as @Sendable (PHASESoundEvent.PrepareState) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.PrepareState.rawValue(PHASESoundEvent.PrepareState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16170(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.RenderingState.paused()", { PHASESoundEvent.RenderingState.paused } as @Sendable () -> PHASESoundEvent.RenderingState)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.RenderingState.paused()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.RenderingState.rawValue(PHASESoundEvent.RenderingState)", { $0.rawValue } as @Sendable (PHASESoundEvent.RenderingState) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.RenderingState.rawValue(PHASESoundEvent.RenderingState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16173(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.RenderingState.init(rawValue:Int)", { PHASESoundEvent.RenderingState(rawValue: $0) } as @Sendable (Int) -> PHASESoundEvent.RenderingState?)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.RenderingState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.RenderingState.rawValue(PHASESoundEvent.RenderingState)", { $0.rawValue } as @Sendable (PHASESoundEvent.RenderingState) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.RenderingState.rawValue(PHASESoundEvent.RenderingState)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16176(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.SeekHandlerReason.failure()", { PHASESoundEvent.SeekHandlerReason.failure } as @Sendable () -> PHASESoundEvent.SeekHandlerReason)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.SeekHandlerReason.failure()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.SeekHandlerReason.rawValue(PHASESoundEvent.SeekHandlerReason)", { $0.rawValue } as @Sendable (PHASESoundEvent.SeekHandlerReason) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.SeekHandlerReason.rawValue(PHASESoundEvent.SeekHandlerReason)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16179(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.SeekHandlerReason.init(rawValue:Int)", { PHASESoundEvent.SeekHandlerReason(rawValue: $0) } as @Sendable (Int) -> PHASESoundEvent.SeekHandlerReason?)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.SeekHandlerReason.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.SeekHandlerReason.rawValue(PHASESoundEvent.SeekHandlerReason)", { $0.rawValue } as @Sendable (PHASESoundEvent.SeekHandlerReason) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.SeekHandlerReason.rawValue(PHASESoundEvent.SeekHandlerReason)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16182(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.StartHandlerReason.failure()", { PHASESoundEvent.StartHandlerReason.failure } as @Sendable () -> PHASESoundEvent.StartHandlerReason)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.StartHandlerReason.failure()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.StartHandlerReason.rawValue(PHASESoundEvent.StartHandlerReason)", { $0.rawValue } as @Sendable (PHASESoundEvent.StartHandlerReason) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.StartHandlerReason.rawValue(PHASESoundEvent.StartHandlerReason)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16185(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.StartHandlerReason.init(rawValue:Int)", { PHASESoundEvent.StartHandlerReason(rawValue: $0) } as @Sendable (Int) -> PHASESoundEvent.StartHandlerReason?)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.StartHandlerReason.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEvent.StartHandlerReason.rawValue(PHASESoundEvent.StartHandlerReason)", { $0.rawValue } as @Sendable (PHASESoundEvent.StartHandlerReason) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEvent.StartHandlerReason.rawValue(PHASESoundEvent.StartHandlerReason)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16188(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEventError.Code.apiMisuse()", { PHASESoundEventError.Code.apiMisuse } as @Sendable () -> PHASESoundEventError.Code)
+    } else {
+        try обработать("PHASE.PHASESoundEventError.Code.apiMisuse()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEventError.Code.rawValue(PHASESoundEventError.Code)", { $0.rawValue } as @Sendable (PHASESoundEventError.Code) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEventError.Code.rawValue(PHASESoundEventError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16191(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEventError.Code.init(rawValue:Int)", { PHASESoundEventError.Code(rawValue: $0) } as @Sendable (Int) -> PHASESoundEventError.Code?)
+    } else {
+        try обработать("PHASE.PHASESoundEventError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESoundEventError.Code.rawValue(PHASESoundEventError.Code)", { $0.rawValue } as @Sendable (PHASESoundEventError.Code) -> Int)
+    } else {
+        try обработать("PHASE.PHASESoundEventError.Code.rawValue(PHASESoundEventError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16194(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatialCategory.directPathTransmission()", { PHASESpatialCategory.directPathTransmission } as @Sendable () -> PHASESpatialCategory)
+    } else {
+        try обработать("PHASE.PHASESpatialCategory.directPathTransmission()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatialCategory.rawValue(PHASESpatialCategory)", { $0.rawValue } as @Sendable (PHASESpatialCategory) -> String)
+    } else {
+        try обработать("PHASE.PHASESpatialCategory.rawValue(PHASESpatialCategory)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16197(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatialCategory.init(rawValue:String)", { PHASESpatialCategory(rawValue: $0) } as @Sendable (String) -> PHASESpatialCategory)
+    } else {
+        try обработать("PHASE.PHASESpatialCategory.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatialCategory.rawValue(PHASESpatialCategory)", { $0.rawValue } as @Sendable (PHASESpatialCategory) -> String)
+    } else {
+        try обработать("PHASE.PHASESpatialCategory.rawValue(PHASESpatialCategory)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16200(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatialPipeline.Flags.directPathTransmission()", { PHASESpatialPipeline.Flags.directPathTransmission } as @Sendable () -> PHASESpatialPipeline.Flags)
+    } else {
+        try обработать("PHASE.PHASESpatialPipeline.Flags.directPathTransmission()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatialPipeline.Flags.rawValue(PHASESpatialPipeline.Flags)", { $0.rawValue } as @Sendable (PHASESpatialPipeline.Flags) -> UInt)
+    } else {
+        try обработать("PHASE.PHASESpatialPipeline.Flags.rawValue(PHASESpatialPipeline.Flags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16203(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatialPipeline.Flags.init(rawValue:UInt)", { PHASESpatialPipeline.Flags(rawValue: $0) } as @Sendable (UInt) -> PHASESpatialPipeline.Flags)
+    } else {
+        try обработать("PHASE.PHASESpatialPipeline.Flags.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatialPipeline.Flags.rawValue(PHASESpatialPipeline.Flags)", { $0.rawValue } as @Sendable (PHASESpatialPipeline.Flags) -> UInt)
+    } else {
+        try обработать("PHASE.PHASESpatialPipeline.Flags.rawValue(PHASESpatialPipeline.Flags)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16206(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatializationMode.alwaysUseBinaural()", { PHASESpatializationMode.alwaysUseBinaural } as @Sendable () -> PHASESpatializationMode)
+    } else {
+        try обработать("PHASE.PHASESpatializationMode.alwaysUseBinaural()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatializationMode.rawValue(PHASESpatializationMode)", { $0.rawValue } as @Sendable (PHASESpatializationMode) -> Int)
+    } else {
+        try обработать("PHASE.PHASESpatializationMode.rawValue(PHASESpatializationMode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть16209(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatializationMode.init(rawValue:Int)", { PHASESpatializationMode(rawValue: $0) } as @Sendable (Int) -> PHASESpatializationMode?)
+    } else {
+        try обработать("PHASE.PHASESpatializationMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "PHASE.PHASESpatializationMode.rawValue(PHASESpatializationMode)", { $0.rawValue } as @Sendable (PHASESpatializationMode) -> Int)
+    } else {
+        try обработать("PHASE.PHASESpatializationMode.rawValue(PHASESpatializationMode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

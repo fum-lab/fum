@@ -18,6 +18,7 @@ extension КаталогAPI {
         добавить("CoreBluetooth.CBCharacteristicProperties.rawValue(CBCharacteristicProperties)", "UInt", "{ $0.rawValue } as @Sendable (CBCharacteristicProperties) -> UInt", { $0.rawValue } as @Sendable (CBCharacteristicProperties) -> UInt)
         добавить("CoreBluetooth.CBCharacteristicWriteType.rawValue(CBCharacteristicWriteType)", "Int", "{ $0.rawValue } as @Sendable (CBCharacteristicWriteType) -> Int", { $0.rawValue } as @Sendable (CBCharacteristicWriteType) -> Int)
         добавить("CoreBluetooth.CBConnectionEvent.rawValue(CBConnectionEvent)", "Int", "{ $0.rawValue } as @Sendable (CBConnectionEvent) -> Int", { $0.rawValue } as @Sendable (CBConnectionEvent) -> Int)
+        добавить("CoreBluetooth.CBConnectionEventMatchingOption.rawValue(CBConnectionEventMatchingOption)", "String", "{ $0.rawValue } as @Sendable (CBConnectionEventMatchingOption) -> String", { $0.rawValue } as @Sendable (CBConnectionEventMatchingOption) -> String)
         добавить("CoreBluetooth.CBError.Code.rawValue(CBError.Code)", "Int", "{ $0.rawValue } as @Sendable (CBError.Code) -> Int", { $0.rawValue } as @Sendable (CBError.Code) -> Int)
         добавить("CoreBluetooth.CBManagerAuthorization.rawValue(CBManagerAuthorization)", "Int", "{ $0.rawValue } as @Sendable (CBManagerAuthorization) -> Int", { $0.rawValue } as @Sendable (CBManagerAuthorization) -> Int)
         добавить("CoreBluetooth.CBManagerState.rawValue(CBManagerState)", "Int", "{ $0.rawValue } as @Sendable (CBManagerState) -> Int", { $0.rawValue } as @Sendable (CBManagerState) -> Int)

@@ -3,6 +3,21 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func обновлениеИсходниковSDK() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let а = Data((меткаПривязок + "\n// ё\n").utf8)
+        let б = Data((меткаПривязок + "\n// е\u{308}\n").utf8)
+        let ручной = Data("// ручная правка\n".utf8)
+        #expect(try Б.изменённыеЧасти(["A.swift": а], [:]) == ["A.swift"])
+        #expect(try Б.изменённыеЧасти(["A.swift": а], ["A.swift": а]).isEmpty)
+        #expect(try Б.изменённыеЧасти(["A.swift": а], ["A.swift": б]) == ["A.swift"])
+        #expect(throws: Отказ.self) { try Б.изменённыеЧасти(["A.swift": а], ["Лишний.swift": б]) }
+        #expect(throws: Отказ.self) { try Б.изменённыеЧасти(["A.swift": а], ["A.swift": ручной]) }
+        #expect(throws: Отказ.self) { try Б.изменённыеЧасти(["A.swift": ручной], [:]) }
+        #expect(throws: Отказ.self) { try Б.изменённыеЧасти(["../A.swift": а], [:]) }
+        #expect(throws: Отказ.self) { try Б.изменённыеЧасти(["A.swift": а, "a.swift": б], [:]) }
+    }
+
     @Test func псевдонимыЧиселSDK() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         func пара(_ модуль: String, _ тип: String, _ вход: String, _ выход: String) throws -> String? {
@@ -20,6 +35,10 @@ import Testing
         #expect(try пара("CoreFoundation", "CFCalendarUnit", "CFOptionFlags", "") == "выводится")
         #expect(try пара("Other", "X", "CFOptionFlags", "") == "другая сигнатура")
         #expect(try пара("Other", "X", "X.RawValue", "X.RawValue") == "другая сигнатура")
+        #expect(try пара("Other", "X", "String", "") == "выводится")
+        #expect(try пара("Other", "X", "String", "String") == "уже есть")
+        #expect(try пара("Other", "X", "String", "Int")?.hasPrefix("отказ") == true)
+        #expect(try пара("Other", "X", "CFString", "") == "другая сигнатура")
         let ключ = "AVFAudio.X.init(rawValue:Darwin.OSStatus)"
         let вызов = "{ X(rawValue: $0) } as @Sendable (Darwin.OSStatus) -> X?"
         func состояние(_ зависимость: String) throws -> String? {
@@ -44,19 +63,34 @@ import Testing
         #expect(образец["CoreFoundation.swift"]?.contains("let _: UInt.Type = CFOptionFlags.self") == true)
         #expect(образец.values.allSatisfy { $0.hasPrefix("// @generated ") && !$0.contains("КаталогAPI") })
         func файл(_ имя: String) throws -> Data { try Data(contentsOf: база.appendingPathComponent("Коды/" + имя)) }
-        let числа = try JSONDecoder().decode([String: String].self, from: файл("числа.json"))
+        let значения = try JSONDecoder().decode([String: String].self, from: файл("значения.json"))
         let карта = try JSONDecoder().decode([String: String].self, from: Б.остатокКодов(каталог))
         let недоступен = "Accelerate.vImage.BufferType.init(rawValue:Int)"
         #expect(карта[недоступен] == "недоступен — SDK требует BufferType.init(bufferTypeCode:model:)")
         #expect(образец["Accelerate.swift"]?.contains(недоступен) == false)
-        #expect(Set(числа.keys) == Set(карта.filter { ["выводится", "уже есть"].contains($0.value) }.keys))
-        let поток = try Б.проверкаКодов(каталог, числа)
+        let ожидаемые = Set(карта.filter { ["выводится", "уже есть"].contains($0.value) }.keys)
+        #expect(Set(значения.keys) == ожидаемые)
+        let основа = try #require(образец["main.swift"])
+        #expect(основа.contains("guard значения.count == \(ожидаемые.count) else"))
+        #expect(!основа.contains("return \"?\""))
+        let поток = try Б.проверкаКодов(каталог, значения)
         let вход = try файл("проверка.jsonl"), ожидание = try файл("ожидание.jsonl")
         #expect(вход == поток.вход)
         #expect(ожидание == поток.ожидание)
         let строки = вход.split(separator: 10)
         #expect(строки.count == ожидание.split(separator: 10).count)
-        var плохие = числа
+        let метка = "Foundation.NSLinguisticTag.init(rawValue:String)"
+        let значение = try #require(значения[метка])
+        #expect(значение.utf8.elementsEqual("@!a/Ё🙂\n\"\\".utf8))
+        let индекс = try #require(строки.firstIndex { String(decoding: $0, as: UTF8.self).contains(метка) })
+        let запрос = try JSONSerialization.jsonObject(with: Data(строки[индекс])) as? [String: Any]
+        let аргументы = try #require(запрос?["аргументы"] as? [String: String])
+        let ответ = try JSONDecoder().decode([String: String].self, from: Data(ожидание.split(separator: 10)[индекс+1]))
+        let литерал = try #require(аргументы["1"])
+        #expect(литерал.first == "\"")
+        #expect(try JSONDecoder().decode(String.self, from: Data(литерал.utf8)) == значение)
+        #expect(ответ["результат"] == литерал)
+        var плохие = значения
         плохие["Metal.MTLPixelFormat.init(rawValue:UInt)"] = "-1"
         #expect(throws: Отказ.self) { try Б.проверкаКодов(каталог, плохие) }
         #expect(throws: Отказ.self) { try Б.проверкаКодов(каталог, [:]) }
@@ -81,6 +115,8 @@ import Testing
         })
         var найдены = Set<String>()
         let список = try #require(файлы["КодыSDK.swift"])
+        #expect(!файлы.values.contains { $0.contains("RenderLayer.rawValue(RenderLayer)") })
+        #expect(карта["RealityFoundation.RenderLayer.init(rawValue:String)"] == "нет свойства rawValue в SDK 27.3")
         for (имя, текст) in файлы {
             let байты = try Data(contentsOf: исходники.appendingPathComponent(имя))
             #expect(байты.elementsEqual(текст.utf8), "\(имя)")
@@ -149,7 +185,7 @@ import Testing
         let другая = "M.Y.init(rawValue:String)"
         let исходное = try Б.остатокКодов([ключ: обычная, другая: запись(другая, "")])
         #expect(исходное[ключ] == "выводится")
-        #expect(исходное[другая] == "другая сигнатура")
+        #expect(исходное[другая]?.hasPrefix("отказ") == true)
         #expect(try Б.остатокКодов([ключ: обычная, свойство: чтение]) == [ключ: "уже есть"])
         #expect(try Б.остатокКодов([ключ: запись(ключ, строка + " ?")])[ключ]?.hasPrefix("отказ") == true)
         let условие = запись(ключ, "        #if arch(arm64)\n\(строка)\n        #endif")

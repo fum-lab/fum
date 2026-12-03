@@ -22,9 +22,12 @@ extension КаталогAPI {
         добавить("PhotosUI.PHPickerPrimaryButtonType.rawValue(PHPickerPrimaryButtonType)", "Int", "{ $0.rawValue } as @Sendable (PHPickerPrimaryButtonType) -> Int", { $0.rawValue } as @Sendable (PHPickerPrimaryButtonType) -> Int)
         добавить("PhotosUI.PHPickerResultThumbnailSize.rawValue(PHPickerResultThumbnailSize)", "Int", "{ $0.rawValue } as @Sendable (PHPickerResultThumbnailSize) -> Int", { $0.rawValue } as @Sendable (PHPickerResultThumbnailSize) -> Int)
         добавить("PhotosUI.PHPickerSecondaryButtonType.rawValue(PHPickerSecondaryButtonType)", "Int", "{ $0.rawValue } as @Sendable (PHPickerSecondaryButtonType) -> Int", { $0.rawValue } as @Sendable (PHPickerSecondaryButtonType) -> Int)
+        добавить("PhotosUI.PHProjectCategory.rawValue(PHProjectCategory)", "String", "{ $0.rawValue } as @Sendable (PHProjectCategory) -> String", { $0.rawValue } as @Sendable (PHProjectCategory) -> String)
         добавить("PhotosUI.PHProjectInfo.CreationSource.rawValue(PHProjectInfo.CreationSource)", "Int", "{ $0.rawValue } as @Sendable (PHProjectInfo.CreationSource) -> Int", { $0.rawValue } as @Sendable (PHProjectInfo.CreationSource) -> Int)
+        добавить("PhotosUI.PHProjectRegionOfInterest.Identifier.rawValue(PHProjectRegionOfInterest.Identifier)", "String", "{ $0.rawValue } as @Sendable (PHProjectRegionOfInterest.Identifier) -> String", { $0.rawValue } as @Sendable (PHProjectRegionOfInterest.Identifier) -> String)
         добавить("PhotosUI.PHProjectSection.SectionType.rawValue(PHProjectSection.SectionType)", "Int", "{ $0.rawValue } as @Sendable (PHProjectSection.SectionType) -> Int", { $0.rawValue } as @Sendable (PHProjectSection.SectionType) -> Int)
         добавить("PhotosUI.PHProjectTextElement.ElementType.rawValue(PHProjectTextElement.ElementType)", "Int", "{ $0.rawValue } as @Sendable (PHProjectTextElement.ElementType) -> Int", { $0.rawValue } as @Sendable (PHProjectTextElement.ElementType) -> Int)
+        добавить("PhotosUI.PHProjectType.rawValue(PHProjectType)", "String", "{ $0.rawValue } as @Sendable (PHProjectType) -> String", { $0.rawValue } as @Sendable (PHProjectType) -> String)
         добавить("PhotosUI.PHSharedAlbumCreationSharingPolicy.rawValue(PHSharedAlbumCreationSharingPolicy)", "Int", "{ $0.rawValue } as @Sendable (PHSharedAlbumCreationSharingPolicy) -> Int", { $0.rawValue } as @Sendable (PHSharedAlbumCreationSharingPolicy) -> Int)
     }
 }

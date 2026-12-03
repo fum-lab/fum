@@ -13,6 +13,7 @@ extension КаталогAPI {
     @available(macOS 27.3, *)
     private mutating func часть0() {
         добавить("CoreMIDI.MIDICICategoryOptions.rawValue(MIDICICategoryOptions)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICICategoryOptions) -> UInt8", { $0.rawValue } as @Sendable (MIDICICategoryOptions) -> UInt8)
+        добавить("CoreMIDI.MIDICIDeviceManager.DictionaryKey.rawValue(MIDICIDeviceManager.DictionaryKey)", "String", "{ $0.rawValue } as @Sendable (MIDICIDeviceManager.DictionaryKey) -> String", { $0.rawValue } as @Sendable (MIDICIDeviceManager.DictionaryKey) -> String)
         добавить("CoreMIDI.MIDICIDeviceType.rawValue(MIDICIDeviceType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIDeviceType) -> UInt8", { $0.rawValue } as @Sendable (MIDICIDeviceType) -> UInt8)
         добавить("CoreMIDI.MIDICIManagementMessageType.rawValue(MIDICIManagementMessageType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIManagementMessageType) -> UInt8", { $0.rawValue } as @Sendable (MIDICIManagementMessageType) -> UInt8)
         добавить("CoreMIDI.MIDICIProcessInquiryMessageType.rawValue(MIDICIProcessInquiryMessageType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDICIProcessInquiryMessageType) -> UInt8", { $0.rawValue } as @Sendable (MIDICIProcessInquiryMessageType) -> UInt8)
@@ -34,6 +35,7 @@ extension КаталогAPI {
         добавить("CoreMIDI.MIDITransformControlType.rawValue(MIDITransformControlType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDITransformControlType) -> UInt8", { $0.rawValue } as @Sendable (MIDITransformControlType) -> UInt8)
         добавить("CoreMIDI.MIDITransformType.rawValue(MIDITransformType)", "UInt16", "{ $0.rawValue } as @Sendable (MIDITransformType) -> UInt16", { $0.rawValue } as @Sendable (MIDITransformType) -> UInt16)
         добавить("CoreMIDI.MIDIUMPCIObjectBackingType.rawValue(MIDIUMPCIObjectBackingType)", "UInt8", "{ $0.rawValue } as @Sendable (MIDIUMPCIObjectBackingType) -> UInt8", { $0.rawValue } as @Sendable (MIDIUMPCIObjectBackingType) -> UInt8)
+        добавить("CoreMIDI.MIDIUMPEndpointManager.DictionaryKey.rawValue(MIDIUMPEndpointManager.DictionaryKey)", "String", "{ $0.rawValue } as @Sendable (MIDIUMPEndpointManager.DictionaryKey) -> String", { $0.rawValue } as @Sendable (MIDIUMPEndpointManager.DictionaryKey) -> String)
         добавить("CoreMIDI.MIDIUMPFunctionBlockDirection.rawValue(MIDIUMPFunctionBlockDirection)", "Int32", "{ $0.rawValue } as @Sendable (MIDIUMPFunctionBlockDirection) -> Int32", { $0.rawValue } as @Sendable (MIDIUMPFunctionBlockDirection) -> Int32)
         добавить("CoreMIDI.MIDIUMPFunctionBlockMIDI1Info.rawValue(MIDIUMPFunctionBlockMIDI1Info)", "Int32", "{ $0.rawValue } as @Sendable (MIDIUMPFunctionBlockMIDI1Info) -> Int32", { $0.rawValue } as @Sendable (MIDIUMPFunctionBlockMIDI1Info) -> Int32)
         добавить("CoreMIDI.MIDIUMPFunctionBlockUIHint.rawValue(MIDIUMPFunctionBlockUIHint)", "Int32", "{ $0.rawValue } as @Sendable (MIDIUMPFunctionBlockUIHint) -> Int32", { $0.rawValue } as @Sendable (MIDIUMPFunctionBlockUIHint) -> Int32)

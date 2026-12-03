@@ -1,7 +1,7 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import ApplicationServices
 import Foundation
-@MainActor func часть2946(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3681(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.ATSFontFilterSelector.init(rawValue:UInt32)", { ATSFontFilterSelector(rawValue: $0) } as @Sendable (UInt32) -> ATSFontFilterSelector)
     } else {
@@ -13,7 +13,7 @@ import Foundation
         try обработать("ApplicationServices.ATSFontFilterSelector.rawValue(ATSFontFilterSelector)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2949(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3684(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.ATSFontNotifyAction.init(rawValue:UInt32)", { ATSFontNotifyAction(rawValue: $0) } as @Sendable (UInt32) -> ATSFontNotifyAction)
     } else {
@@ -25,7 +25,7 @@ import Foundation
         try обработать("ApplicationServices.ATSFontNotifyAction.rawValue(ATSFontNotifyAction)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2952(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3687(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.ATSFontNotifyOption.init(rawValue:UInt32)", { ATSFontNotifyOption(rawValue: $0) } as @Sendable (UInt32) -> ATSFontNotifyOption)
     } else {
@@ -37,7 +37,7 @@ import Foundation
         try обработать("ApplicationServices.ATSFontNotifyOption.rawValue(ATSFontNotifyOption)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2955(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3690(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.ATSFontQueryMessageID.init(rawValue:UInt32)", { ATSFontQueryMessageID(rawValue: $0) } as @Sendable (UInt32) -> ATSFontQueryMessageID)
     } else {
@@ -49,7 +49,7 @@ import Foundation
         try обработать("ApplicationServices.ATSFontQueryMessageID.rawValue(ATSFontQueryMessageID)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2958(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3693(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXCopyMultipleAttributeOptions.stopOnError()", { AXCopyMultipleAttributeOptions.stopOnError } as @Sendable () -> AXCopyMultipleAttributeOptions)
     } else {
@@ -61,7 +61,7 @@ import Foundation
         try обработать("ApplicationServices.AXCopyMultipleAttributeOptions.rawValue(AXCopyMultipleAttributeOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2961(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3696(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXCopyMultipleAttributeOptions.init(rawValue:UInt32)", { AXCopyMultipleAttributeOptions(rawValue: $0) } as @Sendable (UInt32) -> AXCopyMultipleAttributeOptions)
     } else {
@@ -73,7 +73,7 @@ import Foundation
         try обработать("ApplicationServices.AXCopyMultipleAttributeOptions.rawValue(AXCopyMultipleAttributeOptions)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2964(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3699(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXError.actionUnsupported()", { AXError.actionUnsupported } as @Sendable () -> AXError)
     } else {
@@ -85,7 +85,7 @@ import Foundation
         try обработать("ApplicationServices.AXError.rawValue(AXError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2967(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3702(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXError.init(rawValue:Int32)", { AXError(rawValue: $0) } as @Sendable (Int32) -> AXError?)
     } else {
@@ -97,7 +97,7 @@ import Foundation
         try обработать("ApplicationServices.AXError.rawValue(AXError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2970(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3705(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXMenuItemModifiers.control()", { AXMenuItemModifiers.control } as @Sendable () -> AXMenuItemModifiers)
     } else {
@@ -109,7 +109,7 @@ import Foundation
         try обработать("ApplicationServices.AXMenuItemModifiers.rawValue(AXMenuItemModifiers)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2973(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3708(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXMenuItemModifiers.init(rawValue:UInt32)", { AXMenuItemModifiers(rawValue: $0) } as @Sendable (UInt32) -> AXMenuItemModifiers)
     } else {
@@ -121,7 +121,7 @@ import Foundation
         try обработать("ApplicationServices.AXMenuItemModifiers.rawValue(AXMenuItemModifiers)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2976(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3711(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXPriority.high()", { AXPriority.high } as @Sendable () -> AXPriority)
     } else {
@@ -133,14 +133,14 @@ import Foundation
         try обработать("ApplicationServices.AXPriority.rawValue(AXPriority)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2980(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3715(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXPriority.rawValue(AXPriority)", { $0.rawValue } as @Sendable (AXPriority) -> Int)
     } else {
         try обработать("ApplicationServices.AXPriority.rawValue(AXPriority)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2982(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3717(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXUnderlineStyle.double()", { AXUnderlineStyle.double } as @Sendable () -> AXUnderlineStyle)
     } else {
@@ -152,7 +152,7 @@ import Foundation
         try обработать("ApplicationServices.AXUnderlineStyle.rawValue(AXUnderlineStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2985(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3720(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXUnderlineStyle.init(rawValue:UInt32)", { AXUnderlineStyle(rawValue: $0) } as @Sendable (UInt32) -> AXUnderlineStyle?)
     } else {
@@ -164,7 +164,7 @@ import Foundation
         try обработать("ApplicationServices.AXUnderlineStyle.rawValue(AXUnderlineStyle)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2988(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3723(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXValueType.axError()", { AXValueType.axError } as @Sendable () -> AXValueType)
     } else {
@@ -176,7 +176,7 @@ import Foundation
         try обработать("ApplicationServices.AXValueType.rawValue(AXValueType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2991(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3726(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.AXValueType.init(rawValue:UInt32)", { AXValueType(rawValue: $0) } as @Sendable (UInt32) -> AXValueType?)
     } else {
@@ -188,7 +188,7 @@ import Foundation
         try обработать("ApplicationServices.AXValueType.rawValue(AXValueType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2994(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3729(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.CMFloatBitmapFlags.init(rawValue:UInt32)", { CMFloatBitmapFlags(rawValue: $0) } as @Sendable (UInt32) -> CMFloatBitmapFlags)
     } else {
@@ -200,7 +200,7 @@ import Foundation
         try обработать("ApplicationServices.CMFloatBitmapFlags.rawValue(CMFloatBitmapFlags)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2997(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3732(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.PMDataFormat.init(rawValue:UInt32)", { PMDataFormat(rawValue: $0) } as @Sendable (UInt32) -> PMDataFormat)
     } else {
@@ -212,7 +212,7 @@ import Foundation
         try обработать("ApplicationServices.PMDataFormat.rawValue(PMDataFormat)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3000(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3735(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "ApplicationServices.PMPageToPaperMappingType.init(rawValue:UInt32)", { PMPageToPaperMappingType(rawValue: $0) } as @Sendable (UInt32) -> PMPageToPaperMappingType)
     } else {

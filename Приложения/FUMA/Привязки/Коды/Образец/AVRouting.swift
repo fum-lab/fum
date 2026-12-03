@@ -2,6 +2,6 @@
 import AVRouting
 import Foundation
 
-@MainActor func примерAVRouting(_ числа: inout [String: String]) {
-    числа["AVRouting.AVCustomRoutingEventReason.init(rawValue:Int)"] = String(AVCustomRoutingEventReason.activate.rawValue as Int)
+@MainActor func примерAVRouting(_ значения: inout [String: String]) {
+    значения["AVRouting.AVCustomRoutingEventReason.init(rawValue:Int)"] = String(AVCustomRoutingEventReason.activate.rawValue as Int)
 }

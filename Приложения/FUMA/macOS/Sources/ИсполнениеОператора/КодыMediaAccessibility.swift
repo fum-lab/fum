@@ -18,6 +18,7 @@ extension КаталогAPI {
         добавить("MediaAccessibility.MACaptionAppearanceDomain.rawValue(MACaptionAppearanceDomain)", "Int", "{ $0.rawValue } as @Sendable (MACaptionAppearanceDomain) -> Int", { $0.rawValue } as @Sendable (MACaptionAppearanceDomain) -> Int)
         добавить("MediaAccessibility.MACaptionAppearanceFontStyle.rawValue(MACaptionAppearanceFontStyle)", "Int", "{ $0.rawValue } as @Sendable (MACaptionAppearanceFontStyle) -> Int", { $0.rawValue } as @Sendable (MACaptionAppearanceFontStyle) -> Int)
         добавить("MediaAccessibility.MACaptionAppearanceTextEdgeStyle.rawValue(MACaptionAppearanceTextEdgeStyle)", "Int", "{ $0.rawValue } as @Sendable (MACaptionAppearanceTextEdgeStyle) -> Int", { $0.rawValue } as @Sendable (MACaptionAppearanceTextEdgeStyle) -> Int)
+        добавить("MediaAccessibility.MAFlashingLightsProcessor.OptionKey.rawValue(MAFlashingLightsProcessor.OptionKey)", "String", "{ $0.rawValue } as @Sendable (MAFlashingLightsProcessor.OptionKey) -> String", { $0.rawValue } as @Sendable (MAFlashingLightsProcessor.OptionKey) -> String)
     }
 }
 #endif

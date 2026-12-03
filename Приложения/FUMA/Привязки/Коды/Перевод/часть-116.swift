@@ -1,171 +1,171 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import MailKit
-@MainActor func часть9864(_ память: inout ПамятьAPI) throws {
+import LocalAuthentication
+@MainActor func часть11436(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEComposeSessionError.Code.invalidBody()", { MEComposeSessionError.Code.invalidBody } as @Sendable () -> MEComposeSessionError.Code)
+        try выполнить(&память, "LocalAuthentication.LAAccessControlOperation.createItem()", { LAAccessControlOperation.createItem } as @Sendable () -> LAAccessControlOperation)
     } else {
-        try обработать("MailKit.MEComposeSessionError.Code.invalidBody()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LAAccessControlOperation.createItem()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEComposeSessionError.Code.rawValue(MEComposeSessionError.Code)", { $0.rawValue } as @Sendable (MEComposeSessionError.Code) -> Int)
+        try выполнить(&память, "LocalAuthentication.LAAccessControlOperation.rawValue(LAAccessControlOperation)", { $0.rawValue } as @Sendable (LAAccessControlOperation) -> Int)
     } else {
-        try обработать("MailKit.MEComposeSessionError.Code.rawValue(MEComposeSessionError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9867(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEComposeSessionError.Code.init(rawValue:Int)", { MEComposeSessionError.Code(rawValue: $0) } as @Sendable (Int) -> MEComposeSessionError.Code?)
-    } else {
-        try обработать("MailKit.MEComposeSessionError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEComposeSessionError.Code.rawValue(MEComposeSessionError.Code)", { $0.rawValue } as @Sendable (MEComposeSessionError.Code) -> Int)
-    } else {
-        try обработать("MailKit.MEComposeSessionError.Code.rawValue(MEComposeSessionError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LAAccessControlOperation.rawValue(LAAccessControlOperation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9870(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11439(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEComposeUserAction.forward()", { MEComposeUserAction.forward } as @Sendable () -> MEComposeUserAction)
+        try выполнить(&память, "LocalAuthentication.LAAccessControlOperation.init(rawValue:Int)", { LAAccessControlOperation(rawValue: $0) } as @Sendable (Int) -> LAAccessControlOperation?)
     } else {
-        try обработать("MailKit.MEComposeUserAction.forward()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LAAccessControlOperation.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEComposeUserAction.rawValue(MEComposeUserAction)", { $0.rawValue } as @Sendable (MEComposeUserAction) -> Int)
+        try выполнить(&память, "LocalAuthentication.LAAccessControlOperation.rawValue(LAAccessControlOperation)", { $0.rawValue } as @Sendable (LAAccessControlOperation) -> Int)
     } else {
-        try обработать("MailKit.MEComposeUserAction.rawValue(MEComposeUserAction)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9873(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEComposeUserAction.init(rawValue:Int)", { MEComposeUserAction(rawValue: $0) } as @Sendable (Int) -> MEComposeUserAction?)
-    } else {
-        try обработать("MailKit.MEComposeUserAction.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEComposeUserAction.rawValue(MEComposeUserAction)", { $0.rawValue } as @Sendable (MEComposeUserAction) -> Int)
-    } else {
-        try обработать("MailKit.MEComposeUserAction.rawValue(MEComposeUserAction)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LAAccessControlOperation.rawValue(LAAccessControlOperation)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9876(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11442(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageAction.Flag.blue()", { MEMessageAction.Flag.blue } as @Sendable () -> MEMessageAction.Flag)
+        try выполнить(&память, "LocalAuthentication.LABiometryType.faceID()", { LABiometryType.faceID } as @Sendable () -> LABiometryType)
     } else {
-        try обработать("MailKit.MEMessageAction.Flag.blue()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LABiometryType.faceID()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageAction.Flag.rawValue(MEMessageAction.Flag)", { $0.rawValue } as @Sendable (MEMessageAction.Flag) -> Int)
+        try выполнить(&память, "LocalAuthentication.LABiometryType.rawValue(LABiometryType)", { $0.rawValue } as @Sendable (LABiometryType) -> Int)
     } else {
-        try обработать("MailKit.MEMessageAction.Flag.rawValue(MEMessageAction.Flag)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9879(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageAction.Flag.init(rawValue:Int)", { MEMessageAction.Flag(rawValue: $0) } as @Sendable (Int) -> MEMessageAction.Flag?)
-    } else {
-        try обработать("MailKit.MEMessageAction.Flag.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageAction.Flag.rawValue(MEMessageAction.Flag)", { $0.rawValue } as @Sendable (MEMessageAction.Flag) -> Int)
-    } else {
-        try обработать("MailKit.MEMessageAction.Flag.rawValue(MEMessageAction.Flag)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LABiometryType.rawValue(LABiometryType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9882(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11445(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageAction.MessageColor.blue()", { MEMessageAction.MessageColor.blue } as @Sendable () -> MEMessageAction.MessageColor)
+        try выполнить(&память, "LocalAuthentication.LABiometryType.init(rawValue:Int)", { LABiometryType(rawValue: $0) } as @Sendable (Int) -> LABiometryType?)
     } else {
-        try обработать("MailKit.MEMessageAction.MessageColor.blue()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LABiometryType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageAction.MessageColor.rawValue(MEMessageAction.MessageColor)", { $0.rawValue } as @Sendable (MEMessageAction.MessageColor) -> Int)
+        try выполнить(&память, "LocalAuthentication.LABiometryType.rawValue(LABiometryType)", { $0.rawValue } as @Sendable (LABiometryType) -> Int)
     } else {
-        try обработать("MailKit.MEMessageAction.MessageColor.rawValue(MEMessageAction.MessageColor)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9885(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageAction.MessageColor.init(rawValue:Int)", { MEMessageAction.MessageColor(rawValue: $0) } as @Sendable (Int) -> MEMessageAction.MessageColor?)
-    } else {
-        try обработать("MailKit.MEMessageAction.MessageColor.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageAction.MessageColor.rawValue(MEMessageAction.MessageColor)", { $0.rawValue } as @Sendable (MEMessageAction.MessageColor) -> Int)
-    } else {
-        try обработать("MailKit.MEMessageAction.MessageColor.rawValue(MEMessageAction.MessageColor)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LABiometryType.rawValue(LABiometryType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9888(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11448(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageEncryptionState.encrypted()", { MEMessageEncryptionState.encrypted } as @Sendable () -> MEMessageEncryptionState)
+        try выполнить(&память, "LocalAuthentication.LACompanionType.watch()", { LACompanionType.watch } as @Sendable () -> LACompanionType)
     } else {
-        try обработать("MailKit.MEMessageEncryptionState.encrypted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LACompanionType.watch()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageEncryptionState.rawValue(MEMessageEncryptionState)", { $0.rawValue } as @Sendable (MEMessageEncryptionState) -> Int)
+        try выполнить(&память, "LocalAuthentication.LACompanionType.rawValue(LACompanionType)", { $0.rawValue } as @Sendable (LACompanionType) -> Int)
     } else {
-        try обработать("MailKit.MEMessageEncryptionState.rawValue(MEMessageEncryptionState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9891(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageEncryptionState.init(rawValue:Int)", { MEMessageEncryptionState(rawValue: $0) } as @Sendable (Int) -> MEMessageEncryptionState?)
-    } else {
-        try обработать("MailKit.MEMessageEncryptionState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageEncryptionState.rawValue(MEMessageEncryptionState)", { $0.rawValue } as @Sendable (MEMessageEncryptionState) -> Int)
-    } else {
-        try обработать("MailKit.MEMessageEncryptionState.rawValue(MEMessageEncryptionState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LACompanionType.rawValue(LACompanionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9894(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11451(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageSecurityError.Code.decodingError()", { MEMessageSecurityError.Code.decodingError } as @Sendable () -> MEMessageSecurityError.Code)
+        try выполнить(&память, "LocalAuthentication.LACompanionType.init(rawValue:Int)", { LACompanionType(rawValue: $0) } as @Sendable (Int) -> LACompanionType?)
     } else {
-        try обработать("MailKit.MEMessageSecurityError.Code.decodingError()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LACompanionType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageSecurityError.Code.rawValue(MEMessageSecurityError.Code)", { $0.rawValue } as @Sendable (MEMessageSecurityError.Code) -> Int)
+        try выполнить(&память, "LocalAuthentication.LACompanionType.rawValue(LACompanionType)", { $0.rawValue } as @Sendable (LACompanionType) -> Int)
     } else {
-        try обработать("MailKit.MEMessageSecurityError.Code.rawValue(MEMessageSecurityError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9897(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageSecurityError.Code.init(rawValue:Int)", { MEMessageSecurityError.Code(rawValue: $0) } as @Sendable (Int) -> MEMessageSecurityError.Code?)
-    } else {
-        try обработать("MailKit.MEMessageSecurityError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageSecurityError.Code.rawValue(MEMessageSecurityError.Code)", { $0.rawValue } as @Sendable (MEMessageSecurityError.Code) -> Int)
-    } else {
-        try обработать("MailKit.MEMessageSecurityError.Code.rawValue(MEMessageSecurityError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LACompanionType.rawValue(LACompanionType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9900(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11454(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageState.draft()", { MEMessageState.draft } as @Sendable () -> MEMessageState)
+        try выполнить(&память, "LocalAuthentication.LACredentialType.applicationPassword()", { LACredentialType.applicationPassword } as @Sendable () -> LACredentialType)
     } else {
-        try обработать("MailKit.MEMessageState.draft()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LACredentialType.applicationPassword()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageState.rawValue(MEMessageState)", { $0.rawValue } as @Sendable (MEMessageState) -> Int)
+        try выполнить(&память, "LocalAuthentication.LACredentialType.rawValue(LACredentialType)", { $0.rawValue } as @Sendable (LACredentialType) -> Int)
     } else {
-        try обработать("MailKit.MEMessageState.rawValue(MEMessageState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LACredentialType.rawValue(LACredentialType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9903(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11457(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageState.init(rawValue:Int)", { MEMessageState(rawValue: $0) } as @Sendable (Int) -> MEMessageState?)
+        try выполнить(&память, "LocalAuthentication.LACredentialType.init(rawValue:Int)", { LACredentialType(rawValue: $0) } as @Sendable (Int) -> LACredentialType?)
     } else {
-        try обработать("MailKit.MEMessageState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LACredentialType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "MailKit.MEMessageState.rawValue(MEMessageState)", { $0.rawValue } as @Sendable (MEMessageState) -> Int)
+        try выполнить(&память, "LocalAuthentication.LACredentialType.rawValue(LACredentialType)", { $0.rawValue } as @Sendable (LACredentialType) -> Int)
     } else {
-        try обработать("MailKit.MEMessageState.rawValue(MEMessageState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("LocalAuthentication.LACredentialType.rawValue(LACredentialType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11460(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LAError.Code.appCancel()", { LAError.Code.appCancel } as @Sendable () -> LAError.Code)
+    } else {
+        try обработать("LocalAuthentication.LAError.Code.appCancel()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LAError.Code.rawValue(LAError.Code)", { $0.rawValue } as @Sendable (LAError.Code) -> Int)
+    } else {
+        try обработать("LocalAuthentication.LAError.Code.rawValue(LAError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11463(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LAError.Code.init(rawValue:Int)", { LAError.Code(rawValue: $0) } as @Sendable (Int) -> LAError.Code?)
+    } else {
+        try обработать("LocalAuthentication.LAError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LAError.Code.rawValue(LAError.Code)", { $0.rawValue } as @Sendable (LAError.Code) -> Int)
+    } else {
+        try обработать("LocalAuthentication.LAError.Code.rawValue(LAError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11466(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LAPolicy.deviceOwnerAuthentication()", { LAPolicy.deviceOwnerAuthentication } as @Sendable () -> LAPolicy)
+    } else {
+        try обработать("LocalAuthentication.LAPolicy.deviceOwnerAuthentication()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LAPolicy.rawValue(LAPolicy)", { $0.rawValue } as @Sendable (LAPolicy) -> Int)
+    } else {
+        try обработать("LocalAuthentication.LAPolicy.rawValue(LAPolicy)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11469(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LAPolicy.init(rawValue:Int)", { LAPolicy(rawValue: $0) } as @Sendable (Int) -> LAPolicy?)
+    } else {
+        try обработать("LocalAuthentication.LAPolicy.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LAPolicy.rawValue(LAPolicy)", { $0.rawValue } as @Sendable (LAPolicy) -> Int)
+    } else {
+        try обработать("LocalAuthentication.LAPolicy.rawValue(LAPolicy)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11472(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LARight.State.authorized()", { LARight.State.authorized } as @Sendable () -> LARight.State)
+    } else {
+        try обработать("LocalAuthentication.LARight.State.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LARight.State.rawValue(LARight.State)", { $0.rawValue } as @Sendable (LARight.State) -> Int)
+    } else {
+        try обработать("LocalAuthentication.LARight.State.rawValue(LARight.State)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11475(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LARight.State.init(rawValue:Int)", { LARight.State(rawValue: $0) } as @Sendable (Int) -> LARight.State?)
+    } else {
+        try обработать("LocalAuthentication.LARight.State.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "LocalAuthentication.LARight.State.rawValue(LARight.State)", { $0.rawValue } as @Sendable (LARight.State) -> Int)
+    } else {
+        try обработать("LocalAuthentication.LARight.State.rawValue(LARight.State)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

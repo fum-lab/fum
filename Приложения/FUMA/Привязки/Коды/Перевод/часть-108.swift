@@ -1,75 +1,142 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import ImagePlayground
-@MainActor func часть9510(_ память: inout ПамятьAPI) throws {
+import ImageIO
+@MainActor func часть11097(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationStrategy.automatic()", { ImagePlaygroundOptions.CreationStrategy.automatic } as @Sendable () -> ImagePlaygroundOptions.CreationStrategy)
+        try выполнить(&память, "ImageIO.CGImageAnimationStatus.allocationFailure()", { CGImageAnimationStatus.allocationFailure } as @Sendable () -> CGImageAnimationStatus)
     } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationStrategy.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImageIO.CGImageAnimationStatus.allocationFailure()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationStrategy.rawValue(ImagePlaygroundOptions.CreationStrategy)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.CreationStrategy) -> Int)
+        try выполнить(&память, "ImageIO.CGImageAnimationStatus.rawValue(CGImageAnimationStatus)", { $0.rawValue } as @Sendable (CGImageAnimationStatus) -> Int32)
     } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationStrategy.rawValue(ImagePlaygroundOptions.CreationStrategy)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9513(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationStrategy.init(rawValue:Int)", { ImagePlaygroundOptions.CreationStrategy(rawValue: $0) } as @Sendable (Int) -> ImagePlaygroundOptions.CreationStrategy?)
-    } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationStrategy.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationStrategy.rawValue(ImagePlaygroundOptions.CreationStrategy)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.CreationStrategy) -> Int)
-    } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationStrategy.rawValue(ImagePlaygroundOptions.CreationStrategy)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImageIO.CGImageAnimationStatus.rawValue(CGImageAnimationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9516(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11101(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationVariety.automatic()", { ImagePlaygroundOptions.CreationVariety.automatic } as @Sendable () -> ImagePlaygroundOptions.CreationVariety)
+        try выполнить(&память, "ImageIO.CGImageAnimationStatus.rawValue(CGImageAnimationStatus)", { $0.rawValue } as @Sendable (CGImageAnimationStatus) -> Int32)
     } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationVariety.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationVariety.rawValue(ImagePlaygroundOptions.CreationVariety)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.CreationVariety) -> Int)
-    } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationVariety.rawValue(ImagePlaygroundOptions.CreationVariety)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImageIO.CGImageAnimationStatus.rawValue(CGImageAnimationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9519(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11103(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationVariety.init(rawValue:Int)", { ImagePlaygroundOptions.CreationVariety(rawValue: $0) } as @Sendable (Int) -> ImagePlaygroundOptions.CreationVariety?)
+        try выполнить(&память, "ImageIO.CGImageMetadataErrors.badArgument()", { CGImageMetadataErrors.badArgument } as @Sendable () -> CGImageMetadataErrors)
     } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationVariety.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImageIO.CGImageMetadataErrors.badArgument()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.CreationVariety.rawValue(ImagePlaygroundOptions.CreationVariety)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.CreationVariety) -> Int)
+        try выполнить(&память, "ImageIO.CGImageMetadataErrors.rawValue(CGImageMetadataErrors)", { $0.rawValue } as @Sendable (CGImageMetadataErrors) -> Int32)
     } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.CreationVariety.rawValue(ImagePlaygroundOptions.CreationVariety)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть9522(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.Personalization.automatic()", { ImagePlaygroundOptions.Personalization.automatic } as @Sendable () -> ImagePlaygroundOptions.Personalization)
-    } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.Personalization.automatic()") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.Personalization.rawValue(ImagePlaygroundOptions.Personalization)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.Personalization) -> Int)
-    } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.Personalization.rawValue(ImagePlaygroundOptions.Personalization)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImageIO.CGImageMetadataErrors.rawValue(CGImageMetadataErrors)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть9525(_ память: inout ПамятьAPI) throws {
+@MainActor func часть11106(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.Personalization.init(rawValue:Int)", { ImagePlaygroundOptions.Personalization(rawValue: $0) } as @Sendable (Int) -> ImagePlaygroundOptions.Personalization?)
+        try выполнить(&память, "ImageIO.CGImageMetadataErrors.init(rawValue:Int32)", { CGImageMetadataErrors(rawValue: $0) } as @Sendable (Int32) -> CGImageMetadataErrors?)
     } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.Personalization.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImageIO.CGImageMetadataErrors.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ImagePlayground.ImagePlaygroundOptions.Personalization.rawValue(ImagePlaygroundOptions.Personalization)", { $0.rawValue } as @Sendable (ImagePlaygroundOptions.Personalization) -> Int)
+        try выполнить(&память, "ImageIO.CGImageMetadataErrors.rawValue(CGImageMetadataErrors)", { $0.rawValue } as @Sendable (CGImageMetadataErrors) -> Int32)
     } else {
-        try обработать("ImagePlayground.ImagePlaygroundOptions.Personalization.rawValue(ImagePlaygroundOptions.Personalization)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("ImageIO.CGImageMetadataErrors.rawValue(CGImageMetadataErrors)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11109(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImageMetadataType.alternateArray()", { CGImageMetadataType.alternateArray } as @Sendable () -> CGImageMetadataType)
+    } else {
+        try обработать("ImageIO.CGImageMetadataType.alternateArray()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImageMetadataType.rawValue(CGImageMetadataType)", { $0.rawValue } as @Sendable (CGImageMetadataType) -> Int32)
+    } else {
+        try обработать("ImageIO.CGImageMetadataType.rawValue(CGImageMetadataType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11112(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImageMetadataType.init(rawValue:Int32)", { CGImageMetadataType(rawValue: $0) } as @Sendable (Int32) -> CGImageMetadataType?)
+    } else {
+        try обработать("ImageIO.CGImageMetadataType.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImageMetadataType.rawValue(CGImageMetadataType)", { $0.rawValue } as @Sendable (CGImageMetadataType) -> Int32)
+    } else {
+        try обработать("ImageIO.CGImageMetadataType.rawValue(CGImageMetadataType)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11115(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImagePropertyOrientation.down()", { CGImagePropertyOrientation.down } as @Sendable () -> CGImagePropertyOrientation)
+    } else {
+        try обработать("ImageIO.CGImagePropertyOrientation.down()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImagePropertyOrientation.rawValue(CGImagePropertyOrientation)", { $0.rawValue } as @Sendable (CGImagePropertyOrientation) -> UInt32)
+    } else {
+        try обработать("ImageIO.CGImagePropertyOrientation.rawValue(CGImagePropertyOrientation)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11118(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImagePropertyOrientation.init(rawValue:UInt32)", { CGImagePropertyOrientation(rawValue: $0) } as @Sendable (UInt32) -> CGImagePropertyOrientation?)
+    } else {
+        try обработать("ImageIO.CGImagePropertyOrientation.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImagePropertyOrientation.rawValue(CGImagePropertyOrientation)", { $0.rawValue } as @Sendable (CGImagePropertyOrientation) -> UInt32)
+    } else {
+        try обработать("ImageIO.CGImagePropertyOrientation.rawValue(CGImagePropertyOrientation)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11121(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImagePropertyTGACompression.tgaCompressionNone()", { CGImagePropertyTGACompression.tgaCompressionNone } as @Sendable () -> CGImagePropertyTGACompression)
+    } else {
+        try обработать("ImageIO.CGImagePropertyTGACompression.tgaCompressionNone()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImagePropertyTGACompression.rawValue(CGImagePropertyTGACompression)", { $0.rawValue } as @Sendable (CGImagePropertyTGACompression) -> UInt32)
+    } else {
+        try обработать("ImageIO.CGImagePropertyTGACompression.rawValue(CGImagePropertyTGACompression)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11124(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImagePropertyTGACompression.init(rawValue:UInt32)", { CGImagePropertyTGACompression(rawValue: $0) } as @Sendable (UInt32) -> CGImagePropertyTGACompression?)
+    } else {
+        try обработать("ImageIO.CGImagePropertyTGACompression.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImagePropertyTGACompression.rawValue(CGImagePropertyTGACompression)", { $0.rawValue } as @Sendable (CGImagePropertyTGACompression) -> UInt32)
+    } else {
+        try обработать("ImageIO.CGImagePropertyTGACompression.rawValue(CGImagePropertyTGACompression)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11127(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImageSourceStatus.statusComplete()", { CGImageSourceStatus.statusComplete } as @Sendable () -> CGImageSourceStatus)
+    } else {
+        try обработать("ImageIO.CGImageSourceStatus.statusComplete()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImageSourceStatus.rawValue(CGImageSourceStatus)", { $0.rawValue } as @Sendable (CGImageSourceStatus) -> Int32)
+    } else {
+        try обработать("ImageIO.CGImageSourceStatus.rawValue(CGImageSourceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть11130(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImageSourceStatus.init(rawValue:Int32)", { CGImageSourceStatus(rawValue: $0) } as @Sendable (Int32) -> CGImageSourceStatus?)
+    } else {
+        try обработать("ImageIO.CGImageSourceStatus.init(rawValue:Int32)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ImageIO.CGImageSourceStatus.rawValue(CGImageSourceStatus)", { $0.rawValue } as @Sendable (CGImageSourceStatus) -> Int32)
+    } else {
+        try обработать("ImageIO.CGImageSourceStatus.rawValue(CGImageSourceStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

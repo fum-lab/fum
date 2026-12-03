@@ -21,6 +21,7 @@ extension КаталогAPI {
         добавить("UserNotifications.UNNotificationInterruptionLevel.rawValue(UNNotificationInterruptionLevel)", "UInt", "{ $0.rawValue } as @Sendable (UNNotificationInterruptionLevel) -> UInt", { $0.rawValue } as @Sendable (UNNotificationInterruptionLevel) -> UInt)
         добавить("UserNotifications.UNNotificationPresentationOptions.rawValue(UNNotificationPresentationOptions)", "UInt", "{ $0.rawValue } as @Sendable (UNNotificationPresentationOptions) -> UInt", { $0.rawValue } as @Sendable (UNNotificationPresentationOptions) -> UInt)
         добавить("UserNotifications.UNNotificationSetting.rawValue(UNNotificationSetting)", "Int", "{ $0.rawValue } as @Sendable (UNNotificationSetting) -> Int", { $0.rawValue } as @Sendable (UNNotificationSetting) -> Int)
+        добавить("UserNotifications.UNNotificationSoundName.rawValue(UNNotificationSoundName)", "String", "{ $0.rawValue } as @Sendable (UNNotificationSoundName) -> String", { $0.rawValue } as @Sendable (UNNotificationSoundName) -> String)
         добавить("UserNotifications.UNShowPreviewsSetting.rawValue(UNShowPreviewsSetting)", "Int", "{ $0.rawValue } as @Sendable (UNShowPreviewsSetting) -> Int", { $0.rawValue } as @Sendable (UNShowPreviewsSetting) -> Int)
     }
 }

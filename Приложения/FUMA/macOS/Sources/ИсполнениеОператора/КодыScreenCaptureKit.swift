@@ -22,6 +22,7 @@ extension КаталогAPI {
         добавить("ScreenCaptureKit.SCShareableContentStyle.rawValue(SCShareableContentStyle)", "Int", "{ $0.rawValue } as @Sendable (SCShareableContentStyle) -> Int", { $0.rawValue } as @Sendable (SCShareableContentStyle) -> Int)
         добавить("ScreenCaptureKit.SCStreamConfiguration.Preset.rawValue(SCStreamConfiguration.Preset)", "Int", "{ $0.rawValue } as @Sendable (SCStreamConfiguration.Preset) -> Int", { $0.rawValue } as @Sendable (SCStreamConfiguration.Preset) -> Int)
         добавить("ScreenCaptureKit.SCStreamError.Code.rawValue(SCStreamError.Code)", "Int", "{ $0.rawValue } as @Sendable (SCStreamError.Code) -> Int", { $0.rawValue } as @Sendable (SCStreamError.Code) -> Int)
+        добавить("ScreenCaptureKit.SCStreamFrameInfo.rawValue(SCStreamFrameInfo)", "String", "{ $0.rawValue } as @Sendable (SCStreamFrameInfo) -> String", { $0.rawValue } as @Sendable (SCStreamFrameInfo) -> String)
         добавить("ScreenCaptureKit.SCStreamOutputType.rawValue(SCStreamOutputType)", "Int", "{ $0.rawValue } as @Sendable (SCStreamOutputType) -> Int", { $0.rawValue } as @Sendable (SCStreamOutputType) -> Int)
     }
 }

@@ -2,7 +2,7 @@
 import Foundation
 import VisionKit
 
-@MainActor func примерVisionKit(_ числа: inout [String: String]) {
-    числа["VisionKit.ImageAnalysisOverlayView.InteractionTypes.init(rawValue:UInt)"] = String(ImageAnalysisOverlayView.InteractionTypes.automatic.rawValue as UInt)
-    числа["VisionKit.ImageAnalyzer.AnalysisTypes.init(rawValue:UInt)"] = String(ImageAnalyzer.AnalysisTypes.machineReadableCode.rawValue as UInt)
+@MainActor func примерVisionKit(_ значения: inout [String: String]) {
+    значения["VisionKit.ImageAnalysisOverlayView.InteractionTypes.init(rawValue:UInt)"] = String(ImageAnalysisOverlayView.InteractionTypes.automatic.rawValue as UInt)
+    значения["VisionKit.ImageAnalyzer.AnalysisTypes.init(rawValue:UInt)"] = String(ImageAnalyzer.AnalysisTypes.machineReadableCode.rawValue as UInt)
 }

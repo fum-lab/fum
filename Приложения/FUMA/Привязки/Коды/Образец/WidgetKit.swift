@@ -2,7 +2,7 @@
 import Foundation
 import WidgetKit
 
-@MainActor func примерWidgetKit(_ числа: inout [String: String]) {
-    числа["WidgetKit.ActivityFamily.init(rawValue:Int)"] = String(ActivityFamily.medium.rawValue as Int)
-    числа["WidgetKit.WidgetFamily.init(rawValue:Int)"] = String(WidgetFamily.systemExtraLarge.rawValue as Int)
+@MainActor func примерWidgetKit(_ значения: inout [String: String]) {
+    значения["WidgetKit.ActivityFamily.init(rawValue:Int)"] = String(ActivityFamily.medium.rawValue as Int)
+    значения["WidgetKit.WidgetFamily.init(rawValue:Int)"] = String(WidgetFamily.systemExtraLarge.rawValue as Int)
 }

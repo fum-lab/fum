@@ -2,6 +2,6 @@
 import FamilyControls
 import Foundation
 
-@MainActor func примерFamilyControls(_ числа: inout [String: String]) {
-    числа["FamilyControls.FamilyControlsError.init(rawValue:Int)"] = String(FamilyControlsError.authenticationMethodUnavailable.rawValue as Int)
+@MainActor func примерFamilyControls(_ значения: inout [String: String]) {
+    значения["FamilyControls.FamilyControlsError.init(rawValue:Int)"] = String(FamilyControlsError.authenticationMethodUnavailable.rawValue as Int)
 }

@@ -1,27 +1,15 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import ParavirtualizedGraphics
-@MainActor func часть14364(_ память: inout ПамятьAPI) throws {
+import OpenDirectory
+@MainActor func часть15876(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ParavirtualizedGraphics.PGResumeErrorCode.incompatibleDevice()", { PGResumeErrorCode.incompatibleDevice } as @Sendable () -> PGResumeErrorCode)
+        try выполнить(&память, "OpenDirectory.ODFrameworkErrors.init(rawValue:UInt32)", { ODFrameworkErrors(rawValue: $0) } as @Sendable (UInt32) -> ODFrameworkErrors)
     } else {
-        try обработать("ParavirtualizedGraphics.PGResumeErrorCode.incompatibleDevice()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OpenDirectory.ODFrameworkErrors.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "ParavirtualizedGraphics.PGResumeErrorCode.rawValue(PGResumeErrorCode)", { $0.rawValue } as @Sendable (PGResumeErrorCode) -> UInt)
+        try выполнить(&память, "OpenDirectory.ODFrameworkErrors.rawValue(ODFrameworkErrors)", { $0.rawValue } as @Sendable (ODFrameworkErrors) -> UInt32)
     } else {
-        try обработать("ParavirtualizedGraphics.PGResumeErrorCode.rawValue(PGResumeErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть14367(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ParavirtualizedGraphics.PGResumeErrorCode.init(rawValue:UInt)", { PGResumeErrorCode(rawValue: $0) } as @Sendable (UInt) -> PGResumeErrorCode?)
-    } else {
-        try обработать("ParavirtualizedGraphics.PGResumeErrorCode.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "ParavirtualizedGraphics.PGResumeErrorCode.rawValue(PGResumeErrorCode)", { $0.rawValue } as @Sendable (PGResumeErrorCode) -> UInt)
-    } else {
-        try обработать("ParavirtualizedGraphics.PGResumeErrorCode.rawValue(PGResumeErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("OpenDirectory.ODFrameworkErrors.rawValue(ODFrameworkErrors)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

@@ -2,6 +2,6 @@
 import DeclaredAgeRange
 import Foundation
 
-@MainActor func примерDeclaredAgeRange(_ числа: inout [String: String]) {
-    числа["DeclaredAgeRange.AgeRangeService.ParentalControls.init(rawValue:Int)"] = String(AgeRangeService.ParentalControls.communicationLimits.rawValue as Int)
+@MainActor func примерDeclaredAgeRange(_ значения: inout [String: String]) {
+    значения["DeclaredAgeRange.AgeRangeService.ParentalControls.init(rawValue:Int)"] = String(AgeRangeService.ParentalControls.communicationLimits.rawValue as Int)
 }

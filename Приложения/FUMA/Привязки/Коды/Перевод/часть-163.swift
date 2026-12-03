@@ -1,39 +1,75 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import SecurityInterface
-@MainActor func часть15651(_ память: inout ПамятьAPI) throws {
+import SafariServices
+@MainActor func часть17178(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SecurityInterface.SFAuthorizationViewState.init(rawValue:UInt32)", { SFAuthorizationViewState(rawValue: $0) } as @Sendable (UInt32) -> SFAuthorizationViewState)
+        try выполнить(&память, "SafariServices.SFErrorCode.loadingInterrupted()", { SFErrorCode.loadingInterrupted } as @Sendable () -> SFErrorCode)
     } else {
-        try обработать("SecurityInterface.SFAuthorizationViewState.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SafariServices.SFErrorCode.loadingInterrupted()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SecurityInterface.SFAuthorizationViewState.rawValue(SFAuthorizationViewState)", { $0.rawValue } as @Sendable (SFAuthorizationViewState) -> UInt32)
+        try выполнить(&память, "SafariServices.SFErrorCode.rawValue(SFErrorCode)", { $0.rawValue } as @Sendable (SFErrorCode) -> Int)
     } else {
-        try обработать("SecurityInterface.SFAuthorizationViewState.rawValue(SFAuthorizationViewState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть15654(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SecurityInterface.SFButtonType.init(rawValue:UInt32)", { SFButtonType(rawValue: $0) } as @Sendable (UInt32) -> SFButtonType)
-    } else {
-        try обработать("SecurityInterface.SFButtonType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "SecurityInterface.SFButtonType.rawValue(SFButtonType)", { $0.rawValue } as @Sendable (SFButtonType) -> UInt32)
-    } else {
-        try обработать("SecurityInterface.SFButtonType.rawValue(SFButtonType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SafariServices.SFErrorCode.rawValue(SFErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть15657(_ память: inout ПамятьAPI) throws {
+@MainActor func часть17181(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SecurityInterface.SFViewType.init(rawValue:UInt32)", { SFViewType(rawValue: $0) } as @Sendable (UInt32) -> SFViewType)
+        try выполнить(&память, "SafariServices.SFErrorCode.init(rawValue:Int)", { SFErrorCode(rawValue: $0) } as @Sendable (Int) -> SFErrorCode?)
     } else {
-        try обработать("SecurityInterface.SFViewType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SafariServices.SFErrorCode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "SecurityInterface.SFViewType.rawValue(SFViewType)", { $0.rawValue } as @Sendable (SFViewType) -> UInt32)
+        try выполнить(&память, "SafariServices.SFErrorCode.rawValue(SFErrorCode)", { $0.rawValue } as @Sendable (SFErrorCode) -> Int)
     } else {
-        try обработать("SecurityInterface.SFViewType.rawValue(SFViewType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("SafariServices.SFErrorCode.rawValue(SFErrorCode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть17184(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SafariServices.SFSafariServicesVersion.version10_0()", { SFSafariServicesVersion.version10_0 } as @Sendable () -> SFSafariServicesVersion)
+    } else {
+        try обработать("SafariServices.SFSafariServicesVersion.version10_0()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SafariServices.SFSafariServicesVersion.rawValue(SFSafariServicesVersion)", { $0.rawValue } as @Sendable (SFSafariServicesVersion) -> Int)
+    } else {
+        try обработать("SafariServices.SFSafariServicesVersion.rawValue(SFSafariServicesVersion)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть17187(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SafariServices.SFSafariServicesVersion.init(rawValue:Int)", { SFSafariServicesVersion(rawValue: $0) } as @Sendable (Int) -> SFSafariServicesVersion?)
+    } else {
+        try обработать("SafariServices.SFSafariServicesVersion.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SafariServices.SFSafariServicesVersion.rawValue(SFSafariServicesVersion)", { $0.rawValue } as @Sendable (SFSafariServicesVersion) -> Int)
+    } else {
+        try обработать("SafariServices.SFSafariServicesVersion.rawValue(SFSafariServicesVersion)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть17190(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SafariServices.SFSafariSettingsError.failed()", { SFSafariSettingsError.failed } as @Sendable () -> SFSafariSettingsError)
+    } else {
+        try обработать("SafariServices.SFSafariSettingsError.failed()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SafariServices.SFSafariSettingsError.rawValue(SFSafariSettingsError)", { $0.rawValue } as @Sendable (SFSafariSettingsError) -> Int)
+    } else {
+        try обработать("SafariServices.SFSafariSettingsError.rawValue(SFSafariSettingsError)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть17193(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SafariServices.SFSafariSettingsError.init(rawValue:Int)", { SFSafariSettingsError(rawValue: $0) } as @Sendable (Int) -> SFSafariSettingsError?)
+    } else {
+        try обработать("SafariServices.SFSafariSettingsError.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "SafariServices.SFSafariSettingsError.rawValue(SFSafariSettingsError)", { $0.rawValue } as @Sendable (SFSafariSettingsError) -> Int)
+    } else {
+        try обработать("SafariServices.SFSafariSettingsError.rawValue(SFSafariSettingsError)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

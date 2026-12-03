@@ -1,531 +1,442 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import GameKit
-@MainActor func часть8139(_ память: inout ПамятьAPI) throws {
+import GameController
+@MainActor func часть9468(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKAccessPoint.Location.bottomLeading()", { GKAccessPoint.Location.bottomLeading } as @Sendable () -> GKAccessPoint.Location)
+        try выполнить(&память, "GameController.GCAxisElementName.steeringWheel()", { GCAxisElementName.steeringWheel } as @Sendable () -> GCAxisElementName)
     } else {
-        try обработать("GameKit.GKAccessPoint.Location.bottomLeading()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCAxisElementName.steeringWheel()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKAccessPoint.Location.rawValue(GKAccessPoint.Location)", { $0.rawValue } as @Sendable (GKAccessPoint.Location) -> Int)
+        try выполнить(&память, "GameController.GCAxisElementName.rawValue(GCAxisElementName)", { $0.rawValue } as @Sendable (GCAxisElementName) -> String)
     } else {
-        try обработать("GameKit.GKAccessPoint.Location.rawValue(GKAccessPoint.Location)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8142(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKAccessPoint.Location.init(rawValue:Int)", { GKAccessPoint.Location(rawValue: $0) } as @Sendable (Int) -> GKAccessPoint.Location?)
-    } else {
-        try обработать("GameKit.GKAccessPoint.Location.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKAccessPoint.Location.rawValue(GKAccessPoint.Location)", { $0.rawValue } as @Sendable (GKAccessPoint.Location) -> Int)
-    } else {
-        try обработать("GameKit.GKAccessPoint.Location.rawValue(GKAccessPoint.Location)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCAxisElementName.rawValue(GCAxisElementName)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8145(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9471(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKConnectionState.connected()", { GKConnectionState.connected } as @Sendable () -> GKConnectionState)
+        try выполнить(&память, "GameController.GCAxisElementName.init(rawValue:String)", { GCAxisElementName(rawValue: $0) } as @Sendable (String) -> GCAxisElementName)
     } else {
-        try обработать("GameKit.GKConnectionState.connected()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCAxisElementName.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKConnectionState.rawValue(GKConnectionState)", { $0.rawValue } as @Sendable (GKConnectionState) -> Int)
+        try выполнить(&память, "GameController.GCAxisElementName.rawValue(GCAxisElementName)", { $0.rawValue } as @Sendable (GCAxisElementName) -> String)
     } else {
-        try обработать("GameKit.GKConnectionState.rawValue(GKConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8148(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKConnectionState.init(rawValue:Int)", { GKConnectionState(rawValue: $0) } as @Sendable (Int) -> GKConnectionState?)
-    } else {
-        try обработать("GameKit.GKConnectionState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKConnectionState.rawValue(GKConnectionState)", { $0.rawValue } as @Sendable (GKConnectionState) -> Int)
-    } else {
-        try обработать("GameKit.GKConnectionState.rawValue(GKConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCAxisElementName.rawValue(GCAxisElementName)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8151(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9474(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKError.Code.apiNotAvailable()", { GKError.Code.apiNotAvailable } as @Sendable () -> GKError.Code)
+        try выполнить(&память, "GameController.GCButtonElementName.a()", { GCButtonElementName.a } as @Sendable () -> GCButtonElementName)
     } else {
-        try обработать("GameKit.GKError.Code.apiNotAvailable()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCButtonElementName.a()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKError.Code.rawValue(GKError.Code)", { $0.rawValue } as @Sendable (GKError.Code) -> Int)
+        try выполнить(&память, "GameController.GCButtonElementName.rawValue(GCButtonElementName)", { $0.rawValue } as @Sendable (GCButtonElementName) -> String)
     } else {
-        try обработать("GameKit.GKError.Code.rawValue(GKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8154(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKError.Code.init(rawValue:Int)", { GKError.Code(rawValue: $0) } as @Sendable (Int) -> GKError.Code?)
-    } else {
-        try обработать("GameKit.GKError.Code.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKError.Code.rawValue(GKError.Code)", { $0.rawValue } as @Sendable (GKError.Code) -> Int)
-    } else {
-        try обработать("GameKit.GKError.Code.rawValue(GKError.Code)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCButtonElementName.rawValue(GCButtonElementName)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8157(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9477(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKFriendsAuthorizationStatus.authorized()", { GKFriendsAuthorizationStatus.authorized } as @Sendable () -> GKFriendsAuthorizationStatus)
+        try выполнить(&память, "GameController.GCButtonElementName.init(rawValue:String)", { GCButtonElementName(rawValue: $0) } as @Sendable (String) -> GCButtonElementName)
     } else {
-        try обработать("GameKit.GKFriendsAuthorizationStatus.authorized()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCButtonElementName.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKFriendsAuthorizationStatus.rawValue(GKFriendsAuthorizationStatus)", { $0.rawValue } as @Sendable (GKFriendsAuthorizationStatus) -> Int)
+        try выполнить(&память, "GameController.GCButtonElementName.rawValue(GCButtonElementName)", { $0.rawValue } as @Sendable (GCButtonElementName) -> String)
     } else {
-        try обработать("GameKit.GKFriendsAuthorizationStatus.rawValue(GKFriendsAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8160(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKFriendsAuthorizationStatus.init(rawValue:Int)", { GKFriendsAuthorizationStatus(rawValue: $0) } as @Sendable (Int) -> GKFriendsAuthorizationStatus?)
-    } else {
-        try обработать("GameKit.GKFriendsAuthorizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKFriendsAuthorizationStatus.rawValue(GKFriendsAuthorizationStatus)", { $0.rawValue } as @Sendable (GKFriendsAuthorizationStatus) -> Int)
-    } else {
-        try обработать("GameKit.GKFriendsAuthorizationStatus.rawValue(GKFriendsAuthorizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCButtonElementName.rawValue(GCButtonElementName)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8163(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9480(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameActivity.State.active()", { GKGameActivity.State.active } as @Sendable () -> GKGameActivity.State)
+        try выполнить(&память, "GameController.GCControllerElement.SystemGestureState.disabled()", { GCControllerElement.SystemGestureState.disabled } as @Sendable () -> GCControllerElement.SystemGestureState)
     } else {
-        try обработать("GameKit.GKGameActivity.State.active()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerElement.SystemGestureState.disabled()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameActivity.State.rawValue(GKGameActivity.State)", { $0.rawValue } as @Sendable (GKGameActivity.State) -> UInt)
+        try выполнить(&память, "GameController.GCControllerElement.SystemGestureState.rawValue(GCControllerElement.SystemGestureState)", { $0.rawValue } as @Sendable (GCControllerElement.SystemGestureState) -> Int)
     } else {
-        try обработать("GameKit.GKGameActivity.State.rawValue(GKGameActivity.State)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8166(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameActivity.State.init(rawValue:UInt)", { GKGameActivity.State(rawValue: $0) } as @Sendable (UInt) -> GKGameActivity.State?)
-    } else {
-        try обработать("GameKit.GKGameActivity.State.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameActivity.State.rawValue(GKGameActivity.State)", { $0.rawValue } as @Sendable (GKGameActivity.State) -> UInt)
-    } else {
-        try обработать("GameKit.GKGameActivity.State.rawValue(GKGameActivity.State)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerElement.SystemGestureState.rawValue(GCControllerElement.SystemGestureState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8169(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9483(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameActivityPlayStyle.asynchronous()", { GKGameActivityPlayStyle.asynchronous } as @Sendable () -> GKGameActivityPlayStyle)
+        try выполнить(&память, "GameController.GCControllerElement.SystemGestureState.init(rawValue:Int)", { GCControllerElement.SystemGestureState(rawValue: $0) } as @Sendable (Int) -> GCControllerElement.SystemGestureState?)
     } else {
-        try обработать("GameKit.GKGameActivityPlayStyle.asynchronous()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerElement.SystemGestureState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameActivityPlayStyle.rawValue(GKGameActivityPlayStyle)", { $0.rawValue } as @Sendable (GKGameActivityPlayStyle) -> Int)
+        try выполнить(&память, "GameController.GCControllerElement.SystemGestureState.rawValue(GCControllerElement.SystemGestureState)", { $0.rawValue } as @Sendable (GCControllerElement.SystemGestureState) -> Int)
     } else {
-        try обработать("GameKit.GKGameActivityPlayStyle.rawValue(GKGameActivityPlayStyle)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8172(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameActivityPlayStyle.init(rawValue:Int)", { GKGameActivityPlayStyle(rawValue: $0) } as @Sendable (Int) -> GKGameActivityPlayStyle?)
-    } else {
-        try обработать("GameKit.GKGameActivityPlayStyle.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameActivityPlayStyle.rawValue(GKGameActivityPlayStyle)", { $0.rawValue } as @Sendable (GKGameActivityPlayStyle) -> Int)
-    } else {
-        try обработать("GameKit.GKGameActivityPlayStyle.rawValue(GKGameActivityPlayStyle)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerElement.SystemGestureState.rawValue(GCControllerElement.SystemGestureState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8175(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9486(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameCenterViewControllerState.achievements()", { GKGameCenterViewControllerState.achievements } as @Sendable () -> GKGameCenterViewControllerState)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingCustomizationStatus.systemDefault()", { GCControllerHomeButtonSettingCustomizationStatus.systemDefault } as @Sendable () -> GCControllerHomeButtonSettingCustomizationStatus)
     } else {
-        try обработать("GameKit.GKGameCenterViewControllerState.achievements()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingCustomizationStatus.systemDefault()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameCenterViewControllerState.rawValue(GKGameCenterViewControllerState)", { $0.rawValue } as @Sendable (GKGameCenterViewControllerState) -> Int)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingCustomizationStatus.rawValue(GCControllerHomeButtonSettingCustomizationStatus)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingCustomizationStatus) -> Int)
     } else {
-        try обработать("GameKit.GKGameCenterViewControllerState.rawValue(GKGameCenterViewControllerState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8178(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameCenterViewControllerState.init(rawValue:Int)", { GKGameCenterViewControllerState(rawValue: $0) } as @Sendable (Int) -> GKGameCenterViewControllerState?)
-    } else {
-        try обработать("GameKit.GKGameCenterViewControllerState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKGameCenterViewControllerState.rawValue(GKGameCenterViewControllerState)", { $0.rawValue } as @Sendable (GKGameCenterViewControllerState) -> Int)
-    } else {
-        try обработать("GameKit.GKGameCenterViewControllerState.rawValue(GKGameCenterViewControllerState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingCustomizationStatus.rawValue(GCControllerHomeButtonSettingCustomizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8181(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9489(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKInviteRecipientResponse.accepted()", { GKInviteRecipientResponse.accepted } as @Sendable () -> GKInviteRecipientResponse)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingCustomizationStatus.init(rawValue:Int)", { GCControllerHomeButtonSettingCustomizationStatus(rawValue: $0) } as @Sendable (Int) -> GCControllerHomeButtonSettingCustomizationStatus?)
     } else {
-        try обработать("GameKit.GKInviteRecipientResponse.accepted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingCustomizationStatus.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKInviteRecipientResponse.rawValue(GKInviteRecipientResponse)", { $0.rawValue } as @Sendable (GKInviteRecipientResponse) -> Int)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingCustomizationStatus.rawValue(GCControllerHomeButtonSettingCustomizationStatus)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingCustomizationStatus) -> Int)
     } else {
-        try обработать("GameKit.GKInviteRecipientResponse.rawValue(GKInviteRecipientResponse)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8184(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKInviteRecipientResponse.init(rawValue:Int)", { GKInviteRecipientResponse(rawValue: $0) } as @Sendable (Int) -> GKInviteRecipientResponse?)
-    } else {
-        try обработать("GameKit.GKInviteRecipientResponse.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKInviteRecipientResponse.rawValue(GKInviteRecipientResponse)", { $0.rawValue } as @Sendable (GKInviteRecipientResponse) -> Int)
-    } else {
-        try обработать("GameKit.GKInviteRecipientResponse.rawValue(GKInviteRecipientResponse)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingCustomizationStatus.rawValue(GCControllerHomeButtonSettingCustomizationStatus)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8187(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9492(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.LeaderboardType.classic()", { GKLeaderboard.LeaderboardType.classic } as @Sendable () -> GKLeaderboard.LeaderboardType)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingInAppAction.disabled()", { GCControllerHomeButtonSettingInAppAction.disabled } as @Sendable () -> GCControllerHomeButtonSettingInAppAction)
     } else {
-        try обработать("GameKit.GKLeaderboard.LeaderboardType.classic()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingInAppAction.disabled()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.LeaderboardType.rawValue(GKLeaderboard.LeaderboardType)", { $0.rawValue } as @Sendable (GKLeaderboard.LeaderboardType) -> Int)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingInAppAction.rawValue(GCControllerHomeButtonSettingInAppAction)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingInAppAction) -> Int)
     } else {
-        try обработать("GameKit.GKLeaderboard.LeaderboardType.rawValue(GKLeaderboard.LeaderboardType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8190(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.LeaderboardType.init(rawValue:Int)", { GKLeaderboard.LeaderboardType(rawValue: $0) } as @Sendable (Int) -> GKLeaderboard.LeaderboardType?)
-    } else {
-        try обработать("GameKit.GKLeaderboard.LeaderboardType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.LeaderboardType.rawValue(GKLeaderboard.LeaderboardType)", { $0.rawValue } as @Sendable (GKLeaderboard.LeaderboardType) -> Int)
-    } else {
-        try обработать("GameKit.GKLeaderboard.LeaderboardType.rawValue(GKLeaderboard.LeaderboardType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingInAppAction.rawValue(GCControllerHomeButtonSettingInAppAction)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8193(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9495(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.PlayerScope.friendsOnly()", { GKLeaderboard.PlayerScope.friendsOnly } as @Sendable () -> GKLeaderboard.PlayerScope)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingInAppAction.init(rawValue:Int)", { GCControllerHomeButtonSettingInAppAction(rawValue: $0) } as @Sendable (Int) -> GCControllerHomeButtonSettingInAppAction?)
     } else {
-        try обработать("GameKit.GKLeaderboard.PlayerScope.friendsOnly()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingInAppAction.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.PlayerScope.rawValue(GKLeaderboard.PlayerScope)", { $0.rawValue } as @Sendable (GKLeaderboard.PlayerScope) -> Int)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingInAppAction.rawValue(GCControllerHomeButtonSettingInAppAction)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingInAppAction) -> Int)
     } else {
-        try обработать("GameKit.GKLeaderboard.PlayerScope.rawValue(GKLeaderboard.PlayerScope)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8196(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.PlayerScope.init(rawValue:Int)", { GKLeaderboard.PlayerScope(rawValue: $0) } as @Sendable (Int) -> GKLeaderboard.PlayerScope?)
-    } else {
-        try обработать("GameKit.GKLeaderboard.PlayerScope.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.PlayerScope.rawValue(GKLeaderboard.PlayerScope)", { $0.rawValue } as @Sendable (GKLeaderboard.PlayerScope) -> Int)
-    } else {
-        try обработать("GameKit.GKLeaderboard.PlayerScope.rawValue(GKLeaderboard.PlayerScope)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingInAppAction.rawValue(GCControllerHomeButtonSettingInAppAction)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8199(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9498(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.TimeScope.allTime()", { GKLeaderboard.TimeScope.allTime } as @Sendable () -> GKLeaderboard.TimeScope)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingSystemAction.disabled()", { GCControllerHomeButtonSettingSystemAction.disabled } as @Sendable () -> GCControllerHomeButtonSettingSystemAction)
     } else {
-        try обработать("GameKit.GKLeaderboard.TimeScope.allTime()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingSystemAction.disabled()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.TimeScope.rawValue(GKLeaderboard.TimeScope)", { $0.rawValue } as @Sendable (GKLeaderboard.TimeScope) -> Int)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingSystemAction.rawValue(GCControllerHomeButtonSettingSystemAction)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingSystemAction) -> Int)
     } else {
-        try обработать("GameKit.GKLeaderboard.TimeScope.rawValue(GKLeaderboard.TimeScope)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8202(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.TimeScope.init(rawValue:Int)", { GKLeaderboard.TimeScope(rawValue: $0) } as @Sendable (Int) -> GKLeaderboard.TimeScope?)
-    } else {
-        try обработать("GameKit.GKLeaderboard.TimeScope.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKLeaderboard.TimeScope.rawValue(GKLeaderboard.TimeScope)", { $0.rawValue } as @Sendable (GKLeaderboard.TimeScope) -> Int)
-    } else {
-        try обработать("GameKit.GKLeaderboard.TimeScope.rawValue(GKLeaderboard.TimeScope)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingSystemAction.rawValue(GCControllerHomeButtonSettingSystemAction)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8205(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9501(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatch.SendDataMode.reliable()", { GKMatch.SendDataMode.reliable } as @Sendable () -> GKMatch.SendDataMode)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingSystemAction.init(rawValue:Int)", { GCControllerHomeButtonSettingSystemAction(rawValue: $0) } as @Sendable (Int) -> GCControllerHomeButtonSettingSystemAction?)
     } else {
-        try обработать("GameKit.GKMatch.SendDataMode.reliable()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingSystemAction.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatch.SendDataMode.rawValue(GKMatch.SendDataMode)", { $0.rawValue } as @Sendable (GKMatch.SendDataMode) -> Int)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingSystemAction.rawValue(GCControllerHomeButtonSettingSystemAction)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingSystemAction) -> Int)
     } else {
-        try обработать("GameKit.GKMatch.SendDataMode.rawValue(GKMatch.SendDataMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8208(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatch.SendDataMode.init(rawValue:Int)", { GKMatch.SendDataMode(rawValue: $0) } as @Sendable (Int) -> GKMatch.SendDataMode?)
-    } else {
-        try обработать("GameKit.GKMatch.SendDataMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatch.SendDataMode.rawValue(GKMatch.SendDataMode)", { $0.rawValue } as @Sendable (GKMatch.SendDataMode) -> Int)
-    } else {
-        try обработать("GameKit.GKMatch.SendDataMode.rawValue(GKMatch.SendDataMode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingSystemAction.rawValue(GCControllerHomeButtonSettingSystemAction)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8211(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9504(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatchType.hosted()", { GKMatchType.hosted } as @Sendable () -> GKMatchType)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingsCustomizationActivity.customizeInAppAction()", { GCControllerHomeButtonSettingsCustomizationActivity.customizeInAppAction } as @Sendable () -> GCControllerHomeButtonSettingsCustomizationActivity)
     } else {
-        try обработать("GameKit.GKMatchType.hosted()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingsCustomizationActivity.customizeInAppAction()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatchType.rawValue(GKMatchType)", { $0.rawValue } as @Sendable (GKMatchType) -> UInt)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingsCustomizationActivity.rawValue(GCControllerHomeButtonSettingsCustomizationActivity)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingsCustomizationActivity) -> Int)
     } else {
-        try обработать("GameKit.GKMatchType.rawValue(GKMatchType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8214(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatchType.init(rawValue:UInt)", { GKMatchType(rawValue: $0) } as @Sendable (UInt) -> GKMatchType?)
-    } else {
-        try обработать("GameKit.GKMatchType.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatchType.rawValue(GKMatchType)", { $0.rawValue } as @Sendable (GKMatchType) -> UInt)
-    } else {
-        try обработать("GameKit.GKMatchType.rawValue(GKMatchType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingsCustomizationActivity.rawValue(GCControllerHomeButtonSettingsCustomizationActivity)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8217(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9507(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatchmakingMode.automatchOnly()", { GKMatchmakingMode.automatchOnly } as @Sendable () -> GKMatchmakingMode)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingsCustomizationActivity.init(rawValue:Int)", { GCControllerHomeButtonSettingsCustomizationActivity(rawValue: $0) } as @Sendable (Int) -> GCControllerHomeButtonSettingsCustomizationActivity?)
     } else {
-        try обработать("GameKit.GKMatchmakingMode.automatchOnly()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingsCustomizationActivity.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatchmakingMode.rawValue(GKMatchmakingMode)", { $0.rawValue } as @Sendable (GKMatchmakingMode) -> Int)
+        try выполнить(&память, "GameController.GCControllerHomeButtonSettingsCustomizationActivity.rawValue(GCControllerHomeButtonSettingsCustomizationActivity)", { $0.rawValue } as @Sendable (GCControllerHomeButtonSettingsCustomizationActivity) -> Int)
     } else {
-        try обработать("GameKit.GKMatchmakingMode.rawValue(GKMatchmakingMode)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8220(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatchmakingMode.init(rawValue:Int)", { GKMatchmakingMode(rawValue: $0) } as @Sendable (Int) -> GKMatchmakingMode?)
-    } else {
-        try обработать("GameKit.GKMatchmakingMode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKMatchmakingMode.rawValue(GKMatchmakingMode)", { $0.rawValue } as @Sendable (GKMatchmakingMode) -> Int)
-    } else {
-        try обработать("GameKit.GKMatchmakingMode.rawValue(GKMatchmakingMode)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerHomeButtonSettingsCustomizationActivity.rawValue(GCControllerHomeButtonSettingsCustomizationActivity)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8223(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9510(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKPlayer.PhotoSize.normal()", { GKPlayer.PhotoSize.normal } as @Sendable () -> GKPlayer.PhotoSize)
+        try выполнить(&память, "GameController.GCControllerPlayerIndex.index1()", { GCControllerPlayerIndex.index1 } as @Sendable () -> GCControllerPlayerIndex)
     } else {
-        try обработать("GameKit.GKPlayer.PhotoSize.normal()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerPlayerIndex.index1()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKPlayer.PhotoSize.rawValue(GKPlayer.PhotoSize)", { $0.rawValue } as @Sendable (GKPlayer.PhotoSize) -> Int)
+        try выполнить(&память, "GameController.GCControllerPlayerIndex.rawValue(GCControllerPlayerIndex)", { $0.rawValue } as @Sendable (GCControllerPlayerIndex) -> Int)
     } else {
-        try обработать("GameKit.GKPlayer.PhotoSize.rawValue(GKPlayer.PhotoSize)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8226(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKPlayer.PhotoSize.init(rawValue:Int)", { GKPlayer.PhotoSize(rawValue: $0) } as @Sendable (Int) -> GKPlayer.PhotoSize?)
-    } else {
-        try обработать("GameKit.GKPlayer.PhotoSize.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKPlayer.PhotoSize.rawValue(GKPlayer.PhotoSize)", { $0.rawValue } as @Sendable (GKPlayer.PhotoSize) -> Int)
-    } else {
-        try обработать("GameKit.GKPlayer.PhotoSize.rawValue(GKPlayer.PhotoSize)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerPlayerIndex.rawValue(GCControllerPlayerIndex)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8229(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9513(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKPlayerConnectionState.connected()", { GKPlayerConnectionState.connected } as @Sendable () -> GKPlayerConnectionState)
+        try выполнить(&память, "GameController.GCControllerPlayerIndex.init(rawValue:Int)", { GCControllerPlayerIndex(rawValue: $0) } as @Sendable (Int) -> GCControllerPlayerIndex?)
     } else {
-        try обработать("GameKit.GKPlayerConnectionState.connected()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerPlayerIndex.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKPlayerConnectionState.rawValue(GKPlayerConnectionState)", { $0.rawValue } as @Sendable (GKPlayerConnectionState) -> Int)
+        try выполнить(&память, "GameController.GCControllerPlayerIndex.rawValue(GCControllerPlayerIndex)", { $0.rawValue } as @Sendable (GCControllerPlayerIndex) -> Int)
     } else {
-        try обработать("GameKit.GKPlayerConnectionState.rawValue(GKPlayerConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8232(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKPlayerConnectionState.init(rawValue:Int)", { GKPlayerConnectionState(rawValue: $0) } as @Sendable (Int) -> GKPlayerConnectionState?)
-    } else {
-        try обработать("GameKit.GKPlayerConnectionState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKPlayerConnectionState.rawValue(GKPlayerConnectionState)", { $0.rawValue } as @Sendable (GKPlayerConnectionState) -> Int)
-    } else {
-        try обработать("GameKit.GKPlayerConnectionState.rawValue(GKPlayerConnectionState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerPlayerIndex.rawValue(GCControllerPlayerIndex)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8235(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9516(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKReleaseState.prereleased()", { GKReleaseState.prereleased } as @Sendable () -> GKReleaseState)
+        try выполнить(&память, "GameController.GCControllerTouchpad.TouchState.down()", { GCControllerTouchpad.TouchState.down } as @Sendable () -> GCControllerTouchpad.TouchState)
     } else {
-        try обработать("GameKit.GKReleaseState.prereleased()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerTouchpad.TouchState.down()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKReleaseState.rawValue(GKReleaseState)", { $0.rawValue } as @Sendable (GKReleaseState) -> UInt)
+        try выполнить(&память, "GameController.GCControllerTouchpad.TouchState.rawValue(GCControllerTouchpad.TouchState)", { $0.rawValue } as @Sendable (GCControllerTouchpad.TouchState) -> Int)
     } else {
-        try обработать("GameKit.GKReleaseState.rawValue(GKReleaseState)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8238(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKReleaseState.init(rawValue:UInt)", { GKReleaseState(rawValue: $0) } as @Sendable (UInt) -> GKReleaseState)
-    } else {
-        try обработать("GameKit.GKReleaseState.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKReleaseState.rawValue(GKReleaseState)", { $0.rawValue } as @Sendable (GKReleaseState) -> UInt)
-    } else {
-        try обработать("GameKit.GKReleaseState.rawValue(GKReleaseState)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerTouchpad.TouchState.rawValue(GCControllerTouchpad.TouchState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8241(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9519(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTransportType.reliable()", { GKTransportType.reliable } as @Sendable () -> GKTransportType)
+        try выполнить(&память, "GameController.GCControllerTouchpad.TouchState.init(rawValue:Int)", { GCControllerTouchpad.TouchState(rawValue: $0) } as @Sendable (Int) -> GCControllerTouchpad.TouchState?)
     } else {
-        try обработать("GameKit.GKTransportType.reliable()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerTouchpad.TouchState.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTransportType.rawValue(GKTransportType)", { $0.rawValue } as @Sendable (GKTransportType) -> Int)
+        try выполнить(&память, "GameController.GCControllerTouchpad.TouchState.rawValue(GCControllerTouchpad.TouchState)", { $0.rawValue } as @Sendable (GCControllerTouchpad.TouchState) -> Int)
     } else {
-        try обработать("GameKit.GKTransportType.rawValue(GKTransportType)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8244(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTransportType.init(rawValue:Int)", { GKTransportType(rawValue: $0) } as @Sendable (Int) -> GKTransportType?)
-    } else {
-        try обработать("GameKit.GKTransportType.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTransportType.rawValue(GKTransportType)", { $0.rawValue } as @Sendable (GKTransportType) -> Int)
-    } else {
-        try обработать("GameKit.GKTransportType.rawValue(GKTransportType)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCControllerTouchpad.TouchState.rawValue(GCControllerTouchpad.TouchState)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8247(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9522(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedExchangeStatus.active()", { GKTurnBasedExchangeStatus.active } as @Sendable () -> GKTurnBasedExchangeStatus)
+        try выполнить(&память, "GameController.GCDeviceBattery.State.charging()", { GCDeviceBattery.State.charging } as @Sendable () -> GCDeviceBattery.State)
     } else {
-        try обработать("GameKit.GKTurnBasedExchangeStatus.active()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDeviceBattery.State.charging()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedExchangeStatus.rawValue(GKTurnBasedExchangeStatus)", { $0.rawValue } as @Sendable (GKTurnBasedExchangeStatus) -> Int8)
+        try выполнить(&память, "GameController.GCDeviceBattery.State.rawValue(GCDeviceBattery.State)", { $0.rawValue } as @Sendable (GCDeviceBattery.State) -> Int)
     } else {
-        try обработать("GameKit.GKTurnBasedExchangeStatus.rawValue(GKTurnBasedExchangeStatus)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8250(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedExchangeStatus.init(rawValue:Int8)", { GKTurnBasedExchangeStatus(rawValue: $0) } as @Sendable (Int8) -> GKTurnBasedExchangeStatus?)
-    } else {
-        try обработать("GameKit.GKTurnBasedExchangeStatus.init(rawValue:Int8)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedExchangeStatus.rawValue(GKTurnBasedExchangeStatus)", { $0.rawValue } as @Sendable (GKTurnBasedExchangeStatus) -> Int8)
-    } else {
-        try обработать("GameKit.GKTurnBasedExchangeStatus.rawValue(GKTurnBasedExchangeStatus)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDeviceBattery.State.rawValue(GCDeviceBattery.State)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8253(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9525(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedMatch.Outcome.customRange()", { GKTurnBasedMatch.Outcome.customRange } as @Sendable () -> GKTurnBasedMatch.Outcome)
+        try выполнить(&память, "GameController.GCDeviceBattery.State.init(rawValue:Int)", { GCDeviceBattery.State(rawValue: $0) } as @Sendable (Int) -> GCDeviceBattery.State?)
     } else {
-        try обработать("GameKit.GKTurnBasedMatch.Outcome.customRange()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDeviceBattery.State.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedMatch.Outcome.rawValue(GKTurnBasedMatch.Outcome)", { $0.rawValue } as @Sendable (GKTurnBasedMatch.Outcome) -> Int)
+        try выполнить(&память, "GameController.GCDeviceBattery.State.rawValue(GCDeviceBattery.State)", { $0.rawValue } as @Sendable (GCDeviceBattery.State) -> Int)
     } else {
-        try обработать("GameKit.GKTurnBasedMatch.Outcome.rawValue(GKTurnBasedMatch.Outcome)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8256(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedMatch.Outcome.init(rawValue:Int)", { GKTurnBasedMatch.Outcome(rawValue: $0) } as @Sendable (Int) -> GKTurnBasedMatch.Outcome?)
-    } else {
-        try обработать("GameKit.GKTurnBasedMatch.Outcome.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedMatch.Outcome.rawValue(GKTurnBasedMatch.Outcome)", { $0.rawValue } as @Sendable (GKTurnBasedMatch.Outcome) -> Int)
-    } else {
-        try обработать("GameKit.GKTurnBasedMatch.Outcome.rawValue(GKTurnBasedMatch.Outcome)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDeviceBattery.State.rawValue(GCDeviceBattery.State)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8259(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9528(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedMatch.Status.ended()", { GKTurnBasedMatch.Status.ended } as @Sendable () -> GKTurnBasedMatch.Status)
+        try выполнить(&память, "GameController.GCDevicePhysicalInputElementChange.changed()", { GCDevicePhysicalInputElementChange.changed } as @Sendable () -> GCDevicePhysicalInputElementChange)
     } else {
-        try обработать("GameKit.GKTurnBasedMatch.Status.ended()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDevicePhysicalInputElementChange.changed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedMatch.Status.rawValue(GKTurnBasedMatch.Status)", { $0.rawValue } as @Sendable (GKTurnBasedMatch.Status) -> Int)
+        try выполнить(&память, "GameController.GCDevicePhysicalInputElementChange.rawValue(GCDevicePhysicalInputElementChange)", { $0.rawValue } as @Sendable (GCDevicePhysicalInputElementChange) -> Int)
     } else {
-        try обработать("GameKit.GKTurnBasedMatch.Status.rawValue(GKTurnBasedMatch.Status)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть8262(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedMatch.Status.init(rawValue:Int)", { GKTurnBasedMatch.Status(rawValue: $0) } as @Sendable (Int) -> GKTurnBasedMatch.Status?)
-    } else {
-        try обработать("GameKit.GKTurnBasedMatch.Status.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedMatch.Status.rawValue(GKTurnBasedMatch.Status)", { $0.rawValue } as @Sendable (GKTurnBasedMatch.Status) -> Int)
-    } else {
-        try обработать("GameKit.GKTurnBasedMatch.Status.rawValue(GKTurnBasedMatch.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDevicePhysicalInputElementChange.rawValue(GCDevicePhysicalInputElementChange)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8265(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9531(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedParticipant.Status.active()", { GKTurnBasedParticipant.Status.active } as @Sendable () -> GKTurnBasedParticipant.Status)
+        try выполнить(&память, "GameController.GCDevicePhysicalInputElementChange.init(rawValue:Int)", { GCDevicePhysicalInputElementChange(rawValue: $0) } as @Sendable (Int) -> GCDevicePhysicalInputElementChange?)
     } else {
-        try обработать("GameKit.GKTurnBasedParticipant.Status.active()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDevicePhysicalInputElementChange.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedParticipant.Status.rawValue(GKTurnBasedParticipant.Status)", { $0.rawValue } as @Sendable (GKTurnBasedParticipant.Status) -> Int)
+        try выполнить(&память, "GameController.GCDevicePhysicalInputElementChange.rawValue(GCDevicePhysicalInputElementChange)", { $0.rawValue } as @Sendable (GCDevicePhysicalInputElementChange) -> Int)
     } else {
-        try обработать("GameKit.GKTurnBasedParticipant.Status.rawValue(GKTurnBasedParticipant.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDevicePhysicalInputElementChange.rawValue(GCDevicePhysicalInputElementChange)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть8268(_ память: inout ПамятьAPI) throws {
+@MainActor func часть9534(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedParticipant.Status.init(rawValue:Int)", { GKTurnBasedParticipant.Status(rawValue: $0) } as @Sendable (Int) -> GKTurnBasedParticipant.Status?)
+        try выполнить(&память, "GameController.GCDirectionPadElementName.directionPad()", { GCDirectionPadElementName.directionPad } as @Sendable () -> GCDirectionPadElementName)
     } else {
-        try обработать("GameKit.GKTurnBasedParticipant.Status.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDirectionPadElementName.directionPad()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "GameKit.GKTurnBasedParticipant.Status.rawValue(GKTurnBasedParticipant.Status)", { $0.rawValue } as @Sendable (GKTurnBasedParticipant.Status) -> Int)
+        try выполнить(&память, "GameController.GCDirectionPadElementName.rawValue(GCDirectionPadElementName)", { $0.rawValue } as @Sendable (GCDirectionPadElementName) -> String)
     } else {
-        try обработать("GameKit.GKTurnBasedParticipant.Status.rawValue(GKTurnBasedParticipant.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("GameController.GCDirectionPadElementName.rawValue(GCDirectionPadElementName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9537(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDirectionPadElementName.init(rawValue:String)", { GCDirectionPadElementName(rawValue: $0) } as @Sendable (String) -> GCDirectionPadElementName)
+    } else {
+        try обработать("GameController.GCDirectionPadElementName.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDirectionPadElementName.rawValue(GCDirectionPadElementName)", { $0.rawValue } as @Sendable (GCDirectionPadElementName) -> String)
+    } else {
+        try обработать("GameController.GCDirectionPadElementName.rawValue(GCDirectionPadElementName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9540(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Mode.feedback()", { GCDualSenseAdaptiveTrigger.Mode.feedback } as @Sendable () -> GCDualSenseAdaptiveTrigger.Mode)
+    } else {
+        try обработать("GameController.GCDualSenseAdaptiveTrigger.Mode.feedback()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Mode.rawValue(GCDualSenseAdaptiveTrigger.Mode)", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Mode) -> Int)
+    } else {
+        try обработать("GameController.GCDualSenseAdaptiveTrigger.Mode.rawValue(GCDualSenseAdaptiveTrigger.Mode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9543(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Mode.init(rawValue:Int)", { GCDualSenseAdaptiveTrigger.Mode(rawValue: $0) } as @Sendable (Int) -> GCDualSenseAdaptiveTrigger.Mode?)
+    } else {
+        try обработать("GameController.GCDualSenseAdaptiveTrigger.Mode.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Mode.rawValue(GCDualSenseAdaptiveTrigger.Mode)", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Mode) -> Int)
+    } else {
+        try обработать("GameController.GCDualSenseAdaptiveTrigger.Mode.rawValue(GCDualSenseAdaptiveTrigger.Mode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9546(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Status.feedbackLoadApplied()", { GCDualSenseAdaptiveTrigger.Status.feedbackLoadApplied } as @Sendable () -> GCDualSenseAdaptiveTrigger.Status)
+    } else {
+        try обработать("GameController.GCDualSenseAdaptiveTrigger.Status.feedbackLoadApplied()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Status.rawValue(GCDualSenseAdaptiveTrigger.Status)", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Status) -> Int)
+    } else {
+        try обработать("GameController.GCDualSenseAdaptiveTrigger.Status.rawValue(GCDualSenseAdaptiveTrigger.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9549(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Status.init(rawValue:Int)", { GCDualSenseAdaptiveTrigger.Status(rawValue: $0) } as @Sendable (Int) -> GCDualSenseAdaptiveTrigger.Status?)
+    } else {
+        try обработать("GameController.GCDualSenseAdaptiveTrigger.Status.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCDualSenseAdaptiveTrigger.Status.rawValue(GCDualSenseAdaptiveTrigger.Status)", { $0.rawValue } as @Sendable (GCDualSenseAdaptiveTrigger.Status) -> Int)
+    } else {
+        try обработать("GameController.GCDualSenseAdaptiveTrigger.Status.rawValue(GCDualSenseAdaptiveTrigger.Status)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9552(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCHapticsLocality.all()", { GCHapticsLocality.all } as @Sendable () -> GCHapticsLocality)
+    } else {
+        try обработать("GameController.GCHapticsLocality.all()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCHapticsLocality.rawValue(GCHapticsLocality)", { $0.rawValue } as @Sendable (GCHapticsLocality) -> String)
+    } else {
+        try обработать("GameController.GCHapticsLocality.rawValue(GCHapticsLocality)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9555(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCHapticsLocality.init(rawValue:String)", { GCHapticsLocality(rawValue: $0) } as @Sendable (String) -> GCHapticsLocality)
+    } else {
+        try обработать("GameController.GCHapticsLocality.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCHapticsLocality.rawValue(GCHapticsLocality)", { $0.rawValue } as @Sendable (GCHapticsLocality) -> String)
+    } else {
+        try обработать("GameController.GCHapticsLocality.rawValue(GCHapticsLocality)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9558(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCKeyCode.F1()", { GCKeyCode.F1 } as @Sendable () -> GCKeyCode)
+    } else {
+        try обработать("GameController.GCKeyCode.F1()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCKeyCode.rawValue(GCKeyCode)", { $0.rawValue } as @Sendable (GCKeyCode) -> Int)
+    } else {
+        try обработать("GameController.GCKeyCode.rawValue(GCKeyCode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9562(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCKeyCode.rawValue(GCKeyCode)", { $0.rawValue } as @Sendable (GCKeyCode) -> Int)
+    } else {
+        try обработать("GameController.GCKeyCode.rawValue(GCKeyCode)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9564(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCPhysicalInputElementName.shifter()", { GCPhysicalInputElementName.shifter } as @Sendable () -> GCPhysicalInputElementName)
+    } else {
+        try обработать("GameController.GCPhysicalInputElementName.shifter()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCPhysicalInputElementName.rawValue(GCPhysicalInputElementName)", { $0.rawValue } as @Sendable (GCPhysicalInputElementName) -> String)
+    } else {
+        try обработать("GameController.GCPhysicalInputElementName.rawValue(GCPhysicalInputElementName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9567(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCPhysicalInputElementName.init(rawValue:String)", { GCPhysicalInputElementName(rawValue: $0) } as @Sendable (String) -> GCPhysicalInputElementName)
+    } else {
+        try обработать("GameController.GCPhysicalInputElementName.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCPhysicalInputElementName.rawValue(GCPhysicalInputElementName)", { $0.rawValue } as @Sendable (GCPhysicalInputElementName) -> String)
+    } else {
+        try обработать("GameController.GCPhysicalInputElementName.rawValue(GCPhysicalInputElementName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9570(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCPhysicalInputSourceDirection.down()", { GCPhysicalInputSourceDirection.down } as @Sendable () -> GCPhysicalInputSourceDirection)
+    } else {
+        try обработать("GameController.GCPhysicalInputSourceDirection.down()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCPhysicalInputSourceDirection.rawValue(GCPhysicalInputSourceDirection)", { $0.rawValue } as @Sendable (GCPhysicalInputSourceDirection) -> UInt)
+    } else {
+        try обработать("GameController.GCPhysicalInputSourceDirection.rawValue(GCPhysicalInputSourceDirection)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9573(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCPhysicalInputSourceDirection.init(rawValue:UInt)", { GCPhysicalInputSourceDirection(rawValue: $0) } as @Sendable (UInt) -> GCPhysicalInputSourceDirection)
+    } else {
+        try обработать("GameController.GCPhysicalInputSourceDirection.init(rawValue:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCPhysicalInputSourceDirection.rawValue(GCPhysicalInputSourceDirection)", { $0.rawValue } as @Sendable (GCPhysicalInputSourceDirection) -> UInt)
+    } else {
+        try обработать("GameController.GCPhysicalInputSourceDirection.rawValue(GCPhysicalInputSourceDirection)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть9576(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCSwitchElementName.init(rawValue:String)", { GCSwitchElementName(rawValue: $0) } as @Sendable (String) -> GCSwitchElementName)
+    } else {
+        try обработать("GameController.GCSwitchElementName.init(rawValue:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "GameController.GCSwitchElementName.rawValue(GCSwitchElementName)", { $0.rawValue } as @Sendable (GCSwitchElementName) -> String)
+    } else {
+        try обработать("GameController.GCSwitchElementName.rawValue(GCSwitchElementName)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }

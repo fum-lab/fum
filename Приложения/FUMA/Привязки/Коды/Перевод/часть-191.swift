@@ -1,51 +1,39 @@
 // @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.
 import Foundation
-import WidgetKit
-@MainActor func часть16854(_ память: inout ПамятьAPI) throws {
+import Tcl
+@MainActor func часть18648(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WidgetKit.ActivityFamily.medium()", { ActivityFamily.medium } as @MainActor @Sendable () -> ActivityFamily)
+        try выполнить(&память, "Tcl.Tcl_PathType.init(rawValue:UInt32)", { Tcl_PathType(rawValue: $0) } as @Sendable (UInt32) -> Tcl_PathType)
     } else {
-        try обработать("WidgetKit.ActivityFamily.medium()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Tcl.Tcl_PathType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WidgetKit.ActivityFamily.rawValue(ActivityFamily)", { $0.rawValue } as @MainActor @Sendable (ActivityFamily) -> Int)
+        try выполнить(&память, "Tcl.Tcl_PathType.rawValue(Tcl_PathType)", { $0.rawValue } as @Sendable (Tcl_PathType) -> UInt32)
     } else {
-        try обработать("WidgetKit.ActivityFamily.rawValue(ActivityFamily)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть16857(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "WidgetKit.ActivityFamily.init(rawValue:Int)", { ActivityFamily(rawValue: $0) } as @MainActor @Sendable (Int) -> ActivityFamily?)
-    } else {
-        try обработать("WidgetKit.ActivityFamily.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "WidgetKit.ActivityFamily.rawValue(ActivityFamily)", { $0.rawValue } as @MainActor @Sendable (ActivityFamily) -> Int)
-    } else {
-        try обработать("WidgetKit.ActivityFamily.rawValue(ActivityFamily)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Tcl.Tcl_PathType.rawValue(Tcl_PathType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16860(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18651(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WidgetKit.WidgetFamily.systemExtraLarge()", { WidgetFamily.systemExtraLarge } as @Sendable () -> WidgetFamily)
+        try выполнить(&память, "Tcl.Tcl_QueuePosition.init(rawValue:UInt32)", { Tcl_QueuePosition(rawValue: $0) } as @Sendable (UInt32) -> Tcl_QueuePosition)
     } else {
-        try обработать("WidgetKit.WidgetFamily.systemExtraLarge()") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Tcl.Tcl_QueuePosition.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WidgetKit.WidgetFamily.rawValue(WidgetFamily)", { $0.rawValue } as @Sendable (WidgetFamily) -> Int)
+        try выполнить(&память, "Tcl.Tcl_QueuePosition.rawValue(Tcl_QueuePosition)", { $0.rawValue } as @Sendable (Tcl_QueuePosition) -> UInt32)
     } else {
-        try обработать("WidgetKit.WidgetFamily.rawValue(WidgetFamily)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Tcl.Tcl_QueuePosition.rawValue(Tcl_QueuePosition)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть16863(_ память: inout ПамятьAPI) throws {
+@MainActor func часть18654(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WidgetKit.WidgetFamily.init(rawValue:Int)", { WidgetFamily(rawValue: $0) } as @Sendable (Int) -> WidgetFamily?)
+        try выполнить(&память, "Tcl.Tcl_ValueType.init(rawValue:UInt32)", { Tcl_ValueType(rawValue: $0) } as @Sendable (UInt32) -> Tcl_ValueType)
     } else {
-        try обработать("WidgetKit.WidgetFamily.init(rawValue:Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Tcl.Tcl_ValueType.init(rawValue:UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "WidgetKit.WidgetFamily.rawValue(WidgetFamily)", { $0.rawValue } as @Sendable (WidgetFamily) -> Int)
+        try выполнить(&память, "Tcl.Tcl_ValueType.rawValue(Tcl_ValueType)", { $0.rawValue } as @Sendable (Tcl_ValueType) -> UInt32)
     } else {
-        try обработать("WidgetKit.WidgetFamily.rawValue(WidgetFamily)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Tcl.Tcl_ValueType.rawValue(Tcl_ValueType)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
