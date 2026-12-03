@@ -1,0 +1,121 @@
+#!/bin/bash
+# Из корня FUM на Apple Silicon. В каталоге сборки остаются только продукты компилятора.
+set -euo pipefail
+export LC_ALL=C
+[[ $(uname -m) == arm64 && $# == 0 ]] || exit 2
+p=fuma/packages/три-исполнителя
+d=$p/ARM64
+proj=Прототипы/память-структурирующих-операторов
+build=.fum-sdk/граф-три-исполнителя
+run=$build/debug/FUMStructuringOperatorMemoryProbe
+swift build --package-path "$proj" --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+flags=(-O -swift-version 6 -strict-concurrency=complete -warnings-as-errors -parse-as-library)
+sha() { shasum -a 256 | cut -d' ' -f1; }
+# /usr/bin/time пишет три строки после успешного выхода. Прочую диагностику не принимаем за время.
+seconds() {
+  awk 'NR==1 && $1=="real" && $2~/^[0-9]+[.][0-9]+$/ {t=$2;ok=1}
+       END {if (!ok || NR!=3) exit 1; print t}'
+}
+textSize() {
+  xcrun size -m "$1" | awk '/Section \(__TEXT, __text\):/ {n+=$NF} END {if (!n) exit 1; print n}'
+}
+graph() {
+  local answer status
+  if answer=$(printf '%s' "$2" | "$run" исполнить --определение "$1" --вход текст 2>&1); then
+    jq -er '."результат"."значение" | strings' <<< "$answer"
+  else
+    status=$?
+    if [[ $status != 1 ]] || ! jq -e '."код" == "диапазон-JSON"' <<< "$answer" >/dev/null; then
+      printf '%s\n' "$answer" >&2
+      return 1
+    fi
+    echo отказ
+  fi
+}
+os=$(sw_vers -productVersion)
+cpu=$(/usr/sbin/sysctl -n machdep.cpu.brand_string)
+compiler=$(xcrun swiftc --version 2>&1)
+nodeVersion=$(node --version)
+translator=$(sha < "$p/переводчик.json")
+[[ -n $os && -n $cpu && -n $compiler && -n $nodeVersion && -n $translator ]] || exit 1
+results=[]
+for name in программа произведение перестановка; do
+  file=$d/$name.json
+  case $name in
+    программа)
+      file=$p/программа.json
+      cases=$(jq -ce 'map({"вход":(."вход"|map(tostring)),"ответ":(."ответ" // "отказ"|tostring)})' "$p/входы.json")
+      [[ $(jq length <<< "$cases") == 9 ]] || exit 1 ;;
+    произведение)
+      cases='[{"вход":["1000000","1000000","1000000"],"ответ":"1000000000000000000"},
+              {"вход":["-999999","999999","999999"],"ответ":"-999997000002999999"},
+              {"вход":["-9223372036854775808","0","0"],"ответ":"отказ"},
+              {"вход":["0","9223372036854775807","0"],"ответ":"отказ"}]' ;;
+    перестановка)
+      cases='[{"вход":["2","3","4"],"ответ":"11"},{"вход":["-8","5","3"],"ответ":"-19"},
+              {"вход":["0","0","-1000001"],"ответ":"отказ"}]' ;;
+  esac
+  # Сохраняем оба потока в памяти, включая время общего перевода.
+  timed=$({ /usr/bin/time -p "$run" исполнить --определение "$p/переводчик.json" --вход текст < "$file"; } 2>&1)
+  translate=$(tail -3 <<< "$timed" | seconds)
+  code=$(sed '$d' <<< "$timed" | sed '$d' | sed '$d' | jq -ce '."результат"."значение"|fromjson|select(.arm64 and .swift and .wasm)')
+  asm() { jq -ej .arm64 <<< "$code"; }
+  native() { jq -ej .swift <<< "$code"; }
+  source=$d/$name.swift
+  if [[ $name == программа ]]; then
+    source=$p/Вычисление.swift
+    asm | cmp "$p/Вычисление.s" -
+    jq -e .wasm <<< "$code" | cmp "$p/модуль.json" -
+  else
+    asm | cmp "$d/$name.s" -
+    jq -e .wasm <<< "$code" | cmp "$d/$name.wasm.json" -
+  fi
+  native | cmp "$source" -
+  arm=$build/$name-arm.o
+  sw=$build/$name-swift.o
+  armTime=$(asm | /usr/bin/time -p xcrun clang -arch arm64 -x assembler -c - -o "$arm" 2>&1 | seconds)
+  swiftTime=$(native | /usr/bin/time -p xcrun swiftc "${flags[@]}" -module-name Arithmetic -emit-object - -o "$sw" 2>&1 | seconds)
+  # Оба исходника берём из текущего перевода. Swift видит функцию в соседнем файле.
+  xcrun swiftc "${flags[@]}" -import-objc-header "$d/Вызов.h" "$d/Сравнение.swift" "$source" "$arm" -o "$build/$name-run"
+  if [[ $name == программа ]]; then
+    measured=$("$build/$name-run" --измерить <<< "$cases")
+  else
+    measured=$("$build/$name-run" <<< "$cases")
+  fi
+  expected=$(jq -ce 'map(."ответ")' <<< "$cases")
+  rows=$(jq -er '.[] | "[" + (."вход"|join(",")) + "]"' <<< "$cases")
+  interpreted=$(while IFS= read -r row; do graph "$file" "$row" || exit 1; done <<< "$rows" | jq -Rsc 'split("\n")[:-1]')
+  wasm=$(jq -c .wasm <<< "$code" | node -e '
+    const bytes = JSON.parse(require("fs").readFileSync(0,"utf8"));
+    const run = new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(bytes))).exports.run;
+    console.log(JSON.stringify(JSON.parse(process.argv[1]).map(row => {
+      try { return String(run(...row.вход.map(BigInt))); }
+      catch (e) {
+        if (e instanceof WebAssembly.RuntimeError && /unreachable/i.test(e.message)) return "отказ";
+        throw e;
+      }
+    })));' "$cases")
+  armBytes=$(textSize "$arm")
+  swiftBytes=$(textSize "$sw")
+  graphHash=$(sha < "$file")
+  armHash=$(asm | sha)
+  swiftHash=$(native | sha)
+  wasmHash=$(jq -c .wasm <<< "$code" | sha)
+  results=$(jq -cen --argjson previous "$results" --arg name "$name" --argjson cases "$cases" \
+    --argjson expected "$expected" --argjson graph "$interpreted" --argjson wasm "$wasm" --argjson native "$measured" \
+    --argjson translate "$translate" --argjson armTime "$armTime" --argjson swiftTime "$swiftTime" \
+    --argjson armSize "$armBytes" --argjson swiftSize "$swiftBytes" \
+    --arg sha "$graphHash" --arg arm "$armHash" --arg swift "$swiftHash" \
+    --arg wasmHash "$wasmHash" '
+    if $expected != $graph or $expected != $wasm or $expected != $native."совпалиSwiftИARM64"
+       or $armSize <= 0 or $swiftSize <= 0 then error("расхождение " + $name)
+    else $previous + [{"граф":$name,"примеры":$cases,"интерпретатор":$graph,"wasm":$wasm,"исполнение":$native,
+      "sha256":{"граф":$sha,"arm64":$arm,"swift":$swift,"wasmJSON":$wasmHash},
+      "секунды":{"общийПеревод":$translate,"сборкаARM64":$armTime,"сборкаSwift":$swiftTime},
+      "байтыКода":{"arm64":$armSize,"swift":$swiftSize}}] end')
+  echo "$name — совпали четыре исполнителя" >&2
+done
+[[ $(sha < "$p/переводчик.json") == "$translator" ]] || exit 1
+jq -n --argjson runs "$results" --arg os "$os" --arg cpu "$cpu" \
+  --arg swift "$compiler" --arg node "$nodeVersion" --arg sha "$translator" \
+  '{"схема":"fuma.arm64.1","macOS":$os,"процессор":$cpu,"swift":$swift,"node":$node,"переводчикSHA256":$sha,"прогоны":$runs}'

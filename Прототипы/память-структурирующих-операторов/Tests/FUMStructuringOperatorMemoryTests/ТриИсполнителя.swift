@@ -35,12 +35,13 @@ import FUMStructuringOperatorMemory
   }
 
   @Test func перевод() throws {
-    struct Код: Decodable { let wasm: [UInt8]; let swift: String; let чистота: String }
+    struct Код: Decodable { let wasm: [UInt8]; let swift: String; let arm64: String; let чистота: String }
     let вход = String(decoding: try файл("программа.json"), as: UTF8.self)
     let ответ = try исполнить("переводчик.json", вход)
     let код = try JSONDecoder().decode(Код.self, from: Data(ответ.utf8))
     #expect(try файл("Вычисление.swift") == Data(код.swift.utf8))
     #expect(try JSONDecoder().decode([UInt8].self, from: файл("модуль.json")) == код.wasm)
+    #expect(код.arm64.contains("add x11, x0, x1\n  mul x0, x11, x2"))
     #expect(код.чистота == "чистая")
     #expect(код.wasm.starts(with: [0,97,115,109,1,0,0,0]))
     #expect(код.wasm.suffix(13) == [32,0,32,1,124,33,3,32,3,32,2,126,11])
@@ -50,6 +51,7 @@ import FUMStructuringOperatorMemory
     let второй = try JSONDecoder().decode(Код.self, from: Data(исполнить("переводчик.json", другой).utf8))
     #expect(второй.wasm.suffix(13) == [32,0,32,1,126,33,3,32,3,32,2,126,11])
     #expect(второй.swift.contains("let t = a * b"))
+    #expect(второй.arm64.contains("mul x11, x0, x1\n  mul x0, x11, x2"))
     var объект = try #require(JSONSerialization.jsonObject(with: Data(вход.utf8)) as? [String: Any])
     var шаги = try #require(объект["шаги"] as? [[String: Any]])
     let аргументы = try #require(шаги[0]["аргументы"] as? [String: Any])
@@ -64,6 +66,8 @@ import FUMStructuringOperatorMemory
     let обратный = try JSONDecoder().decode(Код.self, from: Data(сРезультатом("б", "узел").utf8))
     #expect(обратный.wasm.suffix(6) == [32,1,32,3,124,11])
     #expect(обратный.swift.contains("return b + t"))
+    #expect(обратный.arm64.contains("add x0, x1, x11"))
+    #expect(try файл("Вычисление.s") == Data(код.arm64.utf8))
     for (л, п) in [("узел", "узел"), ("а", "б"), ("нет", "узел")] {
       #expect(try сРезультатом(л, п) == #"{"статус":"неподдерживаемая-программа"}"#)
     }
