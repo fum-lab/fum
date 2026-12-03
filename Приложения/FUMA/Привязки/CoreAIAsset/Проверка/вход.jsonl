@@ -1,0 +1,6 @@
+{"id":"0","операция":"CoreAIAsset.AIModelAsset.Metadata.init()","аргументы":{"сохранить":"meta"}}
+{"id":"1","операция":"CoreAIAsset.AIModelAsset.Metadata.author(AIModelAsset.Metadata,String) set","аргументы":{"1":"@meta","2":"\"ФУМ ё\""}}
+{"id":"2","операция":"CoreAIAsset.AIModelAsset.Metadata.author(AIModelAsset.Metadata)","аргументы":{"1":"@meta"}}
+{"id":"3","операция":"CoreAIAsset.AIModelAsset.Metadata.license(AIModelAsset.Metadata,String) set","аргументы":{"1":"@meta","2":"\"CC0\""}}
+{"id":"4","операция":"CoreAIAsset.AIModelAsset.Metadata.license(AIModelAsset.Metadata)","аргументы":{"1":"@meta"}}
+{"id":"5","операция":"CoreAIAsset.AIModelAsset.Metadata.author(AIModelAsset.Metadata)","аргументы":{"1":"@meta"}}

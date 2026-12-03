@@ -71,6 +71,7 @@ enum ВыпускЦели {
         let система = try ПлатформаApple(цель)
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
         try система.проверитьSDK(настройки)
+        try ПубличныеИмпортыSDK.сверить(sdk)
         let выбор = try JSONDecoder().decode([String: [Специализация]].self, from: Data(contentsOf: план))
         try проверитьПлан(выбор)
         return try команды([sdk.path, цель, сборка.path, выпуск.path, план.path, аргументы[5]])

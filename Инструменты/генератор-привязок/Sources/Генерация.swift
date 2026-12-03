@@ -536,6 +536,7 @@ struct ИндексСсылокSDK {
 }
 
 func импортSDK(_ модуль: String) -> String {
+    if let имя = именаПодфреймворков[модуль] { return имя }
     switch модуль {
     case "SwiftUICore": return "SwiftUI"
     case "RealityFoundation": return "RealityKit"
@@ -2601,6 +2602,11 @@ func исходникBase64(_ данные: Data) throws -> String {
             }
             if пути.first == "--выпустить-пару-sdk" {
                 try ПроверкаSDK.выпуститьПару(пути)
+                return
+            }
+            if пути.first == "--публичные-импорты-sdk" {
+                let код = try ПубличныеИмпортыSDK.прочитать(Array(пути.dropFirst()))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
             if пути.first == "--выпустить-модуль-sdk" {

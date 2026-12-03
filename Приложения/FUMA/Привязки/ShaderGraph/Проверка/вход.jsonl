@@ -1,0 +1,5 @@
+{"id":"0","операция":"ShaderGraph.ShaderGraph.DataType.bool()","аргументы":{"сохранить":"b"}}
+{"id":"1","операция":"ShaderGraph.ShaderGraph.DataType.float()","аргументы":{"сохранить":"f"}}
+{"id":"2","операция":"ShaderGraph.ShaderGraph.DataType.==(ShaderGraph.DataType,ShaderGraph.DataType)","аргументы":{"1":"@b","2":"@b"}}
+{"id":"3","операция":"ShaderGraph.ShaderGraph.DataType.==(ShaderGraph.DataType,ShaderGraph.DataType)","аргументы":{"1":"@b","2":"@f"}}
+{"id":"4","операция":"ShaderGraph.ShaderGraph.DataType.!=(ShaderGraph.DataType,ShaderGraph.DataType)","аргументы":{"1":"@f","2":"@b"}}

@@ -202,6 +202,7 @@ enum ПланSDK {
                   !FileManager.default.fileExists(atPath: папка.path)
             else { throw Отказ("Нужен новый каталог " + папка.lastPathComponent) }
         }
+        try ПубличныеИмпортыSDK.сверить(URL(fileURLWithPath: sdk))
         let связи = try импорты(база.реестр.цель, библиотеки)
         let выбор = try дляИзвлечения(Array(пути.dropFirst(7)), связи)
         try РеестрSDK.выполнить(["--модули-sdk", sdk, цель, новые] + выбор)
