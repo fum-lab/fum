@@ -3,6 +3,48 @@ import Testing
 @testable import ГенераторПривязок
 
 @Suite struct ПроверкиГенерации {
+    @Test func переносимыеОшибкиСвязаныСоСтрокамиРегистраций() throws {
+        let код = """
+        import Foundation
+            добавить("Foundation.URL.a()", "Void", "{}", {})
+            добавитьИзменение("Foundation.URL.b()", "Void", "{}", {})
+        """
+        func разобрать(_ текст: String) throws -> [String: String] {
+            try ПроверкаSDK.Библиотеки.отказы(код, текст)
+        }
+        let первая = "Проба.swift:2:17: error: нет члена: a  "
+        let отчёт = первая + "\n  контекст\nМодуль:1:1: note: тип\nПроба.swift:2:22: error: следствие\nПроба.swift:3:9: error: нет b"
+        #expect(try разобрать(отчёт) == ["Foundation.URL.a()": "нет члена: a", "Foundation.URL.b()": "нет b"])
+        let обратный = отчёт.components(separatedBy: "\n").reversed().joined(separator: "\n")
+        #expect(try разобрать(обратный) == разобрать(отчёт))
+        let равные = первая + "\nПроба.swift:2:17: error: a"
+        #expect(try разобрать(равные)["Foundation.URL.a()"] == "a")
+        for сбой in ["", "error: модуль", "иной.swift:2:1: error: x", "Проба.swift:0:1: error: x",
+                     "Проба.swift:1:1: error: x", "Проба.swift:4:1: error: x", "Проба.swift:2:1: error:  ",
+                     "Проба.swift:2:1: warning: x", "fatal error: сбой", "<unknown>:0: error: сбой"] {
+            let текст = сбой.isEmpty ? "" : первая + "\n" + сбой
+            #expect(throws: Отказ.self) { try разобрать(текст) }
+        }
+    }
+
+    @Test func переносимыеТипыПроверяютсяПоВсемуВыпуску() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let каталог = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let типы = ["URL", "URLQueryItem", "URLComponents", "UUID"]
+        let все = try Б.типыВыпуска(каталог, типы, исключения: [])
+        #expect(все.ключи.count == 220)
+        #expect(все.ключи.contains("Foundation.URL.Template.init(String)"))
+        let первый = try #require(все.ключи.first)
+        let часть = try Б.типыВыпуска(каталог, типы.reversed(), исключения: [первый])
+        #expect(часть.ключи == Array(все.ключи.dropFirst()))
+        #expect(часть.sha256 != все.sha256)
+        #expect(throws: Отказ.self) { try Б.типыВыпуска(каталог, ["URL", "URL"], исключения: []) }
+        #expect(throws: Отказ.self) { try Б.типыВыпуска(каталог, ["URL", "НетТипа"], исключения: []) }
+        #expect(throws: Отказ.self) { try Б.типыВыпуска(каталог, типы, исключения: ["Foundation.Other.x()"]) }
+    }
+
     @Test func переносимыеВызовыТребуютТочногоСовпаденияВТрёхИсточниках() throws {
         let вход = """
         {"module":{"name":"Foundation"},"symbols":[
@@ -135,7 +177,23 @@ import Testing
             база.appendingPathComponent("Библиотеки"), папка.appendingPathComponent("ключи.json"))
         let записи = try ПроверкаSDK.регистрации(String(decoding: код, as: UTF8.self), "Foundation")
         let ключи = Set(записи.map(\.ключ))
-        #expect(записи.count == 111 && ключи.count == 111)
+        #expect(записи.count == 134 && ключи.count == 134)
+        typealias Б = ПроверкаSDK.Библиотеки
+        func причины(_ имя: String) throws -> Set<String> {
+            let байты = try Data(contentsOf: папка.appendingPathComponent(имя))
+            let словарь = try JSONDecoder().decode([String: String].self, from: байты)
+            #expect(словарь.values.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+            return Set(словарь.keys)
+        }
+        let отказ = try причины("отказы-linux.json")
+        let отложено = try причины("отложено.json")
+        #expect(отказ.count == 80 && отложено.count == 6)
+        #expect(отказ.isDisjoint(with: отложено))
+        let выпуск = try Б.типыВыпуска(база.appendingPathComponent("Библиотеки"),
+            ["URL", "URLComponents", "URLQueryItem", "UUID"], исключения: отказ.union(отложено))
+        let сохранённый = try JSONDecoder().decode(Б.ПереносимыйНабор.self,
+            from: Data(contentsOf: папка.appendingPathComponent("ключи.json")))
+        #expect(выпуск.ключи == сохранённый.ключи && выпуск.sha256 == сохранённый.sha256)
         func строки<T: Decodable>(_ имя: String, _: T.Type) throws -> [T] {
             try Data(contentsOf: папка.appendingPathComponent(имя)).split(separator: 10).map {
                 try JSONDecoder().decode(T.self, from: Data($0))
@@ -143,7 +201,7 @@ import Testing
         }
         let вход = try строки("проверка.jsonl", Вызов.self)
         let выход = try строки("ожидание.jsonl", Ответ.self)
-        #expect(вход.count == 148)
+        #expect(вход.count == 171)
         #expect(Set(вход.map(\.операция)) == ключи)
         #expect(Set(вход.map(\.id)).count == вход.count)
         #expect(вход.map(\.id) == выход.map(\.id))

@@ -30,7 +30,7 @@ case "${3:-}" in
       --optional) dir="$dir/Optional"; api="$api/Optional"; count=447 ;;
       --mutation) dir="$dir/Mutation"; api="$api/Mutation"; count=705 ;;
       --set) dir="$dir/Set"; api="$api/Set"; count=644 ;;
-      --переносимые-типы) dir="$dir/Portable-v2"; api=Приложения/FUMA/Привязки/Foundation/Portable; count=148 ;;
+      --переносимые-типы) dir="$dir/Portable-v3"; api=Приложения/FUMA/Привязки/Foundation/Portable; count=171 ;;
     esac
     expected="$api/ожидание.jsonl"
     test "$(wc -l <"$expected")" -eq "$count"

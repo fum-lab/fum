@@ -146,3 +146,26 @@
 {"id":"146","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@unknown"}}
 {"id":"147","операция":"Foundation.URL.append(URL,[URLQueryItem]) mutating","аргументы":{"1":"@url","2":"@[\"item\",\"url\"]"}}
 {"id":"148","операция":"Foundation.URL.==(URL,URL)","аргументы":{"1":"@url","2":"@withQuery"}}
+{"id":"149","операция":"Foundation.URL.Template.init(String)","аргументы":{"1":"\"https://example.org/{name}\"","сохранить":"template"}}
+{"id":"150","операция":"Foundation.URL.Template.VariableName.init(String)","аргументы":{"1":"\"name\"","сохранить":"name"}}
+{"id":"151","операция":"Foundation.URL.Template.Value.text(String)","аргументы":{"1":"\"Ёж\"","сохранить":"value"}}
+{"id":"152","операция":"Foundation.URL.Template.Value.init(stringLiteral:String)","аргументы":{"1":"\"Лис\"","сохранить":"otherValue"}}
+{"id":"153","операция":"Foundation.URL.Template.description(URL.Template)","аргументы":{"1":"@!template"}}
+{"id":"154","операция":"Foundation.URL.Template.==(URL.Template,URL.Template)","аргументы":{"1":"@!template","2":"@!template"}}
+{"id":"155","операция":"Foundation.URL.Template.!=(URL.Template,URL.Template)","аргументы":{"1":"@!template","2":"@!template"}}
+{"id":"156","операция":"Foundation.URL.Template.VariableName.description(URL.Template.VariableName)","аргументы":{"1":"@name"}}
+{"id":"157","операция":"Foundation.URL.Template.VariableName.==(URL.Template.VariableName,URL.Template.VariableName)","аргументы":{"1":"@name","2":"@name"}}
+{"id":"158","операция":"Foundation.URL.Template.VariableName.!=(URL.Template.VariableName,URL.Template.VariableName)","аргументы":{"1":"@name","2":"@name"}}
+{"id":"159","операция":"Foundation.URL.Template.Value.description(URL.Template.Value)","аргументы":{"1":"@value"}}
+{"id":"160","операция":"Foundation.URL.Template.Value.==(URL.Template.Value,URL.Template.Value)","аргументы":{"1":"@value","2":"@value"}}
+{"id":"161","операция":"Foundation.URL.Template.Value.!=(URL.Template.Value,URL.Template.Value)","аргументы":{"1":"@value","2":"@otherValue"}}
+{"id":"162","операция":"Foundation.URL.DirectoryHint.==(URL.DirectoryHint,URL.DirectoryHint)","аргументы":{"1":"@isDirectory","2":"@notDirectory"}}
+{"id":"163","операция":"Foundation.URL.Template.hashValue(URL.Template)","аргументы":{"1":"@!template","сохранить":"hash0"}}
+{"id":"164","операция":"Foundation.URL.Template.VariableName.hashValue(URL.Template.VariableName)","аргументы":{"1":"@name","сохранить":"hash1"}}
+{"id":"165","операция":"Foundation.URL.Template.Value.hashValue(URL.Template.Value)","аргументы":{"1":"@value","сохранить":"hash2"}}
+{"id":"166","операция":"Foundation.URL.DirectoryHint.hashValue(URL.DirectoryHint)","аргументы":{"1":"@isDirectory","сохранить":"hash3"}}
+{"id":"167","операция":"Foundation.URL.hashValue(URL)","аргументы":{"1":"@url","сохранить":"hash4"}}
+{"id":"168","операция":"Foundation.URLComponents.hashValue(URLComponents)","аргументы":{"1":"@c","сохранить":"hash5"}}
+{"id":"169","операция":"Foundation.URLQueryItem.hashValue(URLQueryItem)","аргументы":{"1":"@item","сохранить":"hash6"}}
+{"id":"170","операция":"Foundation.UUID.hashValue(UUID)","аргументы":{"1":"@!id","сохранить":"hash7"}}
+{"id":"171","операция":"Foundation.URL.removeAllCachedResourceValues(URL) mutating","аргументы":{"1":"@file"}}

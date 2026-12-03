@@ -119,7 +119,7 @@ extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift")
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
-  check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 148
+  check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 171
   if [[ ${2:-} == --переносимые-типы ]]; then exit; fi
 fi
 if [[ -z ${2:-} || ${2:-} == --base64 ]]; then

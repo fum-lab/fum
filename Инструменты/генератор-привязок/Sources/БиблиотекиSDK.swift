@@ -238,7 +238,7 @@ extension ПроверкаSDK.Библиотеки {
         return ПереносимыйНабор(ключи: ключи, sha256: хеш(Data(код.utf8)))
     }
 
-    private static func foundation(_ корень: URL, _ ключи: Set<String>) throws -> [String: String] {
+    private static func foundation(_ корень: URL, _ ключи: Set<String>?) throws -> [String: String] {
         let общий = try Манифест(корень)
         let пути = try общий.текст("цели/arm64-apple-macos27.3.txt").split(separator: "\n")
         var итог = [String: String]()
@@ -249,6 +249,63 @@ extension ПроверкаSDK.Библиотеки {
             }
         }
         return итог
+    }
+
+    // Граф одной платформы может не содержать синтезированные члены и расширения других модулей.
+    // Для пробы компилятором берём все регистрации семейств из одного проверенного выпуска.
+    static func типыВыпуска(_ корень: URL, _ типы: [String], исключения: Set<String>) throws -> ПереносимыйНабор {
+        let имена = Set(типы)
+        guard !имена.isEmpty, имена.count == типы.count,
+              имена.allSatisfy({ $0.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil })
+        else { throw Отказ("Неверные имена типов Foundation") }
+        let основа = try foundation(корень, nil)
+        var найдены = Set<String>()
+        let все = Set(основа.keys.filter { ключ in
+            let части = ключ.split(separator: ".", maxSplits: 2)
+            guard части.count == 3, части[0] == "Foundation", имена.contains(String(части[1])) else { return false }
+            найдены.insert(String(части[1]))
+            return true
+        })
+        guard найдены == имена, исключения.isSubset(of: все) else { throw Отказ("Неизвестный тип или исключение Foundation") }
+        let ключи = все.subtracting(исключения).sorted()
+        let код = try ПереносимыйНабор.код(ключи, основа)
+        return ПереносимыйНабор(ключи: ключи, sha256: хеш(Data(код.utf8)))
+    }
+
+    // Номера строк LLVM относятся к восстановленному файлу целиком, включая пустые строки.
+    // Swift меняет порядок сообщений. Выбираем наименьший столбец, при равенстве сравниваем текст.
+    static func отказы(_ код: String, _ диагностика: String) throws -> [String: String] {
+        let строки = код.split(separator: "\n", omittingEmptySubsequences: false)
+        var итог = [String: (Int, String)]()
+        for строка in диагностика.split(whereSeparator: \.isNewline) {
+            guard строка.contains("error:") || строка.contains("warning:") else { continue }
+            guard let место = строка.wholeMatch(of: /^Проба\.swift:([0-9]+):([1-9][0-9]*): error: (.+)$/),
+                  let столбец = Int(место.2), let номер = Int(место.1), (1...строки.count).contains(номер),
+                  let запись = строки[номер - 1].firstMatch(of: #/^\s*добавить(?:Изменение|Ожидание)?\("(Foundation\.[^"]+)",/#)
+            else { throw Отказ("Диагностика вне регистрации Foundation") }
+            let причина = место.3.trimmingCharacters(in: .whitespaces)
+            guard !причина.isEmpty else { throw Отказ("Пустая причина отказа") }
+            let ключ = String(запись.1)
+            let пара = (столбец, причина)
+            if let прежняя = итог[ключ], прежняя <= пара { continue }
+            итог[ключ] = пара
+        }
+        guard !итог.isEmpty else { throw Отказ("Нет отказов типизации") }
+        return итог.mapValues { $0.1 }
+    }
+
+    static func отказыТипов(_ корень: URL, _ файл: URL, _ поток: Data) throws -> Data {
+        let код = try восстановитьТипы(корень, файл)
+        guard let текст = String(data: поток, encoding: .utf8) else { throw Отказ("Нужна диагностика UTF-8") }
+        return try описание(отказы(String(decoding: код, as: UTF8.self), текст))
+    }
+
+    static func выборкаТипов(_ корень: URL, _ типы: [String], _ файл: URL?) throws -> Data {
+        let причины = try файл.map { try JSONDecoder().decode([String: String].self, from: прочитать($0)) } ?? [:]
+        guard причины.values.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+        else { throw Отказ("Нет причины исключения Foundation") }
+        let набор = try типыВыпуска(корень, типы, исключения: Set(причины.keys))
+        return try описание(набор)
     }
 
     static func перенести(_ корень: URL, _ mac: URL, _ ubuntu: URL, _ типы: [String]) throws -> Data {
@@ -263,9 +320,13 @@ extension ПроверкаSDK.Библиотеки {
             let строка = "\(тип)\t\(а.keys.filter { $0.hasPrefix(префикс) }.count)\t\(б.keys.filter { $0.hasPrefix(префикс) }.count)\t\(число)\n"
             try FileHandle.standardError.write(contentsOf: Data(строка.utf8))
         }
+        return try описание(набор)
+    }
+
+    private static func описание<T: Encodable>(_ значение: T) throws -> Data {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try кодировщик.encode(набор) + Data([10])
+        return try кодировщик.encode(значение) + Data([10])
     }
 
     static func восстановитьТипы(_ корень: URL, _ файл: URL) throws -> Data {

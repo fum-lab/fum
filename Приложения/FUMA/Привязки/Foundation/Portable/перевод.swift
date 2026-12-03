@@ -1065,6 +1065,121 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Foundation.URL.==(URL,URL)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.init(String)", { URL.Template($0) } as @Sendable (String) -> URL.Template?)
+    } else {
+        try обработать("Foundation.URL.Template.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.VariableName.init(String)", { URL.Template.VariableName($0) } as @Sendable (String) -> URL.Template.VariableName)
+    } else {
+        try обработать("Foundation.URL.Template.VariableName.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.Value.text(String)", { URL.Template.Value.text($0) } as @Sendable (String) -> URL.Template.Value)
+    } else {
+        try обработать("Foundation.URL.Template.Value.text(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.Value.init(stringLiteral:String)", { URL.Template.Value(stringLiteral: $0) } as @Sendable (String) -> URL.Template.Value)
+    } else {
+        try обработать("Foundation.URL.Template.Value.init(stringLiteral:String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.description(URL.Template)", { $0.description } as @Sendable (URL.Template) -> String)
+    } else {
+        try обработать("Foundation.URL.Template.description(URL.Template)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.==(URL.Template,URL.Template)", { $0 == $1 } as @Sendable (URL.Template, URL.Template) -> Bool)
+    } else {
+        try обработать("Foundation.URL.Template.==(URL.Template,URL.Template)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.!=(URL.Template,URL.Template)", { $0 != $1 } as @Sendable (URL.Template, URL.Template) -> Bool)
+    } else {
+        try обработать("Foundation.URL.Template.!=(URL.Template,URL.Template)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.VariableName.description(URL.Template.VariableName)", { $0.description } as @Sendable (URL.Template.VariableName) -> String)
+    } else {
+        try обработать("Foundation.URL.Template.VariableName.description(URL.Template.VariableName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.VariableName.==(URL.Template.VariableName,URL.Template.VariableName)", { $0 == $1 } as @Sendable (URL.Template.VariableName, URL.Template.VariableName) -> Bool)
+    } else {
+        try обработать("Foundation.URL.Template.VariableName.==(URL.Template.VariableName,URL.Template.VariableName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.VariableName.!=(URL.Template.VariableName,URL.Template.VariableName)", { $0 != $1 } as @Sendable (URL.Template.VariableName, URL.Template.VariableName) -> Bool)
+    } else {
+        try обработать("Foundation.URL.Template.VariableName.!=(URL.Template.VariableName,URL.Template.VariableName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.Value.description(URL.Template.Value)", { $0.description } as @Sendable (URL.Template.Value) -> String)
+    } else {
+        try обработать("Foundation.URL.Template.Value.description(URL.Template.Value)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.Value.==(URL.Template.Value,URL.Template.Value)", { $0 == $1 } as @Sendable (URL.Template.Value, URL.Template.Value) -> Bool)
+    } else {
+        try обработать("Foundation.URL.Template.Value.==(URL.Template.Value,URL.Template.Value)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.Value.!=(URL.Template.Value,URL.Template.Value)", { $0 != $1 } as @Sendable (URL.Template.Value, URL.Template.Value) -> Bool)
+    } else {
+        try обработать("Foundation.URL.Template.Value.!=(URL.Template.Value,URL.Template.Value)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.DirectoryHint.==(URL.DirectoryHint,URL.DirectoryHint)", { $0 == $1 } as @Sendable (URL.DirectoryHint, URL.DirectoryHint) -> Bool)
+    } else {
+        try обработать("Foundation.URL.DirectoryHint.==(URL.DirectoryHint,URL.DirectoryHint)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.hashValue(URL.Template)", { $0.hashValue } as @Sendable (URL.Template) -> Int)
+    } else {
+        try обработать("Foundation.URL.Template.hashValue(URL.Template)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.VariableName.hashValue(URL.Template.VariableName)", { $0.hashValue } as @Sendable (URL.Template.VariableName) -> Int)
+    } else {
+        try обработать("Foundation.URL.Template.VariableName.hashValue(URL.Template.VariableName)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.Template.Value.hashValue(URL.Template.Value)", { $0.hashValue } as @Sendable (URL.Template.Value) -> Int)
+    } else {
+        try обработать("Foundation.URL.Template.Value.hashValue(URL.Template.Value)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.DirectoryHint.hashValue(URL.DirectoryHint)", { $0.hashValue } as @Sendable (URL.DirectoryHint) -> Int)
+    } else {
+        try обработать("Foundation.URL.DirectoryHint.hashValue(URL.DirectoryHint)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URL.hashValue(URL)", { $0.hashValue } as @Sendable (URL) -> Int)
+    } else {
+        try обработать("Foundation.URL.hashValue(URL)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLComponents.hashValue(URLComponents)", { $0.hashValue } as @Sendable (URLComponents) -> Int)
+    } else {
+        try обработать("Foundation.URLComponents.hashValue(URLComponents)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.URLQueryItem.hashValue(URLQueryItem)", { $0.hashValue } as @Sendable (URLQueryItem) -> Int)
+    } else {
+        try обработать("Foundation.URLQueryItem.hashValue(URLQueryItem)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Foundation.UUID.hashValue(UUID)", { $0.hashValue } as @Sendable (UUID) -> Int)
+    } else {
+        try обработать("Foundation.UUID.hashValue(UUID)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Foundation.URL.removeAllCachedResourceValues(URL) mutating", { $0.removeAllCachedResourceValues() } as @Sendable (inout URL) -> Void)
+    } else {
+        try обработать("Foundation.URL.removeAllCachedResourceValues(URL) mutating") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
 do {
     var память = ПамятьAPI()

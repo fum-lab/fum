@@ -2191,6 +2191,26 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--отказы-типов-foundation" {
+                guard пути.count == 3 else { throw Отказ("Нужны библиотеки, файл ключей и диагностика LLVM на стандартном входе") }
+                let данные = try ПроверкаSDK.Библиотеки.отказыТипов(
+                    URL(fileURLWithPath: пути[1]), URL(fileURLWithPath: пути[2]), FileHandle.standardInput.readToEnd() ?? Data())
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
+            if пути.first == "--типы-выпуска-foundation" {
+                guard пути.count >= 3 else { throw Отказ("Нужны библиотеки, необязательный список исключений и имена типов") }
+                var типы = Array(пути.dropFirst(2))
+                var исключения: URL?
+                if типы.first == "--исключения" {
+                    guard типы.count >= 3 else { throw Отказ("Нужны файл причин и имена типов") }
+                    исключения = URL(fileURLWithPath: типы[1])
+                    типы.removeFirst(2)
+                }
+                let данные = try ПроверкаSDK.Библиотеки.выборкаТипов(URL(fileURLWithPath: пути[1]), типы, исключения)
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
             if пути.first == "--общие-типы-foundation" {
                 guard пути.count >= 5 else { throw Отказ("Нужны библиотеки, графы Foundation и FoundationEssentials и имена типов") }
                 let файлы = пути.dropFirst().prefix(3).map { URL(fileURLWithPath: $0) }

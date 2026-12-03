@@ -2,7 +2,7 @@
 
 [К основному руководству](../../../README.md)
 
-[URL и UUID в Foundation](../Привязки/Foundation/Portable/README.md) показывают, как подключить 111 операций из общей библиотеки к симуляторам и Linux, собрать оба initramfs и проверить один поток в Virtualization.framework и QEMU.
+[URL и UUID в Foundation](../Привязки/Foundation/Portable/README.md) показывают, как подключить 134 операции из общей библиотеки к симуляторам и Linux, собрать оба initramfs и проверить один поток в Virtualization.framework и QEMU.
 
 На Apple silicon Linux работает в отдельной виртуальной машине. Для iOS, tvOS, visionOS и watchOS используется CoreSimulator. В каждом случае сравниваются ответы рантайма, скомпилированного перевода и независимого эталона. Идентификатор процесса меняется между запусками. Перед сравнением Linux отдельно проверяет его согласованность с getpid.
 
@@ -84,6 +84,6 @@ codesign -s - -f --entitlements "$b/vz.plist" .fum-sdk/bin/fum-mcp
 В обычном каталоге на испробованном SDK доступны 526 [привязок Virtualization](привязки-VZ.sh). Сервер ограничивает доступ отдельным списком. Операция Linux.getppid() без аргументов проходит через проверку конфигурации, создание и запуск VM в каталоге FUMA на Mac, затем через Glibc.getppid() в каталоге FUMA гостя. Результат содержит операцию, PID и ответ. Настройка устройств, канал ответа и наблюдение состояния реализованы на Swift. Поддерживаются также getpid, getuid, geteuid, getgid и getegid. Произвольных команд, путей и операций записи через этот интерфейс нет. Наличие нового сервера в конкретном чате проверяется по инструменту fuma_call.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 07:13:58 MSK -->
-<!-- content-sha256: sha256:4de210b45f1a01ebe684c87ed6ddd60f30c6548deaef27669e17c2946debcce0 -->
+<!-- last-content-edit: 2026-12-03 07:28:24 MSK -->
+<!-- content-sha256: sha256:1417bd31dee87c974f0203188097cd461f7a84bf9e2c462afd394a71290345f2 -->
 <!-- FUM-MD-RECENCY:END -->
