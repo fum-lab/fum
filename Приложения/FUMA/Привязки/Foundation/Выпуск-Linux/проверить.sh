@@ -166,9 +166,11 @@ if [[ ${1:-} == --исходники ]]; then
         extra="$d/Дополнения"
         # В совмещённом выпуске отказы с пустым результатом определяет генератор из графов.
         exclusions="$work/отказы-общего-выпуска.json"
-        adjustments=(--главный-актор-linux "$d/главный-актор.json" --коды-кодировок-linux "$d/коды-кодировок.json")
-        jq -e --slurpfile actor "$d/главный-актор.json" --slurpfile encodings "$d/коды-кодировок.json" '
-            ($actor[0] + ($encodings[0]|keys)) as $restored |
+        adjustments=(--главный-актор-linux "$d/главный-актор.json" --коды-кодировок-linux "$d/коды-кодировок.json"
+            --локали-linux "$d/локали.json")
+        jq -e --slurpfile actor "$d/главный-актор.json" --slurpfile encodings "$d/коды-кодировок.json" \
+            --slurpfile locales "$d/локали.json" '
+            ($actor[0] + ($encodings[0]|keys) + ($locales[0]|keys)) as $restored |
             if ($restored - keys | length)>0 then error("Восстановленный ключ без отказа типизации")
             else delpaths($restored|map([.])) end
         ' "$d/отказы-типизации.json" > "$exclusions"

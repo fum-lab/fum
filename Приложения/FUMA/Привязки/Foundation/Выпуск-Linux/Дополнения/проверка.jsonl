@@ -85,3 +85,37 @@
 {"id":"encoding-NSWindowsCP1253StringEncoding","операция":"Foundation.NSWindowsCP1253StringEncoding() get","аргументы":{}}
 {"id":"encoding-NSWindowsCP1254StringEncoding","операция":"Foundation.NSWindowsCP1254StringEncoding() get","аргументы":{}}
 {"id":"encoding-kCFStringEncodingASCII","операция":"Foundation.kCFStringEncodingASCII() get","аргументы":{}}
+{"id":"locale-sampleLocale","операция":"Foundation.NSLocale.init(localeIdentifier:String)","аргументы":{"1":"\"en_US\"","сохранить":"sampleLocale"}}
+{"id":"locale-alternateQuotationBeginDelimiter","операция":"Foundation.NSLocale.alternateQuotationBeginDelimiter(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-alternateQuotationEndDelimiter","операция":"Foundation.NSLocale.alternateQuotationEndDelimiter(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-calendarIdentifier","операция":"Foundation.NSLocale.calendarIdentifier(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-collationIdentifier","операция":"Foundation.NSLocale.collationIdentifier(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-collatorIdentifier","операция":"Foundation.NSLocale.collatorIdentifier(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-currencyCode","операция":"Foundation.NSLocale.currencyCode(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-currencySymbol","операция":"Foundation.NSLocale.currencySymbol(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-decimalSeparator","операция":"Foundation.NSLocale.decimalSeparator(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-groupingSeparator","операция":"Foundation.NSLocale.groupingSeparator(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-languageCode","операция":"Foundation.NSLocale.languageCode(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-localeIdentifier","операция":"Foundation.NSLocale.localeIdentifier(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-quotationBeginDelimiter","операция":"Foundation.NSLocale.quotationBeginDelimiter(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-quotationEndDelimiter","операция":"Foundation.NSLocale.quotationEndDelimiter(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-regionCode","операция":"Foundation.NSLocale.regionCode(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-scriptCode","операция":"Foundation.NSLocale.scriptCode(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-usesMetricSystem","операция":"Foundation.NSLocale.usesMetricSystem(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-variantCode","операция":"Foundation.NSLocale.variantCode(NSLocale)","аргументы":{"1":"@sampleLocale"}}
+{"id":"locale-display-CalendarIdentifier","операция":"Foundation.NSLocale.localizedString(NSLocale,forCalendarIdentifier:String)","аргументы":{"1":"@sampleLocale","2":"\"gregorian\""}}
+{"id":"locale-display-CollationIdentifier","операция":"Foundation.NSLocale.localizedString(NSLocale,forCollationIdentifier:String)","аргументы":{"1":"@sampleLocale","2":"\"standard\""}}
+{"id":"locale-display-CollatorIdentifier","операция":"Foundation.NSLocale.localizedString(NSLocale,forCollatorIdentifier:String)","аргументы":{"1":"@sampleLocale","2":"\"standard\""}}
+{"id":"locale-display-CountryCode","операция":"Foundation.NSLocale.localizedString(NSLocale,forCountryCode:String)","аргументы":{"1":"@sampleLocale","2":"\"US\""}}
+{"id":"locale-display-CurrencyCode","операция":"Foundation.NSLocale.localizedString(NSLocale,forCurrencyCode:String)","аргументы":{"1":"@sampleLocale","2":"\"USD\""}}
+{"id":"locale-display-LanguageCode","операция":"Foundation.NSLocale.localizedString(NSLocale,forLanguageCode:String)","аргументы":{"1":"@sampleLocale","2":"\"en\""}}
+{"id":"locale-display-LocaleIdentifier","операция":"Foundation.NSLocale.localizedString(NSLocale,forLocaleIdentifier:String)","аргументы":{"1":"@sampleLocale","2":"\"en_US\""}}
+{"id":"locale-display-ScriptCode","операция":"Foundation.NSLocale.localizedString(NSLocale,forScriptCode:String)","аргументы":{"1":"@sampleLocale","2":"\"Latn\""}}
+{"id":"locale-display-VariantCode","операция":"Foundation.NSLocale.localizedString(NSLocale,forVariantCode:String)","аргументы":{"1":"@sampleLocale","2":"\"POSIX\""}}
+{"id":"locale-invalid-display","операция":"Foundation.NSLocale.localizedString(NSLocale,forLocaleIdentifier:String)","аргументы":{"1":"@sampleLocale","2":"\"invalid!\""}}
+{"id":"locale-hantLocale","операция":"Foundation.NSLocale.init(localeIdentifier:String)","аргументы":{"1":"\"zh_Hant_TW\"","сохранить":"hantLocale"}}
+{"id":"locale-hant-script","операция":"Foundation.NSLocale.scriptCode(NSLocale)","аргументы":{"1":"@hantLocale"}}
+{"id":"locale-hant-identifier","операция":"Foundation.NSLocale.localeIdentifier(NSLocale)","аргументы":{"1":"@hantLocale"}}
+{"id":"locale-englishLocale","операция":"Foundation.NSLocale.init(localeIdentifier:String)","аргументы":{"1":"\"en\"","сохранить":"englishLocale"}}
+{"id":"locale-absent-currency","операция":"Foundation.NSLocale.currencyCode(NSLocale)","аргументы":{"1":"@englishLocale"}}
+{"id":"locale-autoupdating","операция":"Foundation.NSLocale.autoupdatingCurrent()","аргументы":{"сохранить":"autoLocale"}}

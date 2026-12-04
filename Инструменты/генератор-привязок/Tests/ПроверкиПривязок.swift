@@ -1137,6 +1137,25 @@ import Testing
         }
     }
 
+    @Test func общийВыпускFoundationСохраняетТипыNSLocaleЧерезПубличноеЧтение() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        func запись(_ ключ: String, _ тип: String, _ вызов: String) -> ПроверкаSDK.Регистрация {
+            let строка = "        добавить(\"\(ключ)\", \"\(тип)\", \(String(reflecting: вызов)), \(вызов))"
+            return .init(ключ: ключ, строка: строка, импорты: ["import Foundation"])
+        }
+        let валюта = "Foundation.NSLocale.currencyCode(NSLocale)"
+        let исходник = запись(валюта, "String?", "{ $0.currencyCode } as @Sendable (NSLocale) -> String?")
+        let публичный = try Б.перенестиЛокальLinux(исходник, .init(свойство: "currencyCode", тип: "String?"))
+        #expect(публичный == запись(валюта, "String?", "{ $0.object(forKey: .currencyCode) as? String } as @Sendable (NSLocale) -> String?"))
+
+        let имя = "Foundation.NSLocale.localizedString(NSLocale,forLocaleIdentifier:String)"
+        let метод = запись(имя, "String", "{ $0.localizedString(forLocaleIdentifier: $1) } as @Sendable (NSLocale, String) -> String")
+        let название = try Б.перенестиЛокальLinux(метод, .init(свойство: "identifier", тип: "String"))
+        #expect(название == запись(имя, "String", "{ $0.displayName(forKey: .identifier, value: $1) ?? String() } as @Sendable (NSLocale, String) -> String"))
+        #expect(throws: Отказ.self) { try Б.перенестиЛокальLinux(исходник, .init(свойство: "currencyCode", тип: "String")) }
+        #expect(throws: Отказ.self) { try Б.перенестиЛокальLinux(исходник, .init(свойство: "Locale.currencyCode", тип: "String?")) }
+    }
+
     @Test func общийВыпускFoundationСохраняетЧисловойКодКодировки() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let ключ = "Foundation.NSUTF8StringEncoding() get"

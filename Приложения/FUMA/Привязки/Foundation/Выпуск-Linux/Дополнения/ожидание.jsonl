@@ -85,3 +85,37 @@
 {"id":"encoding-NSWindowsCP1253StringEncoding","результат":"13"}
 {"id":"encoding-NSWindowsCP1254StringEncoding","результат":"14"}
 {"id":"encoding-kCFStringEncodingASCII","результат":"1536"}
+{"id":"locale-sampleLocale","результат":"\"@sampleLocale\""}
+{"id":"locale-alternateQuotationBeginDelimiter","результат":"\"‘\""}
+{"id":"locale-alternateQuotationEndDelimiter","результат":"\"’\""}
+{"id":"locale-calendarIdentifier","результат":"\"gregorian\""}
+{"id":"locale-collationIdentifier","результат":"\"standard\""}
+{"id":"locale-collatorIdentifier","результат":"\"en_US\""}
+{"id":"locale-currencyCode","результат":"\"USD\""}
+{"id":"locale-currencySymbol","результат":"\"$\""}
+{"id":"locale-decimalSeparator","результат":"\".\""}
+{"id":"locale-groupingSeparator","результат":"\",\""}
+{"id":"locale-languageCode","результат":"\"en\""}
+{"id":"locale-localeIdentifier","результат":"\"en_US\""}
+{"id":"locale-quotationBeginDelimiter","результат":"\"“\""}
+{"id":"locale-quotationEndDelimiter","результат":"\"”\""}
+{"id":"locale-regionCode","результат":"\"US\""}
+{"id":"locale-scriptCode","результат":"null"}
+{"id":"locale-usesMetricSystem","результат":"false"}
+{"id":"locale-variantCode","результат":"null"}
+{"id":"locale-display-CalendarIdentifier","результат":"\"Gregorian Calendar\""}
+{"id":"locale-display-CollationIdentifier","результат":"\"Standard Sort Order\""}
+{"id":"locale-display-CollatorIdentifier","результат":"null"}
+{"id":"locale-display-CountryCode","результат":"\"United States\""}
+{"id":"locale-display-CurrencyCode","результат":"\"US Dollar\""}
+{"id":"locale-display-LanguageCode","результат":"\"English\""}
+{"id":"locale-display-LocaleIdentifier","результат":"\"English (United States)\""}
+{"id":"locale-display-ScriptCode","результат":"\"Latin\""}
+{"id":"locale-display-VariantCode","результат":"\"Computer\""}
+{"id":"locale-invalid-display","результат":"\"\""}
+{"id":"locale-hantLocale","результат":"\"@hantLocale\""}
+{"id":"locale-hant-script","результат":"\"Hant\""}
+{"id":"locale-hant-identifier","результат":"\"zh_Hant_TW\""}
+{"id":"locale-englishLocale","результат":"\"@englishLocale\""}
+{"id":"locale-absent-currency","результат":"null"}
+{"id":"locale-autoupdating","результат":"\"@autoLocale\""}

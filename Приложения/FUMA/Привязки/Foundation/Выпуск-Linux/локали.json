@@ -1,0 +1,110 @@
+{
+  "Foundation.NSLocale.alternateQuotationBeginDelimiter(NSLocale)": {
+    "свойство": "alternateQuotationBeginDelimiterKey",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.alternateQuotationEndDelimiter(NSLocale)": {
+    "свойство": "alternateQuotationEndDelimiterKey",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.autoupdatingCurrent()": {
+    "свойство": "Locale.autoupdatingCurrent",
+    "тип": "Locale"
+  },
+  "Foundation.NSLocale.calendarIdentifier(NSLocale)": {
+    "свойство": "calendarIdentifier",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.collationIdentifier(NSLocale)": {
+    "свойство": "collationIdentifier",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.collatorIdentifier(NSLocale)": {
+    "свойство": "Locale.collatorIdentifier",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.currencyCode(NSLocale)": {
+    "свойство": "currencyCode",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.currencySymbol(NSLocale)": {
+    "свойство": "currencySymbol",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.decimalSeparator(NSLocale)": {
+    "свойство": "decimalSeparator",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.groupingSeparator(NSLocale)": {
+    "свойство": "groupingSeparator",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.languageCode(NSLocale)": {
+    "свойство": "languageCode",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.localeIdentifier(NSLocale)": {
+    "свойство": "identifier",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.localizedString(NSLocale,forCalendarIdentifier:String)": {
+    "свойство": "calendarIdentifier",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.localizedString(NSLocale,forCollationIdentifier:String)": {
+    "свойство": "collationIdentifier",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.localizedString(NSLocale,forCollatorIdentifier:String)": {
+    "свойство": "collatorIdentifier",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.localizedString(NSLocale,forCountryCode:String)": {
+    "свойство": "countryCode",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.localizedString(NSLocale,forCurrencyCode:String)": {
+    "свойство": "currencyCode",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.localizedString(NSLocale,forLanguageCode:String)": {
+    "свойство": "languageCode",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.localizedString(NSLocale,forLocaleIdentifier:String)": {
+    "свойство": "identifier",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.localizedString(NSLocale,forScriptCode:String)": {
+    "свойство": "scriptCode",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.localizedString(NSLocale,forVariantCode:String)": {
+    "свойство": "variantCode",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.quotationBeginDelimiter(NSLocale)": {
+    "свойство": "quotationBeginDelimiterKey",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.quotationEndDelimiter(NSLocale)": {
+    "свойство": "quotationEndDelimiterKey",
+    "тип": "String"
+  },
+  "Foundation.NSLocale.regionCode(NSLocale)": {
+    "свойство": "countryCode",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.scriptCode(NSLocale)": {
+    "свойство": "scriptCode",
+    "тип": "String?"
+  },
+  "Foundation.NSLocale.usesMetricSystem(NSLocale)": {
+    "свойство": "usesMetricSystem",
+    "тип": "Bool"
+  },
+  "Foundation.NSLocale.variantCode(NSLocale)": {
+    "свойство": "variantCode",
+    "тип": "String?"
+  }
+}

@@ -593,7 +593,8 @@ extension ПроверкаSDK.Библиотеки {
 
     static func регистрацииВыпускаSDK(_ корень: URL, _ модуль: String, _ импорты: ИмпортыЦели,
                                       недоступные: [String: String], дополнения: [Запись] = [],
-                                      главныйАктор: [String] = [], кодировкиLinux: [String: String] = [:]) throws -> String {
+                                      главныйАктор: [String] = [], кодировкиLinux: [String: String] = [:],
+                                      локалиLinux: [String: ПереносЛокали] = [:]) throws -> String {
         let записи = try выбранные(корень, [модуль], nil)
         let новыеКлючи = Set(дополнения.map(\.ключ))
         guard новыеКлючи.count == дополнения.count, новыеКлючи.isDisjoint(with: записи.keys),
@@ -620,17 +621,72 @@ extension ПроверкаSDK.Библиотеки {
         let изоляция = Set(главныйАктор)
         guard изоляция.count == главныйАктор.count, изоляция.isSubset(of: записи.keys),
               изоляция.isDisjoint(with: отказы.keys) else { throw Отказ("Неверные ключи изоляции общего выпуска SDK") }
-        let кодировки = Set(кодировкиLinux.keys)
-        guard кодировки.isSubset(of: записи.keys), кодировки.isDisjoint(with: отказы.keys),
-              кодировки.isDisjoint(with: изоляция) else { throw Отказ("Неверные ключи кодировок Foundation Linux") }
+        let перенос = Set(кодировкиLinux.keys).union(локалиLinux.keys)
+        guard перенос.count == кодировкиLinux.count + локалиLinux.count,
+              перенос.isSubset(of: записи.keys), перенос.isDisjoint(with: отказы.keys),
+              перенос.isDisjoint(with: изоляция) else { throw Отказ("Неверные ключи переносов Foundation Linux") }
         let профиль = try (Array(записи.values) + дополнения).map { запись in
             if изоляция.contains(запись.ключ) { return try изолироватьНаГлавномАкторе(запись) }
             if let свойство = кодировкиLinux[запись.ключ] { return try перенестиКодировкуLinux(запись, свойство) }
+            if let локаль = локалиLinux[запись.ключ] { return try перенестиЛокальLinux(запись, локаль) }
             return применитьНедоступность(запись, отказы)
         }
             .sorted { $0.ключ < $1.ключ }
         let импортыСборки = дополняют.union(профиль.flatMap(\.импорты)).sorted()
         return часть("модуль1", импортыСборки, профиль, импортыПеревода: импорты.дополняют.sorted())
+    }
+
+    struct ПереносЛокали: Decodable {
+        let свойство: String
+        let тип: String
+    }
+
+    static func перенестиЛокальLinux(_ запись: Запись, _ перенос: ПереносЛокали) throws -> Запись {
+        let отказ = Отказ("Не подтверждена форма вызова NSLocale " + запись.ключ)
+        let имя: String, входы: [String], исходный: String, публичный: String
+        var требуетсяПроверка = false
+        let свойство = перенос.свойство
+        let тип = перенос.тип
+        let ключNSLocale = свойство.wholeMatch(of: /[A-Za-z][A-Za-z0-9_]*/) != nil
+
+        if запись.ключ == "Foundation.NSLocale.autoupdatingCurrent()", тип == "Locale",
+           свойство == "Locale.autoupdatingCurrent" {
+            имя = "Foundation.NSLocale.autoupdatingCurrent"
+            входы = []
+            исходный = "NSLocale.autoupdatingCurrent"
+            публичный = свойство
+        } else if let метод = запись.ключ.wholeMatch(of: /Foundation\.NSLocale\.localizedString\(NSLocale,(for[A-Za-z]+):String\)/),
+                  ключNSLocale, тип == (метод.1 == "forLocaleIdentifier" ? "String" : "String?") {
+            имя = "Foundation.NSLocale.localizedString"
+            входы = ["NSLocale", "String"]
+            исходный = "$0.localizedString(\(метод.1): $1)"
+            let чтение = "$0.displayName(forKey: .\(свойство), value: $1)"
+            публичный = тип == "String" ? чтение + " ?? String()" : чтение
+        } else if let getter = запись.ключ.wholeMatch(of: /Foundation\.NSLocale\.([A-Za-z]+)\(NSLocale\)/),
+                  ["String", "String?", "Bool"].contains(тип) {
+            имя = "Foundation.NSLocale." + getter.1
+            входы = ["NSLocale"]
+            исходный = "$0." + getter.1
+            let чтение: String
+            if getter.1 == "collatorIdentifier", тип == "String", свойство == "Locale.collatorIdentifier" {
+                чтение = "($0 as Locale).collatorIdentifier"
+            } else if ключNSLocale {
+                let ожидаемый = тип == "Bool" ? "Bool" : "String"
+                чтение = "$0.object(forKey: .\(свойство)) as? \(ожидаемый)"
+            } else { throw отказ }
+            требуетсяПроверка = тип != "String?"
+            публичный = требуетсяПроверка
+                ? "guard let значение = \(чтение) else { throw CocoaError(.coderInvalidValue) }; return значение"
+                : чтение
+        } else { throw отказ }
+
+        func строка(_ выражение: String, проверка: Bool = false) -> String {
+            let привязка = Привязка(имя: имя, выражение: "{ " + выражение + " }", входы: входы, выход: тип,
+                                    адаптерМожетОтказать: проверка)
+            return регистрацияSDK(привязка, ключ: запись.ключ)
+        }
+        guard строка(исходный).utf8.elementsEqual(запись.строка.utf8) else { throw отказ }
+        return Запись(ключ: запись.ключ, строка: строка(публичный, проверка: требуетсяПроверка), импорты: запись.импорты)
     }
 
     static func перенестиКодировкуLinux(_ запись: Запись, _ свойство: String) throws -> Запись {
