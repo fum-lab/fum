@@ -29,8 +29,9 @@ printf '%s\n%s\n' "$plan" "$match" | jq -es '
 wanted=$(grep -h 'добавить("Swift\..*\.init(' "$base"/Библиотеки/Swift/*.swift | cut -d'"' -f2 | sort)
 found=$(printf '%s\n' "$keys" | jq -r '."операция" | select(contains(".init("))' | sort)
 [[ -n $wanted && $wanted == "$found" ]] || { echo "Разошёлся набор конструкторов" >&2; exit 1; }
-files=(ключи.jsonl все.swift сопоставление.json перевод.swift)
-bodies=("$keys"$'\n' "${code%.}" "$match"$'\n' "${small%.}")
+selection=$(bash "$dir/проверить-выбор.sh" <(printf '%s\n' "$match") <(printf %s "${code%.}") && printf .)
+files=(ключи.jsonl все.swift сопоставление.json перевод.swift выбор.json)
+bodies=("$keys"$'\n' "${code%.}" "$match"$'\n' "${small%.}" "${selection%.}")
 for name in "${files[@]}"; do
   path="$dir/$name"
   [[ ! -L $path && ( ! -e $path || -f $path ) ]] || exit 1
@@ -56,9 +57,10 @@ for pair in macosx:macos14.0 iphoneos:ios27.0 appletvos:tvos17.0 watchos:watchos
   done
   targets=$(jq -cn --argjson old "$targets" --arg t "$target" '$old+[$t]')
 done
-jq --argjson targets "$targets" '{
+jq --argjson targets "$targets" --argjson count "$(printf %s "${selection%.}" | jq '."проверено"')" '{
   "целиSIL":$targets,
   "ключей":(."ключи"|length),"несколькоОбъявлений":([."ключи"[]|select(length>1)]|length),
+  "выборSIL":$count,
   "кандидатов":([."ключи"[]|length]|add),"поВиду":."поВиду","графы":."графы",
   "условийБиблиотеки":(."сУсловием"|length),"раннихУсловий":(."ранниеУсловия"|length),
   "безУсловияВПереводе":(."безУсловия"|length)}' "$dir/сопоставление.json"

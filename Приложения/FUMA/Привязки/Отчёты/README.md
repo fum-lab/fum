@@ -1,6 +1,6 @@
 # Отчёты о привязках FUMA
 
-- [4 декабря 2026. Выбор перегрузок конструкторов SIMD](2026-12-04-выбор-SIMD.md)
+- [4 декабря 2026. Выбор перегрузок Swift в переводе FUMA](2026-12-04-выбор-перегрузок-Swift.md)
 
 - [4 декабря 2026. Передача сохранённого события из истории](2026-12-04-передача-события-из-истории.md)
 
@@ -103,6 +103,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 04:36:15 MSK -->
-<!-- content-sha256: sha256:ec399d131b28324a201e53f8fc5fa92133c5285f31a9e0727862e3aa9e2362dd -->
+<!-- last-content-edit: 2026-12-04 04:49:24 MSK -->
+<!-- content-sha256: sha256:8fdd8a721cfcdadc7990bad0afd9c31e184577dc9d1f8edb2413b66ab69614ed -->
 <!-- FUM-MD-RECENCY:END -->

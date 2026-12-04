@@ -609,6 +609,116 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Double>.sum(SIMD8<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.init(Double,Double)", { SIMD2<Double>($0, $1) } as @Sendable (Double, Double) -> SIMD2<Double>)
+    } else {
+        try обработать("Swift.SIMD2<Double>.init(Double,Double)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.init(repeating:Double)", { SIMD2<Double>(repeating: $0) } as @Sendable (Double) -> SIMD2<Double>)
+    } else {
+        try обработать("Swift.SIMD2<Double>.init(repeating:Double)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.init(repeating:Double)", { SIMD2<Double>(repeating: $0) } as @Sendable (Double) -> SIMD2<Double>)
+    } else {
+        try обработать("Swift.SIMD2<Double>.init(repeating:Double)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.clamped(SIMD2<Double>,SIMD2<Double>,SIMD2<Double>)", { $0.clamped(lowerBound: $1, upperBound: $2) } as @Sendable (SIMD2<Double>, SIMD2<Double>, SIMD2<Double>) -> SIMD2<Double>)
+    } else {
+        try обработать("Swift.SIMD2<Double>.clamped(SIMD2<Double>,SIMD2<Double>,SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.min(SIMD2<Double>)", { $0.min() } as @Sendable (SIMD2<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD2<Double>.min(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.max(SIMD2<Double>)", { $0.max() } as @Sendable (SIMD2<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD2<Double>.max(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.min(SIMD2<Double>)", { $0.min() } as @Sendable (SIMD2<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD2<Double>.min(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.max(SIMD2<Double>)", { $0.max() } as @Sendable (SIMD2<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD2<Double>.max(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Swift.SIMD2<Double>.clamp(SIMD2<Double>,SIMD2<Double>,SIMD2<Double>) mutating", { $0.clamp(lowerBound: $1, upperBound: $2) } as @Sendable (inout SIMD2<Double>, SIMD2<Double>, SIMD2<Double>) -> Void)
+    } else {
+        try обработать("Swift.SIMD2<Double>.clamp(SIMD2<Double>,SIMD2<Double>,SIMD2<Double>) mutating") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.min(SIMD2<Double>)", { $0.min() } as @Sendable (SIMD2<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD2<Double>.min(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.max(SIMD2<Double>)", { $0.max() } as @Sendable (SIMD2<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD2<Double>.max(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.init(UInt,UInt)", { SIMD2<UInt>($0, $1) } as @Sendable (UInt, UInt) -> SIMD2<UInt>)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.init(UInt,UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.init(repeating:UInt)", { SIMD2<UInt>(repeating: $0) } as @Sendable (UInt) -> SIMD2<UInt>)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.init(repeating:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.init(repeating:UInt)", { SIMD2<UInt>(repeating: $0) } as @Sendable (UInt) -> SIMD2<UInt>)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.init(repeating:UInt)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.clamped(SIMD2<UInt>,SIMD2<UInt>,SIMD2<UInt>)", { $0.clamped(lowerBound: $1, upperBound: $2) } as @Sendable (SIMD2<UInt>, SIMD2<UInt>, SIMD2<UInt>) -> SIMD2<UInt>)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.clamped(SIMD2<UInt>,SIMD2<UInt>,SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.min(SIMD2<UInt>)", { $0.min() } as @Sendable (SIMD2<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.min(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.max(SIMD2<UInt>)", { $0.max() } as @Sendable (SIMD2<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.max(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.min(SIMD2<UInt>)", { $0.min() } as @Sendable (SIMD2<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.min(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.max(SIMD2<UInt>)", { $0.max() } as @Sendable (SIMD2<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.max(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнитьИзменение(&память, "Swift.SIMD2<UInt>.clamp(SIMD2<UInt>,SIMD2<UInt>,SIMD2<UInt>) mutating", { $0.clamp(lowerBound: $1, upperBound: $2) } as @Sendable (inout SIMD2<UInt>, SIMD2<UInt>, SIMD2<UInt>) -> Void)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.clamp(SIMD2<UInt>,SIMD2<UInt>,SIMD2<UInt>) mutating") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.min(SIMD2<UInt>)", { $0.min() } as @Sendable (SIMD2<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.min(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.max(SIMD2<UInt>)", { $0.max() } as @Sendable (SIMD2<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.max(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
 do {
     var память = ПамятьAPI()
