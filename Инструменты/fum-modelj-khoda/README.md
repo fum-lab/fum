@@ -13,7 +13,9 @@ Kod 0 oznachaet podtverzhdyonnuyu modelj, kod 1 — `UNKNOWN`, kod 2 — oshibku
 
 Flag `--avtor` pokazyivayet polnoye imya avtora s modeljyu i podtverzhdyonnyim `effort` iz togo zhe khoda. Bez flaga format vyivoda ostayotsya prezhnim.
 
+Flag `--diagnostika` pri `UNKNOWN` vyivodit v stderr kod prichinyi bez soderzhimogo JSONL. `turn-context-unavailable-in-tail` oznachayet, chto v prochitannom khvoste net zapisi dlya tochnogo UUID khoda.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 03:58:39 MSK -->
-<!-- content-sha256: sha256:d92f71f749458b845cfa14b79909c2cde9ede89baf194a67d4b7412cd16f6f8c -->
+<!-- last-content-edit: 2026-12-04 20:27:09 MSK -->
+<!-- content-sha256: sha256:83093fc26a00ea9f4eed447d41c1a19706a0a8587c62e909a3455c822d82bb74 -->
 <!-- FUM-MD-RECENCY:END -->

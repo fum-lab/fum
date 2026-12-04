@@ -2,16 +2,21 @@ import Darwin
 import Foundation
 import chteniyemodelikhoda
 
-let pokazatjAvtora = CommandLine.arguments.dropFirst().first == "--avtor"
-let argumentyi = pokazatjAvtora ? Array(CommandLine.arguments.dropFirst()) : CommandLine.arguments
-guard argumentyi.count == 4, let zadacha = UUID(uuidString: argumentyi[2]),
-      let khod = UUID(uuidString: argumentyi[3]) else {
-    FileHandle.standardError.write(Data("Ispoljzovaniye: fum-modelj-khoda [--avtor] <absolyutnyij-JSONL> <UUID-zadachi> <UUID-khoda>\n".utf8))
+var argumentyi = Array(CommandLine.arguments.dropFirst())
+let pokazatjAvtora = argumentyi.first == "--avtor"
+let diagnostika = argumentyi.first == "--diagnostika"
+if pokazatjAvtora || diagnostika { argumentyi.removeFirst() }
+guard argumentyi.count == 3, let zadacha = UUID(uuidString: argumentyi[1]),
+      let khod = UUID(uuidString: argumentyi[2]) else {
+    FileHandle.standardError.write(Data("Ispoljzovaniye: fum-modelj-khoda [--avtor|--diagnostika] <absolyutnyij-JSONL> <UUID-zadachi> <UUID-khoda>\n".utf8))
     exit(2)
 }
-if let atributy = try? ModeljKhoda.prochitatj(putj: argumentyi[1], zadacha: zadacha, khod: khod) {
+var prichina = "metadata-invalid"
+if let atributy = try? ModeljKhoda.prochitatj(putj: argumentyi[0], zadacha: zadacha, khod: khod,
+                                            diagnostika: { prichina = $0 }) {
     print(pokazatjAvtora ? atributy.imyaAvtora : atributy.modelj)
 } else {
+    if diagnostika { FileHandle.standardError.write(Data("\(prichina)\n".utf8)) }
     print("UNKNOWN")
     exit(1)
 }

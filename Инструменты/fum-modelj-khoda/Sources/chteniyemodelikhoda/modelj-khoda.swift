@@ -49,31 +49,41 @@ package enum ModeljKhoda {
         enum CodingKeys: String, CodingKey { case soderzhaniye = "payload" }
     }
 
-    package static func prochitatj(putj: String, zadacha: UUID, khod: UUID) throws -> Atributy? {
+    package static func prochitatj(putj: String, zadacha: UUID, khod: UUID,
+                                  diagnostika: (String) -> Void = { _ in }) throws -> Atributy? {
         guard putj.hasPrefix("/"), !putj.utf8.contains(0) else { return nil }
         let deskriptor = open(putj, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
-        guard deskriptor >= 0 else { return nil }
+        guard deskriptor >= 0 else { diagnostika("file-unavailable"); return nil }
         let fajl = FileHandle(fileDescriptor: deskriptor, closeOnDealloc: true)
         defer { try? fajl.close() }
 
         var nachaljnoye = stat()
         guard fstat(deskriptor, &nachaljnoye) == 0, nachaljnoye.st_mode & S_IFMT == S_IFREG,
-              nachaljnoye.st_uid == getuid(), nachaljnoye.st_size > 0 else { return nil }
+              nachaljnoye.st_uid == getuid(), nachaljnoye.st_size > 0 else {
+            diagnostika("file-invalid")
+            return nil
+        }
 
         let dekoder = JSONDecoder()
         let razmer = UInt64(nachaljnoye.st_size)
         let razmerZagolovka = min(Int(clamping: razmer), predelZagolovka)
         guard let zagolovok = try fajl.read(upToCount: razmerZagolovka),
-              let perevodStroki = zagolovok.firstIndex(of: 10) else { return nil }
+              let perevodStroki = zagolovok.firstIndex(of: 10) else {
+            diagnostika("header-incomplete")
+            return nil
+        }
         let pervayaStroka = Data(zagolovok[..<perevodStroki])
         guard try dekoder.decode(Zapisj.self, from: pervayaStroka).tip == "session_meta",
-              try dekoder.decode(Metadannyye.self, from: pervayaStroka).soderzhaniye.id == zadacha else { return nil }
+              try dekoder.decode(Metadannyye.self, from: pervayaStroka).soderzhaniye.id == zadacha else {
+            diagnostika("thread-mismatch")
+            return nil
+        }
 
         let dlina = min(Int(clamping: razmer), predelKhvosta)
         let nachalo = razmer - UInt64(dlina)
         try fajl.seek(toOffset: nachalo)
         guard let khvost = try fajl.read(upToCount: dlina), khvost.count == dlina,
-              khvost.last == 10 else { return nil }
+              khvost.last == 10 else { diagnostika("tail-incomplete"); return nil }
 
         // Pri nenulevom smeschenii nachalo pervoj stroki mozhet byitj za predelom chteniya.
         let stroki = khvost.split(separator: 10, omittingEmptySubsequences: false)
@@ -103,7 +113,11 @@ package enum ModeljKhoda {
               nachaljnoye.st_mtimespec.tv_sec == konechnoye.st_mtimespec.tv_sec,
               nachaljnoye.st_mtimespec.tv_nsec == konechnoye.st_mtimespec.tv_nsec,
               nachaljnoye.st_ctimespec.tv_sec == konechnoye.st_ctimespec.tv_sec,
-              nachaljnoye.st_ctimespec.tv_nsec == konechnoye.st_ctimespec.tv_nsec else { return nil }
+              nachaljnoye.st_ctimespec.tv_nsec == konechnoye.st_ctimespec.tv_nsec else {
+            diagnostika("file-changed")
+            return nil
+        }
+        if atributy == nil { diagnostika("turn-context-unavailable-in-tail") }
         return atributy
     }
 
