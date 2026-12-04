@@ -364,6 +364,18 @@ private struct ФикстураРедактора {
         }
         #expect(итог == .сохранено)
         #expect(редактор.память.текст.текст == "aaa")
+        let живой = try редактор.состояниеВнимания(внимание, номер: 2, по: редактор.ревизия, журнал: журнал)
+        #expect(живой.связи.keys.contains("предъявление:\(ревизия.сеанс.uuidString):\(запись)"))
+        var база = URL(fileURLWithPath: #filePath)
+        for _ in 0..<7 { база.deleteLastPathComponent() }
+        let чтение = try ОпределениеОператора.разобрать(Data(contentsOf:
+            база.appendingPathComponent("fuma/packages/история-версий/чтение-состояния.json")))
+        let данныеПричин = try живой.прочитать("причины", программой: чтение)
+        let ответПричин = try #require(JSONSerialization.jsonObject(with: данныеПричин) as? [String: Any])
+        let причины = try #require(ответПричин["значение"] as? [String: [String]])
+        #expect(причины["недоступны"] == ["размер:\(ревизия.сеанс.uuidString):17"])
+        #expect(причины["достигнуты"]?.contains("предъявление:\(ревизия.сеанс.uuidString):0") == true)
+        #expect(причины["достигнуты"]?.contains("предъявление:\(ревизия.сеанс.uuidString):1") == false)
         #expect(throws: ОтказПотокаРедактораFUMA.устаревшаяРевизия) {
             try редактор.выбратьУказателем(показ, номер: 2, по: ревизия)
         }
