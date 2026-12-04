@@ -1026,22 +1026,25 @@ private extension Граф.Символ {
         else { return пропуск("тип-входа") }
         guard выход == "Void" || доступенТип(выход) || (кортежи && поляКортежа(выход) != nil)
         else { return пропуск("тип-результата") }
-        var отказИндекса = false
-        if dataLinux, входы == ["Data", "Data.Index"] {
+        var отказГраницData = false
+        if dataLinux {
             let условие: String?
-            switch (полноеИмя, выражение, выход) {
-            case ("FoundationEssentials.Data.subscript", "{ $0[$1] }", "UInt8"),
-                 ("FoundationEssentials.Data.index", "{ $0.index(after: $1) }", "Data.Index"):
+            switch (полноеИмя, выражение, входы, выход, изменяет) {
+            case ("FoundationEssentials.Data.subscript", "{ $0[$1] }", ["Data", "Data.Index"], "UInt8", false),
+                 ("FoundationEssentials.Data.index", "{ $0.index(after: $1) }", ["Data", "Data.Index"], "Data.Index", false):
                 условие = "$0.startIndex <= $1 && $1 < $0.endIndex"
-            case ("FoundationEssentials.Data.index", "{ $0.index(before: $1) }", "Data.Index"):
+            case ("FoundationEssentials.Data.index", "{ $0.index(before: $1) }", ["Data", "Data.Index"], "Data.Index", false):
                 условие = "$0.startIndex < $1 && $1 <= $0.endIndex"
+            case ("FoundationEssentials.Data.removeFirst", "{ $0.removeFirst($1) }", ["Data", "Int"], "Void", true),
+                 ("FoundationEssentials.Data.removeLast", "{ $0.removeLast($1) }", ["Data", "Int"], "Void", true):
+                условие = "0 <= $1 && $1 <= $0.count"
             default:
                 условие = nil
             }
             if let условие {
                 let вызов = выражение.dropFirst(2).dropLast(2)
                 выражение = "{ guard \(условие) else { throw POSIXError(.ERANGE) }; return \(вызов) }"
-                отказИндекса = true
+                отказГраницData = true
             }
         }
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,
@@ -1049,7 +1052,7 @@ private extension Граф.Символ {
                                  меткиЭкземпляра: экземпляр ? меткиКлюча : [],
                                  зависимости: зависимости.sorted(),
                                  возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true,
-                                 изменяет: изменяет, доступ: глобальное ? .чтение : nil, ожидает: ожидает, адаптерМожетОтказать: отказИндекса))
+                                 изменяет: изменяет, доступ: глобальное ? .чтение : nil, ожидает: ожидает, адаптерМожетОтказать: отказГраницData))
     }
 }
 

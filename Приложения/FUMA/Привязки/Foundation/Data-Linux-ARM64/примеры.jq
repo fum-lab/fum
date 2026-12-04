@@ -57,3 +57,24 @@
   {id, "операция":"FoundationEssentials.Data.underestimatedCount(Data)",
    "аргументы":{"1":.input}, "результат":.result}
 )
+,
+(
+  ({id:"trim-init", key:"init()", args:{"сохранить":"trim"}, result:"\"@trim\""},
+   {id:"trim-load", key:"append(Data,[UInt8]) mutating", args:{"1":"@trim","2":"[0,255,128]"}, result:"null"},
+   {id:"trim-first-overflow", key:"removeFirst(Data,Int) mutating", args:{"1":"@trim","2":"4"}},
+   {id:"trim-last-negative", key:"removeLast(Data,Int) mutating", args:{"1":"@trim","2":"-1"}},
+   {id:"trim-after-refusals", key:"count(Data)", args:{"1":"@trim"}, result:"3"},
+   {id:"trim-first", key:"removeFirst(Data,Int) mutating", args:{"1":"@trim","2":"1"}, result:"null"},
+   {id:"trim-start", key:"startIndex(Data)", args:{"1":"@trim"}, result:"1"},
+   {id:"trim-before-start", key:"subscript(Data,Data.Index)", args:{"1":"@trim","2":"0"}},
+   {id:"trim-byte", key:"subscript(Data,Data.Index)", args:{"1":"@trim","2":"1"}, result:"255"},
+   {id:"trim-last", key:"removeLast(Data,Int) mutating", args:{"1":"@trim","2":"1"}, result:"null"},
+   {id:"trim-last-overflow", key:"removeLast(Data,Int) mutating", args:{"1":"@trim","2":"2"}},
+   {id:"trim-survivor", key:"subscript(Data,Data.Index)", args:{"1":"@trim","2":"1"}, result:"255"},
+   {id:"trim-all", key:"removeFirst(Data,Int) mutating", args:{"1":"@trim","2":"1"}, result:"null"},
+   {id:"trim-zero", key:"removeLast(Data,Int) mutating", args:{"1":"@trim","2":"0"}, result:"null"},
+   {id:"trim-empty", key:"isEmpty(Data)", args:{"1":"@trim"}, result:"true"}) |
+  {id, "операция":("FoundationEssentials.Data."+.key), "аргументы":.args} +
+  (if has("result") then {"результат":.result}
+   else {"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":34}} end)
+)

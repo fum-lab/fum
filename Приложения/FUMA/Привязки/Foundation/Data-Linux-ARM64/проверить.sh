@@ -37,4 +37,11 @@ printf '%s\n' '{"id":"data-effects","операция":"каталог-функ�
     map(select(."операция" | test("^FoundationEssentials[.]Data[.](!=|==|underestimatedCount)[(]"))) |
     length == 3 and all(.[]; ."эффекты"."чистота" == "чистая" and
       ."эффекты"."основание" == "структура-байтов-Data" and ."эффекты"."вводВывод" == "нет")' >/dev/null
+printf '%s\n' '{"id":"trim-effects","операция":"каталог-функций","аргументы":{"префикс":"FoundationEssentials.Data.remove","эффекты":"да","отказы":"да"}}' |
+  "$out/fum" --поток-нативных-вызовов |
+  jq -e '."результат" | fromjson | ."функции" |
+    map(select(."операция" | test("^FoundationEssentials[.]Data[.]remove(First|Last)[(]"))) |
+    length == 2 and all(.[]; ."эффекты"."вводВывод" == "нет" and
+      ."эффекты"."состояние" == "изменение-первого-аргумента" and
+      ."отказы".ERANGE == "число-байтов-вне-границ")' >/dev/null
 wc -l < "$out/вход.jsonl"
