@@ -36,10 +36,21 @@ case "${1:-}" in
 esac
 
 if [[ ${1:-} == --исходники ]]; then
-    [[ $# == 3 && -x $2 ]] || exit 2
+    [[ ( $# == 3 || ( $# == 5 && $4 == --дополнения ) ) && -x $2 ]] || exit 2
     gen=$2
     work=$3
     d=Приложения/FUMA/Привязки/Foundation/Выпуск-Linux
+    additions=()
+    fixtures="$PWD/$d"
+    if [[ $# == 5 ]]; then
+        (
+            cd "$5"
+            pins="$fixtures/Дополнения/графы.sha256"
+            printf '%s\n' *.symbols.json | cmp - <(awk '{print $2}' "$pins")
+            shasum -a 256 -c "$pins"
+        ) >&2
+        additions=(--дополнения-linux "$5" "$d/Дополнения/ключи.json")
+    fi
     b=Приложения/FUMA/Привязки/Библиотеки
     src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
     sim=Приложения/FUMA/Симуляторы
@@ -49,11 +60,28 @@ if [[ ${1:-} == --исходники ]]; then
     "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$d/отказы-типизации.json" > "$work/Кандидат.swift"
     jq -es 'if (map(length)|add)==(add|length) then add else error("Повтор причины отказа") end' \
         "$d/отказы-типизации.json" "$d/отказы-сборки.json" > "$work/итог.json"
-    "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/итог.json" > "$work/Foundation.swift"
-    COPYFILE_DISABLE=1 tar -cf - -C "$(cd "$work" && pwd -P)" Проба.swift Кандидат.swift Foundation.swift \
+    probe=()
+    if [[ $# == 5 ]]; then
+        "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/итог.json" "${additions[@]}" \
+            > "$work/Проба-дополнения.swift"
+        probe=(Проба-дополнения.swift)
+        jq -es 'if (map(length)|add)==(add|length) then add else error("Повтор причины отказа") end' \
+            "$work/итог.json" "$d/Дополнения/отказы.json" > "$work/все-отказы.json"
+        mv "$work/все-отказы.json" "$work/итог.json"
+    fi
+    "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/итог.json" ${additions[@]+"${additions[@]}"} > "$work/Foundation.swift"
+    work=$(cd "$work" && pwd -P)
+    if [[ $# == 5 ]]; then
+        for file in проверка.jsonl ожидание.jsonl; do
+            cat "$d/$file" "$d/Дополнения/$file" > "$work/$file"
+        done
+        fixtures="$work"
+    fi
+    COPYFILE_DISABLE=1 tar -cf - -C "$work" Проба.swift Кандидат.swift Foundation.swift ${probe[@]+"${probe[@]}"} \
         -C "$PWD/$src" КаталогAPI.swift ПотокНативныхВызовов.swift \
         -C "$PWD/$sim" main.swift ПривязкиAPI.swift init.S гость.sh \
-        -C "$PWD/$d" проверка.jsonl ожидание.jsonl ожидание-Linux.diff проверить.sh
+        -C "$fixtures" проверка.jsonl ожидание.jsonl \
+        -C "$PWD/$d" ожидание-Linux.diff проверить.sh
     exit
 fi
 
@@ -62,9 +90,14 @@ swiftc=$2
 common=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization)
 runner=(-module-name fum "$PWD"/{КаталогAPI,ПотокНативныхВызовов,ПривязкиAPI,main}.swift)
 case "$1" in
-    --диагностика|--диагностика-объекта)
+    --диагностика|--диагностика-объекта|--диагностика-дополнений)
         mode=(-typecheck)
-        if [[ $1 == --диагностика-объекта ]]; then
+        if [[ $1 == --диагностика-дополнений ]]; then
+            test -s Проба-дополнения.swift
+            mkdir диагностика-дополнений
+            cp Проба-дополнения.swift диагностика-дополнений/Проба.swift
+            cd диагностика-дополнений
+        elif [[ $1 == --диагностика-объекта ]]; then
             mkdir диагностика-объекта
             cp Кандидат.swift диагностика-объекта/Проба.swift
             cd диагностика-объекта

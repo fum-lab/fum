@@ -15,16 +15,24 @@ case "${2:-}" in
 esac
 test "$#" -le 3
 expected="$b/linux-эталон"
+foundation=false
 case "${3:-}" in
-  --весь-foundation)
+  --весь-foundation|--foundation-с-дополнениями)
+    foundation=true
     test "${2:-}" = --7.3.7 || exit 2
     dir="$dir/Foundation-Full"
     api=Приложения/FUMA/Привязки/Foundation/Выпуск-Linux
     expected="$api/ожидание.jsonl"
     foundationExpected=$(patch -s -F0 -o - "$expected" < "$api/ожидание-Linux.diff")
+    foundationInputs=("$api/проверка.jsonl")
+    if [[ $3 == --foundation-с-дополнениями ]]; then
+      dir=".fum-sdk/linux/Foundation-Additions"
+      foundationExpected+=$'\n'$(cat "$api/Дополнения/ожидание.jsonl")
+      foundationInputs+=("$api/Дополнения/проверка.jsonl")
+    fi
     (cd "$dir" && shasum -a 256 fum.cpio.gz перевод.cpio.gz | cmp SHA256SUMS -)
     for archive in fum перевод; do
-      tar -xOf "$dir/$archive.cpio.gz" input | cmp "$api/проверка.jsonl" -
+      tar -xOf "$dir/$archive.cpio.gz" input | cmp - <(cat "${foundationInputs[@]}")
     done
     ;;
   --значения-Swift|--значения-Foundation)
@@ -93,19 +101,23 @@ esac
     values сверить "$module" ожидание
   elif [[ ${3:-} == --перегрузки || ${3:-} == --весь-swift ]]; then
     cmp - <(printf '%s\n' "$overloadsExpected")
-  elif [[ ${3:-} == --весь-foundation ]]; then
+  elif $foundation; then
     cmp - <(printf '%s\n' "$foundationExpected")
   else
     cmp "$expected" -
   fi
 }
-if [[ ${3:-} != --значения-* ]]; then count=$(wc -l <"$expected" | tr -d ' '); fi
+if $foundation; then
+  count=$(printf '%s\n' "$foundationExpected" | wc -l | tr -d ' ')
+elif [[ ${3:-} != --значения-* ]]; then
+  count=$(wc -l <"$expected" | tr -d ' ')
+fi
 for exe in fum перевод;do
   flag=''
   if test "$exe" = fum;then flag=--поток-нативных-вызовов;fi
   launch=("$image" "$dir/$exe.cpio.gz" "$flag")
   rootfs=
-  if [[ ${3:-} == --весь-foundation ]]; then
+  if $foundation; then
     launch+=(--ramfs)
     rootfs=' rootfstype=ramfs'
   fi

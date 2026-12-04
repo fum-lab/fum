@@ -482,6 +482,10 @@ extension ПроверкаSDK.Библиотеки {
         return ПереносимыйНабор(ключи: ключи, sha256: хеш(Data(код.utf8)))
     }
 
+    static func ключиВыпускаFoundation(_ корень: URL) throws -> Set<String> {
+        Set(try foundation(корень, nil).keys)
+    }
+
     private static func foundation(_ корень: URL, _ ключи: Set<String>?) throws -> [String: String] {
         try регистрацииМодуля(корень, "Foundation", ключи)
     }
@@ -584,8 +588,11 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     static func регистрацииВыпускаSDK(_ корень: URL, _ модуль: String, _ импорты: ИмпортыЦели,
-                                      недоступные: [String: String]) throws -> String {
+                                      недоступные: [String: String], дополнения: [Запись] = []) throws -> String {
         let записи = try выбранные(корень, [модуль], nil)
+        let новыеКлючи = Set(дополнения.map(\.ключ))
+        guard новыеКлючи.count == дополнения.count, новыеКлючи.isDisjoint(with: записи.keys),
+              дополнения.allSatisfy({ $0.модуль == модуль }) else { throw Отказ("Повтор или чужой модуль в дополнениях") }
         let отсутствуют = Set(импорты.отсутствуют.map { "import " + $0 })
         let дополняют = Set(импорты.дополняют.map { "import " + $0 })
         let библиотека = Set(записи.values.flatMap(\.импорты))
@@ -594,7 +601,8 @@ extension ПроверкаSDK.Библиотеки {
                   $0.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil
               }),
               отсутствуют.count == импорты.отсутствуют.count, дополняют.count == импорты.дополняют.count,
-              отсутствуют.isSubset(of: библиотека), отсутствуют.isDisjoint(with: дополняют)
+              отсутствуют.isSubset(of: библиотека), отсутствуют.isDisjoint(with: дополняют),
+              отсутствуют.isDisjoint(with: дополнения.flatMap(\.импорты))
         else { throw Отказ("Неверные импорты или пустой выпуск " + модуль) }
 
         let отказыИмпортов = записи.compactMapValues { запись -> String? in
@@ -602,9 +610,10 @@ extension ПроверкаSDK.Библиотеки {
             guard !причины.isEmpty else { return nil }
             return "Недоступные модули: " + причины.sorted().map { $0.dropFirst("import ".count) }.joined(separator: ", ")
         }
-        try проверитьИсключения(недоступные, Set(записи.keys), отказыИмпортов)
+        try проверитьИсключения(недоступные, Set(записи.keys).union(новыеКлючи), отказыИмпортов)
         let отказы = отказыИмпортов.merging(недоступные) { прежний, _ in прежний }
-        let профиль = записи.values.sorted { $0.ключ < $1.ключ }.map { применитьНедоступность($0, отказы) }
+        let профиль = (Array(записи.values) + дополнения).map { применитьНедоступность($0, отказы) }
+            .sorted { $0.ключ < $1.ключ }
         let импортыСборки = дополняют.union(профиль.flatMap(\.импорты)).sorted()
         return часть("модуль1", импортыСборки, профиль, импортыПеревода: импорты.дополняют.sorted())
     }

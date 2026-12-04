@@ -1,0 +1,31 @@
+{"id":"linux-format","операция":"Foundation.Date.ISO8601FormatStyle.iso8601()","аргументы":{"сохранить":"linuxStyle"}}
+{"id":"linuxDateBefore","операция":"Foundation.Date.ISO8601FormatStyle.dateSeparator(Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle","сохранить":"linuxDateOriginal"}}
+{"id":"linuxDate","операция":"Foundation.Date.ISO8601FormatStyle.DateSeparator.omitted()","аргументы":{"сохранить":"linuxDate"}}
+{"id":"linuxDateSet","операция":"Foundation.Date.ISO8601FormatStyle.dateSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateSeparator) set","аргументы":{"1":"@linuxStyle","2":"@linuxDate"}}
+{"id":"linuxDateRead","операция":"Foundation.Date.ISO8601FormatStyle.dateSeparator(Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle","сохранить":"linuxDateResult"}}
+{"id":"linuxDateUnchanged","операция":"Foundation.Date.ISO8601FormatStyle.DateSeparator.!=(Date.ISO8601FormatStyle.DateSeparator,Date.ISO8601FormatStyle.DateSeparator)","аргументы":{"1":"@linuxDateOriginal","2":"@linuxDateResult"}}
+{"id":"linuxJoinBefore","операция":"Foundation.Date.ISO8601FormatStyle.dateTimeSeparator(Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle","сохранить":"linuxJoinOriginal"}}
+{"id":"linuxJoin","операция":"Foundation.Date.ISO8601FormatStyle.DateTimeSeparator.space()","аргументы":{"сохранить":"linuxJoin"}}
+{"id":"linuxJoinSet","операция":"Foundation.Date.ISO8601FormatStyle.dateTimeSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateTimeSeparator) set","аргументы":{"1":"@linuxStyle","2":"@linuxJoin"}}
+{"id":"linuxJoinRead","операция":"Foundation.Date.ISO8601FormatStyle.dateTimeSeparator(Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle","сохранить":"linuxJoinResult"}}
+{"id":"linuxJoinUnchanged","операция":"Foundation.Date.ISO8601FormatStyle.DateTimeSeparator.!=(Date.ISO8601FormatStyle.DateTimeSeparator,Date.ISO8601FormatStyle.DateTimeSeparator)","аргументы":{"1":"@linuxJoinOriginal","2":"@linuxJoinResult"}}
+{"id":"linuxClockBefore","операция":"Foundation.Date.ISO8601FormatStyle.timeSeparator(Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle","сохранить":"linuxClockOriginal"}}
+{"id":"linuxClock","операция":"Foundation.Date.ISO8601FormatStyle.TimeSeparator.omitted()","аргументы":{"сохранить":"linuxClock"}}
+{"id":"linuxClockSet","операция":"Foundation.Date.ISO8601FormatStyle.timeSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.TimeSeparator) set","аргументы":{"1":"@linuxStyle","2":"@linuxClock"}}
+{"id":"linuxClockRead","операция":"Foundation.Date.ISO8601FormatStyle.timeSeparator(Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle","сохранить":"linuxClockResult"}}
+{"id":"linuxClockUnchanged","операция":"Foundation.Date.ISO8601FormatStyle.TimeSeparator.!=(Date.ISO8601FormatStyle.TimeSeparator,Date.ISO8601FormatStyle.TimeSeparator)","аргументы":{"1":"@linuxClockOriginal","2":"@linuxClockResult"}}
+{"id":"linuxZoneBefore","операция":"Foundation.Date.ISO8601FormatStyle.timeZoneSeparator(Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle","сохранить":"linuxZoneOriginal"}}
+{"id":"linuxZone","операция":"Foundation.Date.ISO8601FormatStyle.TimeZoneSeparator.colon()","аргументы":{"сохранить":"linuxZone"}}
+{"id":"linuxZoneSet","операция":"Foundation.Date.ISO8601FormatStyle.timeZoneSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.TimeZoneSeparator) set","аргументы":{"1":"@linuxStyle","2":"@linuxZone"}}
+{"id":"linuxZoneRead","операция":"Foundation.Date.ISO8601FormatStyle.timeZoneSeparator(Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle","сохранить":"linuxZoneResult"}}
+{"id":"linuxZoneUnchanged","операция":"Foundation.Date.ISO8601FormatStyle.TimeZoneSeparator.!=(Date.ISO8601FormatStyle.TimeZoneSeparator,Date.ISO8601FormatStyle.TimeZoneSeparator)","аргументы":{"1":"@linuxZoneOriginal","2":"@linuxZoneResult"}}
+{"id":"linuxFractionSet","операция":"Foundation.Date.ISO8601FormatStyle.includingFractionalSeconds(Date.ISO8601FormatStyle,Bool) set","аргументы":{"1":"@linuxStyle","2":"true"}}
+{"id":"linuxFractionRead","операция":"Foundation.Date.ISO8601FormatStyle.includingFractionalSeconds(Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle"}}
+{"id":"linuxPublicMethod","операция":"Foundation.Date.ISO8601FormatStyle.dateSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateSeparator)","аргументы":{"1":"@linuxStyle","2":"@linuxDate","сохранить":"linuxCopy"}}
+{"id":"linuxPublicMethodChanged","операция":"Foundation.Date.ISO8601FormatStyle.!=(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle)","аргументы":{"1":"@linuxStyle","2":"@linuxCopy"}}
+{"id":"linuxFormatter","операция":"Foundation.DateFormatter.init()","аргументы":{"сохранить":"linuxFormatter"}}
+{"id":"linuxAMSet","операция":"Foundation.DateFormatter.amSymbol(DateFormatter,String) set","аргументы":{"1":"@linuxFormatter","2":"\"утро\""}}
+{"id":"linuxAMWrongType","операция":"Foundation.DateFormatter.amSymbol(DateFormatter,String) set","аргументы":{"1":"@linuxFormatter","2":"@linuxStyle"}}
+{"id":"linuxAMRead","операция":"Foundation.DateFormatter.amSymbol(DateFormatter)","аргументы":{"1":"@linuxFormatter"}}
+{"id":"linuxAMSetAgain","операция":"Foundation.DateFormatter.amSymbol(DateFormatter,String) set","аргументы":{"1":"@linuxFormatter","2":"\"early\""}}
+{"id":"linuxAMReadAgain","операция":"Foundation.DateFormatter.amSymbol(DateFormatter)","аргументы":{"1":"@linuxFormatter"}}

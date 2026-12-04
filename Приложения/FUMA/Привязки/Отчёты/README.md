@@ -2,6 +2,7 @@
 
 - [4 декабря 2026. Выбор перегрузок Swift на Linux ARM64](2026-12-04-перегрузки-SIL-Linux.md)
 
+- [4 декабря 2026. Дополнения Foundation из графов Linux](../Foundation/Выпуск-Linux/Дополнения/README.md)
 - [4 декабря 2026. Общий выпуск Foundation на Linux ARM64](../Foundation/Выпуск-Linux/README.md)
 - [4 декабря 2026. Общий выпуск Swift на Linux ARM64](2026-12-04-полный-Swift-Linux.md)
 
@@ -108,6 +109,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 06:25:39 MSK -->
-<!-- content-sha256: sha256:ebcb4c728253f4b2ccc3c2446214153d21c19e605150ffe893f0fbd66810b180 -->
+<!-- last-content-edit: 2026-12-04 06:57:23 MSK -->
+<!-- content-sha256: sha256:9e89d7b430de43bb07ffac1eedca7338a9031c28762c864328dea63bae2fb6c5 -->
 <!-- FUM-MD-RECENCY:END -->

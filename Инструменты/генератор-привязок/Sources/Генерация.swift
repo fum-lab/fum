@@ -246,16 +246,41 @@ struct Карточка: Decodable {
     }
 }
 
+private protocol ЦельДоступностиГрафа {
+    var домен: String { get }
+    var номерСистемы: (Int, Int, Int)? { get }
+    var номерSwift: (Int, Int, Int) { get }
+}
+
+extension ПлатформаApple: ЦельДоступностиГрафа {
+    fileprivate var номерСистемы: (Int, Int, Int)? { номер }
+    fileprivate var номерSwift: (Int, Int, Int) { (6, 0, 0) }
+}
+
+private struct ЦельГрафаLinux: ЦельДоступностиГрафа {
+    let домен = "Linux"
+    let номерСистемы: (Int, Int, Int)? = nil
+    let номерSwift = (6, 2, 4)
+    static let компилятор = "Swift version 6.2.4 (swift-6.2.4-RELEASE)"
+}
+
 private struct Граф: Decodable {
     struct Модуль: Decodable {
+        struct Платформа: Decodable {
+            struct Система: Decodable { let name: String? }
+            let architecture: String?
+            let operatingSystem: Система?
+        }
         let name: String
         let зависимости: [String]
+        let platform: Платформа?
 
-        enum CodingKeys: CodingKey { case name, bystanders }
+        enum CodingKeys: CodingKey { case name, bystanders, platform }
 
         init(from decoder: any Decoder) throws {
             let поля = try decoder.container(keyedBy: CodingKeys.self)
             name = try поля.decode(String.self, forKey: .name)
+            platform = try поля.decodeIfPresent(Платформа.self, forKey: .platform)
             let совместные = try поля.decodeIfPresent([String].self, forKey: .bystanders) ?? []
             guard совместные.allSatisfy(идентификатор) else { throw Отказ("Недопустимый импорт графа") }
             зависимости = Set(совместные.map(импортSDK)).subtracting([импортSDK(name)]).sorted()
@@ -305,20 +330,20 @@ private struct Граф: Decodable {
         let isUnconditionallyUnavailable: Bool?
         let isUnconditionallyDeprecated: Bool?
 
-        func относится(_ версия: ПлатформаApple) -> Bool {
+        func относится(_ версия: any ЦельДоступностиГрафа) -> Bool {
             [версия.домен, "Swift", "*"].contains(domain == "xrOS" ? "visionOS" : domain)
         }
 
-        func устарела(_ версия: ПлатформаApple) -> Bool {
+        func устарела(_ версия: any ЦельДоступностиГрафа) -> Bool {
             относится(версия) && (deprecated != nil || isUnconditionallyDeprecated == true)
         }
 
-        func доступна(_ версия: ПлатформаApple) -> Bool {
+        func доступна(_ версия: any ЦельДоступностиГрафа) -> Bool {
             guard относится(версия) else { return true }
             guard deprecated == nil, obsoleted == nil, isUnconditionallyUnavailable != true,
                   isUnconditionallyDeprecated != true else { return false }
             guard let introduced else { return true }
-            let предел = domain == "Swift" ? (6, 0, 0) : версия.номер
+            guard let предел = domain == "Swift" ? версия.номерSwift : версия.номерСистемы else { return false }
             return (introduced.major, introduced.minor ?? 0, introduced.patch ?? 0) <= предел
         }
     }
@@ -341,6 +366,8 @@ private struct Граф: Decodable {
         let availability: [Доступность]?
         let declarationFragments: [Фрагмент]?
     }
+    struct Метаданные: Decodable { let generator: String? }
+    let metadata: Метаданные?
     let module: Модуль
     let symbols: [Символ]
 
@@ -384,7 +411,7 @@ private struct Граф: Decodable {
 
     // У члена может не быть собственной пометки. Сначала находим устаревшие
     // типы и их вложенные типы, затем проверяем владельца и ссылки сигнатуры.
-    func фильтрУстаревших(_ версия: ПлатформаApple) -> (Символ) -> Bool {
+    func фильтрУстаревших(_ версия: any ЦельДоступностиГрафа) -> (Символ) -> Bool {
         let типы = symbols.filter { ["swift.struct", "swift.enum", "swift.class", "swift.protocol",
                                     "swift.typealias", "swift.actor"].contains($0.kind.identifier) }
         func явно(_ с: Символ) -> Bool {
@@ -411,7 +438,7 @@ private struct Граф: Decodable {
     }
 
     /// Компилятор проверяет Sendable или возможность использования внутри MainActor.
-    func типыЗначений(_ версия: ПлатформаApple) -> Set<String> {
+    func типыЗначений(_ версия: any ЦельДоступностиГрафа) -> Set<String> {
         // Импорт структуры из C иногда представлен только псевдонимом и связями.
         let передаваемые = Set((relationships ?? []).lazy.filter {
             $0.kind == "conformsTo" && $0.target == "s:s8SendableP"
@@ -725,7 +752,7 @@ private extension Граф.Символ {
         pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
     }
 
-    func разобрать(_ модуль: String, типы: Set<String>, версия: ПлатформаApple, подстановка: Подстановка?, связь: Граф.Связь?, кортежи: Bool,
+    func разобрать(_ модуль: String, типы: Set<String>, версия: any ЦельДоступностиГрафа, подстановка: Подстановка?, связь: Граф.Связь?, кортежи: Bool,
                    точнаяСигнатура: Bool = false) -> Result<Привязка, Отказ> {
         var внешние = Set<String>()
         var зависимости = Set<String>()
@@ -980,7 +1007,7 @@ private extension Граф.Символ {
 }
 
 private extension Граф {
-    func операции(_ выбор: [Символ], версия: ПлатформаApple, подстановка: Подстановка? = nil,
+    func операции(_ выбор: [Символ], версия: any ЦельДоступностиГрафа, подстановка: Подстановка? = nil,
                   точныеИмена: Set<String> = [], индекс: ИндексРазбора? = nil) -> [(Символ, Result<Привязка, Отказ>)] {
         let чтение = разобрать(выбор, версия: версия, подстановка: подстановка, точныеИмена: точныеИмена, индекс: индекс)
         var операции = Array(zip(выбор, чтение))
@@ -1071,7 +1098,7 @@ private extension Граф {
     }
 
     // Связь наследования разрешает обычное приведение Swift к базовому классу.
-    private func приведения(_ версия: ПлатформаApple) -> [String: Привязка] {
+    private func приведения(_ версия: any ЦельДоступностиГрафа) -> [String: Привязка] {
         var классы: [String: String] = [:]
         for символ in symbols where символ.kind.identifier == "swift.class" && символ.pathComponents.count == 1 {
             let имя = символ.pathComponents[0]
@@ -1101,7 +1128,7 @@ private extension Граф {
         let устарел: (Символ) -> Bool
     }
 
-    func индексРазбора(_ версия: ПлатформаApple) -> ИндексРазбора {
+    func индексРазбора(_ версия: any ЦельДоступностиГрафа) -> ИндексРазбора {
         var владельцы: [String: Связь] = [:]
         var неоднозначные = Set<String>()
         for связь in relationships ?? [] where связь.kind == "memberOf" && !связь.source.isEmpty {
@@ -1114,7 +1141,7 @@ private extension Граф {
         return ИндексРазбора(типы: типыЗначений(версия), владельцы: владельцы, устарел: фильтрУстаревших(версия))
     }
 
-    func разобрать(_ выбор: [Символ], версия: ПлатформаApple, подстановка: Подстановка? = nil,
+    func разобрать(_ выбор: [Символ], версия: any ЦельДоступностиГрафа, подстановка: Подстановка? = nil,
                    кортежи: Bool = false, точныеИмена: Set<String> = [], индекс: ИндексРазбора? = nil) -> [Result<Привязка, Отказ>] {
         let сведения = индекс ?? индексРазбора(версия)
         var типы = сведения.типы
@@ -1387,7 +1414,7 @@ func правкиSwift(_ данные: Data) throws -> String {
     for (владелец, имя, вид, объявление) in сигнатуры {
         let выбор = граф.symbols.filter { $0.pathComponents == [владелец, имя] }
         guard выбор.count == 1, let символ = выбор.first, символ.kind.identifier == вид,
-              символ.availability?.allSatisfy({ $0.доступна(.исходная) }) != false,
+              символ.availability?.allSatisfy({ $0.доступна(ПлатформаApple.исходная) }) != false,
               символ.declarationFragments?.map(\.spelling).joined() == объявление
         else { throw Отказ("Сигнатура \(владелец).\(имя)") }
     }
@@ -2102,7 +2129,7 @@ func последовательностиSwift(_ данные: Data, широк�
             $0.pathComponents == [тип, имя] && $0.kind.identifier == вид &&
             $0.declarationFragments?.map(\.spelling).joined() == сигнатура
         }
-        guard точные.count == 1, точные[0].availability?.allSatisfy({ $0.доступна(.исходная) }) != false
+        guard точные.count == 1, точные[0].availability?.allSatisfy({ $0.доступна(ПлатформаApple.исходная) }) != false
         else { throw Отказ("Сигнатура \(тип).\(имя)") }
     }
     let владельцы = Set(сигнатуры.map { $0.0 })
@@ -2110,7 +2137,7 @@ func последовательностиSwift(_ данные: Data, широк�
     for (протокол, имя, сигнатура) in сигнатуры {
         let выбор = методы.filter { $0.pathComponents == [протокол, имя] }
         guard выбор.count == 1, let метод = выбор.first, метод.kind.identifier == "swift.method",
-              метод.availability?.allSatisfy({ $0.доступна(.исходная) }) != false,
+              метод.availability?.allSatisfy({ $0.доступна(ПлатформаApple.исходная) }) != false,
               метод.declarationFragments?.map(\.spelling).joined() == сигнатура
         else { throw Отказ("Сигнатура \(протокол).\(имя)") }
     }
@@ -2684,7 +2711,7 @@ func выделениеAppKit(_ данные: Data) throws -> String {
     func метод(_ класс: String, _ имя: String, _ параметры: [String], _ выход: String) throws -> String {
         let выбор = граф.symbols.filter { $0.pathComponents == [класс, имя] && $0.kind.identifier == "swift.method" }
         guard выбор.count == 1, let символ = выбор.first else { throw Отказ("Нет единственного метода \(имя)") }
-        let запись = try символ.разобрать("AppKit", типы: [класс, "NSRange"], версия: .исходная,
+        let запись = try символ.разобрать("AppKit", типы: [класс, "NSRange"], версия: ПлатформаApple.исходная,
                                           подстановка: nil, связь: nil, кортежи: false).get()
         guard запись.входы == [класс] + параметры, запись.выход == выход,
               !запись.изменяет, !запись.ожидает, !запись.возможнаОшибка else { throw Отказ("Сигнатура \(имя)") }
@@ -2692,14 +2719,14 @@ func выделениеAppKit(_ данные: Data) throws -> String {
     }
     let диапазоны = граф.symbols.filter { $0.pathComponents == ["NSTextView", "selectedRanges"] }
     guard диапазоны.count == 1, let диапазон = диапазоны.first, диапазон.kind.identifier == "swift.property",
-          диапазон.availability?.allSatisfy({ $0.доступна(.исходная) }) != false,
+          диапазон.availability?.allSatisfy({ $0.доступна(ПлатформаApple.исходная) }) != false,
           диапазон.declarationFragments?.map(\.spelling).joined() == "var selectedRanges: [NSValue] { get set }"
     else { throw Отказ("Сигнатура NSTextView.selectedRanges") }
     let чтение = try метод("NSTextInputClient", "selectedRange()", [], "NSRange")
     let установка = try метод("NSTextView", "setSelectedRange(_:)", ["NSRange"], "Void")
     let свойства = граф.symbols.filter { $0.pathComponents == ["NSText","string"] }
     guard свойства.count == 1, let свойство = свойства.first, свойство.kind.identifier == "swift.property",
-          свойство.availability?.allSatisfy({ $0.доступна(.исходная) }) != false,
+          свойство.availability?.allSatisfy({ $0.доступна(ПлатформаApple.исходная) }) != false,
           свойство.declarationFragments?.map(\.spelling).joined() == "var string: String { get set }"
     else { throw Отказ("Сигнатура NSText.string") }
 
@@ -2830,7 +2857,7 @@ func диапазоныТекста(_ данные: Data) throws -> String {
         let записи = граф.symbols.filter {
             $0.pathComponents == ["String", имя] && $0.kind.identifier == (чтение ? "swift.subscript" : "swift.method")
         }.compactMap {
-            try? $0.разобрать("Swift", типы: типы, версия: .исходная, подстановка: nil, связь: nil, кортежи: false).get()
+            try? $0.разобрать("Swift", типы: типы, версия: ПлатформаApple.исходная, подстановка: nil, связь: nil, кортежи: false).get()
         }.filter {
             $0.входы == параметры && $0.выход == выход && $0.изменяет == !чтение && !$0.ожидает && !$0.возможнаОшибка
         }
@@ -3135,11 +3162,12 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     return (строки + [""]).joined(separator: "\n")
 }
 
-private func регистрацияSDK(_ запись: Привязка, ключ: String) -> String {
+private func регистрацияSDK(_ запись: Привязка, ключ: String, импортПеревода: String? = nil) -> String {
     let вызов = запись.вызов
     let источник = String(запись.имя.prefix { $0 != "." })
     let модуль = запись.имя.hasPrefix("FUMA.Tuple.") ? "Swift" : импортSDK(источник)
-    let импорт = модуль == источник ? "" : ", импорт: \"\(модуль)\""
+    let импорт = импортПеревода.map { ", импорт: \"\($0)\"" }
+        ?? (модуль == источник ? "" : ", импорт: \"\(модуль)\"")
     let зависимости = запись.импортыКода.isEmpty ? "" : ", зависимости: \(запись.импортыКода)"
     let актор = запись.главныйАктор ? ", главныйАктор: true" : ""
     let версия = запись.начинаяСMacOS
@@ -3158,7 +3186,7 @@ func кандидатыFoundation(_ данные: Data, модуль: String, т
     else { throw Отказ("Неверный граф или список типов Foundation") }
     var итог = [String: String](), встречены = Set<String>()
     let выбор = граф.symbols.filter { $0.pathComponents.first.map(имена.contains) == true }
-    for (_, результат) in граф.операции(выбор, версия: .исходная) {
+    for (_, результат) in граф.операции(выбор, версия: ПлатформаApple.исходная) {
         guard case .success(let запись) = результат, запись.имя.hasPrefix(модуль + "."),
               запись.импортыКода.isEmpty, !запись.половиннаяТочность, запись.начинаяСMacOS == nil,
               let тип = запись.имя.split(separator: ".").dropFirst().first.map(String.init),
@@ -3172,6 +3200,140 @@ func кандидатыFoundation(_ данные: Data, модуль: String, т
     }
     guard встречены == имена else { throw Отказ("Нет кандидатов для " + имена.subtracting(встречены).sorted().joined(separator: ", ")) }
     return итог
+}
+
+struct СверкаFoundationLinux {
+    private static let модули: Set<String> = [
+        "Foundation", "FoundationEssentials", "FoundationInternationalization", "FoundationNetworking", "FoundationXML"
+    ]
+    private static let суффикс = ".symbols.json"
+
+    private static func публичныйИмпорт(_ модуль: String) -> String {
+        switch модуль {
+        case "FoundationEssentials", "FoundationInternationalization": return "Foundation"
+        default: return модуль
+        }
+    }
+
+    struct Источник: Encodable {
+        let файл: String
+        let sha256: String
+        let объявлений: Int
+        let пропуски: [String: Int]
+    }
+
+    struct Отчёт: Encodable {
+        let схема = "fum.foundation-графы-linux.1"
+        let цель = "aarch64-unknown-linux-gnu"
+        let компилятор = ЦельГрафаLinux.компилятор
+        let графы: [Источник]
+        let ключейВыпуска: Int
+        let ключейДоСнятияКвалификаторов: Int
+        let точныхСовпадений: Int
+        let ключейПослеСнятияКвалификаторов: Int
+        let совпалоПослеСнятияКвалификаторов: Int
+        let дополнения: [String]
+        let неоднозначные: [String]
+    }
+
+    let отчёт: Отчёт
+    private let дополнения: [String: ПроверкаSDK.Регистрация]
+
+    static func прочитать(_ каталог: URL) throws -> [String: Data] {
+        let список = try FileManager.default.contentsOfDirectory(atPath: каталог.path)
+        let имена = список.filter { $0.hasSuffix(суффикс) }.sorted()
+        guard модули.allSatisfy({ имена.contains($0 + суффикс) })
+        else { throw Отказ("Нужны основные графы всех пяти модулей Foundation Linux") }
+        var данные = [String: Data]()
+        for имя in имена {
+            let файл = каталог.appendingPathComponent(имя)
+            guard файл.path == файл.resolvingSymlinksInPath().path,
+                  try файл.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+            else { throw Отказ("Недопустимый граф " + имя) }
+            данные[имя] = try Data(contentsOf: файл)
+        }
+        return данные
+    }
+
+    private static func нормализовать(_ ключ: String) -> String {
+        guard let начало = ключ.firstIndex(of: "(") else { return ключ }
+        let сигнатура = ключ[начало...].replacingOccurrences(
+            of: #"(?<![\w.])Foundation(?:Essentials|Internationalization|Networking|XML)?\."#,
+            with: "", options: .regularExpression)
+        return String(ключ[..<начало]) + сигнатура
+    }
+
+    init(_ данные: [String: Data], выпуск: Set<String>) throws {
+        guard !данные.isEmpty, !выпуск.isEmpty, выпуск.allSatisfy({ $0.hasPrefix("Foundation.") })
+        else { throw Отказ("Нужны графы и ключи выпуска Foundation") }
+        let декодер = JSONDecoder()
+        let цель = ЦельГрафаLinux()
+        var исходные = Set<String>(), источники = [Источник]()
+        var варианты = [String: Set<ПроверкаSDK.Регистрация>]()
+        for файл in данные.keys.sorted() {
+            let байты = данные[файл]!
+            let граф = try декодер.decode(Граф.self, from: байты)
+            let модуль = граф.module.name
+            let имя = файл.dropLast(Self.суффикс.count).split(separator: "@", omittingEmptySubsequences: false)
+            guard файл.hasSuffix(Self.суффикс), (1...2).contains(имя.count),
+                  имя.first == Substring(модуль), имя.allSatisfy({ $0.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil }),
+                  Self.модули.contains(модуль), граф.module.platform?.architecture == "aarch64",
+                  граф.module.platform?.operatingSystem?.name == "linux",
+                  граф.metadata?.generator == ЦельГрафаLinux.компилятор, !граф.symbols.isEmpty
+            else { throw Отказ("Граф вне выпуска Foundation Linux ARM64: " + файл) }
+            var пропуски = [String: Int]()
+            for (_, результат) in граф.операции(граф.symbols, версия: цель) {
+                switch результат {
+                case .failure(let причина): пропуски[причина.description, default: 0] += 1
+                case .success(var запись):
+                    guard запись.ключ.hasPrefix(модуль + ".") else { throw Отказ("Чужая операция в графе " + файл) }
+                    let исходный = "Foundation" + запись.ключ.dropFirst(модуль.count)
+                    let ключ = Self.нормализовать(исходный)
+                    исходные.insert(исходный)
+                    let импорт = Self.публичныйИмпорт(модуль)
+                    запись.зависимости = Set(запись.зависимости.map(Self.публичныйИмпорт)).sorted()
+                    let строка = регистрацияSDK(запись, ключ: ключ, импортПеревода: импорт)
+                    let импорты = Set([импорт] + запись.импортыКода).sorted().map { "import " + $0 }
+                    варианты[ключ, default: []].insert(.init(ключ: ключ, строка: строка, импорты: импорты))
+                }
+            }
+            источники.append(.init(файл: файл, sha256: ТочкаSIL.хэш(байты),
+                                   объявлений: граф.symbols.count, пропуски: пропуски))
+        }
+        let известны = Set(выпуск.map(Self.нормализовать))
+        let новые = варианты.filter { !известны.contains($0.key) }
+        дополнения = новые.compactMapValues { $0.count == 1 ? $0.first : nil }
+        отчёт = Отчёт(графы: источники, ключейВыпуска: выпуск.count,
+                      ключейДоСнятияКвалификаторов: исходные.count,
+                      точныхСовпадений: исходные.intersection(выпуск).count,
+                      ключейПослеСнятияКвалификаторов: варианты.count,
+                      совпалоПослеСнятияКвалификаторов: известны.intersection(варианты.keys).count,
+                      дополнения: дополнения.keys.sorted(),
+                      неоднозначные: новые.filter { $0.value.count > 1 }.keys.sorted())
+    }
+
+    func выбрать(_ ключи: [String]) throws -> [ПроверкаSDK.Регистрация] {
+        guard !ключи.isEmpty, Set(ключи).count == ключи.count else { throw Отказ("Пустой список или повтор ключа") }
+        return try ключи.sorted().map { ключ in
+            guard let запись = дополнения[ключ] else { throw Отказ("Нет однозначного дополнения " + ключ) }
+            return запись
+        }
+    }
+
+    func код(_ ключи: [String]) throws -> String {
+        let записи = try выбрать(ключи)
+        typealias Б = ПроверкаSDK.Библиотеки
+        return Б.часть("модуль1", Set(записи.flatMap(\.импорты)).sorted(), записи)
+    }
+
+    static func открыть(_ каталог: String, _ библиотека: URL) throws -> Self {
+        try Self(прочитать(URL(fileURLWithPath: каталог)), выпуск: ПроверкаSDK.Библиотеки.ключиВыпускаFoundation(библиотека))
+    }
+
+    func выбрать(из файл: String) throws -> [ПроверкаSDK.Регистрация] {
+        let ключи = try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(fileURLWithPath: файл)))
+        return try выбрать(ключи)
+    }
 }
 
 private struct ГрафFoundation {
@@ -3192,7 +3354,7 @@ private struct ГрафFoundation {
             $0.kind.identifier == вид && объявления.contains($0.declarationFragments?.map(\.spelling).joined() ?? "")
         }
         guard совпадения.count == 1,
-              совпадения[0].availability?.allSatisfy({ $0.доступна(.исходная) }) != false else {
+              совпадения[0].availability?.allSatisfy({ $0.доступна(ПлатформаApple.исходная) }) != false else {
             throw Отказ("Недоступное, неоднозначное или отсутствующее объявление " + путь.joined(separator: "."))
         }
     }
@@ -3456,15 +3618,34 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
+            if let режим = пути.first, ["--сопоставить-foundation-linux", "--дополнения-foundation-linux"].contains(режим) {
+                let дополнения = режим == "--дополнения-foundation-linux"
+                guard пути.count == (дополнения ? 4 : 3) else {
+                    throw Отказ("Укажите библиотеки, каталог графов и для генерации файл ключей")
+                }
+                let сверка = try СверкаFoundationLinux.открыть(пути[2], URL(fileURLWithPath: пути[1]))
+                let данные: Data
+                if дополнения {
+                    let ключи = try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[3])))
+                    данные = Data(try сверка.код(ключи).utf8)
+                } else {
+                    данные = try документJSON(сверка.отчёт)
+                }
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
             if пути.first == "--регистрации-выпуска-sdk" {
-                guard пути.count == 5 else {
-                    throw Отказ("Укажите каталог библиотек, модуль, профиль импортов и файл диагностик SDK")
+                let дополнить = пути.count == 8 && пути[5] == "--дополнения-linux" && пути[2] == "Foundation"
+                guard пути.count == 5 || дополнить else {
+                    throw Отказ("Укажите библиотеки, модуль, профиль импортов, диагностики и при необходимости графы и ключи дополнений Linux")
                 }
                 typealias Б = ПроверкаSDK.Библиотеки
+                let библиотека = URL(fileURLWithPath: пути[1])
                 let декодер = JSONDecoder()
                 let импорты = try декодер.decode(Б.ИмпортыЦели.self, from: Data(contentsOf: URL(fileURLWithPath: пути[3])))
                 let отказы = try декодер.decode([String: String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[4])))
-                let код = try Б.регистрацииВыпускаSDK(URL(fileURLWithPath: пути[1]), пути[2], импорты, недоступные: отказы)
+                let новые = дополнить ? try СверкаFoundationLinux.открыть(пути[6], библиотека).выбрать(из: пути[7]) : []
+                let код = try Б.регистрацииВыпускаSDK(библиотека, пути[2], импорты, недоступные: отказы, дополнения: новые)
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }

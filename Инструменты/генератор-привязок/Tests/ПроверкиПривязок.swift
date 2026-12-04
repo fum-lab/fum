@@ -1045,6 +1045,50 @@ import Testing
         #expect(throws: Отказ.self) { try кандидатыFoundation(Data(безТипа.utf8), модуль: "Foundation", типы: ["URL"]) }
     }
 
+    @Test func сверкаГрафовFoundationLinuxРазличаетНаличиеИДоступность() throws {
+        let вход = """
+        {"metadata":{"generator":"Swift version 6.2.4 (swift-6.2.4-RELEASE)"},
+         "module":{"name":"FoundationEssentials","platform":{"architecture":"aarch64","operatingSystem":{"name":"linux"}}},
+         "symbols":[
+           {"identifier":{"precise":"s:URL"},"kind":{"identifier":"swift.struct"},"pathComponents":["URL"],"declarationFragments":[{"spelling":"struct URL"}]},
+           {"kind":{"identifier":"swift.property"},"pathComponents":["URL","absoluteString"],"declarationFragments":[{"spelling":"var absoluteString: String { get }"}]},
+           {"kind":{"identifier":"swift.property"},"pathComponents":["URL","linuxOnly"],"declarationFragments":[{"spelling":"var linuxOnly: Int { get }"}],
+            "availability":[{"domain":"macOS","isUnconditionallyUnavailable":true},{"domain":"Swift","introduced":{"major":6,"minor":2}}]},
+           {"kind":{"identifier":"swift.property"},"pathComponents":["URL","expired"],"declarationFragments":[{"spelling":"var expired: String { get }"}],
+            "availability":[{"domain":"*","isUnconditionallyDeprecated":true}]}]}
+        """
+        let имя = "FoundationEssentials.symbols.json"
+        let выпуск = Set(["Foundation.URL.absoluteString(FoundationEssentials.URL)"])
+        let новый = "Foundation.URL.linuxOnly(URL)"
+        let данные = Data(вход.utf8)
+        let сверка = try СверкаFoundationLinux([имя: данные], выпуск: выпуск)
+        #expect(сверка.отчёт.точныхСовпадений == 0)
+        #expect(сверка.отчёт.совпалоПослеСнятияКвалификаторов == 1)
+        #expect(сверка.отчёт.дополнения == [новый])
+        #expect(сверка.отчёт.графы[0].пропуски["deprecated"] == 1)
+        let расширение = try СверкаFoundationLinux(["FoundationEssentials@_StringProcessing.symbols.json": данные], выпуск: выпуск)
+        #expect(расширение.отчёт.дополнения == [новый])
+        let код = try сверка.код([новый])
+        #expect(код.contains("import Foundation\n"))
+        #expect(код.contains("импорт: \"Foundation\""))
+        #expect(код.contains("добавить(\"\(новый)\","))
+        #expect(throws: Отказ.self) { _ = try сверка.код([новый, новый]) }
+        #expect(throws: Отказ.self) { _ = try сверка.код(["Foundation.URL.absoluteString(URL)"]) }
+        let другой = вход.replacingOccurrences(of: "FoundationEssentials", with: "Foundation")
+            .replacingOccurrences(of: "linuxOnly: Int", with: "linuxOnly: String")
+        let коллизия = try СверкаFoundationLinux([имя: данные, "Foundation.symbols.json": Data(другой.utf8)], выпуск: выпуск)
+        #expect(коллизия.отчёт.неоднозначные == [новый])
+        #expect(throws: Отказ.self) { _ = try коллизия.код([новый]) }
+        for неверный in [вход.replacingOccurrences(of: "aarch64", with: "x86_64"),
+                         вход.replacingOccurrences(of: #""name":"linux""#, with: #""name":"macosx""#),
+                         вход.replacingOccurrences(of: "version 6.2.4", with: "version 6.2.3")] {
+            #expect(throws: Отказ.self) { _ = try СверкаFoundationLinux([имя: Data(неверный.utf8)], выпуск: выпуск) }
+        }
+        #expect(throws: Отказ.self) {
+            _ = try СверкаFoundationLinux(["FoundationEssentials@../Swift.symbols.json": данные], выпуск: выпуск)
+        }
+    }
+
     @Test func кодировкиСтрокПроверяютПротоколИСпециализациюБайтов() throws {
         let граф = """
         {"module":{"name":"Foundation"},"symbols":[
