@@ -2,14 +2,28 @@
 set -euo pipefail
 export LC_ALL=C
 
-[[ $# -eq 0 || $# -eq 2 ]] || exit 2
+[[ $# -eq 0 || $# -eq 2 || $# -eq 3 ]] || exit 2
 dir=Приложения/FUMA/Привязки/Swift/Overloads
+target=${3:-arm64-apple-macos27.3}
+case "$target" in
+    arm64-apple-macos27.3) sdk_name=macosx ;;
+    arm64-apple-ios27.3) sdk_name=iphoneos ;;
+    arm64-apple-ios27.3-simulator) sdk_name=iphonesimulator ;;
+    arm64-apple-tvos27.3) sdk_name=appletvos ;;
+    arm64-apple-tvos27.3-simulator) sdk_name=appletvsimulator ;;
+    arm64-apple-watchos27.3) sdk_name=watchos ;;
+    arm64-apple-watchos27.3-simulator) sdk_name=watchsimulator ;;
+    arm64-apple-xros27.3) sdk_name=xros ;;
+    arm64-apple-xros27.3-simulator) sdk_name=xrsimulator ;;
+    *) echo "Цель вне профилей Apple SDK 27.3: $target" >&2; exit 2 ;;
+esac
+sdk=$(xcrun --sdk "$sdk_name" --show-sdk-version)
+[[ $sdk = 27.3 ]] || exit 2
+sdk_path=$(xcrun --sdk "$sdk_name" --show-sdk-path)
+swiftc=$(xcrun --sdk "$sdk_name" --find swiftc)
+compiler=$("$swiftc" --version)
 plan=$(cat "${1:-$dir/сопоставление.json}" && printf .)
 translation=$(cat "${2:-$dir/все.swift}" && printf .)
-sdk=$(xcrun --sdk macosx --show-sdk-version)
-[[ $sdk = 27.3 ]] || exit 2
-target=arm64-apple-macos27.3
-compiler=$(xcrun --sdk macosx swiftc --version)
 plan_sha=$(printf %s "${plan%.}" | shasum -a 256)
 translation_sha=$(printf %s "${translation%.}" | shasum -a 256)
 
@@ -53,8 +67,8 @@ source=$({
 ')
 
 references=$(printf '%s\n' "$source" |
-    xcrun --sdk macosx swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-        -target "$target" -module-name FUMASwiftOverloads -emit-silgen -o - - |
+    "$swiftc" -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+        -sdk "$sdk_path" -target "$target" -module-name FUMASwiftOverloads -emit-silgen -o - - |
     awk '
         /^\/\/ closure #1 in probe[0-9]+\(\)$/ {
             name=$NF; sub(/\(\)$/, "", name); sub(/^probe/, "", name)

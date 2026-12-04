@@ -1,0 +1,119 @@
+{
+  "arm64-apple-macos27.3": {
+    "схема": "fum.выбор-перегрузок-Swift.1",
+    "sdk": "27.3",
+    "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+    "переводSHA256": "70f37353cefe758f47a7888a394149e508e4bad2618cc4f18d60d51a0c93f875",
+    "проверено": 916,
+    "графыSHA256": {
+      "Swift.symbols.json": "4db0e988fc6d2f529331ebdbd653c7c151927e9e50572edd3dbbe97696e87a45",
+      "_Concurrency@Swift.symbols.json": "5e2a3af99095d905fd8954ac6369e6a036b661bf15ad5bd2364ac2af5582bc0d",
+      "_StringProcessing@Swift.symbols.json": "9b08c161a70eda5ec7c9c5357e2fa89378d65396f9bbe8403316cdd2d3e5fac3"
+    }
+  },
+  "arm64-apple-ios27.3": {
+    "схема": "fum.выбор-перегрузок-Swift.1",
+    "sdk": "27.3",
+    "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+    "переводSHA256": "70f37353cefe758f47a7888a394149e508e4bad2618cc4f18d60d51a0c93f875",
+    "проверено": 916,
+    "графыSHA256": {
+      "Swift.symbols.json": "d6a35598bfebaa06a595068684440ec803ecf5f0f3c596c5e23c58e71e6e4559",
+      "_Concurrency@Swift.symbols.json": "197dacde571784d7d8fb4be44bd9829b01ab3fef88212da5dffc3d9fac168c7b",
+      "_StringProcessing@Swift.symbols.json": "3d2438b0a1368c6eca3fe26b42f3da48bce4d2115bc56b806fe5d715cb7a2dda"
+    }
+  },
+  "arm64-apple-ios27.3-simulator": {
+    "схема": "fum.выбор-перегрузок-Swift.1",
+    "sdk": "27.3",
+    "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+    "переводSHA256": "70f37353cefe758f47a7888a394149e508e4bad2618cc4f18d60d51a0c93f875",
+    "проверено": 916,
+    "графыSHA256": {
+      "Swift.symbols.json": "a9c8f15ec9673d5b81339f9522741c2d8aef81bb5041ff250221fefee76428a7",
+      "_Concurrency@Swift.symbols.json": "7eaaee8c29a948fc8128be9644083c2a5e0af872124a13fde4779b338ef6d22c",
+      "_StringProcessing@Swift.symbols.json": "0b145a5ca9f99ce54f7d374c44330a443b3e98145dfd63e13eeac9b8232a155d"
+    }
+  },
+  "arm64-apple-tvos27.3": {
+    "схема": "fum.выбор-перегрузок-Swift.1",
+    "sdk": "27.3",
+    "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+    "переводSHA256": "70f37353cefe758f47a7888a394149e508e4bad2618cc4f18d60d51a0c93f875",
+    "проверено": 916,
+    "графыSHA256": {
+      "Swift.symbols.json": "dc6488be27a94543f45390e6aee206f93fff1f6fb0dc98572cf6a06502e98efb",
+      "_Concurrency@Swift.symbols.json": "a8bd001f308eb32e6aec7834b456b33be278b3e333e8ebb86ef5b3aceb9d6b10",
+      "_StringProcessing@Swift.symbols.json": "0e938e0358b15c3bd012cdb0d4b6d8c57064cb8ba281681ebce4f48877fe04d8"
+    }
+  },
+  "arm64-apple-tvos27.3-simulator": {
+    "схема": "fum.выбор-перегрузок-Swift.1",
+    "sdk": "27.3",
+    "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+    "переводSHA256": "70f37353cefe758f47a7888a394149e508e4bad2618cc4f18d60d51a0c93f875",
+    "проверено": 916,
+    "графыSHA256": {
+      "Swift.symbols.json": "1f2e26377fe1fe178eeadeed03ce48dd9209b0312a95b29fa718193779c577f3",
+      "_Concurrency@Swift.symbols.json": "6cca18e62f251abf2321ffdd1f781a222c122adc77edd9708867593af5085bb7",
+      "_StringProcessing@Swift.symbols.json": "390d8ba6c34b014ed6a8c9590a06d7dc023832c57732c7f870426e3c45283cb9"
+    }
+  },
+  "arm64-apple-xros27.3": {
+    "схема": "fum.выбор-перегрузок-Swift.1",
+    "sdk": "27.3",
+    "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+    "переводSHA256": "70f37353cefe758f47a7888a394149e508e4bad2618cc4f18d60d51a0c93f875",
+    "проверено": 916,
+    "графыSHA256": {
+      "Swift.symbols.json": "fc6f44ff392e859ef452f5f56a65ab595a0b63cf0e39574829105c954b96926e",
+      "_Concurrency@Swift.symbols.json": "ffe7e2f1df4884bef1cdf4100137417a55cd3469804637e09d4c6fa2e93cc80f",
+      "_StringProcessing@Swift.symbols.json": "0cc1d81ddb529e67311d500c9c9ea6064d17cedec8dee8b1b20b3f84f6f8c43b"
+    }
+  },
+  "arm64-apple-xros27.3-simulator": {
+    "схема": "fum.выбор-перегрузок-Swift.1",
+    "sdk": "27.3",
+    "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+    "переводSHA256": "70f37353cefe758f47a7888a394149e508e4bad2618cc4f18d60d51a0c93f875",
+    "проверено": 916,
+    "графыSHA256": {
+      "Swift.symbols.json": "1e86ad2a18bbaaeeaf317f67d6230253b7a0552d698174e7a95ec6846cfd8054",
+      "_Concurrency@Swift.symbols.json": "e298819db64884f9f122ce5bcfb354e06c1e56662e5249da34daf7ab615bf66b",
+      "_StringProcessing@Swift.symbols.json": "31c644df42e030f55ef89a7aeb69f71f9baed9601a1308b268c19e329482ed19"
+    }
+  },
+  "arm64-apple-watchos27.3": {
+    "схема": "fum.выбор-перегрузок-Swift.1",
+    "sdk": "27.3",
+    "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+    "переводSHA256": "70f37353cefe758f47a7888a394149e508e4bad2618cc4f18d60d51a0c93f875",
+    "проверено": 916,
+    "графыSHA256": {
+      "Swift.symbols.json": "13ee96ddcbca0a74815a41a6c21282a2c893fa839c9a2fc57199b833fd5be075",
+      "_Concurrency@Swift.symbols.json": "109a1644021a47b399a9389fcfec25fe1acce3c701e5808d1963437e05ded419",
+      "_StringProcessing@Swift.symbols.json": "6e5f63e1ea295776b1123477c19a154185bb17932debe6f81f25ebd371ab5752"
+    }
+  },
+  "arm64-apple-watchos27.3-simulator": {
+    "схема": "fum.выбор-перегрузок-Swift.1",
+    "sdk": "27.3",
+    "компилятор": "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)\nTarget: arm64-apple-macosx27.3.0",
+    "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+    "переводSHA256": "70f37353cefe758f47a7888a394149e508e4bad2618cc4f18d60d51a0c93f875",
+    "проверено": 916,
+    "графыSHA256": {
+      "Swift.symbols.json": "5231288d09f6c5e5d5a1f3da85d00d0d4937d120ac63fef94a17fc2aa8f61f06",
+      "_Concurrency@Swift.symbols.json": "fc176a2e98d202e64ef9958cbcd1e52f1685ea4208d37994d551f0a5558e9df7",
+      "_StringProcessing@Swift.symbols.json": "87def9e1291e934cc519858fc11612f3cf7d17ddf8e32affecec4b8302d9f7eb"
+    }
+  }
+}

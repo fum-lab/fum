@@ -101,6 +101,51 @@ swift=$base/Swift
 dir=$swift/FullWidth
 identity=$swift/Identity
 properties=$swift/Availability
+overloads=$swift/Overloads
+targets=(arm64-apple-macos27.3 arm64-apple-{ios,tvos,xros,watchos}27.3{,-simulator})
+digest() { shasum -a 256 < "$1" | cut -d' ' -f1; }
+
+checkOverloadTarget() {
+  local file=$1 target=$2 suffix os variant='' hashes after result
+  local graphs=("$file" "${file%/*}/"*@Swift.symbols.json)
+  suffix=${target#arm64-apple-}
+  os=${suffix%%27.3*}
+  if [[ $os == macos ]]; then os=macosx; fi
+  if [[ $suffix == *-simulator ]]; then variant=simulator; fi
+  hashes=$(shasum -a 256 "${graphs[@]}") || return
+  jq -e --arg os "$os" --arg variant "$variant" '
+      .module.name == "Swift" and (.module.platform |
+        .vendor == "apple" and (.architecture == "arm64" or .architecture == "aarch64") and
+        (.environment // "") == $variant and .operatingSystem.name == $os and
+        (.operatingSystem.minimumVersion | .major == 27 and .minor == 3 and (.patch // 0) == 0))
+    ' "$file" >/dev/null || { echo "Чужая платформа $target" >&2; return 1; }
+  "$gen" --сверить-методы-swift "$file" "$base/Библиотеки" Приложения/FUMA/macOS/docs/специализации-Swift.json --перевод \
+    < "$overloads/все.swift" | cmp - "$overloads/сопоставление.json" || return
+  result=$(bash "$overloads/проверить-выбор.sh" "$overloads/сопоставление.json" "$overloads/все.swift" "$target") || return
+  after=$(shasum -a 256 "${graphs[@]}") || return
+  [[ $after == "$hashes" ]] || { echo "Изменились графы $target" >&2; return 1; }
+  jq -ce --arg hashes "$hashes" --arg target "$target" --slurpfile ref "$overloads/выбор.json" '
+    if ."цель" != $target or ."выбор" != $ref[0]."выбор" or ."проверено" != $ref[0]."проверено" or
+       ."сопоставлениеSHA256" != $ref[0]."сопоставлениеSHA256" or ."переводSHA256" != $ref[0]."переводSHA256"
+    then error("Выбор перегрузок отличается для " + $target)
+    else del(."выбор") + {
+      "графыSHA256":($hashes | split("\n") |
+        map({key:(.[66:]|split("/")|last), value:.[0:64]}) | from_entries)
+    } end' <<< "$result"
+}
+byTarget() {
+  jq -es 'map({key:."цель",value:del(."цель")}) | from_entries'
+}
+if [[ ${1:-} == --сверить-перегрузки ]]; then
+  [[ $# == 3 && -x $2 && -d $3 ]] || exit 2
+  gen=$2
+  for target in "${targets[@]}"; do
+    checkOverloadTarget "$3/$target/graphs/Swift/Swift.symbols.json" "$target" || exit
+    echo "$target выбор перегрузок совпал" >&2
+  done | byTarget
+  exit 0
+fi
+
 checkPropertyKeys() {
   local expected found
   expected=$(jq -ce '."ошибки" | select(length>0)' <<< "$selected")
@@ -228,7 +273,7 @@ files=(
   "$swift"/Values/{проверка.jsonl,ожидание.jsonl,перевод.swift}
   "$identity"/{примеры.jq,проверка.jsonl,ожидание.jsonl,перевод.swift}
   "$properties"/{сверить.sh,проверка.jsonl,ожидание.jsonl,перевод.swift}
-  "$swift"/Overloads/{сверить.sh,проверка.jsonl,ожидание.jsonl,перевод.swift,ключи.jsonl,все.swift,сопоставление.json}
+  "$overloads"/{сверить.sh,проверить-выбор.sh,выбор.json,проверка.jsonl,ожидание.jsonl,перевод.swift,ключи.jsonl,все.swift,сопоставление.json}
   Приложения/FUMA/macOS/docs/специализации-Swift.json
   "$base/Библиотеки/SHA256SUMS" "$generator/Sources/ПроверкаSDK.swift"
   "$generator/Tests/ПроверкиПривязок.swift" "$generator/Plugin/Подключение.swift"
@@ -243,7 +288,6 @@ suites=("$swift" "$swift/Integers" "$dir" "$swift/Effects" "$swift/Exact" "$swif
 for suite in "${suites[@]}"; do
   files+=("$suite"/{проверка.jsonl,ожидание.jsonl,перевод.swift})
 done
-digest() { shasum -a 256 < "$1" | cut -d' ' -f1; }
 # Читаем только обычные входные потоки из точного коммита. Содержимое
 # прежнего выпуска остаётся данными. Git не меняет дерево, индекс и настройки.
 historyGit() {
@@ -269,8 +313,8 @@ inputs() {
 if (( !onlyGrowth )); then
   files+=("${graph%/*}/"*@Swift.symbols.json)
   if [[ $# == 5 ]]; then
-    for suffix in macos27.3 {ios,tvos,xros,watchos}27.3{,-simulator}; do
-      files+=("$5/arm64-apple-$suffix/graphs/Swift/"*@Swift.symbols.json)
+    for target in "${targets[@]}"; do
+      files+=("$5/$target/graphs/Swift/Swift.symbols.json" "$5/$target/graphs/Swift/"*@Swift.symbols.json)
     done
   fi
   before=$(inputs)
@@ -317,7 +361,7 @@ if [[ -n $baseline ]]; then
 elif (( onlyGrowth )); then exit 2
 fi
 if (( onlyGrowth )); then jq . <<< "$growth"; exit 0; fi
-methods=$(bash "$swift/Overloads/сверить.sh" "$fum" "$gen" "$graph")
+methods=$(bash "$overloads/сверить.sh" "$fum" "$gen" "$graph")
 propertyAudit=$("$gen" --сверить-свойства-swift "$graph" "$base/Библиотеки")
 # Пятый аргумент включает сверку всех девяти графов SDK выпуска 27.3.
 # Одного совпадения имени каталога недостаточно для определения платформы.
@@ -329,24 +373,14 @@ if [[ $# == 5 ]]; then
   selectionHashes=$(selection "$root" суммы)
   selection "$root" код | cmp "$src/ПривязкиAPI.swift" -
   graphs='{}'
-  for suffix in macos27.3 {ios,tvos,xros,watchos}27.3{,-simulator}; do
-    target="arm64-apple-$suffix"
+  reports=()
+  for target in "${targets[@]}"; do
     file="$5/$target/graphs/Swift/Swift.symbols.json"
-    os=${suffix%%27.3*}
-    if [[ $os == macos ]]; then os=macosx; fi
-    envName=''
-    if [[ $suffix == *-simulator ]]; then envName=simulator; fi
-    sha=$(digest "$file")
-    jq -e --arg os "$os" --arg variant "$envName" '
-      .module.name == "Swift" and (.module.platform |
-        .vendor == "apple" and (.architecture == "arm64" or .architecture == "aarch64") and
-        (.environment // "") == $variant and .operatingSystem.name == $os and
-        (.operatingSystem.minimumVersion | .major == 27 and .minor == 3 and (.patch // 0) == 0))
-    ' "$file" >/dev/null || { echo "Чужая платформа $target" >&2; exit 1; }
+    report=$(checkOverloadTarget "$file" "$target")
+    reports+=("$report")
+    sha=$(jq -er '."графыSHA256"["Swift.symbols.json"]' <<< "$report")
     "$gen" --доступность-swift "$file" | cmp "$base/доступность-Swift.json" -
     "$gen" --сверить-свойства-swift "$file" "$base/Библиотеки" | cmp - <(printf '%s\n' "$propertyAudit")
-    "$gen" --сверить-методы-swift "$file" "$base/Библиотеки" Приложения/FUMA/macOS/docs/специализации-Swift.json --перевод \
-      < "$swift/Overloads/все.swift" | cmp - "$swift/Overloads/сопоставление.json"
     "$gen" --последовательности "$file" | cmp "$src/Последовательности.swift" -
     "$gen" --цель arm64-apple-macos15.0 --кортежи-sdk "$file" \
       ReportingOverflow,FullWidth,quotientAndRemainder 10001 "$swift/Integers/README.md" --разбор-целых |
@@ -356,6 +390,8 @@ if [[ $# == 5 ]]; then
     graphs=$(jq -cn --argjson old "$graphs" --arg key "$target" --arg sha "$sha" '$old + {($key):$sha}')
   done
   jq -e --arg sha "$(digest "$graph")" 'length == 9 and .["arm64-apple-macos27.3"] == $sha' <<< "$graphs" >/dev/null
+  methods=$(printf '%s\n' "${reports[@]}" | byTarget |
+    jq -ce --argjson methods "$methods" '$methods + {"выборПоЦелям":.}')
 fi
 system=$(sw_vers -productVersion)
 compiler=$(xcrun swiftc --version 2>&1)

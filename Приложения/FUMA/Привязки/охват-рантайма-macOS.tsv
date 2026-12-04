@@ -14,7 +14,7 @@ AdSupport	2	2	2	0	0
 AddressBook	184	184	184	0	0
 AppIntents	799	799	799	0	0
 AppIntentsTypeSupport	229	229	229	0	0
-AppKit	12060	12431	12060	0	371
+AppKit	12060	12900	12060	0	840
 AppTrackingTransparency	9	10	9	0	1
 AppleArchive	283	283	283	0	0
 AppleTextureEncoder	125	125	125	0	0
@@ -105,7 +105,7 @@ ExtensionKit	8	8	8	0	0
 ExternalAccessory	79	83	79	0	4
 FFI	65	65	65	0	0
 FSKit	575	602	575	0	27
-FUMA	0	634	0	0	634
+FUMA	0	644	0	0	644
 FamilyControls	19	19	19	0	0
 FileProvider	460	483	460	0	23
 FileProviderUI	14	16	14	0	2
@@ -197,7 +197,7 @@ PhotosUI	418	435	418	0	17
 PreferencePanes	31	32	31	0	1
 PushKit	11	12	11	0	1
 Quartz	252	257	252	0	5
-QuartzCore	783	810	783	0	27
+QuartzCore	783	861	783	0	78
 QuickLook	25	25	25	0	0
 QuickLookThumbnailing	74	77	74	0	3
 QuickLookUI	29	30	29	0	1
