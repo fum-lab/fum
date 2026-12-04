@@ -1,4 +1,5 @@
 import Darwin
+import Dispatch
 import Foundation
 import Testing
 import FUMStructuringOperatorMemory
@@ -39,11 +40,30 @@ func парныйУзелВосстанавливаетОбеВетви(хран
         #expect(try узел.перейти(.отменить) == .отменено)
         #expect(try узел.снимок() == стоТри)
     }
-    do {
-        let узел = try ИсторияПарногоУзлаFUMA(открыть: каталог)
-        #expect(try узел.снимок() == стоТри)
-        #expect(try узел.принять(вход[2]).память == стоСемь)
+    let программаПроверки = каталог.deletingLastPathComponent().appendingPathComponent("debug/проверка-повтора-узла")
+    let процесс = Process()
+    процесс.executableURL = программаПроверки
+    процесс.currentDirectoryURL = каталог
+    процесс.arguments = ["."]
+    процесс.environment = [:]
+    let источник = Pipe(), приёмник = Pipe()
+    процесс.standardInput = источник
+    процесс.standardOutput = приёмник
+    let завершился = DispatchSemaphore(value: 0)
+    процесс.terminationHandler = { _ in завершился.signal() }
+    try процесс.run()
+    try источник.fileHandleForWriting.write(contentsOf: вход[2])
+    try источник.fileHandleForWriting.close()
+    if завершился.wait(timeout: .now() + .seconds(5)) == .timedOut {
+        kill(процесс.processIdentifier, SIGKILL)
+        процесс.waitUntilExit()
+        Issue.record("Повтор в отдельном процессе превысил 5 секунд")
+        return
     }
+    try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
+    let результат = try приёмник.fileHandleForReading.readToEnd() ?? Data()
+    let снимки = try JSONDecoder().decode([ПамятьПарногоУзла.Снимок].self, from: результат)
+    #expect(снимки == [стоТри, стоСемь])
     do {
         let узел = try ИсторияПарногоУзлаFUMA(открыть: каталог)
         #expect(try узел.снимок() == стоСемь)
