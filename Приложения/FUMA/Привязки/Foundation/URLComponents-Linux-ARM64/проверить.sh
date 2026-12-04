@@ -18,15 +18,19 @@ for mode in рантайм программа; do
   jq -csS 'map(del(."процесс"))' "$out/$mode.jsonl" | cmp "$out/ожидание.json" -
 done
 
-printf '%s\n' '{"id":"url-components","операция":"каталог-функций","аргументы":{"префикс":"FoundationEssentials.URLComponents.","эффекты":"да","отказы":"да"}}' |
-  "$fum" --поток-нативных-вызовов |
-  jq -e '."результат" | fromjson | ."функции" |
-    def local: ."эффекты"."вводВывод" == "нет";
-    (map(select(."операция"|endswith(" set")|not)) |
-      length == 20 and all(.[]; local and ."эффекты"."чистота" == "чистая" and
-        ."эффекты"."основание" == "явные-компоненты-URL")) and
-    (map(select(."операция"|endswith(" set"))) |
-      length == 8 and all(.[]; local and ."эффекты"."состояние" == "изменение-первого-аргумента") and
-      (map(select(."операция"|contains(".scheme("))) | .[0]."отказы".EINVAL == "неверная-схема-URL") and
-      (map(select(."операция"|contains(".port("))) | .[0]."отказы".ERANGE == "отрицательный-порт-URL"))' >/dev/null
+jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
+  jq -c '{id:., "операция":"каталог-функций","аргументы":{"префикс":.,"эффекты":"да","отказы":"да"}}' > "$out/каталог-запросы.jsonl"
+"$fum" --поток-нативных-вызовов < "$out/каталог-запросы.jsonl" |
+  jq -se '
+    length == 38 and all(.[]; . as $row |
+      (."результат" | fromjson | ."функции") as $functions |
+      ($functions|length)==1 and ($functions[0] |
+      ."операция"==$row.id and ."эффекты"."вводВывод"=="нет" and
+      (if ."операция"|test(" (set|mutating)$") then
+         ."эффекты"."состояние"=="изменение-первого-аргумента" and
+         (if ."операция"|contains(".scheme(") then ."отказы".EINVAL == "неверная-схема-URL"
+          elif ."операция"|contains(".port(") then ."отказы".ERANGE == "отрицательный-порт-URL"
+          else true end)
+       else ."эффекты"."чистота"=="чистая" and ."эффекты"."основание"=="явные-компоненты-URL"
+       end)))' >/dev/null
 wc -l < "$out/вход.jsonl"

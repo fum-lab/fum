@@ -54,3 +54,34 @@ row("kept-port";"port(URLComponents)";{"1":"@edit"};"8443"),
 row("cleared-url";"string(URLComponents)";{"1":"@edit"};"\"https://example.invalid/a%20b\""),
 row("relative-path";"path(URLComponents,String) set";{"1":"@edit","2":"\"relative\""};"null"),
 row("no-url";"url(URLComponents)";{"1":"@edit"};"null")
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials."+$name),"аргументы":$args,"результат":$result};
+  (
+    ({id:"flag",name:"k",value:"null"},{id:"blank",name:"k",value:"\"\""},{id:"value",name:"k",value:"\"a b\""}) |
+    check(("item-"+.id);"URLQueryItem.init(name:String,value:String?)";
+      {"1":(.name|tojson),"2":.value,"сохранить":.id};("@" + .id | tojson))
+  ),
+  check("item-name";"URLQueryItem.name(URLQueryItem)";{"1":"@flag"};"\"k\""),
+  check("item-nil";"URLQueryItem.value(URLQueryItem)";{"1":"@flag"};"null"),
+  check("item-empty";"URLQueryItem.value(URLQueryItem)";{"1":"@blank"};"\"\""),
+  check("item-equal";"URLQueryItem.==(URLQueryItem,URLQueryItem)";{"1":"@flag","2":"@flag"};"true"),
+  check("item-different";"URLQueryItem.!=(URLQueryItem,URLQueryItem)";{"1":"@flag","2":"@blank"};"true"),
+  row("query-parse";"init(string:String)";{"1":"\"https://example.invalid/?k&k=&k=a%20b\"","сохранить":"query-source"};"\"@query-source\""),
+  row("query-items";"queryItems(URLComponents)";{"1":"@!query-source","сохранить":"query-items"};"\"@query-items\""),
+  row("query-target";"init()";{"сохранить":"query-target"};"\"@query-target\""),
+  row("write-query-items";"queryItems(URLComponents,[URLQueryItem]?) set";{"1":"@query-target","2":"@query-items"};"null"),
+  row("query-roundtrip";"percentEncodedQuery(URLComponents)";{"1":"@query-target"};"\"k&k=&k=a%20b\""),
+  row("clear-query-items";"queryItems(URLComponents,[URLQueryItem]?) set";{"1":"@query-target","2":"null"};"null"),
+  row("cleared-query-items";"query(URLComponents)";{"1":"@query-target"};"null"),
+  row("url-base";"url(URLComponents)";{"1":"@!query-source","сохранить":"url-base"};"\"@url-base\""),
+  check("url-appending-items";"URL.appending(URL,[URLQueryItem])";
+    {"1":"@!url-base","2":"@[\"flag\",\"blank\",\"value\"]","сохранить":"url-items"};"\"@url-items\""),
+  check("url-append-item";"URL.append(URL,[URLQueryItem]) mutating";
+    {"1":"@url-items","2":"@[\"blank\"]"};"null"),
+  row("components-from-url";"init(url:URL,resolvingAgainstBaseURL:Bool)";
+    {"1":"@url-items","2":"false","сохранить":"from-url"};"\"@from-url\""),
+  row("url-items-order";"percentEncodedQuery(URLComponents)";{"1":"@!from-url"};
+    "\"k&k=&k=a%20b&k&k=&k=a%20b&k=\"")
+)
