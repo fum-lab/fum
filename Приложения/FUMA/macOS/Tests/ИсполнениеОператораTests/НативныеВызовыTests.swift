@@ -1246,6 +1246,30 @@ private struct ОтветТеста: Decodable {
         #expect(!группа.contains("маска"))
     }
 
+    @Test func переводСобытияСохраняетГраницыБезВходныхДанных() async throws {
+        let вход = #"""
+        {"событие":{"поля":{"значение":"81.12345"},"вызовы":[
+          {"id":"пример-входа-6931","операция":"Swift.Double.squareRoot(Double)","аргументы":{"1":"$значение"}},
+          {"id":"пример-ответа-6931","операция":"Swift.Double.squareRoot(Double)","аргументы":{"1":"$результат:1"}}
+        ]}}
+        """#.replacingOccurrences(of: "\n", with: "") + "\n"
+        for варианты in [["--события"], ["--файлы", "--события"]] {
+            let код = try await обработать(вход, параметры: ["--перевести-вызовы-в-swift"] + варианты)
+            let исходники = варианты.contains("--файлы")
+                ? try JSONDecoder().decode([String:String].self, from: код).values.joined(separator: "\n")
+                : String(decoding: код, as: UTF8.self)
+            #expect(исходники.contains("try начатьСобытие(&память"))
+            #expect(исходники.contains("try закончитьСобытие(&память)"))
+            #expect(!исходники.contains("81.12345"))
+            #expect(!исходники.contains("пример-входа-6931"))
+            #expect(!исходники.contains("пример-ответа-6931"))
+        }
+        let неверный = вход.replacingOccurrences(of: "$результат:1", with: "$результат:2")
+        await #expect(throws: ПамятьAPI.Отказ.аргументы) {
+            try await обработать(неверный, параметры: ["--перевести-вызовы-в-swift", "--события"])
+        }
+    }
+
     @Test func совместныеИмпортыПеревода() async throws {
         let запрос = #"{"id":"1","операция":"SpriteKit.SpriteView.DebugOptions.showsFPS()","аргументы":{"сохранить":"флаг"}}"#
         let код = String(decoding: try await обработать(запрос + "\n", параметры: ["--перевести-вызовы-в-swift"]), as: UTF8.self)

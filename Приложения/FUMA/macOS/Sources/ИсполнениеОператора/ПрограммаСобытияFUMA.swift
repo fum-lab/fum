@@ -12,38 +12,7 @@ public struct ШагСобытияFUMA: Codable, Sendable, Equatable {
 }
 
 @MainActor struct ПрограммаСобытияFUMA {
-    enum Аргумент {
-        case строка(String)
-        case поле(String)
-        case результат(Int)
-
-        init(_ строка: String, предыдущих: Int, поля: Set<String>) throws {
-            if строка == "$значение" || строка.hasPrefix("$событие:") {
-                let имя = строка == "$значение" ? "значение" : String(строка.dropFirst("$событие:".count))
-                guard поля.contains(имя) else { throw ПамятьAPI.Отказ.аргументы }
-                self = .поле(имя)
-            } else if строка.hasPrefix("$результат:") {
-                guard let номер = Int(строка.dropFirst("$результат:".count)),
-                      номер > 0, номер <= предыдущих
-                else { throw ПамятьAPI.Отказ.аргументы }
-                self = .результат(номер - 1)
-            } else {
-                self = .строка(строка)
-            }
-        }
-
-        func подставить(поля: [String: String], ответ: (Int) throws -> String) throws -> String {
-            switch self {
-            case .строка(let текст):
-                return текст
-            case .поле(let имя):
-                guard let текст = поля[имя] else { throw ПамятьAPI.Отказ.аргументы }
-                return текст
-            case .результат(let индекс):
-                return try ответ(индекс)
-            }
-        }
-    }
+    typealias Аргумент = АргументСобытия
 
     private struct Шаг {
         let исходник: ШагСобытияFUMA

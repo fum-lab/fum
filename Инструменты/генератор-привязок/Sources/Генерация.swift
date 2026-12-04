@@ -3076,9 +3076,10 @@ struct СписокПривязок {
     }
 }
 
-func исходникПотокаAPI(_ поток: String, типСодержимого: String) -> String {
-    [меткаПривязок, поток, типСодержимого,
-     "let текстТипаСодержимогоAPI = " + String(reflecting: типСодержимого), ""].joined(separator: "\n")
+func исходникПотокаAPI(_ поток: String, типСодержимого: String, аргументыСобытия: String) -> String {
+    [меткаПривязок, поток, типСодержимого, аргументыСобытия,
+     "let текстТипаСодержимогоAPI = " + String(reflecting: типСодержимого),
+     "let текстАргументовСобытияAPI = " + String(reflecting: аргументыСобытия), ""].joined(separator: "\n")
 }
 
 func сгенерировать(_ наборы: [СписокПривязок], номер: Int? = nil, части: [Int] = [], наследуемыеMacOS: Bool = false) throws -> String {
@@ -3534,10 +3535,13 @@ func исходникBase64(_ данные: Data) throws -> String {
                 return
             }
             if пути.first == "--поток-api" {
-                guard пути.count == 3 else { throw Отказ("--поток-api поток.swift тип-содержимого.swift") }
+                guard пути.count == 4 else {
+                    throw Отказ("--поток-api поток.swift тип-содержимого.swift аргументы-события.swift")
+                }
                 let поток = try String(contentsOfFile: пути[1], encoding: .utf8)
                 let тип = try String(contentsOfFile: пути[2], encoding: .utf8)
-                let исходник = исходникПотокаAPI(поток, типСодержимого: тип)
+                let аргументы = try String(contentsOfFile: пути[3], encoding: .utf8)
+                let исходник = исходникПотокаAPI(поток, типСодержимого: тип, аргументыСобытия: аргументы)
                 try FileHandle.standardOutput.write(contentsOf: Data(исходник.utf8))
                 return
             }

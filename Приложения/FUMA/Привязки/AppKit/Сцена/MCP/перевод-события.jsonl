@@ -1,0 +1,6 @@
+{"id":"window","операция":"FUMA.Scene.window(CGRect)","аргументы":{"1":"[[220,450],[430,265]]","сохранить":"window"}}
+{"id":"circle","операция":"AppKit.NSView.init(frame:Foundation.NSRect)","аргументы":{"1":"[[10,20],[40,40]]","сохранить":"circle"}}
+{"событие":{"поля":{"значение":"81","высота":"24"},"вызовы":[{"id":"root","операция":"Swift.Double.squareRoot(Double)","аргументы":{"1":"$значение"}},{"id":"size","операция":"CoreGraphics.CGSize.init(width:Double,height:Double)","аргументы":{"1":"$результат:1","2":"$событие:высота"}},{"id":"resize","операция":"AppKit.NSView.setFrameSize(NSView,Foundation.NSSize)","аргументы":{"1":"@circle","2":"$результат:2"}},{"id":"local","операция":"AppKit.NSView.frame(NSView)","аргументы":{"1":"@circle","сохранить":"рамкаСобытия"}}]}}
+{"id":"scope","операция":"освободить-значение","аргументы":{"имя":"рамкаСобытия"}}
+{"id":"observe","операция":"AppKit.NSView.frame(NSView)","аргументы":{"1":"@circle"}}
+{"событие":{"поля":{"значение":"256"},"вызовы":[{"id":"next-root","операция":"Swift.Double.squareRoot(Double)","аргументы":{"1":"$значение"}},{"id":"next-result","операция":"Swift.Double.squareRoot(Double)","аргументы":{"1":"$результат:1"}}]}}

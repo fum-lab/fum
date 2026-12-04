@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [4 декабря 2026. Перевод программы события FUMA в Swift](2026-12-04-перевод-программы-события.md)
+
 - [4 декабря 2026. Сверка события в восстановленной сцене](2026-12-04-событие-в-восстановленной-сцене.md)
 
 - [4 декабря 2026. Сверка потока открытия сцены в трёх исполнителях](2026-12-04-поток-открытия-сцены.md)
@@ -97,6 +99,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 03:50:32 MSK -->
-<!-- content-sha256: sha256:891b562cc4b44e4da49af37f6b1dbc07d971a27ac8ff39eb39dcba54b46f75c1 -->
+<!-- last-content-edit: 2026-12-04 04:12:49 MSK -->
+<!-- content-sha256: sha256:5d85fc3aae921aa11be29f2ed4a7dd9cd861253de061ae96cb88f4f8e8007ab6 -->
 <!-- FUM-MD-RECENCY:END -->

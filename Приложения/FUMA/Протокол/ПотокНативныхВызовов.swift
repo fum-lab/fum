@@ -11,12 +11,6 @@ public enum ПотокНативныхВызовов {
     public static let перевод = "--перевести-вызовы-в-swift"
     static let пределСтроки = 4096
 
-    private struct Запрос: Decodable {
-        let id: String
-        let операция: String
-        let аргументы: [String: String]
-    }
-
     private struct Ответ: Encodable {
         let id: String?
         let процесс = getpid()
@@ -25,9 +19,7 @@ public enum ПотокНативныхВызовов {
         var сбой: ПамятьAPI.Сбой?
     }
 
-    @MainActor private static func вызвать(_ строка: Data, память: inout ПамятьAPI) async -> Ответ {
-        guard let запрос = try? JSONDecoder().decode(Запрос.self, from: строка),
-              !запрос.id.isEmpty else { return Ответ(id: nil, ошибка: "неверный-запрос") }
+    @MainActor private static func вызвать(_ запрос: ЗапросПотокаAPI, память: inout ПамятьAPI) async -> Ответ {
         do {
             let выполнить: @MainActor (String, [String: String], inout ПамятьAPI) async throws -> String = КаталогAPI.общий.вызвать
             let результат = try await выполнить(запрос.операция, запрос.аргументы, &память)
@@ -46,11 +38,15 @@ public enum ПотокНативныхВызовов {
     @MainActor public static func обслужить(
         аргументы: [String], вход: FileHandle = .standardInput, выход: FileHandle = .standardOutput
     ) async throws {
-        let раздельно = аргументы == [перевод, "--файлы"]
-        let трансляция = раздельно || аргументы == [перевод]
-        guard трансляция || аргументы == [флаг] else { throw ОшибкаКомандногоИсполнения.аргументы }
+        let события = аргументы.last == "--события"
+        let режим = события ? Array(аргументы.dropLast()) : аргументы
+        let раздельно = режим == [перевод, "--файлы"]
+        let трансляция = раздельно || режим == [перевод]
+        guard трансляция || режим == [флаг] else { throw ОшибкаКомандногоИсполнения.аргументы }
         var память = ПамятьAPI()
         var операции: [String] = []
+        var блоки: [Int: Int] = [:]
+        let декодировщик = JSONDecoder()
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         func отправить(_ ответ: Ответ) throws {
@@ -59,6 +55,51 @@ public enum ПотокНативныхВызовов {
             try выход.write(contentsOf: данные)
         }
 
+        func обработать(_ строка: Data) async throws {
+            if события, case .событие(let пакет) = try декодировщик.decode(СтрокаПотокаAPI.self, from: строка) {
+                let каталог = КаталогAPI.общий
+                let событие = try СобытиеПотокаAPI(пакет) { ключ in
+                    let имя = try каталог.ключВызова(ключ)
+                    guard каталог.синхронныйВызов(имя) else { throw КаталогAPI.Отказ.имя }
+                    return имя
+                }
+                if трансляция {
+                    guard операции.count <= 65_536 - событие.числоШагов else { throw КаталогAPI.Отказ.аргументы }
+                    блоки[операции.count] = событие.числоШагов
+                    операции.append(contentsOf: пакет.вызовы.map(\.операция))
+                } else {
+                    var памятьСобытия = память
+                    var ответы: [String] = []
+                    for индекс in 0..<событие.числоШагов {
+                        let запрос = try событие.запрос(индекс, ответы: ответы)
+                        let ответ = await вызвать(запрос, память: &памятьСобытия)
+                        try отправить(ответ)
+                        guard let значение = ответ.результат else { break }
+                        ответы.append(значение)
+                    }
+                }
+                return
+            }
+            if строка.count > пределСтроки {
+                guard !трансляция else { throw КаталогAPI.Отказ.аргументы }
+                try отправить(Ответ(id: nil, ошибка: "превышен-размер"))
+                return
+            }
+            guard let запрос = try? декодировщик.decode(ЗапросПотокаAPI.self, from: строка),
+                  !запрос.id.isEmpty else {
+                guard !трансляция else { throw КаталогAPI.Отказ.аргументы }
+                try отправить(Ответ(id: nil, ошибка: "неверный-запрос"))
+                return
+            }
+            if трансляция {
+                guard операции.count < 65_536 else { throw КаталогAPI.Отказ.аргументы }
+                операции.append(запрос.операция)
+            } else {
+                try отправить(await вызвать(запрос, память: &память))
+            }
+        }
+
+        let предел = события ? ПакетСобытияAPI.пределСтроки : пределСтроки
         var буфер = [UInt8](repeating: 0, count: пределСтроки)
         var строка = Data()
         var переполнение = false
@@ -72,12 +113,12 @@ public enum ПотокНативныхВызовов {
                 if трансляция {
                     guard !переполнение, строка.isEmpty else { throw КаталогAPI.Отказ.аргументы }
                     if раздельно {
-                        let файлы = try КаталогAPI.общий.исходники(операции, раздельно: true)
+                        let файлы = try КаталогAPI.общий.исходники(операции, раздельно: true, блоки: блоки)
                         let кодировщик = JSONEncoder()
                         кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
                         try выход.write(contentsOf: кодировщик.encode(файлы))
                     } else {
-                        let код = try КаталогAPI.общий.перевести(операции)
+                        let код = try КаталогAPI.общий.перевести(операции, блоки: блоки)
                         try выход.write(contentsOf: Data(код.utf8))
                     }
                     return
@@ -89,17 +130,15 @@ public enum ПотокНативныхВызовов {
             }
             for байт in буфер.prefix(принято) {
                 if байт == 10 {
-                    if трансляция {
-                        guard !переполнение, операции.count < 65536,
-                              let запрос = try? JSONDecoder().decode(Запрос.self, from: строка),
-                              !запрос.id.isEmpty else { throw КаталогAPI.Отказ.аргументы }
-                        операции.append(запрос.операция)
+                    if переполнение {
+                        guard !трансляция else { throw КаталогAPI.Отказ.аргументы }
+                        try отправить(Ответ(id: nil, ошибка: "превышен-размер"))
                     } else {
-                        try отправить(переполнение ? Ответ(id: nil, ошибка: "превышен-размер") : await вызвать(строка, память: &память))
+                        try await обработать(строка)
                     }
                     строка.removeAll(keepingCapacity: true)
                     переполнение = false
-                } else if строка.count < пределСтроки {
+                } else if строка.count < предел {
                     строка.append(байт)
                 } else {
                     переполнение = true

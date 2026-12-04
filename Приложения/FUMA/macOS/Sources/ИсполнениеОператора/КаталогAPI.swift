@@ -445,14 +445,24 @@ struct КаталогAPI: Sendable {
     }
 
     /// В исходник попадают только выражения из собранных привязок.
-    func перевести(_ операции: [String]) throws -> String {
-        try исходники(операции, раздельно: false)["main.swift"]!
+    func перевести(_ операции: [String], блоки: [Int: Int] = [:]) throws -> String {
+        try исходники(операции, раздельно: false, блоки: блоки)["main.swift"]!
     }
 
-    func исходники(_ операции: [String], раздельно: Bool) throws -> [String: String] {
+    func исходники(_ операции: [String], раздельно: Bool, блоки: [Int: Int] = [:]) throws -> [String: String] {
         guard !операции.isEmpty else { throw Отказ.аргументы }
         let сокращения = Set(операции.filter { $0.hasPrefix("sha256:") }).sorted()
         let операции = try операции.map(полноеИмя)
+        var конецБлока = 0
+        var последниеШаги: Set<Int> = []
+        for (начало, число) in блоки.sorted(by: { $0.key < $1.key }) {
+            guard начало >= конецБлока, операции.indices.contains(начало), (1...16).contains(число),
+                  число <= операции.count - начало,
+                  операции[начало..<начало + число].allSatisfy(синхронныйВызов)
+            else { throw Отказ.аргументы }
+            конецБлока = начало + число
+            последниеШаги.insert(конецБлока - 1)
+        }
         #if os(Linux)
         var модули: Set<String> = ["Foundation", "Glibc"]
         #else
@@ -477,7 +487,14 @@ struct КаталогAPI: Sendable {
                 части.append("    try \(ожидает ? "await " : "")часть\(индекс)(&память)")
                 предыдущая = группа
             }
+            if let число = блоки[индекс] {
+                let ключи = Array(операции[индекс..<индекс + число])
+                файлы[группа, default: []].append("    try начатьСобытие(&память, ключи: \(String(reflecting: ключи)))")
+            }
             файлы[группа, default: []].append(инструкция.код)
+            if последниеШаги.contains(индекс) {
+                файлы[группа, default: []].append("    try закончитьСобытие(&память)")
+            }
         }
         if let предыдущая { файлы[предыдущая, default: []].append("}") }
         var результат: [String: String] = [:]
@@ -492,7 +509,9 @@ struct КаталогAPI: Sendable {
         }
         let типСодержимого = операции.contains("тип-содержимого")
         if типСодержимого { строки.append(текстТипаСодержимогоAPI) }
-        строки.append(Self.обработчик(сокращения.isEmpty ? "запрос.операция" : "полноеИмя(запрос.операция)", типСодержимого: типСодержимого))
+        let имяЗапроса = сокращения.isEmpty ? "запрос.операция" : "полноеИмя(запрос.операция)"
+        if !блоки.isEmpty { строки.append(текстАргументовСобытияAPI) }
+        строки.append(Self.обработчик(имяЗапроса, типСодержимого: типСодержимого, события: !блоки.isEmpty))
         #if FUMA_MACOS || FUMA_EDITS
         let редактор = операции.contains { $0.hasPrefix("FUMA.Editor.") }
         #if FUMA_MACOS || FUMA_SELECTION
@@ -554,23 +573,20 @@ struct КаталогAPI: Sendable {
         return результат.mapValues { "// @generated FUMA --перевести-вызовы-в-swift | Правьте поток вызовов или КаталогAPI.swift.\n" + $0 }
     }
 
-    private static func обработчик(_ операция: String, типСодержимого: Bool) -> String {
+    private static func обработчик(_ операция: String, типСодержимого: Bool, события: Bool) -> String {
         let дополнительныйОтказ = типСодержимого ? "\n    } catch let отказ as ОтказТипаСодержимого {\n        ответ.ошибка = отказ.rawValue" : ""
-        return """
+        let типЗапроса = события ? "typealias Запрос = ЗапросПотокаAPI" : """
         struct Запрос: Decodable {
             let id: String
             let операция: String
             let аргументы: [String: String]
         }
-        struct Ответ: Encodable {
-            let id: String
-            let процесс = getpid()
-            var результат: String?
-            var ошибка: String?
-            var сбой: ПамятьAPI.Сбой?
-        }
-        enum Отказ: Error { case поток }
-
+        """
+        let актор = события ? "@MainActor " : ""
+        let получитьЗапрос = события ? "guard let запрос = try прочитать(имя) else { return }" : "let запрос = try прочитать(имя)"
+        let общийОтказ = события ? "\n    } catch {\n        ответ.ошибка = \"ошибка-вызова\"" : ""
+        let учестьОтвет = события ? "\n    if let значение = ответ.результат { событие?.ответы.append(значение) }\n    else { событие?.остановлено = true }" : ""
+        let чтение = события ? чтениеСобытий(операция) : """
         func прочитать(_ имя: String) throws -> Запрос {
             var строка = Data()
             while true {
@@ -585,13 +601,26 @@ struct КаталогAPI: Sendable {
 
             return запрос
         }
+        """
+        return """
+        \(типЗапроса)
+        struct Ответ: Encodable {
+            let id: String
+            let процесс = getpid()
+            var результат: String?
+            var ошибка: String?
+            var сбой: ПамятьAPI.Сбой?
+        }
+        enum Отказ: Error { case поток }
 
-        func обработать(_ имя: String, _ действие: ([String: String]) throws -> String) throws {
-            let запрос = try прочитать(имя)
+        \(чтение)
+
+        \(актор)func обработать(_ имя: String, _ действие: ([String: String]) throws -> String) throws {
+            \(получитьЗапрос)
             try отправить(запрос, Result { try действие(запрос.аргументы) })
         }
 
-        func отправить(_ запрос: Запрос, _ результат: Result<String, any Error>) throws {
+        \(актор)func отправить(_ запрос: Запрос, _ результат: Result<String, any Error>) throws {
             let кодировщик = JSONEncoder()
             кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
             var ответ = Ответ(id: запрос.id)
@@ -601,8 +630,8 @@ struct КаталогAPI: Sendable {
                 ответ.ошибка = "ошибка-api"
                 ответ.сбой = причина
             } catch let отказ as ПамятьAPI.Отказ {
-                ответ.ошибка = отказ.rawValue\(дополнительныйОтказ)
-            }
+                ответ.ошибка = отказ.rawValue\(дополнительныйОтказ)\(общийОтказ)
+            }\(учестьОтвет)
             try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(ответ) + Data([10]))
         }
 
@@ -615,7 +644,7 @@ struct КаталогAPI: Sendable {
         @MainActor func выполнитьОжидание<each Вход, Выход>(
             _ память: inout ПамятьAPI, _ имя: String, _ функция: @MainActor @Sendable (repeat each Вход) async throws -> Выход
         ) async throws {
-            let запрос = try прочитать(имя)
+            \(получитьЗапрос)
             let результат: Result<String, any Error>
             do { результат = .success(try await память.ожидать(запрос.аргументы, функция, операция: имя)) }
             catch { результат = .failure(error) }
@@ -631,6 +660,61 @@ struct КаталогAPI: Sendable {
 
         @MainActor func освободить(_ память: inout ПамятьAPI) throws {
             try обработать("освободить-значение") { try память.освободить($0) }
+        }
+        """
+    }
+
+    private static func чтениеСобытий(_ операция: String) -> String {
+        let разрешить = операция == "запрос.операция" ? "{ $0 }" : "полноеИмя"
+        return """
+        private struct ИсполняемоеСобытие {
+            let план: СобытиеПотокаAPI
+            let исходнаяПамять: ПамятьAPI
+            var индекс = 0
+            var ответы: [String] = []
+            var остановлено = false
+        }
+
+        private var событие: ИсполняемоеСобытие?
+
+        private func прочитатьСтроку(_ предел: Int) throws -> СтрокаПотокаAPI {
+            var данные = Data()
+            while true {
+                let байт = getchar()
+                if байт == 10 { break }
+                guard байт != EOF, данные.count < предел else { throw Отказ.поток }
+                данные.append(UInt8(байт))
+            }
+            return try JSONDecoder().decode(СтрокаПотокаAPI.self, from: данные)
+        }
+
+        @MainActor func начатьСобытие(_ память: inout ПамятьAPI, ключи: [String]) throws {
+            guard событие == nil,
+                  case .событие(let пакет) = try прочитатьСтроку(ПакетСобытияAPI.пределСтроки)
+            else { throw Отказ.поток }
+            let план = try СобытиеПотокаAPI(пакет, разрешить: \(разрешить))
+            guard план.операции == ключи else { throw Отказ.поток }
+            событие = ИсполняемоеСобытие(план: план, исходнаяПамять: память)
+        }
+
+        @MainActor func закончитьСобытие(_ память: inout ПамятьAPI) throws {
+            guard let текущее = событие, текущее.индекс == текущее.план.числоШагов else { throw Отказ.поток }
+            память = текущее.исходнаяПамять
+            событие = nil
+        }
+
+        @MainActor func прочитать(_ имя: String) throws -> Запрос? {
+            if let текущее = событие {
+                guard текущее.индекс < текущее.план.числоШагов else { throw Отказ.поток }
+                событие?.индекс += 1
+                guard !текущее.остановлено else { return nil }
+                let запрос = try текущее.план.запрос(текущее.индекс, ответы: текущее.ответы)
+                guard запрос.операция == имя else { throw Отказ.поток }
+                return запрос
+            }
+            guard case .вызов(let запрос) = try прочитатьСтроку(\(ПотокНативныхВызовов.пределСтроки)),
+                  \(операция) == имя, !запрос.id.isEmpty else { throw Отказ.поток }
+            return запрос
         }
         """
     }
