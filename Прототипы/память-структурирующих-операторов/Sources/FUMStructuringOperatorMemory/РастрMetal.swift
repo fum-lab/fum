@@ -1,4 +1,5 @@
 #if canImport(Metal)
+import CoreGraphics
 import Foundation
 import Metal
 
@@ -13,6 +14,19 @@ public struct РастрMetal {
     public var устройство: String { gpu.name }
     private let gpu: any MTLDevice
     private let конвейер: any MTLComputePipelineState
+
+    /// Шейдер уже располагает строки маски сверху вниз, как требует источник изображения.
+    public static func изображениеМаски(_ маска: [UInt8], ширина: Int, высота: Int) throws -> CGImage {
+        guard (1...2048).contains(ширина), (1...2048).contains(высота), маска.count == ширина * высота
+        else { throw Ошибка.предел }
+        guard let буфер = CGDataProvider(data: Data(маска) as CFData),
+              let изображение = CGImage(width: ширина, height: высота, bitsPerComponent: 8,
+                  bitsPerPixel: 8, bytesPerRow: ширина, space: CGColorSpaceCreateDeviceGray(),
+                  bitmapInfo: [], provider: буфер, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { throw Ошибка.выполнение }
+        return изображение
+    }
+
     public static func покрытие(_ пути: [[[Int]]], _ ширина: Int, _ высота: Int, msl: String) throws -> [UInt8] {
         guard (1...64).contains(ширина), (1...64).contains(высота),
               пути.count <= 128 else { throw Ошибка.предел }

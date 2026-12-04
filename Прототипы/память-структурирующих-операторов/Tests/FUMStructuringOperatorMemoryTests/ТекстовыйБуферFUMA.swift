@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 @testable import FUMStructuringOperatorMemory
+#if canImport(Metal)
+import CoreGraphics
+#endif
 
 private struct ПамятьСтроки: Codable, Equatable {
     let номер: Int
@@ -131,6 +134,27 @@ private struct ПрограммыСтроки {
 }
 
 #if canImport(Metal)
+@Test func верхМаскиMetalОстаётсяВерхомИзображения() throws {
+    let программы = try ПрограммыСтроки()
+    let url = программы.корень.appendingPathComponent("fuma/packages/растр-metal/определение.json")
+    let шейдер = try ОпределениеОператора.разобрать(Data(contentsOf: url))
+    let растр = try РастрMetal(программа: шейдер, сетка: 4)
+    var сцена = РастрMetal.Сцена()
+    // Угловой контур с перекладиной наверху. Координаты контура заданы в полуединицах.
+    try сцена.добавить([[0, 2, 2], [1, 4, 2], [1, 4, 12], [1, 8, 12], [1, 8, 14], [1, 2, 14], [3]],
+        масштаб: 1, x: 0, y: 0)
+    let ширина = 6, высота = 8
+    let маска = try растр.маска(сцена, ширина: ширина, высота: высота)
+    #expect(маска[1 * ширина + 3] == 255)
+    #expect(маска[6 * ширина + 3] == 0)
+    let кадр = try РастрMetal.изображениеМаски(маска, ширина: ширина, высота: высота)
+    let данные = try #require(кадр.dataProvider?.data)
+    let пиксели = данные as Data
+    #expect(пиксели[1 * ширина + 3] == 255)
+    #expect(пиксели[6 * ширина + 3] == 0)
+    #expect(пиксели == Data(маска))
+}
+
 @Test func клавишаМеняетМаскуТекстаНаMetal() throws {
     let программы = try ПрограммыСтроки()
     let исходное = ПамятьСтроки(номер: 0, текст: "slat", начало: 1, конец: 2)

@@ -53,11 +53,8 @@ private func металл(_ аргументы: [String]) throws {
     }
   }
   let маска = try растр.маска(сцена, ширина: 960, высота: 220)
-  guard маска.contains(255), let источник = CGDataProvider(data: Data(маска) as CFData),
-        let изображение = CGImage(width: 960, height: 220, bitsPerComponent: 8, bitsPerPixel: 8,
-            bytesPerRow: 960, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: [],
-            provider: источник, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
-  else { throw CocoaError(.fileWriteUnknown) }
+  guard маска.contains(255) else { throw CocoaError(.fileWriteUnknown) }
+  let изображение = try РастрMetal.изображениеМаски(маска, ширина: 960, высота: 220)
   try записатьPNG(изображение, аргументы[5])
   print("Metal", растр.устройство, "пикселей", маска.count, "ненулевых", маска.filter { $0 > 0 }.count)
 }

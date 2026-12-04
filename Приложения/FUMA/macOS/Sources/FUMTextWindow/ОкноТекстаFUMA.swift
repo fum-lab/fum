@@ -35,7 +35,6 @@ final class СеансОкнаТекста: ObservableObject {
     private enum Отказ: Error {
         case нуженПутьКРепозиторию
         case нуженАбсолютныйКаталогИсторииВнеРепозитория
-        case изображение
     }
 
     @Published private(set) var кадр: CGImage
@@ -173,17 +172,6 @@ final class СеансОкнаТекста: ObservableObject {
     private static func изображение(_ память: ПамятьТекстаFUMA, растр: РендерСтрокиMetal) throws -> CGImage {
         let маска = try растр.маска(память.текст, выделение: память.начало..<память.конец,
             ширина: ширина, высота: высота, размер: 36, х: 16, база: 33)
-        var строки = Data(capacity: маска.count)
-        for y in (0..<высота).reversed() {
-            let начало = y * ширина
-            строки.append(contentsOf: маска[начало..<(начало + ширина)])
-        }
-        guard let буфер = CGDataProvider(data: строки as CFData),
-              let изображение = CGImage(width: ширина, height: высота, bitsPerComponent: 8,
-                  bitsPerPixel: 8, bytesPerRow: ширина, space: CGColorSpaceCreateDeviceGray(),
-                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
-                  provider: буфер, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
-        else { throw Отказ.изображение }
-        return изображение
+        return try РастрMetal.изображениеМаски(маска, ширина: ширина, высота: высота)
     }
 }
