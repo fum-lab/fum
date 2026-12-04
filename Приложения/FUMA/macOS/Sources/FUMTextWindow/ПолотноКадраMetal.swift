@@ -194,7 +194,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                 Task { @MainActor in
                     guard let self, self.активен else { return }
                     var запись: Int?
-                    if let версия, время.isFinite, время > 0 {
+                    if let версия, время.isFinite, время >= 0 {
                         запись = записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера, сцена)
                     }
                     guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
