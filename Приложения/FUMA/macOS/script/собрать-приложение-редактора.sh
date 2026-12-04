@@ -60,7 +60,7 @@ cp "$sources/$mac/Xcode/FUM-Text-Editor-Info.plist" "$contents/Info.plist"
 printf '%s\n' "$revision" > "$contents/Resources/Ревизия-Git.txt"
 
 /usr/bin/plutil -lint "$contents/Info.plist" >&2
-/usr/bin/codesign --sign - "$stage"
+/usr/bin/codesign --force --sign - "$stage"
 /usr/bin/codesign --verify --strict "$stage"
 /bin/mv -n "$stage" "$destination"
 if [[ -e $stage ]]; then
