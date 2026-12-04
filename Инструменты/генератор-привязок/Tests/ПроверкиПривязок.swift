@@ -2234,6 +2234,24 @@ import Testing
         #expect(try охват(Data(указатель.utf8)).contains("тип-входа"))
     }
 
+    @Test func вложенныйПсевдонимРезультатаLinux() throws {
+        let граф = #"""
+        {"module":{"name":"Swift","platform":{"architecture":"aarch64","operatingSystem":{"name":"linux"}}},"symbols":[
+          {"kind":{"identifier":"swift.struct"},"identifier":{"precise":"s:s6Int128V"},"pathComponents":["Int128"]},
+          {"kind":{"identifier":"swift.struct"},"identifier":{"precise":"s:s7UInt128V"},"pathComponents":["UInt128"]},
+          {"kind":{"identifier":"swift.typealias"},"identifier":{"precise":"s:s6Int128V9Magnitudea"},"pathComponents":["Int128","Magnitude"],
+           "declarationFragments":[{"kind":"text","spelling":"typealias Magnitude = "},{"kind":"typeIdentifier","spelling":"UInt128","preciseIdentifier":"s:s7UInt128V"}]},
+          {"kind":{"identifier":"swift.property"},"pathComponents":["Int128","magnitude"],
+           "declarationFragments":[{"kind":"text","spelling":"var magnitude: "},{"kind":"typeIdentifier","spelling":"Int128","preciseIdentifier":"s:s6Int128V"},
+           {"kind":"text","spelling":"."},{"kind":"typeIdentifier","spelling":"Magnitude","preciseIdentifier":"s:s6Int128V9Magnitudea"},{"kind":"text","spelling":" { get }"}]}
+        ]}
+        """#
+        #expect(try кандидатыПрофиляLinux(Data(граф.utf8)).записи.map(\.выход) == ["UInt128"])
+        let подмена = граф.replacingOccurrences(of: #""spelling":"Magnitude","preciseIdentifier":"s:s6Int128V9Magnitudea""#,
+                                                 with: #""spelling":"Magnitude","preciseIdentifier":"s:other""#)
+        #expect(try кандидатыПрофиляLinux(Data(подмена.utf8)).записи.isEmpty)
+    }
+
     @Test func охватУчитываетВерсиюSwiftИзПрофиляLinux() throws {
         let граф = #"""
         {"module":{"name":"Glibc","platform":{"architecture":"aarch64","environment":"gnu","operatingSystem":{"name":"linux"}}},"symbols":[

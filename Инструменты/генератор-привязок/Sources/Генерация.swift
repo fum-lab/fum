@@ -757,13 +757,19 @@ private enum Операторы {
     ]
 }
 
+private struct ПсевдонимРезультата: Hashable {
+    let имя: String
+    let тип: String
+}
+
 private extension Граф.Символ {
     var имя: String {
         pathComponents.map { String($0.prefix { $0 != "(" }) }.joined(separator: ".")
     }
 
     func разобрать(_ модуль: String, типы: Set<String>, версия: any ЦельДоступностиГрафа, подстановка: Подстановка?, связь: Граф.Связь?, кортежи: Bool,
-                   точнаяСигнатура: Bool = false, glibcARM64: Bool = false) -> Result<Привязка, Отказ> {
+                   точнаяСигнатура: Bool = false, glibcARM64: Bool = false,
+                   псевдонимы: [String: ПсевдонимРезультата] = [:]) -> Result<Привязка, Отказ> {
         var внешние = Set<String>()
         var зависимости = Set<String>()
         func текстТипа(_ части: [Граф.Фрагмент]) -> String {
@@ -941,7 +947,11 @@ private extension Граф.Символ {
         } else if свойство || глобальное {
             let текст = текстТипа(declarationFragments ?? [])
             guard let начало = текст.range(of: ": ") else { return пропуск("объявление") }
-            выход = уточнить(String(текст[начало.upperBound...]).components(separatedBy: " {").first ?? "")
+            let тип = String(текст[начало.upperBound...]).components(separatedBy: " {").first ?? ""
+            let ссылка = declarationFragments?.last(where: { $0.kind == "typeIdentifier" })?.preciseIdentifier
+            let псевдоним = ссылка.flatMap { псевдонимы[$0] }
+            if let псевдоним, псевдоним.имя == тип { выход = псевдоним.тип }
+            else { выход = уточнить(тип) }
             if глобальное && !(текст.hasPrefix("let " + название + ": ") || текст.hasPrefix("var " + название + ": ")) {
                 return пропуск("объявление")
             }
@@ -1144,9 +1154,34 @@ private extension Граф {
 
     /// Короткий ключ сохраняется, пока он задаёт единственное выражение.
     // Один неизменный граф и одна цель на весь набор специализаций.
+    private func псевдонимыЦелых(_ версия: any ЦельДоступностиГрафа) -> [String: ПсевдонимРезультата] {
+        guard module.name == "Swift", версия.домен == "Linux" else { return [:] }
+        let номинальные = Dictionary(grouping: symbols.filter {
+            $0.kind.identifier == "swift.struct" && $0.identifier != nil
+        }) { $0.identifier!.precise }
+        var определения: [String: Set<ПсевдонимРезультата>] = [:]
+        for символ in symbols where символ.kind.identifier == "swift.typealias" {
+            let части = символ.declarationFragments ?? []
+            let ссылки = части.filter { $0.kind == "typeIdentifier" }
+            guard let id = символ.identifier?.precise, символ.pathComponents.count == 2,
+                  символ.pathComponents.allSatisfy(идентификатор),
+                  символ.availability?.allSatisfy({ $0.доступна(версия) }) != false,
+                  ссылки.count == 1, let ссылка = ссылки.first, let цель = ссылка.preciseIdentifier,
+                  let структуры = номинальные[цель], структуры.count == 1,
+                  структуры[0].pathComponents == [ссылка.spelling],
+                  структуры[0].availability?.allSatisfy({ $0.доступна(версия) }) != false,
+                  модульЦелого(ссылка.spelling) != nil,
+                  части.map(\.spelling).joined() == "typealias \(символ.pathComponents[1]) = \(ссылка.spelling)"
+            else { continue }
+            определения[id, default: []].insert(.init(имя: символ.pathComponents.joined(separator: "."), тип: ссылка.spelling))
+        }
+        return определения.compactMapValues { $0.count == 1 ? $0.first : nil }
+    }
+
     struct ИндексРазбора {
         let типы: Set<String>
         let владельцы: [String: Связь]
+        fileprivate let псевдонимы: [String: ПсевдонимРезультата]
         let устарел: (Символ) -> Bool
     }
 
@@ -1160,7 +1195,7 @@ private extension Граф {
             } else { владельцы[связь.source] = связь }
         }
         for ключ in неоднозначные { владельцы.removeValue(forKey: ключ) }
-        return ИндексРазбора(типы: типыЗначений(версия), владельцы: владельцы, устарел: фильтрУстаревших(версия))
+        return ИндексРазбора(типы: типыЗначений(версия), владельцы: владельцы, псевдонимы: псевдонимыЦелых(версия), устарел: фильтрУстаревших(версия))
     }
 
     func разобрать(_ выбор: [Символ], версия: any ЦельДоступностиГрафа, подстановка: Подстановка? = nil,
@@ -1183,7 +1218,7 @@ private extension Граф {
             let точная = !точныеИмена.isEmpty && точныеИмена.contains(module.name + "." + символ.имя)
             return символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка,
                                     связь: связь, кортежи: кортежи, точнаяСигнатура: точная,
-                                    glibcARM64: glibcARM64).map { исходная in
+                                    glibcARM64: glibcARM64, псевдонимы: сведения.псевдонимы).map { исходная in
                 var запись = исходная
                 запись.зависимости = Set(module.зависимости + исходная.зависимости).sorted()
                 запись.специализация = подстановка?.запрос

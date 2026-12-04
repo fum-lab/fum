@@ -54,6 +54,7 @@
   "Swift.Int128.isSigned()",
   "Swift.Int128.leadingZeroBitCount(Int128)",
   "Swift.Int128.littleEndian(Int128)",
+  "Swift.Int128.magnitude(Int128)",
   "Swift.Int128.max()",
   "Swift.Int128.min()",
   "Swift.Int128.nonzeroBitCount(Int128)",

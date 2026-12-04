@@ -74,6 +74,7 @@ extension КаталогAPI {
         добавить("Swift.Int128.isSigned()", "Bool", "{ Int128.isSigned } as @Sendable () -> Bool", { Int128.isSigned } as @Sendable () -> Bool)
         добавить("Swift.Int128.leadingZeroBitCount(Int128)", "Int", "{ $0.leadingZeroBitCount } as @Sendable (Int128) -> Int", { $0.leadingZeroBitCount } as @Sendable (Int128) -> Int)
         добавить("Swift.Int128.littleEndian(Int128)", "Int128", "{ $0.littleEndian } as @Sendable (Int128) -> Int128", { $0.littleEndian } as @Sendable (Int128) -> Int128)
+        добавить("Swift.Int128.magnitude(Int128)", "UInt128", "{ $0.magnitude } as @Sendable (Int128) -> UInt128", { $0.magnitude } as @Sendable (Int128) -> UInt128)
         добавить("Swift.Int128.max()", "Int128", "{ Int128.max } as @Sendable () -> Int128", { Int128.max } as @Sendable () -> Int128)
         добавить("Swift.Int128.min()", "Int128", "{ Int128.min } as @Sendable () -> Int128", { Int128.min } as @Sendable () -> Int128)
         добавить("Swift.Int128.nonzeroBitCount(Int128)", "Int", "{ $0.nonzeroBitCount } as @Sendable (Int128) -> Int", { $0.nonzeroBitCount } as @Sendable (Int128) -> Int)
@@ -114,10 +115,10 @@ extension КаталогAPI {
         добавить("Swift.Int16.zero()", "Int16", "{ Int16.zero } as @Sendable () -> Int16", { Int16.zero } as @Sendable () -> Int16)
         добавить("Swift.Int16.|(Int16,Int16)", "Int16", "{ $0 | $1 } as @Sendable (Int16, Int16) -> Int16", { $0 | $1 } as @Sendable (Int16, Int16) -> Int16)
         добавить("Swift.Int16.~(Int16)", "Int16", "{ ~$0 } as @Sendable (Int16) -> Int16", { ~$0 } as @Sendable (Int16) -> Int16)
-        добавить("Swift.Int32.!=(Int32,Int32)", "Bool", "{ $0 != $1 } as @Sendable (Int32, Int32) -> Bool", { $0 != $1 } as @Sendable (Int32, Int32) -> Bool)
     }
 
     private mutating func часть96() {
+        добавить("Swift.Int32.!=(Int32,Int32)", "Bool", "{ $0 != $1 } as @Sendable (Int32, Int32) -> Bool", { $0 != $1 } as @Sendable (Int32, Int32) -> Bool)
         добавить("Swift.Int32.&(Int32,Int32)", "Int32", "{ $0 & $1 } as @Sendable (Int32, Int32) -> Int32", { $0 & $1 } as @Sendable (Int32, Int32) -> Int32)
         добавить("Swift.Int32.&*(Int32,Int32)", "Int32", "{ $0 &* $1 } as @Sendable (Int32, Int32) -> Int32", { $0 &* $1 } as @Sendable (Int32, Int32) -> Int32)
         добавить("Swift.Int32.&+(Int32,Int32)", "Int32", "{ $0 &+ $1 } as @Sendable (Int32, Int32) -> Int32", { $0 &+ $1 } as @Sendable (Int32, Int32) -> Int32)
@@ -165,10 +166,10 @@ extension КаталогAPI {
         добавить("Swift.Int64.bigEndian(Int64)", "Int64", "{ $0.bigEndian } as @Sendable (Int64) -> Int64", { $0.bigEndian } as @Sendable (Int64) -> Int64)
         добавить("Swift.Int64.bitWidth()", "Int", "{ Int64.bitWidth } as @Sendable () -> Int", { Int64.bitWidth } as @Sendable () -> Int)
         добавить("Swift.Int64.bitWidth(Int64)", "Int", "{ $0.bitWidth } as @Sendable (Int64) -> Int", { $0.bitWidth } as @Sendable (Int64) -> Int)
-        добавить("Swift.Int64.byteSwapped(Int64)", "Int64", "{ $0.byteSwapped } as @Sendable (Int64) -> Int64", { $0.byteSwapped } as @Sendable (Int64) -> Int64)
     }
 
     private mutating func часть144() {
+        добавить("Swift.Int64.byteSwapped(Int64)", "Int64", "{ $0.byteSwapped } as @Sendable (Int64) -> Int64", { $0.byteSwapped } as @Sendable (Int64) -> Int64)
         добавить("Swift.Int64.init(bigEndian:Int64)", "Int64", "{ Int64(bigEndian: $0) } as @Sendable (Int64) -> Int64", { Int64(bigEndian: $0) } as @Sendable (Int64) -> Int64)
         добавить("Swift.Int64.init(bitPattern:UInt64)", "Int64", "{ Int64(bitPattern: $0) } as @Sendable (UInt64) -> Int64", { Int64(bitPattern: $0) } as @Sendable (UInt64) -> Int64)
         добавить("Swift.Int64.init(littleEndian:Int64)", "Int64", "{ Int64(littleEndian: $0) } as @Sendable (Int64) -> Int64", { Int64(littleEndian: $0) } as @Sendable (Int64) -> Int64)
@@ -216,10 +217,10 @@ extension КаталогAPI {
         добавить("Swift.Int8.zero()", "Int8", "{ Int8.zero } as @Sendable () -> Int8", { Int8.zero } as @Sendable () -> Int8)
         добавить("Swift.Int8.|(Int8,Int8)", "Int8", "{ $0 | $1 } as @Sendable (Int8, Int8) -> Int8", { $0 | $1 } as @Sendable (Int8, Int8) -> Int8)
         добавить("Swift.Int8.~(Int8)", "Int8", "{ ~$0 } as @Sendable (Int8) -> Int8", { ~$0 } as @Sendable (Int8) -> Int8)
-        добавить("Swift.UInt.!=(UInt,UInt)", "Bool", "{ $0 != $1 } as @Sendable (UInt, UInt) -> Bool", { $0 != $1 } as @Sendable (UInt, UInt) -> Bool)
     }
 
     private mutating func часть192() {
+        добавить("Swift.UInt.!=(UInt,UInt)", "Bool", "{ $0 != $1 } as @Sendable (UInt, UInt) -> Bool", { $0 != $1 } as @Sendable (UInt, UInt) -> Bool)
         добавить("Swift.UInt.&(UInt,UInt)", "UInt", "{ $0 & $1 } as @Sendable (UInt, UInt) -> UInt", { $0 & $1 } as @Sendable (UInt, UInt) -> UInt)
         добавить("Swift.UInt.&*(UInt,UInt)", "UInt", "{ $0 &* $1 } as @Sendable (UInt, UInt) -> UInt", { $0 &* $1 } as @Sendable (UInt, UInt) -> UInt)
         добавить("Swift.UInt.&+(UInt,UInt)", "UInt", "{ $0 &+ $1 } as @Sendable (UInt, UInt) -> UInt", { $0 &+ $1 } as @Sendable (UInt, UInt) -> UInt)
@@ -267,10 +268,10 @@ extension КаталогAPI {
         добавить("Swift.UInt128.bigEndian(UInt128)", "UInt128", "{ $0.bigEndian } as @Sendable (UInt128) -> UInt128", { $0.bigEndian } as @Sendable (UInt128) -> UInt128)
         добавить("Swift.UInt128.bitWidth()", "Int", "{ UInt128.bitWidth } as @Sendable () -> Int", { UInt128.bitWidth } as @Sendable () -> Int)
         добавить("Swift.UInt128.bitWidth(UInt128)", "Int", "{ $0.bitWidth } as @Sendable (UInt128) -> Int", { $0.bitWidth } as @Sendable (UInt128) -> Int)
-        добавить("Swift.UInt128.byteSwapped(UInt128)", "UInt128", "{ $0.byteSwapped } as @Sendable (UInt128) -> UInt128", { $0.byteSwapped } as @Sendable (UInt128) -> UInt128)
     }
 
     private mutating func часть240() {
+        добавить("Swift.UInt128.byteSwapped(UInt128)", "UInt128", "{ $0.byteSwapped } as @Sendable (UInt128) -> UInt128", { $0.byteSwapped } as @Sendable (UInt128) -> UInt128)
         добавить("Swift.UInt128.init(bigEndian:UInt128)", "UInt128", "{ UInt128(bigEndian: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(bigEndian: $0) } as @Sendable (UInt128) -> UInt128)
         добавить("Swift.UInt128.init(bitPattern:Int128)", "UInt128", "{ UInt128(bitPattern: $0) } as @Sendable (Int128) -> UInt128", { UInt128(bitPattern: $0) } as @Sendable (Int128) -> UInt128)
         добавить("Swift.UInt128.init(littleEndian:UInt128)", "UInt128", "{ UInt128(littleEndian: $0) } as @Sendable (UInt128) -> UInt128", { UInt128(littleEndian: $0) } as @Sendable (UInt128) -> UInt128)
@@ -318,10 +319,10 @@ extension КаталогAPI {
         добавить("Swift.UInt16.zero()", "UInt16", "{ UInt16.zero } as @Sendable () -> UInt16", { UInt16.zero } as @Sendable () -> UInt16)
         добавить("Swift.UInt16.|(UInt16,UInt16)", "UInt16", "{ $0 | $1 } as @Sendable (UInt16, UInt16) -> UInt16", { $0 | $1 } as @Sendable (UInt16, UInt16) -> UInt16)
         добавить("Swift.UInt16.~(UInt16)", "UInt16", "{ ~$0 } as @Sendable (UInt16) -> UInt16", { ~$0 } as @Sendable (UInt16) -> UInt16)
-        добавить("Swift.UInt32.!=(UInt32,UInt32)", "Bool", "{ $0 != $1 } as @Sendable (UInt32, UInt32) -> Bool", { $0 != $1 } as @Sendable (UInt32, UInt32) -> Bool)
     }
 
     private mutating func часть288() {
+        добавить("Swift.UInt32.!=(UInt32,UInt32)", "Bool", "{ $0 != $1 } as @Sendable (UInt32, UInt32) -> Bool", { $0 != $1 } as @Sendable (UInt32, UInt32) -> Bool)
         добавить("Swift.UInt32.&(UInt32,UInt32)", "UInt32", "{ $0 & $1 } as @Sendable (UInt32, UInt32) -> UInt32", { $0 & $1 } as @Sendable (UInt32, UInt32) -> UInt32)
         добавить("Swift.UInt32.&*(UInt32,UInt32)", "UInt32", "{ $0 &* $1 } as @Sendable (UInt32, UInt32) -> UInt32", { $0 &* $1 } as @Sendable (UInt32, UInt32) -> UInt32)
         добавить("Swift.UInt32.&+(UInt32,UInt32)", "UInt32", "{ $0 &+ $1 } as @Sendable (UInt32, UInt32) -> UInt32", { $0 &+ $1 } as @Sendable (UInt32, UInt32) -> UInt32)
@@ -369,10 +370,10 @@ extension КаталогAPI {
         добавить("Swift.UInt64.bigEndian(UInt64)", "UInt64", "{ $0.bigEndian } as @Sendable (UInt64) -> UInt64", { $0.bigEndian } as @Sendable (UInt64) -> UInt64)
         добавить("Swift.UInt64.bitWidth()", "Int", "{ UInt64.bitWidth } as @Sendable () -> Int", { UInt64.bitWidth } as @Sendable () -> Int)
         добавить("Swift.UInt64.bitWidth(UInt64)", "Int", "{ $0.bitWidth } as @Sendable (UInt64) -> Int", { $0.bitWidth } as @Sendable (UInt64) -> Int)
-        добавить("Swift.UInt64.byteSwapped(UInt64)", "UInt64", "{ $0.byteSwapped } as @Sendable (UInt64) -> UInt64", { $0.byteSwapped } as @Sendable (UInt64) -> UInt64)
     }
 
     private mutating func часть336() {
+        добавить("Swift.UInt64.byteSwapped(UInt64)", "UInt64", "{ $0.byteSwapped } as @Sendable (UInt64) -> UInt64", { $0.byteSwapped } as @Sendable (UInt64) -> UInt64)
         добавить("Swift.UInt64.init(bigEndian:UInt64)", "UInt64", "{ UInt64(bigEndian: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(bigEndian: $0) } as @Sendable (UInt64) -> UInt64)
         добавить("Swift.UInt64.init(bitPattern:Int64)", "UInt64", "{ UInt64(bitPattern: $0) } as @Sendable (Int64) -> UInt64", { UInt64(bitPattern: $0) } as @Sendable (Int64) -> UInt64)
         добавить("Swift.UInt64.init(littleEndian:UInt64)", "UInt64", "{ UInt64(littleEndian: $0) } as @Sendable (UInt64) -> UInt64", { UInt64(littleEndian: $0) } as @Sendable (UInt64) -> UInt64)

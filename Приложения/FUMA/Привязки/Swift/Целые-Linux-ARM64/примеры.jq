@@ -64,8 +64,8 @@ caseFor($type; ("nonzeroBitCount("+$type+")"); {"1":"0"}; "0"),
   (if $w.native then "" else ($w.width|tostring) end)) as $other |
 caseFor($type; ("init(bitPattern:"+$other+")"); {"1":(if $signed then $w.umax else $w.min end)};
   (if $signed then "-1" else ($w.min | ltrimstr("-")) end)),
-(if $type == "Int128" then empty else caseFor($type; ("magnitude("+$type+")"); {"1":(if $signed then $w.min else $w.umax end)};
-  (if $signed then ($w.min | ltrimstr("-")) else $w.umax end)) end),
+caseFor($type; ("magnitude("+$type+")"); {"1":(if $signed then $w.min else $w.umax end)};
+  (if $signed then ($w.min | ltrimstr("-")) else $w.umax end)),
 caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax end)};
   (if $signed then "-1" else "1" end)),
 (caseFor($type; ("signum("+$type+")"); {"1":"0"}; "0") | .id += "-zero"))
