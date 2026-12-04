@@ -187,6 +187,9 @@ struct КаталогAPI: Sendable {
             задать("Foundation.Data.init(base64Encoded:Data)", "Data?", "{ Data(base64Encoded: $0) } as @Sendable (Data) -> Data?", .байтыData)
             задать("Foundation.Data.init(base64Encoded:Data,options:Data.Base64DecodingOptions)", "Data?", "{ Data(base64Encoded: $0, options: $1) } as @Sendable (Data, Data.Base64DecodingOptions) -> Data?", .байтыData)
             #if FUMA_LINUX
+            задать("FoundationEssentials.Data.!=(Data,Data)", "Bool", "{ $0 != $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
+            задать("FoundationEssentials.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
+            задать("FoundationEssentials.Data.underestimatedCount(Data)", "Int", "{ $0.underestimatedCount } as @Sendable (Data) -> Int", .байтыData)
             задать("FoundationEssentials.Data.init()", "Data", "{ Data() } as @Sendable () -> Data", .байтыData)
             for (поле, тип) in [("count", "Int"), ("isEmpty", "Bool"), ("startIndex", "Data.Index"), ("endIndex", "Data.Index")] {
                 задать("FoundationEssentials.Data.\(поле)(Data)", тип,

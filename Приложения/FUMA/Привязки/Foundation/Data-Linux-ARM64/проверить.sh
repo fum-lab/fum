@@ -31,4 +31,10 @@ printf '%s\n' '{"id":"effects","операция":"каталог-функций
     map(select(.["операция"] | test("^Foundation[.]Data[.](base64Encoded(Data|String)[(]|init[(]base64Encoded:)"))) |
     length == 8 and all(.[]; .["эффекты"]["чистота"] == "чистая" and
       .["эффекты"]["основание"] == "структура-байтов-Data" and .["эффекты"]["вводВывод"] == "нет")' >/dev/null
+printf '%s\n' '{"id":"data-effects","операция":"каталог-функций","аргументы":{"префикс":"FoundationEssentials.Data.","эффекты":"да","отказы":"да"}}' |
+  "$out/fum" --поток-нативных-вызовов |
+  jq -e '."результат" | fromjson | ."функции" |
+    map(select(."операция" | test("^FoundationEssentials[.]Data[.](!=|==|underestimatedCount)[(]"))) |
+    length == 3 and all(.[]; ."эффекты"."чистота" == "чистая" and
+      ."эффекты"."основание" == "структура-байтов-Data" and ."эффекты"."вводВывод" == "нет")' >/dev/null
 wc -l < "$out/вход.jsonl"

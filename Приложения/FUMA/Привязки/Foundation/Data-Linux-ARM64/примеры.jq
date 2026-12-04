@@ -41,3 +41,19 @@
   (if has("result") then {"результат":.result}
    else {"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":34}} end)
 )
+,
+(
+  ({id:"bytes-equal", op:"==", other:"\"AP+A\"", result:"true"},
+   {id:"bytes-not-unequal", op:"!=", other:"\"AP+A\"", result:"false"},
+   {id:"bytes-different", op:"==", other:"\"AP+B\"", result:"false"},
+   {id:"bytes-unequal", op:"!=", other:"\"AP+B\"", result:"true"},
+   {id:"bytes-different-length", op:"==", other:"\"AP8=\"", result:"false"}) |
+  {id, "операция":("FoundationEssentials.Data."+.op+"(Data,Data)"),
+   "аргументы":{"1":"\"AP+A\"","2":.other}, "результат":.result}
+),
+(
+  ({id:"underestimated-empty", input:"\"\"", result:"0"},
+   {id:"underestimated-bytes", input:"\"AP+A\"", result:"3"}) |
+  {id, "операция":"FoundationEssentials.Data.underestimatedCount(Data)",
+   "аргументы":{"1":.input}, "результат":.result}
+)

@@ -9,6 +9,8 @@ extension КаталогAPI {
     }
 
     private mutating func часть0() {
+        добавить("FoundationEssentials.Data.!=(Data,Data)", "Bool", "{ $0 != $1 } as @Sendable (Data, Data) -> Bool", { $0 != $1 } as @Sendable (Data, Data) -> Bool)
+        добавить("FoundationEssentials.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", { $0 == $1 } as @Sendable (Data, Data) -> Bool)
         добавитьИзменение("FoundationEssentials.Data.append(Data,Data) mutating", "Void", "{ $0.append($1) } as @Sendable (inout Data, Data) -> Void", { $0.append($1) } as @Sendable (inout Data, Data) -> Void)
         добавитьИзменение("FoundationEssentials.Data.append(Data,[UInt8]) mutating", "Void", "{ $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void", { $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void)
         добавить("FoundationEssentials.Data.count(Data)", "Int", "{ $0.count } as @Sendable (Data) -> Int", { $0.count } as @Sendable (Data) -> Int)
@@ -22,5 +24,6 @@ extension КаталогAPI {
         добавитьИзменение("FoundationEssentials.Data.sort(Data) mutating", "Void", "{ $0.sort() } as @Sendable (inout Data) -> Void", { $0.sort() } as @Sendable (inout Data) -> Void)
         добавить("FoundationEssentials.Data.startIndex(Data)", "Data.Index", "{ $0.startIndex } as @Sendable (Data) -> Data.Index", { $0.startIndex } as @Sendable (Data) -> Data.Index)
         добавить("FoundationEssentials.Data.subscript(Data,Data.Index)", "UInt8", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0[$1] } as @Sendable (Data, Data.Index) throws -> UInt8", { guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0[$1] } as @Sendable (Data, Data.Index) throws -> UInt8)
+        добавить("FoundationEssentials.Data.underestimatedCount(Data)", "Int", "{ $0.underestimatedCount } as @Sendable (Data) -> Int", { $0.underestimatedCount } as @Sendable (Data) -> Int)
     }
 }
