@@ -15,18 +15,26 @@ public struct ПредъявлениеFUMA: Codable, Equatable, Sendable {
         public let геометрия: ГеометрияПредъявленияFUMA
         public let строка: РасположениеСтрокиFUMA
         public let отпечатокВыбора: String?
+        public let определениеВыбора: Data?
 
         public static func отпечаток(_ программа: ОпределениеОператора) throws -> String {
             try SHA256.hash(data: программа.данные()).map { String(format: "%02x", $0) }.joined()
         }
 
-        public init(геометрия: ГеометрияПредъявленияFUMA, строка: РасположениеСтрокиFUMA, отпечатокВыбора: String? = nil) {
+        public init(геометрия: ГеометрияПредъявленияFUMA, строка: РасположениеСтрокиFUMA, отпечатокВыбора: String? = nil,
+                    определениеВыбора: Data? = nil) {
             self.геометрия = геометрия
             self.строка = строка
             self.отпечатокВыбора = отпечатокВыбора
+            self.определениеВыбора = определениеВыбора
         }
     }
     public let сцена: СценаСтроки?
+
+    public func выборка(x: Int, y: Int) throws -> АдресТекстовойВыборкиFUMA? {
+        guard let данные = сцена?.определениеВыбора else { throw ОтказИстории.несовместимыйСегмент }
+        return try выборка(x: x, y: y, программа: ОпределениеОператора.разобрать(данные))
+    }
 
     public func выборка(x: Int, y: Int, программа: ОпределениеОператора) throws -> АдресТекстовойВыборкиFUMA? {
         guard let сцена, let отпечаток = сцена.отпечатокВыбора,
