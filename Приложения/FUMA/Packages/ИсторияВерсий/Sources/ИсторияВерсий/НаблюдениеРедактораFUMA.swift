@@ -9,7 +9,7 @@ public struct РевизияРедактораFUMA: Codable, Equatable, Sendable
 
 public struct НаблюдениеРедактораFUMA: Codable, Equatable, Sendable {
     public enum Причина: String, Codable, Sendable {
-        case начало, ввод, история, восстановление
+        case начало, ввод, история, восстановление, правилоВвода
     }
 
     public let ревизия: РевизияРедактораFUMA
@@ -20,5 +20,5 @@ public struct НаблюдениеРедактораFUMA: Codable, Equatable, Se
 }
 
 public enum ОтказПотокаРедактораFUMA: Error, Equatable {
-    case невернаяЁмкость, подпискаЗаменена, отставание, устаревшаяРевизия
+    case невернаяЁмкость, подпискаЗаменена, отставание, устаревшаяРевизия, невернаяВерсияПравила
 }
