@@ -63,9 +63,7 @@
       "кандидатов": 1873
     }
   ],
-  "повторённыеШтатныеКлючи": [
-    "Swift.Int128.magnitude(Int128)"
-  ],
+  "повторённыеШтатныеКлючи": [],
   "различияМетаданных": [
     "Foundation.URL.init(fileReferenceLiteralResourceName:String)",
     "FoundationEssentials.Data.index(Data,after:Data.Index)",
@@ -82,5 +80,5 @@
   ],
   "схема": "fum.сверка-выпуска-linux.1",
   "штатныхКлючей": 3838,
-  "штатныхРегистраций": 3839
+  "штатныхРегистраций": 3838
 }

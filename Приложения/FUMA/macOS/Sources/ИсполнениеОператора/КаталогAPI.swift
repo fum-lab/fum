@@ -285,6 +285,9 @@ struct КаталогAPI: Sendable {
     static let общий = КаталогAPI()
     private var записи: [Запись] = []
     private var числоОсновныхЗаписей = 0
+    #if FUMA_LINUX_CHECKED_INTEGERS
+    private var подключаютсяЦелыеLinux = false
+    #endif
     private var полныеИмена: [String: String] = [:]
 
     private mutating func сократить(_ имя: String) -> String? {
@@ -354,9 +357,6 @@ static func обзорКандидатовLinux() throws -> Data {
         #endif
         #if FUMA_LINUX
         подключитьLinux()
-        #if FUMA_LINUX_CHECKED_INTEGERS
-        подключитьКандидатовLinux()
-        #endif
         #if FUMA_LINUX_CHECKED_DATA
         подключитьDataLinux()
         #endif
@@ -378,6 +378,12 @@ static func обзорКандидатовLinux() throws -> Data {
         #endif
         #if FUMA_MACOS || FUMA_LINUX || FUMA_TUPLES
         модуль10001()
+        #endif
+        #if FUMA_LINUX_CHECKED_INTEGERS
+        // Проверенный выпуск задаёт окончательную запись поверх совместимого общего исходника.
+        подключаютсяЦелыеLinux = true
+        подключитьКандидатовLinux()
+        подключаютсяЦелыеLinux = false
         #endif
         #if FUMA_PORTABLE && !FUMA_MACOS
         подключитьСловариFoundation()
@@ -544,10 +550,21 @@ static func обзорКандидатовLinux() throws -> Data {
         let эффект = Эффект.определить(имя, тип, выражение, изменяет: изменяет)
         эффекты[имя] = эффект == .неизвестен ? nil : эффект
         let короткое = сократить(имя)
-        записи.append(Запись(операция: имя, короткоеИмя: короткое, возвращает: тип,
-                             требуетСохранения: выход == Void.self || выход is any Encodable.Type ? nil : true,
-                             ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,
-                             начинаяСMacOS: начинаяСMacOS))
+        let запись = Запись(операция: имя, короткоеИмя: короткое, возвращает: тип,
+                           требуетСохранения: выход == Void.self || выход is any Encodable.Type ? nil : true,
+                           ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,
+                           начинаяСMacOS: начинаяСMacOS)
+        #if FUMA_LINUX_CHECKED_INTEGERS
+        if подключаютсяЦелыеLinux, инструкции[имя] != nil,
+           let индекс = записи.lastIndex(where: { $0.операция == имя }) {
+            записи[индекс] = запись
+            ожидания.remove(имя)
+        } else {
+            записи.append(запись)
+        }
+        #else
+        записи.append(запись)
+        #endif
         if ожидает { ожидания.insert(имя) }
         let функция = ожидает ? "await выполнитьОжидание" : изменяет ? "выполнитьИзменение" : "выполнить"
         var вызов = команда ?? "    try \(функция)(&память, \"\(имя)\", \(выражение))"

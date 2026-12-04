@@ -26,4 +26,9 @@ fi
 for mode in рантайм программа; do
     jq -csS 'map(del(.["процесс"]))' "$out/$mode.jsonl" | cmp "$out/ожидание.json" -
 done
+printf '%s\n' '{"id":"magnitude","операция":"каталог-функций","аргументы":{"префикс":"Swift.Int128.magnitude(Int128)","эффекты":"да"}}' |
+  "$fum" --поток-нативных-вызовов |
+  jq -e '."результат" | fromjson | ."функции" |
+    length == 1 and .[0]."возвращает" == "UInt128" and .[0]."начинаяСMacOS" == null and
+    .[0]."эффекты"."основание" == "целое-фиксированной-разрядности"' >/dev/null
 wc -l < "$out/вход.jsonl"
