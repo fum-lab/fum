@@ -32,10 +32,10 @@ struct ТочкаSIL {
         return данные
     }
 
-    static func версияSwift(_ выход: URL) throws -> Data {
+    static func версияSwift(_ выход: URL, swiftc: URL? = nil) throws -> Data {
         let процесс = Process()
-        процесс.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-        процесс.arguments = ["swiftc", "--version"]
+        процесс.executableURL = swiftc ?? URL(fileURLWithPath: "/usr/bin/xcrun")
+        процесс.arguments = (swiftc == nil ? ["swiftc"] : []) + ["--version"]
         настроитьКомпилятор(процесс, выход)
         let канал = Pipe()
         процесс.standardOutput = канал
@@ -998,9 +998,10 @@ enum ПроверкаSDK {
 
     private struct Компилятор {
         static let стадия = "-emit-sil"
-        let sdk: URL
+        let sdk: URL?
         let цель: String
         let выход: URL
+        var swiftc: URL? = nil
 
         private func собрать(_ файл: URL, _ строки: [String]) throws -> (Int32, String) {
             try Data(строки.joined(separator: "\n").utf8).write(to: файл, options: .withoutOverwriting)
@@ -1010,12 +1011,13 @@ enum ПроверкаSDK {
             defer { try? журнал.close() }
 
             let процесс = Process()
-            процесс.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+            процесс.executableURL = swiftc ?? URL(fileURLWithPath: "/usr/bin/xcrun")
             // Диагностика передачи sending и владения появляется после проверки типов.
-            процесс.arguments = ["swiftc", Self.стадия, "-o", "/dev/null", "-swift-version", "6", "-strict-concurrency=complete",
+            процесс.arguments = (swiftc == nil ? ["swiftc"] : []) + [Self.стадия, "-o", "/dev/null", "-swift-version", "6", "-strict-concurrency=complete",
                                  "-warnings-as-errors", "-diagnostic-style", "llvm", "-no-color-diagnostics",
-                                 "-sdk", sdk.path, "-target", цель, "-module-name", "ПроверкаFUMA",
-                                 "-module-cache-path", выход.appendingPathComponent(".cache").path, файл.path]
+                                 "-target", цель, "-module-name", "ПроверкаFUMA",
+                                 "-module-cache-path", выход.appendingPathComponent(".cache").path] +
+                (sdk.map { ["-sdk", $0.path] } ?? []) + [файл.path]
             настроитьКомпилятор(процесс, выход)
             процесс.standardInput = FileHandle.nullDevice
             процесс.standardOutput = журнал
@@ -1071,6 +1073,58 @@ enum ПроверкаSDK {
             }
             return (код, ошибки)
         }
+    }
+
+    static func проверитьLinux(_ пути: [String]) throws {
+        guard пути.count >= 4, пути[1].hasPrefix("/"), FileManager.default.isExecutableFile(atPath: пути[1]) else {
+            throw Отказ("--проверить-sil-linux /путь/к/swiftc новый-каталог граф.symbols.json …")
+        }
+        let выход = URL(fileURLWithPath: пути[2]).standardizedFileURL
+        try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
+        let swiftc = URL(fileURLWithPath: пути[1])
+        let версия = try ТочкаSIL.версияSwift(выход, swiftc: swiftc)
+        guard let первая = String(decoding: версия, as: UTF8.self).split(separator: "\n").first,
+              первая == ЦельГрафаLinux.компилятор else {
+            throw Отказ("Для проверки SIL Linux нужен Swift 6.2.4")
+        }
+        let компилятор = Компилятор(sdk: nil, цель: "aarch64-unknown-linux-gnu", выход: выход, swiftc: swiftc)
+        struct Строка: Encodable {
+            let граф: String
+            let sha256: String
+            let ключ: String
+            let выражение: String
+            let исход: Исход
+        }
+        var номер = 0
+        var отчёт: [Строка] = []
+        for путь in пути.dropFirst(3) {
+            let данные = try Data(contentsOf: URL(fileURLWithPath: путь))
+            let (модуль, записи) = try кандидатыПрофиляLinux(данные)
+            let граф = URL(fileURLWithPath: путь).lastPathComponent
+            let sha256 = ТочкаSIL.хэш(данные)
+            let поИмпортам = Dictionary(grouping: записи.indices) { записи[$0].импортыКода }
+            var исходы: [String: Исход] = [:]
+            for зависимости in поИмпортам.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
+                let индексы = поИмпортам[зависимости]!
+                for начало in stride(from: 0, to: индексы.count, by: 256) {
+                    let часть = индексы[начало..<min(начало + 256, индексы.count)].map(String.init)
+                    let итоги = try пакет(часть) { проверяемые in
+                        номер += 1
+                        return try компилятор.проверить(модуль, проверяемые.map { ключ in
+                            let запись = записи[Int(ключ)!]
+                            return Кандидат(вызов: запись.вызов, граф: граф, запись: запись)
+                        }, номер, зависимости: зависимости)
+                    }
+                    исходы.merge(итоги) { прежний, _ in прежний }
+                }
+            }
+            for (индекс, запись) in записи.enumerated() {
+                guard let исход = исходы[String(индекс)] else { throw Отказ("Неполная проверка " + граф) }
+                отчёт.append(Строка(граф: граф, sha256: sha256, ключ: запись.ключ,
+                                    выражение: запись.вызов, исход: исход))
+            }
+        }
+        try FileHandle.standardOutput.write(contentsOf: документJSON(отчёт))
     }
 
     static func диагностика(_ пути: [String]) throws {

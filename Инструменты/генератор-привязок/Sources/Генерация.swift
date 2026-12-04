@@ -247,18 +247,18 @@ struct Карточка: Decodable {
     }
 }
 
-private protocol ЦельДоступностиГрафа {
+protocol ЦельДоступностиГрафа {
     var домен: String { get }
     var номерСистемы: (Int, Int, Int)? { get }
     var номерSwift: (Int, Int, Int) { get }
 }
 
 extension ПлатформаApple: ЦельДоступностиГрафа {
-    fileprivate var номерСистемы: (Int, Int, Int)? { номер }
-    fileprivate var номерSwift: (Int, Int, Int) { (6, 0, 0) }
+    var номерСистемы: (Int, Int, Int)? { номер }
+    var номерSwift: (Int, Int, Int) { (6, 0, 0) }
 }
 
-private struct ЦельГрафаLinux: ЦельДоступностиГрафа {
+struct ЦельГрафаLinux: ЦельДоступностиГрафа {
     let домен = "Linux"
     let номерСистемы: (Int, Int, Int)? = nil
     let номерSwift = (6, 2, 4)
@@ -1442,6 +1442,16 @@ func итогГрафа(_ данные: Data, версия: ПлатформаAp
     }
     итог.кандидаты.sort()
     return итог
+}
+
+func кандидатыПрофиляLinux(_ данные: Data) throws -> (модуль: String, записи: [Привязка]) {
+    let граф = try JSONDecoder().decode(Граф.self, from: данные)
+    guard граф.module.platform?.architecture == "aarch64",
+          граф.module.platform?.operatingSystem?.name == "linux" else {
+        throw Отказ("Нужен граф Linux ARM64")
+    }
+    let записи = граф.операции(граф.symbols, версия: ЦельГрафаLinux()).compactMap { try? $0.1.get() }
+    return (граф.module.name, записи)
 }
 
 func охват(_ данные: Data, версия: ПлатформаApple = .исходная, специализация: Специализация? = nil) throws -> String {
@@ -4377,6 +4387,10 @@ func исходникBase64(_ данные: Data) throws -> String {
                     наборы.append(try СписокПривязок(разборЦелых: граф, версия: версия))
                 }
                 try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать(наборы, номер: номер).utf8))
+                return
+            }
+            if пути.first == "--проверить-sil-linux" {
+                try ПроверкаSDK.проверитьLinux(пути)
                 return
             }
             if пути.first == "--охват", пути.count == 2 {
