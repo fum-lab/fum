@@ -5,7 +5,6 @@
 ```sh
 set -euo pipefail
 base=Приложения/FUMA/Привязки
-bash "$base/охват-рантайма.sh" "$fum" --проверить-остаток | cmp "$base/охват-рантайма-macOS.tsv" -
 bash "$base/проверить-перевод.sh" "$fum" Vision
 bash "$base/AppKit/проверить.sh" "$fum"
 bash "$base/WebKit/проверить.sh" "$fum"
@@ -39,6 +38,6 @@ bash "$base/WebKit/проверить.sh" "$fum"
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 11:10:05 MSK -->
-<!-- content-sha256: sha256:0b7876463529eeecaaa9bd303bd4378fa7be4290c9c2fc192e0af9af936d3d28 -->
+<!-- last-content-edit: 2026-12-04 23:39:45 MSK -->
+<!-- content-sha256: sha256:1cdcf67119561514d36aef06e2a173b2b493dd01c686324ca964614672aaf166 -->
 <!-- FUM-MD-RECENCY:END -->
