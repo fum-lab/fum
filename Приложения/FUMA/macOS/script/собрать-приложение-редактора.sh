@@ -26,7 +26,7 @@ packages=Приложения/FUMA/Packages
 resources=(
     "$font"/{Synthax-Regular.ttf,LICENSE-Synthax-CC0-1.0.txt,Происхождение.json}
     fuma/packages/раскладка-клавиатуры/{определение,команды-leap,дворак,латиница,кириллица}.json
-    fuma/packages/текстовый-буфер/{переход,маршрут-клавиши,поиск-leap,кадр-строки}.json
+    fuma/packages/текстовый-буфер/{переход,маршрут-клавиши,поиск-leap,кадр-строки,начальное-правило-ввода,изменить-правило-ввода}.json
     fuma/packages/{метрики-ttf,контур-ttf,растр-metal,предъявление-маски-metal}/определение.json
     fuma/packages/история-версий/переход.json
 )

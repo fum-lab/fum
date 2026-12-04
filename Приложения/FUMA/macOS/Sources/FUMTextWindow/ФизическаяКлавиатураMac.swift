@@ -20,7 +20,8 @@ final class ФизическаяКлавиатураMac {
     }
 
     static func передать(_ событие: NSEvent, принять: (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Bool) -> Bool {
-        guard let код = коды[событие.keyCode] else { return false }
+        guard событие.type != .keyDown || !событие.isARepeat,
+              let код = коды[событие.keyCode] else { return false }
         return принять(код, фаза(событие), модификаторы(событие.modifierFlags))
     }
 
@@ -32,7 +33,7 @@ final class ФизическаяКлавиатураMac {
 
     private static func фаза(_ событие: NSEvent) -> СобытиеКлавишиFUMA.Фаза {
         switch событие.type {
-        case .keyDown: return событие.isARepeat ? .повтор : .вниз
+        case .keyDown: return .вниз
         case .flagsChanged:
             let флаги = событие.modifierFlags.rawValue
             return флаги & (битыСторон[событие.keyCode] ?? 0) != 0 ? .вниз : .вверх

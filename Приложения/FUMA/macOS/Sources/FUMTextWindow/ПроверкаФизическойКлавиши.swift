@@ -36,13 +36,15 @@ struct ПроверкаФизическойКлавиши {
 
     static func отправить(_ текстСистемы: String, клавиша: Int = kVK_ANSI_R,
                           принять: (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Bool) throws {
-        func событие(_ фаза: NSEvent.EventType) -> NSEvent? {
+        func событие(_ фаза: NSEvent.EventType, автоповтор: Bool = false) -> NSEvent? {
             NSEvent.keyEvent(with: фаза, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
                 context: nil, characters: текстСистемы, charactersIgnoringModifiers: текстСистемы,
-                isARepeat: false, keyCode: UInt16(клавиша))
+                isARepeat: автоповтор, keyCode: UInt16(клавиша))
         }
-        guard let вниз = событие(.keyDown), let вверх = событие(.keyUp) else { throw Отказ.нельзяСоздатьСобытие }
+        guard let вниз = событие(.keyDown), let повтор = событие(.keyDown, автоповтор: true),
+              let вверх = событие(.keyUp) else { throw Отказ.нельзяСоздатьСобытие }
         _ = ФизическаяКлавиатураMac.передать(вниз, принять: принять)
+        for _ in 0..<2 { _ = ФизическаяКлавиатураMac.передать(повтор, принять: принять) }
         _ = ФизическаяКлавиатураMac.передать(вверх, принять: принять)
     }
 }
