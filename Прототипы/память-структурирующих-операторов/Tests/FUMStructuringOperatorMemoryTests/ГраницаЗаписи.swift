@@ -76,6 +76,48 @@ import Testing
     #expect(try граф.исполнить(запись) == "7")
   }
 
+  @Test func сравнениеНаЗаписиСохраняетОтказИНеПереписываетИсторию() throws {
+    let данные = try программа()
+    let исходный = try ВоспроизводимыйГраф(данные)
+    let новый = try ВоспроизводимыйГраф(Data(String(decoding: данные, as: UTF8.self)
+      .replacingOccurrences(of: "умножить", with: "сложить").utf8))
+    let файл = пакет.appendingPathComponent(".build/сравнение-\(UUID()).json")
+    defer { try? FileManager.default.removeItem(at: файл) }
+    let ширина = Int.max / 2 + 1
+    _ = try исходный.записать(вход.replacingOccurrences(of: "320", with: String(ширина)), в: файл)
+    let до = try Data(contentsOf: файл)
+    let запись = try ВоспроизводимыйГраф.открыть(файл)
+    let пара = try запись.сравнить(с: новый)
+    guard case .отказ(let ошибка) = пара.исходный, case .ответ(let текст) = пара.кандидат else {
+      Issue.record("Ожидались исходное переполнение и успешный альтернативный расчёт")
+      return
+    }
+    #expect(ошибка.код == "переполнение-JSON")
+    #expect(текст == #"{"высота":202,"поколение":7,"ширина":\#(ширина + 2)}"#)
+    #expect(!пара.совпадают)
+    #expect(try запись.сравнить(с: исходный).совпадают)
+    let несовместимый = try ВоспроизводимыйГраф(Data(String(decoding: данные, as: UTF8.self)
+      .replacingOccurrences(of: "резервная-ширина", with: "другой-датчик").utf8))
+    #expect(throws: ОшибкаИсполнения.self) { try запись.сравнить(с: несовместимый) }
+    let путь = файл.appendingPathExtension("граф.json")
+    try новый.программа.write(to: путь, options: .withoutOverwriting)
+    defer { try? FileManager.default.removeItem(at: путь) }
+    #if os(macOS)
+    final class ПакетПроверки: NSObject {}
+    let продукт = Bundle(for: ПакетПроверки.self).bundleURL
+    #else
+    let продукт = try #require(Bundle.main.executableURL)
+    #endif
+    let инструмент = продукт.deletingLastPathComponent().appendingPathComponent("FUMStructuringOperatorMemoryProbe")
+    let запуск = try ЗапускПроверки(инструмент, ["сравнить-графы", файл.path, путь.path], папка: пакет)
+    try #require(запуск.код == 0)
+    let отчёт = try JSONSerialization.jsonObject(with: запуск.вывод) as? NSDictionary
+    let ожидание = try JSONSerialization.jsonObject(with: каноническиеДанные(пара)) as? NSDictionary
+    #expect(try #require(отчёт) == #require(ожидание))
+    #expect(throws: ОшибкаИсполнения.self) { try новый.исполнить(запись) }
+    #expect(try Data(contentsOf: файл) == до)
+  }
+
   @Test func записьПовторИПеревод() throws {
     let данные = try программа()
     let граф = try ВоспроизводимыйГраф(данные)

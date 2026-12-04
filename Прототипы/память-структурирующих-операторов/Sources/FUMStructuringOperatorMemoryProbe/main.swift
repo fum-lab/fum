@@ -160,6 +160,16 @@ struct FUMStructuringOperatorMemoryProbe {
         try исполнить(Array(arguments.dropFirst()))
         return
       }
+      if arguments.first == "сравнить-графы" {
+        guard arguments.count == 3 else { throw CocoaError(.fileReadInvalidFileName) }
+        let запись = try ВоспроизводимыйГраф.открыть(URL(fileURLWithPath: arguments[1]))
+        let кандидат = try ВоспроизводимыйГраф(КонечныйВвод.определение(arguments[2]))
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let отчёт = try запись.сравнить(с: кандидат)
+        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(отчёт) + Data([10]))
+        return
+      }
       if arguments.first == "повторить-параллельно" {
         guard arguments.count == 2 else {
           throw OperatorMemoryError.invalidFixture("Нужен один путь к подтверждённой записи")
@@ -198,6 +208,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe --help
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
+            FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
 
           The default run is local, deterministic, fixture-only, and performs no external effects.
           Чистое исполнение читает отдельный конечный stdin. Результат JSON — stdout;
