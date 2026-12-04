@@ -335,7 +335,7 @@ final class СеансОкнаТекста: ObservableObject {
     }
 
     var наблюдениеПоказа: ((String) -> Void)? {
-        guard режим.проверяетПоказ else { return nil }
+        guard режим.проверяетПоказ || режим == .отладочныйMCP else { return nil }
         return { сообщение in
             try? FileHandle.standardError.write(contentsOf: Data(("Metal · " + сообщение + "\n").utf8))
         }

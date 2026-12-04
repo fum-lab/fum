@@ -5,7 +5,7 @@ import ИсторияВерсий
 typealias Объект = [String: Any]
 
 enum ОтказПроверки: Error {
-    case аргументы, каталог, ответ(Int), результат(String), показ
+    case аргументы, каталог, ответ(Int), результат(String), ожиданиеКадра(Int), квитанцияКадра(Int)
 }
 
 func открытьИсторию(_ корень: URL, каталог: URL, толькоЧтение: Bool = false) throws
@@ -81,11 +81,11 @@ struct СеансПроверки {
             if состояние["presentedFrame"] as? Int == номер { return }
             Thread.sleep(forTimeInterval: 0.05)
         } while ContinuousClock.now < предел
-        throw ОтказПроверки.показ
+        throw ОтказПроверки.ожиданиеКадра(номер)
     }
 }
 
-func проверитьОкно(_ программа: URL, корень: URL, каталог: URL) throws
+func проверитьОкно(_ программа: URL, корень: URL, каталог: URL, нуженПоказ: Bool) throws
     -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA) {
     let окно = Process()
     let вход = Pipe()
@@ -111,7 +111,7 @@ func проверитьОкно(_ программа: URL, корень: URL, к
     let возврат = try сеанс.инструмент("editor_layout", ["layout": "dvorak"])
     guard раскладка["layout"] as? String == "qwerty", возврат["previous"] as? String == "qwerty"
     else { throw ОтказПроверки.результат("раскладка") }
-    try сеанс.ждатьКадр(1)
+    if нуженПоказ { try сеанс.ждатьКадр(1) }
     let источник = try сеанс.инструмент("editor_selection", ["start": 0, "end": 1, "version": 0])
     let цель = try сеанс.инструмент("editor_selection", ["start": 1, "end": 2])
     guard let адресИсточника = источник["selection"] as? Объект, let адресЦели = цель["selection"],
@@ -128,7 +128,7 @@ func проверитьОкно(_ программа: URL, корень: URL, к
           let запись = итог["version"] else { throw ОтказПроверки.результат("восстановление") }
     let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: запись))
     _ = try сеанс.инструмент("editor_restore_selection", замена, ожидаетсяОтказ: true)
-    try сеанс.ждатьКадр(2)
+    if нуженПоказ { try сеанс.ждатьКадр(2) }
     try вход.fileHandleForWriting.close()
     окно.waitUntilExit()
     guard окно.terminationReason == .exit, окно.terminationStatus == 0
@@ -136,24 +136,40 @@ func проверитьОкно(_ программа: URL, корень: URL, к
     return (uuid, 2, версия)
 }
 
-let аргументы = Array(CommandLine.arguments.dropFirst())
-guard аргументы.count == 3, аргументы.allSatisfy({ $0.hasPrefix("/") }) else { throw ОтказПроверки.аргументы }
-let корень = URL(filePath: аргументы[0], directoryHint: .isDirectory)
-let программа = URL(filePath: аргументы[1])
-let каталог = URL(filePath: аргументы[2], directoryHint: .isDirectory)
-let файлы = FileManager.default
-var отношение: FileManager.URLRelationship = .other
-try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
-guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
-else { throw ОтказПроверки.каталог }
-try подготовить(корень, каталог: каталог)
-let итог = try проверитьОкно(программа, корень: корень, каталог: каталог)
-let история = try открытьИсторию(корень, каталог: каталог, толькоЧтение: true)
-let часть = try история.происхождениеВыборки(1..<2)
-guard история.снимок.текст == "xxb", история.ссылкаНаВерсию == итог.версия,
-      часть.count == 1, часть.first?.исход == .перенос, часть.first?.версия.номер == 0
-else { throw ОтказПроверки.результат("повторное открытие архива") }
-let показы = try ЖурналПредъявленияFUMA.прочитать(каталог: каталог, сеанс: итог.сеанс)
-guard показы.contains(where: { $0.кадр == итог.кадр && $0.версия == итог.версия })
-else { throw ОтказПроверки.показ }
-print("Восстановление выборки: версия \(итог.версия.номер), показан кадр \(итог.кадр).")
+func выполнить() throws {
+    var аргументы = Array(CommandLine.arguments.dropFirst())
+    let нуженПоказ = аргументы.last != "--без-предъявления"
+    if !нуженПоказ { аргументы.removeLast() }
+    guard аргументы.count == 3, аргументы.allSatisfy({ $0.hasPrefix("/") }) else { throw ОтказПроверки.аргументы }
+    let корень = URL(filePath: аргументы[0], directoryHint: .isDirectory)
+    let программа = URL(filePath: аргументы[1])
+    let каталог = URL(filePath: аргументы[2], directoryHint: .isDirectory)
+    let файлы = FileManager.default
+    var отношение: FileManager.URLRelationship = .other
+    try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
+    guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
+    else { throw ОтказПроверки.каталог }
+    try подготовить(корень, каталог: каталог)
+    let итог = try проверитьОкно(программа, корень: корень, каталог: каталог, нуженПоказ: нуженПоказ)
+    let история = try открытьИсторию(корень, каталог: каталог, толькоЧтение: true)
+    let часть = try история.происхождениеВыборки(1..<2)
+    guard история.снимок.текст == "xxb", история.ссылкаНаВерсию == итог.версия,
+          часть.count == 1, часть.first?.исход == .перенос, часть.first?.версия.номер == 0
+    else { throw ОтказПроверки.результат("повторное открытие архива") }
+    if нуженПоказ {
+        let показы = try ЖурналПредъявленияFUMA.прочитать(каталог: каталог, сеанс: итог.сеанс)
+        guard показы.contains(where: { $0.кадр == итог.кадр && $0.версия == итог.версия })
+        else { throw ОтказПроверки.квитанцияКадра(итог.кадр) }
+        print("Восстановление выборки: версия \(итог.версия.номер), показан кадр \(итог.кадр).")
+    } else {
+        print("Восстановление выборки: версия \(итог.версия.номер), подготовлен кадр \(итог.кадр).")
+    }
+}
+
+do {
+    try выполнить()
+} catch {
+    let сообщение = "Проверка восстановления выборки: \(error)\n"
+    try? FileHandle.standardError.write(contentsOf: Data(сообщение.utf8))
+    exit(1)
+}
