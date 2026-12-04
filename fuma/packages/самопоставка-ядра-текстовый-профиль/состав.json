@@ -1,0 +1,14 @@
+{
+  "схема": "fum.состав-самостоятельного-ядра.1",
+  "исходники": [
+    "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ПределыИсполнения.swift",
+    "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/КонечныйВвод.swift",
+    "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ЗакрытыйРазбор.swift",
+    "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ОпределениеОператора.swift",
+    "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/КомпозицияОпределений.swift",
+    "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ГрафJSON.swift",
+    "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ВычислениеГрафаJSON.swift",
+    "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ПоискГрафем.swift",
+    "fuma/packages/самопоставка-ядра-текстовый-профиль/Запуск.swift"
+  ]
+}
