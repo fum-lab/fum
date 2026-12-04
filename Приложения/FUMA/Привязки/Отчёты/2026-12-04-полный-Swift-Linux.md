@@ -8,6 +8,22 @@
 
 Сверка выпуска macOS после изменения генератора прошла. Оба перевода совпали побайтно с сохранёнными исходниками, на Mac получены все 39 ожидаемых ответов, а компиляция до SIL прошла на пяти целях Apple.
 
+## Сборочная среда для sdk-linux-01
+
+При возобновлении карточки `sdk-linux-01` запущена существующая машина Lima `fuma-kernel` с Virtualization.framework. Проверены Ubuntu 24.04.4 LTS, архитектура aarch64, ядро сборочной машины `6.8.0-151-generic`, glibc 2.39 и Swift 6.2.4 с целью `aarch64-unknown-linux-gnu`. Проверки целевого ядра 7.3.7 в начале отчёта относятся к отдельному загрузочному образу.
+
+Повторите в запущенной сборочной машине:
+
+```bash
+limactl shell fuma-kernel bash -lc '
+  set -eu
+  uname -smr
+  grep "^PRETTY_NAME=" /etc/os-release
+  getconf GNU_LIBC_VERSION
+  "$HOME/swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc" --version
+'
+```
+
 ## Сверка графов
 
 По публичным графам Swift, `_Concurrency` и `_StringProcessing` получено 15 337 уникальных идентификаторов. Из 4345 ключей прежней сверки методов Apple для 4302 найден хотя бы один точный идентификатор кандидата. Из 916 идентификаторов, выбранных компилятором Apple, в графах Linux присутствуют 725. Фактические ссылки компилятора получены в [следующей сверке SIL](2026-12-04-перегрузки-SIL-Linux.md).
@@ -92,6 +108,6 @@ d=Приложения/FUMA/Привязки/Swift
 | перевод.cpio.gz | `71ae596543cac090cb1ea19f4e2bf632ab9f7cca5220d5bed662fa1b04ec77a0` |
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 06:10:08 MSK -->
-<!-- content-sha256: sha256:e6b03d76a113c56809bb377795731f6e373529573eb1fb615b179e95bc4ba2b2 -->
+<!-- last-content-edit: 2026-12-05 00:31:15 MSK -->
+<!-- content-sha256: sha256:88c317c837f6bdc8ed5174be551cf9bbc0e66ec8cd21870a2cefa86fd14e6e10 -->
 <!-- FUM-MD-RECENCY:END -->
