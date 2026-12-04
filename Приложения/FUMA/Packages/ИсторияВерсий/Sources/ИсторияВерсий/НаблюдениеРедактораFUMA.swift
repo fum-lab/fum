@@ -9,7 +9,7 @@ public struct РевизияРедактораFUMA: Codable, Equatable, Sendable
 
 public struct НаблюдениеРедактораFUMA: Codable, Equatable, Sendable {
     public enum Причина: String, Codable, Sendable {
-        case начало, ввод, история, восстановление, правилоВвода
+        case начало, ввод, история, восстановление, правилоВвода, указатель
     }
 
     public let ревизия: РевизияРедактораFUMA

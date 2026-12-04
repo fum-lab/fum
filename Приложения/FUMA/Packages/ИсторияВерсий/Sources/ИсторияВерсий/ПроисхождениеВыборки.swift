@@ -17,6 +17,31 @@ struct СледВосстановленияFUMA: Codable {
     let правка: ПравкаТекстаFUMA
 }
 
+/// Пиксель исходной маски и точная цель в предъявленном кадре.
+public struct УказаниеВыборкиFUMA: Codable, Equatable, Sendable {
+    public let выборка: АдресТекстовойВыборкиFUMA
+    public let кадр, x, y: Int
+    public let исходноеСобытие: СобытиеУказателяAppKitFUMA
+    public let поверхность: ПоверхностьУказателяFUMA
+
+    public init(выборка: АдресТекстовойВыборкиFUMA, кадр: Int, x: Int, y: Int,
+                исходноеСобытие: СобытиеУказателяAppKitFUMA, поверхность: ПоверхностьУказателяFUMA) {
+        self.выборка = выборка
+        self.кадр = кадр
+        self.x = x
+        self.y = y
+        self.исходноеСобытие = исходноеСобытие
+        self.поверхность = поверхность
+    }
+}
+
+struct СледУказанияFUMA: Codable {
+    let указатель: УказаниеВыборкиFUMA
+    let сеанс: UUID
+    let событиеУказания: Int
+    let приёмНаносекунды: UInt64
+}
+
 private struct РезультатЗаменыВыборки: Decodable {
     let текст: String
     let позиция: Int
@@ -52,7 +77,8 @@ public extension ХранилищеВерсийFUMA where Снимок == Сни
     func следКлавишиТекущейВерсии() throws -> СледКлавишиFUMA? {
         guard let данные = происхождение else { return nil }
         let декодировщик = JSONDecoder()
-        if (try? декодировщик.decode(СледВосстановленияFUMA.self, from: данные)) != nil { return nil }
+        if (try? декодировщик.decode(СледВосстановленияFUMA.self, from: данные)) != nil
+            || (try? декодировщик.decode(СледУказанияFUMA.self, from: данные)) != nil { return nil }
         return try декодировщик.decode(СледКлавишиFUMA.self, from: данные)
     }
 
@@ -124,7 +150,9 @@ public extension ХранилищеВерсийFUMA where Снимок == Сни
             let раньше = try версия(родитель)
             let перенос = ветвь.происхождение.flatMap { try? JSONDecoder().decode(СледВосстановленияFUMA.self, from: $0) }
             let правка = try перенос?.правка ?? ветвь.происхождение.flatMap {
-                try JSONDecoder().decode(СледКлавишиFUMA.self, from: $0).правка
+                let декодировщик = JSONDecoder()
+                if (try? декодировщик.decode(СледУказанияFUMA.self, from: $0)) != nil { return nil }
+                return try декодировщик.decode(СледКлавишиFUMA.self, from: $0).правка
             }
             guard let правка else {
                 if ветвь.снимок.текст.utf8.elementsEqual(раньше.снимок.текст.utf8) {

@@ -2,8 +2,34 @@
 import Foundation
 import МодельГлифа
 
+public struct РасположениеСтрокиFUMA: Sendable {
+    public let границыГрафем: [Int]
+    public let полоса: Range<Int>
+
+    public func выборка(x: Int, y: Int, программа: ОпределениеОператора) throws -> Range<Int>? {
+        struct Запрос: Encodable {
+            let x, y, верх, низ: Int
+            let позиции: [Int]
+        }
+        struct Выборка: Decodable {
+            let начало, конец: Int
+        }
+        let вход = Запрос(x: x, y: y, верх: полоса.lowerBound, низ: полоса.upperBound, позиции: границыГрафем)
+        let ответ = try ВводТекстаFUMA.выполнить(программа, вход)
+        guard let выборка = try JSONDecoder().decode(Выборка?.self, from: ответ) else { return nil }
+        guard границыГрафем.indices.contains(выборка.начало), границыГрафем.indices.contains(выборка.конец),
+              выборка.начало < выборка.конец else { throw РастрMetal.Ошибка.команда }
+        return выборка.начало..<выборка.конец
+    }
+}
+
 /// Нативная граница между командами FUMA и растеризатором Metal.
 public struct РендерСтрокиMetal {
+    public struct КадрСтроки {
+        public let растр: РастрMetal.Кадр
+        public let расположение: РасположениеСтрокиFUMA
+    }
+
     private struct ЗапросРазмещения: Encodable {
         let продвижения: [Int32]
         let единицНаEm, размер, х, база, начало, конец: Int
@@ -12,6 +38,7 @@ public struct РендерСтрокиMetal {
     private struct Размещение: Decodable {
         let позиции: [Int]
         let контуры: [[[Int]]]
+        let низ, верх: Int
     }
 
     private let шрифт: КонтурыSFNT
@@ -35,6 +62,12 @@ public struct РендерСтрокиMetal {
 
     public func кадр(_ текст: String, выделение: Range<Int>, ширина: Int, высота: Int,
                     размер: Int, х: Int, база: Int) throws -> РастрMetal.Кадр {
+        try кадрСтроки(текст, выделение: выделение, ширина: ширина, высота: высота,
+            размер: размер, х: х, база: база).растр
+    }
+
+    public func кадрСтроки(_ текст: String, выделение: Range<Int>, ширина: Int, высота: Int,
+                          размер: Int, х: Int, база: Int) throws -> КадрСтроки {
         guard текст.utf8.count <= 8192, (1...2048).contains(ширина), (1...2048).contains(высота)
         else { throw РастрMetal.Ошибка.предел }
 
@@ -62,7 +95,8 @@ public struct РендерСтрокиMetal {
         let ответ = try AutomationExecutor.выполнить(размещение, вход: .текст(вход)).результат
         guard case .текст(let json) = ответ else { throw РастрMetal.Ошибка.команда }
         let план = try JSONDecoder().decode(Размещение.self, from: Data(json.utf8))
-        guard план.позиции.count == глифы.count + 1 else { throw РастрMetal.Ошибка.команда }
+        guard план.позиции.count == глифы.count + 1, план.низ >= 0, план.верх >= план.низ
+        else { throw РастрMetal.Ошибка.команда }
 
         let масштаб = Double(размер) / Double(шрифт.единицНаEm)
         var сцена = РастрMetal.Сцена()
@@ -76,7 +110,9 @@ public struct РендерСтрокиMetal {
         for команды in план.контуры {
             try сцена.добавить(команды, масштаб: 1, x: 0, y: 0)
         }
-        return try растр.кадр(сцена, ширина: ширина, высота: высота)
+        let полоса = max(0, высота - план.верх)..<max(0, высота - план.низ)
+        let расположение = РасположениеСтрокиFUMA(границыГрафем: границы.map { план.позиции[$0] }, полоса: полоса)
+        return try КадрСтроки(растр: растр.кадр(сцена, ширина: ширина, высота: высота), расположение: расположение)
     }
 }
 #endif

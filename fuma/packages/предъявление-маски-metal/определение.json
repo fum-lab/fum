@@ -1,7 +1,7 @@
 {
   "схема": "fum.определение-оператора.2",
   "идентификатор": "предъявление-маски-metal",
-  "версия": 1,
+  "версия": 2,
   "определения": [],
   "правила": [],
   "шаги": [
@@ -25,13 +25,13 @@
                   ],
                   "версия"
                 ],
-                1,
-                1
+                2,
+                2
               ]
             }
           ],
           "результат": {
-            "профиль": "fum.предъявление-маски-metal.1",
+            "профиль": "fum.предъявление-маски-metal.2",
             "функция": "presentMask",
             "msl": [
               "соединить",
@@ -39,14 +39,12 @@
               "using namespace metal;\n",
               "kernel void presentMask(device const uint *mask [[buffer(0)]],\n",
               "                        constant uint2 &source [[buffer(1)]],\n",
+              "                        constant uint4 &placement [[buffer(2)]],\n",
               "                        texture2d<float, access::write> target [[texture(0)]],\n",
               "                        uint2 p [[thread_position_in_grid]]) {\n",
               "    const uint2 size(target.get_width(), target.get_height());\n",
               "    if (any(p >= size)) return;\n",
-              "    const bool fitWidth = size.x * source.y <= size.y * source.x;\n",
-              "    const uint2 content = fitWidth ? uint2(size.x, max(1u, size.x * source.y / source.x))\n",
-              "                                   : uint2(max(1u, size.y * source.x / source.y), size.y);\n",
-              "    const uint2 origin = (size - content) / 2;\n",
+              "    const uint2 origin = placement.xy, content = placement.zw;\n",
               "    float level = 0;\n",
               "    if (all(p >= origin) && all(p < origin + content)) {\n",
               "        const uint2 sample = (p - origin) * source / content;\n",

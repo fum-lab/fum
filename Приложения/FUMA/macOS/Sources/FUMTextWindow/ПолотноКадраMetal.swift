@@ -13,7 +13,8 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     let номерКадра: Int
     let версия: СсылкаНаВерсиюFUMA?
     let показ: ПредъявлениеМаскиMetal
-    let предъявлено: (КвитанцияПоказаMetal) -> Void
+    let предъявлено: (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA?, ГеометрияПредъявленияFUMA) -> Void
+    let указать: (СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void
     let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double) -> Void
     let отказ: (String) -> Void
     let наблюдение: ((String) -> Void)?
@@ -29,6 +30,9 @@ struct ПолотноКадраMetal: NSViewRepresentable {
         вид.enableSetNeedsDisplay = true
         вид.isPaused = true
         вид.delegate = context.coordinator
+        вид.указать = { [weak координация = context.coordinator] событие, поверхность in
+            координация?.вход.указать(событие, поверхность)
+        }
         вид.needsDisplay = true
         return вид
     }
@@ -49,6 +53,41 @@ struct ПолотноКадраMetal: NSViewRepresentable {
 
     @MainActor
     private final class ВидКадра: MTKView {
+        var указать: ((СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void)?
+
+        override func mouseDown(with событие: NSEvent) {
+            указать?(Self.исходноеСобытие(событие), поверхность())
+            super.mouseDown(with: событие)
+        }
+
+        private static func исходноеСобытие(_ событие: NSEvent) -> СобытиеУказателяAppKitFUMA {
+            let исходник: СобытиеУказателяAppKitFUMA.ПредставлениеCoreGraphics
+            if let данные = событие.cgEvent?.data {
+                исходник = CFDataGetLength(данные) <= 16_384 ? .данные(данные as Data) : .превышенПредел
+            } else {
+                исходник = .недоступно
+            }
+            let точка = событие.locationInWindow
+            return СобытиеУказателяAppKitFUMA(точкаВОкне: .init(x: точка.x, y: точка.y),
+                тип: UInt64(событие.type.rawValue), подтип: Int(событие.subtype.rawValue), номер: событие.eventNumber,
+                окно: событие.windowNumber, кнопка: событие.buttonNumber, щелчки: событие.clickCount,
+                модификаторы: UInt64(событие.modifierFlags.rawValue), времяОтЗапуска: событие.timestamp,
+                давление: Double(событие.pressure), coreGraphics: исходник)
+        }
+
+        private func поверхность() -> ПоверхностьУказателяFUMA? {
+            guard let ширина = Int(exactly: drawableSize.width), let высота = Int(exactly: drawableSize.height)
+            else { return nil }
+            let верх = isFlipped ? bounds.minY : bounds.maxY
+            let низ = isFlipped ? bounds.maxY : bounds.minY
+            func точка(_ x: CGFloat, _ y: CGFloat) -> ТочкаУказателяFUMA {
+                let место = convert(NSPoint(x: x, y: y), to: nil)
+                return .init(x: место.x, y: место.y)
+            }
+            return ПоверхностьУказателяFUMA(начало: точка(bounds.minX, верх), справа: точка(bounds.maxX, верх),
+                снизу: точка(bounds.minX, низ), ширина: ширина, высота: высота)
+        }
+
         override func viewWillMove(toWindow новоеОкно: NSWindow?) {
             if let окно = window {
                 NotificationCenter.default.removeObserver(self,
@@ -115,8 +154,9 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                 сообщитьОтказ("Недоступна очередь команд Metal", для: текущийЗапрос)
                 return
             }
+            let геометрия: ГеометрияПредъявленияFUMA
             do {
-                try вход.показ.записать(вход.кадр, в: полотно.texture, команда: команда)
+                геометрия = try вход.показ.записать(вход.кадр, в: полотно.texture, команда: команда)
             } catch {
                 сообщитьОтказ(String(describing: error), для: текущийЗапрос)
                 return
@@ -135,7 +175,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                         записатьПоказ(квитанция, версия, масштаб, время)
                     }
                     guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
-                    guard время > 0 else {
+                    guard время.isFinite, время > 0 else {
                         self.вход.наблюдение?("Система пропустила кадр \(кадр)")
                         guard !self.былПовтор else { return }
                         self.былПовтор = true
@@ -146,7 +186,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                         return
                     }
                     self.разрешитьПовтор()
-                    self.вход.предъявлено(квитанция)
+                    self.вход.предъявлено(квитанция, версия, геометрия)
                 }
             }
             команда.addCompletedHandler { [weak self] ответ in
