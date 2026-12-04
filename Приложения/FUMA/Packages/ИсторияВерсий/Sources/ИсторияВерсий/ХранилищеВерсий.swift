@@ -9,6 +9,16 @@ public enum ОтказИстории: Error, Equatable {
     case неверныйВход
 }
 
+/// Байты подтверждённых записей. Общие предки учитываются один раз на выбранном пути.
+public struct ОбъёмИсторииFUMA: Equatable, Sendable {
+    public fileprivate(set) var основание = 0
+    public fileprivate(set) var ветвь = 0
+    public fileprivate(set) var прочиеВетви = 0
+    public fileprivate(set) var навигация = 0
+    public fileprivate(set) var переходов = 0
+    public var всего: Int { основание + ветвь + прочиеВетви + навигация }
+}
+
 public struct СсылкаНаВерсиюFUMA: Codable, Equatable, Sendable {
     public let номер: Int
     public let хэшЗаписи: String
@@ -135,6 +145,22 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
         guard источник.номер < номер, ссылкаНаВерсию(источник.номер) == источник
         else { throw ОтказИстории.невернаяЗапись(номер) }
         return источник == причина ? [причина.адрес] : [причина.адрес, источник.адрес]
+    }
+
+    public func объём(к номер: Int? = nil) throws -> ОбъёмИсторииFUMA {
+        let предки = Set(try путь(к: номер ?? текущая).map(\.номер))
+        guard let сегмент else { throw ОтказИстории.несовместимыйСегмент }
+        var итог = ОбъёмИсторииFUMA()
+        // Номер записи увеличивается и при навигации. Версия возникает только при сохранении.
+        for (номер, запись) in сегмент.рост.enumerated() {
+            if номер == 0 { итог.основание = запись.байт }
+            else if предки.contains(номер) {
+                итог.ветвь += запись.байт
+                итог.переходов += 1
+            } else if версии[номер] != nil { итог.прочиеВетви += запись.байт }
+            else { итог.навигация += запись.байт }
+        }
+        return итог
     }
 
     func путь(к номер: Int, до остановка: (Версия) -> Bool = { _ in false }) throws -> [Версия] {

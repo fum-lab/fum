@@ -105,6 +105,10 @@ public final class ИсторияПарногоУзлаFUMA {
         try восстановить(история.текущая)
     }
 
+    public func объём(к номер: Int? = nil) throws -> ОбъёмИсторииFUMA {
+        try история.объём(к: номер)
+    }
+
     public func продолжения() throws -> [Ветвь] {
         try история.продолжения.map { версия in
             guard case .шаг(let вход, _) = версия.снимок else {
