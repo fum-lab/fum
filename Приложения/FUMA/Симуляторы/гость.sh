@@ -1,5 +1,32 @@
 #!/bin/bash
 set -euo pipefail
+
+зависимостиELF() {
+    local LC_ALL=C
+    export LC_ALL
+    local executable=$1 loader=/lib/ld-linux-aarch64.so.1 interpreter libraries
+    interpreter=$(readelf -lW "$executable" | sed -n 's/^ *\[Requesting program interpreter: \(.*\)\]$/\1/p') || return
+    [[ $interpreter == "$loader" ]] || { echo "Неожиданный загрузчик ELF: $executable" >&2; return 1; }
+    libraries=$(/usr/bin/env -i LC_ALL=C "$loader" --list "./$executable" | awk '
+        NF==1 && $1~/^\(0x[0-9a-f]+\)$/ {next}
+        NF==2 && $1=="linux-vdso.so.1" && $2~/^\(0x[0-9a-f]+\)$/ {next}
+        NF==2 && $1=="/lib/ld-linux-aarch64.so.1" && $2~/^\(0x[0-9a-f]+\)$/ {next}
+        NF==4 && $1~/^[A-Za-z0-9_+.-]+\.so(\.[A-Za-z0-9_.-]+)?$/ && $2=="=>" &&
+            $3~/^\// && $4~/^\(0x[0-9a-f]+\)$/ {print "lib/aarch64-linux-gnu/" $1 "\t" $3; next}
+        {print "Не удалось разрешить зависимость ELF: " $1 > "/dev/stderr"; exit 1}
+    ' | sort -u) || return
+    [[ -n $libraries ]] || return 1
+    printf '%s\t%s\n' "${loader#/}" "$loader"
+    printf '%s\n' "$libraries"
+}
+
+размерЗависимостей() {
+    while IFS=$'\t' read -r target source; do
+        [[ -f $source ]] || return 1
+        stat -Lc %s "$source" || return
+    done <<< "$1" | awk '{bytes+=$1} END {printf "%.0f\n",bytes}'
+}
+
 if [[ $# == 1 ]]; then
   case "$1" in
     --значения-Swift|--значения-Foundation)
@@ -7,6 +34,7 @@ if [[ $# == 1 ]]; then
     --кортежи) dir=образы; input=Swift; compiled=перевод-кортежей ;;
     --полная-разрядность) dir=образы-FullWidth; input=Swift/FullWidth; compiled=перевод-полной-разрядности ;;
     --перегрузки) dir=образы-Overloads; input=Swift/Overloads; compiled=перевод-перегрузок ;;
+    --весь-foundation) dir=образы-Foundation-Full; input=.; compiled=перевод ;;
     --текст) dir=образы-Text; input=Swift/Text; compiled=перевод-текста ;;
     --utf16) dir=образы-UTF16; input=Swift/UTF16; compiled=перевод-utf16 ;;
     --sequence) dir=образы-Sequence; input=Swift/Sequence; compiled=перевод-sequence ;;
@@ -26,6 +54,13 @@ if [[ $# == 1 ]]; then
   test -x fum && test -x "$compiled"
   # Нужны оба распакованных дерева и два архива. Проверяем до первого mkdir.
   bytes=$(( $(stat -c %s fum) + $(stat -c %s "$compiled") + 2 * $(stat -c %s "$input/проверка.jsonl") ))
+  if [[ $1 == --весь-foundation ]]; then
+    libraries_fum=$(зависимостиELF fum)
+    libraries_translation=$(зависимостиELF "$compiled")
+    extra_fum=$(размерЗависимостей "$libraries_fum")
+    extra_translation=$(размерЗависимостей "$libraries_translation")
+    bytes=$(( bytes + extra_fum + extra_translation ))
+  fi
   need=$(( 2 * bytes + 32 * 1024 * 1024 ))
   free=$(df -Pk . | awk 'NR==2 {print $4}')
   if [[ ! "$free" =~ ^[0-9]+$ ]] || (( free * 1024 < need )); then
@@ -63,6 +98,22 @@ if [[ $# == 1 ]]; then
     fi
     strip -o "$tree/program" "$exe"
     chmod 755 "$tree/program"
+    if [[ $1 == --весь-foundation ]]; then
+      libraries=$libraries_translation
+      if [[ $exe == fum ]]; then libraries=$libraries_fum; fi
+      mkdir -p "$tree/lib/aarch64-linux-gnu"
+      entries+=(lib lib/aarch64-linux-gnu)
+      files=()
+      while IFS=$'\t' read -r target source; do
+        [[ ! -e "$tree/$target" ]] || { echo "Повтор библиотеки: $target" >&2; exit 1; }
+        install -m 755 "$source" "$tree/$target"
+        files+=("$target")
+      done <<< "$libraries"
+      (cd "$tree"
+       sha256sum "${files[@]}" > libraries.sha256
+       touch -d @0 lib lib/aarch64-linux-gnu "${files[@]}" libraries.sha256)
+      entries+=("${files[@]}" libraries.sha256)
+    fi
     (cd "$tree"
      touch -d @0 dev proc empty init input program
      printf '%s\n' "${entries[@]}" |

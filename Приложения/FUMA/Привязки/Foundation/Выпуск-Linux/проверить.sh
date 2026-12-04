@@ -2,6 +2,39 @@
 set -euo pipefail
 export LC_ALL=C
 
+ключиКаталога() {
+    awk -F '"' '/^        добавить(Изменение|Ожидание)?\("Foundation[.]/{ print $2 }' "$1" | sort
+}
+
+запросыКаталога() {
+    local count
+    count=$(printf '%s\n' "$1" | wc -l)
+    jq -cn --argjson count "$count" 'range(0;$count;32) |
+        {id:tostring,"операция":"каталог-функций","аргументы":{"префикс":"Foundation.","начало":tostring}}'
+}
+
+сверитьКаталог() {
+    local count
+    count=$(printf '%s\n' "$1" | wc -l)
+    jq -er --argjson count "$count" '."результат" | fromjson |
+        if ."всего"!=$count then error("Состав каталога Foundation Linux")
+        else ."функции"[]."операция" end' |
+        sort | cmp - <(printf '%s\n' "$1")
+    printf 'Каталог Foundation Linux: %d ключей совпали\n' "$count"
+}
+
+case "${1:-}" in
+    --запросы-каталога|--сверить-каталог)
+        [[ $# == 2 && -f $2 ]] || exit 2
+        keys=$(ключиКаталога "$2")
+        [[ -n $keys ]] || exit 1
+        if [[ $1 == --запросы-каталога ]]; then запросыКаталога "$keys"
+        else сверитьКаталог "$keys"
+        fi
+        exit
+        ;;
+esac
+
 if [[ ${1:-} == --исходники ]]; then
     [[ $# == 3 && -x $2 ]] || exit 2
     gen=$2
@@ -19,7 +52,7 @@ if [[ ${1:-} == --исходники ]]; then
     "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/итог.json" > "$work/Foundation.swift"
     COPYFILE_DISABLE=1 tar -cf - -C "$(cd "$work" && pwd -P)" Проба.swift Кандидат.swift Foundation.swift \
         -C "$PWD/$src" КаталогAPI.swift ПотокНативныхВызовов.swift \
-        -C "$PWD/$sim" main.swift ПривязкиAPI.swift \
+        -C "$PWD/$sim" main.swift ПривязкиAPI.swift init.S гость.sh \
         -C "$PWD/$d" проверка.jsonl ожидание.jsonl ожидание-Linux.diff проверить.sh
     exit
 fi
@@ -58,17 +91,11 @@ esac
     "$swiftc" "$object" -o "$executable"
 }
 собрать fum fum.o Foundation.swift "${runner[@]}"
-keys=$(awk -F '"' '/^        добавить(Изменение|Ожидание)?\("Foundation[.]/{ print $2 }' Foundation.swift | sort)
+keys=$(ключиКаталога Foundation.swift)
 [[ -n $keys ]]
-count=$(printf '%s\n' "$keys" | wc -l)
-jq -cn --argjson count "$count" 'range(0;$count;32) |
-    {id:tostring,"операция":"каталог-функций","аргументы":{"префикс":"Foundation.","начало":tostring}}' |
+запросыКаталога "$keys" |
     ./fum --поток-нативных-вызовов |
-    jq -er --argjson count "$count" '."результат" | fromjson |
-        if ."всего"!=$count then error("Состав каталога Foundation Linux")
-        else ."функции"[]."операция" end' |
-    sort | cmp - <(printf '%s\n' "$keys")
-printf 'Каталог Foundation Linux: %d ключей совпали\n' "$count"
+    сверитьКаталог "$keys"
 
 expected=$(patch --silent --fuzz=0 --output=- ожидание.jsonl < ожидание-Linux.diff)
 ./fum --поток-нативных-вызовов < проверка.jsonl | jq -cS 'del(."процесс")' | cmp <(printf '%s\n' "$expected") -

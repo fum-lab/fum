@@ -59,13 +59,16 @@ struct Машина {
         if пути == ["--принять-образ"] { return try принятьОбраз() }
         if пути.count == 2, пути[0] == "--принять-7.3.7",
            ["6.12.120","7.3.7"].contains(пути[1]) { return try принятьОбраз(пути[1]) }
-        guard пути.count == 3, ["", "--поток-нативных-вызовов", "--собрать-ядро"].contains(пути[2]),
+        let ramfs = пути.count == 4 && пути[3] == "--ramfs" && пути[2] != "--собрать-ядро"
+        guard пути.count == 3 || ramfs,
+              ["", "--поток-нативных-вызовов", "--собрать-ядро"].contains(пути[2]),
               пути.prefix(2).allSatisfy({ FileManager.default.isReadableFile(atPath: $0) })
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
         let загрузчик = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: пути[0]))
         загрузчик.initialRamdiskURL = URL(fileURLWithPath: пути[1])
-        загрузчик.commandLine = "console=hvc0 quiet panic=1 rdinit=/init -- " + пути[2]
+        let rootfs = ramfs ? " rootfstype=ramfs" : ""
+        загрузчик.commandLine = "console=hvc0 quiet panic=1\(rootfs) rdinit=/init -- " + пути[2]
 
         let порт = VZVirtioConsoleDeviceSerialPortConfiguration()
         порт.attachment = VZFileHandleSerialPortAttachment(fileHandleForReading: nil, fileHandleForWriting: .standardOutput)

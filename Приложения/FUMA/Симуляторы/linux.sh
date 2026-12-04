@@ -16,6 +16,17 @@ esac
 test "$#" -le 3
 expected="$b/linux-эталон"
 case "${3:-}" in
+  --весь-foundation)
+    test "${2:-}" = --7.3.7 || exit 2
+    dir="$dir/Foundation-Full"
+    api=Приложения/FUMA/Привязки/Foundation/Выпуск-Linux
+    expected="$api/ожидание.jsonl"
+    foundationExpected=$(patch -s -F0 -o - "$expected" < "$api/ожидание-Linux.diff")
+    (cd "$dir" && shasum -a 256 fum.cpio.gz перевод.cpio.gz | cmp SHA256SUMS -)
+    for archive in fum перевод; do
+      tar -xOf "$dir/$archive.cpio.gz" input | cmp "$api/проверка.jsonl" -
+    done
+    ;;
   --значения-Swift|--значения-Foundation)
     test "${2:-}" = --7.3.7 || exit 2
     module=${3#--значения-}
@@ -82,6 +93,8 @@ esac
     values сверить "$module" ожидание
   elif [[ ${3:-} == --перегрузки || ${3:-} == --весь-swift ]]; then
     cmp - <(printf '%s\n' "$overloadsExpected")
+  elif [[ ${3:-} == --весь-foundation ]]; then
+    cmp - <(printf '%s\n' "$foundationExpected")
   else
     cmp "$expected" -
   fi
@@ -90,10 +103,16 @@ if [[ ${3:-} != --значения-* ]]; then count=$(wc -l <"$expected" | tr -d
 for exe in fum перевод;do
   flag=''
   if test "$exe" = fum;then flag=--поток-нативных-вызовов;fi
+  launch=("$image" "$dir/$exe.cpio.gz" "$flag")
+  rootfs=
+  if [[ ${3:-} == --весь-foundation ]]; then
+    launch+=(--ramfs)
+    rootfs=' rootfstype=ramfs'
+  fi
   if test "$backend" = linux;then
-    .fum-sdk/bin/fum-linux "$image" "$dir/$exe.cpio.gz" "$flag"
+    .fum-sdk/bin/fum-linux "${launch[@]}"
   else
-    /usr/bin/perl -e 'alarm 60; exec @ARGV or die $!' /opt/homebrew/bin/qemu-system-aarch64 -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg -smp 1 -m 256M -display none -monitor none -serial stdio -nic none -no-reboot -kernel "$image" -initrd "$dir/$exe.cpio.gz" -append "console=ttyAMA0 quiet panic=1 rdinit=/init -- $flag" </dev/null
+    /usr/bin/perl -e 'alarm 60; exec @ARGV or die $!' /opt/homebrew/bin/qemu-system-aarch64 -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg -smp 1 -m 256M -display none -monitor none -serial stdio -nic none -no-reboot -kernel "$image" -initrd "$dir/$exe.cpio.gz" -append "console=ttyAMA0 quiet panic=1${rootfs} rdinit=/init -- $flag" </dev/null
   fi | tr -d '\r' | awk '
     /^FUMA:OK$/ && !ok {ok=1;next}
     /^reboot: Power down$/ && ok && !down {down=1;next}
