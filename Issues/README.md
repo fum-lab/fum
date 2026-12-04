@@ -36,8 +36,8 @@ page_hashes=$(jq -er '."страницы"[].sha256 | if test("^[a-f0-9]{64}$") t
     cat "Issues/fum-lab/fum/данные/$page_hash.json"
     printf '\n'
   done <<< "$page_hashes"
-} | jq -s '
-  (add | map(select(has("number") and (.pull_request == null)))) as $issues |
+} | jq -s --argjson include_pr "${include_pr:-false}" '
+  (add | map(select(has("number") and ($include_pr or .pull_request == null)))) as $issues |
   (INDEX($issues[]; .number | tostring)) as $known |
   [$issues[] | {"номер": .number, "обновлено": .updated_at}] +
   [add[] | select(has("issue_url")) |
@@ -48,7 +48,7 @@ page_hashes=$(jq -er '."страницы"[].sha256 | if test("^[a-f0-9]{64}$") t
   -f корень/диспетчер/остаток-обращений.jq
 ```
 
-Записи без решения и редакции с изменившимся временем обновления остаются в выдаче. Пагинация не даёт атомарного снимка. Заведённое решение по комментарию не закрывает родительское обращение.
+Записи без решения и редакции с изменившимся временем обновления остаются в выдаче. Пагинация не даёт атомарного снимка. Заведённое решение по комментарию не закрывает родительское обращение. По умолчанию выдача охватывает issues и их комментарии. Для общей очереди задайте `include_pr=true` перед запуском. Архив сохраняет оба типа в любом случае. В восстановленном снимке присутствуют 176 записей PR и 92 их общих комментария. Отдельные ревью, комментарии к строкам diff и сами изменения PR требуют других источников.
 
 ## Что хранится
 
@@ -70,6 +70,6 @@ page_hashes=$(jq -er '."страницы"[].sha256 | if test("^[a-f0-9]{64}$") t
 [Реализация, тесты и профиль](../Инструменты/fum-materialyi-zaprosov/SKILL.md) · [План расширения](../Планирование/карточки-шагов/🟡-FUM-STEP-0237-автоматизировать-приём-GitHub-Issues.md).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 19:03:48 MSK -->
-<!-- content-sha256: sha256:26fcee49e7828267edf9cbc60761f4a92b5761c8d65fd1e9d30a0264c66157e7 -->
+<!-- last-content-edit: 2026-12-04 19:05:35 MSK -->
+<!-- content-sha256: sha256:ad512a3f6dec7a456988a516365bbb71edfa32618eba0aeb7d75df847c53a464 -->
 <!-- FUM-MD-RECENCY:END -->
