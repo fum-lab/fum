@@ -3201,7 +3201,7 @@ func исходникПотокаAPI(_ поток: String, типСодержи�
      "let текстАргументовСобытияAPI = " + String(reflecting: аргументыСобытия), ""].joined(separator: "\n")
 }
 
-func сгенерировать(_ наборы: [СписокПривязок], номер: Int? = nil, части: [Int] = [], наследуемыеMacOS: Bool = false) throws -> String {
+func сгенерировать(_ наборы: [СписокПривязок], номер: Int? = nil, части: [Int] = [], наследуемыеMacOS: Bool = false, точкаПодключения: String? = nil) throws -> String {
     let записи = наборы.flatMap(\.привязки).sorted { $0.ключ < $1.ключ }
     var ключи = Set<String>()
     for запись in записи where !ключи.insert(запись.ключ).inserted {
@@ -3210,11 +3210,11 @@ func сгенерировать(_ наборы: [СписокПривязок], 
 
     var строки = [меткаПривязок, "// Создано генератором фум-привязки из карточек API."]
     for модуль in Set(наборы.map { импортSDK($0.модуль) } + записи.flatMap(\.импортыКода) + ["Foundation"]).sorted() { строки.append("import " + модуль) }
-    if номер == nil && !наследуемыеMacOS {
+    if номер == nil && !наследуемыеMacOS && точкаПодключения == nil {
         let память = памятьВМодуле(общий: наборы.contains(where: \.общийВладелецSDK))
         строки += ["", память, "", "let текстПамятиAPI = #\"\"\"", исходникПамяти, "\"\"\"#"]
     }
-    let точка = наследуемыеMacOS ? "подключитьНаследуемыеSDK" : номер.map { "модуль\($0)" } ?? "заполнить"
+    let точка = наследуемыеMacOS ? "подключитьНаследуемыеSDK" : номер.map { "модуль\($0)" } ?? точкаПодключения ?? "заполнить"
     if наследуемыеMacOS {
         строки.insert("#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)", at: 1)
         строки.append("@available(macOS 27.3, *)")
@@ -4358,6 +4358,15 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: Data(охват(граф, версия: версия).utf8))
                 return
             }
+            var точкаПодключения: String?
+            if пути.first == "--точка-подключения" {
+                guard пути.count >= 4, пути[1].first?.isLetter == true,
+                          пути[1].allSatisfy({ $0.isLetter || $0.isASCII && ($0.isNumber || $0 == "_") }) else {
+                    throw Отказ("Укажите имя точки подключения и пары карточка/граф")
+                }
+                точкаПодключения = "`\(пути[1])`"
+                пути.removeFirst(2)
+            }
             guard !пути.isEmpty, пути.count.isMultiple(of: 2) else {
                 throw Отказ("фум-привязки карточка.md граф.symbols.json [карточка.md граф.symbols.json …]")
             }
@@ -4366,7 +4375,7 @@ func исходникBase64(_ данные: Data) throws -> String {
                     карточка: String(contentsOfFile: пути[индекс], encoding: .utf8),
                     граф: Data(contentsOf: URL(fileURLWithPath: пути[индекс + 1])), версия: версия)
             }
-            try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать(наборы).utf8))
+            try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать(наборы, точкаПодключения: точкаПодключения).utf8))
         } catch {
             try? FileHandle.standardError.write(contentsOf: Data("\(error)\n".utf8))
             exit(1)
