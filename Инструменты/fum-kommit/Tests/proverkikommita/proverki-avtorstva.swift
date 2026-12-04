@@ -112,8 +112,8 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     let dannyyeGit = "|author@example.invalid|Committer Fixture|committer@example.invalid"
     let proverki: [(imya: String, parametry: [String])] = [
         ("FUM Codex [live-model; effort=low]", ["live-model", "low"]),
-        ("FUM Codex", [jsonl.path, zadacha.uuidString, khod.uuidString]),
-        ("FUM Codex", [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]),
+        ("FUM Codex [test-model; effort=high]", [jsonl.path, zadacha.uuidString, khod.uuidString]),
+        ("FUM Codex [other-model]", [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]),
         ("FUM Codex", [старый.path, zadacha.uuidString, khod.uuidString]),
         ("FUM Codex", [jsonl.path, zadacha.uuidString, UUID().uuidString]),
         ("FUM Codex", [jsonl.path, UUID().uuidString, khod.uuidString]),

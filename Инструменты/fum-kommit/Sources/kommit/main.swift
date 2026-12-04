@@ -246,6 +246,9 @@ func vypolnitj() throws {
     var сообщение = argumentyi[6]
     if let kontekst,
        let atributy = try? ModeljKhoda.prochitatj(putj: kontekst.putj, zadacha: kontekst.zadacha, khod: kontekst.khod) {
+        if tekuschij.vetka == glavnayaVetka {
+            avtorstvo["GIT_AUTHOR_NAME"] = atributy.imyaAvtora
+        }
         сообщение += "\n\nCodex-Turn-Context-Model: \(atributy.modelj)"
         if let усилие = atributy.usiliye {
             сообщение += "\nCodex-Turn-Context-Effort: \(усилие)"
