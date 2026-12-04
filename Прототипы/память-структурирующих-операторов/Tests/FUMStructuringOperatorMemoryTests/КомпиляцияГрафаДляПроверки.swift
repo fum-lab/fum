@@ -87,18 +87,9 @@ final class КомпиляцияГрафаДляПроверки {
   }
 
   private func запустить(_ файл: URL, _ аргументы: [String]) throws -> String {
-    let процесс = Process()
-    процесс.executableURL = файл
-    процесс.currentDirectoryURL = папка
-    процесс.arguments = аргументы
-    let выход = Pipe()
-    процесс.standardOutput = выход
-    процесс.standardError = выход
-    try процесс.run()
-    let байты = выход.fileHandleForReading.readDataToEndOfFile()
-    процесс.waitUntilExit()
-    let ответ = String(decoding: байты, as: UTF8.self)
-    guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else {
+    let запуск = try ЗапускПроверки(файл, аргументы, папка: папка)
+    let ответ = String(decoding: запуск.вывод, as: UTF8.self)
+    guard запуск.код == 0 else {
       throw ОшибкаИсполнения("проверка-Swift", String(ответ.suffix(6000)))
     }
     return ответ
@@ -126,4 +117,27 @@ final class КомпиляцияГрафаДляПроверки {
     }
 
     """
+}
+
+struct ЗапускПроверки {
+  let код: Int32
+  let вывод: Data
+
+  init(_ файл: URL, _ аргументы: [String], папка: URL) throws {
+    let процесс = Process()
+    процесс.executableURL = файл
+    процесс.currentDirectoryURL = папка
+    процесс.arguments = аргументы
+    let выход = Pipe()
+    процесс.standardOutput = выход
+    процесс.standardError = выход
+    try процесс.run()
+    let байты = выход.fileHandleForReading.readDataToEndOfFile()
+    процесс.waitUntilExit()
+    guard процесс.terminationReason == .exit else {
+      throw ОшибкаИсполнения("проверка-Swift", "Процесс завершился сигналом \(процесс.terminationStatus)")
+    }
+    код = процесс.terminationStatus
+    вывод = байты
+  }
 }
