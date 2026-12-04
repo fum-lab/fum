@@ -25,7 +25,7 @@ python3 -B Инструменты/fum-materialyi-zaprosov/scripts/архив_о�
 
 ## Найти остаток разбора
 
-Сверка принимает поле `sha256` редакции в метаданных снимка и решении. Поле содержит 64 строчных шестнадцатеричных знака. Разные хэши возвращают запись в остаток даже при совпадающем времени обновления. Если хотя бы одна сторона ещё без хэша, действует сравнение по времени. Команда чтения исторического архива ниже пока передаёт только время редакции. Для сквозного сравнения источник и реестр должны использовать один способ хэширования.
+Сверка принимает поле `sha256` редакции в метаданных снимка и решении. Поле содержит 64 строчных шестнадцатеричных знака. Разные хэши возвращают запись в остаток даже при совпадающем времени обновления. Для старого решения без хэша действует сравнение по времени. При новом разборе переносите хэш из строки остатка в решение вместе с временем и идентификаторами. Хэш вычисляется по UTF-8 компактного JSON с упорядоченными ключами без завершающего перевода строки. Для обращения берутся заголовок, тело, состояние и причина состояния. Для комментария берётся тело.
 
 При повторе пары из номера обращения и идентификатора комментария сверка завершится отказом. Сообщение укажет источник и пару. Для записи описания вместо идентификатора комментария выводится `null`. Выполняйте сверку до коммита изменений реестра.
 
@@ -40,15 +40,21 @@ page_hashes=$(jq -er '."страницы"[].sha256 | if test("^[a-f0-9]{64}$") t
     cat "Issues/fum-lab/fum/данные/$page_hash.json"
     printf '\n'
   done <<< "$page_hashes"
-} | jq -s --argjson include_pr "${include_pr:-false}" '
+} | jq -csS --argjson include_pr "${include_pr:-false}" '
   (add | map(select(has("number") and ($include_pr or .pull_request == null)))) as $issues |
   (INDEX($issues[]; .number | tostring)) as $known |
-  [$issues[] | {"номер": .number, "обновлено": .updated_at}] +
+  [$issues[] | {meta: {"номер": .number, "обновлено": .updated_at},
+    content: ({title,body,state,state_reason}|tojson)}] +
   [add[] | select(has("issue_url")) |
    (.issue_url | split("/") | last) as $number |
    select($known[$number] != null) |
-   {"номер": ($number | tonumber), "комментарий": .id, "обновлено": .updated_at}]
-' | jq --argjson decisions "$(cat корень/диспетчер/решения-по-обращениям.json)" \
+   {meta: {"номер": ($number | tonumber), "комментарий": .id, "обновлено": .updated_at},
+    content: ({body}|tojson)}] | .[]
+' | while IFS= read -r entry; do
+  content=$(jq -er '.content|fromjson' <<< "$entry" | jq -cS .)
+  digest=$(printf '%s' "$content" | shasum -a 256)
+  jq -c --arg hash "${digest%% *}" '.meta + {sha256:$hash}' <<< "$entry"
+done | jq -s --argjson decisions "$(cat корень/диспетчер/решения-по-обращениям.json)" \
   -f корень/диспетчер/остаток-обращений.jq
 ```
 
@@ -74,6 +80,6 @@ page_hashes=$(jq -er '."страницы"[].sha256 | if test("^[a-f0-9]{64}$") t
 [Реализация, тесты и профиль](../Инструменты/fum-materialyi-zaprosov/SKILL.md) · [План расширения](../Планирование/карточки-шагов/🟡-FUM-STEP-0237-автоматизировать-приём-GitHub-Issues.md).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 21:23:33 MSK -->
-<!-- content-sha256: sha256:3fb5c9e367e959a3fdaf13c6c60a673ea35054211eaf189c21135f07b860daa2 -->
+<!-- last-content-edit: 2026-12-04 21:24:58 MSK -->
+<!-- content-sha256: sha256:a9d846b730e1b19fbfc5bc5aa3cbc560e7b3f9b11dc02e53363f6ca77f05516b -->
 <!-- FUM-MD-RECENCY:END -->
