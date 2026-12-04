@@ -269,6 +269,7 @@ private struct Граф: Decodable {
         struct Платформа: Decodable {
             struct Система: Decodable { let name: String? }
             let architecture: String?
+            let environment: String?
             let operatingSystem: Система?
         }
         let name: String
@@ -759,7 +760,7 @@ private extension Граф.Символ {
     }
 
     func разобрать(_ модуль: String, типы: Set<String>, версия: any ЦельДоступностиГрафа, подстановка: Подстановка?, связь: Граф.Связь?, кортежи: Bool,
-                   точнаяСигнатура: Bool = false) -> Result<Привязка, Отказ> {
+                   точнаяСигнатура: Bool = false, glibcARM64: Bool = false) -> Result<Привязка, Отказ> {
         var внешние = Set<String>()
         var зависимости = Set<String>()
         func текстТипа(_ части: [Граф.Фрагмент]) -> String {
@@ -825,6 +826,11 @@ private extension Граф.Символ {
                 case "unsigned int": return "UInt32"
                 case "float": return "Float"
                 case "double": return "Double"
+                case "__pid_t", "__uid_t", "__gid_t":
+                    guard glibcARM64, части.contains(where: {
+                        $0.kind == "typeIdentifier" && $0.spelling == текст && $0.preciseIdentifier == "c:@T@" + текст
+                    }) else { return nil }
+                    return текст == "__pid_t" ? "Int32" : "UInt32"
                 default: return nil
                 }
             }
@@ -1162,6 +1168,8 @@ private extension Граф {
         if let маска = подстановка?.типМаски { типы.insert(маска) }
         let базовые = выбор.contains { $0.kind.identifier == "swift.class" } ? приведения(версия) : [:]
         let устарел = сведения.устарел
+        let glibcARM64 = module.name == "Glibc" && module.platform?.architecture == "aarch64"
+            && module.platform?.operatingSystem?.name == "linux" && module.platform?.environment == "gnu"
         var записи = выбор.map { символ -> Result<Привязка, Отказ> in
             if отказИсполнения(символ) { return .failure(Отказ("отказ-исполнения")) }
             if устарел(символ) { return .failure(Отказ("deprecated")) }
@@ -1171,7 +1179,8 @@ private extension Граф {
             let связь = сведения.владельцы[ключ]
             let точная = !точныеИмена.isEmpty && точныеИмена.contains(module.name + "." + символ.имя)
             return символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка,
-                                    связь: связь, кортежи: кортежи, точнаяСигнатура: точная).map { исходная in
+                                    связь: связь, кортежи: кортежи, точнаяСигнатура: точная,
+                                    glibcARM64: glibcARM64).map { исходная in
                 var запись = исходная
                 запись.зависимости = Set(module.зависимости + исходная.зависимости).sorted()
                 запись.специализация = подстановка?.запрос

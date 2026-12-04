@@ -485,7 +485,12 @@ import Testing
         let значения = try JSONDecoder().decode([String: String].self, from: файл("значения.json"))
         let карта = try JSONDecoder().decode([String: String].self, from: Б.остатокКодов(каталог))
         let недоступен = "Accelerate.vImage.BufferType.init(rawValue:Int)"
-        #expect(карта[недоступен] == "недоступен — SDK требует BufferType.init(bufferTypeCode:model:)")
+        let исходнаяКарта = try JSONDecoder().decode(
+            [String: String].self,
+            from: Data(contentsOf: база.appendingPathComponent("коды-исходного-выпуска.json"))
+        )
+        #expect(исходнаяКарта[недоступен] == "недоступен — SDK требует BufferType.init(bufferTypeCode:model:)")
+        #expect(карта[недоступен] == nil)
         #expect(образец["Accelerate.swift"]?.contains(недоступен) == false)
         let ожидаемые = Set(карта.filter { ["выводится", "уже есть"].contains($0.value) }.keys)
         #expect(Set(значения.keys) == ожидаемые)
@@ -2218,6 +2223,23 @@ import Testing
         #expect(try охват(Data(граф.utf8)).contains("Darwin.sample(Int32)"))
         let указатель = граф.replacingOccurrences(of: "\"int\"", with: "\"int *\"")
         #expect(try охват(Data(указатель.utf8)).contains("тип-входа"))
+    }
+
+    @Test func алиасыСистемныхТиповGlibcARM64() throws {
+        let граф = #"""
+        {"module":{"name":"Glibc","platform":{"architecture":"aarch64","environment":"gnu","operatingSystem":{"name":"linux"}}},"symbols":[
+          {"kind":{"identifier":"c.func"},"pathComponents":["getpid"],"functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"__pid_t","preciseIdentifier":"c:@T@__pid_t"}]}},
+          {"kind":{"identifier":"c.func"},"pathComponents":["getuid"],"functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"__uid_t","preciseIdentifier":"c:@T@__uid_t"}]}},
+          {"kind":{"identifier":"c.func"},"pathComponents":["getgid"],"functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"__gid_t","preciseIdentifier":"c:@T@__gid_t"}]}}
+        ]}
+        """#
+        let вызовы = try кандидатыГрафа(Data(граф.utf8), количество: 3)
+        #expect(вызовы.map(\.выход) == ["Int32", "UInt32", "UInt32"])
+        #expect(вызовы.map(\.ключ) == ["Glibc.getpid()", "Glibc.getuid()", "Glibc.getgid()"])
+        let чужаяЦель = граф.replacingOccurrences(of: "aarch64", with: "x86_64")
+        #expect(try кандидатыГрафа(Data(чужаяЦель.utf8), количество: 3).isEmpty)
+        let чужойТип = граф.replacingOccurrences(of: "c:@T@__uid_t", with: "c:@T@Other")
+        #expect(try кандидатыГрафа(Data(чужойТип.utf8), количество: 3).map(\.ключ) == ["Glibc.getpid()", "Glibc.getgid()"])
     }
 
     @Test func версияЦелиОграничиваетТипИЧленНезависимо() throws {
