@@ -107,6 +107,11 @@ package enum ModeljKhoda {
         return atributy
     }
 
+    package static func изМетаданных(модель: String, усилие: String) -> Atributy? {
+        guard dopustimyjIdentifikator(модель), dopustimyjIdentifikator(усилие) else { return nil }
+        return Atributy(modelj: модель, usiliye: усилие)
+    }
+
     private static func dopustimyjIdentifikator(_ znacheniye: String) -> Bool {
         let bajtyi = znacheniye.utf8
         return znacheniye.lowercased() != "unknown" && (1...128).contains(bajtyi.count) && bajtyi.allSatisfy {

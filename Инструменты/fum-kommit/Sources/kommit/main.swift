@@ -216,8 +216,9 @@ func vypolnitj() throws {
     }
 
     let sModelju = argumentyi[1] == "kommit-s-modelju"
-    let nachaloPutej = sModelju ? 10 : 7
-    guard sModelju || argumentyi[1] == "kommit", argumentyi.count > nachaloPutej,
+    let метаданные = argumentyi[1] == "коммит-по-метаданным"
+    let nachaloPutej = sModelju ? 10 : (метаданные ? 9 : 7)
+    guard sModelju || метаданные || argumentyi[1] == "kommit", argumentyi.count > nachaloPutej,
           !argumentyi[6].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     else { throw Oshibka.argumentyi }
     let kontekst: (putj: String, zadacha: UUID, khod: UUID)?
@@ -236,6 +237,12 @@ func vypolnitj() throws {
     try repo.проверитьРост(tekuschij, пути: puti, сообщение: argumentyi[6])
 
     var avtorstvo = try repo.ustanovitjAvtorstvo(tekuschij)
+    if метаданные {
+        guard tekuschij.vetka == glavnayaVetka,
+              let автор = ModeljKhoda.изМетаданных(модель: argumentyi[7], усилие: argumentyi[8])
+        else { throw Oshibka.argumentyi }
+        avtorstvo["GIT_AUTHOR_NAME"] = автор.imyaAvtora
+    }
     if let kontekst,
        let atributy = try? ModeljKhoda.prochitatj(putj: kontekst.putj, zadacha: kontekst.zadacha, khod: kontekst.khod) {
         avtorstvo["GIT_AUTHOR_NAME"] = atributy.imyaAvtora
@@ -270,6 +277,7 @@ do {
 } catch {
     let podskazka = """
     Otkaz fum-kommit.
+    коммит-по-метаданным <корень> <ветка> <родитель> <дерево> <сообщение> <модель> <усилие> <пути...>
     plan <korenj> <puti...>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> <puti...>
     kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> <puti...>

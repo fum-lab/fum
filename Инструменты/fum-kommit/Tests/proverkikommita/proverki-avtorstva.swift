@@ -72,6 +72,10 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         #expect(отчёт.split(separator: "\n").count == 3 + 2 * число, Comment(rawValue: отчёт))
     }
     let приёмникПроверки = katalog.appendingPathComponent("lint.git").path
+    let основа = try zapustitj(binarnik, ["plan", korenj, путь]).split(separator: "\n").map(String.init)
+    _ = try zapustitj(binarnik, ["коммит-по-метаданным", korenj] + основа
+        + ["рост", "live-model", "low", путь], код: 1)
+    #expect(try git("rev-parse", "HEAD") == основа[1] + "\n")
     _ = try git("init", "--bare", "-q", приёмникПроверки)
     _ = try git("remote", "add", "origin", приёмникПроверки)
     _ = try git("switch", "-q", "-c", "codex/lint")
@@ -103,6 +107,7 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
 
     let dannyyeGit = "|author@example.invalid|Committer Fixture|committer@example.invalid"
     let proverki: [(imya: String, parametry: [String])] = [
+        ("FUM Codex [live-model; effort=low]", ["live-model", "low"]),
         ("FUM Codex [test-model; effort=high]", [jsonl.path, zadacha.uuidString, khod.uuidString]),
         ("FUM Codex [other-model]", [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]),
         ("FUM Codex", [jsonl.path, zadacha.uuidString, UUID().uuidString]),
@@ -114,7 +119,14 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         try podgotovitj("case \(nomer)")
         let plan = try zapustitj(binarnik, ["plan", korenj, imyaFajla]).split(separator: "\n").map(String.init)
         try #require(plan.count == 3)
-        let komanda = proverka.parametry.isEmpty ? "kommit" : "kommit-s-modelju"
+        let komanda = proverka.parametry.count == 2 ? "коммит-по-метаданным" :
+            (proverka.parametry.isEmpty ? "kommit" : "kommit-s-modelju")
+        if proverka.parametry.count == 2 {
+            for поля in [["bad\nname", "low"], ["live-model", ""]] {
+                _ = try zapustitj(binarnik, [komanda, korenj] + plan + ["invalid"] + поля + [imyaFajla], код: 1)
+                #expect(try git("rev-parse", "HEAD") == plan[1] + "\n")
+            }
+        }
         let oid = try zapustitj(binarnik, [komanda, korenj] + plan + ["check model"]
             + proverka.parametry + [imyaFajla])
         #expect(try git("rev-parse", "HEAD") == oid)
