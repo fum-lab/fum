@@ -12,6 +12,7 @@ public enum ОтказИстории: Error, Equatable {
 public struct СсылкаНаВерсиюFUMA: Codable, Equatable, Sendable {
     public let номер: Int
     public let хэшЗаписи: String
+    public var адрес: String { "версия:\(номер):\(хэшЗаписи)" }
 }
 
 /// Хранит выбранную версию и её варианты. При наличии сегмента выбор меняется после подтверждённой записи.
@@ -44,9 +45,7 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
     public var снимок: Снимок { выбранная.снимок }
     public var текущая: Int { выбранная.номер }
     public var происхождение: Data? { выбранная.происхождение }
-    public var ссылкаНаВерсию: СсылкаНаВерсиюFUMA? {
-        хэшиВерсий[выбранная.номер].map { .init(номер: выбранная.номер, хэшЗаписи: $0) }
-    }
+    public var ссылкаНаВерсию: СсылкаНаВерсиюFUMA? { ссылкаНаВерсию(выбранная.номер) }
     public var отменаДоступна: Bool { выбранная.родитель != nil }
     public var повторДоступен: Bool { предпочтения[выбранная.номер] != nil }
     public var неполныйХвост: Bool { сегмент?.естьХвост ?? false }
@@ -115,6 +114,19 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
             throw ОтказИстории.невернаяЗапись(номер)
         }
         return версия
+    }
+
+    private func ссылкаНаВерсию(_ номер: Int) -> СсылкаНаВерсиюFUMA? {
+        хэшиВерсий[номер].map { .init(номер: номер, хэшЗаписи: $0) }
+    }
+
+    func зависимостиВерсии(_ адрес: String) throws -> [String]? {
+        let части = адрес.split(separator: ":", omittingEmptySubsequences: false)
+        guard части.count == 3, части[0] == "версия", let номер = Int(части[1]),
+              let ссылка = ссылкаНаВерсию(номер), ссылка.адрес.utf8.elementsEqual(адрес.utf8) else { return nil }
+        guard let родитель = try версия(номер).родитель else { return [] }
+        guard let причина = ссылкаНаВерсию(родитель) else { throw ОтказИстории.невернаяЗапись(номер) }
+        return [причина.адрес]
     }
 
     func путь(к номер: Int) throws -> [Версия] {
