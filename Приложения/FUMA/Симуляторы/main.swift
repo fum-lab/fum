@@ -2,8 +2,8 @@ public enum ОшибкаКомандногоИсполнения: String, Error 
     case аргументы, приватныйКаталог, кодировка, записьПовтора, расхождениеПовтора
 }
 let аргументы = Array(CommandLine.arguments.dropFirst())
-#if FUMA_LINUX
 import Foundation
+#if FUMA_LINUX
 import Glibc
 if аргументы.first == "--mcp" {
     guard аргументы.count == 2, ["getpid","getppid","getuid","geteuid","getgid","getegid"].contains(аргументы[1])
@@ -13,11 +13,9 @@ if аргументы.first == "--mcp" {
     let ответ = try await КаталогAPI.общий.вызвать(имя, аргументы: [:], память: &память)
     let данные = try JSONSerialization.data(withJSONObject: ["операция": имя, "процесс": getpid(), "результат": ответ], options: [.sortedKeys])
     print(String(decoding: данные, as: UTF8.self))
-} else {
-    try await ПотокНативныхВызовов.обслужить(аргументы: аргументы)
+    exit(0)
 }
-#else
-import Foundation
+#endif
 do {
     try await ПотокНативныхВызовов.обслужить(аргументы: аргументы)
 } catch {
@@ -25,4 +23,3 @@ do {
     try? FileHandle.standardError.write(contentsOf: Data(сообщение.utf8))
     exit(2)
 }
-#endif
