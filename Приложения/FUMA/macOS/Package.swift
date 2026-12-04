@@ -18,12 +18,16 @@ let package = Package(
         .package(name: "FUMSDK", path: "../Выпуски/SwiftPM/arm64-apple-macos27.3/Modules"),
         .package(name: "FUMStructuringOperatorMemory", path: "../../../Прототипы/память-структурирующих-операторов"),
         .package(name: "КонтейнерНаблюдений", path: "../Packages/КонтейнерНаблюдений"),
+        .package(name: "ИсторияВерсий", path: "../Packages/ИсторияВерсий"),
         .package(name: "АрхивныйСнимокЗадачи", path: "../Packages/АрхивныйСнимокЗадачи")
     ],
     targets: [
         .executableTarget(
             name: "FUMTextWindow",
-            dependencies: [.product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory")],
+            dependencies: [
+                .product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory"),
+                .product(name: "ИсторияВерсий", package: "ИсторияВерсий"),
+            ],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .executableTarget(

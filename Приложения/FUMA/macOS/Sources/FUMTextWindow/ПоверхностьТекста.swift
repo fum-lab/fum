@@ -18,6 +18,29 @@ struct ПоверхностьТекста: View {
             .pickerStyle(.segmented)
             .onChange(of: сеанс.раскладка) { фокус = true }
 
+            HStack {
+                Button("Отменить") {
+                    сеанс.перейти(.отменить)
+                    фокус = true
+                }.disabled(!сеанс.можноОтменить)
+                Button("Повторить") {
+                    сеанс.перейти(.повторить)
+                    фокус = true
+                }.disabled(!сеанс.можноПовторить)
+                let ветви = сеанс.продолжения
+                if ветви.count > 1 {
+                    Menu("Продолжения") {
+                        ForEach(ветви, id: \.номер) { ветвь in
+                            Button("\(ветвь.номер) · \(ветвь.снимок.текст.prefix(24))") {
+                                сеанс.перейти(.повторить, ветвь: ветвь.номер)
+                                фокус = true
+                            }
+                        }
+                    }.disabled(сеанс.поиск != nil)
+                }
+                Text("Версия \(сеанс.номерВерсии)").font(.caption.monospacedDigit())
+            }
+
             Image(decorative: сеанс.кадр, scale: 1)
                 .accessibilityLabel("Строка, отрисованная Metal")
                 .focusable()
