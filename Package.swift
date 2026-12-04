@@ -12,6 +12,7 @@ let package = Package(
         .executable(name: "fum-kommit", targets: ["kommit"]),
         .executable(name: "fum-modelj-khoda", targets: ["modeljkhoda"]),
         .executable(name: "fum-dispetcher-processov", targets: ["ДиспетчерПроцессов"]),
+        .executable(name: "fum-vremya-testov", targets: ["ВремяТестовFUMA"]),
         .library(name: "FUMProcessProtocol", targets: ["FUMProcessProtocol"]),
         .executable(name: "fum-process-supervisor", targets: ["FUMProcessSupervisor"]),
         .executable(name: "fum-process-anchor", targets: ["FUMProcessAnchor"]),
@@ -50,6 +51,17 @@ let package = Package(
             name: "ПроверкиДиспетчера",
             dependencies: ["ПланировщикПроцессов"],
             path: "Инструменты/fum-dispetcher-processov/Tests/ПроверкиДиспетчера",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .executableTarget(
+            name: "ВремяТестовFUMA",
+            path: "Инструменты/fum-vremya-testov/Sources",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .testTarget(
+            name: "ПроверкиВремениТестов",
+            dependencies: ["ВремяТестовFUMA"],
+            path: "Инструменты/fum-vremya-testov/Tests",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .executableTarget(
