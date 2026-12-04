@@ -50,6 +50,30 @@ package struct Планировщик: Codable, Equatable {
     }
 
     package func применить(_ вызов: СистемныйВызов, поколение: UInt64) throws -> Планировщик {
+        let итог = try воспроизвести(вызов, поколение: поколение)
+        if case let .завершитьПроцесс(номер, текст, _) = вызов,
+           процессы[try индексПроцесса(номер)].блок.вид == .задача {
+            let строки = текст.split(maxSplits: 1, omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+            guard строки.count == 2, !строки[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { throw Отказ.нужнаИнтеграция }
+            let поля = строки[0].split(maxSplits: 1, whereSeparator: \.isWhitespace)
+            guard поля.count == 2, !поля[1].trimmingCharacters(in: .whitespaces).isEmpty
+            else { throw Отказ.нужнаИнтеграция }
+            switch поля[0] {
+            case "встроено": break
+            case "граница":
+                let цель = поля[1].trimmingCharacters(in: .whitespaces)
+                guard цель != номер, процессы.contains(where: {
+                    $0.блок.номерПроцесса == цель && $0.блок.вид == .задача && !$0.терминальный
+                }) else { throw Отказ.нужнаИнтеграция }
+            default: throw Отказ.нужнаИнтеграция
+            }
+        }
+        return итог
+    }
+
+    /// Повтор уже сохранённых переходов сохраняет действовавший при записи формат приёмки.
+    func воспроизвести(_ вызов: СистемныйВызов, поколение: UInt64) throws -> Планировщик {
         guard поколение == self.поколение else { throw Отказ.устаревшееПоколение }
         guard поколение < UInt64.max else { throw Отказ.некорректныйСнимок }
         var результат = self
