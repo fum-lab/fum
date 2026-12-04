@@ -94,3 +94,26 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
   {id:($slot+"-переполнение"), "операция":("FUMA.Tuple.overflow"+$tuple),
    "аргументы":{"1":("@"+$slot)}, "результат":($example.overflow|tostring)}
 ) | .["штатныйКортеж"] = true)
+,
+(
+  ("Swift."+$type+".quotientAndRemainder("+$pair+")") as $op |
+  ("((quotient: "+$type+", remainder: "+$type+"))") as $tuple |
+  ($type+"-деление") as $slot |
+  (
+    {id:$slot, "операция":$op, "аргументы":{"1":(if $signed then "-7" else "7" end),"2":"3","сохранить":$slot},
+     "результат":("@"+$slot|tojson)},
+    {id:($slot+"-частное"), "операция":("FUMA.Tuple.quotient"+$tuple), "аргументы":{"1":("@"+$slot)},
+     "результат":(if $signed then "-2" else "2" end)},
+    {id:($slot+"-остаток"), "операция":("FUMA.Tuple.remainder"+$tuple), "аргументы":{"1":("@"+$slot)},
+     "результат":(if $signed then "-1" else "1" end)},
+    (
+      ({label:"ноль", input:["7","0"], code:33},
+       (if $signed then {label:"переполнение", input:[$w.min,"-1"], code:34} else empty end)) as $failure |
+      ($slot+"-"+$failure.label) as $failed |
+      {id:$failed, "операция":$op, "аргументы":{"1":$failure.input[0],"2":$failure.input[1],"сохранить":$failed},
+       "ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":$failure.code}},
+      {id:($failed+"-частное"), "операция":("FUMA.Tuple.quotient"+$tuple), "аргументы":{"1":("@"+$failed)},
+       "ошибка":"неизвестная-ссылка"}
+    )
+  ) | .["штатныйКортеж"] = true
+)

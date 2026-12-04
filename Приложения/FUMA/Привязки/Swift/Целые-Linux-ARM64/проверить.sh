@@ -9,8 +9,8 @@ dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
 jq -cn -f "$dir/примеры.jq" > "$out/примеры.jsonl"
 jq -sS 'map(select(.["штатныйКортеж"] != true) | .["операция"]) | unique' "$out/примеры.jsonl" | cmp "$dir/ключи.json" -
-jq -c 'del(.["результат"], .["штатныйКортеж"])' "$out/примеры.jsonl" > "$out/вход.jsonl"
-jq -csS 'map({id,"результат":.["результат"]})' "$out/примеры.jsonl" > "$out/ожидание.json"
+jq -c 'del(.["результат"], .["ошибка"], .["сбой"], .["штатныйКортеж"])' "$out/примеры.jsonl" > "$out/вход.jsonl"
+jq -csS 'map(del(.["операция"], .["аргументы"], .["штатныйКортеж"]))' "$out/примеры.jsonl" > "$out/ожидание.json"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization)
 "$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE \
    -D FUMA_LINUX_CHECKED_INTEGERS "$runtime/"*.swift "$dir/"*.swift -o "$out/fum"
