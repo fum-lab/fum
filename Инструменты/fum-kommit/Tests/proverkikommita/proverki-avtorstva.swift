@@ -3,7 +3,7 @@ import Testing
 
 private final class PaketProverok: NSObject {}
 
-private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0) throws -> String {
+private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0, диагностика: Bool = false) throws -> String {
     let process = Process()
     let vyvod = Pipe()
     process.executableURL = URL(fileURLWithPath: putj)
@@ -15,6 +15,7 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     ]
     process.standardInput = FileHandle.nullDevice
     process.standardOutput = vyvod
+    if диагностика { process.standardError = vyvod }
     try process.run()
     let bajtyi = vyvod.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
@@ -59,9 +60,41 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         "-c", "user.email=committer@example.invalid", "commit", "-qm", "base",
         "--author=FUM Codex [historical-model] <author@example.invalid>")
     let приёмник = katalog.appendingPathComponent("origin.git").path
-    let ветка = "refs/heads/fum-lab/fum/master"
+    let путь = "Проверка.swift"
+    let файл = katalog.appendingPathComponent(путь)
+    for (текст, число) in [("/*\nimport XCTest\n*/\nlet s = \"import XCTest\"\nimport Testing", 0),
+                           ("import class XCTest.XCTestCase", 1), ("import XCTest", 1)] {
+        try Data(текст.utf8).write(to: файл)
+        _ = try git("add", "--", путь)
+        try Data("import Testing".utf8).write(to: файл)
+        let отчёт = try zapustitj(binarnik, ["plan", korenj, путь], диагностика: true)
+        #expect(отчёт.components(separatedBy: "Проверка.swift:1: warning: XCTest").count - 1 == число)
+        #expect(отчёт.split(separator: "\n").count == 3 + 2 * число, Comment(rawValue: отчёт))
+    }
+    let приёмникПроверки = katalog.appendingPathComponent("lint.git").path
+    _ = try git("init", "--bare", "-q", приёмникПроверки)
+    _ = try git("remote", "add", "origin", приёмникПроверки)
+    _ = try git("switch", "-q", "-c", "codex/lint")
+    _ = try git("config", "user.name", "Fixture")
+    _ = try git("config", "user.email", "fixture@example.invalid")
+    let планПроверки = try zapustitj(binarnik, ["plan", korenj, путь]).split(separator: "\n").map(String.init)
+    let команда = ["kommit", korenj] + планПроверки
+    for сообщение in ["рост", "рост\n\nFUM-Warnings: +1 ", "рост\n\nFUM-Warnings: +2 причина"] {
+        _ = try zapustitj(binarnik, команда + [сообщение, путь], код: 1)
+        #expect(try git("rev-parse", "HEAD") == планПроверки[1] + "\n")
+    }
+    _ = try zapustitj(binarnik, команда + ["рост\n\nFUM-Warnings: +1 проверка совместимости", путь])
+    try Data("import XCTest\n// прежний импорт".utf8).write(to: файл)
+    _ = try git("add", "--", путь)
+    let прежний = try zapustitj(binarnik, ["plan", korenj, путь]).split(separator: "\n").map(String.init)
+    _ = try zapustitj(binarnik, ["kommit", korenj] + прежний + ["без роста", путь])
+    _ = try git("rm", "-f", "--", путь)
+    let удаление = try zapustitj(binarnik, ["plan", korenj, путь]).split(separator: "\n").map(String.init)
+    _ = try zapustitj(binarnik, ["kommit", korenj] + удаление + ["снижение", путь])
+    _ = try git("switch", "-q", "fum-lab/fum/master")
     _ = try git("init", "--bare", "-q", приёмник)
-    _ = try git("remote", "add", "origin", приёмник)
+    _ = try git("remote", "set-url", "origin", приёмник)
+    let ветка = "refs/heads/fum-lab/fum/master"
     _ = try git("branch", "соседняя")
     _ = try git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
                 "tag", "-a", "метка", "-m", "fixture")

@@ -11,7 +11,7 @@ enum Oshibka: Error {
 struct Repozitorij {
     let korenj: String
 
-    func git(_ argumentyi: String..., параметры: [String] = [], средаВызова: [String: String] = [:]) throws -> Data {
+    func git(_ argumentyi: String..., параметры: [String] = [], средаВызова: [String: String] = [:], нетСовпаденийДопустимо: Bool = false) throws -> Data {
         let process = Process()
         let vyvod = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
@@ -28,6 +28,7 @@ struct Repozitorij {
         try process.run()
         let bajtyi = vyvod.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
+        if нетСовпаденийДопустимо && process.terminationStatus == 1 { return Data() }
         guard process.terminationStatus == 0 else { throw Oshibka.git }
         return bajtyi
     }
@@ -64,6 +65,69 @@ struct Repozitorij {
                 (совпадает ? "Удалённый OID совпадает." : "Удалённый OID отличается.")
             throw ОшибкаДоставки("\(исход) \(сверка)")
         }
+    }
+
+    // Проверяем именно дерево плана. Один поиск на группу путей, разбор только кандидатов.
+    func предупреждения(_ дерево: String, пути: [String], показать: Bool) throws -> Int {
+        var число = 0
+        let swift = пути.filter { $0.hasSuffix(".swift") }
+        func сообщить(_ текст: String) {
+            FileHandle.standardError.write(Data((текст + "\n").utf8))
+        }
+        do {
+            for начало in stride(from: 0, to: swift.count, by: 128) {
+                let группа = Array(swift[начало...].prefix(128))
+                let список = try git(параметры: ["--literal-pathspecs", "grep", "-l", "-z", "-F", "XCTest", дерево, "--"] + группа, нетСовпаденийДопустимо: true)
+                for имя in список.split(separator: 0) {
+                    let объект = String(decoding: имя, as: UTF8.self)
+                    let путь = String(объект.dropFirst(дерево.count + 1))
+                    let исходник = try git("cat-file", "blob", объект)
+                    let процесс = Process(), вход = Pipe(), выход = Pipe()
+                    процесс.executableURL = URL(fileURLWithPath: "/usr/bin/swiftc")
+                    процесс.arguments = ["-frontend", "-dump-parse", "-"]
+                    процесс.standardInput = вход
+                    процесс.standardOutput = выход
+                    процесс.standardError = FileHandle.nullDevice
+                    try процесс.run()
+                    let канал = вход.fileHandleForWriting
+                    Task.detached {
+                        defer { try? канал.close() }
+                        try? канал.write(contentsOf: исходник)
+                    }
+                    let разбор = String(decoding: выход.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                    процесс.waitUntilExit()
+                    if процесс.terminationStatus != 0 || !разбор.contains("(source_file") {
+                        throw Oshibka.sostoyaniye
+                    }
+                    for строка in разбор.split(separator: "\n") {
+                        let узел = строка.trimmingCharacters(in: .whitespaces)
+                        guard узел.hasPrefix("(import_decl "),
+                              узел.contains("module=\"XCTest\"") || узел.contains("module=\"XCTest."),
+                              let начало = узел.range(of: "range=[<stdin>:") else { continue }
+                        let номер = узел[начало.upperBound...].prefix(while: { $0.isNumber })
+                        число += 1
+                        if показать { сообщить("\(путь):\(номер): warning: XCTest — используйте Swift Testing для модульных тестов") }
+                    }
+                }
+            }
+        } catch {
+            сообщить("warning: проверка импорта XCTest неполна (\(error))")
+            throw error
+        }
+        return число
+    }
+
+    func проверитьРост(_ снимок: Snimok, пути: [String], сообщение: String?) throws {
+        let было = try предупреждения(снимок.baza, пути: пути, показать: false)
+        let стало = try предупреждения(снимок.derevo, пути: пути, показать: true)
+        let рост = стало - было
+        guard рост > 0 else { return }
+        let метка = "FUM-Warnings: +\(рост) "
+        FileHandle.standardError.write(Data("XCTest в изменённых файлах: \(было) → \(стало). Для исключения завершите сообщение строкой «\(метка)<причина>».\n".utf8))
+        guard let сообщение else { return }
+        guard let строка = сообщение.split(separator: "\n").last, строка.hasPrefix(метка),
+              !строка.dropFirst(метка.count).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw Oshibka.sostoyaniye }
     }
 
     func snimok(puti: [String]) throws -> Snimok {
@@ -144,6 +208,7 @@ func vypolnitj() throws {
     guard argumentyi.count >= 4 else { throw Oshibka.argumentyi }
     if argumentyi[1] == "plan" {
         let plan = try repo.snimok(puti: Array(argumentyi.dropFirst(3)))
+        try repo.проверитьРост(plan, пути: Array(argumentyi.dropFirst(3)), сообщение: nil)
         print(plan.vetka)
         print(plan.baza)
         print(plan.derevo)
@@ -168,6 +233,7 @@ func vypolnitj() throws {
     let tekuschij = try repo.snimok(puti: puti)
     let ozhidayemyij = Snimok(vetka: argumentyi[3], baza: argumentyi[4], derevo: argumentyi[5])
     guard tekuschij == ozhidayemyij else { throw Oshibka.sostoyaniye }
+    try repo.проверитьРост(tekuschij, пути: puti, сообщение: argumentyi[6])
 
     var avtorstvo = try repo.ustanovitjAvtorstvo(tekuschij)
     if let kontekst,
