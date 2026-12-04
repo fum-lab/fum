@@ -171,6 +171,14 @@ struct КаталогAPI: Sendable {
             задать("Foundation.Date.init()", "Date", "{ Date() } as @Sendable () -> Date", .часы)
             задать("Foundation.Date.timeIntervalSinceReferenceDate()", "TimeInterval",
                    "{ Date.timeIntervalSinceReferenceDate } as @Sendable () -> TimeInterval", .часы)
+            задать("Foundation.Data.base64EncodedString(Data)", "String", "{ $0.base64EncodedString() } as @Sendable (Data) -> String", .байтыData)
+            задать("Foundation.Data.base64EncodedString(Data,options:Data.Base64EncodingOptions)", "String", "{ $0.base64EncodedString(options: $1) } as @Sendable (Data, Data.Base64EncodingOptions) -> String", .байтыData)
+            задать("Foundation.Data.init(base64Encoded:String)", "Data?", "{ Data(base64Encoded: $0) } as @Sendable (String) -> Data?", .байтыData)
+            задать("Foundation.Data.init(base64Encoded:String,options:Data.Base64DecodingOptions)", "Data?", "{ Data(base64Encoded: $0, options: $1) } as @Sendable (String, Data.Base64DecodingOptions) -> Data?", .байтыData)
+            задать("Foundation.Data.base64EncodedData(Data)", "Data", "{ $0.base64EncodedData() } as @Sendable (Data) -> Data", .байтыData)
+            задать("Foundation.Data.base64EncodedData(Data,options:Data.Base64EncodingOptions)", "Data", "{ $0.base64EncodedData(options: $1) } as @Sendable (Data, Data.Base64EncodingOptions) -> Data", .байтыData)
+            задать("Foundation.Data.init(base64Encoded:Data)", "Data?", "{ Data(base64Encoded: $0) } as @Sendable (Data) -> Data?", .байтыData)
+            задать("Foundation.Data.init(base64Encoded:Data,options:Data.Base64DecodingOptions)", "Data?", "{ Data(base64Encoded: $0, options: $1) } as @Sendable (Data, Data.Base64DecodingOptions) -> Data?", .байтыData)
             #if FUMA_LINUX
             задать("FoundationEssentials.Data.init()", "Data", "{ Data() } as @Sendable () -> Data", .байтыData)
             for (поле, тип) in [("count", "Int"), ("isEmpty", "Bool"), ("startIndex", "Data.Index"), ("endIndex", "Data.Index")] {

@@ -9,7 +9,12 @@ dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
 jq -cn -f "$dir/примеры.jq" > "$out/примеры.jsonl"
 jq -c 'del(.["результат"], .["ошибка"], .["сбой"])' "$out/примеры.jsonl" > "$out/вход.jsonl"
-jq -csS 'map(del(.["операция"], .["аргументы"]))' "$out/примеры.jsonl" > "$out/ожидание.json"
+base64="$dir/../Base64"
+jq -c '.id = ("base64-" + .id)' "$base64/проверка.jsonl" >> "$out/вход.jsonl"
+{
+    jq -c 'del(.["операция"], .["аргументы"])' "$out/примеры.jsonl"
+    jq -c '.id = ("base64-" + .id)' "$base64/ожидание.jsonl"
+} | jq -csS . > "$out/ожидание.json"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization)
 "$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE \
    -D FUMA_LINUX_CHECKED_DATA "$runtime/"*.swift "$dir/"*.swift -o "$out/fum"
@@ -20,4 +25,10 @@ flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-
 for mode in рантайм программа; do
     jq -csS 'map(del(.["процесс"]))' "$out/$mode.jsonl" | cmp "$out/ожидание.json" -
 done
+printf '%s\n' '{"id":"effects","операция":"каталог-функций","аргументы":{"префикс":"Foundation.Data.","эффекты":"да"}}' |
+  "$out/fum" --поток-нативных-вызовов |
+  jq -e '."результат" | fromjson | ."функции" |
+    map(select(.["операция"] | test("^Foundation[.]Data[.](base64Encoded(Data|String)[(]|init[(]base64Encoded:)"))) |
+    length == 8 and all(.[]; .["эффекты"]["чистота"] == "чистая" and
+      .["эффекты"]["основание"] == "структура-байтов-Data" and .["эффекты"]["вводВывод"] == "нет")' >/dev/null
 wc -l < "$out/вход.jsonl"
