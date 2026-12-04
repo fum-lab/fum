@@ -124,9 +124,16 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
         let части = адрес.split(separator: ":", omittingEmptySubsequences: false)
         guard части.count == 3, части[0] == "версия", let номер = Int(части[1]),
               let ссылка = ссылкаНаВерсию(номер), ссылка.адрес.utf8.elementsEqual(адрес.utf8) else { return nil }
-        guard let родитель = try версия(номер).родитель else { return [] }
+        let запись = try версия(номер)
+        guard let родитель = запись.родитель else { return [] }
         guard let причина = ссылкаНаВерсию(родитель) else { throw ОтказИстории.невернаяЗапись(номер) }
-        return [причина.адрес]
+        guard let данные = запись.происхождение,
+              let перенос = try? JSONDecoder().decode(СледВосстановленияFUMA.self, from: данные)
+        else { return [причина.адрес] }
+        let источник = перенос.источникВосстановления.версия
+        guard источник.номер < номер, ссылкаНаВерсию(источник.номер) == источник
+        else { throw ОтказИстории.невернаяЗапись(номер) }
+        return источник == причина ? [причина.адрес] : [причина.адрес, источник.адрес]
     }
 
     func путь(к номер: Int) throws -> [Версия] {
