@@ -222,6 +222,13 @@ final class СеансОкнаТекста: ObservableObject {
         }
     }
 
+    var наблюдениеПоказа: ((String) -> Void)? {
+        guard проверкаПоказа else { return nil }
+        return { сообщение in
+            try? FileHandle.standardError.write(contentsOf: Data(("Metal · " + сообщение + "\n").utf8))
+        }
+    }
+
     func служебныйРежим() async {
         if отладочныйMCP, !обслуживаетMCP {
             обслуживаетMCP = true

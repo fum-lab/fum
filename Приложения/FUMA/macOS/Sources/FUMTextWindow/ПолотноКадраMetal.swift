@@ -13,6 +13,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     let показ: ПредъявлениеМаскиMetal
     let предъявлено: (КвитанцияПоказаMetal) -> Void
     let отказ: (String) -> Void
+    let наблюдение: ((String) -> Void)?
 
     func makeCoordinator() -> Координатор {
         Координатор(self)
@@ -33,6 +34,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
         let прежнийНомер = context.coordinator.вход.номерКадра
         context.coordinator.вход = self
         if прежнийНомер != номерКадра {
+            context.coordinator.разрешитьПовтор()
             вид.needsDisplay = true
         }
     }
@@ -44,9 +46,28 @@ struct ПолотноКадраMetal: NSViewRepresentable {
 
     @MainActor
     private final class ВидКадра: MTKView {
+        override func viewWillMove(toWindow новоеОкно: NSWindow?) {
+            if let окно = window {
+                NotificationCenter.default.removeObserver(self,
+                    name: NSWindow.didChangeOcclusionStateNotification, object: окно)
+            }
+            super.viewWillMove(toWindow: новоеОкно)
+        }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if window != nil { needsDisplay = true }
+            guard let окно = window else { return }
+            NotificationCenter.default.addObserver(self, selector: #selector(видимостьОкнаИзменилась(_:)),
+                name: NSWindow.didChangeOcclusionStateNotification, object: окно)
+            обновитьПриВидимомОкне()
+        }
+
+        @objc private func видимостьОкнаИзменилась(_ уведомление: Notification) {
+            обновитьПриВидимомОкне()
+        }
+
+        private func обновитьПриВидимомОкне() {
+            if window?.occlusionState.contains(.visible) == true { needsDisplay = true }
         }
     }
 
@@ -56,6 +77,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
         var активен = true
         private let очередь: (any MTLCommandQueue)?
         private var запрос = 0
+        private var былПовтор = false
 
         init(_ вход: ПолотноКадраMetal) {
             self.вход = вход
@@ -64,12 +86,24 @@ struct ПолотноКадраMetal: NSViewRepresentable {
 
         func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
             запрос += 1
+            разрешитьПовтор()
             if size.width > 0, size.height > 0 { view.needsDisplay = true }
+        }
+
+        func разрешитьПовтор() {
+            былПовтор = false
         }
 
         func draw(in вид: MTKView) {
             guard активен, вид.drawableSize.width > 0, вид.drawableSize.height > 0 else { return }
-            guard let полотно = вид.currentDrawable else { return }
+            guard вид.window?.occlusionState.contains(.visible) == true else {
+                вход.наблюдение?("Ожидается видимое окно")
+                return
+            }
+            guard let полотно = вид.currentDrawable else {
+                вход.наблюдение?("Нет текстуры предъявления для видимого окна")
+                return
+            }
 
             запрос += 1
             let текущийЗапрос = запрос
@@ -87,11 +121,22 @@ struct ПолотноКадраMetal: NSViewRepresentable {
 
             let квитанция = КвитанцияПоказаMetal(номерКадра: кадр,
                 ширина: полотно.texture.width, высота: полотно.texture.height)
-            полотно.addPresentedHandler { [weak self] показанное in
-                guard показанное.presentedTime > 0 else { return }
+            полотно.addPresentedHandler { [weak self, weak вид] показанное in
+                let время = показанное.presentedTime
                 Task { @MainActor in
-                    guard let self, self.активен, self.запрос == текущийЗапрос,
-                          self.вход.номерКадра == кадр else { return }
+                    guard let self, self.активен else { return }
+                    guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
+                    guard время > 0 else {
+                        self.вход.наблюдение?("Система пропустила кадр \(кадр)")
+                        guard !self.былПовтор else { return }
+                        self.былПовтор = true
+                        try? await Task.sleep(for: .milliseconds(150))
+                        guard self.активен, self.запрос == текущийЗапрос, self.вход.номерКадра == кадр,
+                              let вид, вид.window?.occlusionState.contains(.visible) == true else { return }
+                        вид.needsDisplay = true
+                        return
+                    }
+                    self.разрешитьПовтор()
                     self.вход.предъявлено(квитанция)
                 }
             }
