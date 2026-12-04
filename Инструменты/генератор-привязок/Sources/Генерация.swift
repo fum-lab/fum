@@ -4192,6 +4192,11 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try ПроверкаSDK.выпуститьМодуль(пути)
                 return
             }
+            if пути.first == "--дельта-выпуска-sdk" {
+                let итог = try ПроверкаSDK.дельтаВыпуска(пути)
+                try FileHandle.standardOutput.write(contentsOf: документJSON(итог))
+                return
+            }
             if пути.first == "--собрать-sdk" || пути.first == "--выпустить-sdk" {
                 try ПроверкаSDK.собратьКаталог(пути)
                 return
