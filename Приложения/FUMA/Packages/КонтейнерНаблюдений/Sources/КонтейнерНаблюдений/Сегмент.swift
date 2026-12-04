@@ -7,6 +7,7 @@ import CryptoKit
 public final class Сегмент {
     private var дескриптор: Int32 = -1
     private var каталог: Int32 = -1
+    public let кореньДанных: URL
     private let запись: Bool
     private let операции: ФайловыеОперации
     private var снимок = Снимок()
@@ -35,6 +36,7 @@ public final class Сегмент {
     public init(кореньДанных: URL, запись: Bool, создать: Bool = true,
                 операции: ФайловыеОперации = .системные,
                 профилировать: Bool = false) throws {
+        self.кореньДанных = кореньДанных.absoluteURL
         self.запись = запись
         self.операции = операции
         self.профилировать = профилировать

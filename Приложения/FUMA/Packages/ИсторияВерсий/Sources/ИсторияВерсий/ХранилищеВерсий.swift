@@ -45,6 +45,7 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
 
     private let планировщик: ПланировщикИстории
     private let сегмент: Сегмент?
+    var каталогИстории: URL? { сегмент?.кореньДанных }
     private let метка: Data
     private var версии: [Int: Версия] = [:]
     private var хэшиВерсий: [Int: String] = [:]

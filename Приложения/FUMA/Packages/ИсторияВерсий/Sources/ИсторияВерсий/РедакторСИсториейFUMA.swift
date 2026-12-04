@@ -1,6 +1,47 @@
 import Dispatch
+import КонтейнерНаблюдений
 import Foundation
 import FUMStructuringOperatorMemory
+
+/// Один поток на субъекта в каталоге одного документа. Позиция в потоке различает повторы.
+public final class ИсторияВниманияFUMA {
+    private let сегмент: Сегмент
+    private let субъект: UUID
+    public private(set) var обращения: [АдресТекстовойВыборкиFUMA] = []
+
+    fileprivate let сеанс: UUID
+
+    fileprivate init(каталог: URL, субъект: UUID, сеанс: UUID) throws {
+        self.сеанс = сеанс
+        self.субъект = субъект
+        let путь = каталог.appendingPathComponent("внимание-" + субъект.uuidString)
+        try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        сегмент = try Сегмент(кореньДанных: путь, запись: true)
+        guard !сегмент.естьХвост else { throw ОтказИстории.несовместимыйСегмент }
+        for запись in сегмент.записи {
+            guard запись.описание == описание else { throw ОтказИстории.несовместимыйСегмент }
+            let данные = try сегмент.извлечь(запись.описание.идентификатор)
+            let адрес = try JSONDecoder().decode(АдресТекстовойВыборкиFUMA.self, from: данные)
+            guard try каноническиеДанные(адрес) == данные else {
+                throw ОтказИстории.невернаяЗапись(обращения.count)
+            }
+            обращения.append(адрес)
+        }
+    }
+
+    private var описание: ОписаниеНаблюдения {
+        let номер = обращения.count
+        return .init(идентификатор: "просмотр-\(номер)", тип: "fum.просмотр-выборки",
+            источник: субъект.uuidString, время: "порядок-\(номер)",
+            спецификация: Data("АдресТекстовойВыборкиFUMA.1".utf8))
+    }
+
+    fileprivate func записать(_ адрес: АдресТекстовойВыборкиFUMA) throws {
+        _ = try сегмент.добавить(описание, данные: каноническиеДанные(адрес))
+        обращения.append(адрес)
+    }
+}
 
 /// Входом служат события и таблица. Граф FUMA определяет, когда подтвердить версию текста.
 public final class РедакторСИсториейFUMA {
@@ -73,6 +114,22 @@ public final class РедакторСИсториейFUMA {
         }
         принятьИсторию(после: прежняяВерсия, номерВвода: номер, причина: .история)
         return итог
+    }
+
+    public func открытьВнимание(_ субъект: UUID) throws -> ИсторияВниманияFUMA {
+        guard let каталог = история.каталогИстории else { throw ОтказИстории.несовместимыйСегмент }
+        return try ИсторияВниманияFUMA(каталог: каталог, субъект: субъект, сеанс: сеанс)
+    }
+
+    public func прочитать(_ адрес: АдресТекстовойВыборкиFUMA) throws -> String {
+        try история.текстВыборки(адрес)
+    }
+
+    public func просмотреть(_ адрес: АдресТекстовойВыборкиFUMA, внимание: ИсторияВниманияFUMA) throws -> String {
+        guard внимание.сеанс == сеанс else { throw ОтказИстории.неверныйВход }
+        let текст = try прочитать(адрес)
+        try внимание.записать(адрес)
+        return текст
     }
 
     public func адресВыборки(_ выборка: Range<Int>, версия: Int? = nil) throws -> АдресТекстовойВыборкиFUMA {
