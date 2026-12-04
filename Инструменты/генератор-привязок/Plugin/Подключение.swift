@@ -66,7 +66,7 @@ struct Подключение: BuildToolPlugin {
         }
         let выбор = файлы.dropFirst().map { $0.deletingPathExtension().lastPathComponent }.joined(separator: ",")
         return [.buildCommand(displayName: "Подключить библиотеки FUMA " + target.name,
-                              executable: try context.tool(named: "ГенераторПривязок").url,
+                              executable: try context.tool(named: "FUMBindingGenerator").url,
                               arguments: [группа ? "--модуль-библиотек-sdk" : "--штатные-библиотеки-sdk",
                                           корень.path, профиль.path, прежние.path, выход.path]
                                   + дополнительные.map { $0.path } + (группа ? [выбор] : []),

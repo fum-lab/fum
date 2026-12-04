@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ГенераторПривязок
+@testable import FUMBindingGenerator
 
 @Suite struct ПроверкиВыпускаЦели {
     private let аргументы = ["/SDK", "arm64-apple-ios27.3", "/сборка", "/выпуск", "/план.json", "--все"]

@@ -1,5 +1,8 @@
-import CryptoKit
+#if os(Linux)
+import Glibc
+#else
 import Darwin
+#endif
 import Foundation
 
 /// Только для документов. Поток JSONL и байты для сверки имеют собственный формат.
@@ -276,7 +279,7 @@ struct РеестрSDK: Codable {
         let выход = URL(fileURLWithPath: пути[3]).resolvingSymlinksInPath()
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
         try платформа.проверитьSDK(настройки)
-        let версия = SHA256.hash(data: настройки).map { String(format: "%02x", $0) }.joined()
+        let версия = ХешSDK.байты(настройки).map { String(format: "%02x", $0) }.joined()
         let реестр = try обойти(sdk, цель: пути[2], версия: версия, выпускSDK: выпуск(настройки), выход: выход,
                                 выбор: Array(пути.dropFirst(4))) { имя, папка in
             let журнал = папка.appendingPathComponent("диагностика.txt")

@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 
 extension ПроверкаSDK.Библиотеки {
     typealias ЧастьПакета = (модуль: String, имя: String, код: String)
@@ -135,15 +134,15 @@ extension ПроверкаSDK.Библиотеки {
     // Путь UTF-8 в NFC, нулевой байт и 32 байта SHA-256 содержимого.
     // Корневой каталог, порядок обхода и время записи в отпечаток не входят.
     static func отпечатокПакетов(_ файлы: [String: String]) -> String {
-        var хеш = SHA256()
+        var вход = Data()
         for путь in файлы.keys.sorted(by: {
             $0.precomposedStringWithCanonicalMapping.utf8.lexicographicallyPrecedes($1.precomposedStringWithCanonicalMapping.utf8)
         }) {
-            хеш.update(data: Data(путь.precomposedStringWithCanonicalMapping.utf8))
-            хеш.update(data: Data([0]))
-            хеш.update(data: Data(SHA256.hash(data: Data(файлы[путь]!.utf8))))
+            вход.append(contentsOf: путь.precomposedStringWithCanonicalMapping.utf8)
+            вход.append(0)
+            вход.append(contentsOf: ХешSDK.байты(Data(файлы[путь]!.utf8)))
         }
-        return хеш.finalize().map { String(format: "%02x", $0) }.joined()
+        return ХешSDK.байты(вход).map { String(format: "%02x", $0) }.joined()
     }
 
     // Выход целиком принадлежит генератору. Не удаляем посторонние и устаревшие файлы.

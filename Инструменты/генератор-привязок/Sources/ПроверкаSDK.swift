@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 /// Квитанция доверенного локального запуска. Записывается после отчёта модуля.
@@ -7,7 +6,7 @@ struct ТочкаSIL {
     private let вход: String
 
     static func хэш(_ данные: Data) -> String {
-        SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+        ХешSDK.байты(данные).map { String(format: "%02x", $0) }.joined()
     }
 
     init(контекст: String, вход: Data) {
@@ -112,7 +111,7 @@ extension ПроверкаSDK {
         guard выпуски.count > 1 else { throw Отказ("Нужны два и более выпуска") }
         var результат = Библиотеки()
         for выпуск in выпуски.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-            try autoreleasepool {
+            try областьВременныхОбъектов {
                 let все = try выбрать(выпуск, ключи: nil)
                 if let основа = результат.основа, !основа.utf8.elementsEqual(все.основа.utf8) {
                     throw Отказ("Различается основа " + выпуск.lastPathComponent)
@@ -137,7 +136,7 @@ extension ПроверкаSDK {
         var первая = try выбрать(выпуски[0], ключи: ключи)
         первая.записи.sort { $0.ключ < $1.ключ }
         for выпуск in выпуски.dropFirst() {
-            try autoreleasepool {
+            try областьВременныхОбъектов {
                 let другая = try выбрать(выпуск, ключи: ключи)
                 guard первая.основа.utf8.elementsEqual(другая.основа.utf8) else {
                     throw Отказ("Различается основа каталога " + выпуск.lastPathComponent)
@@ -190,7 +189,7 @@ extension ПроверкаSDK {
         else { throw Отказ("Неверный состав выпуска") }
         func проверить(_ имя: String) throws -> String {
             let данные = try читать(имя)
-            let хэш = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+            let хэш = ХешSDK.байты(данные).map { String(format: "%02x", $0) }.joined()
             guard хэш == хэши[имя], let код = String(data: данные, encoding: .utf8),
                   имя == "охват.tsv" || код.hasPrefix(меткаПривязок + "\n")
             else { throw Отказ("Изменён файл " + имя) }
@@ -268,7 +267,7 @@ extension ПроверкаSDK {
         let библиотека = try Библиотеки.исходники(выпуск)
         func прочитать(_ имя: String) throws -> String {
             let данные = try библиотека?[имя] ?? Data(contentsOf: выпуск.appendingPathComponent(имя))
-            let хэш = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+            let хэш = ХешSDK.байты(данные).map { String(format: "%02x", $0) }.joined()
             let строки = суммы.split(separator: "\n").filter { $0.hasSuffix("  " + имя) }
             guard строки == [Substring(хэш + "  " + имя)], let код = String(data: данные, encoding: .utf8)
             else { throw Отказ("Неверная сумма " + имя) }
@@ -319,7 +318,7 @@ extension ПроверкаSDK {
         for (i,n) in [(513,3179),(514,2)] {
             let имя = "модуль-\(i).swift"
             let байты = try библиотека?[имя] ?? Data(contentsOf: выпуск.appendingPathComponent(имя))
-            let хэш = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
+            let хэш = ХешSDK.байты(байты).map { String(format: "%02x", $0) }.joined()
             guard суммы.split(separator: "\n").contains(Substring(хэш + "  " + имя)),
                   let код = String(data: байты, encoding: .utf8),
                   код.hasPrefix(меткаПривязок + "\n"),
@@ -424,7 +423,7 @@ enum ПроверкаSDK {
                 guard адрес.pathComponents.starts(with: корень.pathComponents),
                       адрес.pathComponents.count == корень.pathComponents.count + 2,
                       файл.hasSuffix(".symbols.json") else { throw Отказ("Путь графа") }
-                let записи = try autoreleasepool {
+                let записи = try областьВременныхОбъектов {
                     try кандидатыГрафа(Data(contentsOf: адрес, options: .mappedIfSafe), количество: число,
                                        версия: версия, специализации: запросы, толькоНаследуемые: толькоНаследуемые,
                                        ключи: ключи, исключить: исключить)
@@ -807,7 +806,7 @@ enum ПроверкаSDK {
                         if карточка.функции?.isEmpty != false, let ключи = карточка.сигнатуры,
                            остаток.isDisjoint(with: ключи) { continue }
                     }
-                    var список = try autoreleasepool {
+                    var список = try областьВременныхОбъектов {
                         let разобранный = try разобранныеГрафы[граф] ?? СписокПривязок.разобратьГраф(прочитать(графы, граф))
                         разобранныеГрафы[граф] = разобранный
                         return try разобранный(карточка, версия, остаток)
@@ -856,7 +855,7 @@ enum ПроверкаSDK {
         var содержимое = данные
         let имена = содержимое.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
         let суммы = имена.map { имя in
-            let хеш = SHA256.hash(data: содержимое[имя]!).map { String(format: "%02x", $0) }.joined()
+            let хеш = ХешSDK.байты(содержимое[имя]!).map { String(format: "%02x", $0) }.joined()
             return хеш + "  " + имя + "\n"
         }.joined()
         содержимое["SHA256SUMS"] = Data(суммы.utf8)
@@ -869,7 +868,7 @@ enum ПроверкаSDK {
             throw Отказ("Изменился состав выпуска")
         }
         let до = try читать(имя)
-        guard SHA256.hash(data: до).map({ String(format: "%02x", $0) }).joined() == прежний,
+        guard ХешSDK.байты(до).map({ String(format: "%02x", $0) }).joined() == прежний,
               до != после else { throw Отказ("Неверная исходная часть " + имя) }
         var исходные = новые
         исходные[имя] = до
@@ -1127,7 +1126,7 @@ enum ПроверкаSDK {
         let настройки = try Data(contentsOf: sdk.appendingPathComponent("SDKSettings.json"))
         try система.проверитьSDK(настройки)
         try ПубличныеИмпортыSDK.сверить(sdk)
-        let версия = SHA256.hash(data: настройки).map { String(format: "%02x", $0) }.joined()
+        let версия = ХешSDK.байты(настройки).map { String(format: "%02x", $0) }.joined()
         if let выпуск = реестр.выпускSDK, try РеестрSDK.выпуск(настройки) != выпуск {
             throw Отказ("Не совпал выпуск SDK")
         }

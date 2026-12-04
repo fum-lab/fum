@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ГенераторПривязок
+@testable import FUMBindingGenerator
 
 @Suite struct ПроверкиДополненийSDK {
     typealias Б = ПроверкаSDK.Библиотеки

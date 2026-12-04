@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 
 extension ПроверкаSDK.Библиотеки {
     typealias Запись = ПроверкаSDK.Регистрация
@@ -12,7 +11,7 @@ extension ПроверкаSDK.Библиотеки {
 
         var имя: String {
             let поля = [модуль] + цели + [""] + импорты
-            let хеш = SHA256.hash(data: Data(поля.joined(separator: "\n").utf8))
+            let хеш = ХешSDK.байты(Data(поля.joined(separator: "\n").utf8))
             return "б" + хеш.prefix(12).map { String(format: "%02x", $0) }.joined()
         }
     }
@@ -448,7 +447,7 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     private static func хеш(_ данные: Data) -> String {
-        SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+        ХешSDK.байты(данные).map { String(format: "%02x", $0) }.joined()
     }
 
     // Храним выборку ссылками на полные регистрации общего выпуска.

@@ -7,7 +7,7 @@ let package = Package(
     products: [
         .plugin(name: "FUMBindings", targets: ["FUMBindings"]),
         .executable(name: "fum-linux", targets: ["МашинаLinux"]),
-        .executable(name: "фум-привязки", targets: ["ГенераторПривязок"]),
+        .executable(name: "фум-привязки", targets: ["FUMBindingGenerator"]),
         .executable(name: "fum-send", targets: ["ПередачаФайлов"]),
         .executable(name: "fum-kommit", targets: ["kommit"]),
         .executable(name: "fum-modelj-khoda", targets: ["modeljkhoda"]),
@@ -22,17 +22,20 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
-        .plugin(name: "FUMBindings", capability: .buildTool(), dependencies: ["ГенераторПривязок"],
+        .plugin(name: "FUMBindings", capability: .buildTool(), dependencies: ["FUMBindingGenerator"],
                 path: "Инструменты/генератор-привязок/Plugin"),
+        .systemLibrary(name: "ГенераторOpenSSL", path: "Инструменты/генератор-привязок/OpenSSL",
+                       providers: [.apt(["libssl-dev"])]),
         .executableTarget(name: "МашинаLinux", path: "Приложения/FUMA/Симуляторы/VZ", swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
         .executableTarget(
-            name: "ГенераторПривязок",
+            name: "FUMBindingGenerator",
+            dependencies: [.target(name: "ГенераторOpenSSL", condition: .when(platforms: [.linux]))],
             path: "Инструменты/генератор-привязок/Sources",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .testTarget(
             name: "ПроверкиГенератораПривязок",
-            dependencies: ["ГенераторПривязок"],
+            dependencies: ["FUMBindingGenerator"],
             path: "Инструменты/генератор-привязок/Tests",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),

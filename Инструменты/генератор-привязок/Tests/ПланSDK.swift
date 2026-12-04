@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ГенераторПривязок
+@testable import FUMBindingGenerator
 
 @Suite struct ПроверкиПланаSDK {
     private func граф(_ ограничения: String = "", тип: String = "Int") -> Data {

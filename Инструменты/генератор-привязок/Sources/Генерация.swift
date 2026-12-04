@@ -564,7 +564,7 @@ struct ИндексСсылокSDK {
                 .appendingPathComponent(имя).resolvingSymlinksInPath()
             guard файл.pathComponents.starts(with: корень.pathComponents),
                   файл.pathComponents.count == корень.pathComponents.count + 2 else { throw Отказ("Путь графа") }
-            try autoreleasepool {
+            try областьВременныхОбъектов {
                 try индекс.добавить(Data(contentsOf: файл, options: .mappedIfSafe), модуль: модуль.имя, количество: количество)
             }
         }
@@ -626,7 +626,9 @@ struct Привязка: Hashable {
         let параметры = входы.enumerated().map { индекс, тип in
             метки.isEmpty || метки[индекс] == "_" ? тип : метки[индекс] + ":" + тип
         }
-        return имя + "(" + параметры.joined(separator: ",") + ")" + (доступ?.rawValue ?? (изменяет ? " mutating" : "")) + эффект + (указыватьВыход ? "->" + выход : "")
+        let изменение = доступ?.rawValue ?? (изменяет ? " mutating" : "")
+        let результат = указыватьВыход ? "->" + выход : ""
+        return "\(имя)(\(параметры.joined(separator: ",")))\(изменение)\(эффект)\(результат)"
     }
     private static func типВSwift(_ тип: String) -> String {
         guard тип.contains("ObjectiveC.Protocol") || тип.contains("IOSurface.IOSurface") else { return тип }
