@@ -44,8 +44,17 @@ struct МестоКадра: Codable, Equatable {
     private var неизвестные: [String] = []
     private(set) var текущая: String?
 
-    init(серия: String = UUID().uuidString.lowercased()) {
+    init(серия: String = UUID().uuidString.lowercased(), основа: Версия? = nil) {
         self.серия = серия
+        if let основа {
+            версии[основа.событие] = основа
+            порядок = [основа.событие]
+            текущая = основа.событие
+        }
+    }
+
+    var выбранная: Версия? {
+        текущая.flatMap { версии[$0] }
     }
 
     func место(выбрать: String? = nil) -> МестоКадра {

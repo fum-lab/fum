@@ -3,6 +3,8 @@ import Foundation
 
 /// Переносимое описание заливки и команда построения нового полотна из этого описания.
 @MainActor struct СнимокКадраСцены: Encodable {
+    static let операцияПолотна = "FUMA.Scene.metalMount(NSWindow)"
+    static let операцияОчереди = "FUMA.Scene.metalQueue(NSView)"
     static let операцияЗаливки = "FUMA.Scene.metalClear(NSView,any MTLCommandQueue,Double,Double,Double)"
 
     enum Отказ: Error {
@@ -97,9 +99,9 @@ import Foundation
                   аргументы: ["1": try ПамятьAPI.строка([[150, 150], размерыВПунктах]), "сохранить": "window"]),
             Вызов(id: "caption", операция: "AppKit.NSWindow.title(NSWindow,String) set",
                   аргументы: ["1": "@window", "2": try ПамятьAPI.строка("FUMA · Восстановленный кадр")]),
-            Вызов(id: "surface", операция: "FUMA.Scene.metalMount(NSWindow)",
+            Вызов(id: "surface", операция: Self.операцияПолотна,
                   аргументы: ["1": "@window", "сохранить": "surface"]),
-            Вызов(id: "queue", операция: "FUMA.Scene.metalQueue(NSView)",
+            Вызов(id: "queue", операция: Self.операцияОчереди,
                   аргументы: ["1": "@surface", "сохранить": "queue"]),
             Вызов(id: "activate", операция: "AppKit.NSApplication.activate(NSApplication)", аргументы: ["1": "@app"]),
             Вызов(id: "show", операция: "AppKit.NSWindow.orderFrontRegardless(NSWindow)", аргументы: ["1": "@window"]),

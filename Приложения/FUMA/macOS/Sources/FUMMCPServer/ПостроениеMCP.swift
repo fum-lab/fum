@@ -7,7 +7,7 @@ enum ПостроениеMCP {
     static var инструмент: JSONObject {
         [
             "name": "fuma_scene",
-            "description": "Build one hidden scene in a fresh recording session. Checkpoint its construction and active handlers, optionally saving AppKit properties with state=true. Reopen a saved checkpoint by UUID. Use fuma_call to show the window.",
+            "description": "Build one hidden scene in a fresh recording session. Checkpoint its construction, active handlers, and selected Metal frame. Use state=true to save AppKit properties. Reopen a saved checkpoint by UUID, then use fuma_call to show the window.",
             "inputSchema": [
                 "type": "object",
                 "additionalProperties": false,
