@@ -9,6 +9,7 @@ let package = Package(
     ],
     products: [
         .executable(name: "fum", targets: ["FUMApp"]),
+        .executable(name: "fum-text-window", targets: ["FUMTextWindow"]),
         .executable(name: "fum-mcp", targets: ["FUMMCPServer"]),
         .executable(name: "fum-ax-vision-sense", targets: ["FUMAXVisionSense"]),
         .executable(name: "fum-attention-loop", targets: ["FUMAttentionLoop"])
@@ -20,6 +21,11 @@ let package = Package(
         .package(name: "АрхивныйСнимокЗадачи", path: "../Packages/АрхивныйСнимокЗадачи")
     ],
     targets: [
+        .executableTarget(
+            name: "FUMTextWindow",
+            dependencies: [.product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory")],
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
         .executableTarget(
             name: "FUMApp",
             dependencies: ["CMpvShim", "ПутиИсполнения", "ИсполнениеОператора", "FUMObservationJournal"],

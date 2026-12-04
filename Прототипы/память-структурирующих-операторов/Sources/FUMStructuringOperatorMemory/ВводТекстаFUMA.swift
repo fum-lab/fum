@@ -1,0 +1,85 @@
+import Foundation
+
+public struct СобытиеКлавишиFUMA: Encodable, Sendable {
+    public enum Фаза: String, Encodable, Sendable { case вниз, вверх, повтор }
+
+    public let номер, клавиша: Int
+    public let фаза: Фаза
+    public let модификаторы: Int
+
+    public init(номер: Int, клавиша: Int, фаза: Фаза, модификаторы: Int) {
+        self.номер = номер
+        self.клавиша = клавиша
+        self.фаза = фаза
+        self.модификаторы = модификаторы
+    }
+}
+
+public struct ТаблицаКлавишFUMA: Sendable {
+    fileprivate let узел: УзелОпределения
+
+    public init(_ данные: Data) throws {
+        var разбор = try РазборОпределения(данные)
+        let узел = try разбор.разобрать()
+        guard case .объект = узел else {
+            throw ОшибкаИсполнения("раскладка", "Ожидался объект таблицы клавиш")
+        }
+        self.узел = узел
+    }
+}
+
+public struct ПамятьТекстаFUMA: Codable, Equatable, Sendable {
+    public let номер: Int
+    public let текст: String
+    public let начало, конец: Int
+
+    public init(номер: Int, текст: String, начало: Int, конец: Int) {
+        self.номер = номер
+        self.текст = текст
+        self.начало = начало
+        self.конец = конец
+    }
+}
+
+public struct ПереходТекстаFUMA: Decodable, Equatable, Sendable {
+    public let память: ПамятьТекстаFUMA
+    public let изменилось: Bool
+    public let исход: String
+}
+
+/// Передаёт событие двум программам FUMA и возвращает состояние потребителю.
+public struct ВводТекстаFUMA {
+    private struct ЗапросНазначения: Encodable {
+        let событие: СобытиеКлавишиFUMA
+        let раскладка: УзелОпределения
+    }
+
+    private struct ЗапросПерехода: Encodable {
+        let память: ПамятьТекстаFUMA
+        let назначение: УзелОпределения
+    }
+
+    private let назначение, переход: ОпределениеОператора
+
+    public init(назначение: ОпределениеОператора, переход: ОпределениеОператора) {
+        self.назначение = назначение
+        self.переход = переход
+    }
+
+    public func принять(_ событие: СобытиеКлавишиFUMA, раскладка: ТаблицаКлавишFUMA,
+                        после память: ПамятьТекстаFUMA) throws -> ПереходТекстаFUMA {
+        let действие = try выполнить(назначение, ЗапросНазначения(событие: событие, раскладка: раскладка.узел))
+        var разбор = try РазборОпределения(действие, входJSON: true)
+        let запрос = ЗапросПерехода(память: память, назначение: try разбор.разобрать())
+        return try JSONDecoder().decode(ПереходТекстаFUMA.self, from: выполнить(переход, запрос))
+    }
+
+    private func выполнить(_ программа: ОпределениеОператора, _ вход: some Encodable) throws -> Data {
+        let json = String(decoding: try каноническиеДанные(вход), as: UTF8.self)
+        let результат = try AutomationExecutor.выполнить(программа, вход: .текст(json)).результат
+        guard case .текст(let ответ) = результат else {
+            throw ОшибкаИсполнения("ввод", "Ожидался ответ программы в JSON")
+        }
+        return Data(ответ.utf8)
+    }
+}
