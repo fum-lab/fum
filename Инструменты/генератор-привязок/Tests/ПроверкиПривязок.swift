@@ -1094,6 +1094,49 @@ import Testing
         }
     }
 
+    @Test func сверкаFoundationLinuxСохраняетЭкранированиеИмениМетода() throws {
+        let граф = Data(#"""
+        {"module":{"name":"Foundation"},"symbols":[
+          {"identifier":{"precise":"s:RootClass"},"kind":{"identifier":"swift.class"},"pathComponents":["NSObject"],"declarationFragments":[{"spelling":"class NSObject"}]},
+          {"kind":{"identifier":"swift.method"},"pathComponents":["NSObject","self()"],
+           "declarationFragments":[{"kind":"keyword","spelling":"func"},{"kind":"identifier","spelling":"`self`"}],
+           "functionSignature":{"returns":[{"spelling":"Self"}]}}]}
+        """#.utf8)
+        let записи = try кандидатыГрафа(граф, количество: 2)
+        let метод = try #require(записи.first { $0.ключ == "Foundation.NSObject.self(NSObject)" })
+        #expect(метод.выражение == "{ $0.`self`() }")
+    }
+
+    @Test func сверкаFoundationLinuxРазличаетДоступЗаписиИЧтения() throws {
+        let граф = Data(#"""
+        {"metadata":{"generator":"Swift version 6.2.4 (swift-6.2.4-RELEASE)"},
+         "module":{"name":"FoundationEssentials","platform":{"architecture":"aarch64","operatingSystem":{"name":"linux"}}},
+         "symbols":[
+           {"identifier":{"precise":"s:RecordV"},"kind":{"identifier":"swift.struct"},"pathComponents":["Record"],"declarationFragments":[{"spelling":"struct Record"}]},
+           {"identifier":{"precise":"s:Locked"},"kind":{"identifier":"swift.property"},"pathComponents":["Record","locked"],"declarationFragments":[{"spelling":"var locked: Int { get set }"}]},
+           {"identifier":{"precise":"s:Writable"},"kind":{"identifier":"swift.property"},"pathComponents":["Record","writable"],"declarationFragments":[{"spelling":"var writable: Int { get set }"}]}]}
+        """#.utf8)
+        let сведения = #"{"схема":"fum.foundation-доступ-записи-linux.1","цель":"aarch64-unknown-linux-gnu","компилятор":"Swift version 6.2.4 (swift-6.2.4-RELEASE)","закрытыеСеттеры":["s:Locked"]}"#
+        let файл = "FoundationEssentials.symbols.json"
+        let выпуск: Set<String> = ["Foundation.Record.other(Record)"]
+        let отказ = "Foundation.Record.locked(Record,Int) set"
+        let запись = "Foundation.Record.writable(Record,Int) set"
+        let чтение = "Foundation.Record.locked(Record)"
+        let прежняя = try СверкаFoundationLinux([файл: граф], выпуск: выпуск)
+        #expect(прежняя.отчёт.дополнения.contains(отказ))
+        let сверка = try СверкаFoundationLinux([файл: граф, "доступ-записи.json": Data(сведения.utf8)], выпуск: выпуск)
+        #expect(!сверка.отчёт.дополнения.contains(отказ))
+        #expect(сверка.отчёт.дополнения.contains(запись))
+        #expect(сверка.отчёт.дополнения.contains(чтение))
+        #expect(try сверка.выбрать([отказ]).map(\.строка) == ["        добавитьНедоступную(\"\(отказ)\")"])
+        for подмена in [сведения.replacingOccurrences(of: "6.2.4", with: "6.3.0"),
+                        сведения.replacingOccurrences(of: "\"s:Locked\"", with: "\"s:Locked\",\"s:Locked\"")] {
+            #expect(throws: Отказ.self) {
+                try СверкаFoundationLinux([файл: граф, "доступ-записи.json": Data(подмена.utf8)], выпуск: выпуск)
+            }
+        }
+    }
+
     @Test func сверкаFoundationLinuxПроверяетРавенствоSelfВГрафе() throws {
         let данные = Data("""
         {"metadata":{"generator":"Swift version 6.2.4 (swift-6.2.4-RELEASE)"},

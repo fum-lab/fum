@@ -46,3 +46,8 @@
 {"id":"batch-sum-get","операция":"Foundation.CGFloat.native(CGFloat)","аргументы":{"1":"@batchFactor"}}
 {"id":"batch-absent-sil","операция":"Foundation.AttributeScopes.FoundationAttributes.ByteCountAttribute.description(AttributeScopes.FoundationAttributes.ByteCountAttribute)","аргументы":{}}
 {"id":"batch-after","операция":"Foundation.NSCharacterSet.longCharacterIsMember(NSCharacterSet,UInt32)","аргументы":{"1":"@batchSet","2":"1071"}}
+{"id":"linux-object-init","операция":"Foundation.NSObject.init()","аргументы":{"сохранить":"linuxOriginalObject"}}
+{"id":"linux-object-self","операция":"Foundation.NSObject.self(NSObject)","аргументы":{"1":"@linuxOriginalObject","сохранить":"linuxReturnedObject"}}
+{"id":"linux-object-equal","операция":"Foundation.NSObject.==(NSObject,NSObject)","аргументы":{"1":"@linuxOriginalObject","2":"@linuxReturnedObject"}}
+{"id":"linux-object-other","операция":"Foundation.NSObject.init()","аргументы":{"сохранить":"linuxOtherObject"}}
+{"id":"linux-object-distinct","операция":"Foundation.NSObject.==(NSObject,NSObject)","аргументы":{"1":"@linuxOriginalObject","2":"@linuxOtherObject"}}

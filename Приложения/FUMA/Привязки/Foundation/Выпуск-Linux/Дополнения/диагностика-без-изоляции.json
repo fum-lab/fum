@@ -46,21 +46,6 @@
     "conformance of 'ByteCountFormatter' to 'Sendable' is unavailable",
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
   ],
-  "Foundation.Date.ISO8601FormatStyle.dateSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateSeparator) set" : [
-    "cannot assign to property: 'dateSeparator' setter is inaccessible"
-  ],
-  "Foundation.Date.ISO8601FormatStyle.dateTimeSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateTimeSeparator) set" : [
-    "cannot assign to property: 'dateTimeSeparator' setter is inaccessible"
-  ],
-  "Foundation.Date.ISO8601FormatStyle.includingFractionalSeconds(Date.ISO8601FormatStyle,Bool) set" : [
-    "cannot assign to property: 'includingFractionalSeconds' setter is inaccessible"
-  ],
-  "Foundation.Date.ISO8601FormatStyle.timeSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.TimeSeparator) set" : [
-    "cannot assign to property: 'timeSeparator' setter is inaccessible"
-  ],
-  "Foundation.Date.ISO8601FormatStyle.timeZoneSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.TimeZoneSeparator) set" : [
-    "cannot assign to property: 'timeZoneSeparator' setter is inaccessible"
-  ],
   "Foundation.DateFormatter.init(coder:NSCoder)" : [
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
   ],
@@ -478,7 +463,7 @@
     "type 'NSObject' does not conform to the 'Sendable' protocol"
   ],
   "Foundation.NSObject.self(NSObject)" : [
-    "cannot call value of non-function type 'NSObject'"
+    "type 'NSObject' does not conform to the 'Sendable' protocol"
   ],
   "Foundation.NSOrderedSet.description(NSOrderedSet,Locale?)" : [
     "conformance of 'NSOrderedSet' to 'Sendable' is unavailable"
@@ -567,9 +552,6 @@
   ],
   "Foundation.NSURLRequest.hash(NSURLRequest)" : [
     "conformance of 'NSURLRequest' to 'Sendable' is unavailable"
-  ],
-  "Foundation.NSURLRequest.httpMethod(NSURLRequest,String?) set" : [
-    "cannot assign to property: 'httpMethod' setter is inaccessible"
   ],
   "Foundation.NSUUID.encode(NSUUID,NSCoder)" : [
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
@@ -660,27 +642,6 @@
   ],
   "Foundation.URLResponse.encode(URLResponse,NSCoder)" : [
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
-  ],
-  "Foundation.URLSessionTask.countOfBytesExpectedToReceive(URLSessionTask,Int64) set" : [
-    "cannot assign to property: 'countOfBytesExpectedToReceive' setter is inaccessible"
-  ],
-  "Foundation.URLSessionTask.countOfBytesExpectedToSend(URLSessionTask,Int64) set" : [
-    "cannot assign to property: 'countOfBytesExpectedToSend' setter is inaccessible"
-  ],
-  "Foundation.URLSessionTask.countOfBytesReceived(URLSessionTask,Int64) set" : [
-    "cannot assign to property: 'countOfBytesReceived' setter is inaccessible"
-  ],
-  "Foundation.URLSessionTask.countOfBytesSent(URLSessionTask,Int64) set" : [
-    "cannot assign to property: 'countOfBytesSent' setter is inaccessible"
-  ],
-  "Foundation.URLSessionTask.currentRequest(URLSessionTask,URLRequest?) set" : [
-    "cannot assign to property: 'currentRequest' setter is inaccessible"
-  ],
-  "Foundation.URLSessionTask.response(URLSessionTask,URLResponse?) set" : [
-    "cannot assign to property: 'response' setter is inaccessible"
-  ],
-  "Foundation.URLSessionTask.state(URLSessionTask,URLSessionTask.State) set" : [
-    "cannot assign to property: 'state' setter is inaccessible"
   ],
   "Foundation.Unit.encode(Unit,NSCoder)" : [
     "type 'NSCoder' does not conform to the 'Sendable' protocol"

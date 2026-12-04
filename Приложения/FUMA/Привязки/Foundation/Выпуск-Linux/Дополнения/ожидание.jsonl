@@ -46,3 +46,8 @@
 {"id":"batch-sum-get","результат":"6.5"}
 {"id":"batch-absent-sil","ошибка":"неизвестная-операция"}
 {"id":"batch-after","результат":"true"}
+{"id":"linux-object-init","результат":"\"@linuxOriginalObject\""}
+{"id":"linux-object-self","результат":"\"@linuxReturnedObject\""}
+{"id":"linux-object-equal","результат":"true"}
+{"id":"linux-object-other","результат":"\"@linuxOtherObject\""}
+{"id":"linux-object-distinct","результат":"false"}

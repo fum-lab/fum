@@ -29,10 +29,30 @@ export LC_ALL=C
         if ($report|length)!=1 or ($keys|length)==0 or ((keys-$keys)|length)>0 then
             error("Диагностика вне кандидатов Foundation Linux")
         else
-            {"ключи":(($keys + ($report[0]."несовместимыеПолучатели" // []))|sort),"главныйАктор":([to_entries[] |
+            {"ключи":(($keys + ($report[0]."несовместимыеПолучатели" // []) +
+                       ($report[0]."недоступнаяЗапись" // []))|sort),"главныйАктор":([to_entries[] |
                 select((.value|length)>0 and all(.value[];test($sendable))) | .key] | sort)}
         end
     ' "$2"
+}
+
+доступЗаписи() {
+    jq -eS '
+        .ABIRoot as $root |
+        ["Foundation","FoundationEssentials","FoundationInternationalization","FoundationNetworking","FoundationXML"] as $modules |
+        if $root.kind != "Root" or $root.json_format_version != 8 or
+           ([$modules[] as $name | select(any($root.children[]; .moduleName == $name)) | $name] != $modules) then
+            error("Нужен полный снимок swift-api-digester для Foundation Linux")
+        else
+            {"схема":"fum.foundation-доступ-записи-linux.1","цель":"aarch64-unknown-linux-gnu",
+             "компилятор":"Swift version 6.2.4 (swift-6.2.4-RELEASE)",
+             "закрытыеСеттеры":([$root | recurse(.children[]?) | select(.kind == "Var" and
+                 (.usr | type == "string" and startswith("s:")) and (.moduleName as $name | $modules | index($name) != null))] |
+                 group_by(.usr) | map(select(
+                     any(.[]; (.declAttributes // []) | index("SetterAccess") != null) and
+                     all(.[]; ([.accessors[]?.accessorKind] | index("get") != null and index("set") == null))) | .[0].usr))}
+        end
+    ' "$1"
 }
 
 свестиОтказы() {
@@ -40,6 +60,16 @@ export LC_ALL=C
 }
 
 case "${1:-}" in
+    --доступ-записи)
+        [[ $# == 3 && $2 == /* && -x $2 && ! -e $3 && ! -L $3 &&
+            $(uname -s) == Linux && $(uname -m) == aarch64 ]] || exit 2
+        [[ $("$2" --version) == $'Swift version 6.2.4 (swift-6.2.4-RELEASE)\nTarget: aarch64-unknown-linux-gnu' ]] || exit 2
+        "${2%/*}/swift-api-digester" -target aarch64-unknown-linux-gnu -dump-sdk -abort-on-module-fail \
+            -module Foundation -module FoundationEssentials -module FoundationInternationalization \
+            -module FoundationNetworking -module FoundationXML -o "$3"
+        доступЗаписи "$3"
+        exit
+        ;;
     --отбор-дополнений)
         [[ $# == 3 && -f $2 && -f $3 ]] || exit 2
         отборДополнений "$2" "$3"
@@ -69,6 +99,7 @@ if [[ ${1:-} == --исходники ]]; then
             pins="$fixtures/Дополнения/графы.sha256"
             printf '%s\n' *.symbols.json | cmp - <(awk '{print $2}' "$pins")
             shasum -a 256 -c "$pins"
+            cmp доступ-записи.json "$fixtures/Дополнения/доступ-записи.json"
         ) >&2
         additions=(--дополнения-linux "$5" "$work/отбор.json")
     fi
@@ -84,7 +115,7 @@ if [[ ${1:-} == --исходники ]]; then
     probe=()
     if [[ $# == 5 ]]; then
         extra="$d/Дополнения"
-        jq -e '(."дополнения" + (."несовместимыеПолучатели" // [])) | sort' "$extra/сверка.json" > "$work/ключи-без-изоляции.json"
+        отборДополнений "$extra/сверка.json" "$work/пусто.json" | jq -e '."ключи"' > "$work/ключи-без-изоляции.json"
         отборДополнений "$extra/сверка.json" "$extra/диагностика-без-изоляции.json" > "$work/отбор.json"
         "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" \
             --дополнения-linux "$5" "$work/ключи-без-изоляции.json" > "$work/Проба-без-изоляции.swift"
@@ -143,6 +174,7 @@ case "$1" in
         rc=0
         diagnostics=$("$swiftc" "${common[@]}" "${mode[@]}" -diagnostic-style llvm -no-color-diagnostics \
             Проба.swift "${runner[@]}" 2>&1) || rc=$?
+        if [[ $1 == --диагностика-дополнений && $rc == 0 && -z $diagnostics ]]; then exit 0; fi
         if [[ $rc != 1 || -z $diagnostics ]]; then
             printf '%s\n' "$diagnostics" >&2
             exit 1

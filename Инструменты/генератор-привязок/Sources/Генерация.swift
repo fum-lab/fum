@@ -976,10 +976,14 @@ private extension Граф.Символ {
                 let аргументы = метки.enumerated().map { индекс, метка in
                     (метка == "_" ? "" : метка + ": ") + "$\(экземпляр ? индекс + 1 : индекс)"
                 }.joined(separator: ", ")
+                let экранированное = "`" + название + "`"
+                let имяВызова = declarationFragments?.contains(where: {
+                    $0.kind == "identifier" && $0.spelling == экранированное
+                }) == true ? экранированное : название
                 let вызов: String
                 if конструктор { вызов = носитель }
-                else if свободная { вызов = перекрыт ? название : импортSDK(модуль) + "." + название }
-                else { вызов = получатель + "." + название }
+                else if свободная { вызов = перекрыт ? имяВызова : импортSDK(модуль) + "." + имяВызова }
+                else { вызов = получатель + "." + имяВызова }
                 if вид == "swift.subscript" {
                     выражение = "{ \(получатель)[\(аргументы)] }"
                 } else {
@@ -3208,6 +3212,8 @@ struct СверкаFoundationLinux {
     ]
     private static let суффикс = ".symbols.json"
     private static let видыТипов: Set<String> = ["swift.struct", "swift.enum", "swift.class"]
+    private static let файлДоступа = "доступ-записи.json"
+    private static let цель = "aarch64-unknown-linux-gnu"
 
     private static func публичныйИмпорт(_ модуль: String) -> String {
         switch модуль {
@@ -3224,10 +3230,11 @@ struct СверкаFoundationLinux {
     }
 
     struct Отчёт: Encodable {
-        let схема = "fum.foundation-графы-linux.2"
-        let цель = "aarch64-unknown-linux-gnu"
+        let схема = "fum.foundation-графы-linux.3"
+        let цель = СверкаFoundationLinux.цель
         let компилятор = ЦельГрафаLinux.компилятор
         let графы: [Источник]
+        let доступЗаписиSHA256: String?
         let ключейВыпуска: Int
         let ключейДоСнятияКвалификаторов: Int
         let точныхСовпадений: Int
@@ -3235,7 +3242,28 @@ struct СверкаFoundationLinux {
         let совпалоПослеСнятияКвалификаторов: Int
         let дополнения: [String]
         let несовместимыеПолучатели: [String]
+        let недоступнаяЗапись: [String]
         let неоднозначные: [String]
+    }
+
+    private struct ДоступЗаписи: Decodable {
+        let схема: String
+        let цель: String
+        let компилятор: String
+        let закрытыеСеттеры: [String]
+
+        static func закрытые(_ данные: Data) throws -> Set<String> {
+            let сведения = try JSONDecoder().decode(Self.self, from: данные)
+            let ключи = Set(сведения.закрытыеСеттеры)
+            guard сведения.схема == "fum.foundation-доступ-записи-linux.1",
+                  сведения.цель == СверкаFoundationLinux.цель,
+                  сведения.компилятор == ЦельГрафаLinux.компилятор,
+                  ключи.count == сведения.закрытыеСеттеры.count,
+                  ключи.allSatisfy({ $0.wholeMatch(of: /s:[A-Za-z0-9_]+/) != nil }) else {
+                throw Отказ("Недопустимые сведения о сеттерах Foundation Linux")
+            }
+            return ключи
+        }
     }
 
     struct Отбор: Decodable {
@@ -3267,7 +3295,7 @@ struct СверкаFoundationLinux {
 
     let отчёт: Отчёт
     private let дополнения: [String: Дополнение]
-    private let несовместимыеПолучатели: Set<String>
+    private let недоступные: Set<String>
 
     static func прочитать(_ каталог: URL) throws -> [String: Data] {
         let список = try FileManager.default.contentsOfDirectory(atPath: каталог.path)
@@ -3275,11 +3303,11 @@ struct СверкаFoundationLinux {
         guard модули.allSatisfy({ имена.contains($0 + суффикс) })
         else { throw Отказ("Нужны основные графы всех пяти модулей Foundation Linux") }
         var данные = [String: Data]()
-        for имя in имена {
+        for имя in имена + список.filter({ $0 == файлДоступа }) {
             let файл = каталог.appendingPathComponent(имя)
             guard файл.path == файл.resolvingSymlinksInPath().path,
                   try файл.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
-            else { throw Отказ("Недопустимый граф " + имя) }
+            else { throw Отказ("Недопустимый вход Foundation Linux " + имя) }
             данные[имя] = try Data(contentsOf: файл)
         }
         return данные
@@ -3311,7 +3339,11 @@ struct СверкаFoundationLinux {
         else { throw Отказ("Нужны графы и ключи выпуска Foundation") }
         let декодер = JSONDecoder()
         let цель = ЦельГрафаLinux()
-        let графы = try данные.keys.sorted().map { файл in
+        let сведенияОДоступе = данные[Self.файлДоступа]
+        let закрытыеСеттеры = try сведенияОДоступе.map(ДоступЗаписи.закрытые) ?? []
+        let именаГрафов = данные.keys.filter { $0 != Self.файлДоступа }.sorted()
+        guard !именаГрафов.isEmpty else { throw Отказ("Нужны графы Foundation Linux") }
+        let графы = try именаГрафов.map { файл in
             let граф = try декодер.decode(Граф.self, from: данные[файл]!)
             let модуль = граф.module.name
             let имя = файл.dropLast(Self.суффикс.count).split(separator: "@", omittingEmptySubsequences: false)
@@ -3330,6 +3362,7 @@ struct СверкаFoundationLinux {
             }
         }
         var исходные = Set<String>(), источники = [Источник](), несовместимые = Set<String>()
+        var отказыЗаписи = Set<String>()
         var варианты = [String: [ПроверкаSDK.Регистрация: Дополнение]]()
         for (файл, граф) in графы {
             let модуль = граф.module.name
@@ -3347,13 +3380,18 @@ struct СверкаFoundationLinux {
                     несовместимые.insert(Self.нормализовать("Foundation" + запись.ключ.dropFirst(модуль.count)))
                 }
             }
-            for (_, результат) in граф.операции(допустимые, версия: цель, индекс: индекс) {
+            for (символ, результат) in граф.операции(допустимые, версия: цель, индекс: индекс) {
                 switch результат {
                 case .failure(let причина): пропуски[причина.description, default: 0] += 1
                 case .success(var запись):
                     guard запись.ключ.hasPrefix(модуль + ".") else { throw Отказ("Чужая операция в графе " + файл) }
                     let исходный = "Foundation" + запись.ключ.dropFirst(модуль.count)
                     let ключ = Self.нормализовать(исходный)
+                    if запись.доступ == .запись, let id = символ.identifier?.precise, закрытыеСеттеры.contains(id) {
+                        пропуски["сеттер-недоступен", default: 0] += 1
+                        отказыЗаписи.insert(ключ)
+                        continue
+                    }
                     исходные.insert(исходный)
                     let импорт = Self.публичныйИмпорт(модуль)
                     запись.зависимости = Set(запись.зависимости.map(Self.публичныйИмпорт)).sorted()
@@ -3367,14 +3405,18 @@ struct СверкаFoundationLinux {
         let известны = Set(выпуск.map(Self.нормализовать))
         let новые = варианты.filter { !известны.contains($0.key) }
         дополнения = новые.compactMapValues { $0.count == 1 ? $0.values.first : nil }
-        несовместимыеПолучатели = несовместимые.subtracting(известны).subtracting(варианты.keys)
-        отчёт = Отчёт(графы: источники, ключейВыпуска: выпуск.count,
+        let несовместимыеПолучатели = несовместимые.subtracting(известны).subtracting(варианты.keys)
+        let недоступнаяЗапись = отказыЗаписи.subtracting(известны).subtracting(варианты.keys)
+        недоступные = несовместимыеПолучатели.union(недоступнаяЗапись)
+        отчёт = Отчёт(графы: источники, доступЗаписиSHA256: сведенияОДоступе.map(ТочкаSIL.хэш),
+                      ключейВыпуска: выпуск.count,
                       ключейДоСнятияКвалификаторов: исходные.count,
                       точныхСовпадений: исходные.intersection(выпуск).count,
                       ключейПослеСнятияКвалификаторов: варианты.count,
                       совпалоПослеСнятияКвалификаторов: известны.intersection(варианты.keys).count,
                       дополнения: дополнения.keys.sorted(),
                       несовместимыеПолучатели: несовместимыеПолучатели.sorted(),
+                      недоступнаяЗапись: недоступнаяЗапись.sorted(),
                       неоднозначные: новые.filter { $0.value.count > 1 }.keys.sorted())
     }
 
@@ -3382,10 +3424,10 @@ struct СверкаFoundationLinux {
         let выбранные = Set(ключи), изоляция = Set(главныйАктор)
         guard !выбранные.isEmpty, выбранные.count == ключи.count,
               изоляция.count == главныйАктор.count, изоляция.isSubset(of: выбранные),
-              изоляция.isDisjoint(with: несовместимыеПолучатели)
+              изоляция.isDisjoint(with: недоступные)
         else { throw Отказ("Неверные ключи или изоляция дополнений") }
         return try ключи.sorted().map { ключ in
-            if несовместимыеПолучатели.contains(ключ) { return ПроверкаSDK.Библиотеки.недоступная(ключ) }
+            if недоступные.contains(ключ) { return ПроверкаSDK.Библиотеки.недоступная(ключ) }
             guard let запись = дополнения[ключ] else { throw Отказ("Нет однозначного дополнения " + ключ) }
             return запись.регистрация(ключ, главныйАктор: изоляция.contains(ключ))
         }
