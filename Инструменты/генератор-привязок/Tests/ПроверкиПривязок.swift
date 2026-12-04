@@ -2234,6 +2234,23 @@ import Testing
         #expect(try охват(Data(указатель.utf8)).contains("тип-входа"))
     }
 
+    @Test func охватУчитываетВерсиюSwiftИзПрофиляLinux() throws {
+        let граф = #"""
+        {"module":{"name":"Glibc","platform":{"architecture":"aarch64","environment":"gnu","operatingSystem":{"name":"linux"}}},"symbols":[
+          {"kind":{"identifier":"c.func"},"pathComponents":["getpid"],
+           "availability":[{"domain":"Swift","introduced":{"major":6,"minor":2,"patch":4}},{"domain":"macOS","isUnconditionallyUnavailable":true}],
+           "functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"__pid_t","preciseIdentifier":"c:@T@__pid_t"}]}},
+          {"kind":{"identifier":"c.func"},"pathComponents":["getuid"],
+           "availability":[{"domain":"Linux","isUnconditionallyUnavailable":true}],
+           "functionSignature":{"returns":[{"kind":"typeIdentifier","spelling":"__uid_t","preciseIdentifier":"c:@T@__uid_t"}]}}
+        ]}
+        """#
+        let отчёт = try охват(Data(граф.utf8)).split(separator: "\n").map {
+            try JSONDecoder().decode([String: String].self, from: Data($0.utf8))
+        }
+        #expect(отчёт.compactMap { $0["кандидат"] } == ["Glibc.getpid()"])
+    }
+
     @Test func алиасыСистемныхТиповGlibcARM64() throws {
         let граф = #"""
         {"module":{"name":"Glibc","platform":{"architecture":"aarch64","environment":"gnu","operatingSystem":{"name":"linux"}}},"symbols":[

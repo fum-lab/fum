@@ -1452,7 +1452,14 @@ func охват(_ данные: Data, версия: ПлатформаApple = .�
     let выбор = специализация.map { запрос in
         граф.symbols.filter { запрос.включает($0) }
     } ?? граф.symbols
-    let строки = try граф.операции(выбор, версия: версия, подстановка: подстановка).map { символ, результат in
+    let цель: any ЦельДоступностиГрафа
+    if граф.module.platform?.operatingSystem?.name == "linux" {
+        guard специализация == nil else { throw Отказ("Специализация Apple недоступна для графа Linux") }
+        цель = ЦельГрафаLinux()
+    } else {
+        цель = версия
+    }
+    let строки = try граф.операции(выбор, версия: цель, подстановка: подстановка).map { символ, результат in
         var запись = ["модуль": граф.module.name, "вид": символ.kind.identifier,
                       "имя": символ.имя, "путь": символ.pathComponents.joined(separator: "."),
                       "объявление": (символ.declarationFragments ?? []).map(\.spelling).joined()]
