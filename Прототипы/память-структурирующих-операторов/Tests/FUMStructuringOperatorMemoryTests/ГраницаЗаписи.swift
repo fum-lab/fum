@@ -173,6 +173,30 @@ import Testing
     }
   }
 
+  @Test func повторОтклоняетРазмерОтвергнутыйПриЗаписи() throws {
+    let файл = пакет.deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("fuma/packages/граница-записи/размер-поверхности.json")
+    var описание = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: файл)) as? [String: Any])
+    var граф = try #require(описание["граф"] as? [String: Any])
+    var результат = try #require(граф["результат"] as? [String: Any])
+    результат["ширина"] = 999
+    граф["результат"] = результат
+    описание["граф"] = граф
+    let каталог = пакет.appendingPathComponent(".build/отказ-размера-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let журнал = try ЖурналРазмеровFUMA(
+      программа: JSONSerialization.data(withJSONObject: описание), каталог: каталог)
+    let отказ = #expect(throws: ОшибкаИсполнения.self) {
+      try журнал.подтвердить(ширина: 640, высота: 400, масштаб: 2)
+    }
+    #expect(отказ?.код == "размер-поверхности")
+    #expect(журнал.текущий == nil)
+    let повтор = #expect(throws: ОшибкаИсполнения.self) {
+      try ЖурналРазмеровFUMA.воспроизвести(каталог.appendingPathComponent("размер-1.json"))
+    }
+    #expect(повтор == отказ)
+  }
+
   @Test func реальныйРазмерТребуетЗаписьИВоспроизводится() throws {
     let данные = try Data(contentsOf: пакет.deletingLastPathComponent().deletingLastPathComponent()
       .appendingPathComponent("fuma/packages/граница-записи/размер-поверхности.json"))
