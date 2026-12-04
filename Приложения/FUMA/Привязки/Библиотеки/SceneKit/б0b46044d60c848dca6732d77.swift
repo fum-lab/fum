@@ -56,7 +56,6 @@ extension КаталогAPI {
         добавить("SceneKit.SCNAction.init(coder:Foundation.NSCoder)", "SCNAction?", "{ SCNAction(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNAction?", { SCNAction(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNAction?, главныйАктор: true)
         добавить("SceneKit.SCNAction.playAudio(SCNAudioSource,waitForCompletion:Bool)", "SCNAction", "{ SCNAction.playAudio($0, waitForCompletion: $1) } as @MainActor @Sendable (SCNAudioSource, Bool) -> SCNAction", { SCNAction.playAudio($0, waitForCompletion: $1) } as @MainActor @Sendable (SCNAudioSource, Bool) -> SCNAction, главныйАктор: true)
         добавить("SceneKit.SCNAction.removeFromParentNode()", "SCNAction", "{ SCNAction.removeFromParentNode() } as @MainActor @Sendable () -> SCNAction", { SCNAction.removeFromParentNode() } as @MainActor @Sendable () -> SCNAction, главныйАктор: true)
-        добавить("SceneKit.SCNAction.repeat(SCNAction,count:Int)", "SCNAction", "{ SCNAction.repeat($0, count: $1) } as @MainActor @Sendable (SCNAction, Int) -> SCNAction", { SCNAction.repeat($0, count: $1) } as @MainActor @Sendable (SCNAction, Int) -> SCNAction, главныйАктор: true)
         добавить("SceneKit.SCNAction.repeatForever(SCNAction)", "SCNAction", "{ SCNAction.repeatForever($0) } as @MainActor @Sendable (SCNAction) -> SCNAction", { SCNAction.repeatForever($0) } as @MainActor @Sendable (SCNAction) -> SCNAction, главныйАктор: true)
         добавить("SceneKit.SCNAction.reversed(SCNAction)", "SCNAction", "{ $0.reversed() } as @MainActor @Sendable (SCNAction) -> SCNAction", { $0.reversed() } as @MainActor @Sendable (SCNAction) -> SCNAction, главныйАктор: true)
         добавить("SceneKit.SCNAction.sequence([SCNAction])", "SCNAction", "{ SCNAction.sequence($0) } as @MainActor @Sendable ([SCNAction]) -> SCNAction", { SCNAction.sequence($0) } as @MainActor @Sendable ([SCNAction]) -> SCNAction, главныйАктор: true)
@@ -91,10 +90,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNAnimation.isCumulative(SCNAnimation,Bool) set", "Void", "{ $0.isCumulative = $1 } as @MainActor @Sendable (inout SCNAnimation, Bool) -> Void", { $0.isCumulative = $1 } as @MainActor @Sendable (inout SCNAnimation, Bool) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNAnimation.isRemovedOnCompletion(SCNAnimation)", "Bool", "{ $0.isRemovedOnCompletion } as @MainActor @Sendable (SCNAnimation) -> Bool", { $0.isRemovedOnCompletion } as @MainActor @Sendable (SCNAnimation) -> Bool, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNAnimation.isRemovedOnCompletion(SCNAnimation,Bool) set", "Void", "{ $0.isRemovedOnCompletion = $1 } as @MainActor @Sendable (inout SCNAnimation, Bool) -> Void", { $0.isRemovedOnCompletion = $1 } as @MainActor @Sendable (inout SCNAnimation, Bool) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNAnimation.keyPath(SCNAnimation)", "String?", "{ $0.keyPath } as @MainActor @Sendable (SCNAnimation) -> String?", { $0.keyPath } as @MainActor @Sendable (SCNAnimation) -> String?, главныйАктор: true)
     }
 
     private mutating func часть48() {
-        добавить("SceneKit.SCNAnimation.keyPath(SCNAnimation)", "String?", "{ $0.keyPath } as @MainActor @Sendable (SCNAnimation) -> String?", { $0.keyPath } as @MainActor @Sendable (SCNAnimation) -> String?, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNAnimation.keyPath(SCNAnimation,String?) set", "Void", "{ $0.keyPath = $1 } as @MainActor @Sendable (inout SCNAnimation, String?) -> Void", { $0.keyPath = $1 } as @MainActor @Sendable (inout SCNAnimation, String?) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNAnimation.repeatCount(SCNAnimation)", "CGFloat", "{ $0.repeatCount } as @MainActor @Sendable (SCNAnimation) -> CGFloat", { $0.repeatCount } as @MainActor @Sendable (SCNAnimation) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNAnimation.repeatCount(SCNAnimation,CGFloat) set", "Void", "{ $0.repeatCount = $1 } as @MainActor @Sendable (inout SCNAnimation, CGFloat) -> Void", { $0.repeatCount = $1 } as @MainActor @Sendable (inout SCNAnimation, CGFloat) -> Void, главныйАктор: true)
@@ -142,10 +141,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNAvoidOccluderConstraint.bias(SCNAvoidOccluderConstraint,CGFloat) set", "Void", "{ $0.bias = $1 } as @MainActor @Sendable (inout SCNAvoidOccluderConstraint, CGFloat) -> Void", { $0.bias = $1 } as @MainActor @Sendable (inout SCNAvoidOccluderConstraint, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNAvoidOccluderConstraint.init(target:SCNNode?)", "SCNAvoidOccluderConstraint", "{ SCNAvoidOccluderConstraint(target: $0) } as @MainActor @Sendable (SCNNode?) -> SCNAvoidOccluderConstraint", { SCNAvoidOccluderConstraint(target: $0) } as @MainActor @Sendable (SCNNode?) -> SCNAvoidOccluderConstraint, главныйАктор: true)
         добавить("SceneKit.SCNAvoidOccluderConstraint.occluderCategoryBitMask(SCNAvoidOccluderConstraint)", "Int", "{ $0.occluderCategoryBitMask } as @MainActor @Sendable (SCNAvoidOccluderConstraint) -> Int", { $0.occluderCategoryBitMask } as @MainActor @Sendable (SCNAvoidOccluderConstraint) -> Int, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNAvoidOccluderConstraint.occluderCategoryBitMask(SCNAvoidOccluderConstraint,Int) set", "Void", "{ $0.occluderCategoryBitMask = $1 } as @MainActor @Sendable (inout SCNAvoidOccluderConstraint, Int) -> Void", { $0.occluderCategoryBitMask = $1 } as @MainActor @Sendable (inout SCNAvoidOccluderConstraint, Int) -> Void, главныйАктор: true)
     }
 
     private mutating func часть96() {
-        добавитьИзменение("SceneKit.SCNAvoidOccluderConstraint.occluderCategoryBitMask(SCNAvoidOccluderConstraint,Int) set", "Void", "{ $0.occluderCategoryBitMask = $1 } as @MainActor @Sendable (inout SCNAvoidOccluderConstraint, Int) -> Void", { $0.occluderCategoryBitMask = $1 } as @MainActor @Sendable (inout SCNAvoidOccluderConstraint, Int) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNAvoidOccluderConstraint.target(SCNAvoidOccluderConstraint)", "SCNNode?", "{ $0.target } as @MainActor @Sendable (SCNAvoidOccluderConstraint) -> SCNNode?", { $0.target } as @MainActor @Sendable (SCNAvoidOccluderConstraint) -> SCNNode?, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNAvoidOccluderConstraint.target(SCNAvoidOccluderConstraint,SCNNode?) set", "Void", "{ $0.target = $1 } as @MainActor @Sendable (inout SCNAvoidOccluderConstraint, SCNNode?) -> Void", { $0.target = $1 } as @MainActor @Sendable (inout SCNAvoidOccluderConstraint, SCNNode?) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNBillboardAxis.!=(SCNBillboardAxis,SCNBillboardAxis)", "Bool", "{ $0 != $1 } as @Sendable (SCNBillboardAxis, SCNBillboardAxis) -> Bool", { $0 != $1 } as @Sendable (SCNBillboardAxis, SCNBillboardAxis) -> Bool)
@@ -193,10 +192,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNBox.init(width:CGFloat,height:CGFloat,length:CGFloat,chamferRadius:CGFloat)", "SCNBox", "{ SCNBox(width: $0, height: $1, length: $2, chamferRadius: $3) } as @MainActor @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> SCNBox", { SCNBox(width: $0, height: $1, length: $2, chamferRadius: $3) } as @MainActor @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> SCNBox, главныйАктор: true)
         добавить("SceneKit.SCNBox.length(SCNBox)", "CGFloat", "{ $0.length } as @MainActor @Sendable (SCNBox) -> CGFloat", { $0.length } as @MainActor @Sendable (SCNBox) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNBox.length(SCNBox,CGFloat) set", "Void", "{ $0.length = $1 } as @MainActor @Sendable (inout SCNBox, CGFloat) -> Void", { $0.length = $1 } as @MainActor @Sendable (inout SCNBox, CGFloat) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNBox.lengthSegmentCount(SCNBox)", "Int", "{ $0.lengthSegmentCount } as @MainActor @Sendable (SCNBox) -> Int", { $0.lengthSegmentCount } as @MainActor @Sendable (SCNBox) -> Int, главныйАктор: true)
     }
 
     private mutating func часть144() {
-        добавить("SceneKit.SCNBox.lengthSegmentCount(SCNBox)", "Int", "{ $0.lengthSegmentCount } as @MainActor @Sendable (SCNBox) -> Int", { $0.lengthSegmentCount } as @MainActor @Sendable (SCNBox) -> Int, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNBox.lengthSegmentCount(SCNBox,Int) set", "Void", "{ $0.lengthSegmentCount = $1 } as @MainActor @Sendable (inout SCNBox, Int) -> Void", { $0.lengthSegmentCount = $1 } as @MainActor @Sendable (inout SCNBox, Int) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNBox.width(SCNBox)", "CGFloat", "{ $0.width } as @MainActor @Sendable (SCNBox) -> CGFloat", { $0.width } as @MainActor @Sendable (SCNBox) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNBox.width(SCNBox,CGFloat) set", "Void", "{ $0.width = $1 } as @MainActor @Sendable (inout SCNBox, CGFloat) -> Void", { $0.width = $1 } as @MainActor @Sendable (inout SCNBox, CGFloat) -> Void, главныйАктор: true)
@@ -244,10 +243,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNCamera.fieldOfView(SCNCamera)", "CGFloat", "{ $0.fieldOfView } as @MainActor @Sendable (SCNCamera) -> CGFloat", { $0.fieldOfView } as @MainActor @Sendable (SCNCamera) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNCamera.fieldOfView(SCNCamera,CGFloat) set", "Void", "{ $0.fieldOfView = $1 } as @MainActor @Sendable (inout SCNCamera, CGFloat) -> Void", { $0.fieldOfView = $1 } as @MainActor @Sendable (inout SCNCamera, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNCamera.focalBlurSampleCount(SCNCamera)", "Int", "{ $0.focalBlurSampleCount } as @MainActor @Sendable (SCNCamera) -> Int", { $0.focalBlurSampleCount } as @MainActor @Sendable (SCNCamera) -> Int, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNCamera.focalBlurSampleCount(SCNCamera,Int) set", "Void", "{ $0.focalBlurSampleCount = $1 } as @MainActor @Sendable (inout SCNCamera, Int) -> Void", { $0.focalBlurSampleCount = $1 } as @MainActor @Sendable (inout SCNCamera, Int) -> Void, главныйАктор: true)
     }
 
     private mutating func часть192() {
-        добавитьИзменение("SceneKit.SCNCamera.focalBlurSampleCount(SCNCamera,Int) set", "Void", "{ $0.focalBlurSampleCount = $1 } as @MainActor @Sendable (inout SCNCamera, Int) -> Void", { $0.focalBlurSampleCount = $1 } as @MainActor @Sendable (inout SCNCamera, Int) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNCamera.focalLength(SCNCamera)", "CGFloat", "{ $0.focalLength } as @MainActor @Sendable (SCNCamera) -> CGFloat", { $0.focalLength } as @MainActor @Sendable (SCNCamera) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNCamera.focalLength(SCNCamera,CGFloat) set", "Void", "{ $0.focalLength = $1 } as @MainActor @Sendable (inout SCNCamera, CGFloat) -> Void", { $0.focalLength = $1 } as @MainActor @Sendable (inout SCNCamera, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNCamera.focusDistance(SCNCamera)", "CGFloat", "{ $0.focusDistance } as @MainActor @Sendable (SCNCamera) -> CGFloat", { $0.focusDistance } as @MainActor @Sendable (SCNCamera) -> CGFloat, главныйАктор: true)
@@ -295,10 +294,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNCamera.wantsDepthOfField(SCNCamera,Bool) set", "Void", "{ $0.wantsDepthOfField = $1 } as @MainActor @Sendable (inout SCNCamera, Bool) -> Void", { $0.wantsDepthOfField = $1 } as @MainActor @Sendable (inout SCNCamera, Bool) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNCamera.wantsExposureAdaptation(SCNCamera)", "Bool", "{ $0.wantsExposureAdaptation } as @MainActor @Sendable (SCNCamera) -> Bool", { $0.wantsExposureAdaptation } as @MainActor @Sendable (SCNCamera) -> Bool, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNCamera.wantsExposureAdaptation(SCNCamera,Bool) set", "Void", "{ $0.wantsExposureAdaptation = $1 } as @MainActor @Sendable (inout SCNCamera, Bool) -> Void", { $0.wantsExposureAdaptation = $1 } as @MainActor @Sendable (inout SCNCamera, Bool) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNCamera.wantsHDR(SCNCamera)", "Bool", "{ $0.wantsHDR } as @MainActor @Sendable (SCNCamera) -> Bool", { $0.wantsHDR } as @MainActor @Sendable (SCNCamera) -> Bool, главныйАктор: true)
     }
 
     private mutating func часть240() {
-        добавить("SceneKit.SCNCamera.wantsHDR(SCNCamera)", "Bool", "{ $0.wantsHDR } as @MainActor @Sendable (SCNCamera) -> Bool", { $0.wantsHDR } as @MainActor @Sendable (SCNCamera) -> Bool, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNCamera.wantsHDR(SCNCamera,Bool) set", "Void", "{ $0.wantsHDR = $1 } as @MainActor @Sendable (inout SCNCamera, Bool) -> Void", { $0.wantsHDR = $1 } as @MainActor @Sendable (inout SCNCamera, Bool) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNCamera.whiteBalanceTemperature(SCNCamera)", "CGFloat", "{ $0.whiteBalanceTemperature } as @MainActor @Sendable (SCNCamera) -> CGFloat", { $0.whiteBalanceTemperature } as @MainActor @Sendable (SCNCamera) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNCamera.whiteBalanceTemperature(SCNCamera,CGFloat) set", "Void", "{ $0.whiteBalanceTemperature = $1 } as @MainActor @Sendable (inout SCNCamera, CGFloat) -> Void", { $0.whiteBalanceTemperature = $1 } as @MainActor @Sendable (inout SCNCamera, CGFloat) -> Void, главныйАктор: true)
@@ -346,10 +345,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNCameraController.worldUp(SCNCameraController)", "SCNVector3", "{ $0.worldUp } as @MainActor @Sendable (SCNCameraController) -> SCNVector3", { $0.worldUp } as @MainActor @Sendable (SCNCameraController) -> SCNVector3, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNCameraController.worldUp(SCNCameraController,SCNVector3) set", "Void", "{ $0.worldUp = $1 } as @MainActor @Sendable (inout SCNCameraController, SCNVector3) -> Void", { $0.worldUp = $1 } as @MainActor @Sendable (inout SCNCameraController, SCNVector3) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNCameraProjectionDirection.!=(SCNCameraProjectionDirection,SCNCameraProjectionDirection)", "Bool", "{ $0 != $1 } as @Sendable (SCNCameraProjectionDirection, SCNCameraProjectionDirection) -> Bool", { $0 != $1 } as @Sendable (SCNCameraProjectionDirection, SCNCameraProjectionDirection) -> Bool)
+        добавить("SceneKit.SCNCameraProjectionDirection.hashValue(SCNCameraProjectionDirection)", "Int", "{ $0.hashValue } as @Sendable (SCNCameraProjectionDirection) -> Int", { $0.hashValue } as @Sendable (SCNCameraProjectionDirection) -> Int)
     }
 
     private mutating func часть288() {
-        добавить("SceneKit.SCNCameraProjectionDirection.hashValue(SCNCameraProjectionDirection)", "Int", "{ $0.hashValue } as @Sendable (SCNCameraProjectionDirection) -> Int", { $0.hashValue } as @Sendable (SCNCameraProjectionDirection) -> Int)
         добавить("SceneKit.SCNCameraProjectionDirection.horizontal()", "SCNCameraProjectionDirection", "{ SCNCameraProjectionDirection.horizontal } as @Sendable () -> SCNCameraProjectionDirection", { SCNCameraProjectionDirection.horizontal } as @Sendable () -> SCNCameraProjectionDirection)
         добавить("SceneKit.SCNCameraProjectionDirection.init(rawValue:Int)", "SCNCameraProjectionDirection?", "{ SCNCameraProjectionDirection(rawValue: $0) } as @Sendable (Int) -> SCNCameraProjectionDirection?", { SCNCameraProjectionDirection(rawValue: $0) } as @Sendable (Int) -> SCNCameraProjectionDirection?)
         добавить("SceneKit.SCNCameraProjectionDirection.vertical()", "SCNCameraProjectionDirection", "{ SCNCameraProjectionDirection.vertical } as @Sendable () -> SCNCameraProjectionDirection", { SCNCameraProjectionDirection.vertical } as @Sendable () -> SCNCameraProjectionDirection)
@@ -397,10 +396,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNCone.bottomRadius(SCNCone,CGFloat) set", "Void", "{ $0.bottomRadius = $1 } as @MainActor @Sendable (inout SCNCone, CGFloat) -> Void", { $0.bottomRadius = $1 } as @MainActor @Sendable (inout SCNCone, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNCone.height(SCNCone)", "CGFloat", "{ $0.height } as @MainActor @Sendable (SCNCone) -> CGFloat", { $0.height } as @MainActor @Sendable (SCNCone) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNCone.height(SCNCone,CGFloat) set", "Void", "{ $0.height = $1 } as @MainActor @Sendable (inout SCNCone, CGFloat) -> Void", { $0.height = $1 } as @MainActor @Sendable (inout SCNCone, CGFloat) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNCone.heightSegmentCount(SCNCone)", "Int", "{ $0.heightSegmentCount } as @MainActor @Sendable (SCNCone) -> Int", { $0.heightSegmentCount } as @MainActor @Sendable (SCNCone) -> Int, главныйАктор: true)
     }
 
     private mutating func часть336() {
-        добавить("SceneKit.SCNCone.heightSegmentCount(SCNCone)", "Int", "{ $0.heightSegmentCount } as @MainActor @Sendable (SCNCone) -> Int", { $0.heightSegmentCount } as @MainActor @Sendable (SCNCone) -> Int, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNCone.heightSegmentCount(SCNCone,Int) set", "Void", "{ $0.heightSegmentCount = $1 } as @MainActor @Sendable (inout SCNCone, Int) -> Void", { $0.heightSegmentCount = $1 } as @MainActor @Sendable (inout SCNCone, Int) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNCone.init(topRadius:CGFloat,bottomRadius:CGFloat,height:CGFloat)", "SCNCone", "{ SCNCone(topRadius: $0, bottomRadius: $1, height: $2) } as @MainActor @Sendable (CGFloat, CGFloat, CGFloat) -> SCNCone", { SCNCone(topRadius: $0, bottomRadius: $1, height: $2) } as @MainActor @Sendable (CGFloat, CGFloat, CGFloat) -> SCNCone, главныйАктор: true)
         добавить("SceneKit.SCNCone.radialSegmentCount(SCNCone)", "Int", "{ $0.radialSegmentCount } as @MainActor @Sendable (SCNCone) -> Int", { $0.radialSegmentCount } as @MainActor @Sendable (SCNCone) -> Int, главныйАктор: true)
@@ -448,10 +447,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNDebugOptions.isDisjoint(SCNDebugOptions,SCNDebugOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool)
         добавить("SceneKit.SCNDebugOptions.isEmpty(SCNDebugOptions)", "Bool", "{ $0.isEmpty } as @Sendable (SCNDebugOptions) -> Bool", { $0.isEmpty } as @Sendable (SCNDebugOptions) -> Bool)
         добавить("SceneKit.SCNDebugOptions.isStrictSubset(SCNDebugOptions,SCNDebugOptions)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool)
+        добавить("SceneKit.SCNDebugOptions.isStrictSuperset(SCNDebugOptions,SCNDebugOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool)
     }
 
     private mutating func часть384() {
-        добавить("SceneKit.SCNDebugOptions.isStrictSuperset(SCNDebugOptions,SCNDebugOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool)
         добавить("SceneKit.SCNDebugOptions.isSubset(SCNDebugOptions,SCNDebugOptions)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool", { $0.isSubset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool)
         добавить("SceneKit.SCNDebugOptions.isSuperset(SCNDebugOptions,SCNDebugOptions)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (SCNDebugOptions, SCNDebugOptions) -> Bool)
         добавить("SceneKit.SCNDebugOptions.renderAsWireframe()", "SCNDebugOptions", "{ SCNDebugOptions.renderAsWireframe } as @Sendable () -> SCNDebugOptions", { SCNDebugOptions.renderAsWireframe } as @Sendable () -> SCNDebugOptions)
@@ -499,10 +498,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNFloor.reflectionFalloffStart(SCNFloor,CGFloat) set", "Void", "{ $0.reflectionFalloffStart = $1 } as @MainActor @Sendable (inout SCNFloor, CGFloat) -> Void", { $0.reflectionFalloffStart = $1 } as @MainActor @Sendable (inout SCNFloor, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNFloor.reflectionResolutionScaleFactor(SCNFloor)", "CGFloat", "{ $0.reflectionResolutionScaleFactor } as @MainActor @Sendable (SCNFloor) -> CGFloat", { $0.reflectionResolutionScaleFactor } as @MainActor @Sendable (SCNFloor) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNFloor.reflectionResolutionScaleFactor(SCNFloor,CGFloat) set", "Void", "{ $0.reflectionResolutionScaleFactor = $1 } as @MainActor @Sendable (inout SCNFloor, CGFloat) -> Void", { $0.reflectionResolutionScaleFactor = $1 } as @MainActor @Sendable (inout SCNFloor, CGFloat) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNFloor.reflectivity(SCNFloor)", "CGFloat", "{ $0.reflectivity } as @MainActor @Sendable (SCNFloor) -> CGFloat", { $0.reflectivity } as @MainActor @Sendable (SCNFloor) -> CGFloat, главныйАктор: true)
     }
 
     private mutating func часть432() {
-        добавить("SceneKit.SCNFloor.reflectivity(SCNFloor)", "CGFloat", "{ $0.reflectivity } as @MainActor @Sendable (SCNFloor) -> CGFloat", { $0.reflectivity } as @MainActor @Sendable (SCNFloor) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNFloor.reflectivity(SCNFloor,CGFloat) set", "Void", "{ $0.reflectivity = $1 } as @MainActor @Sendable (inout SCNFloor, CGFloat) -> Void", { $0.reflectivity = $1 } as @MainActor @Sendable (inout SCNFloor, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNFloor.width(SCNFloor)", "CGFloat", "{ $0.width } as @MainActor @Sendable (SCNFloor) -> CGFloat", { $0.width } as @MainActor @Sendable (SCNFloor) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNFloor.width(SCNFloor,CGFloat) set", "Void", "{ $0.width = $1 } as @MainActor @Sendable (inout SCNFloor, CGFloat) -> Void", { $0.width = $1 } as @MainActor @Sendable (inout SCNFloor, CGFloat) -> Void, главныйАктор: true)
@@ -550,10 +549,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNGeometryElement.minimumPointScreenSpaceRadius(SCNGeometryElement,CGFloat) set", "Void", "{ $0.minimumPointScreenSpaceRadius = $1 } as @MainActor @Sendable (inout SCNGeometryElement, CGFloat) -> Void", { $0.minimumPointScreenSpaceRadius = $1 } as @MainActor @Sendable (inout SCNGeometryElement, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNGeometryElement.pointSize(SCNGeometryElement)", "CGFloat", "{ $0.pointSize } as @MainActor @Sendable (SCNGeometryElement) -> CGFloat", { $0.pointSize } as @MainActor @Sendable (SCNGeometryElement) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNGeometryElement.pointSize(SCNGeometryElement,CGFloat) set", "Void", "{ $0.pointSize = $1 } as @MainActor @Sendable (inout SCNGeometryElement, CGFloat) -> Void", { $0.pointSize = $1 } as @MainActor @Sendable (inout SCNGeometryElement, CGFloat) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNGeometryElement.primitiveCount(SCNGeometryElement)", "Int", "{ $0.primitiveCount } as @MainActor @Sendable (SCNGeometryElement) -> Int", { $0.primitiveCount } as @MainActor @Sendable (SCNGeometryElement) -> Int, главныйАктор: true)
     }
 
     private mutating func часть480() {
-        добавить("SceneKit.SCNGeometryElement.primitiveCount(SCNGeometryElement)", "Int", "{ $0.primitiveCount } as @MainActor @Sendable (SCNGeometryElement) -> Int", { $0.primitiveCount } as @MainActor @Sendable (SCNGeometryElement) -> Int, главныйАктор: true)
         добавить("SceneKit.SCNGeometryElement.primitiveType(SCNGeometryElement)", "SCNGeometryPrimitiveType", "{ $0.primitiveType } as @MainActor @Sendable (SCNGeometryElement) -> SCNGeometryPrimitiveType", { $0.primitiveType } as @MainActor @Sendable (SCNGeometryElement) -> SCNGeometryPrimitiveType, главныйАктор: true)
         добавить("SceneKit.SCNGeometryPrimitiveType.!=(SCNGeometryPrimitiveType,SCNGeometryPrimitiveType)", "Bool", "{ $0 != $1 } as @Sendable (SCNGeometryPrimitiveType, SCNGeometryPrimitiveType) -> Bool", { $0 != $1 } as @Sendable (SCNGeometryPrimitiveType, SCNGeometryPrimitiveType) -> Bool)
         добавить("SceneKit.SCNGeometryPrimitiveType.hashValue(SCNGeometryPrimitiveType)", "Int", "{ $0.hashValue } as @Sendable (SCNGeometryPrimitiveType) -> Int", { $0.hashValue } as @Sendable (SCNGeometryPrimitiveType) -> Int)
@@ -601,10 +600,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNGeometryTessellator.maximumEdgeLength(SCNGeometryTessellator)", "CGFloat", "{ $0.maximumEdgeLength } as @MainActor @Sendable (SCNGeometryTessellator) -> CGFloat", { $0.maximumEdgeLength } as @MainActor @Sendable (SCNGeometryTessellator) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNGeometryTessellator.maximumEdgeLength(SCNGeometryTessellator,CGFloat) set", "Void", "{ $0.maximumEdgeLength = $1 } as @MainActor @Sendable (inout SCNGeometryTessellator, CGFloat) -> Void", { $0.maximumEdgeLength = $1 } as @MainActor @Sendable (inout SCNGeometryTessellator, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNGeometryTessellator.smoothingMode(SCNGeometryTessellator)", "SCNTessellationSmoothingMode", "{ $0.smoothingMode } as @MainActor @Sendable (SCNGeometryTessellator) -> SCNTessellationSmoothingMode", { $0.smoothingMode } as @MainActor @Sendable (SCNGeometryTessellator) -> SCNTessellationSmoothingMode, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNGeometryTessellator.smoothingMode(SCNGeometryTessellator,SCNTessellationSmoothingMode) set", "Void", "{ $0.smoothingMode = $1 } as @MainActor @Sendable (inout SCNGeometryTessellator, SCNTessellationSmoothingMode) -> Void", { $0.smoothingMode = $1 } as @MainActor @Sendable (inout SCNGeometryTessellator, SCNTessellationSmoothingMode) -> Void, главныйАктор: true)
     }
 
     private mutating func часть528() {
-        добавитьИзменение("SceneKit.SCNGeometryTessellator.smoothingMode(SCNGeometryTessellator,SCNTessellationSmoothingMode) set", "Void", "{ $0.smoothingMode = $1 } as @MainActor @Sendable (inout SCNGeometryTessellator, SCNTessellationSmoothingMode) -> Void", { $0.smoothingMode = $1 } as @MainActor @Sendable (inout SCNGeometryTessellator, SCNTessellationSmoothingMode) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNGeometryTessellator.tessellationFactorScale(SCNGeometryTessellator)", "CGFloat", "{ $0.tessellationFactorScale } as @MainActor @Sendable (SCNGeometryTessellator) -> CGFloat", { $0.tessellationFactorScale } as @MainActor @Sendable (SCNGeometryTessellator) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNGeometryTessellator.tessellationFactorScale(SCNGeometryTessellator,CGFloat) set", "Void", "{ $0.tessellationFactorScale = $1 } as @MainActor @Sendable (inout SCNGeometryTessellator, CGFloat) -> Void", { $0.tessellationFactorScale = $1 } as @MainActor @Sendable (inout SCNGeometryTessellator, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNHitTestOption.!=(SCNHitTestOption,SCNHitTestOption)", "Bool", "{ $0 != $1 } as @Sendable (SCNHitTestOption, SCNHitTestOption) -> Bool", { $0 != $1 } as @Sendable (SCNHitTestOption, SCNHitTestOption) -> Bool)
@@ -652,10 +651,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNInteractionMode.hashValue(SCNInteractionMode)", "Int", "{ $0.hashValue } as @Sendable (SCNInteractionMode) -> Int", { $0.hashValue } as @Sendable (SCNInteractionMode) -> Int)
         добавить("SceneKit.SCNInteractionMode.init(rawValue:Int)", "SCNInteractionMode?", "{ SCNInteractionMode(rawValue: $0) } as @Sendable (Int) -> SCNInteractionMode?", { SCNInteractionMode(rawValue: $0) } as @Sendable (Int) -> SCNInteractionMode?)
         добавить("SceneKit.SCNInteractionMode.orbitAngleMapping()", "SCNInteractionMode", "{ SCNInteractionMode.orbitAngleMapping } as @Sendable () -> SCNInteractionMode", { SCNInteractionMode.orbitAngleMapping } as @Sendable () -> SCNInteractionMode)
+        добавить("SceneKit.SCNInteractionMode.orbitArcball()", "SCNInteractionMode", "{ SCNInteractionMode.orbitArcball } as @Sendable () -> SCNInteractionMode", { SCNInteractionMode.orbitArcball } as @Sendable () -> SCNInteractionMode)
     }
 
     private mutating func часть576() {
-        добавить("SceneKit.SCNInteractionMode.orbitArcball()", "SCNInteractionMode", "{ SCNInteractionMode.orbitArcball } as @Sendable () -> SCNInteractionMode", { SCNInteractionMode.orbitArcball } as @Sendable () -> SCNInteractionMode)
         добавить("SceneKit.SCNInteractionMode.orbitCenteredArcball()", "SCNInteractionMode", "{ SCNInteractionMode.orbitCenteredArcball } as @Sendable () -> SCNInteractionMode", { SCNInteractionMode.orbitCenteredArcball } as @Sendable () -> SCNInteractionMode)
         добавить("SceneKit.SCNInteractionMode.orbitTurntable()", "SCNInteractionMode", "{ SCNInteractionMode.orbitTurntable } as @Sendable () -> SCNInteractionMode", { SCNInteractionMode.orbitTurntable } as @Sendable () -> SCNInteractionMode)
         добавить("SceneKit.SCNInteractionMode.pan()", "SCNInteractionMode", "{ SCNInteractionMode.pan } as @Sendable () -> SCNInteractionMode", { SCNInteractionMode.pan } as @Sendable () -> SCNInteractionMode)
@@ -703,10 +702,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNLight.gobo(SCNLight)", "SCNMaterialProperty?", "{ $0.gobo } as @MainActor @Sendable (SCNLight) -> SCNMaterialProperty?", { $0.gobo } as @MainActor @Sendable (SCNLight) -> SCNMaterialProperty?, главныйАктор: true)
         добавить("SceneKit.SCNLight.iesProfileURL(SCNLight)", "Foundation.URL?", "{ $0.iesProfileURL } as @MainActor @Sendable (SCNLight) -> Foundation.URL?", { $0.iesProfileURL } as @MainActor @Sendable (SCNLight) -> Foundation.URL?, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNLight.iesProfileURL(SCNLight,Foundation.URL?) set", "Void", "{ $0.iesProfileURL = $1 } as @MainActor @Sendable (inout SCNLight, Foundation.URL?) -> Void", { $0.iesProfileURL = $1 } as @MainActor @Sendable (inout SCNLight, Foundation.URL?) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNLight.init(coder:Foundation.NSCoder)", "SCNLight?", "{ SCNLight(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNLight?", { SCNLight(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNLight?, главныйАктор: true)
     }
 
     private mutating func часть624() {
-        добавить("SceneKit.SCNLight.init(coder:Foundation.NSCoder)", "SCNLight?", "{ SCNLight(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNLight?", { SCNLight(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNLight?, главныйАктор: true)
         добавить("SceneKit.SCNLight.intensity(SCNLight)", "CGFloat", "{ $0.intensity } as @MainActor @Sendable (SCNLight) -> CGFloat", { $0.intensity } as @MainActor @Sendable (SCNLight) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNLight.intensity(SCNLight,CGFloat) set", "Void", "{ $0.intensity = $1 } as @MainActor @Sendable (inout SCNLight, CGFloat) -> Void", { $0.intensity = $1 } as @MainActor @Sendable (inout SCNLight, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNLight.maximumShadowDistance(SCNLight)", "CGFloat", "{ $0.maximumShadowDistance } as @MainActor @Sendable (SCNLight) -> CGFloat", { $0.maximumShadowDistance } as @MainActor @Sendable (SCNLight) -> CGFloat, главныйАктор: true)
@@ -754,10 +753,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNLight.temperature(SCNLight)", "CGFloat", "{ $0.temperature } as @MainActor @Sendable (SCNLight) -> CGFloat", { $0.temperature } as @MainActor @Sendable (SCNLight) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNLight.temperature(SCNLight,CGFloat) set", "Void", "{ $0.temperature = $1 } as @MainActor @Sendable (inout SCNLight, CGFloat) -> Void", { $0.temperature = $1 } as @MainActor @Sendable (inout SCNLight, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNLight.type(SCNLight)", "SCNLight.LightType", "{ $0.type } as @MainActor @Sendable (SCNLight) -> SCNLight.LightType", { $0.type } as @MainActor @Sendable (SCNLight) -> SCNLight.LightType, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNLight.type(SCNLight,SCNLight.LightType) set", "Void", "{ $0.type = $1 } as @MainActor @Sendable (inout SCNLight, SCNLight.LightType) -> Void", { $0.type = $1 } as @MainActor @Sendable (inout SCNLight, SCNLight.LightType) -> Void, главныйАктор: true)
     }
 
     private mutating func часть672() {
-        добавитьИзменение("SceneKit.SCNLight.type(SCNLight,SCNLight.LightType) set", "Void", "{ $0.type = $1 } as @MainActor @Sendable (inout SCNLight, SCNLight.LightType) -> Void", { $0.type = $1 } as @MainActor @Sendable (inout SCNLight, SCNLight.LightType) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNLight.zFar(SCNLight)", "CGFloat", "{ $0.zFar } as @MainActor @Sendable (SCNLight) -> CGFloat", { $0.zFar } as @MainActor @Sendable (SCNLight) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNLight.zFar(SCNLight,CGFloat) set", "Void", "{ $0.zFar = $1 } as @MainActor @Sendable (inout SCNLight, CGFloat) -> Void", { $0.zFar = $1 } as @MainActor @Sendable (inout SCNLight, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNLight.zNear(SCNLight)", "CGFloat", "{ $0.zNear } as @MainActor @Sendable (SCNLight) -> CGFloat", { $0.zNear } as @MainActor @Sendable (SCNLight) -> CGFloat, главныйАктор: true)
@@ -805,10 +804,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNMaterial.clearCoatNormal(SCNMaterial)", "SCNMaterialProperty", "{ $0.clearCoatNormal } as @MainActor @Sendable (SCNMaterial) -> SCNMaterialProperty", { $0.clearCoatNormal } as @MainActor @Sendable (SCNMaterial) -> SCNMaterialProperty, главныйАктор: true)
         добавить("SceneKit.SCNMaterial.clearCoatRoughness(SCNMaterial)", "SCNMaterialProperty", "{ $0.clearCoatRoughness } as @MainActor @Sendable (SCNMaterial) -> SCNMaterialProperty", { $0.clearCoatRoughness } as @MainActor @Sendable (SCNMaterial) -> SCNMaterialProperty, главныйАктор: true)
         добавить("SceneKit.SCNMaterial.colorBufferWriteMask(SCNMaterial)", "SCNColorMask", "{ $0.colorBufferWriteMask } as @MainActor @Sendable (SCNMaterial) -> SCNColorMask", { $0.colorBufferWriteMask } as @MainActor @Sendable (SCNMaterial) -> SCNColorMask, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNMaterial.colorBufferWriteMask(SCNMaterial,SCNColorMask) set", "Void", "{ $0.colorBufferWriteMask = $1 } as @MainActor @Sendable (inout SCNMaterial, SCNColorMask) -> Void", { $0.colorBufferWriteMask = $1 } as @MainActor @Sendable (inout SCNMaterial, SCNColorMask) -> Void, главныйАктор: true)
     }
 
     private mutating func часть720() {
-        добавитьИзменение("SceneKit.SCNMaterial.colorBufferWriteMask(SCNMaterial,SCNColorMask) set", "Void", "{ $0.colorBufferWriteMask = $1 } as @MainActor @Sendable (inout SCNMaterial, SCNColorMask) -> Void", { $0.colorBufferWriteMask = $1 } as @MainActor @Sendable (inout SCNMaterial, SCNColorMask) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNMaterial.cullMode(SCNMaterial)", "SCNCullMode", "{ $0.cullMode } as @MainActor @Sendable (SCNMaterial) -> SCNCullMode", { $0.cullMode } as @MainActor @Sendable (SCNMaterial) -> SCNCullMode, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNMaterial.cullMode(SCNMaterial,SCNCullMode) set", "Void", "{ $0.cullMode = $1 } as @MainActor @Sendable (inout SCNMaterial, SCNCullMode) -> Void", { $0.cullMode = $1 } as @MainActor @Sendable (inout SCNMaterial, SCNCullMode) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNMaterial.diffuse(SCNMaterial)", "SCNMaterialProperty", "{ $0.diffuse } as @MainActor @Sendable (SCNMaterial) -> SCNMaterialProperty", { $0.diffuse } as @MainActor @Sendable (SCNMaterial) -> SCNMaterialProperty, главныйАктор: true)
@@ -856,10 +855,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNMaterialProperty.mappingChannel(SCNMaterialProperty,Int) set", "Void", "{ $0.mappingChannel = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, Int) -> Void", { $0.mappingChannel = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, Int) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNMaterialProperty.maxAnisotropy(SCNMaterialProperty)", "CGFloat", "{ $0.maxAnisotropy } as @MainActor @Sendable (SCNMaterialProperty) -> CGFloat", { $0.maxAnisotropy } as @MainActor @Sendable (SCNMaterialProperty) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNMaterialProperty.maxAnisotropy(SCNMaterialProperty,CGFloat) set", "Void", "{ $0.maxAnisotropy = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, CGFloat) -> Void", { $0.maxAnisotropy = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, CGFloat) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNMaterialProperty.minificationFilter(SCNMaterialProperty)", "SCNFilterMode", "{ $0.minificationFilter } as @MainActor @Sendable (SCNMaterialProperty) -> SCNFilterMode", { $0.minificationFilter } as @MainActor @Sendable (SCNMaterialProperty) -> SCNFilterMode, главныйАктор: true)
     }
 
     private mutating func часть768() {
-        добавить("SceneKit.SCNMaterialProperty.minificationFilter(SCNMaterialProperty)", "SCNFilterMode", "{ $0.minificationFilter } as @MainActor @Sendable (SCNMaterialProperty) -> SCNFilterMode", { $0.minificationFilter } as @MainActor @Sendable (SCNMaterialProperty) -> SCNFilterMode, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNMaterialProperty.minificationFilter(SCNMaterialProperty,SCNFilterMode) set", "Void", "{ $0.minificationFilter = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, SCNFilterMode) -> Void", { $0.minificationFilter = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, SCNFilterMode) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNMaterialProperty.mipFilter(SCNMaterialProperty)", "SCNFilterMode", "{ $0.mipFilter } as @MainActor @Sendable (SCNMaterialProperty) -> SCNFilterMode", { $0.mipFilter } as @MainActor @Sendable (SCNMaterialProperty) -> SCNFilterMode, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNMaterialProperty.mipFilter(SCNMaterialProperty,SCNFilterMode) set", "Void", "{ $0.mipFilter = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, SCNFilterMode) -> Void", { $0.mipFilter = $1 } as @MainActor @Sendable (inout SCNMaterialProperty, SCNFilterMode) -> Void, главныйАктор: true)
@@ -907,10 +906,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNNode.categoryBitMask(SCNNode,Int) set", "Void", "{ $0.categoryBitMask = $1 } as @MainActor @Sendable (inout SCNNode, Int) -> Void", { $0.categoryBitMask = $1 } as @MainActor @Sendable (inout SCNNode, Int) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNNode.childNode(SCNNode,String,Bool)", "SCNNode?", "{ $0.childNode(withName: $1, recursively: $2) } as @MainActor @Sendable (SCNNode, String, Bool) -> SCNNode?", { $0.childNode(withName: $1, recursively: $2) } as @MainActor @Sendable (SCNNode, String, Bool) -> SCNNode?, главныйАктор: true)
         добавить("SceneKit.SCNNode.childNodes(SCNNode)", "[SCNNode]", "{ $0.childNodes } as @MainActor @Sendable (SCNNode) -> [SCNNode]", { $0.childNodes } as @MainActor @Sendable (SCNNode) -> [SCNNode], главныйАктор: true)
+        добавить("SceneKit.SCNNode.clone(SCNNode)", "SCNNode", "{ $0.clone() } as @MainActor @Sendable (SCNNode) -> SCNNode", { $0.clone() } as @MainActor @Sendable (SCNNode) -> SCNNode, главныйАктор: true)
     }
 
     private mutating func часть816() {
-        добавить("SceneKit.SCNNode.clone(SCNNode)", "SCNNode", "{ $0.clone() } as @MainActor @Sendable (SCNNode) -> SCNNode", { $0.clone() } as @MainActor @Sendable (SCNNode) -> SCNNode, главныйАктор: true)
         добавить("SceneKit.SCNNode.constraints(SCNNode)", "[SCNConstraint]?", "{ $0.constraints } as @MainActor @Sendable (SCNNode) -> [SCNConstraint]?", { $0.constraints } as @MainActor @Sendable (SCNNode) -> [SCNConstraint]?, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNNode.constraints(SCNNode,[SCNConstraint]?) set", "Void", "{ $0.constraints = $1 } as @MainActor @Sendable (inout SCNNode, [SCNConstraint]?) -> Void", { $0.constraints = $1 } as @MainActor @Sendable (inout SCNNode, [SCNConstraint]?) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNNode.convertPosition(SCNNode,SCNVector3,from:SCNNode?)", "SCNVector3", "{ $0.convertPosition($1, from: $2) } as @MainActor @Sendable (SCNNode, SCNVector3, SCNNode?) -> SCNVector3", { $0.convertPosition($1, from: $2) } as @MainActor @Sendable (SCNNode, SCNVector3, SCNNode?) -> SCNVector3, главныйАктор: true)
@@ -958,10 +957,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNNode.presentation(SCNNode)", "SCNNode", "{ $0.presentation } as @MainActor @Sendable (SCNNode) -> SCNNode", { $0.presentation } as @MainActor @Sendable (SCNNode) -> SCNNode, главныйАктор: true)
         добавить("SceneKit.SCNNode.removeAllAudioPlayers(SCNNode)", "Void", "{ $0.removeAllAudioPlayers() } as @MainActor @Sendable (SCNNode) -> Void", { $0.removeAllAudioPlayers() } as @MainActor @Sendable (SCNNode) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNNode.removeAllParticleSystems(SCNNode)", "Void", "{ $0.removeAllParticleSystems() } as @MainActor @Sendable (SCNNode) -> Void", { $0.removeAllParticleSystems() } as @MainActor @Sendable (SCNNode) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNNode.removeAudioPlayer(SCNNode,SCNAudioPlayer)", "Void", "{ $0.removeAudioPlayer($1) } as @MainActor @Sendable (SCNNode, SCNAudioPlayer) -> Void", { $0.removeAudioPlayer($1) } as @MainActor @Sendable (SCNNode, SCNAudioPlayer) -> Void, главныйАктор: true)
     }
 
     private mutating func часть864() {
-        добавить("SceneKit.SCNNode.removeAudioPlayer(SCNNode,SCNAudioPlayer)", "Void", "{ $0.removeAudioPlayer($1) } as @MainActor @Sendable (SCNNode, SCNAudioPlayer) -> Void", { $0.removeAudioPlayer($1) } as @MainActor @Sendable (SCNNode, SCNAudioPlayer) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNNode.removeFromParentNode(SCNNode)", "Void", "{ $0.removeFromParentNode() } as @MainActor @Sendable (SCNNode) -> Void", { $0.removeFromParentNode() } as @MainActor @Sendable (SCNNode) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNNode.removeParticleSystem(SCNNode,SCNParticleSystem)", "Void", "{ $0.removeParticleSystem($1) } as @MainActor @Sendable (SCNNode, SCNParticleSystem) -> Void", { $0.removeParticleSystem($1) } as @MainActor @Sendable (SCNNode, SCNParticleSystem) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNNode.renderingOrder(SCNNode)", "Int", "{ $0.renderingOrder } as @MainActor @Sendable (SCNNode) -> Int", { $0.renderingOrder } as @MainActor @Sendable (SCNNode) -> Int, главныйАктор: true)
@@ -1009,10 +1008,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNNodeFocusBehavior.occluding()", "SCNNodeFocusBehavior", "{ SCNNodeFocusBehavior.occluding } as @Sendable () -> SCNNodeFocusBehavior", { SCNNodeFocusBehavior.occluding } as @Sendable () -> SCNNodeFocusBehavior)
         добавить("SceneKit.SCNNormalTransform() get", "String", "{ SceneKit.SCNNormalTransform } as @Sendable () -> String", { SceneKit.SCNNormalTransform } as @Sendable () -> String)
         добавить("SceneKit.SCNParticleBirthDirection.!=(SCNParticleBirthDirection,SCNParticleBirthDirection)", "Bool", "{ $0 != $1 } as @Sendable (SCNParticleBirthDirection, SCNParticleBirthDirection) -> Bool", { $0 != $1 } as @Sendable (SCNParticleBirthDirection, SCNParticleBirthDirection) -> Bool)
+        добавить("SceneKit.SCNParticleBirthDirection.constant()", "SCNParticleBirthDirection", "{ SCNParticleBirthDirection.constant } as @Sendable () -> SCNParticleBirthDirection", { SCNParticleBirthDirection.constant } as @Sendable () -> SCNParticleBirthDirection)
     }
 
     private mutating func часть912() {
-        добавить("SceneKit.SCNParticleBirthDirection.constant()", "SCNParticleBirthDirection", "{ SCNParticleBirthDirection.constant } as @Sendable () -> SCNParticleBirthDirection", { SCNParticleBirthDirection.constant } as @Sendable () -> SCNParticleBirthDirection)
         добавить("SceneKit.SCNParticleBirthDirection.hashValue(SCNParticleBirthDirection)", "Int", "{ $0.hashValue } as @Sendable (SCNParticleBirthDirection) -> Int", { $0.hashValue } as @Sendable (SCNParticleBirthDirection) -> Int)
         добавить("SceneKit.SCNParticleBirthDirection.init(rawValue:Int)", "SCNParticleBirthDirection?", "{ SCNParticleBirthDirection(rawValue: $0) } as @Sendable (Int) -> SCNParticleBirthDirection?", { SCNParticleBirthDirection(rawValue: $0) } as @Sendable (Int) -> SCNParticleBirthDirection?)
         добавить("SceneKit.SCNParticleBirthDirection.random()", "SCNParticleBirthDirection", "{ SCNParticleBirthDirection.random } as @Sendable () -> SCNParticleBirthDirection", { SCNParticleBirthDirection.random } as @Sendable () -> SCNParticleBirthDirection)
@@ -1060,10 +1059,10 @@ extension КаталогAPI {
         добавить("SceneKit.SCNParticleOrientationMode.!=(SCNParticleOrientationMode,SCNParticleOrientationMode)", "Bool", "{ $0 != $1 } as @Sendable (SCNParticleOrientationMode, SCNParticleOrientationMode) -> Bool", { $0 != $1 } as @Sendable (SCNParticleOrientationMode, SCNParticleOrientationMode) -> Bool)
         добавить("SceneKit.SCNParticleOrientationMode.billboardScreenAligned()", "SCNParticleOrientationMode", "{ SCNParticleOrientationMode.billboardScreenAligned } as @Sendable () -> SCNParticleOrientationMode", { SCNParticleOrientationMode.billboardScreenAligned } as @Sendable () -> SCNParticleOrientationMode)
         добавить("SceneKit.SCNParticleOrientationMode.billboardViewAligned()", "SCNParticleOrientationMode", "{ SCNParticleOrientationMode.billboardViewAligned } as @Sendable () -> SCNParticleOrientationMode", { SCNParticleOrientationMode.billboardViewAligned } as @Sendable () -> SCNParticleOrientationMode)
+        добавить("SceneKit.SCNParticleOrientationMode.billboardYAligned()", "SCNParticleOrientationMode", "{ SCNParticleOrientationMode.billboardYAligned } as @Sendable () -> SCNParticleOrientationMode", { SCNParticleOrientationMode.billboardYAligned } as @Sendable () -> SCNParticleOrientationMode)
     }
 
     private mutating func часть960() {
-        добавить("SceneKit.SCNParticleOrientationMode.billboardYAligned()", "SCNParticleOrientationMode", "{ SCNParticleOrientationMode.billboardYAligned } as @Sendable () -> SCNParticleOrientationMode", { SCNParticleOrientationMode.billboardYAligned } as @Sendable () -> SCNParticleOrientationMode)
         добавить("SceneKit.SCNParticleOrientationMode.free()", "SCNParticleOrientationMode", "{ SCNParticleOrientationMode.free } as @Sendable () -> SCNParticleOrientationMode", { SCNParticleOrientationMode.free } as @Sendable () -> SCNParticleOrientationMode)
         добавить("SceneKit.SCNParticleOrientationMode.hashValue(SCNParticleOrientationMode)", "Int", "{ $0.hashValue } as @Sendable (SCNParticleOrientationMode) -> Int", { $0.hashValue } as @Sendable (SCNParticleOrientationMode) -> Int)
         добавить("SceneKit.SCNParticleOrientationMode.init(rawValue:Int)", "SCNParticleOrientationMode?", "{ SCNParticleOrientationMode(rawValue: $0) } as @Sendable (Int) -> SCNParticleOrientationMode?", { SCNParticleOrientationMode(rawValue: $0) } as @Sendable (Int) -> SCNParticleOrientationMode?)
@@ -1111,10 +1110,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNParticleSystem.birthDirection(SCNParticleSystem,SCNParticleBirthDirection) set", "Void", "{ $0.birthDirection = $1 } as @MainActor @Sendable (inout SCNParticleSystem, SCNParticleBirthDirection) -> Void", { $0.birthDirection = $1 } as @MainActor @Sendable (inout SCNParticleSystem, SCNParticleBirthDirection) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNParticleSystem.birthLocation(SCNParticleSystem)", "SCNParticleBirthLocation", "{ $0.birthLocation } as @MainActor @Sendable (SCNParticleSystem) -> SCNParticleBirthLocation", { $0.birthLocation } as @MainActor @Sendable (SCNParticleSystem) -> SCNParticleBirthLocation, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNParticleSystem.birthLocation(SCNParticleSystem,SCNParticleBirthLocation) set", "Void", "{ $0.birthLocation = $1 } as @MainActor @Sendable (inout SCNParticleSystem, SCNParticleBirthLocation) -> Void", { $0.birthLocation = $1 } as @MainActor @Sendable (inout SCNParticleSystem, SCNParticleBirthLocation) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNParticleSystem.birthRate(SCNParticleSystem)", "CGFloat", "{ $0.birthRate } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat", { $0.birthRate } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat, главныйАктор: true)
     }
 
     private mutating func часть1008() {
-        добавить("SceneKit.SCNParticleSystem.birthRate(SCNParticleSystem)", "CGFloat", "{ $0.birthRate } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat", { $0.birthRate } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNParticleSystem.birthRate(SCNParticleSystem,CGFloat) set", "Void", "{ $0.birthRate = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void", { $0.birthRate = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNParticleSystem.birthRateVariation(SCNParticleSystem)", "CGFloat", "{ $0.birthRateVariation } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat", { $0.birthRateVariation } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNParticleSystem.birthRateVariation(SCNParticleSystem,CGFloat) set", "Void", "{ $0.birthRateVariation = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void", { $0.birthRateVariation = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void, главныйАктор: true)
@@ -1162,10 +1161,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNParticleSystem.isBlackPassEnabled(SCNParticleSystem,Bool) set", "Void", "{ $0.isBlackPassEnabled = $1 } as @MainActor @Sendable (inout SCNParticleSystem, Bool) -> Void", { $0.isBlackPassEnabled = $1 } as @MainActor @Sendable (inout SCNParticleSystem, Bool) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNParticleSystem.isLightingEnabled(SCNParticleSystem)", "Bool", "{ $0.isLightingEnabled } as @MainActor @Sendable (SCNParticleSystem) -> Bool", { $0.isLightingEnabled } as @MainActor @Sendable (SCNParticleSystem) -> Bool, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNParticleSystem.isLightingEnabled(SCNParticleSystem,Bool) set", "Void", "{ $0.isLightingEnabled = $1 } as @MainActor @Sendable (inout SCNParticleSystem, Bool) -> Void", { $0.isLightingEnabled = $1 } as @MainActor @Sendable (inout SCNParticleSystem, Bool) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNParticleSystem.isLocal(SCNParticleSystem)", "Bool", "{ $0.isLocal } as @MainActor @Sendable (SCNParticleSystem) -> Bool", { $0.isLocal } as @MainActor @Sendable (SCNParticleSystem) -> Bool, главныйАктор: true)
     }
 
     private mutating func часть1056() {
-        добавить("SceneKit.SCNParticleSystem.isLocal(SCNParticleSystem)", "Bool", "{ $0.isLocal } as @MainActor @Sendable (SCNParticleSystem) -> Bool", { $0.isLocal } as @MainActor @Sendable (SCNParticleSystem) -> Bool, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNParticleSystem.isLocal(SCNParticleSystem,Bool) set", "Void", "{ $0.isLocal = $1 } as @MainActor @Sendable (inout SCNParticleSystem, Bool) -> Void", { $0.isLocal = $1 } as @MainActor @Sendable (inout SCNParticleSystem, Bool) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNParticleSystem.loops(SCNParticleSystem)", "Bool", "{ $0.loops } as @MainActor @Sendable (SCNParticleSystem) -> Bool", { $0.loops } as @MainActor @Sendable (SCNParticleSystem) -> Bool, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNParticleSystem.loops(SCNParticleSystem,Bool) set", "Void", "{ $0.loops = $1 } as @MainActor @Sendable (inout SCNParticleSystem, Bool) -> Void", { $0.loops = $1 } as @MainActor @Sendable (inout SCNParticleSystem, Bool) -> Void, главныйАктор: true)
@@ -1213,10 +1212,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNParticleSystem.particleSize(SCNParticleSystem,CGFloat) set", "Void", "{ $0.particleSize = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void", { $0.particleSize = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNParticleSystem.particleSizeVariation(SCNParticleSystem)", "CGFloat", "{ $0.particleSizeVariation } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat", { $0.particleSizeVariation } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNParticleSystem.particleSizeVariation(SCNParticleSystem,CGFloat) set", "Void", "{ $0.particleSizeVariation = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void", { $0.particleSizeVariation = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNParticleSystem.particleVelocity(SCNParticleSystem)", "CGFloat", "{ $0.particleVelocity } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat", { $0.particleVelocity } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat, главныйАктор: true)
     }
 
     private mutating func часть1104() {
-        добавить("SceneKit.SCNParticleSystem.particleVelocity(SCNParticleSystem)", "CGFloat", "{ $0.particleVelocity } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat", { $0.particleVelocity } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNParticleSystem.particleVelocity(SCNParticleSystem,CGFloat) set", "Void", "{ $0.particleVelocity = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void", { $0.particleVelocity = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNParticleSystem.particleVelocityVariation(SCNParticleSystem)", "CGFloat", "{ $0.particleVelocityVariation } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat", { $0.particleVelocityVariation } as @MainActor @Sendable (SCNParticleSystem) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNParticleSystem.particleVelocityVariation(SCNParticleSystem,CGFloat) set", "Void", "{ $0.particleVelocityVariation = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void", { $0.particleVelocityVariation = $1 } as @MainActor @Sendable (inout SCNParticleSystem, CGFloat) -> Void, главныйАктор: true)
@@ -1264,10 +1263,10 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNPhysicsBody.angularVelocityFactor(SCNPhysicsBody,SCNVector3) set", "Void", "{ $0.angularVelocityFactor = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, SCNVector3) -> Void", { $0.angularVelocityFactor = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, SCNVector3) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsBody.applyForce(SCNPhysicsBody,SCNVector3,Bool)", "Void", "{ $0.applyForce($1, asImpulse: $2) } as @MainActor @Sendable (SCNPhysicsBody, SCNVector3, Bool) -> Void", { $0.applyForce($1, asImpulse: $2) } as @MainActor @Sendable (SCNPhysicsBody, SCNVector3, Bool) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsBody.applyForce(SCNPhysicsBody,SCNVector3,SCNVector3,Bool)", "Void", "{ $0.applyForce($1, at: $2, asImpulse: $3) } as @MainActor @Sendable (SCNPhysicsBody, SCNVector3, SCNVector3, Bool) -> Void", { $0.applyForce($1, at: $2, asImpulse: $3) } as @MainActor @Sendable (SCNPhysicsBody, SCNVector3, SCNVector3, Bool) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNPhysicsBody.applyTorque(SCNPhysicsBody,SCNVector4,Bool)", "Void", "{ $0.applyTorque($1, asImpulse: $2) } as @MainActor @Sendable (SCNPhysicsBody, SCNVector4, Bool) -> Void", { $0.applyTorque($1, asImpulse: $2) } as @MainActor @Sendable (SCNPhysicsBody, SCNVector4, Bool) -> Void, главныйАктор: true)
     }
 
     private mutating func часть1152() {
-        добавить("SceneKit.SCNPhysicsBody.applyTorque(SCNPhysicsBody,SCNVector4,Bool)", "Void", "{ $0.applyTorque($1, asImpulse: $2) } as @MainActor @Sendable (SCNPhysicsBody, SCNVector4, Bool) -> Void", { $0.applyTorque($1, asImpulse: $2) } as @MainActor @Sendable (SCNPhysicsBody, SCNVector4, Bool) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsBody.categoryBitMask(SCNPhysicsBody)", "Int", "{ $0.categoryBitMask } as @MainActor @Sendable (SCNPhysicsBody) -> Int", { $0.categoryBitMask } as @MainActor @Sendable (SCNPhysicsBody) -> Int, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPhysicsBody.categoryBitMask(SCNPhysicsBody,Int) set", "Void", "{ $0.categoryBitMask = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, Int) -> Void", { $0.categoryBitMask = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, Int) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsBody.centerOfMassOffset(SCNPhysicsBody)", "SCNVector3", "{ $0.centerOfMassOffset } as @MainActor @Sendable (SCNPhysicsBody) -> SCNVector3", { $0.centerOfMassOffset } as @MainActor @Sendable (SCNPhysicsBody) -> SCNVector3, главныйАктор: true)
@@ -1306,7 +1305,6 @@ extension КаталогAPI {
         добавить("SceneKit.SCNPhysicsBody.rollingFriction(SCNPhysicsBody)", "CGFloat", "{ $0.rollingFriction } as @MainActor @Sendable (SCNPhysicsBody) -> CGFloat", { $0.rollingFriction } as @MainActor @Sendable (SCNPhysicsBody) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPhysicsBody.rollingFriction(SCNPhysicsBody,CGFloat) set", "Void", "{ $0.rollingFriction = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, CGFloat) -> Void", { $0.rollingFriction = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsBody.setResting(SCNPhysicsBody,Bool)", "Void", "{ $0.setResting($1) } as @MainActor @Sendable (SCNPhysicsBody, Bool) -> Void", { $0.setResting($1) } as @MainActor @Sendable (SCNPhysicsBody, Bool) -> Void, главныйАктор: true)
-        добавить("SceneKit.SCNPhysicsBody.static()", "SCNPhysicsBody", "{ SCNPhysicsBody.static() } as @MainActor @Sendable () -> SCNPhysicsBody", { SCNPhysicsBody.static() } as @MainActor @Sendable () -> SCNPhysicsBody, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsBody.type(SCNPhysicsBody)", "SCNPhysicsBodyType", "{ $0.type } as @MainActor @Sendable (SCNPhysicsBody) -> SCNPhysicsBodyType", { $0.type } as @MainActor @Sendable (SCNPhysicsBody) -> SCNPhysicsBodyType, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPhysicsBody.type(SCNPhysicsBody,SCNPhysicsBodyType) set", "Void", "{ $0.type = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, SCNPhysicsBodyType) -> Void", { $0.type = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, SCNPhysicsBodyType) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsBody.usesDefaultMomentOfInertia(SCNPhysicsBody)", "Bool", "{ $0.usesDefaultMomentOfInertia } as @MainActor @Sendable (SCNPhysicsBody) -> Bool", { $0.usesDefaultMomentOfInertia } as @MainActor @Sendable (SCNPhysicsBody) -> Bool, главныйАктор: true)
@@ -1315,11 +1313,11 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNPhysicsBody.velocity(SCNPhysicsBody,SCNVector3) set", "Void", "{ $0.velocity = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, SCNVector3) -> Void", { $0.velocity = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, SCNVector3) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsBody.velocityFactor(SCNPhysicsBody)", "SCNVector3", "{ $0.velocityFactor } as @MainActor @Sendable (SCNPhysicsBody) -> SCNVector3", { $0.velocityFactor } as @MainActor @Sendable (SCNPhysicsBody) -> SCNVector3, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPhysicsBody.velocityFactor(SCNPhysicsBody,SCNVector3) set", "Void", "{ $0.velocityFactor = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, SCNVector3) -> Void", { $0.velocityFactor = $1 } as @MainActor @Sendable (inout SCNPhysicsBody, SCNVector3) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNPhysicsBodyType.!=(SCNPhysicsBodyType,SCNPhysicsBodyType)", "Bool", "{ $0 != $1 } as @Sendable (SCNPhysicsBodyType, SCNPhysicsBodyType) -> Bool", { $0 != $1 } as @Sendable (SCNPhysicsBodyType, SCNPhysicsBodyType) -> Bool)
+        добавить("SceneKit.SCNPhysicsBodyType.dynamic()", "SCNPhysicsBodyType", "{ SCNPhysicsBodyType.dynamic } as @Sendable () -> SCNPhysicsBodyType", { SCNPhysicsBodyType.dynamic } as @Sendable () -> SCNPhysicsBodyType)
     }
 
     private mutating func часть1200() {
-        добавить("SceneKit.SCNPhysicsBodyType.!=(SCNPhysicsBodyType,SCNPhysicsBodyType)", "Bool", "{ $0 != $1 } as @Sendable (SCNPhysicsBodyType, SCNPhysicsBodyType) -> Bool", { $0 != $1 } as @Sendable (SCNPhysicsBodyType, SCNPhysicsBodyType) -> Bool)
-        добавить("SceneKit.SCNPhysicsBodyType.dynamic()", "SCNPhysicsBodyType", "{ SCNPhysicsBodyType.dynamic } as @Sendable () -> SCNPhysicsBodyType", { SCNPhysicsBodyType.dynamic } as @Sendable () -> SCNPhysicsBodyType)
         добавить("SceneKit.SCNPhysicsBodyType.hashValue(SCNPhysicsBodyType)", "Int", "{ $0.hashValue } as @Sendable (SCNPhysicsBodyType) -> Int", { $0.hashValue } as @Sendable (SCNPhysicsBodyType) -> Int)
         добавить("SceneKit.SCNPhysicsBodyType.init(rawValue:Int)", "SCNPhysicsBodyType?", "{ SCNPhysicsBodyType(rawValue: $0) } as @Sendable (Int) -> SCNPhysicsBodyType?", { SCNPhysicsBodyType(rawValue: $0) } as @Sendable (Int) -> SCNPhysicsBodyType?)
         добавить("SceneKit.SCNPhysicsBodyType.kinematic()", "SCNPhysicsBodyType", "{ SCNPhysicsBodyType.kinematic } as @Sendable () -> SCNPhysicsBodyType", { SCNPhysicsBodyType.kinematic } as @Sendable () -> SCNPhysicsBodyType)
@@ -1366,11 +1364,11 @@ extension КаталогAPI {
         добавитьИзменение("SceneKit.SCNPhysicsField.direction(SCNPhysicsField,SCNVector3) set", "Void", "{ $0.direction = $1 } as @MainActor @Sendable (inout SCNPhysicsField, SCNVector3) -> Void", { $0.direction = $1 } as @MainActor @Sendable (inout SCNPhysicsField, SCNVector3) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsField.drag()", "SCNPhysicsField", "{ SCNPhysicsField.drag() } as @MainActor @Sendable () -> SCNPhysicsField", { SCNPhysicsField.drag() } as @MainActor @Sendable () -> SCNPhysicsField, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsField.electric()", "SCNPhysicsField", "{ SCNPhysicsField.electric() } as @MainActor @Sendable () -> SCNPhysicsField", { SCNPhysicsField.electric() } as @MainActor @Sendable () -> SCNPhysicsField, главныйАктор: true)
+        добавить("SceneKit.SCNPhysicsField.falloffExponent(SCNPhysicsField)", "CGFloat", "{ $0.falloffExponent } as @MainActor @Sendable (SCNPhysicsField) -> CGFloat", { $0.falloffExponent } as @MainActor @Sendable (SCNPhysicsField) -> CGFloat, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNPhysicsField.falloffExponent(SCNPhysicsField,CGFloat) set", "Void", "{ $0.falloffExponent = $1 } as @MainActor @Sendable (inout SCNPhysicsField, CGFloat) -> Void", { $0.falloffExponent = $1 } as @MainActor @Sendable (inout SCNPhysicsField, CGFloat) -> Void, главныйАктор: true)
     }
 
     private mutating func часть1248() {
-        добавить("SceneKit.SCNPhysicsField.falloffExponent(SCNPhysicsField)", "CGFloat", "{ $0.falloffExponent } as @MainActor @Sendable (SCNPhysicsField) -> CGFloat", { $0.falloffExponent } as @MainActor @Sendable (SCNPhysicsField) -> CGFloat, главныйАктор: true)
-        добавитьИзменение("SceneKit.SCNPhysicsField.falloffExponent(SCNPhysicsField,CGFloat) set", "Void", "{ $0.falloffExponent = $1 } as @MainActor @Sendable (inout SCNPhysicsField, CGFloat) -> Void", { $0.falloffExponent = $1 } as @MainActor @Sendable (inout SCNPhysicsField, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsField.halfExtent(SCNPhysicsField)", "SCNVector3", "{ $0.halfExtent } as @MainActor @Sendable (SCNPhysicsField) -> SCNVector3", { $0.halfExtent } as @MainActor @Sendable (SCNPhysicsField) -> SCNVector3, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPhysicsField.halfExtent(SCNPhysicsField,SCNVector3) set", "Void", "{ $0.halfExtent = $1 } as @MainActor @Sendable (inout SCNPhysicsField, SCNVector3) -> Void", { $0.halfExtent = $1 } as @MainActor @Sendable (inout SCNPhysicsField, SCNVector3) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsField.init(coder:Foundation.NSCoder)", "SCNPhysicsField?", "{ SCNPhysicsField(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNPhysicsField?", { SCNPhysicsField(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNPhysicsField?, главныйАктор: true)
@@ -1417,11 +1415,11 @@ extension КаталогAPI {
         добавить("SceneKit.SCNPhysicsShape.Option.hashValue(SCNPhysicsShape.Option)", "Int", "{ $0.hashValue } as @Sendable (SCNPhysicsShape.Option) -> Int", { $0.hashValue } as @Sendable (SCNPhysicsShape.Option) -> Int)
         добавить("SceneKit.SCNPhysicsShape.Option.init(rawValue:String)", "SCNPhysicsShape.Option", "{ SCNPhysicsShape.Option(rawValue: $0) } as @Sendable (String) -> SCNPhysicsShape.Option", { SCNPhysicsShape.Option(rawValue: $0) } as @Sendable (String) -> SCNPhysicsShape.Option)
         добавить("SceneKit.SCNPhysicsShape.Option.keepAsCompound()", "SCNPhysicsShape.Option", "{ SCNPhysicsShape.Option.keepAsCompound } as @Sendable () -> SCNPhysicsShape.Option", { SCNPhysicsShape.Option.keepAsCompound } as @Sendable () -> SCNPhysicsShape.Option)
+        добавить("SceneKit.SCNPhysicsShape.Option.scale()", "SCNPhysicsShape.Option", "{ SCNPhysicsShape.Option.scale } as @Sendable () -> SCNPhysicsShape.Option", { SCNPhysicsShape.Option.scale } as @Sendable () -> SCNPhysicsShape.Option)
+        добавить("SceneKit.SCNPhysicsShape.Option.type()", "SCNPhysicsShape.Option", "{ SCNPhysicsShape.Option.type } as @Sendable () -> SCNPhysicsShape.Option", { SCNPhysicsShape.Option.type } as @Sendable () -> SCNPhysicsShape.Option)
     }
 
     private mutating func часть1296() {
-        добавить("SceneKit.SCNPhysicsShape.Option.scale()", "SCNPhysicsShape.Option", "{ SCNPhysicsShape.Option.scale } as @Sendable () -> SCNPhysicsShape.Option", { SCNPhysicsShape.Option.scale } as @Sendable () -> SCNPhysicsShape.Option)
-        добавить("SceneKit.SCNPhysicsShape.Option.type()", "SCNPhysicsShape.Option", "{ SCNPhysicsShape.Option.type } as @Sendable () -> SCNPhysicsShape.Option", { SCNPhysicsShape.Option.type } as @Sendable () -> SCNPhysicsShape.Option)
         добавить("SceneKit.SCNPhysicsShape.ShapeType.!=(SCNPhysicsShape.ShapeType,SCNPhysicsShape.ShapeType)", "Bool", "{ $0 != $1 } as @Sendable (SCNPhysicsShape.ShapeType, SCNPhysicsShape.ShapeType) -> Bool", { $0 != $1 } as @Sendable (SCNPhysicsShape.ShapeType, SCNPhysicsShape.ShapeType) -> Bool)
         добавить("SceneKit.SCNPhysicsShape.ShapeType.boundingBox()", "SCNPhysicsShape.ShapeType", "{ SCNPhysicsShape.ShapeType.boundingBox } as @Sendable () -> SCNPhysicsShape.ShapeType", { SCNPhysicsShape.ShapeType.boundingBox } as @Sendable () -> SCNPhysicsShape.ShapeType)
         добавить("SceneKit.SCNPhysicsShape.ShapeType.concavePolyhedron()", "SCNPhysicsShape.ShapeType", "{ SCNPhysicsShape.ShapeType.concavePolyhedron } as @Sendable () -> SCNPhysicsShape.ShapeType", { SCNPhysicsShape.ShapeType.concavePolyhedron } as @Sendable () -> SCNPhysicsShape.ShapeType)
@@ -1468,11 +1466,11 @@ extension КаталогAPI {
         добавить("SceneKit.SCNPhysicsVehicle.wheels(SCNPhysicsVehicle)", "[SCNPhysicsVehicleWheel]", "{ $0.wheels } as @MainActor @Sendable (SCNPhysicsVehicle) -> [SCNPhysicsVehicleWheel]", { $0.wheels } as @MainActor @Sendable (SCNPhysicsVehicle) -> [SCNPhysicsVehicleWheel], главныйАктор: true)
         добавить("SceneKit.SCNPhysicsVehicleWheel.axle(SCNPhysicsVehicleWheel)", "SCNVector3", "{ $0.axle } as @MainActor @Sendable (SCNPhysicsVehicleWheel) -> SCNVector3", { $0.axle } as @MainActor @Sendable (SCNPhysicsVehicleWheel) -> SCNVector3, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPhysicsVehicleWheel.axle(SCNPhysicsVehicleWheel,SCNVector3) set", "Void", "{ $0.axle = $1 } as @MainActor @Sendable (inout SCNPhysicsVehicleWheel, SCNVector3) -> Void", { $0.axle = $1 } as @MainActor @Sendable (inout SCNPhysicsVehicleWheel, SCNVector3) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNPhysicsVehicleWheel.connectionPosition(SCNPhysicsVehicleWheel)", "SCNVector3", "{ $0.connectionPosition } as @MainActor @Sendable (SCNPhysicsVehicleWheel) -> SCNVector3", { $0.connectionPosition } as @MainActor @Sendable (SCNPhysicsVehicleWheel) -> SCNVector3, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNPhysicsVehicleWheel.connectionPosition(SCNPhysicsVehicleWheel,SCNVector3) set", "Void", "{ $0.connectionPosition = $1 } as @MainActor @Sendable (inout SCNPhysicsVehicleWheel, SCNVector3) -> Void", { $0.connectionPosition = $1 } as @MainActor @Sendable (inout SCNPhysicsVehicleWheel, SCNVector3) -> Void, главныйАктор: true)
     }
 
     private mutating func часть1344() {
-        добавить("SceneKit.SCNPhysicsVehicleWheel.connectionPosition(SCNPhysicsVehicleWheel)", "SCNVector3", "{ $0.connectionPosition } as @MainActor @Sendable (SCNPhysicsVehicleWheel) -> SCNVector3", { $0.connectionPosition } as @MainActor @Sendable (SCNPhysicsVehicleWheel) -> SCNVector3, главныйАктор: true)
-        добавитьИзменение("SceneKit.SCNPhysicsVehicleWheel.connectionPosition(SCNPhysicsVehicleWheel,SCNVector3) set", "Void", "{ $0.connectionPosition = $1 } as @MainActor @Sendable (inout SCNPhysicsVehicleWheel, SCNVector3) -> Void", { $0.connectionPosition = $1 } as @MainActor @Sendable (inout SCNPhysicsVehicleWheel, SCNVector3) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsVehicleWheel.frictionSlip(SCNPhysicsVehicleWheel)", "CGFloat", "{ $0.frictionSlip } as @MainActor @Sendable (SCNPhysicsVehicleWheel) -> CGFloat", { $0.frictionSlip } as @MainActor @Sendable (SCNPhysicsVehicleWheel) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPhysicsVehicleWheel.frictionSlip(SCNPhysicsVehicleWheel,CGFloat) set", "Void", "{ $0.frictionSlip = $1 } as @MainActor @Sendable (inout SCNPhysicsVehicleWheel, CGFloat) -> Void", { $0.frictionSlip = $1 } as @MainActor @Sendable (inout SCNPhysicsVehicleWheel, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPhysicsVehicleWheel.init(coder:Foundation.NSCoder)", "SCNPhysicsVehicleWheel?", "{ SCNPhysicsVehicleWheel(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNPhysicsVehicleWheel?", { SCNPhysicsVehicleWheel(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SCNPhysicsVehicleWheel?, главныйАктор: true)
@@ -1519,11 +1517,11 @@ extension КаталогAPI {
         добавить("SceneKit.SCNPlane.cornerRadius(SCNPlane)", "CGFloat", "{ $0.cornerRadius } as @MainActor @Sendable (SCNPlane) -> CGFloat", { $0.cornerRadius } as @MainActor @Sendable (SCNPlane) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPlane.cornerRadius(SCNPlane,CGFloat) set", "Void", "{ $0.cornerRadius = $1 } as @MainActor @Sendable (inout SCNPlane, CGFloat) -> Void", { $0.cornerRadius = $1 } as @MainActor @Sendable (inout SCNPlane, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPlane.cornerSegmentCount(SCNPlane)", "Int", "{ $0.cornerSegmentCount } as @MainActor @Sendable (SCNPlane) -> Int", { $0.cornerSegmentCount } as @MainActor @Sendable (SCNPlane) -> Int, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNPlane.cornerSegmentCount(SCNPlane,Int) set", "Void", "{ $0.cornerSegmentCount = $1 } as @MainActor @Sendable (inout SCNPlane, Int) -> Void", { $0.cornerSegmentCount = $1 } as @MainActor @Sendable (inout SCNPlane, Int) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNPlane.height(SCNPlane)", "CGFloat", "{ $0.height } as @MainActor @Sendable (SCNPlane) -> CGFloat", { $0.height } as @MainActor @Sendable (SCNPlane) -> CGFloat, главныйАктор: true)
     }
 
     private mutating func часть1392() {
-        добавитьИзменение("SceneKit.SCNPlane.cornerSegmentCount(SCNPlane,Int) set", "Void", "{ $0.cornerSegmentCount = $1 } as @MainActor @Sendable (inout SCNPlane, Int) -> Void", { $0.cornerSegmentCount = $1 } as @MainActor @Sendable (inout SCNPlane, Int) -> Void, главныйАктор: true)
-        добавить("SceneKit.SCNPlane.height(SCNPlane)", "CGFloat", "{ $0.height } as @MainActor @Sendable (SCNPlane) -> CGFloat", { $0.height } as @MainActor @Sendable (SCNPlane) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPlane.height(SCNPlane,CGFloat) set", "Void", "{ $0.height = $1 } as @MainActor @Sendable (inout SCNPlane, CGFloat) -> Void", { $0.height = $1 } as @MainActor @Sendable (inout SCNPlane, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNPlane.heightSegmentCount(SCNPlane)", "Int", "{ $0.heightSegmentCount } as @MainActor @Sendable (SCNPlane) -> Int", { $0.heightSegmentCount } as @MainActor @Sendable (SCNPlane) -> Int, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNPlane.heightSegmentCount(SCNPlane,Int) set", "Void", "{ $0.heightSegmentCount = $1 } as @MainActor @Sendable (inout SCNPlane, Int) -> Void", { $0.heightSegmentCount = $1 } as @MainActor @Sendable (inout SCNPlane, Int) -> Void, главныйАктор: true)
@@ -1570,11 +1568,11 @@ extension КаталогAPI {
         добавить("SceneKit.SCNReferenceNode.isLoaded(SCNReferenceNode)", "Bool", "{ $0.isLoaded } as @MainActor @Sendable (SCNReferenceNode) -> Bool", { $0.isLoaded } as @MainActor @Sendable (SCNReferenceNode) -> Bool, главныйАктор: true)
         добавить("SceneKit.SCNReferenceNode.load(SCNReferenceNode)", "Void", "{ $0.load() } as @MainActor @Sendable (SCNReferenceNode) -> Void", { $0.load() } as @MainActor @Sendable (SCNReferenceNode) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNReferenceNode.loadingPolicy(SCNReferenceNode)", "SCNReferenceLoadingPolicy", "{ $0.loadingPolicy } as @MainActor @Sendable (SCNReferenceNode) -> SCNReferenceLoadingPolicy", { $0.loadingPolicy } as @MainActor @Sendable (SCNReferenceNode) -> SCNReferenceLoadingPolicy, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNReferenceNode.loadingPolicy(SCNReferenceNode,SCNReferenceLoadingPolicy) set", "Void", "{ $0.loadingPolicy = $1 } as @MainActor @Sendable (inout SCNReferenceNode, SCNReferenceLoadingPolicy) -> Void", { $0.loadingPolicy = $1 } as @MainActor @Sendable (inout SCNReferenceNode, SCNReferenceLoadingPolicy) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNReferenceNode.referenceURL(SCNReferenceNode)", "Foundation.URL", "{ $0.referenceURL } as @MainActor @Sendable (SCNReferenceNode) -> Foundation.URL", { $0.referenceURL } as @MainActor @Sendable (SCNReferenceNode) -> Foundation.URL, главныйАктор: true)
     }
 
     private mutating func часть1440() {
-        добавитьИзменение("SceneKit.SCNReferenceNode.loadingPolicy(SCNReferenceNode,SCNReferenceLoadingPolicy) set", "Void", "{ $0.loadingPolicy = $1 } as @MainActor @Sendable (inout SCNReferenceNode, SCNReferenceLoadingPolicy) -> Void", { $0.loadingPolicy = $1 } as @MainActor @Sendable (inout SCNReferenceNode, SCNReferenceLoadingPolicy) -> Void, главныйАктор: true)
-        добавить("SceneKit.SCNReferenceNode.referenceURL(SCNReferenceNode)", "Foundation.URL", "{ $0.referenceURL } as @MainActor @Sendable (SCNReferenceNode) -> Foundation.URL", { $0.referenceURL } as @MainActor @Sendable (SCNReferenceNode) -> Foundation.URL, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNReferenceNode.referenceURL(SCNReferenceNode,Foundation.URL) set", "Void", "{ $0.referenceURL = $1 } as @MainActor @Sendable (inout SCNReferenceNode, Foundation.URL) -> Void", { $0.referenceURL = $1 } as @MainActor @Sendable (inout SCNReferenceNode, Foundation.URL) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNReferenceNode.unload(SCNReferenceNode)", "Void", "{ $0.unload() } as @MainActor @Sendable (SCNReferenceNode) -> Void", { $0.unload() } as @MainActor @Sendable (SCNReferenceNode) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNRenderer.scene(SCNRenderer)", "SCNScene?", "{ $0.scene } as @MainActor @Sendable (SCNRenderer) -> SCNScene?", { $0.scene } as @MainActor @Sendable (SCNRenderer) -> SCNScene?, главныйАктор: true)
@@ -1621,11 +1619,11 @@ extension КаталогAPI {
         добавить("SceneKit.SCNScene.removeParticleSystem(SCNScene,SCNParticleSystem)", "Void", "{ $0.removeParticleSystem($1) } as @MainActor @Sendable (SCNScene, SCNParticleSystem) -> Void", { $0.removeParticleSystem($1) } as @MainActor @Sendable (SCNScene, SCNParticleSystem) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNScene.rootNode(SCNScene)", "SCNNode", "{ $0.rootNode } as @MainActor @Sendable (SCNScene) -> SCNNode", { $0.rootNode } as @MainActor @Sendable (SCNScene) -> SCNNode, главныйАктор: true)
         добавить("SceneKit.SCNScene.screenSpaceReflectionMaximumDistance(SCNScene)", "CGFloat", "{ $0.screenSpaceReflectionMaximumDistance } as @MainActor @Sendable (SCNScene) -> CGFloat", { $0.screenSpaceReflectionMaximumDistance } as @MainActor @Sendable (SCNScene) -> CGFloat, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNScene.screenSpaceReflectionMaximumDistance(SCNScene,CGFloat) set", "Void", "{ $0.screenSpaceReflectionMaximumDistance = $1 } as @MainActor @Sendable (inout SCNScene, CGFloat) -> Void", { $0.screenSpaceReflectionMaximumDistance = $1 } as @MainActor @Sendable (inout SCNScene, CGFloat) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNScene.screenSpaceReflectionSampleCount(SCNScene)", "Int", "{ $0.screenSpaceReflectionSampleCount } as @MainActor @Sendable (SCNScene) -> Int", { $0.screenSpaceReflectionSampleCount } as @MainActor @Sendable (SCNScene) -> Int, главныйАктор: true)
     }
 
     private mutating func часть1488() {
-        добавитьИзменение("SceneKit.SCNScene.screenSpaceReflectionMaximumDistance(SCNScene,CGFloat) set", "Void", "{ $0.screenSpaceReflectionMaximumDistance = $1 } as @MainActor @Sendable (inout SCNScene, CGFloat) -> Void", { $0.screenSpaceReflectionMaximumDistance = $1 } as @MainActor @Sendable (inout SCNScene, CGFloat) -> Void, главныйАктор: true)
-        добавить("SceneKit.SCNScene.screenSpaceReflectionSampleCount(SCNScene)", "Int", "{ $0.screenSpaceReflectionSampleCount } as @MainActor @Sendable (SCNScene) -> Int", { $0.screenSpaceReflectionSampleCount } as @MainActor @Sendable (SCNScene) -> Int, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNScene.screenSpaceReflectionSampleCount(SCNScene,Int) set", "Void", "{ $0.screenSpaceReflectionSampleCount = $1 } as @MainActor @Sendable (inout SCNScene, Int) -> Void", { $0.screenSpaceReflectionSampleCount = $1 } as @MainActor @Sendable (inout SCNScene, Int) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNScene.screenSpaceReflectionStride(SCNScene)", "CGFloat", "{ $0.screenSpaceReflectionStride } as @MainActor @Sendable (SCNScene) -> CGFloat", { $0.screenSpaceReflectionStride } as @MainActor @Sendable (SCNScene) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNScene.screenSpaceReflectionStride(SCNScene,CGFloat) set", "Void", "{ $0.screenSpaceReflectionStride = $1 } as @MainActor @Sendable (inout SCNScene, CGFloat) -> Void", { $0.screenSpaceReflectionStride = $1 } as @MainActor @Sendable (inout SCNScene, CGFloat) -> Void, главныйАктор: true)
@@ -1672,11 +1670,11 @@ extension КаталогAPI {
         добавить("SceneKit.SCNSceneSourceStatus.processing()", "SCNSceneSourceStatus", "{ SCNSceneSourceStatus.processing } as @Sendable () -> SCNSceneSourceStatus", { SCNSceneSourceStatus.processing } as @Sendable () -> SCNSceneSourceStatus)
         добавить("SceneKit.SCNSceneSourceStatus.validating()", "SCNSceneSourceStatus", "{ SCNSceneSourceStatus.validating } as @Sendable () -> SCNSceneSourceStatus", { SCNSceneSourceStatus.validating } as @Sendable () -> SCNSceneSourceStatus)
         добавить("SceneKit.SCNShaderModifierEntryPoint.!=(SCNShaderModifierEntryPoint,SCNShaderModifierEntryPoint)", "Bool", "{ $0 != $1 } as @Sendable (SCNShaderModifierEntryPoint, SCNShaderModifierEntryPoint) -> Bool", { $0 != $1 } as @Sendable (SCNShaderModifierEntryPoint, SCNShaderModifierEntryPoint) -> Bool)
+        добавить("SceneKit.SCNShaderModifierEntryPoint.fragment()", "SCNShaderModifierEntryPoint", "{ SCNShaderModifierEntryPoint.fragment } as @Sendable () -> SCNShaderModifierEntryPoint", { SCNShaderModifierEntryPoint.fragment } as @Sendable () -> SCNShaderModifierEntryPoint)
+        добавить("SceneKit.SCNShaderModifierEntryPoint.geometry()", "SCNShaderModifierEntryPoint", "{ SCNShaderModifierEntryPoint.geometry } as @Sendable () -> SCNShaderModifierEntryPoint", { SCNShaderModifierEntryPoint.geometry } as @Sendable () -> SCNShaderModifierEntryPoint)
     }
 
     private mutating func часть1536() {
-        добавить("SceneKit.SCNShaderModifierEntryPoint.fragment()", "SCNShaderModifierEntryPoint", "{ SCNShaderModifierEntryPoint.fragment } as @Sendable () -> SCNShaderModifierEntryPoint", { SCNShaderModifierEntryPoint.fragment } as @Sendable () -> SCNShaderModifierEntryPoint)
-        добавить("SceneKit.SCNShaderModifierEntryPoint.geometry()", "SCNShaderModifierEntryPoint", "{ SCNShaderModifierEntryPoint.geometry } as @Sendable () -> SCNShaderModifierEntryPoint", { SCNShaderModifierEntryPoint.geometry } as @Sendable () -> SCNShaderModifierEntryPoint)
         добавить("SceneKit.SCNShaderModifierEntryPoint.hashValue(SCNShaderModifierEntryPoint)", "Int", "{ $0.hashValue } as @Sendable (SCNShaderModifierEntryPoint) -> Int", { $0.hashValue } as @Sendable (SCNShaderModifierEntryPoint) -> Int)
         добавить("SceneKit.SCNShaderModifierEntryPoint.init(rawValue:String)", "SCNShaderModifierEntryPoint", "{ SCNShaderModifierEntryPoint(rawValue: $0) } as @Sendable (String) -> SCNShaderModifierEntryPoint", { SCNShaderModifierEntryPoint(rawValue: $0) } as @Sendable (String) -> SCNShaderModifierEntryPoint)
         добавить("SceneKit.SCNShaderModifierEntryPoint.lightingModel()", "SCNShaderModifierEntryPoint", "{ SCNShaderModifierEntryPoint.lightingModel } as @Sendable () -> SCNShaderModifierEntryPoint", { SCNShaderModifierEntryPoint.lightingModel } as @Sendable () -> SCNShaderModifierEntryPoint)
@@ -1723,11 +1721,11 @@ extension КаталогAPI {
         добавить("SceneKit.SCNTessellationSmoothingMode.init(rawValue:Int)", "SCNTessellationSmoothingMode?", "{ SCNTessellationSmoothingMode(rawValue: $0) } as @Sendable (Int) -> SCNTessellationSmoothingMode?", { SCNTessellationSmoothingMode(rawValue: $0) } as @Sendable (Int) -> SCNTessellationSmoothingMode?)
         добавить("SceneKit.SCNTessellationSmoothingMode.none()", "SCNTessellationSmoothingMode", "{ SCNTessellationSmoothingMode.none } as @Sendable () -> SCNTessellationSmoothingMode", { SCNTessellationSmoothingMode.none } as @Sendable () -> SCNTessellationSmoothingMode)
         добавить("SceneKit.SCNTessellationSmoothingMode.phong()", "SCNTessellationSmoothingMode", "{ SCNTessellationSmoothingMode.phong } as @Sendable () -> SCNTessellationSmoothingMode", { SCNTessellationSmoothingMode.phong } as @Sendable () -> SCNTessellationSmoothingMode)
+        добавить("SceneKit.SCNTessellationSmoothingMode.pnTriangles()", "SCNTessellationSmoothingMode", "{ SCNTessellationSmoothingMode.pnTriangles } as @Sendable () -> SCNTessellationSmoothingMode", { SCNTessellationSmoothingMode.pnTriangles } as @Sendable () -> SCNTessellationSmoothingMode)
+        добавить("SceneKit.SCNText.alignmentMode(SCNText)", "String", "{ $0.alignmentMode } as @MainActor @Sendable (SCNText) -> String", { $0.alignmentMode } as @MainActor @Sendable (SCNText) -> String, главныйАктор: true)
     }
 
     private mutating func часть1584() {
-        добавить("SceneKit.SCNTessellationSmoothingMode.pnTriangles()", "SCNTessellationSmoothingMode", "{ SCNTessellationSmoothingMode.pnTriangles } as @Sendable () -> SCNTessellationSmoothingMode", { SCNTessellationSmoothingMode.pnTriangles } as @Sendable () -> SCNTessellationSmoothingMode)
-        добавить("SceneKit.SCNText.alignmentMode(SCNText)", "String", "{ $0.alignmentMode } as @MainActor @Sendable (SCNText) -> String", { $0.alignmentMode } as @MainActor @Sendable (SCNText) -> String, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNText.alignmentMode(SCNText,String) set", "Void", "{ $0.alignmentMode = $1 } as @MainActor @Sendable (inout SCNText, String) -> Void", { $0.alignmentMode = $1 } as @MainActor @Sendable (inout SCNText, String) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNText.chamferRadius(SCNText)", "CGFloat", "{ $0.chamferRadius } as @MainActor @Sendable (SCNText) -> CGFloat", { $0.chamferRadius } as @MainActor @Sendable (SCNText) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNText.chamferRadius(SCNText,CGFloat) set", "Void", "{ $0.chamferRadius = $1 } as @MainActor @Sendable (inout SCNText, CGFloat) -> Void", { $0.chamferRadius = $1 } as @MainActor @Sendable (inout SCNText, CGFloat) -> Void, главныйАктор: true)
@@ -1774,11 +1772,11 @@ extension КаталогAPI {
         добавить("SceneKit.SCNTube.init(innerRadius:CGFloat,outerRadius:CGFloat,height:CGFloat)", "SCNTube", "{ SCNTube(innerRadius: $0, outerRadius: $1, height: $2) } as @MainActor @Sendable (CGFloat, CGFloat, CGFloat) -> SCNTube", { SCNTube(innerRadius: $0, outerRadius: $1, height: $2) } as @MainActor @Sendable (CGFloat, CGFloat, CGFloat) -> SCNTube, главныйАктор: true)
         добавить("SceneKit.SCNTube.innerRadius(SCNTube)", "CGFloat", "{ $0.innerRadius } as @MainActor @Sendable (SCNTube) -> CGFloat", { $0.innerRadius } as @MainActor @Sendable (SCNTube) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNTube.innerRadius(SCNTube,CGFloat) set", "Void", "{ $0.innerRadius = $1 } as @MainActor @Sendable (inout SCNTube, CGFloat) -> Void", { $0.innerRadius = $1 } as @MainActor @Sendable (inout SCNTube, CGFloat) -> Void, главныйАктор: true)
+        добавить("SceneKit.SCNTube.outerRadius(SCNTube)", "CGFloat", "{ $0.outerRadius } as @MainActor @Sendable (SCNTube) -> CGFloat", { $0.outerRadius } as @MainActor @Sendable (SCNTube) -> CGFloat, главныйАктор: true)
+        добавитьИзменение("SceneKit.SCNTube.outerRadius(SCNTube,CGFloat) set", "Void", "{ $0.outerRadius = $1 } as @MainActor @Sendable (inout SCNTube, CGFloat) -> Void", { $0.outerRadius = $1 } as @MainActor @Sendable (inout SCNTube, CGFloat) -> Void, главныйАктор: true)
     }
 
     private mutating func часть1632() {
-        добавить("SceneKit.SCNTube.outerRadius(SCNTube)", "CGFloat", "{ $0.outerRadius } as @MainActor @Sendable (SCNTube) -> CGFloat", { $0.outerRadius } as @MainActor @Sendable (SCNTube) -> CGFloat, главныйАктор: true)
-        добавитьИзменение("SceneKit.SCNTube.outerRadius(SCNTube,CGFloat) set", "Void", "{ $0.outerRadius = $1 } as @MainActor @Sendable (inout SCNTube, CGFloat) -> Void", { $0.outerRadius = $1 } as @MainActor @Sendable (inout SCNTube, CGFloat) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNTube.radialSegmentCount(SCNTube)", "Int", "{ $0.radialSegmentCount } as @MainActor @Sendable (SCNTube) -> Int", { $0.radialSegmentCount } as @MainActor @Sendable (SCNTube) -> Int, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNTube.radialSegmentCount(SCNTube,Int) set", "Void", "{ $0.radialSegmentCount = $1 } as @MainActor @Sendable (inout SCNTube, Int) -> Void", { $0.radialSegmentCount = $1 } as @MainActor @Sendable (inout SCNTube, Int) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNVector3.init()", "SCNVector3", "{ SCNVector3() } as @Sendable () -> SCNVector3", { SCNVector3() } as @Sendable () -> SCNVector3)

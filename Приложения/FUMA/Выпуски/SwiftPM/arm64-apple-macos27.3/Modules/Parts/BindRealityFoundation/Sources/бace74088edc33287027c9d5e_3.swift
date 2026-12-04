@@ -552,6 +552,7 @@ extension ПоставщикSDK {
         добавить("RealityFoundation.ModelEntity.blendWeightNames(ModelEntity)", "[[String]]", "{ $0.blendWeightNames } as @MainActor @Sendable (ModelEntity) -> [[String]]", { $0.blendWeightNames } as @MainActor @Sendable (ModelEntity) -> [[String]], импорт: "RealityKit", главныйАктор: true)
         добавить("RealityFoundation.ModelEntity.blendWeights(ModelEntity)", "[[Float]]", "{ $0.blendWeights } as @MainActor @Sendable (ModelEntity) -> [[Float]]", { $0.blendWeights } as @MainActor @Sendable (ModelEntity) -> [[Float]], импорт: "RealityKit", главныйАктор: true)
         добавитьИзменение("RealityFoundation.ModelEntity.blendWeights(ModelEntity,[[Float]]) set", "Void", "{ $0.blendWeights = $1 } as @MainActor @Sendable (inout ModelEntity, [[Float]]) -> Void", { $0.blendWeights = $1 } as @MainActor @Sendable (inout ModelEntity, [[Float]]) -> Void, импорт: "RealityKit", главныйАктор: true)
+        добавить("RealityFoundation.ModelEntity.clearForcesAndTorques(ModelEntity)", "Void", "{ $0.clearForcesAndTorques() } as @MainActor @Sendable (ModelEntity) -> Void", { $0.clearForcesAndTorques() } as @MainActor @Sendable (ModelEntity) -> Void, импорт: "RealityKit", главныйАктор: true)
     }
 }
 #endif

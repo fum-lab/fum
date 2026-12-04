@@ -22,7 +22,6 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("Foundation.ProcessInfo.ActivityOptions.isDisjoint(ProcessInfo.ActivityOptions,ProcessInfo.ActivityOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (ProcessInfo.ActivityOptions, ProcessInfo.ActivityOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (ProcessInfo.ActivityOptions, ProcessInfo.ActivityOptions) -> Bool)
         добавить("Foundation.ProcessInfo.ActivityOptions.isEmpty(ProcessInfo.ActivityOptions)", "Bool", "{ $0.isEmpty } as @Sendable (ProcessInfo.ActivityOptions) -> Bool", { $0.isEmpty } as @Sendable (ProcessInfo.ActivityOptions) -> Bool)
         добавить("Foundation.ProcessInfo.ActivityOptions.isStrictSubset(ProcessInfo.ActivityOptions,ProcessInfo.ActivityOptions)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (ProcessInfo.ActivityOptions, ProcessInfo.ActivityOptions) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (ProcessInfo.ActivityOptions, ProcessInfo.ActivityOptions) -> Bool)
         добавить("Foundation.ProcessInfo.ActivityOptions.isStrictSuperset(ProcessInfo.ActivityOptions,ProcessInfo.ActivityOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (ProcessInfo.ActivityOptions, ProcessInfo.ActivityOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (ProcessInfo.ActivityOptions, ProcessInfo.ActivityOptions) -> Bool)
@@ -70,10 +69,10 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.ProcessInfo.processName(ProcessInfo,String) set", "Void", "{ $0.processName = $1 } as @Sendable (inout ProcessInfo, String) -> Void", { $0.processName = $1 } as @Sendable (inout ProcessInfo, String) -> Void)
         добавить("Foundation.ProcessInfo.processorCount(ProcessInfo)", "Int", "{ $0.processorCount } as @Sendable (ProcessInfo) -> Int", { $0.processorCount } as @Sendable (ProcessInfo) -> Int)
         добавить("Foundation.ProcessInfo.systemUptime(ProcessInfo)", "TimeInterval", "{ $0.systemUptime } as @Sendable (ProcessInfo) -> TimeInterval", { $0.systemUptime } as @Sendable (ProcessInfo) -> TimeInterval)
+        добавить("Foundation.ProcessInfo.thermalState(ProcessInfo)", "ProcessInfo.ThermalState", "{ $0.thermalState } as @Sendable (ProcessInfo) -> ProcessInfo.ThermalState", { $0.thermalState } as @Sendable (ProcessInfo) -> ProcessInfo.ThermalState)
     }
 
     private mutating func часть48() {
-        добавить("Foundation.ProcessInfo.thermalState(ProcessInfo)", "ProcessInfo.ThermalState", "{ $0.thermalState } as @Sendable (ProcessInfo) -> ProcessInfo.ThermalState", { $0.thermalState } as @Sendable (ProcessInfo) -> ProcessInfo.ThermalState)
         добавить("Foundation.ProcessInfo.thermalStateDidChangeNotification()", "NSNotification.Name", "{ ProcessInfo.thermalStateDidChangeNotification } as @Sendable () -> NSNotification.Name", { ProcessInfo.thermalStateDidChangeNotification } as @Sendable () -> NSNotification.Name)
         добавить("Foundation.Progress.FileOperationKind.!=(Progress.FileOperationKind,Progress.FileOperationKind)", "Bool", "{ $0 != $1 } as @Sendable (Progress.FileOperationKind, Progress.FileOperationKind) -> Bool", { $0 != $1 } as @Sendable (Progress.FileOperationKind, Progress.FileOperationKind) -> Bool)
         добавить("Foundation.Progress.FileOperationKind.copying()", "Progress.FileOperationKind", "{ Progress.FileOperationKind.copying } as @Sendable () -> Progress.FileOperationKind", { Progress.FileOperationKind.copying } as @Sendable () -> Progress.FileOperationKind)
@@ -121,10 +120,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Progress.resume(Progress)", "Void", "{ $0.resume() } as @Sendable (Progress) -> Void", { $0.resume() } as @Sendable (Progress) -> Void)
         добавить("Foundation.Progress.throughput(Progress)", "Int?", "{ $0.throughput } as @Sendable (Progress) -> Int?", { $0.throughput } as @Sendable (Progress) -> Int?)
         добавитьИзменение("Foundation.Progress.throughput(Progress,Int?) set", "Void", "{ $0.throughput = $1 } as @Sendable (inout Progress, Int?) -> Void", { $0.throughput = $1 } as @Sendable (inout Progress, Int?) -> Void)
+        добавить("Foundation.Progress.totalUnitCount(Progress)", "Int64", "{ $0.totalUnitCount } as @Sendable (Progress) -> Int64", { $0.totalUnitCount } as @Sendable (Progress) -> Int64)
     }
 
     private mutating func часть96() {
-        добавить("Foundation.Progress.totalUnitCount(Progress)", "Int64", "{ $0.totalUnitCount } as @Sendable (Progress) -> Int64", { $0.totalUnitCount } as @Sendable (Progress) -> Int64)
         добавитьИзменение("Foundation.Progress.totalUnitCount(Progress,Int64) set", "Void", "{ $0.totalUnitCount = $1 } as @Sendable (inout Progress, Int64) -> Void", { $0.totalUnitCount = $1 } as @Sendable (inout Progress, Int64) -> Void)
         добавить("Foundation.ProgressKind.!=(ProgressKind,ProgressKind)", "Bool", "{ $0 != $1 } as @Sendable (ProgressKind, ProgressKind) -> Bool", { $0 != $1 } as @Sendable (ProgressKind, ProgressKind) -> Bool)
         добавить("Foundation.ProgressKind.file()", "ProgressKind", "{ ProgressKind.file } as @Sendable () -> ProgressKind", { ProgressKind.file } as @Sendable () -> ProgressKind)
@@ -172,10 +171,10 @@ extension ПоставщикSDK {
         добавить("Foundation.ProgressManager.isIndeterminate(ProgressManager)", "Bool", "{ $0.isIndeterminate } as @Sendable (ProgressManager) -> Bool", { $0.isIndeterminate } as @Sendable (ProgressManager) -> Bool)
         добавить("Foundation.ProgressManager.reporter(ProgressManager)", "ProgressReporter", "{ $0.reporter } as @Sendable (ProgressManager) -> ProgressReporter", { $0.reporter } as @Sendable (ProgressManager) -> ProgressReporter)
         добавить("Foundation.ProgressManager.totalCount(ProgressManager)", "Int?", "{ $0.totalCount } as @Sendable (ProgressManager) -> Int?", { $0.totalCount } as @Sendable (ProgressManager) -> Int?)
+        добавить("Foundation.ProgressReporter.!=(ProgressReporter,ProgressReporter)", "Bool", "{ $0 != $1 } as @Sendable (ProgressReporter, ProgressReporter) -> Bool", { $0 != $1 } as @Sendable (ProgressReporter, ProgressReporter) -> Bool)
     }
 
     private mutating func часть144() {
-        добавить("Foundation.ProgressReporter.!=(ProgressReporter,ProgressReporter)", "Bool", "{ $0 != $1 } as @Sendable (ProgressReporter, ProgressReporter) -> Bool", { $0 != $1 } as @Sendable (ProgressReporter, ProgressReporter) -> Bool)
         добавить("Foundation.ProgressReporter.==(ProgressReporter,ProgressReporter)", "Bool", "{ $0 == $1 } as @Sendable (ProgressReporter, ProgressReporter) -> Bool", { $0 == $1 } as @Sendable (ProgressReporter, ProgressReporter) -> Bool)
         добавить("Foundation.ProgressReporter.completedCount(ProgressReporter)", "Int", "{ $0.completedCount } as @Sendable (ProgressReporter) -> Int", { $0.completedCount } as @Sendable (ProgressReporter) -> Int)
         добавить("Foundation.ProgressReporter.debugDescription(ProgressReporter)", "String", "{ $0.debugDescription } as @Sendable (ProgressReporter) -> String", { $0.debugDescription } as @Sendable (ProgressReporter) -> String)
@@ -223,10 +222,10 @@ extension ПоставщикSDK {
         добавить("Foundation.PropertyListSerialization.PropertyListFormat.init(rawValue:UInt)", "PropertyListSerialization.PropertyListFormat?", "{ PropertyListSerialization.PropertyListFormat(rawValue: $0) } as @Sendable (UInt) -> PropertyListSerialization.PropertyListFormat?", { PropertyListSerialization.PropertyListFormat(rawValue: $0) } as @Sendable (UInt) -> PropertyListSerialization.PropertyListFormat?)
         добавить("Foundation.PropertyListSerialization.PropertyListFormat.openStep()", "PropertyListSerialization.PropertyListFormat", "{ PropertyListSerialization.PropertyListFormat.openStep } as @Sendable () -> PropertyListSerialization.PropertyListFormat", { PropertyListSerialization.PropertyListFormat.openStep } as @Sendable () -> PropertyListSerialization.PropertyListFormat)
         добавить("Foundation.PropertyListSerialization.PropertyListFormat.xml()", "PropertyListSerialization.PropertyListFormat", "{ PropertyListSerialization.PropertyListFormat.xml } as @Sendable () -> PropertyListSerialization.PropertyListFormat", { PropertyListSerialization.PropertyListFormat.xml } as @Sendable () -> PropertyListSerialization.PropertyListFormat)
+        добавить("Foundation.QualityOfService.!=(QualityOfService,QualityOfService)", "Bool", "{ $0 != $1 } as @Sendable (QualityOfService, QualityOfService) -> Bool", { $0 != $1 } as @Sendable (QualityOfService, QualityOfService) -> Bool)
     }
 
     private mutating func часть192() {
-        добавить("Foundation.QualityOfService.!=(QualityOfService,QualityOfService)", "Bool", "{ $0 != $1 } as @Sendable (QualityOfService, QualityOfService) -> Bool", { $0 != $1 } as @Sendable (QualityOfService, QualityOfService) -> Bool)
         добавить("Foundation.QualityOfService.background()", "QualityOfService", "{ QualityOfService.background } as @Sendable () -> QualityOfService", { QualityOfService.background } as @Sendable () -> QualityOfService)
         добавить("Foundation.QualityOfService.default()", "QualityOfService", "{ QualityOfService.`default` } as @Sendable () -> QualityOfService", { QualityOfService.`default` } as @Sendable () -> QualityOfService)
         добавить("Foundation.QualityOfService.hashValue(QualityOfService)", "Int", "{ $0.hashValue } as @Sendable (QualityOfService) -> Int", { $0.hashValue } as @Sendable (QualityOfService) -> Int)
@@ -274,10 +273,10 @@ extension ПоставщикSDK {
         добавить("Foundation.RunLoop.SchedulerTimeType.Stride.+(RunLoop.SchedulerTimeType.Stride,RunLoop.SchedulerTimeType.Stride)", "RunLoop.SchedulerTimeType.Stride", "{ $0 + $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> RunLoop.SchedulerTimeType.Stride", { $0 + $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> RunLoop.SchedulerTimeType.Stride)
         добавитьИзменение("Foundation.RunLoop.SchedulerTimeType.Stride.+=(RunLoop.SchedulerTimeType.Stride,RunLoop.SchedulerTimeType.Stride) mutating", "Void", "{ $0 += $1 } as @Sendable (inout RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> Void", { $0 += $1 } as @Sendable (inout RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> Void)
         добавить("Foundation.RunLoop.SchedulerTimeType.Stride.-(RunLoop.SchedulerTimeType.Stride)", "RunLoop.SchedulerTimeType.Stride", "{ -$0 } as @Sendable (RunLoop.SchedulerTimeType.Stride) -> RunLoop.SchedulerTimeType.Stride", { -$0 } as @Sendable (RunLoop.SchedulerTimeType.Stride) -> RunLoop.SchedulerTimeType.Stride)
+        добавить("Foundation.RunLoop.SchedulerTimeType.Stride.-(RunLoop.SchedulerTimeType.Stride,RunLoop.SchedulerTimeType.Stride)", "RunLoop.SchedulerTimeType.Stride", "{ $0 - $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> RunLoop.SchedulerTimeType.Stride", { $0 - $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> RunLoop.SchedulerTimeType.Stride)
     }
 
     private mutating func часть240() {
-        добавить("Foundation.RunLoop.SchedulerTimeType.Stride.-(RunLoop.SchedulerTimeType.Stride,RunLoop.SchedulerTimeType.Stride)", "RunLoop.SchedulerTimeType.Stride", "{ $0 - $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> RunLoop.SchedulerTimeType.Stride", { $0 - $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> RunLoop.SchedulerTimeType.Stride)
         добавитьИзменение("Foundation.RunLoop.SchedulerTimeType.Stride.-=(RunLoop.SchedulerTimeType.Stride,RunLoop.SchedulerTimeType.Stride) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> Void", { $0 -= $1 } as @Sendable (inout RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> Void)
         добавить("Foundation.RunLoop.SchedulerTimeType.Stride.<(RunLoop.SchedulerTimeType.Stride,RunLoop.SchedulerTimeType.Stride)", "Bool", "{ $0 < $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> Bool", { $0 < $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> Bool)
         добавить("Foundation.RunLoop.SchedulerTimeType.Stride.<=(RunLoop.SchedulerTimeType.Stride,RunLoop.SchedulerTimeType.Stride)", "Bool", "{ $0 <= $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> Bool", { $0 <= $1 } as @Sendable (RunLoop.SchedulerTimeType.Stride, RunLoop.SchedulerTimeType.Stride) -> Bool)
@@ -325,10 +324,10 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.Scanner.charactersToBeSkipped(Scanner,CharacterSet?) set", "Void", "{ $0.charactersToBeSkipped = $1 } as @MainActor @Sendable (inout Scanner, CharacterSet?) -> Void", { $0.charactersToBeSkipped = $1 } as @MainActor @Sendable (inout Scanner, CharacterSet?) -> Void, главныйАктор: true)
         добавить("Foundation.Scanner.init(string:String)", "Scanner", "{ Scanner(string: $0) } as @MainActor @Sendable (String) -> Scanner", { Scanner(string: $0) } as @MainActor @Sendable (String) -> Scanner, главныйАктор: true)
         добавить("Foundation.Scanner.isAtEnd(Scanner)", "Bool", "{ $0.isAtEnd } as @MainActor @Sendable (Scanner) -> Bool", { $0.isAtEnd } as @MainActor @Sendable (Scanner) -> Bool, главныйАктор: true)
+        добавить("Foundation.Scanner.scanCharacters(Scanner,CharacterSet)", "String?", "{ $0.scanCharacters(from: $1) } as @MainActor @Sendable (Scanner, CharacterSet) -> String?", { $0.scanCharacters(from: $1) } as @MainActor @Sendable (Scanner, CharacterSet) -> String?, главныйАктор: true)
     }
 
     private mutating func часть288() {
-        добавить("Foundation.Scanner.scanCharacters(Scanner,CharacterSet)", "String?", "{ $0.scanCharacters(from: $1) } as @MainActor @Sendable (Scanner, CharacterSet) -> String?", { $0.scanCharacters(from: $1) } as @MainActor @Sendable (Scanner, CharacterSet) -> String?, главныйАктор: true)
         добавить("Foundation.Scanner.scanDecimal(Scanner)", "Decimal?", "{ $0.scanDecimal() } as @MainActor @Sendable (Scanner) -> Decimal?", { $0.scanDecimal() } as @MainActor @Sendable (Scanner) -> Decimal?, главныйАктор: true)
         добавить("Foundation.Scanner.scanDouble(Scanner,Scanner.NumberRepresentation)", "Double?", "{ $0.scanDouble(representation: $1) } as @MainActor @Sendable (Scanner, Scanner.NumberRepresentation) -> Double?", { $0.scanDouble(representation: $1) } as @MainActor @Sendable (Scanner, Scanner.NumberRepresentation) -> Double?, главныйАктор: true)
         добавить("Foundation.Scanner.scanFloat(Scanner,Scanner.NumberRepresentation)", "Float?", "{ $0.scanFloat(representation: $1) } as @MainActor @Sendable (Scanner, Scanner.NumberRepresentation) -> Float?", { $0.scanFloat(representation: $1) } as @MainActor @Sendable (Scanner, Scanner.NumberRepresentation) -> Float?, главныйАктор: true)
@@ -376,10 +375,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Stream.PropertyKey.init(rawValue:String)", "Stream.PropertyKey", "{ Stream.PropertyKey(rawValue: $0) } as @Sendable (String) -> Stream.PropertyKey", { Stream.PropertyKey(rawValue: $0) } as @Sendable (String) -> Stream.PropertyKey)
         добавить("Foundation.Stream.PropertyKey.networkServiceType()", "Stream.PropertyKey", "{ Stream.PropertyKey.networkServiceType } as @Sendable () -> Stream.PropertyKey", { Stream.PropertyKey.networkServiceType } as @Sendable () -> Stream.PropertyKey)
         добавить("Foundation.Stream.PropertyKey.socketSecurityLevelKey()", "Stream.PropertyKey", "{ Stream.PropertyKey.socketSecurityLevelKey } as @Sendable () -> Stream.PropertyKey", { Stream.PropertyKey.socketSecurityLevelKey } as @Sendable () -> Stream.PropertyKey)
+        добавить("Foundation.Stream.PropertyKey.socksProxyConfigurationKey()", "Stream.PropertyKey", "{ Stream.PropertyKey.socksProxyConfigurationKey } as @Sendable () -> Stream.PropertyKey", { Stream.PropertyKey.socksProxyConfigurationKey } as @Sendable () -> Stream.PropertyKey)
     }
 
     private mutating func часть336() {
-        добавить("Foundation.Stream.PropertyKey.socksProxyConfigurationKey()", "Stream.PropertyKey", "{ Stream.PropertyKey.socksProxyConfigurationKey } as @Sendable () -> Stream.PropertyKey", { Stream.PropertyKey.socksProxyConfigurationKey } as @Sendable () -> Stream.PropertyKey)
         добавить("Foundation.Stream.Status.!=(Stream.Status,Stream.Status)", "Bool", "{ $0 != $1 } as @Sendable (Stream.Status, Stream.Status) -> Bool", { $0 != $1 } as @Sendable (Stream.Status, Stream.Status) -> Bool)
         добавить("Foundation.Stream.Status.atEnd()", "Stream.Status", "{ Stream.Status.atEnd } as @Sendable () -> Stream.Status", { Stream.Status.atEnd } as @Sendable () -> Stream.Status)
         добавить("Foundation.Stream.Status.closed()", "Stream.Status", "{ Stream.Status.closed } as @Sendable () -> Stream.Status", { Stream.Status.closed } as @Sendable () -> Stream.Status)
@@ -427,10 +426,10 @@ extension ПоставщикSDK {
         добавить("Foundation.StreamSocketSecurityLevel.tlSv1()", "StreamSocketSecurityLevel", "{ StreamSocketSecurityLevel.tlSv1 } as @Sendable () -> StreamSocketSecurityLevel", { StreamSocketSecurityLevel.tlSv1 } as @Sendable () -> StreamSocketSecurityLevel)
         добавить("Foundation.String.Comparator.!=(String.Comparator,String.Comparator)", "Bool", "{ $0 != $1 } as @Sendable (String.Comparator, String.Comparator) -> Bool", { $0 != $1 } as @Sendable (String.Comparator, String.Comparator) -> Bool)
         добавить("Foundation.String.Comparator.==(String.Comparator,String.Comparator)", "Bool", "{ $0 == $1 } as @Sendable (String.Comparator, String.Comparator) -> Bool", { $0 == $1 } as @Sendable (String.Comparator, String.Comparator) -> Bool)
+        добавить("Foundation.String.Comparator.hashValue(String.Comparator)", "Int", "{ $0.hashValue } as @Sendable (String.Comparator) -> Int", { $0.hashValue } as @Sendable (String.Comparator) -> Int)
     }
 
     private mutating func часть384() {
-        добавить("Foundation.String.Comparator.hashValue(String.Comparator)", "Int", "{ $0.hashValue } as @Sendable (String.Comparator) -> Int", { $0.hashValue } as @Sendable (String.Comparator) -> Int)
         добавить("Foundation.String.Comparator.init(String.StandardComparator)", "String.Comparator", "{ String.Comparator($0) } as @Sendable (String.StandardComparator) -> String.Comparator", { String.Comparator($0) } as @Sendable (String.StandardComparator) -> String.Comparator)
         добавить("Foundation.String.Comparator.localized()", "String.Comparator", "{ String.Comparator.localized } as @Sendable () -> String.Comparator", { String.Comparator.localized } as @Sendable () -> String.Comparator)
         добавить("Foundation.String.Comparator.localizedStandard()", "String.Comparator", "{ String.Comparator.localizedStandard } as @Sendable () -> String.Comparator", { String.Comparator.localizedStandard } as @Sendable () -> String.Comparator)
@@ -478,10 +477,10 @@ extension ПоставщикSDK {
         добавить("Foundation.String.LocalizationValue.Placeholder.uint()", "String.LocalizationValue.Placeholder", "{ String.LocalizationValue.Placeholder.uint } as @Sendable () -> String.LocalizationValue.Placeholder", { String.LocalizationValue.Placeholder.uint } as @Sendable () -> String.LocalizationValue.Placeholder)
         добавитьИзменение("Foundation.String.LocalizationValue.StringInterpolation.appendInterpolation(String.LocalizationValue.StringInterpolation,String) mutating", "Void", "{ $0.appendInterpolation($1) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String) -> Void", { $0.appendInterpolation($1) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String) -> Void)
         добавитьИзменение("Foundation.String.LocalizationValue.StringInterpolation.appendInterpolation(String.LocalizationValue.StringInterpolation,String.LocalizationValue.Placeholder) mutating", "Void", "{ $0.appendInterpolation(placeholder: $1) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String.LocalizationValue.Placeholder) -> Void", { $0.appendInterpolation(placeholder: $1) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String.LocalizationValue.Placeholder) -> Void)
+        добавитьИзменение("Foundation.String.LocalizationValue.StringInterpolation.appendInterpolation(String.LocalizationValue.StringInterpolation,String.LocalizationValue.Placeholder,String) mutating", "Void", "{ $0.appendInterpolation(placeholder: $1, specifier: $2) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String.LocalizationValue.Placeholder, String) -> Void", { $0.appendInterpolation(placeholder: $1, specifier: $2) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String.LocalizationValue.Placeholder, String) -> Void)
     }
 
     private mutating func часть432() {
-        добавитьИзменение("Foundation.String.LocalizationValue.StringInterpolation.appendInterpolation(String.LocalizationValue.StringInterpolation,String.LocalizationValue.Placeholder,String) mutating", "Void", "{ $0.appendInterpolation(placeholder: $1, specifier: $2) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String.LocalizationValue.Placeholder, String) -> Void", { $0.appendInterpolation(placeholder: $1, specifier: $2) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String.LocalizationValue.Placeholder, String) -> Void)
         добавитьИзменение("Foundation.String.LocalizationValue.StringInterpolation.appendLiteral(String.LocalizationValue.StringInterpolation,String) mutating", "Void", "{ $0.appendLiteral($1) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String) -> Void", { $0.appendLiteral($1) } as @Sendable (inout String.LocalizationValue.StringInterpolation, String) -> Void)
         добавить("Foundation.String.LocalizationValue.StringInterpolation.init(literalCapacity:Int,interpolationCount:Int)", "String.LocalizationValue.StringInterpolation", "{ String.LocalizationValue.StringInterpolation(literalCapacity: $0, interpolationCount: $1) } as @Sendable (Int, Int) -> String.LocalizationValue.StringInterpolation", { String.LocalizationValue.StringInterpolation(literalCapacity: $0, interpolationCount: $1) } as @Sendable (Int, Int) -> String.LocalizationValue.StringInterpolation)
         добавить("Foundation.String.LocalizationValue.init(String)", "String.LocalizationValue", "{ String.LocalizationValue($0) } as @Sendable (String) -> String.LocalizationValue", { String.LocalizationValue($0) } as @Sendable (String) -> String.LocalizationValue)
@@ -529,10 +528,10 @@ extension ПоставщикSDK {
         добавить("Foundation.StringTransform.latinToKatakana()", "StringTransform", "{ StringTransform.latinToKatakana } as @Sendable () -> StringTransform", { StringTransform.latinToKatakana } as @Sendable () -> StringTransform)
         добавить("Foundation.StringTransform.latinToThai()", "StringTransform", "{ StringTransform.latinToThai } as @Sendable () -> StringTransform", { StringTransform.latinToThai } as @Sendable () -> StringTransform)
         добавить("Foundation.StringTransform.mandarinToLatin()", "StringTransform", "{ StringTransform.mandarinToLatin } as @Sendable () -> StringTransform", { StringTransform.mandarinToLatin } as @Sendable () -> StringTransform)
+        добавить("Foundation.StringTransform.stripCombiningMarks()", "StringTransform", "{ StringTransform.stripCombiningMarks } as @Sendable () -> StringTransform", { StringTransform.stripCombiningMarks } as @Sendable () -> StringTransform)
     }
 
     private mutating func часть480() {
-        добавить("Foundation.StringTransform.stripCombiningMarks()", "StringTransform", "{ StringTransform.stripCombiningMarks } as @Sendable () -> StringTransform", { StringTransform.stripCombiningMarks } as @Sendable () -> StringTransform)
         добавить("Foundation.StringTransform.stripDiacritics()", "StringTransform", "{ StringTransform.stripDiacritics } as @Sendable () -> StringTransform", { StringTransform.stripDiacritics } as @Sendable () -> StringTransform)
         добавить("Foundation.StringTransform.toLatin()", "StringTransform", "{ StringTransform.toLatin } as @Sendable () -> StringTransform", { StringTransform.toLatin } as @Sendable () -> StringTransform)
         добавить("Foundation.StringTransform.toUnicodeName()", "StringTransform", "{ StringTransform.toUnicodeName } as @Sendable () -> StringTransform", { StringTransform.toUnicodeName } as @Sendable () -> StringTransform)
@@ -580,10 +579,10 @@ extension ПоставщикSDK {
         добавить("Foundation.TimeZone.SystemTimeZoneDidChangeMessage.init(previousTimeZone:TimeZone?)", "TimeZone.SystemTimeZoneDidChangeMessage", "{ TimeZone.SystemTimeZoneDidChangeMessage(previousTimeZone: $0) } as @Sendable (TimeZone?) -> TimeZone.SystemTimeZoneDidChangeMessage", { TimeZone.SystemTimeZoneDidChangeMessage(previousTimeZone: $0) } as @Sendable (TimeZone?) -> TimeZone.SystemTimeZoneDidChangeMessage)
         добавить("Foundation.TimeZone.SystemTimeZoneDidChangeMessage.makeMessage(Notification)", "TimeZone.SystemTimeZoneDidChangeMessage?", "{ TimeZone.SystemTimeZoneDidChangeMessage.makeMessage($0) } as @MainActor @Sendable (Notification) -> TimeZone.SystemTimeZoneDidChangeMessage?", { TimeZone.SystemTimeZoneDidChangeMessage.makeMessage($0) } as @MainActor @Sendable (Notification) -> TimeZone.SystemTimeZoneDidChangeMessage?, главныйАктор: true)
         добавить("Foundation.TimeZone.SystemTimeZoneDidChangeMessage.makeNotification(TimeZone.SystemTimeZoneDidChangeMessage)", "Notification", "{ TimeZone.SystemTimeZoneDidChangeMessage.makeNotification($0) } as @MainActor @Sendable (TimeZone.SystemTimeZoneDidChangeMessage) -> Notification", { TimeZone.SystemTimeZoneDidChangeMessage.makeNotification($0) } as @MainActor @Sendable (TimeZone.SystemTimeZoneDidChangeMessage) -> Notification, главныйАктор: true)
+        добавить("Foundation.TimeZone.SystemTimeZoneDidChangeMessage.previousTimeZone(TimeZone.SystemTimeZoneDidChangeMessage)", "TimeZone?", "{ $0.previousTimeZone } as @Sendable (TimeZone.SystemTimeZoneDidChangeMessage) -> TimeZone?", { $0.previousTimeZone } as @Sendable (TimeZone.SystemTimeZoneDidChangeMessage) -> TimeZone?)
     }
 
     private mutating func часть528() {
-        добавить("Foundation.TimeZone.SystemTimeZoneDidChangeMessage.previousTimeZone(TimeZone.SystemTimeZoneDidChangeMessage)", "TimeZone?", "{ $0.previousTimeZone } as @Sendable (TimeZone.SystemTimeZoneDidChangeMessage) -> TimeZone?", { $0.previousTimeZone } as @Sendable (TimeZone.SystemTimeZoneDidChangeMessage) -> TimeZone?)
         добавить("Foundation.TimeZone.abbreviation(TimeZone,Date)", "String?", "{ $0.abbreviation(for: $1) } as @Sendable (TimeZone, Date) -> String?", { $0.abbreviation(for: $1) } as @Sendable (TimeZone, Date) -> String?)
         добавить("Foundation.TimeZone.abbreviationDictionary()", "[String : String]", "{ TimeZone.abbreviationDictionary } as @Sendable () -> [String : String]", { TimeZone.abbreviationDictionary } as @Sendable () -> [String : String])
         добавить("Foundation.TimeZone.abbreviationDictionary([String : String]) set", "Void", "{ TimeZone.abbreviationDictionary = $0 } as @Sendable ([String : String]) -> Void", { TimeZone.abbreviationDictionary = $0 } as @Sendable ([String : String]) -> Void)

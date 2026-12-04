@@ -9,7 +9,7 @@ extension КаталогAPI {
     }
 
     private mutating func часть0() {
-        добавить("FinderSync.FIFinderSyncController.default()", "FIFinderSyncController", "{ FIFinderSyncController.default() } as @MainActor @Sendable () -> FIFinderSyncController", { FIFinderSyncController.default() } as @MainActor @Sendable () -> FIFinderSyncController, главныйАктор: true)
+        добавить("FinderSync.FIFinderSyncController.default()", "FIFinderSyncController", "{ FIFinderSyncController.`default`() } as @MainActor @Sendable () -> FIFinderSyncController", { FIFinderSyncController.`default`() } as @MainActor @Sendable () -> FIFinderSyncController, главныйАктор: true)
         добавить("FinderSync.FIFinderSyncController.isExtensionEnabled()", "Bool", "{ FIFinderSyncController.isExtensionEnabled } as @Sendable () -> Bool", { FIFinderSyncController.isExtensionEnabled } as @Sendable () -> Bool)
         добавить("FinderSync.FIFinderSyncController.lastUsedDateForItem(FIFinderSyncController,Foundation.URL)", "Foundation.Date?", "{ $0.lastUsedDateForItem(with: $1) } as @MainActor @Sendable (FIFinderSyncController, Foundation.URL) -> Foundation.Date?", { $0.lastUsedDateForItem(with: $1) } as @MainActor @Sendable (FIFinderSyncController, Foundation.URL) -> Foundation.Date?, главныйАктор: true)
         добавить("FinderSync.FIFinderSyncController.selectedItemURLs(FIFinderSyncController)", "[Foundation.URL]?", "{ $0.selectedItemURLs() } as @MainActor @Sendable (FIFinderSyncController) -> [Foundation.URL]?", { $0.selectedItemURLs() } as @MainActor @Sendable (FIFinderSyncController) -> [Foundation.URL]?, главныйАктор: true)

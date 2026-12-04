@@ -11,5 +11,6 @@ extension КаталогAPI {
     private mutating func часть0() {
         добавить("CoreMIDI.MIDICIProfile.init(coder:Foundation.NSCoder)", "MIDICIProfile?", "{ MIDICIProfile(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> MIDICIProfile?", { MIDICIProfile(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> MIDICIProfile?, главныйАктор: true)
         добавить("CoreMIDI.MIDICIProfileState.init(coder:Foundation.NSCoder)", "MIDICIProfileState?", "{ MIDICIProfileState(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> MIDICIProfileState?", { MIDICIProfileState(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> MIDICIProfileState?, главныйАктор: true)
+        добавить("CoreMIDI.MIDINetworkSession.default()", "MIDINetworkSession", "{ MIDINetworkSession.default() } as @MainActor @Sendable () -> MIDINetworkSession", { MIDINetworkSession.default() } as @MainActor @Sendable () -> MIDINetworkSession, главныйАктор: true)
     }
 }

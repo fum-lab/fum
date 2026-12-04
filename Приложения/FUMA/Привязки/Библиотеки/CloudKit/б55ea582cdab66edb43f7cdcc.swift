@@ -72,7 +72,6 @@ extension КаталогAPI {
         добавитьОжидание("CloudKit.CKContainer.allLongLivedOperationIDs(CKContainer) async throws", "[CKOperation.ID]", "{ try await $0.allLongLivedOperationIDs() } as @Sendable (CKContainer) async throws -> [CKOperation.ID]", { try await $0.allLongLivedOperationIDs() } as @Sendable (CKContainer) async throws -> [CKOperation.ID])
         добавить("CloudKit.CKContainer.containerIdentifier(CKContainer)", "String?", "{ $0.containerIdentifier } as @Sendable (CKContainer) -> String?", { $0.containerIdentifier } as @Sendable (CKContainer) -> String?)
         добавить("CloudKit.CKContainer.database(CKContainer,CKDatabase.Scope)", "CKDatabase", "{ $0.database(with: $1) } as @Sendable (CKContainer, CKDatabase.Scope) -> CKDatabase", { $0.database(with: $1) } as @Sendable (CKContainer, CKDatabase.Scope) -> CKDatabase)
-        добавить("CloudKit.CKContainer.default()", "CKContainer", "{ CKContainer.default() } as @Sendable () -> CKContainer", { CKContainer.default() } as @Sendable () -> CKContainer)
         добавить("CloudKit.CKContainer.init(identifier:String)", "CKContainer", "{ CKContainer(identifier: $0) } as @Sendable (String) -> CKContainer", { CKContainer(identifier: $0) } as @Sendable (String) -> CKContainer)
         добавитьОжидание("CloudKit.CKContainer.longLivedOperation(CKContainer,CKOperation.ID) async throws", "CKOperation?", "{ try await $0.longLivedOperation(for: $1) } as @Sendable (CKContainer, CKOperation.ID) async throws -> CKOperation?", { try await $0.longLivedOperation(for: $1) } as @Sendable (CKContainer, CKOperation.ID) async throws -> CKOperation?)
         добавить("CloudKit.CKContainer.privateCloudDatabase(CKContainer)", "CKDatabase", "{ $0.privateCloudDatabase } as @Sendable (CKContainer) -> CKDatabase", { $0.privateCloudDatabase } as @Sendable (CKContainer) -> CKDatabase)
@@ -81,10 +80,10 @@ extension КаталогAPI {
         добавитьОжидание("CloudKit.CKContainer.shareParticipant(CKContainer,CKRecord.ID) async throws", "CKShare.Participant", "{ try await $0.shareParticipant(forUserRecordID: $1) } as @Sendable (CKContainer, CKRecord.ID) async throws -> CKShare.Participant", { try await $0.shareParticipant(forUserRecordID: $1) } as @Sendable (CKContainer, CKRecord.ID) async throws -> CKShare.Participant)
         добавитьОжидание("CloudKit.CKContainer.shareParticipant(CKContainer,forEmailAddress:String) async throws", "CKShare.Participant", "{ try await $0.shareParticipant(forEmailAddress: $1) } as @Sendable (CKContainer, String) async throws -> CKShare.Participant", { try await $0.shareParticipant(forEmailAddress: $1) } as @Sendable (CKContainer, String) async throws -> CKShare.Participant)
         добавитьОжидание("CloudKit.CKContainer.shareParticipant(CKContainer,forPhoneNumber:String) async throws", "CKShare.Participant", "{ try await $0.shareParticipant(forPhoneNumber: $1) } as @Sendable (CKContainer, String) async throws -> CKShare.Participant", { try await $0.shareParticipant(forPhoneNumber: $1) } as @Sendable (CKContainer, String) async throws -> CKShare.Participant)
+        добавить("CloudKit.CKContainer.sharedCloudDatabase(CKContainer)", "CKDatabase", "{ $0.sharedCloudDatabase } as @Sendable (CKContainer) -> CKDatabase", { $0.sharedCloudDatabase } as @Sendable (CKContainer) -> CKDatabase)
     }
 
     private mutating func часть48() {
-        добавить("CloudKit.CKContainer.sharedCloudDatabase(CKContainer)", "CKDatabase", "{ $0.sharedCloudDatabase } as @Sendable (CKContainer) -> CKDatabase", { $0.sharedCloudDatabase } as @Sendable (CKContainer) -> CKDatabase)
         добавитьОжидание("CloudKit.CKContainer.userRecordID(CKContainer) async throws", "CKRecord.ID", "{ try await $0.userRecordID() } as @Sendable (CKContainer) async throws -> CKRecord.ID", { try await $0.userRecordID() } as @Sendable (CKContainer) async throws -> CKRecord.ID)
         добавить("CloudKit.CKCurrentUserDefaultName() get", "String", "{ CloudKit.CKCurrentUserDefaultName } as @Sendable () -> String", { CloudKit.CKCurrentUserDefaultName } as @Sendable () -> String)
         добавить("CloudKit.CKDatabase.DatabaseChange.Deletion.!=(CKDatabase.DatabaseChange.Deletion,CKDatabase.DatabaseChange.Deletion)", "Bool", "{ $0 != $1 } as @Sendable (CKDatabase.DatabaseChange.Deletion, CKDatabase.DatabaseChange.Deletion) -> Bool", { $0 != $1 } as @Sendable (CKDatabase.DatabaseChange.Deletion, CKDatabase.DatabaseChange.Deletion) -> Bool)
@@ -132,10 +131,10 @@ extension КаталогAPI {
         добавитьОжидание("CloudKit.CKDatabase.recordZone(CKDatabase,CKRecordZone.ID) async throws", "CKRecordZone", "{ try await $0.recordZone(for: $1) } as @Sendable (CKDatabase, CKRecordZone.ID) async throws -> CKRecordZone", { try await $0.recordZone(for: $1) } as @Sendable (CKDatabase, CKRecordZone.ID) async throws -> CKRecordZone)
         добавитьОжидание("CloudKit.CKDatabase.save(CKDatabase,CKRecord) async throws", "CKRecord", "{ try await $0.save($1) } as @Sendable (CKDatabase, CKRecord) async throws -> CKRecord", { try await $0.save($1) } as @Sendable (CKDatabase, CKRecord) async throws -> CKRecord)
         добавитьОжидание("CloudKit.CKDatabase.save(CKDatabase,CKRecordZone) async throws", "CKRecordZone", "{ try await $0.save($1) } as @Sendable (CKDatabase, CKRecordZone) async throws -> CKRecordZone", { try await $0.save($1) } as @Sendable (CKDatabase, CKRecordZone) async throws -> CKRecordZone)
+        добавитьОжидание("CloudKit.CKDatabase.save(CKDatabase,CKSubscription) async throws", "CKSubscription", "{ try await $0.save($1) } as @Sendable (CKDatabase, CKSubscription) async throws -> CKSubscription", { try await $0.save($1) } as @Sendable (CKDatabase, CKSubscription) async throws -> CKSubscription)
     }
 
     private mutating func часть96() {
-        добавитьОжидание("CloudKit.CKDatabase.save(CKDatabase,CKSubscription) async throws", "CKSubscription", "{ try await $0.save($1) } as @Sendable (CKDatabase, CKSubscription) async throws -> CKSubscription", { try await $0.save($1) } as @Sendable (CKDatabase, CKSubscription) async throws -> CKSubscription)
         добавитьОжидание("CloudKit.CKDatabase.subscription(CKDatabase,CKSubscription.ID) async throws", "CKSubscription", "{ try await $0.subscription(for: $1) } as @Sendable (CKDatabase, CKSubscription.ID) async throws -> CKSubscription", { try await $0.subscription(for: $1) } as @Sendable (CKDatabase, CKSubscription.ID) async throws -> CKSubscription)
         добавить("CloudKit.CKDatabaseNotification.databaseScope(CKDatabaseNotification)", "CKDatabase.Scope", "{ $0.databaseScope } as @Sendable (CKDatabaseNotification) -> CKDatabase.Scope", { $0.databaseScope } as @Sendable (CKDatabaseNotification) -> CKDatabase.Scope)
         добавить("CloudKit.CKDatabaseOperation.database(CKDatabaseOperation)", "CKDatabase?", "{ $0.database } as @Sendable (CKDatabaseOperation) -> CKDatabase?", { $0.database } as @Sendable (CKDatabaseOperation) -> CKDatabase?)
@@ -183,10 +182,10 @@ extension КаталогAPI {
         добавить("CloudKit.CKError.Code.tooManyParticipants()", "CKError.Code", "{ CKError.Code.tooManyParticipants } as @Sendable () -> CKError.Code", { CKError.Code.tooManyParticipants } as @Sendable () -> CKError.Code)
         добавить("CloudKit.CKError.Code.unknownItem()", "CKError.Code", "{ CKError.Code.unknownItem } as @Sendable () -> CKError.Code", { CKError.Code.unknownItem } as @Sendable () -> CKError.Code)
         добавить("CloudKit.CKError.Code.userDeletedZone()", "CKError.Code", "{ CKError.Code.userDeletedZone } as @Sendable () -> CKError.Code", { CKError.Code.userDeletedZone } as @Sendable () -> CKError.Code)
+        добавить("CloudKit.CKError.Code.zoneBusy()", "CKError.Code", "{ CKError.Code.zoneBusy } as @Sendable () -> CKError.Code", { CKError.Code.zoneBusy } as @Sendable () -> CKError.Code)
     }
 
     private mutating func часть144() {
-        добавить("CloudKit.CKError.Code.zoneBusy()", "CKError.Code", "{ CKError.Code.zoneBusy } as @Sendable () -> CKError.Code", { CKError.Code.zoneBusy } as @Sendable () -> CKError.Code)
         добавить("CloudKit.CKError.Code.zoneNotFound()", "CKError.Code", "{ CKError.Code.zoneNotFound } as @Sendable () -> CKError.Code", { CKError.Code.zoneNotFound } as @Sendable () -> CKError.Code)
         добавить("CloudKit.CKError.accountTemporarilyUnavailable()", "CKError.Code", "{ CKError.accountTemporarilyUnavailable } as @Sendable () -> CKError.Code", { CKError.accountTemporarilyUnavailable } as @Sendable () -> CKError.Code)
         добавить("CloudKit.CKError.alreadyShared()", "CKError.Code", "{ CKError.alreadyShared } as @Sendable () -> CKError.Code", { CKError.alreadyShared } as @Sendable () -> CKError.Code)
@@ -234,10 +233,10 @@ extension КаталогAPI {
         добавить("CloudKit.CKError.zoneNotFound()", "CKError.Code", "{ CKError.zoneNotFound } as @Sendable () -> CKError.Code", { CKError.zoneNotFound } as @Sendable () -> CKError.Code)
         добавить("CloudKit.CKErrorDomain() get", "String", "{ CloudKit.CKErrorDomain } as @Sendable () -> String", { CloudKit.CKErrorDomain } as @Sendable () -> String)
         добавить("CloudKit.CKErrorRetryAfterKey() get", "String", "{ CloudKit.CKErrorRetryAfterKey } as @Sendable () -> String", { CloudKit.CKErrorRetryAfterKey } as @Sendable () -> String)
+        добавить("CloudKit.CKErrorUserDidResetEncryptedDataKey() get", "String", "{ CloudKit.CKErrorUserDidResetEncryptedDataKey } as @Sendable () -> String", { CloudKit.CKErrorUserDidResetEncryptedDataKey } as @Sendable () -> String)
     }
 
     private mutating func часть192() {
-        добавить("CloudKit.CKErrorUserDidResetEncryptedDataKey() get", "String", "{ CloudKit.CKErrorUserDidResetEncryptedDataKey } as @Sendable () -> String", { CloudKit.CKErrorUserDidResetEncryptedDataKey } as @Sendable () -> String)
         добавить("CloudKit.CKFetchDatabaseChangesOperation.fetchAllChanges(CKFetchDatabaseChangesOperation)", "Bool", "{ $0.fetchAllChanges } as @Sendable (CKFetchDatabaseChangesOperation) -> Bool", { $0.fetchAllChanges } as @Sendable (CKFetchDatabaseChangesOperation) -> Bool)
         добавитьИзменение("CloudKit.CKFetchDatabaseChangesOperation.fetchAllChanges(CKFetchDatabaseChangesOperation,Bool) set", "Void", "{ $0.fetchAllChanges = $1 } as @Sendable (inout CKFetchDatabaseChangesOperation, Bool) -> Void", { $0.fetchAllChanges = $1 } as @Sendable (inout CKFetchDatabaseChangesOperation, Bool) -> Void)
         добавить("CloudKit.CKFetchDatabaseChangesOperation.init()", "CKFetchDatabaseChangesOperation", "{ CKFetchDatabaseChangesOperation() } as @Sendable () -> CKFetchDatabaseChangesOperation", { CKFetchDatabaseChangesOperation() } as @Sendable () -> CKFetchDatabaseChangesOperation)
@@ -285,10 +284,10 @@ extension КаталогAPI {
         добавить("CloudKit.CKFetchShareParticipantsOperation.init()", "CKFetchShareParticipantsOperation", "{ CKFetchShareParticipantsOperation() } as @Sendable () -> CKFetchShareParticipantsOperation", { CKFetchShareParticipantsOperation() } as @Sendable () -> CKFetchShareParticipantsOperation)
         добавить("CloudKit.CKFetchShareParticipantsOperation.init(userIdentityLookupInfos:[CKUserIdentity.LookupInfo])", "CKFetchShareParticipantsOperation", "{ CKFetchShareParticipantsOperation(userIdentityLookupInfos: $0) } as @Sendable ([CKUserIdentity.LookupInfo]) -> CKFetchShareParticipantsOperation", { CKFetchShareParticipantsOperation(userIdentityLookupInfos: $0) } as @Sendable ([CKUserIdentity.LookupInfo]) -> CKFetchShareParticipantsOperation)
         добавить("CloudKit.CKFetchShareParticipantsOperation.userIdentityLookupInfos(CKFetchShareParticipantsOperation)", "[CKUserIdentity.LookupInfo]?", "{ $0.userIdentityLookupInfos } as @Sendable (CKFetchShareParticipantsOperation) -> [CKUserIdentity.LookupInfo]?", { $0.userIdentityLookupInfos } as @Sendable (CKFetchShareParticipantsOperation) -> [CKUserIdentity.LookupInfo]?)
+        добавитьИзменение("CloudKit.CKFetchShareParticipantsOperation.userIdentityLookupInfos(CKFetchShareParticipantsOperation,[CKUserIdentity.LookupInfo]?) set", "Void", "{ $0.userIdentityLookupInfos = $1 } as @Sendable (inout CKFetchShareParticipantsOperation, [CKUserIdentity.LookupInfo]?) -> Void", { $0.userIdentityLookupInfos = $1 } as @Sendable (inout CKFetchShareParticipantsOperation, [CKUserIdentity.LookupInfo]?) -> Void)
     }
 
     private mutating func часть240() {
-        добавитьИзменение("CloudKit.CKFetchShareParticipantsOperation.userIdentityLookupInfos(CKFetchShareParticipantsOperation,[CKUserIdentity.LookupInfo]?) set", "Void", "{ $0.userIdentityLookupInfos = $1 } as @Sendable (inout CKFetchShareParticipantsOperation, [CKUserIdentity.LookupInfo]?) -> Void", { $0.userIdentityLookupInfos = $1 } as @Sendable (inout CKFetchShareParticipantsOperation, [CKUserIdentity.LookupInfo]?) -> Void)
         добавить("CloudKit.CKFetchSubscriptionsOperation.fetchAllSubscriptionsOperation()", "CKFetchSubscriptionsOperation", "{ CKFetchSubscriptionsOperation.fetchAllSubscriptionsOperation() } as @Sendable () -> CKFetchSubscriptionsOperation", { CKFetchSubscriptionsOperation.fetchAllSubscriptionsOperation() } as @Sendable () -> CKFetchSubscriptionsOperation)
         добавить("CloudKit.CKFetchSubscriptionsOperation.init()", "CKFetchSubscriptionsOperation", "{ CKFetchSubscriptionsOperation() } as @Sendable () -> CKFetchSubscriptionsOperation", { CKFetchSubscriptionsOperation() } as @Sendable () -> CKFetchSubscriptionsOperation)
         добавить("CloudKit.CKFetchSubscriptionsOperation.init(subscriptionIDs:[CKSubscription.ID])", "CKFetchSubscriptionsOperation", "{ CKFetchSubscriptionsOperation(subscriptionIDs: $0) } as @Sendable ([CKSubscription.ID]) -> CKFetchSubscriptionsOperation", { CKFetchSubscriptionsOperation(subscriptionIDs: $0) } as @Sendable ([CKSubscription.ID]) -> CKFetchSubscriptionsOperation)
@@ -336,10 +335,10 @@ extension КаталогAPI {
         добавить("CloudKit.CKNotification.NotificationType.init(rawValue:Int)", "CKNotification.NotificationType?", "{ CKNotification.NotificationType(rawValue: $0) } as @Sendable (Int) -> CKNotification.NotificationType?", { CKNotification.NotificationType(rawValue: $0) } as @Sendable (Int) -> CKNotification.NotificationType?)
         добавить("CloudKit.CKNotification.NotificationType.query()", "CKNotification.NotificationType", "{ CKNotification.NotificationType.query } as @Sendable () -> CKNotification.NotificationType", { CKNotification.NotificationType.query } as @Sendable () -> CKNotification.NotificationType)
         добавить("CloudKit.CKNotification.NotificationType.readNotification()", "CKNotification.NotificationType", "{ CKNotification.NotificationType.readNotification } as @Sendable () -> CKNotification.NotificationType", { CKNotification.NotificationType.readNotification } as @Sendable () -> CKNotification.NotificationType)
+        добавить("CloudKit.CKNotification.NotificationType.recordZone()", "CKNotification.NotificationType", "{ CKNotification.NotificationType.recordZone } as @Sendable () -> CKNotification.NotificationType", { CKNotification.NotificationType.recordZone } as @Sendable () -> CKNotification.NotificationType)
     }
 
     private mutating func часть288() {
-        добавить("CloudKit.CKNotification.NotificationType.recordZone()", "CKNotification.NotificationType", "{ CKNotification.NotificationType.recordZone } as @Sendable () -> CKNotification.NotificationType", { CKNotification.NotificationType.recordZone } as @Sendable () -> CKNotification.NotificationType)
         добавить("CloudKit.CKNotification.containerIdentifier(CKNotification)", "String?", "{ $0.containerIdentifier } as @Sendable (CKNotification) -> String?", { $0.containerIdentifier } as @Sendable (CKNotification) -> String?)
         добавить("CloudKit.CKNotification.isPruned(CKNotification)", "Bool", "{ $0.isPruned } as @Sendable (CKNotification) -> Bool", { $0.isPruned } as @Sendable (CKNotification) -> Bool)
         добавить("CloudKit.CKNotification.notificationID(CKNotification)", "CKNotification.ID?", "{ $0.notificationID } as @Sendable (CKNotification) -> CKNotification.ID?", { $0.notificationID } as @Sendable (CKNotification) -> CKNotification.ID?)
@@ -387,10 +386,10 @@ extension КаталогAPI {
         добавитьИзменение("CloudKit.CKQuery.sortDescriptors(CKQuery,[Foundation.NSSortDescriptor]?) set", "Void", "{ $0.sortDescriptors = $1 } as @MainActor @Sendable (inout CKQuery, [Foundation.NSSortDescriptor]?) -> Void", { $0.sortDescriptors = $1 } as @MainActor @Sendable (inout CKQuery, [Foundation.NSSortDescriptor]?) -> Void, главныйАктор: true)
         добавить("CloudKit.CKQueryNotification.Reason.!=(CKQueryNotification.Reason,CKQueryNotification.Reason)", "Bool", "{ $0 != $1 } as @Sendable (CKQueryNotification.Reason, CKQueryNotification.Reason) -> Bool", { $0 != $1 } as @Sendable (CKQueryNotification.Reason, CKQueryNotification.Reason) -> Bool)
         добавить("CloudKit.CKQueryNotification.Reason.hashValue(CKQueryNotification.Reason)", "Int", "{ $0.hashValue } as @Sendable (CKQueryNotification.Reason) -> Int", { $0.hashValue } as @Sendable (CKQueryNotification.Reason) -> Int)
+        добавить("CloudKit.CKQueryNotification.Reason.init(rawValue:Int)", "CKQueryNotification.Reason?", "{ CKQueryNotification.Reason(rawValue: $0) } as @Sendable (Int) -> CKQueryNotification.Reason?", { CKQueryNotification.Reason(rawValue: $0) } as @Sendable (Int) -> CKQueryNotification.Reason?)
     }
 
     private mutating func часть336() {
-        добавить("CloudKit.CKQueryNotification.Reason.init(rawValue:Int)", "CKQueryNotification.Reason?", "{ CKQueryNotification.Reason(rawValue: $0) } as @Sendable (Int) -> CKQueryNotification.Reason?", { CKQueryNotification.Reason(rawValue: $0) } as @Sendable (Int) -> CKQueryNotification.Reason?)
         добавить("CloudKit.CKQueryNotification.Reason.recordCreated()", "CKQueryNotification.Reason", "{ CKQueryNotification.Reason.recordCreated } as @Sendable () -> CKQueryNotification.Reason", { CKQueryNotification.Reason.recordCreated } as @Sendable () -> CKQueryNotification.Reason)
         добавить("CloudKit.CKQueryNotification.Reason.recordDeleted()", "CKQueryNotification.Reason", "{ CKQueryNotification.Reason.recordDeleted } as @Sendable () -> CKQueryNotification.Reason", { CKQueryNotification.Reason.recordDeleted } as @Sendable () -> CKQueryNotification.Reason)
         добавить("CloudKit.CKQueryNotification.Reason.recordUpdated()", "CKQueryNotification.Reason", "{ CKQueryNotification.Reason.recordUpdated } as @Sendable () -> CKQueryNotification.Reason", { CKQueryNotification.Reason.recordUpdated } as @Sendable () -> CKQueryNotification.Reason)
@@ -438,10 +437,10 @@ extension КаталогAPI {
         добавить("CloudKit.CKQuerySubscription.init(recordType:CKRecord.RecordType,predicate:Foundation.NSPredicate,subscriptionID:CKSubscription.ID,options:CKQuerySubscription.Options)", "CKQuerySubscription", "{ CKQuerySubscription(recordType: $0, predicate: $1, subscriptionID: $2, options: $3) } as @MainActor @Sendable (CKRecord.RecordType, Foundation.NSPredicate, CKSubscription.ID, CKQuerySubscription.Options) -> CKQuerySubscription", { CKQuerySubscription(recordType: $0, predicate: $1, subscriptionID: $2, options: $3) } as @MainActor @Sendable (CKRecord.RecordType, Foundation.NSPredicate, CKSubscription.ID, CKQuerySubscription.Options) -> CKQuerySubscription, главныйАктор: true)
         добавить("CloudKit.CKQuerySubscription.predicate(CKQuerySubscription)", "Foundation.NSPredicate", "{ $0.predicate } as @MainActor @Sendable (CKQuerySubscription) -> Foundation.NSPredicate", { $0.predicate } as @MainActor @Sendable (CKQuerySubscription) -> Foundation.NSPredicate, главныйАктор: true)
         добавить("CloudKit.CKQuerySubscription.querySubscriptionOptions(CKQuerySubscription)", "CKQuerySubscription.Options", "{ $0.querySubscriptionOptions } as @Sendable (CKQuerySubscription) -> CKQuerySubscription.Options", { $0.querySubscriptionOptions } as @Sendable (CKQuerySubscription) -> CKQuerySubscription.Options)
+        добавить("CloudKit.CKQuerySubscription.recordType(CKQuerySubscription)", "CKRecord.RecordType?", "{ $0.recordType } as @Sendable (CKQuerySubscription) -> CKRecord.RecordType?", { $0.recordType } as @Sendable (CKQuerySubscription) -> CKRecord.RecordType?)
     }
 
     private mutating func часть384() {
-        добавить("CloudKit.CKQuerySubscription.recordType(CKQuerySubscription)", "CKRecord.RecordType?", "{ $0.recordType } as @Sendable (CKQuerySubscription) -> CKRecord.RecordType?", { $0.recordType } as @Sendable (CKQuerySubscription) -> CKRecord.RecordType?)
         добавить("CloudKit.CKQuerySubscription.zoneID(CKQuerySubscription)", "CKRecordZone.ID?", "{ $0.zoneID } as @Sendable (CKQuerySubscription) -> CKRecordZone.ID?", { $0.zoneID } as @Sendable (CKQuerySubscription) -> CKRecordZone.ID?)
         добавитьИзменение("CloudKit.CKQuerySubscription.zoneID(CKQuerySubscription,CKRecordZone.ID?) set", "Void", "{ $0.zoneID = $1 } as @Sendable (inout CKQuerySubscription, CKRecordZone.ID?) -> Void", { $0.zoneID = $1 } as @Sendable (inout CKQuerySubscription, CKRecordZone.ID?) -> Void)
         добавить("CloudKit.CKRecord.ID.init(coder:Foundation.NSCoder)", "CKRecord.ID?", "{ CKRecord.ID(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKRecord.ID?", { CKRecord.ID(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKRecord.ID?, главныйАктор: true)
@@ -489,10 +488,10 @@ extension КаталогAPI {
         добавить("CloudKit.CKRecordNameZoneWideShare() get", "String", "{ CloudKit.CKRecordNameZoneWideShare } as @Sendable () -> String", { CloudKit.CKRecordNameZoneWideShare } as @Sendable () -> String)
         добавить("CloudKit.CKRecordZone.Capabilities.!=(CKRecordZone.Capabilities,CKRecordZone.Capabilities)", "Bool", "{ $0 != $1 } as @Sendable (CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Bool", { $0 != $1 } as @Sendable (CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Bool)
         добавить("CloudKit.CKRecordZone.Capabilities.atomic()", "CKRecordZone.Capabilities", "{ CKRecordZone.Capabilities.atomic } as @Sendable () -> CKRecordZone.Capabilities", { CKRecordZone.Capabilities.atomic } as @Sendable () -> CKRecordZone.Capabilities)
+        добавить("CloudKit.CKRecordZone.Capabilities.contains(CKRecordZone.Capabilities,CKRecordZone.Capabilities)", "Bool", "{ $0.contains($1) } as @Sendable (CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Bool", { $0.contains($1) } as @Sendable (CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Bool)
     }
 
     private mutating func часть432() {
-        добавить("CloudKit.CKRecordZone.Capabilities.contains(CKRecordZone.Capabilities,CKRecordZone.Capabilities)", "Bool", "{ $0.contains($1) } as @Sendable (CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Bool", { $0.contains($1) } as @Sendable (CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Bool)
         добавить("CloudKit.CKRecordZone.Capabilities.fetchChanges()", "CKRecordZone.Capabilities", "{ CKRecordZone.Capabilities.fetchChanges } as @Sendable () -> CKRecordZone.Capabilities", { CKRecordZone.Capabilities.fetchChanges } as @Sendable () -> CKRecordZone.Capabilities)
         добавитьИзменение("CloudKit.CKRecordZone.Capabilities.formIntersection(CKRecordZone.Capabilities,CKRecordZone.Capabilities) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Void", { $0.formIntersection($1) } as @Sendable (inout CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Void)
         добавитьИзменение("CloudKit.CKRecordZone.Capabilities.formSymmetricDifference(CKRecordZone.Capabilities,CKRecordZone.Capabilities) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout CKRecordZone.Capabilities, CKRecordZone.Capabilities) -> Void)
@@ -524,7 +523,6 @@ extension КаталогAPI {
         добавить("CloudKit.CKRecordZone.ID.ownerName(CKRecordZone.ID)", "String", "{ $0.ownerName } as @Sendable (CKRecordZone.ID) -> String", { $0.ownerName } as @Sendable (CKRecordZone.ID) -> String)
         добавить("CloudKit.CKRecordZone.ID.zoneName(CKRecordZone.ID)", "String", "{ $0.zoneName } as @Sendable (CKRecordZone.ID) -> String", { $0.zoneName } as @Sendable (CKRecordZone.ID) -> String)
         добавить("CloudKit.CKRecordZone.capabilities(CKRecordZone)", "CKRecordZone.Capabilities", "{ $0.capabilities } as @Sendable (CKRecordZone) -> CKRecordZone.Capabilities", { $0.capabilities } as @Sendable (CKRecordZone) -> CKRecordZone.Capabilities)
-        добавить("CloudKit.CKRecordZone.default()", "CKRecordZone", "{ CKRecordZone.default() } as @Sendable () -> CKRecordZone", { CKRecordZone.default() } as @Sendable () -> CKRecordZone)
         добавить("CloudKit.CKRecordZone.encryptionScope(CKRecordZone)", "CKRecordZone.EncryptionScope", "{ $0.encryptionScope } as @Sendable (CKRecordZone) -> CKRecordZone.EncryptionScope", { $0.encryptionScope } as @Sendable (CKRecordZone) -> CKRecordZone.EncryptionScope)
         добавитьИзменение("CloudKit.CKRecordZone.encryptionScope(CKRecordZone,CKRecordZone.EncryptionScope) set", "Void", "{ $0.encryptionScope = $1 } as @Sendable (inout CKRecordZone, CKRecordZone.EncryptionScope) -> Void", { $0.encryptionScope = $1 } as @Sendable (inout CKRecordZone, CKRecordZone.EncryptionScope) -> Void)
         добавить("CloudKit.CKRecordZone.init(coder:Foundation.NSCoder)", "CKRecordZone?", "{ CKRecordZone(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKRecordZone?", { CKRecordZone(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKRecordZone?, главныйАктор: true)
@@ -540,11 +538,11 @@ extension КаталогAPI {
         добавитьИзменение("CloudKit.CKRecordZoneSubscription.recordType(CKRecordZoneSubscription,CKRecord.RecordType?) set", "Void", "{ $0.recordType = $1 } as @Sendable (inout CKRecordZoneSubscription, CKRecord.RecordType?) -> Void", { $0.recordType = $1 } as @Sendable (inout CKRecordZoneSubscription, CKRecord.RecordType?) -> Void)
         добавить("CloudKit.CKRecordZoneSubscription.zoneID(CKRecordZoneSubscription)", "CKRecordZone.ID", "{ $0.zoneID } as @Sendable (CKRecordZoneSubscription) -> CKRecordZone.ID", { $0.zoneID } as @Sendable (CKRecordZoneSubscription) -> CKRecordZone.ID)
         добавить("CloudKit.CKServerChangeToken.init(coder:Foundation.NSCoder)", "CKServerChangeToken?", "{ CKServerChangeToken(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKServerChangeToken?", { CKServerChangeToken(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKServerChangeToken?, главныйАктор: true)
+        добавить("CloudKit.CKShare.AccessRequester.init(coder:Foundation.NSCoder)", "CKShare.AccessRequester?", "{ CKShare.AccessRequester(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKShare.AccessRequester?", { CKShare.AccessRequester(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKShare.AccessRequester?, главныйАктор: true)
+        добавить("CloudKit.CKShare.AccessRequester.participantLookupInfo(CKShare.AccessRequester)", "CKUserIdentity.LookupInfo", "{ $0.participantLookupInfo } as @Sendable (CKShare.AccessRequester) -> CKUserIdentity.LookupInfo", { $0.participantLookupInfo } as @Sendable (CKShare.AccessRequester) -> CKUserIdentity.LookupInfo)
     }
 
     private mutating func часть480() {
-        добавить("CloudKit.CKShare.AccessRequester.init(coder:Foundation.NSCoder)", "CKShare.AccessRequester?", "{ CKShare.AccessRequester(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKShare.AccessRequester?", { CKShare.AccessRequester(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKShare.AccessRequester?, главныйАктор: true)
-        добавить("CloudKit.CKShare.AccessRequester.participantLookupInfo(CKShare.AccessRequester)", "CKUserIdentity.LookupInfo", "{ $0.participantLookupInfo } as @Sendable (CKShare.AccessRequester) -> CKUserIdentity.LookupInfo", { $0.participantLookupInfo } as @Sendable (CKShare.AccessRequester) -> CKUserIdentity.LookupInfo)
         добавить("CloudKit.CKShare.AccessRequester.userIdentity(CKShare.AccessRequester)", "CKUserIdentity", "{ $0.userIdentity } as @Sendable (CKShare.AccessRequester) -> CKUserIdentity", { $0.userIdentity } as @Sendable (CKShare.AccessRequester) -> CKUserIdentity)
         добавить("CloudKit.CKShare.BlockedIdentity.init(coder:Foundation.NSCoder)", "CKShare.BlockedIdentity?", "{ CKShare.BlockedIdentity(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKShare.BlockedIdentity?", { CKShare.BlockedIdentity(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKShare.BlockedIdentity?, главныйАктор: true)
         добавить("CloudKit.CKShare.BlockedIdentity.userIdentity(CKShare.BlockedIdentity)", "CKUserIdentity", "{ $0.userIdentity } as @Sendable (CKShare.BlockedIdentity) -> CKUserIdentity", { $0.userIdentity } as @Sendable (CKShare.BlockedIdentity) -> CKUserIdentity)
@@ -591,11 +589,11 @@ extension КаталогAPI {
         добавить("CloudKit.CKShare.ParticipantRole.unknown()", "CKShare.ParticipantRole", "{ CKShare.ParticipantRole.unknown } as @Sendable () -> CKShare.ParticipantRole", { CKShare.ParticipantRole.unknown } as @Sendable () -> CKShare.ParticipantRole)
         добавить("CloudKit.CKShare.SystemFieldKey.shareType()", "CKRecord.FieldKey", "{ CKShare.SystemFieldKey.shareType } as @Sendable () -> CKRecord.FieldKey", { CKShare.SystemFieldKey.shareType } as @Sendable () -> CKRecord.FieldKey)
         добавить("CloudKit.CKShare.SystemFieldKey.thumbnailImageData()", "CKRecord.FieldKey", "{ CKShare.SystemFieldKey.thumbnailImageData } as @Sendable () -> CKRecord.FieldKey", { CKShare.SystemFieldKey.thumbnailImageData } as @Sendable () -> CKRecord.FieldKey)
+        добавить("CloudKit.CKShare.SystemFieldKey.title()", "CKRecord.FieldKey", "{ CKShare.SystemFieldKey.title } as @Sendable () -> CKRecord.FieldKey", { CKShare.SystemFieldKey.title } as @Sendable () -> CKRecord.FieldKey)
+        добавить("CloudKit.CKShare.addParticipant(CKShare,CKShare.Participant)", "Void", "{ $0.addParticipant($1) } as @Sendable (CKShare, CKShare.Participant) -> Void", { $0.addParticipant($1) } as @Sendable (CKShare, CKShare.Participant) -> Void)
     }
 
     private mutating func часть528() {
-        добавить("CloudKit.CKShare.SystemFieldKey.title()", "CKRecord.FieldKey", "{ CKShare.SystemFieldKey.title } as @Sendable () -> CKRecord.FieldKey", { CKShare.SystemFieldKey.title } as @Sendable () -> CKRecord.FieldKey)
-        добавить("CloudKit.CKShare.addParticipant(CKShare,CKShare.Participant)", "Void", "{ $0.addParticipant($1) } as @Sendable (CKShare, CKShare.Participant) -> Void", { $0.addParticipant($1) } as @Sendable (CKShare, CKShare.Participant) -> Void)
         добавить("CloudKit.CKShare.allowsAccessRequests(CKShare)", "Bool", "{ $0.allowsAccessRequests } as @Sendable (CKShare) -> Bool", { $0.allowsAccessRequests } as @Sendable (CKShare) -> Bool)
         добавитьИзменение("CloudKit.CKShare.allowsAccessRequests(CKShare,Bool) set", "Void", "{ $0.allowsAccessRequests = $1 } as @Sendable (inout CKShare, Bool) -> Void", { $0.allowsAccessRequests = $1 } as @Sendable (inout CKShare, Bool) -> Void)
         добавить("CloudKit.CKShare.blockRequesters(CKShare,[CKShare.AccessRequester])", "Void", "{ $0.blockRequesters($1) } as @Sendable (CKShare, [CKShare.AccessRequester]) -> Void", { $0.blockRequesters($1) } as @Sendable (CKShare, [CKShare.AccessRequester]) -> Void)
@@ -642,11 +640,11 @@ extension КаталогAPI {
         добавитьИзменение("CloudKit.CKSubscription.notificationInfo(CKSubscription,CKSubscription.NotificationInfo?) set", "Void", "{ $0.notificationInfo = $1 } as @Sendable (inout CKSubscription, CKSubscription.NotificationInfo?) -> Void", { $0.notificationInfo = $1 } as @Sendable (inout CKSubscription, CKSubscription.NotificationInfo?) -> Void)
         добавить("CloudKit.CKSubscription.subscriptionID(CKSubscription)", "CKSubscription.ID", "{ $0.subscriptionID } as @Sendable (CKSubscription) -> CKSubscription.ID", { $0.subscriptionID } as @Sendable (CKSubscription) -> CKSubscription.ID)
         добавить("CloudKit.CKSubscription.subscriptionType(CKSubscription)", "CKSubscription.SubscriptionType", "{ $0.subscriptionType } as @Sendable (CKSubscription) -> CKSubscription.SubscriptionType", { $0.subscriptionType } as @Sendable (CKSubscription) -> CKSubscription.SubscriptionType)
+        добавить("CloudKit.CKSyncEngine.Configuration.automaticallySync(CKSyncEngine.Configuration)", "Bool", "{ $0.automaticallySync } as @Sendable (CKSyncEngine.Configuration) -> Bool", { $0.automaticallySync } as @Sendable (CKSyncEngine.Configuration) -> Bool)
+        добавить("CloudKit.CKSyncEngine.Configuration.database(CKSyncEngine.Configuration)", "CKDatabase", "{ $0.database } as @Sendable (CKSyncEngine.Configuration) -> CKDatabase", { $0.database } as @Sendable (CKSyncEngine.Configuration) -> CKDatabase)
     }
 
     private mutating func часть576() {
-        добавить("CloudKit.CKSyncEngine.Configuration.automaticallySync(CKSyncEngine.Configuration)", "Bool", "{ $0.automaticallySync } as @Sendable (CKSyncEngine.Configuration) -> Bool", { $0.automaticallySync } as @Sendable (CKSyncEngine.Configuration) -> Bool)
-        добавить("CloudKit.CKSyncEngine.Configuration.database(CKSyncEngine.Configuration)", "CKDatabase", "{ $0.database } as @Sendable (CKSyncEngine.Configuration) -> CKDatabase", { $0.database } as @Sendable (CKSyncEngine.Configuration) -> CKDatabase)
         добавить("CloudKit.CKSyncEngine.Configuration.description(CKSyncEngine.Configuration)", "String", "{ $0.description } as @Sendable (CKSyncEngine.Configuration) -> String", { $0.description } as @Sendable (CKSyncEngine.Configuration) -> String)
         добавить("CloudKit.CKSyncEngine.Configuration.stateSerialization(CKSyncEngine.Configuration)", "CKSyncEngine.State.Serialization?", "{ $0.stateSerialization } as @Sendable (CKSyncEngine.Configuration) -> CKSyncEngine.State.Serialization?", { $0.stateSerialization } as @Sendable (CKSyncEngine.Configuration) -> CKSyncEngine.State.Serialization?)
         добавить("CloudKit.CKSyncEngine.Configuration.subscriptionID(CKSyncEngine.Configuration)", "CKSubscription.ID?", "{ $0.subscriptionID } as @Sendable (CKSyncEngine.Configuration) -> CKSubscription.ID?", { $0.subscriptionID } as @Sendable (CKSyncEngine.Configuration) -> CKSubscription.ID?)
@@ -693,11 +691,11 @@ extension КаталогAPI {
         добавить("CloudKit.CKSyncEngine.Event.WillFetchRecordZoneChanges.description(CKSyncEngine.Event.WillFetchRecordZoneChanges)", "String", "{ $0.description } as @Sendable (CKSyncEngine.Event.WillFetchRecordZoneChanges) -> String", { $0.description } as @Sendable (CKSyncEngine.Event.WillFetchRecordZoneChanges) -> String)
         добавить("CloudKit.CKSyncEngine.Event.WillFetchRecordZoneChanges.zoneID(CKSyncEngine.Event.WillFetchRecordZoneChanges)", "CKRecordZone.ID", "{ $0.zoneID } as @Sendable (CKSyncEngine.Event.WillFetchRecordZoneChanges) -> CKRecordZone.ID", { $0.zoneID } as @Sendable (CKSyncEngine.Event.WillFetchRecordZoneChanges) -> CKRecordZone.ID)
         добавить("CloudKit.CKSyncEngine.Event.WillSendChanges.context(CKSyncEngine.Event.WillSendChanges)", "CKSyncEngine.SendChangesContext", "{ $0.context } as @Sendable (CKSyncEngine.Event.WillSendChanges) -> CKSyncEngine.SendChangesContext", { $0.context } as @Sendable (CKSyncEngine.Event.WillSendChanges) -> CKSyncEngine.SendChangesContext)
+        добавить("CloudKit.CKSyncEngine.Event.WillSendChanges.description(CKSyncEngine.Event.WillSendChanges)", "String", "{ $0.description } as @Sendable (CKSyncEngine.Event.WillSendChanges) -> String", { $0.description } as @Sendable (CKSyncEngine.Event.WillSendChanges) -> String)
+        добавить("CloudKit.CKSyncEngine.Event.accountChange(CKSyncEngine.Event.AccountChange)", "CKSyncEngine.Event", "{ CKSyncEngine.Event.accountChange($0) } as @Sendable (CKSyncEngine.Event.AccountChange) -> CKSyncEngine.Event", { CKSyncEngine.Event.accountChange($0) } as @Sendable (CKSyncEngine.Event.AccountChange) -> CKSyncEngine.Event)
     }
 
     private mutating func часть624() {
-        добавить("CloudKit.CKSyncEngine.Event.WillSendChanges.description(CKSyncEngine.Event.WillSendChanges)", "String", "{ $0.description } as @Sendable (CKSyncEngine.Event.WillSendChanges) -> String", { $0.description } as @Sendable (CKSyncEngine.Event.WillSendChanges) -> String)
-        добавить("CloudKit.CKSyncEngine.Event.accountChange(CKSyncEngine.Event.AccountChange)", "CKSyncEngine.Event", "{ CKSyncEngine.Event.accountChange($0) } as @Sendable (CKSyncEngine.Event.AccountChange) -> CKSyncEngine.Event", { CKSyncEngine.Event.accountChange($0) } as @Sendable (CKSyncEngine.Event.AccountChange) -> CKSyncEngine.Event)
         добавить("CloudKit.CKSyncEngine.Event.description(CKSyncEngine.Event)", "String", "{ $0.description } as @Sendable (CKSyncEngine.Event) -> String", { $0.description } as @Sendable (CKSyncEngine.Event) -> String)
         добавить("CloudKit.CKSyncEngine.Event.didFetchChanges(CKSyncEngine.Event.DidFetchChanges)", "CKSyncEngine.Event", "{ CKSyncEngine.Event.didFetchChanges($0) } as @Sendable (CKSyncEngine.Event.DidFetchChanges) -> CKSyncEngine.Event", { CKSyncEngine.Event.didFetchChanges($0) } as @Sendable (CKSyncEngine.Event.DidFetchChanges) -> CKSyncEngine.Event)
         добавить("CloudKit.CKSyncEngine.Event.didFetchRecordZoneChanges(CKSyncEngine.Event.DidFetchRecordZoneChanges)", "CKSyncEngine.Event", "{ CKSyncEngine.Event.didFetchRecordZoneChanges($0) } as @Sendable (CKSyncEngine.Event.DidFetchRecordZoneChanges) -> CKSyncEngine.Event", { CKSyncEngine.Event.didFetchRecordZoneChanges($0) } as @Sendable (CKSyncEngine.Event.DidFetchRecordZoneChanges) -> CKSyncEngine.Event)
@@ -744,11 +742,11 @@ extension КаталогAPI {
         добавить("CloudKit.CKSyncEngine.RecordZoneChangeBatch.init(recordsToSave:[CKRecord],recordIDsToDelete:[CKRecord.ID],atomicByZone:Bool)", "CKSyncEngine.RecordZoneChangeBatch", "{ CKSyncEngine.RecordZoneChangeBatch(recordsToSave: $0, recordIDsToDelete: $1, atomicByZone: $2) } as @Sendable ([CKRecord], [CKRecord.ID], Bool) -> CKSyncEngine.RecordZoneChangeBatch", { CKSyncEngine.RecordZoneChangeBatch(recordsToSave: $0, recordIDsToDelete: $1, atomicByZone: $2) } as @Sendable ([CKRecord], [CKRecord.ID], Bool) -> CKSyncEngine.RecordZoneChangeBatch)
         добавить("CloudKit.CKSyncEngine.RecordZoneChangeBatch.recordIDsToDelete(CKSyncEngine.RecordZoneChangeBatch)", "[CKRecord.ID]", "{ $0.recordIDsToDelete } as @Sendable (CKSyncEngine.RecordZoneChangeBatch) -> [CKRecord.ID]", { $0.recordIDsToDelete } as @Sendable (CKSyncEngine.RecordZoneChangeBatch) -> [CKRecord.ID])
         добавить("CloudKit.CKSyncEngine.RecordZoneChangeBatch.recordsToSave(CKSyncEngine.RecordZoneChangeBatch)", "[CKRecord]", "{ $0.recordsToSave } as @Sendable (CKSyncEngine.RecordZoneChangeBatch) -> [CKRecord]", { $0.recordsToSave } as @Sendable (CKSyncEngine.RecordZoneChangeBatch) -> [CKRecord])
+        добавить("CloudKit.CKSyncEngine.SendChangesContext.description(CKSyncEngine.SendChangesContext)", "String", "{ $0.description } as @Sendable (CKSyncEngine.SendChangesContext) -> String", { $0.description } as @Sendable (CKSyncEngine.SendChangesContext) -> String)
+        добавить("CloudKit.CKSyncEngine.SendChangesContext.options(CKSyncEngine.SendChangesContext)", "CKSyncEngine.SendChangesOptions", "{ $0.options } as @Sendable (CKSyncEngine.SendChangesContext) -> CKSyncEngine.SendChangesOptions", { $0.options } as @Sendable (CKSyncEngine.SendChangesContext) -> CKSyncEngine.SendChangesOptions)
     }
 
     private mutating func часть672() {
-        добавить("CloudKit.CKSyncEngine.SendChangesContext.description(CKSyncEngine.SendChangesContext)", "String", "{ $0.description } as @Sendable (CKSyncEngine.SendChangesContext) -> String", { $0.description } as @Sendable (CKSyncEngine.SendChangesContext) -> String)
-        добавить("CloudKit.CKSyncEngine.SendChangesContext.options(CKSyncEngine.SendChangesContext)", "CKSyncEngine.SendChangesOptions", "{ $0.options } as @Sendable (CKSyncEngine.SendChangesContext) -> CKSyncEngine.SendChangesOptions", { $0.options } as @Sendable (CKSyncEngine.SendChangesContext) -> CKSyncEngine.SendChangesOptions)
         добавить("CloudKit.CKSyncEngine.SendChangesContext.reason(CKSyncEngine.SendChangesContext)", "CKSyncEngine.SyncReason", "{ $0.reason } as @Sendable (CKSyncEngine.SendChangesContext) -> CKSyncEngine.SyncReason", { $0.reason } as @Sendable (CKSyncEngine.SendChangesContext) -> CKSyncEngine.SyncReason)
         добавить("CloudKit.CKSyncEngine.SendChangesOptions.Scope.!=(CKSyncEngine.SendChangesOptions.Scope,CKSyncEngine.SendChangesOptions.Scope)", "Bool", "{ $0 != $1 } as @Sendable (CKSyncEngine.SendChangesOptions.Scope, CKSyncEngine.SendChangesOptions.Scope) -> Bool", { $0 != $1 } as @Sendable (CKSyncEngine.SendChangesOptions.Scope, CKSyncEngine.SendChangesOptions.Scope) -> Bool)
         добавить("CloudKit.CKSyncEngine.SendChangesOptions.Scope.==(CKSyncEngine.SendChangesOptions.Scope,CKSyncEngine.SendChangesOptions.Scope)", "Bool", "{ $0 == $1 } as @Sendable (CKSyncEngine.SendChangesOptions.Scope, CKSyncEngine.SendChangesOptions.Scope) -> Bool", { $0 == $1 } as @Sendable (CKSyncEngine.SendChangesOptions.Scope, CKSyncEngine.SendChangesOptions.Scope) -> Bool)
@@ -795,11 +793,11 @@ extension КаталогAPI {
         добавить("CloudKit.CKSyncEngineAccountChangeType.switchAccounts()", "CKSyncEngineAccountChangeType", "{ CKSyncEngineAccountChangeType.switchAccounts } as @Sendable () -> CKSyncEngineAccountChangeType", { CKSyncEngineAccountChangeType.switchAccounts } as @Sendable () -> CKSyncEngineAccountChangeType)
         добавить("CloudKit.CKSyncEngineEventType.!=(CKSyncEngineEventType,CKSyncEngineEventType)", "Bool", "{ $0 != $1 } as @Sendable (CKSyncEngineEventType, CKSyncEngineEventType) -> Bool", { $0 != $1 } as @Sendable (CKSyncEngineEventType, CKSyncEngineEventType) -> Bool)
         добавить("CloudKit.CKSyncEngineEventType.accountChange()", "CKSyncEngineEventType", "{ CKSyncEngineEventType.accountChange } as @Sendable () -> CKSyncEngineEventType", { CKSyncEngineEventType.accountChange } as @Sendable () -> CKSyncEngineEventType)
+        добавить("CloudKit.CKSyncEngineEventType.didFetchChanges()", "CKSyncEngineEventType", "{ CKSyncEngineEventType.didFetchChanges } as @Sendable () -> CKSyncEngineEventType", { CKSyncEngineEventType.didFetchChanges } as @Sendable () -> CKSyncEngineEventType)
+        добавить("CloudKit.CKSyncEngineEventType.didFetchRecordZoneChanges()", "CKSyncEngineEventType", "{ CKSyncEngineEventType.didFetchRecordZoneChanges } as @Sendable () -> CKSyncEngineEventType", { CKSyncEngineEventType.didFetchRecordZoneChanges } as @Sendable () -> CKSyncEngineEventType)
     }
 
     private mutating func часть720() {
-        добавить("CloudKit.CKSyncEngineEventType.didFetchChanges()", "CKSyncEngineEventType", "{ CKSyncEngineEventType.didFetchChanges } as @Sendable () -> CKSyncEngineEventType", { CKSyncEngineEventType.didFetchChanges } as @Sendable () -> CKSyncEngineEventType)
-        добавить("CloudKit.CKSyncEngineEventType.didFetchRecordZoneChanges()", "CKSyncEngineEventType", "{ CKSyncEngineEventType.didFetchRecordZoneChanges } as @Sendable () -> CKSyncEngineEventType", { CKSyncEngineEventType.didFetchRecordZoneChanges } as @Sendable () -> CKSyncEngineEventType)
         добавить("CloudKit.CKSyncEngineEventType.didSendChanges()", "CKSyncEngineEventType", "{ CKSyncEngineEventType.didSendChanges } as @Sendable () -> CKSyncEngineEventType", { CKSyncEngineEventType.didSendChanges } as @Sendable () -> CKSyncEngineEventType)
         добавить("CloudKit.CKSyncEngineEventType.fetchedDatabaseChanges()", "CKSyncEngineEventType", "{ CKSyncEngineEventType.fetchedDatabaseChanges } as @Sendable () -> CKSyncEngineEventType", { CKSyncEngineEventType.fetchedDatabaseChanges } as @Sendable () -> CKSyncEngineEventType)
         добавить("CloudKit.CKSyncEngineEventType.fetchedRecordZoneChanges()", "CKSyncEngineEventType", "{ CKSyncEngineEventType.fetchedRecordZoneChanges } as @Sendable () -> CKSyncEngineEventType", { CKSyncEngineEventType.fetchedRecordZoneChanges } as @Sendable () -> CKSyncEngineEventType)
@@ -846,11 +844,11 @@ extension КаталогAPI {
         добавить("CloudKit.CKUserIdentity.init(coder:Foundation.NSCoder)", "CKUserIdentity?", "{ CKUserIdentity(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKUserIdentity?", { CKUserIdentity(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> CKUserIdentity?, главныйАктор: true)
         добавить("CloudKit.CKUserIdentity.lookupInfo(CKUserIdentity)", "CKUserIdentity.LookupInfo?", "{ $0.lookupInfo } as @Sendable (CKUserIdentity) -> CKUserIdentity.LookupInfo?", { $0.lookupInfo } as @Sendable (CKUserIdentity) -> CKUserIdentity.LookupInfo?)
         добавить("CloudKit.CKUserIdentity.nameComponents(CKUserIdentity)", "Foundation.PersonNameComponents?", "{ $0.nameComponents } as @Sendable (CKUserIdentity) -> Foundation.PersonNameComponents?", { $0.nameComponents } as @Sendable (CKUserIdentity) -> Foundation.PersonNameComponents?)
+        добавить("CloudKit.CKUserIdentity.userRecordID(CKUserIdentity)", "CKRecord.ID?", "{ $0.userRecordID } as @Sendable (CKUserIdentity) -> CKRecord.ID?", { $0.userRecordID } as @Sendable (CKUserIdentity) -> CKRecord.ID?)
+        добавить("CloudKit.Data.!=(Foundation.Data,Foundation.Data)", "Bool", "{ $0 != $1 } as @Sendable (Foundation.Data, Foundation.Data) -> Bool", { $0 != $1 } as @Sendable (Foundation.Data, Foundation.Data) -> Bool)
     }
 
     private mutating func часть768() {
-        добавить("CloudKit.CKUserIdentity.userRecordID(CKUserIdentity)", "CKRecord.ID?", "{ $0.userRecordID } as @Sendable (CKUserIdentity) -> CKRecord.ID?", { $0.userRecordID } as @Sendable (CKUserIdentity) -> CKRecord.ID?)
-        добавить("CloudKit.Data.!=(Foundation.Data,Foundation.Data)", "Bool", "{ $0 != $1 } as @Sendable (Foundation.Data, Foundation.Data) -> Bool", { $0 != $1 } as @Sendable (Foundation.Data, Foundation.Data) -> Bool)
         добавить("CloudKit.Data.isEmpty(Foundation.Data)", "Bool", "{ $0.isEmpty } as @Sendable (Foundation.Data) -> Bool", { $0.isEmpty } as @Sendable (Foundation.Data) -> Bool)
         добавитьИзменение("CloudKit.Data.removeAll(Foundation.Data,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Foundation.Data, Bool) -> Void", { $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Foundation.Data, Bool) -> Void)
         добавитьИзменение("CloudKit.Data.removeFirst(Foundation.Data,Int) mutating", "Void", "{ $0.removeFirst($1) } as @Sendable (inout Foundation.Data, Int) -> Void", { $0.removeFirst($1) } as @Sendable (inout Foundation.Data, Int) -> Void)
@@ -897,11 +895,11 @@ extension КаталогAPI {
         добавить("CloudKit.Int.isSigned()", "Bool", "{ Int.isSigned } as @Sendable () -> Bool", { Int.isSigned } as @Sendable () -> Bool)
         добавить("CloudKit.Int.littleEndian(Int)", "Int", "{ $0.littleEndian } as @Sendable (Int) -> Int", { $0.littleEndian } as @Sendable (Int) -> Int)
         добавить("CloudKit.Int.max()", "Int", "{ Int.max } as @Sendable () -> Int", { Int.max } as @Sendable () -> Int)
+        добавить("CloudKit.Int.min()", "Int", "{ Int.min } as @Sendable () -> Int", { Int.min } as @Sendable () -> Int)
+        добавитьИзменение("CloudKit.Int.negate(Int) mutating", "Void", "{ $0.negate() } as @Sendable (inout Int) -> Void", { $0.negate() } as @Sendable (inout Int) -> Void)
     }
 
     private mutating func часть816() {
-        добавить("CloudKit.Int.min()", "Int", "{ Int.min } as @Sendable () -> Int", { Int.min } as @Sendable () -> Int)
-        добавитьИзменение("CloudKit.Int.negate(Int) mutating", "Void", "{ $0.negate() } as @Sendable (inout Int) -> Void", { $0.negate() } as @Sendable (inout Int) -> Void)
         добавить("CloudKit.Int.zero()", "Int", "{ Int.zero } as @Sendable () -> Int", { Int.zero } as @Sendable () -> Int)
         добавить("CloudKit.Int.|(Int,Int)", "Int", "{ $0 | $1 } as @Sendable (Int, Int) -> Int", { $0 | $1 } as @Sendable (Int, Int) -> Int)
         добавить("CloudKit.Int.~(Int)", "Int", "{ ~$0 } as @Sendable (Int) -> Int", { ~$0 } as @Sendable (Int) -> Int)
@@ -948,11 +946,11 @@ extension КаталогAPI {
         добавить("CloudKit.Int32.!=(Int32,Int32)", "Bool", "{ $0 != $1 } as @Sendable (Int32, Int32) -> Bool", { $0 != $1 } as @Sendable (Int32, Int32) -> Bool)
         добавить("CloudKit.Int32.&(Int32,Int32)", "Int32", "{ $0 & $1 } as @Sendable (Int32, Int32) -> Int32", { $0 & $1 } as @Sendable (Int32, Int32) -> Int32)
         добавить("CloudKit.Int32.&*(Int32,Int32)", "Int32", "{ $0 &* $1 } as @Sendable (Int32, Int32) -> Int32", { $0 &* $1 } as @Sendable (Int32, Int32) -> Int32)
+        добавитьИзменение("CloudKit.Int32.&*=(Int32,Int32) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout Int32, Int32) -> Void", { $0 &*= $1 } as @Sendable (inout Int32, Int32) -> Void)
+        добавить("CloudKit.Int32.&+(Int32,Int32)", "Int32", "{ $0 &+ $1 } as @Sendable (Int32, Int32) -> Int32", { $0 &+ $1 } as @Sendable (Int32, Int32) -> Int32)
     }
 
     private mutating func часть864() {
-        добавитьИзменение("CloudKit.Int32.&*=(Int32,Int32) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout Int32, Int32) -> Void", { $0 &*= $1 } as @Sendable (inout Int32, Int32) -> Void)
-        добавить("CloudKit.Int32.&+(Int32,Int32)", "Int32", "{ $0 &+ $1 } as @Sendable (Int32, Int32) -> Int32", { $0 &+ $1 } as @Sendable (Int32, Int32) -> Int32)
         добавитьИзменение("CloudKit.Int32.&+=(Int32,Int32) mutating", "Void", "{ $0 &+= $1 } as @Sendable (inout Int32, Int32) -> Void", { $0 &+= $1 } as @Sendable (inout Int32, Int32) -> Void)
         добавить("CloudKit.Int32.&-(Int32,Int32)", "Int32", "{ $0 &- $1 } as @Sendable (Int32, Int32) -> Int32", { $0 &- $1 } as @Sendable (Int32, Int32) -> Int32)
         добавитьИзменение("CloudKit.Int32.&-=(Int32,Int32) mutating", "Void", "{ $0 &-= $1 } as @Sendable (inout Int32, Int32) -> Void", { $0 &-= $1 } as @Sendable (inout Int32, Int32) -> Void)
@@ -999,11 +997,11 @@ extension КаталогAPI {
         добавить("CloudKit.Int64.&<<(Int64,Int64)", "Int64", "{ $0 &<< $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &<< $1 } as @Sendable (Int64, Int64) -> Int64)
         добавить("CloudKit.Int64.&>>(Int64,Int64)", "Int64", "{ $0 &>> $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &>> $1 } as @Sendable (Int64, Int64) -> Int64)
         добавить("CloudKit.Int64.+(Int64)", "Int64", "{ +$0 } as @Sendable (Int64) -> Int64", { +$0 } as @Sendable (Int64) -> Int64)
+        добавитьИзменение("CloudKit.Int64.+=(Int64,Int64) mutating", "Void", "{ $0 += $1 } as @Sendable (inout Int64, Int64) -> Void", { $0 += $1 } as @Sendable (inout Int64, Int64) -> Void)
+        добавить("CloudKit.Int64.-(Int64)", "Int64", "{ -$0 } as @Sendable (Int64) -> Int64", { -$0 } as @Sendable (Int64) -> Int64)
     }
 
     private mutating func часть912() {
-        добавитьИзменение("CloudKit.Int64.+=(Int64,Int64) mutating", "Void", "{ $0 += $1 } as @Sendable (inout Int64, Int64) -> Void", { $0 += $1 } as @Sendable (inout Int64, Int64) -> Void)
-        добавить("CloudKit.Int64.-(Int64)", "Int64", "{ -$0 } as @Sendable (Int64) -> Int64", { -$0 } as @Sendable (Int64) -> Int64)
         добавитьИзменение("CloudKit.Int64.-=(Int64,Int64) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout Int64, Int64) -> Void", { $0 -= $1 } as @Sendable (inout Int64, Int64) -> Void)
         добавить("CloudKit.Int64.<(Int64,Int64)", "Bool", "{ $0 < $1 } as @Sendable (Int64, Int64) -> Bool", { $0 < $1 } as @Sendable (Int64, Int64) -> Bool)
         добавить("CloudKit.Int64.<=(Int64,Int64)", "Bool", "{ $0 <= $1 } as @Sendable (Int64, Int64) -> Bool", { $0 <= $1 } as @Sendable (Int64, Int64) -> Bool)
@@ -1050,11 +1048,11 @@ extension КаталогAPI {
         добавить("CloudKit.Int8.==(Int8,Int8)", "Bool", "{ $0 == $1 } as @Sendable (Int8, Int8) -> Bool", { $0 == $1 } as @Sendable (Int8, Int8) -> Bool)
         добавить("CloudKit.Int8.>(Int8,Int8)", "Bool", "{ $0 > $1 } as @Sendable (Int8, Int8) -> Bool", { $0 > $1 } as @Sendable (Int8, Int8) -> Bool)
         добавить("CloudKit.Int8.>=(Int8,Int8)", "Bool", "{ $0 >= $1 } as @Sendable (Int8, Int8) -> Bool", { $0 >= $1 } as @Sendable (Int8, Int8) -> Bool)
+        добавить("CloudKit.Int8.^(Int8,Int8)", "Int8", "{ $0 ^ $1 } as @Sendable (Int8, Int8) -> Int8", { $0 ^ $1 } as @Sendable (Int8, Int8) -> Int8)
+        добавить("CloudKit.Int8.advanced(Int8,Int)", "Int8", "{ $0.advanced(by: $1) } as @Sendable (Int8, Int) -> Int8", { $0.advanced(by: $1) } as @Sendable (Int8, Int) -> Int8)
     }
 
     private mutating func часть960() {
-        добавить("CloudKit.Int8.^(Int8,Int8)", "Int8", "{ $0 ^ $1 } as @Sendable (Int8, Int8) -> Int8", { $0 ^ $1 } as @Sendable (Int8, Int8) -> Int8)
-        добавить("CloudKit.Int8.advanced(Int8,Int)", "Int8", "{ $0.advanced(by: $1) } as @Sendable (Int8, Int) -> Int8", { $0.advanced(by: $1) } as @Sendable (Int8, Int) -> Int8)
         добавить("CloudKit.Int8.bigEndian(Int8)", "Int8", "{ $0.bigEndian } as @Sendable (Int8) -> Int8", { $0.bigEndian } as @Sendable (Int8) -> Int8)
         добавить("CloudKit.Int8.bitWidth(Int8)", "Int", "{ $0.bitWidth } as @Sendable (Int8) -> Int", { $0.bitWidth } as @Sendable (Int8) -> Int)
         добавить("CloudKit.Int8.description(Int8)", "String", "{ $0.description } as @Sendable (Int8) -> String", { $0.description } as @Sendable (Int8) -> String)
@@ -1101,11 +1099,11 @@ extension КаталогAPI {
         добавить("CloudKit.UInt.formatted(UInt)", "String", "{ $0.formatted() } as @Sendable (UInt) -> String", { $0.formatted() } as @Sendable (UInt) -> String)
         добавить("CloudKit.UInt.init()", "UInt", "{ UInt() } as @Sendable () -> UInt", { UInt() } as @Sendable () -> UInt)
         добавить("CloudKit.UInt.init(String)", "UInt?", "{ UInt($0) } as @Sendable (String) -> UInt?", { UInt($0) } as @Sendable (String) -> UInt?)
+        добавить("CloudKit.UInt.init(bigEndian:UInt)", "UInt", "{ UInt(bigEndian: $0) } as @Sendable (UInt) -> UInt", { UInt(bigEndian: $0) } as @Sendable (UInt) -> UInt)
+        добавить("CloudKit.UInt.init(integerLiteral:UInt)", "UInt", "{ UInt(integerLiteral: $0) } as @Sendable (UInt) -> UInt", { UInt(integerLiteral: $0) } as @Sendable (UInt) -> UInt)
     }
 
     private mutating func часть1008() {
-        добавить("CloudKit.UInt.init(bigEndian:UInt)", "UInt", "{ UInt(bigEndian: $0) } as @Sendable (UInt) -> UInt", { UInt(bigEndian: $0) } as @Sendable (UInt) -> UInt)
-        добавить("CloudKit.UInt.init(integerLiteral:UInt)", "UInt", "{ UInt(integerLiteral: $0) } as @Sendable (UInt) -> UInt", { UInt(integerLiteral: $0) } as @Sendable (UInt) -> UInt)
         добавить("CloudKit.UInt.init(littleEndian:UInt)", "UInt", "{ UInt(littleEndian: $0) } as @Sendable (UInt) -> UInt", { UInt(littleEndian: $0) } as @Sendable (UInt) -> UInt)
         добавить("CloudKit.UInt.isMultiple(UInt,UInt)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (UInt, UInt) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (UInt, UInt) -> Bool)
         добавить("CloudKit.UInt.isSigned()", "Bool", "{ UInt.isSigned } as @Sendable () -> Bool", { UInt.isSigned } as @Sendable () -> Bool)
@@ -1152,11 +1150,11 @@ extension КаталогAPI {
         добавить("CloudKit.UInt16.magnitude(UInt16)", "UInt16", "{ $0.magnitude } as @Sendable (UInt16) -> UInt16", { $0.magnitude } as @Sendable (UInt16) -> UInt16)
         добавить("CloudKit.UInt16.max()", "UInt16", "{ UInt16.max } as @Sendable () -> UInt16", { UInt16.max } as @Sendable () -> UInt16)
         добавить("CloudKit.UInt16.min()", "UInt16", "{ UInt16.min } as @Sendable () -> UInt16", { UInt16.min } as @Sendable () -> UInt16)
+        добавить("CloudKit.UInt16.zero()", "UInt16", "{ UInt16.zero } as @Sendable () -> UInt16", { UInt16.zero } as @Sendable () -> UInt16)
+        добавить("CloudKit.UInt16.|(UInt16,UInt16)", "UInt16", "{ $0 | $1 } as @Sendable (UInt16, UInt16) -> UInt16", { $0 | $1 } as @Sendable (UInt16, UInt16) -> UInt16)
     }
 
     private mutating func часть1056() {
-        добавить("CloudKit.UInt16.zero()", "UInt16", "{ UInt16.zero } as @Sendable () -> UInt16", { UInt16.zero } as @Sendable () -> UInt16)
-        добавить("CloudKit.UInt16.|(UInt16,UInt16)", "UInt16", "{ $0 | $1 } as @Sendable (UInt16, UInt16) -> UInt16", { $0 | $1 } as @Sendable (UInt16, UInt16) -> UInt16)
         добавить("CloudKit.UInt16.~(UInt16)", "UInt16", "{ ~$0 } as @Sendable (UInt16) -> UInt16", { ~$0 } as @Sendable (UInt16) -> UInt16)
         добавить("CloudKit.UInt32.!=(UInt32,UInt32)", "Bool", "{ $0 != $1 } as @Sendable (UInt32, UInt32) -> Bool", { $0 != $1 } as @Sendable (UInt32, UInt32) -> Bool)
         добавить("CloudKit.UInt32.&(UInt32,UInt32)", "UInt32", "{ $0 & $1 } as @Sendable (UInt32, UInt32) -> UInt32", { $0 & $1 } as @Sendable (UInt32, UInt32) -> UInt32)
@@ -1203,11 +1201,11 @@ extension КаталогAPI {
         добавитьИзменение("CloudKit.UInt64.&*=(UInt64,UInt64) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout UInt64, UInt64) -> Void", { $0 &*= $1 } as @Sendable (inout UInt64, UInt64) -> Void)
         добавить("CloudKit.UInt64.&+(UInt64,UInt64)", "UInt64", "{ $0 &+ $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 &+ $1 } as @Sendable (UInt64, UInt64) -> UInt64)
         добавитьИзменение("CloudKit.UInt64.&+=(UInt64,UInt64) mutating", "Void", "{ $0 &+= $1 } as @Sendable (inout UInt64, UInt64) -> Void", { $0 &+= $1 } as @Sendable (inout UInt64, UInt64) -> Void)
+        добавить("CloudKit.UInt64.&-(UInt64,UInt64)", "UInt64", "{ $0 &- $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 &- $1 } as @Sendable (UInt64, UInt64) -> UInt64)
+        добавитьИзменение("CloudKit.UInt64.&-=(UInt64,UInt64) mutating", "Void", "{ $0 &-= $1 } as @Sendable (inout UInt64, UInt64) -> Void", { $0 &-= $1 } as @Sendable (inout UInt64, UInt64) -> Void)
     }
 
     private mutating func часть1104() {
-        добавить("CloudKit.UInt64.&-(UInt64,UInt64)", "UInt64", "{ $0 &- $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 &- $1 } as @Sendable (UInt64, UInt64) -> UInt64)
-        добавитьИзменение("CloudKit.UInt64.&-=(UInt64,UInt64) mutating", "Void", "{ $0 &-= $1 } as @Sendable (inout UInt64, UInt64) -> Void", { $0 &-= $1 } as @Sendable (inout UInt64, UInt64) -> Void)
         добавить("CloudKit.UInt64.&<<(UInt64,UInt64)", "UInt64", "{ $0 &<< $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 &<< $1 } as @Sendable (UInt64, UInt64) -> UInt64)
         добавить("CloudKit.UInt64.&>>(UInt64,UInt64)", "UInt64", "{ $0 &>> $1 } as @Sendable (UInt64, UInt64) -> UInt64", { $0 &>> $1 } as @Sendable (UInt64, UInt64) -> UInt64)
         добавить("CloudKit.UInt64.+(UInt64)", "UInt64", "{ +$0 } as @Sendable (UInt64) -> UInt64", { +$0 } as @Sendable (UInt64) -> UInt64)
@@ -1254,11 +1252,11 @@ extension КаталогAPI {
         добавитьИзменение("CloudKit.UInt8.-=(UInt8,UInt8) mutating", "Void", "{ $0 -= $1 } as @Sendable (inout UInt8, UInt8) -> Void", { $0 -= $1 } as @Sendable (inout UInt8, UInt8) -> Void)
         добавить("CloudKit.UInt8.<(UInt8,UInt8)", "Bool", "{ $0 < $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 < $1 } as @Sendable (UInt8, UInt8) -> Bool)
         добавить("CloudKit.UInt8.<=(UInt8,UInt8)", "Bool", "{ $0 <= $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 <= $1 } as @Sendable (UInt8, UInt8) -> Bool)
+        добавить("CloudKit.UInt8.==(UInt8,UInt8)", "Bool", "{ $0 == $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 == $1 } as @Sendable (UInt8, UInt8) -> Bool)
+        добавить("CloudKit.UInt8.>(UInt8,UInt8)", "Bool", "{ $0 > $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 > $1 } as @Sendable (UInt8, UInt8) -> Bool)
     }
 
     private mutating func часть1152() {
-        добавить("CloudKit.UInt8.==(UInt8,UInt8)", "Bool", "{ $0 == $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 == $1 } as @Sendable (UInt8, UInt8) -> Bool)
-        добавить("CloudKit.UInt8.>(UInt8,UInt8)", "Bool", "{ $0 > $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 > $1 } as @Sendable (UInt8, UInt8) -> Bool)
         добавить("CloudKit.UInt8.>=(UInt8,UInt8)", "Bool", "{ $0 >= $1 } as @Sendable (UInt8, UInt8) -> Bool", { $0 >= $1 } as @Sendable (UInt8, UInt8) -> Bool)
         добавить("CloudKit.UInt8.^(UInt8,UInt8)", "UInt8", "{ $0 ^ $1 } as @Sendable (UInt8, UInt8) -> UInt8", { $0 ^ $1 } as @Sendable (UInt8, UInt8) -> UInt8)
         добавить("CloudKit.UInt8.advanced(UInt8,Int)", "UInt8", "{ $0.advanced(by: $1) } as @Sendable (UInt8, Int) -> UInt8", { $0.advanced(by: $1) } as @Sendable (UInt8, Int) -> UInt8)

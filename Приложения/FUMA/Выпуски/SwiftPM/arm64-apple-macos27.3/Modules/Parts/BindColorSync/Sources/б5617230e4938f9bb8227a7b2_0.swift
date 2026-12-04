@@ -1,11 +1,14 @@
 // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+#if arch(arm64) && compiler(>=6.4) && canImport(AccessoryAccess)
+import БиблиотекаSDK
 // Создано генератором фум-привязки из карточек API.
 import ColorSync
 import Foundation
 import class ColorSync.ColorSyncProfile
 
-extension КаталогAPI {
-    mutating func б0bd05e667de063e89e14c1f2() {
+@available(macOS 27.3, *)
+extension ПоставщикSDK {
+    mutating func б5617230e4938f9bb8227a7b2_0() {
         часть0()
         часть48()
         часть96()
@@ -117,3 +120,4 @@ extension КаталогAPI {
         добавить("ColorSync.kColorSyncByteOrderMask() get", "Int", "{ ColorSync.kColorSyncByteOrderMask } as @Sendable () -> Int", { ColorSync.kColorSyncByteOrderMask } as @Sendable () -> Int)
     }
 }
+#endif

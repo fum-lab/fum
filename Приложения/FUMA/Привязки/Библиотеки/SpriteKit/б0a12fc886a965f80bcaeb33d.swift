@@ -9,6 +9,7 @@ extension КаталогAPI {
     }
 
     private mutating func часть0() {
+        добавить("SpriteKit.SKAction.repeat(SKAction,count:Int)", "SKAction", "{ SKAction.repeat($0, count: $1) } as @MainActor @Sendable (SKAction, Int) -> SKAction", { SKAction.repeat($0, count: $1) } as @MainActor @Sendable (SKAction, Int) -> SKAction, главныйАктор: true)
         добавить("SpriteKit.SKNode.focusBehavior(SKNode)", "SKNodeFocusBehavior", "{ $0.focusBehavior } as @MainActor @Sendable (SKNode) -> SKNodeFocusBehavior", { $0.focusBehavior } as @MainActor @Sendable (SKNode) -> SKNodeFocusBehavior, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKNode.focusBehavior(SKNode,SKNodeFocusBehavior) set", "Void", "{ $0.focusBehavior = $1 } as @MainActor @Sendable (inout SKNode, SKNodeFocusBehavior) -> Void", { $0.focusBehavior = $1 } as @MainActor @Sendable (inout SKNode, SKNodeFocusBehavior) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKNode.isFocused(SKNode)", "Bool", "{ $0.isFocused } as @MainActor @Sendable (SKNode) -> Bool", { $0.isFocused } as @MainActor @Sendable (SKNode) -> Bool, главныйАктор: true)

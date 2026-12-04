@@ -12,7 +12,7 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("ExceptionHandling.NSExceptionHandler.default()", "NSExceptionHandler?", "{ NSExceptionHandler.default() } as @MainActor @Sendable () -> NSExceptionHandler?", { NSExceptionHandler.default() } as @MainActor @Sendable () -> NSExceptionHandler?, главныйАктор: true)
+        добавить("ExceptionHandling.NSExceptionHandler.default()", "NSExceptionHandler?", "{ NSExceptionHandler.`default`() } as @MainActor @Sendable () -> NSExceptionHandler?", { NSExceptionHandler.`default`() } as @MainActor @Sendable () -> NSExceptionHandler?, главныйАктор: true)
         добавить("ExceptionHandling.NSExceptionHandler.exceptionHandlingMask(NSExceptionHandler)", "Int", "{ $0.exceptionHandlingMask() } as @MainActor @Sendable (NSExceptionHandler) -> Int", { $0.exceptionHandlingMask() } as @MainActor @Sendable (NSExceptionHandler) -> Int, главныйАктор: true)
         добавить("ExceptionHandling.NSExceptionHandler.exceptionHangingMask(NSExceptionHandler)", "Int", "{ $0.exceptionHangingMask() } as @MainActor @Sendable (NSExceptionHandler) -> Int", { $0.exceptionHangingMask() } as @MainActor @Sendable (NSExceptionHandler) -> Int, главныйАктор: true)
         добавить("ExceptionHandling.NSExceptionHandler.setExceptionHandlingMask(NSExceptionHandler,Int)", "Void", "{ $0.setExceptionHandlingMask($1) } as @MainActor @Sendable (NSExceptionHandler, Int) -> Void", { $0.setExceptionHandlingMask($1) } as @MainActor @Sendable (NSExceptionHandler, Int) -> Void, главныйАктор: true)

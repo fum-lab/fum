@@ -22,6 +22,7 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("Foundation.FileManager.ItemReplacementOptions.isDisjoint(FileManager.ItemReplacementOptions,FileManager.ItemReplacementOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (FileManager.ItemReplacementOptions, FileManager.ItemReplacementOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (FileManager.ItemReplacementOptions, FileManager.ItemReplacementOptions) -> Bool)
         добавить("Foundation.FileManager.ItemReplacementOptions.isEmpty(FileManager.ItemReplacementOptions)", "Bool", "{ $0.isEmpty } as @Sendable (FileManager.ItemReplacementOptions) -> Bool", { $0.isEmpty } as @Sendable (FileManager.ItemReplacementOptions) -> Bool)
         добавить("Foundation.FileManager.ItemReplacementOptions.isStrictSubset(FileManager.ItemReplacementOptions,FileManager.ItemReplacementOptions)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (FileManager.ItemReplacementOptions, FileManager.ItemReplacementOptions) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (FileManager.ItemReplacementOptions, FileManager.ItemReplacementOptions) -> Bool)
         добавить("Foundation.FileManager.ItemReplacementOptions.isStrictSuperset(FileManager.ItemReplacementOptions,FileManager.ItemReplacementOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (FileManager.ItemReplacementOptions, FileManager.ItemReplacementOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (FileManager.ItemReplacementOptions, FileManager.ItemReplacementOptions) -> Bool)
@@ -69,10 +70,10 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.FileManager.SearchPathDomainMask.formUnion(FileManager.SearchPathDomainMask,FileManager.SearchPathDomainMask) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> Void", { $0.formUnion($1) } as @Sendable (inout FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> Void)
         добавить("Foundation.FileManager.SearchPathDomainMask.init()", "FileManager.SearchPathDomainMask", "{ FileManager.SearchPathDomainMask() } as @Sendable () -> FileManager.SearchPathDomainMask", { FileManager.SearchPathDomainMask() } as @Sendable () -> FileManager.SearchPathDomainMask)
         добавить("Foundation.FileManager.SearchPathDomainMask.init(rawValue:UInt)", "FileManager.SearchPathDomainMask", "{ FileManager.SearchPathDomainMask(rawValue: $0) } as @Sendable (UInt) -> FileManager.SearchPathDomainMask", { FileManager.SearchPathDomainMask(rawValue: $0) } as @Sendable (UInt) -> FileManager.SearchPathDomainMask)
-        добавить("Foundation.FileManager.SearchPathDomainMask.intersection(FileManager.SearchPathDomainMask,FileManager.SearchPathDomainMask)", "FileManager.SearchPathDomainMask", "{ $0.intersection($1) } as @Sendable (FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> FileManager.SearchPathDomainMask", { $0.intersection($1) } as @Sendable (FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> FileManager.SearchPathDomainMask)
     }
 
     private mutating func часть48() {
+        добавить("Foundation.FileManager.SearchPathDomainMask.intersection(FileManager.SearchPathDomainMask,FileManager.SearchPathDomainMask)", "FileManager.SearchPathDomainMask", "{ $0.intersection($1) } as @Sendable (FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> FileManager.SearchPathDomainMask", { $0.intersection($1) } as @Sendable (FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> FileManager.SearchPathDomainMask)
         добавить("Foundation.FileManager.SearchPathDomainMask.isDisjoint(FileManager.SearchPathDomainMask,FileManager.SearchPathDomainMask)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> Bool)
         добавить("Foundation.FileManager.SearchPathDomainMask.isEmpty(FileManager.SearchPathDomainMask)", "Bool", "{ $0.isEmpty } as @Sendable (FileManager.SearchPathDomainMask) -> Bool", { $0.isEmpty } as @Sendable (FileManager.SearchPathDomainMask) -> Bool)
         добавить("Foundation.FileManager.SearchPathDomainMask.isStrictSubset(FileManager.SearchPathDomainMask,FileManager.SearchPathDomainMask)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (FileManager.SearchPathDomainMask, FileManager.SearchPathDomainMask) -> Bool)
@@ -120,10 +121,10 @@ extension ПоставщикSDK {
         добавить("Foundation.FileManager.componentsToDisplay(FileManager,String)", "[String]?", "{ $0.componentsToDisplay(forPath: $1) } as @MainActor @Sendable (FileManager, String) -> [String]?", { $0.componentsToDisplay(forPath: $1) } as @MainActor @Sendable (FileManager, String) -> [String]?, главныйАктор: true)
         добавить("Foundation.FileManager.containerURL(FileManager,String)", "URL?", "{ $0.containerURL(forSecurityApplicationGroupIdentifier: $1) } as @MainActor @Sendable (FileManager, String) -> URL?", { $0.containerURL(forSecurityApplicationGroupIdentifier: $1) } as @MainActor @Sendable (FileManager, String) -> URL?, главныйАктор: true)
         добавить("Foundation.FileManager.contents(FileManager,String)", "Data?", "{ $0.contents(atPath: $1) } as @MainActor @Sendable (FileManager, String) -> Data?", { $0.contents(atPath: $1) } as @MainActor @Sendable (FileManager, String) -> Data?, главныйАктор: true)
-        добавить("Foundation.FileManager.contentsEqual(FileManager,String,String)", "Bool", "{ $0.contentsEqual(atPath: $1, andPath: $2) } as @MainActor @Sendable (FileManager, String, String) -> Bool", { $0.contentsEqual(atPath: $1, andPath: $2) } as @MainActor @Sendable (FileManager, String, String) -> Bool, главныйАктор: true)
     }
 
     private mutating func часть96() {
+        добавить("Foundation.FileManager.contentsEqual(FileManager,String,String)", "Bool", "{ $0.contentsEqual(atPath: $1, andPath: $2) } as @MainActor @Sendable (FileManager, String, String) -> Bool", { $0.contentsEqual(atPath: $1, andPath: $2) } as @MainActor @Sendable (FileManager, String, String) -> Bool, главныйАктор: true)
         добавить("Foundation.FileManager.contentsOfDirectory(FileManager,String) throws", "[String]", "{ try $0.contentsOfDirectory(atPath: $1) } as @MainActor @Sendable (FileManager, String) throws -> [String]", { try $0.contentsOfDirectory(atPath: $1) } as @MainActor @Sendable (FileManager, String) throws -> [String], главныйАктор: true)
         добавить("Foundation.FileManager.contentsOfDirectory(FileManager,URL,[URLResourceKey]?,FileManager.DirectoryEnumerationOptions) throws", "[URL]", "{ try $0.contentsOfDirectory(at: $1, includingPropertiesForKeys: $2, options: $3) } as @MainActor @Sendable (FileManager, URL, [URLResourceKey]?, FileManager.DirectoryEnumerationOptions) throws -> [URL]", { try $0.contentsOfDirectory(at: $1, includingPropertiesForKeys: $2, options: $3) } as @MainActor @Sendable (FileManager, URL, [URLResourceKey]?, FileManager.DirectoryEnumerationOptions) throws -> [URL], главныйАктор: true)
         добавить("Foundation.FileManager.copyItem(FileManager,String,String) throws", "Void", "{ try $0.copyItem(atPath: $1, toPath: $2) } as @MainActor @Sendable (FileManager, String, String) throws -> Void", { try $0.copyItem(atPath: $1, toPath: $2) } as @MainActor @Sendable (FileManager, String, String) throws -> Void, главныйАктор: true)
@@ -171,10 +172,10 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.FileWrapper.ReadingOptions.formSymmetricDifference(FileWrapper.ReadingOptions,FileWrapper.ReadingOptions) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout FileWrapper.ReadingOptions, FileWrapper.ReadingOptions) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout FileWrapper.ReadingOptions, FileWrapper.ReadingOptions) -> Void)
         добавитьИзменение("Foundation.FileWrapper.ReadingOptions.formUnion(FileWrapper.ReadingOptions,FileWrapper.ReadingOptions) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout FileWrapper.ReadingOptions, FileWrapper.ReadingOptions) -> Void", { $0.formUnion($1) } as @Sendable (inout FileWrapper.ReadingOptions, FileWrapper.ReadingOptions) -> Void)
         добавить("Foundation.FileWrapper.ReadingOptions.immediate()", "FileWrapper.ReadingOptions", "{ FileWrapper.ReadingOptions.immediate } as @Sendable () -> FileWrapper.ReadingOptions", { FileWrapper.ReadingOptions.immediate } as @Sendable () -> FileWrapper.ReadingOptions)
-        добавить("Foundation.FileWrapper.ReadingOptions.init()", "FileWrapper.ReadingOptions", "{ FileWrapper.ReadingOptions() } as @Sendable () -> FileWrapper.ReadingOptions", { FileWrapper.ReadingOptions() } as @Sendable () -> FileWrapper.ReadingOptions)
     }
 
     private mutating func часть144() {
+        добавить("Foundation.FileWrapper.ReadingOptions.init()", "FileWrapper.ReadingOptions", "{ FileWrapper.ReadingOptions() } as @Sendable () -> FileWrapper.ReadingOptions", { FileWrapper.ReadingOptions() } as @Sendable () -> FileWrapper.ReadingOptions)
         добавить("Foundation.FileWrapper.ReadingOptions.init(rawValue:UInt)", "FileWrapper.ReadingOptions", "{ FileWrapper.ReadingOptions(rawValue: $0) } as @Sendable (UInt) -> FileWrapper.ReadingOptions", { FileWrapper.ReadingOptions(rawValue: $0) } as @Sendable (UInt) -> FileWrapper.ReadingOptions)
         добавить("Foundation.FileWrapper.ReadingOptions.intersection(FileWrapper.ReadingOptions,FileWrapper.ReadingOptions)", "FileWrapper.ReadingOptions", "{ $0.intersection($1) } as @Sendable (FileWrapper.ReadingOptions, FileWrapper.ReadingOptions) -> FileWrapper.ReadingOptions", { $0.intersection($1) } as @Sendable (FileWrapper.ReadingOptions, FileWrapper.ReadingOptions) -> FileWrapper.ReadingOptions)
         добавить("Foundation.FileWrapper.ReadingOptions.isDisjoint(FileWrapper.ReadingOptions,FileWrapper.ReadingOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (FileWrapper.ReadingOptions, FileWrapper.ReadingOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (FileWrapper.ReadingOptions, FileWrapper.ReadingOptions) -> Bool)
@@ -222,10 +223,10 @@ extension ПоставщикSDK {
         добавить("Foundation.FileWrapper.isDirectory(FileWrapper)", "Bool", "{ $0.isDirectory } as @MainActor @Sendable (FileWrapper) -> Bool", { $0.isDirectory } as @MainActor @Sendable (FileWrapper) -> Bool, главныйАктор: true)
         добавить("Foundation.FileWrapper.isRegularFile(FileWrapper)", "Bool", "{ $0.isRegularFile } as @MainActor @Sendable (FileWrapper) -> Bool", { $0.isRegularFile } as @MainActor @Sendable (FileWrapper) -> Bool, главныйАктор: true)
         добавить("Foundation.FileWrapper.isSymbolicLink(FileWrapper)", "Bool", "{ $0.isSymbolicLink } as @MainActor @Sendable (FileWrapper) -> Bool", { $0.isSymbolicLink } as @MainActor @Sendable (FileWrapper) -> Bool, главныйАктор: true)
-        добавить("Foundation.FileWrapper.keyForChildFileWrapper(FileWrapper,FileWrapper)", "String?", "{ $0.keyForChildFileWrapper($1) } as @MainActor @Sendable (FileWrapper, FileWrapper) -> String?", { $0.keyForChildFileWrapper($1) } as @MainActor @Sendable (FileWrapper, FileWrapper) -> String?, главныйАктор: true)
     }
 
     private mutating func часть192() {
+        добавить("Foundation.FileWrapper.keyForChildFileWrapper(FileWrapper,FileWrapper)", "String?", "{ $0.keyForChildFileWrapper($1) } as @MainActor @Sendable (FileWrapper, FileWrapper) -> String?", { $0.keyForChildFileWrapper($1) } as @MainActor @Sendable (FileWrapper, FileWrapper) -> String?, главныйАктор: true)
         добавить("Foundation.FileWrapper.matchesContents(FileWrapper,URL)", "Bool", "{ $0.matchesContents(of: $1) } as @MainActor @Sendable (FileWrapper, URL) -> Bool", { $0.matchesContents(of: $1) } as @MainActor @Sendable (FileWrapper, URL) -> Bool, главныйАктор: true)
         добавить("Foundation.FileWrapper.preferredFilename(FileWrapper)", "String?", "{ $0.preferredFilename } as @MainActor @Sendable (FileWrapper) -> String?", { $0.preferredFilename } as @MainActor @Sendable (FileWrapper) -> String?, главныйАктор: true)
         добавитьИзменение("Foundation.FileWrapper.preferredFilename(FileWrapper,String?) set", "Void", "{ $0.preferredFilename = $1 } as @MainActor @Sendable (inout FileWrapper, String?) -> Void", { $0.preferredFilename = $1 } as @MainActor @Sendable (inout FileWrapper, String?) -> Void, главныйАктор: true)
@@ -273,10 +274,10 @@ extension ПоставщикSDK {
         добавить("Foundation.HTTPCookie.isHTTPOnly(HTTPCookie)", "Bool", "{ $0.isHTTPOnly } as @Sendable (HTTPCookie) -> Bool", { $0.isHTTPOnly } as @Sendable (HTTPCookie) -> Bool)
         добавить("Foundation.HTTPCookie.isSecure(HTTPCookie)", "Bool", "{ $0.isSecure } as @Sendable (HTTPCookie) -> Bool", { $0.isSecure } as @Sendable (HTTPCookie) -> Bool)
         добавить("Foundation.HTTPCookie.isSessionOnly(HTTPCookie)", "Bool", "{ $0.isSessionOnly } as @Sendable (HTTPCookie) -> Bool", { $0.isSessionOnly } as @Sendable (HTTPCookie) -> Bool)
-        добавить("Foundation.HTTPCookie.name(HTTPCookie)", "String", "{ $0.name } as @Sendable (HTTPCookie) -> String", { $0.name } as @Sendable (HTTPCookie) -> String)
     }
 
     private mutating func часть240() {
+        добавить("Foundation.HTTPCookie.name(HTTPCookie)", "String", "{ $0.name } as @Sendable (HTTPCookie) -> String", { $0.name } as @Sendable (HTTPCookie) -> String)
         добавить("Foundation.HTTPCookie.path(HTTPCookie)", "String", "{ $0.path } as @Sendable (HTTPCookie) -> String", { $0.path } as @Sendable (HTTPCookie) -> String)
         добавить("Foundation.HTTPCookie.portList(HTTPCookie)", "[NSNumber]?", "{ $0.portList } as @Sendable (HTTPCookie) -> [NSNumber]?", { $0.portList } as @Sendable (HTTPCookie) -> [NSNumber]?)
         добавить("Foundation.HTTPCookie.requestHeaderFields(with:[HTTPCookie])", "[String : String]", "{ HTTPCookie.requestHeaderFields(with: $0) } as @Sendable ([HTTPCookie]) -> [String : String]", { HTTPCookie.requestHeaderFields(with: $0) } as @Sendable ([HTTPCookie]) -> [String : String])
@@ -324,10 +325,10 @@ extension ПоставщикSDK {
         добавить("Foundation.HTTPCookieStringPolicy.sameSiteLax()", "HTTPCookieStringPolicy", "{ HTTPCookieStringPolicy.sameSiteLax } as @Sendable () -> HTTPCookieStringPolicy", { HTTPCookieStringPolicy.sameSiteLax } as @Sendable () -> HTTPCookieStringPolicy)
         добавить("Foundation.HTTPCookieStringPolicy.sameSiteStrict()", "HTTPCookieStringPolicy", "{ HTTPCookieStringPolicy.sameSiteStrict } as @Sendable () -> HTTPCookieStringPolicy", { HTTPCookieStringPolicy.sameSiteStrict } as @Sendable () -> HTTPCookieStringPolicy)
         добавить("Foundation.HTTPURLResponse.init(url:URL,statusCode:Int,httpVersion:String?,headerFields:[String : String]?)", "HTTPURLResponse?", "{ HTTPURLResponse(url: $0, statusCode: $1, httpVersion: $2, headerFields: $3) } as @Sendable (URL, Int, String?, [String : String]?) -> HTTPURLResponse?", { HTTPURLResponse(url: $0, statusCode: $1, httpVersion: $2, headerFields: $3) } as @Sendable (URL, Int, String?, [String : String]?) -> HTTPURLResponse?)
-        добавить("Foundation.HTTPURLResponse.localizedString(forStatusCode:Int)", "String", "{ HTTPURLResponse.localizedString(forStatusCode: $0) } as @Sendable (Int) -> String", { HTTPURLResponse.localizedString(forStatusCode: $0) } as @Sendable (Int) -> String)
     }
 
     private mutating func часть288() {
+        добавить("Foundation.HTTPURLResponse.localizedString(forStatusCode:Int)", "String", "{ HTTPURLResponse.localizedString(forStatusCode: $0) } as @Sendable (Int) -> String", { HTTPURLResponse.localizedString(forStatusCode: $0) } as @Sendable (Int) -> String)
         добавить("Foundation.HTTPURLResponse.statusCode(HTTPURLResponse)", "Int", "{ $0.statusCode } as @Sendable (HTTPURLResponse) -> Int", { $0.statusCode } as @Sendable (HTTPURLResponse) -> Int)
         добавить("Foundation.HTTPURLResponse.value(HTTPURLResponse,String)", "String?", "{ $0.value(forHTTPHeaderField: $1) } as @Sendable (HTTPURLResponse, String) -> String?", { $0.value(forHTTPHeaderField: $1) } as @Sendable (HTTPURLResponse, String) -> String?)
         добавить("Foundation.ISO8601DateFormatter.Options.!=(ISO8601DateFormatter.Options,ISO8601DateFormatter.Options)", "Bool", "{ $0 != $1 } as @Sendable (ISO8601DateFormatter.Options, ISO8601DateFormatter.Options) -> Bool", { $0 != $1 } as @Sendable (ISO8601DateFormatter.Options, ISO8601DateFormatter.Options) -> Bool)
@@ -375,10 +376,10 @@ extension ПоставщикSDK {
         добавить("Foundation.IndexPath.<=(IndexPath,IndexPath)", "Bool", "{ $0 <= $1 } as @Sendable (IndexPath, IndexPath) -> Bool", { $0 <= $1 } as @Sendable (IndexPath, IndexPath) -> Bool)
         добавить("Foundation.IndexPath.==(IndexPath,IndexPath)", "Bool", "{ $0 == $1 } as @Sendable (IndexPath, IndexPath) -> Bool", { $0 == $1 } as @Sendable (IndexPath, IndexPath) -> Bool)
         добавить("Foundation.IndexPath.>(IndexPath,IndexPath)", "Bool", "{ $0 > $1 } as @Sendable (IndexPath, IndexPath) -> Bool", { $0 > $1 } as @Sendable (IndexPath, IndexPath) -> Bool)
-        добавить("Foundation.IndexPath.>=(IndexPath,IndexPath)", "Bool", "{ $0 >= $1 } as @Sendable (IndexPath, IndexPath) -> Bool", { $0 >= $1 } as @Sendable (IndexPath, IndexPath) -> Bool)
     }
 
     private mutating func часть336() {
+        добавить("Foundation.IndexPath.>=(IndexPath,IndexPath)", "Bool", "{ $0 >= $1 } as @Sendable (IndexPath, IndexPath) -> Bool", { $0 >= $1 } as @Sendable (IndexPath, IndexPath) -> Bool)
         добавитьИзменение("Foundation.IndexPath.append(IndexPath,Array<IndexPath.Element>) mutating", "Void", "{ $0.append($1) } as @Sendable (inout IndexPath, Array<IndexPath.Element>) -> Void", { $0.append($1) } as @Sendable (inout IndexPath, Array<IndexPath.Element>) -> Void)
         добавитьИзменение("Foundation.IndexPath.append(IndexPath,IndexPath) mutating", "Void", "{ $0.append($1) } as @Sendable (inout IndexPath, IndexPath) -> Void", { $0.append($1) } as @Sendable (inout IndexPath, IndexPath) -> Void)
         добавитьИзменение("Foundation.IndexPath.append(IndexPath,IndexPath.Element) mutating", "Void", "{ $0.append($1) } as @Sendable (inout IndexPath, IndexPath.Element) -> Void", { $0.append($1) } as @Sendable (inout IndexPath, IndexPath.Element) -> Void)
@@ -426,10 +427,10 @@ extension ПоставщикSDK {
         добавить("Foundation.IndexSet.description(IndexSet)", "String", "{ $0.description } as @Sendable (IndexSet) -> String", { $0.description } as @Sendable (IndexSet) -> String)
         добавить("Foundation.IndexSet.endIndex(IndexSet)", "IndexSet.Index", "{ $0.endIndex } as @Sendable (IndexSet) -> IndexSet.Index", { $0.endIndex } as @Sendable (IndexSet) -> IndexSet.Index)
         добавить("Foundation.IndexSet.first(IndexSet)", "IndexSet.Element?", "{ $0.first } as @Sendable (IndexSet) -> IndexSet.Element?", { $0.first } as @Sendable (IndexSet) -> IndexSet.Element?)
-        добавитьИзменение("Foundation.IndexSet.formIntersection(IndexSet,IndexSet) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout IndexSet, IndexSet) -> Void", { $0.formIntersection($1) } as @Sendable (inout IndexSet, IndexSet) -> Void)
     }
 
     private mutating func часть384() {
+        добавитьИзменение("Foundation.IndexSet.formIntersection(IndexSet,IndexSet) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout IndexSet, IndexSet) -> Void", { $0.formIntersection($1) } as @Sendable (inout IndexSet, IndexSet) -> Void)
         добавитьИзменение("Foundation.IndexSet.formSymmetricDifference(IndexSet,IndexSet) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout IndexSet, IndexSet) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout IndexSet, IndexSet) -> Void)
         добавитьИзменение("Foundation.IndexSet.formUnion(IndexSet,IndexSet) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout IndexSet, IndexSet) -> Void", { $0.formUnion($1) } as @Sendable (inout IndexSet, IndexSet) -> Void)
         добавить("Foundation.IndexSet.hashValue(IndexSet)", "Int", "{ $0.hashValue } as @Sendable (IndexSet) -> Int", { $0.hashValue } as @Sendable (IndexSet) -> Int)
@@ -477,10 +478,10 @@ extension ПоставщикSDK {
         добавить("Foundation.InlinePresentationIntent.!=(InlinePresentationIntent,InlinePresentationIntent)", "Bool", "{ $0 != $1 } as @Sendable (InlinePresentationIntent, InlinePresentationIntent) -> Bool", { $0 != $1 } as @Sendable (InlinePresentationIntent, InlinePresentationIntent) -> Bool)
         добавить("Foundation.InlinePresentationIntent.blockHTML()", "InlinePresentationIntent", "{ InlinePresentationIntent.blockHTML } as @Sendable () -> InlinePresentationIntent", { InlinePresentationIntent.blockHTML } as @Sendable () -> InlinePresentationIntent)
         добавить("Foundation.InlinePresentationIntent.code()", "InlinePresentationIntent", "{ InlinePresentationIntent.code } as @Sendable () -> InlinePresentationIntent", { InlinePresentationIntent.code } as @Sendable () -> InlinePresentationIntent)
-        добавить("Foundation.InlinePresentationIntent.contains(InlinePresentationIntent,InlinePresentationIntent)", "Bool", "{ $0.contains($1) } as @Sendable (InlinePresentationIntent, InlinePresentationIntent) -> Bool", { $0.contains($1) } as @Sendable (InlinePresentationIntent, InlinePresentationIntent) -> Bool)
     }
 
     private mutating func часть432() {
+        добавить("Foundation.InlinePresentationIntent.contains(InlinePresentationIntent,InlinePresentationIntent)", "Bool", "{ $0.contains($1) } as @Sendable (InlinePresentationIntent, InlinePresentationIntent) -> Bool", { $0.contains($1) } as @Sendable (InlinePresentationIntent, InlinePresentationIntent) -> Bool)
         добавить("Foundation.InlinePresentationIntent.emphasized()", "InlinePresentationIntent", "{ InlinePresentationIntent.emphasized } as @Sendable () -> InlinePresentationIntent", { InlinePresentationIntent.emphasized } as @Sendable () -> InlinePresentationIntent)
         добавитьИзменение("Foundation.InlinePresentationIntent.formIntersection(InlinePresentationIntent,InlinePresentationIntent) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout InlinePresentationIntent, InlinePresentationIntent) -> Void", { $0.formIntersection($1) } as @Sendable (inout InlinePresentationIntent, InlinePresentationIntent) -> Void)
         добавитьИзменение("Foundation.InlinePresentationIntent.formSymmetricDifference(InlinePresentationIntent,InlinePresentationIntent) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout InlinePresentationIntent, InlinePresentationIntent) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout InlinePresentationIntent, InlinePresentationIntent) -> Void)
@@ -528,10 +529,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Int.>(Int,Int)", "Bool", "{ $0 > $1 } as @Sendable (Int, Int) -> Bool", { $0 > $1 } as @Sendable (Int, Int) -> Bool)
         добавить("Foundation.Int.>=(Int,Int)", "Bool", "{ $0 >= $1 } as @Sendable (Int, Int) -> Bool", { $0 >= $1 } as @Sendable (Int, Int) -> Bool)
         добавить("Foundation.Int.^(Int,Int)", "Int", "{ $0 ^ $1 } as @Sendable (Int, Int) -> Int", { $0 ^ $1 } as @Sendable (Int, Int) -> Int)
-        добавить("Foundation.Int.bigEndian(Int)", "Int", "{ $0.bigEndian } as @Sendable (Int) -> Int", { $0.bigEndian } as @Sendable (Int) -> Int)
     }
 
     private mutating func часть480() {
+        добавить("Foundation.Int.bigEndian(Int)", "Int", "{ $0.bigEndian } as @Sendable (Int) -> Int", { $0.bigEndian } as @Sendable (Int) -> Int)
         добавить("Foundation.Int.bitWidth(Int)", "Int", "{ $0.bitWidth } as @Sendable (Int) -> Int", { $0.bitWidth } as @Sendable (Int) -> Int)
         добавить("Foundation.Int.description(Int)", "String", "{ $0.description } as @Sendable (Int) -> String", { $0.description } as @Sendable (Int) -> String)
         добавить("Foundation.Int.formatted(Int)", "String", "{ $0.formatted() } as @Sendable (Int) -> String", { $0.formatted() } as @Sendable (Int) -> String)
@@ -579,10 +580,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Int16.init(String)", "Int16?", "{ Int16($0) } as @Sendable (String) -> Int16?", { Int16($0) } as @Sendable (String) -> Int16?)
         добавить("Foundation.Int16.init(bigEndian:Int16)", "Int16", "{ Int16(bigEndian: $0) } as @Sendable (Int16) -> Int16", { Int16(bigEndian: $0) } as @Sendable (Int16) -> Int16)
         добавить("Foundation.Int16.init(integerLiteral:Int16)", "Int16", "{ Int16(integerLiteral: $0) } as @Sendable (Int16) -> Int16", { Int16(integerLiteral: $0) } as @Sendable (Int16) -> Int16)
-        добавить("Foundation.Int16.init(littleEndian:Int16)", "Int16", "{ Int16(littleEndian: $0) } as @Sendable (Int16) -> Int16", { Int16(littleEndian: $0) } as @Sendable (Int16) -> Int16)
     }
 
     private mutating func часть528() {
+        добавить("Foundation.Int16.init(littleEndian:Int16)", "Int16", "{ Int16(littleEndian: $0) } as @Sendable (Int16) -> Int16", { Int16(littleEndian: $0) } as @Sendable (Int16) -> Int16)
         добавить("Foundation.Int16.isMultiple(Int16,Int16)", "Bool", "{ $0.isMultiple(of: $1) } as @Sendable (Int16, Int16) -> Bool", { $0.isMultiple(of: $1) } as @Sendable (Int16, Int16) -> Bool)
         добавить("Foundation.Int16.isSigned()", "Bool", "{ Int16.isSigned } as @Sendable () -> Bool", { Int16.isSigned } as @Sendable () -> Bool)
         добавить("Foundation.Int16.littleEndian(Int16)", "Int16", "{ $0.littleEndian } as @Sendable (Int16) -> Int16", { $0.littleEndian } as @Sendable (Int16) -> Int16)
@@ -593,7 +594,6 @@ extension ПоставщикSDK {
         добавить("Foundation.Int16.|(Int16,Int16)", "Int16", "{ $0 | $1 } as @Sendable (Int16, Int16) -> Int16", { $0 | $1 } as @Sendable (Int16, Int16) -> Int16)
         добавить("Foundation.Int16.~(Int16)", "Int16", "{ ~$0 } as @Sendable (Int16) -> Int16", { ~$0 } as @Sendable (Int16) -> Int16)
         добавить("Foundation.Int32.!=(Int32,Int32)", "Bool", "{ $0 != $1 } as @Sendable (Int32, Int32) -> Bool", { $0 != $1 } as @Sendable (Int32, Int32) -> Bool)
-        добавить("Foundation.Int32.&(Int32,Int32)", "Int32", "{ $0 & $1 } as @Sendable (Int32, Int32) -> Int32", { $0 & $1 } as @Sendable (Int32, Int32) -> Int32)
     }
 }
 #endif

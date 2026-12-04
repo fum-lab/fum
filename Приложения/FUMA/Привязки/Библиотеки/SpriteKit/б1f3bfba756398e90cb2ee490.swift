@@ -9,6 +9,7 @@ extension КаталогAPI {
     }
 
     private mutating func часть0() {
+        добавить("SpriteKit.SKAction.repeat(SKAction,count:Int)", "SKAction", "{ SKAction.`repeat`($0, count: $1) } as @MainActor @Sendable (SKAction, Int) -> SKAction", { SKAction.`repeat`($0, count: $1) } as @MainActor @Sendable (SKAction, Int) -> SKAction, главныйАктор: true)
         добавить("SpriteKit.SKNode.accessibilityFrame(SKNode)", "CGRect", "{ $0.accessibilityFrame } as @MainActor @Sendable (SKNode) -> CGRect", { $0.accessibilityFrame } as @MainActor @Sendable (SKNode) -> CGRect, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKNode.accessibilityFrame(SKNode,CGRect) set", "Void", "{ $0.accessibilityFrame = $1 } as @MainActor @Sendable (inout SKNode, CGRect) -> Void", { $0.accessibilityFrame = $1 } as @MainActor @Sendable (inout SKNode, CGRect) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKNode.accessibilityHelp(SKNode)", "String?", "{ $0.accessibilityHelp } as @MainActor @Sendable (SKNode) -> String?", { $0.accessibilityHelp } as @MainActor @Sendable (SKNode) -> String?, главныйАктор: true)

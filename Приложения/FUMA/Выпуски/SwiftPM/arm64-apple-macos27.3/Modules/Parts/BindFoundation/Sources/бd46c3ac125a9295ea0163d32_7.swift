@@ -22,6 +22,7 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("Foundation.NSAttributedString.EnumerationOptions.union(NSAttributedString.EnumerationOptions,NSAttributedString.EnumerationOptions)", "NSAttributedString.EnumerationOptions", "{ $0.union($1) } as @Sendable (NSAttributedString.EnumerationOptions, NSAttributedString.EnumerationOptions) -> NSAttributedString.EnumerationOptions", { $0.union($1) } as @Sendable (NSAttributedString.EnumerationOptions, NSAttributedString.EnumerationOptions) -> NSAttributedString.EnumerationOptions)
         добавить("Foundation.NSAttributedString.Key.!=(NSAttributedString.Key,NSAttributedString.Key)", "Bool", "{ $0 != $1 } as @Sendable (NSAttributedString.Key, NSAttributedString.Key) -> Bool", { $0 != $1 } as @Sendable (NSAttributedString.Key, NSAttributedString.Key) -> Bool)
         добавить("Foundation.NSAttributedString.Key.agreeWithArgument()", "NSAttributedString.Key", "{ NSAttributedString.Key.agreeWithArgument } as @Sendable () -> NSAttributedString.Key", { NSAttributedString.Key.agreeWithArgument } as @Sendable () -> NSAttributedString.Key)
         добавить("Foundation.NSAttributedString.Key.agreeWithConcept()", "NSAttributedString.Key", "{ NSAttributedString.Key.agreeWithConcept } as @Sendable () -> NSAttributedString.Key", { NSAttributedString.Key.agreeWithConcept } as @Sendable () -> NSAttributedString.Key)
@@ -69,10 +70,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSBinarySearchingOptions.init(rawValue:UInt)", "NSBinarySearchingOptions", "{ NSBinarySearchingOptions(rawValue: $0) } as @Sendable (UInt) -> NSBinarySearchingOptions", { NSBinarySearchingOptions(rawValue: $0) } as @Sendable (UInt) -> NSBinarySearchingOptions)
         добавить("Foundation.NSBinarySearchingOptions.insertionIndex()", "NSBinarySearchingOptions", "{ NSBinarySearchingOptions.insertionIndex } as @Sendable () -> NSBinarySearchingOptions", { NSBinarySearchingOptions.insertionIndex } as @Sendable () -> NSBinarySearchingOptions)
         добавить("Foundation.NSBinarySearchingOptions.intersection(NSBinarySearchingOptions,NSBinarySearchingOptions)", "NSBinarySearchingOptions", "{ $0.intersection($1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> NSBinarySearchingOptions", { $0.intersection($1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> NSBinarySearchingOptions)
-        добавить("Foundation.NSBinarySearchingOptions.isDisjoint(NSBinarySearchingOptions,NSBinarySearchingOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> Bool)
     }
 
     private mutating func часть48() {
+        добавить("Foundation.NSBinarySearchingOptions.isDisjoint(NSBinarySearchingOptions,NSBinarySearchingOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> Bool)
         добавить("Foundation.NSBinarySearchingOptions.isEmpty(NSBinarySearchingOptions)", "Bool", "{ $0.isEmpty } as @Sendable (NSBinarySearchingOptions) -> Bool", { $0.isEmpty } as @Sendable (NSBinarySearchingOptions) -> Bool)
         добавить("Foundation.NSBinarySearchingOptions.isStrictSubset(NSBinarySearchingOptions,NSBinarySearchingOptions)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> Bool)
         добавить("Foundation.NSBinarySearchingOptions.isStrictSuperset(NSBinarySearchingOptions,NSBinarySearchingOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSBinarySearchingOptions, NSBinarySearchingOptions) -> Bool)
@@ -120,10 +121,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSCalendar.Identifier.odia()", "NSCalendar.Identifier", "{ NSCalendar.Identifier.odia } as @Sendable () -> NSCalendar.Identifier", { NSCalendar.Identifier.odia } as @Sendable () -> NSCalendar.Identifier)
         добавить("Foundation.NSCalendar.Identifier.persian()", "NSCalendar.Identifier", "{ NSCalendar.Identifier.persian } as @Sendable () -> NSCalendar.Identifier", { NSCalendar.Identifier.persian } as @Sendable () -> NSCalendar.Identifier)
         добавить("Foundation.NSCalendar.Identifier.republicOfChina()", "NSCalendar.Identifier", "{ NSCalendar.Identifier.republicOfChina } as @Sendable () -> NSCalendar.Identifier", { NSCalendar.Identifier.republicOfChina } as @Sendable () -> NSCalendar.Identifier)
-        добавить("Foundation.NSCalendar.Identifier.tamil()", "NSCalendar.Identifier", "{ NSCalendar.Identifier.tamil } as @Sendable () -> NSCalendar.Identifier", { NSCalendar.Identifier.tamil } as @Sendable () -> NSCalendar.Identifier)
     }
 
     private mutating func часть96() {
+        добавить("Foundation.NSCalendar.Identifier.tamil()", "NSCalendar.Identifier", "{ NSCalendar.Identifier.tamil } as @Sendable () -> NSCalendar.Identifier", { NSCalendar.Identifier.tamil } as @Sendable () -> NSCalendar.Identifier)
         добавить("Foundation.NSCalendar.Identifier.telugu()", "NSCalendar.Identifier", "{ NSCalendar.Identifier.telugu } as @Sendable () -> NSCalendar.Identifier", { NSCalendar.Identifier.telugu } as @Sendable () -> NSCalendar.Identifier)
         добавить("Foundation.NSCalendar.Identifier.vietnamese()", "NSCalendar.Identifier", "{ NSCalendar.Identifier.vietnamese } as @Sendable () -> NSCalendar.Identifier", { NSCalendar.Identifier.vietnamese } as @Sendable () -> NSCalendar.Identifier)
         добавить("Foundation.NSCalendar.Identifier.vikram()", "NSCalendar.Identifier", "{ NSCalendar.Identifier.vikram } as @Sendable () -> NSCalendar.Identifier", { NSCalendar.Identifier.vikram } as @Sendable () -> NSCalendar.Identifier)
@@ -171,10 +172,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSCalendar.Unit.isLeapMonth()", "NSCalendar.Unit", "{ NSCalendar.Unit.isLeapMonth } as @Sendable () -> NSCalendar.Unit", { NSCalendar.Unit.isLeapMonth } as @Sendable () -> NSCalendar.Unit)
         добавить("Foundation.NSCalendar.Unit.isRepeatedDay()", "NSCalendar.Unit", "{ NSCalendar.Unit.isRepeatedDay } as @Sendable () -> NSCalendar.Unit", { NSCalendar.Unit.isRepeatedDay } as @Sendable () -> NSCalendar.Unit)
         добавить("Foundation.NSCalendar.Unit.isStrictSubset(NSCalendar.Unit,NSCalendar.Unit)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool)
-        добавить("Foundation.NSCalendar.Unit.isStrictSuperset(NSCalendar.Unit,NSCalendar.Unit)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool)
     }
 
     private mutating func часть144() {
+        добавить("Foundation.NSCalendar.Unit.isStrictSuperset(NSCalendar.Unit,NSCalendar.Unit)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool)
         добавить("Foundation.NSCalendar.Unit.isSubset(NSCalendar.Unit,NSCalendar.Unit)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool", { $0.isSubset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool)
         добавить("Foundation.NSCalendar.Unit.isSuperset(NSCalendar.Unit,NSCalendar.Unit)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (NSCalendar.Unit, NSCalendar.Unit) -> Bool)
         добавить("Foundation.NSCalendar.Unit.minute()", "NSCalendar.Unit", "{ NSCalendar.Unit.minute } as @Sendable () -> NSCalendar.Unit", { NSCalendar.Unit.minute } as @Sendable () -> NSCalendar.Unit)
@@ -222,10 +223,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSCalendar.isDateInToday(NSCalendar,Date)", "Bool", "{ $0.isDateInToday($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool", { $0.isDateInToday($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool, главныйАктор: true)
         добавить("Foundation.NSCalendar.isDateInTomorrow(NSCalendar,Date)", "Bool", "{ $0.isDateInTomorrow($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool", { $0.isDateInTomorrow($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool, главныйАктор: true)
         добавить("Foundation.NSCalendar.isDateInWeekend(NSCalendar,Date)", "Bool", "{ $0.isDateInWeekend($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool", { $0.isDateInWeekend($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool, главныйАктор: true)
-        добавить("Foundation.NSCalendar.isDateInYesterday(NSCalendar,Date)", "Bool", "{ $0.isDateInYesterday($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool", { $0.isDateInYesterday($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool, главныйАктор: true)
     }
 
     private mutating func часть192() {
+        добавить("Foundation.NSCalendar.isDateInYesterday(NSCalendar,Date)", "Bool", "{ $0.isDateInYesterday($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool", { $0.isDateInYesterday($1) } as @MainActor @Sendable (NSCalendar, Date) -> Bool, главныйАктор: true)
         добавить("Foundation.NSCalendar.locale(NSCalendar)", "Locale?", "{ $0.locale } as @MainActor @Sendable (NSCalendar) -> Locale?", { $0.locale } as @MainActor @Sendable (NSCalendar) -> Locale?, главныйАктор: true)
         добавитьИзменение("Foundation.NSCalendar.locale(NSCalendar,Locale?) set", "Void", "{ $0.locale = $1 } as @MainActor @Sendable (inout NSCalendar, Locale?) -> Void", { $0.locale = $1 } as @MainActor @Sendable (inout NSCalendar, Locale?) -> Void, главныйАктор: true)
         добавить("Foundation.NSCalendar.longEraSymbols(NSCalendar)", "[String]", "{ $0.longEraSymbols } as @MainActor @Sendable (NSCalendar) -> [String]", { $0.longEraSymbols } as @MainActor @Sendable (NSCalendar) -> [String], главныйАктор: true)
@@ -273,10 +274,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSCharacterSet.init(contentsOfFile:String)", "NSCharacterSet?", "{ NSCharacterSet(contentsOfFile: $0) } as @MainActor @Sendable (String) -> NSCharacterSet?", { NSCharacterSet(contentsOfFile: $0) } as @MainActor @Sendable (String) -> NSCharacterSet?, главныйАктор: true)
         добавить("Foundation.NSCharacterSet.init(range:NSRange)", "NSCharacterSet", "{ NSCharacterSet(range: $0) } as @MainActor @Sendable (NSRange) -> NSCharacterSet", { NSCharacterSet(range: $0) } as @MainActor @Sendable (NSRange) -> NSCharacterSet, главныйАктор: true)
         добавить("Foundation.NSCharacterSet.inverted(NSCharacterSet)", "CharacterSet", "{ $0.inverted } as @MainActor @Sendable (NSCharacterSet) -> CharacterSet", { $0.inverted } as @MainActor @Sendable (NSCharacterSet) -> CharacterSet, главныйАктор: true)
-        добавить("Foundation.NSCharacterSet.isSuperset(NSCharacterSet,CharacterSet)", "Bool", "{ $0.isSuperset(of: $1) } as @MainActor @Sendable (NSCharacterSet, CharacterSet) -> Bool", { $0.isSuperset(of: $1) } as @MainActor @Sendable (NSCharacterSet, CharacterSet) -> Bool, главныйАктор: true)
     }
 
     private mutating func часть240() {
+        добавить("Foundation.NSCharacterSet.isSuperset(NSCharacterSet,CharacterSet)", "Bool", "{ $0.isSuperset(of: $1) } as @MainActor @Sendable (NSCharacterSet, CharacterSet) -> Bool", { $0.isSuperset(of: $1) } as @MainActor @Sendable (NSCharacterSet, CharacterSet) -> Bool, главныйАктор: true)
         добавить("Foundation.NSCharacterSet.letters()", "CharacterSet", "{ NSCharacterSet.letters } as @Sendable () -> CharacterSet", { NSCharacterSet.letters } as @Sendable () -> CharacterSet)
         добавить("Foundation.NSCharacterSet.lowercaseLetters()", "CharacterSet", "{ NSCharacterSet.lowercaseLetters } as @Sendable () -> CharacterSet", { NSCharacterSet.lowercaseLetters } as @Sendable () -> CharacterSet)
         добавить("Foundation.NSCharacterSet.newlines()", "CharacterSet", "{ NSCharacterSet.newlines } as @Sendable () -> CharacterSet", { NSCharacterSet.newlines } as @Sendable () -> CharacterSet)
@@ -324,10 +325,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSCoderErrorMinimum() get", "Int", "{ Foundation.NSCoderErrorMinimum } as @Sendable () -> Int", { Foundation.NSCoderErrorMinimum } as @Sendable () -> Int)
         добавить("Foundation.NSCoderInvalidValueError() get", "Int", "{ Foundation.NSCoderInvalidValueError } as @Sendable () -> Int", { Foundation.NSCoderInvalidValueError } as @Sendable () -> Int)
         добавить("Foundation.NSCoderReadCorruptError() get", "Int", "{ Foundation.NSCoderReadCorruptError } as @Sendable () -> Int", { Foundation.NSCoderReadCorruptError } as @Sendable () -> Int)
-        добавить("Foundation.NSCoderValueNotFoundError() get", "Int", "{ Foundation.NSCoderValueNotFoundError } as @Sendable () -> Int", { Foundation.NSCoderValueNotFoundError } as @Sendable () -> Int)
     }
 
     private mutating func часть288() {
+        добавить("Foundation.NSCoderValueNotFoundError() get", "Int", "{ Foundation.NSCoderValueNotFoundError } as @Sendable () -> Int", { Foundation.NSCoderValueNotFoundError } as @Sendable () -> Int)
         добавить("Foundation.NSCollectionChangeType.!=(NSCollectionChangeType,NSCollectionChangeType)", "Bool", "{ $0 != $1 } as @Sendable (NSCollectionChangeType, NSCollectionChangeType) -> Bool", { $0 != $1 } as @Sendable (NSCollectionChangeType, NSCollectionChangeType) -> Bool)
         добавить("Foundation.NSCollectionChangeType.hashValue(NSCollectionChangeType)", "Int", "{ $0.hashValue } as @Sendable (NSCollectionChangeType) -> Int", { $0.hashValue } as @Sendable (NSCollectionChangeType) -> Int)
         добавить("Foundation.NSCollectionChangeType.init(rawValue:Int)", "NSCollectionChangeType?", "{ NSCollectionChangeType(rawValue: $0) } as @Sendable (Int) -> NSCollectionChangeType?", { NSCollectionChangeType(rawValue: $0) } as @Sendable (Int) -> NSCollectionChangeType?)
@@ -375,10 +376,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSComparisonPredicate.Options.normalized()", "NSComparisonPredicate.Options", "{ NSComparisonPredicate.Options.normalized } as @Sendable () -> NSComparisonPredicate.Options", { NSComparisonPredicate.Options.normalized } as @Sendable () -> NSComparisonPredicate.Options)
         добавитьИзменение("Foundation.NSComparisonPredicate.Options.subtract(NSComparisonPredicate.Options,NSComparisonPredicate.Options) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> Void", { $0.subtract($1) } as @Sendable (inout NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> Void)
         добавить("Foundation.NSComparisonPredicate.Options.subtracting(NSComparisonPredicate.Options,NSComparisonPredicate.Options)", "NSComparisonPredicate.Options", "{ $0.subtracting($1) } as @Sendable (NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> NSComparisonPredicate.Options", { $0.subtracting($1) } as @Sendable (NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> NSComparisonPredicate.Options)
-        добавить("Foundation.NSComparisonPredicate.Options.symmetricDifference(NSComparisonPredicate.Options,NSComparisonPredicate.Options)", "NSComparisonPredicate.Options", "{ $0.symmetricDifference($1) } as @Sendable (NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> NSComparisonPredicate.Options", { $0.symmetricDifference($1) } as @Sendable (NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> NSComparisonPredicate.Options)
     }
 
     private mutating func часть336() {
+        добавить("Foundation.NSComparisonPredicate.Options.symmetricDifference(NSComparisonPredicate.Options,NSComparisonPredicate.Options)", "NSComparisonPredicate.Options", "{ $0.symmetricDifference($1) } as @Sendable (NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> NSComparisonPredicate.Options", { $0.symmetricDifference($1) } as @Sendable (NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> NSComparisonPredicate.Options)
         добавить("Foundation.NSComparisonPredicate.Options.union(NSComparisonPredicate.Options,NSComparisonPredicate.Options)", "NSComparisonPredicate.Options", "{ $0.union($1) } as @Sendable (NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> NSComparisonPredicate.Options", { $0.union($1) } as @Sendable (NSComparisonPredicate.Options, NSComparisonPredicate.Options) -> NSComparisonPredicate.Options)
         добавить("Foundation.NSComparisonPredicate.comparisonPredicateModifier(NSComparisonPredicate)", "NSComparisonPredicate.Modifier", "{ $0.comparisonPredicateModifier } as @MainActor @Sendable (NSComparisonPredicate) -> NSComparisonPredicate.Modifier", { $0.comparisonPredicateModifier } as @MainActor @Sendable (NSComparisonPredicate) -> NSComparisonPredicate.Modifier, главныйАктор: true)
         добавить("Foundation.NSComparisonPredicate.init(coder:NSCoder)", "NSComparisonPredicate?", "{ NSComparisonPredicate(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSComparisonPredicate?", { NSComparisonPredicate(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSComparisonPredicate?, главныйАктор: true)
@@ -415,7 +416,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSConditionLock.lock(NSConditionLock,Int,Date)", "Bool", "{ $0.lock(whenCondition: $1, before: $2) } as @Sendable (NSConditionLock, Int, Date) -> Bool", { $0.lock(whenCondition: $1, before: $2) } as @Sendable (NSConditionLock, Int, Date) -> Bool)
         добавить("Foundation.NSConditionLock.name(NSConditionLock)", "String?", "{ $0.name } as @Sendable (NSConditionLock) -> String?", { $0.name } as @Sendable (NSConditionLock) -> String?)
         добавитьИзменение("Foundation.NSConditionLock.name(NSConditionLock,String?) set", "Void", "{ $0.name = $1 } as @Sendable (inout NSConditionLock, String?) -> Void", { $0.name = $1 } as @Sendable (inout NSConditionLock, String?) -> Void)
-        добавить("Foundation.NSConditionLock.try(NSConditionLock)", "Bool", "{ $0.try() } as @Sendable (NSConditionLock) -> Bool", { $0.try() } as @Sendable (NSConditionLock) -> Bool)
         добавить("Foundation.NSConditionLock.tryLock(NSConditionLock,Int)", "Bool", "{ $0.tryLock(whenCondition: $1) } as @Sendable (NSConditionLock, Int) -> Bool", { $0.tryLock(whenCondition: $1) } as @Sendable (NSConditionLock, Int) -> Bool)
         добавить("Foundation.NSConditionLock.unlock(NSConditionLock,Int)", "Void", "{ $0.unlock(withCondition: $1) } as @Sendable (NSConditionLock, Int) -> Void", { $0.unlock(withCondition: $1) } as @Sendable (NSConditionLock, Int) -> Void)
         добавить("Foundation.NSConvertHostDoubleToSwapped(Double)", "NSSwappedDouble", "{ Foundation.NSConvertHostDoubleToSwapped($0) } as @Sendable (Double) -> NSSwappedDouble", { Foundation.NSConvertHostDoubleToSwapped($0) } as @Sendable (Double) -> NSSwappedDouble)
@@ -594,7 +594,6 @@ extension ПоставщикSDK {
         добавить("Foundation.NSDate.init(timeIntervalSince1970:TimeInterval)", "NSDate", "{ NSDate(timeIntervalSince1970: $0) } as @Sendable (TimeInterval) -> NSDate", { NSDate(timeIntervalSince1970: $0) } as @Sendable (TimeInterval) -> NSDate)
         добавить("Foundation.NSDate.init(timeIntervalSinceNow:TimeInterval)", "NSDate", "{ NSDate(timeIntervalSinceNow: $0) } as @Sendable (TimeInterval) -> NSDate", { NSDate(timeIntervalSinceNow: $0) } as @Sendable (TimeInterval) -> NSDate)
         добавить("Foundation.NSDate.init(timeIntervalSinceReferenceDate:TimeInterval)", "NSDate", "{ NSDate(timeIntervalSinceReferenceDate: $0) } as @Sendable (TimeInterval) -> NSDate", { NSDate(timeIntervalSinceReferenceDate: $0) } as @Sendable (TimeInterval) -> NSDate)
-        добавить("Foundation.NSDate.isEqual(NSDate,Date)", "Bool", "{ $0.isEqual(to: $1) } as @Sendable (NSDate, Date) -> Bool", { $0.isEqual(to: $1) } as @Sendable (NSDate, Date) -> Bool)
     }
 }
 #endif

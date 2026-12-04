@@ -5,6 +5,7 @@ import БиблиотекаSDK
 extension ПоставщикSDK {
     public mutating func подключитьCloudKit() {
         б55ea582cdab66edb43f7cdcc_0()
+        б8141a23e2a1e66b0aaa25fda_0()
         б9f4e128ea026d7e366e6cff9_0()
         бbca5af021c5a3cabcdaa70cc_0()
     }

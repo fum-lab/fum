@@ -594,6 +594,7 @@ extension ПоставщикSDK {
         добавить("Foundation.URLError.NetworkUnavailableReason.rawValue(URLError.NetworkUnavailableReason)", "Int", "{ $0.rawValue } as @Sendable (URLError.NetworkUnavailableReason) -> Int", { $0.rawValue } as @Sendable (URLError.NetworkUnavailableReason) -> Int)
         добавить("Foundation.URLError.NetworkUnavailableReason.ultraConstrained()", "URLError.NetworkUnavailableReason", "{ URLError.NetworkUnavailableReason.ultraConstrained } as @Sendable () -> URLError.NetworkUnavailableReason", { URLError.NetworkUnavailableReason.ultraConstrained } as @Sendable () -> URLError.NetworkUnavailableReason)
         добавить("Foundation.URLError.appTransportSecurityRequiresSecureConnection()", "URLError.Code", "{ URLError.appTransportSecurityRequiresSecureConnection } as @Sendable () -> URLError.Code", { URLError.appTransportSecurityRequiresSecureConnection } as @Sendable () -> URLError.Code)
+        добавить("Foundation.URLError.backgroundSessionInUseByAnotherProcess()", "URLError.Code", "{ URLError.backgroundSessionInUseByAnotherProcess } as @Sendable () -> URLError.Code", { URLError.backgroundSessionInUseByAnotherProcess } as @Sendable () -> URLError.Code)
     }
 }
 #endif

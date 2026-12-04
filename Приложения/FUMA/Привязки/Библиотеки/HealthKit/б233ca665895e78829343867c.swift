@@ -1018,7 +1018,6 @@ extension КаталогAPI {
         добавить("HealthKit.HKQuantity.doubleValue(HKQuantity,HKUnit)", "Double", "{ $0.doubleValue(for: $1) } as @Sendable (HKQuantity, HKUnit) -> Double", { $0.doubleValue(for: $1) } as @Sendable (HKQuantity, HKUnit) -> Double)
         добавить("HealthKit.HKQuantity.init(coder:Foundation.NSCoder)", "HKQuantity?", "{ HKQuantity(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HKQuantity?", { HKQuantity(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HKQuantity?, главныйАктор: true)
         добавить("HealthKit.HKQuantity.init(unit:HKUnit,doubleValue:Double)", "HKQuantity", "{ HKQuantity(unit: $0, doubleValue: $1) } as @Sendable (HKUnit, Double) -> HKQuantity", { HKQuantity(unit: $0, doubleValue: $1) } as @Sendable (HKUnit, Double) -> HKQuantity)
-        добавить("HealthKit.HKQuantity.is(HKQuantity,HKUnit)", "Bool", "{ $0.is(compatibleWith: $1) } as @Sendable (HKQuantity, HKUnit) -> Bool", { $0.is(compatibleWith: $1) } as @Sendable (HKQuantity, HKUnit) -> Bool)
         добавить("HealthKit.HKQuantityAggregationStyle.!=(HKQuantityAggregationStyle,HKQuantityAggregationStyle)", "Bool", "{ $0 != $1 } as @Sendable (HKQuantityAggregationStyle, HKQuantityAggregationStyle) -> Bool", { $0 != $1 } as @Sendable (HKQuantityAggregationStyle, HKQuantityAggregationStyle) -> Bool)
         добавить("HealthKit.HKQuantityAggregationStyle.cumulative()", "HKQuantityAggregationStyle", "{ HKQuantityAggregationStyle.cumulative } as @Sendable () -> HKQuantityAggregationStyle", { HKQuantityAggregationStyle.cumulative } as @Sendable () -> HKQuantityAggregationStyle)
         добавить("HealthKit.HKQuantityAggregationStyle.discreteArithmetic()", "HKQuantityAggregationStyle", "{ HKQuantityAggregationStyle.discreteArithmetic } as @Sendable () -> HKQuantityAggregationStyle", { HKQuantityAggregationStyle.discreteArithmetic } as @Sendable () -> HKQuantityAggregationStyle)
@@ -1063,10 +1062,10 @@ extension КаталогAPI {
         добавить("HealthKit.HKQuantitySeriesSampleQueryDescriptor.Options.symmetricDifference(HKQuantitySeriesSampleQueryDescriptor.Options,HKQuantitySeriesSampleQueryDescriptor.Options)", "HKQuantitySeriesSampleQueryDescriptor.Options", "{ $0.symmetricDifference($1) } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Options, HKQuantitySeriesSampleQueryDescriptor.Options) -> HKQuantitySeriesSampleQueryDescriptor.Options", { $0.symmetricDifference($1) } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Options, HKQuantitySeriesSampleQueryDescriptor.Options) -> HKQuantitySeriesSampleQueryDescriptor.Options)
         добавить("HealthKit.HKQuantitySeriesSampleQueryDescriptor.Options.union(HKQuantitySeriesSampleQueryDescriptor.Options,HKQuantitySeriesSampleQueryDescriptor.Options)", "HKQuantitySeriesSampleQueryDescriptor.Options", "{ $0.union($1) } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Options, HKQuantitySeriesSampleQueryDescriptor.Options) -> HKQuantitySeriesSampleQueryDescriptor.Options", { $0.union($1) } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Options, HKQuantitySeriesSampleQueryDescriptor.Options) -> HKQuantitySeriesSampleQueryDescriptor.Options)
         добавить("HealthKit.HKQuantitySeriesSampleQueryDescriptor.Result.!=(HKQuantitySeriesSampleQueryDescriptor.Result,HKQuantitySeriesSampleQueryDescriptor.Result)", "Bool", "{ $0 != $1 } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result, HKQuantitySeriesSampleQueryDescriptor.Result) -> Bool", { $0 != $1 } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result, HKQuantitySeriesSampleQueryDescriptor.Result) -> Bool)
+        добавить("HealthKit.HKQuantitySeriesSampleQueryDescriptor.Result.==(HKQuantitySeriesSampleQueryDescriptor.Result,HKQuantitySeriesSampleQueryDescriptor.Result)", "Bool", "{ $0 == $1 } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result, HKQuantitySeriesSampleQueryDescriptor.Result) -> Bool", { $0 == $1 } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result, HKQuantitySeriesSampleQueryDescriptor.Result) -> Bool)
     }
 
     private mutating func часть960() {
-        добавить("HealthKit.HKQuantitySeriesSampleQueryDescriptor.Result.==(HKQuantitySeriesSampleQueryDescriptor.Result,HKQuantitySeriesSampleQueryDescriptor.Result)", "Bool", "{ $0 == $1 } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result, HKQuantitySeriesSampleQueryDescriptor.Result) -> Bool", { $0 == $1 } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result, HKQuantitySeriesSampleQueryDescriptor.Result) -> Bool)
         добавить("HealthKit.HKQuantitySeriesSampleQueryDescriptor.Result.dateInterval(HKQuantitySeriesSampleQueryDescriptor.Result)", "Foundation.DateInterval", "{ $0.dateInterval } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result) -> Foundation.DateInterval", { $0.dateInterval } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result) -> Foundation.DateInterval)
         добавить("HealthKit.HKQuantitySeriesSampleQueryDescriptor.Result.hashValue(HKQuantitySeriesSampleQueryDescriptor.Result)", "Int", "{ $0.hashValue } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result) -> Int", { $0.hashValue } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result) -> Int)
         добавить("HealthKit.HKQuantitySeriesSampleQueryDescriptor.Result.quantity(HKQuantitySeriesSampleQueryDescriptor.Result)", "HKQuantity", "{ $0.quantity } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result) -> HKQuantity", { $0.quantity } as @Sendable (HKQuantitySeriesSampleQueryDescriptor.Result) -> HKQuantity)
@@ -1076,7 +1075,6 @@ extension КаталогAPI {
         добавить("HealthKit.HKQuantitySeriesSampleQueryDescriptor.results(HKQuantitySeriesSampleQueryDescriptor,HKHealthStore)", "HKQuantitySeriesSampleQueryDescriptor.Results", "{ $0.results(for: $1) } as @MainActor @Sendable (HKQuantitySeriesSampleQueryDescriptor, HKHealthStore) -> HKQuantitySeriesSampleQueryDescriptor.Results", { $0.results(for: $1) } as @MainActor @Sendable (HKQuantitySeriesSampleQueryDescriptor, HKHealthStore) -> HKQuantitySeriesSampleQueryDescriptor.Results, главныйАктор: true)
         добавить("HealthKit.HKQuantityType.aggregationStyle(HKQuantityType)", "HKQuantityAggregationStyle", "{ $0.aggregationStyle } as @Sendable (HKQuantityType) -> HKQuantityAggregationStyle", { $0.aggregationStyle } as @Sendable (HKQuantityType) -> HKQuantityAggregationStyle)
         добавить("HealthKit.HKQuantityType.init(HKQuantityTypeIdentifier)", "HKQuantityType", "{ HKQuantityType($0) } as @Sendable (HKQuantityTypeIdentifier) -> HKQuantityType", { HKQuantityType($0) } as @Sendable (HKQuantityTypeIdentifier) -> HKQuantityType)
-        добавить("HealthKit.HKQuantityType.is(HKQuantityType,HKUnit)", "Bool", "{ $0.is(compatibleWith: $1) } as @Sendable (HKQuantityType, HKUnit) -> Bool", { $0.is(compatibleWith: $1) } as @Sendable (HKQuantityType, HKUnit) -> Bool)
         добавить("HealthKit.HKQuantityTypeIdentifier.!=(HKQuantityTypeIdentifier,HKQuantityTypeIdentifier)", "Bool", "{ $0 != $1 } as @Sendable (HKQuantityTypeIdentifier, HKQuantityTypeIdentifier) -> Bool", { $0 != $1 } as @Sendable (HKQuantityTypeIdentifier, HKQuantityTypeIdentifier) -> Bool)
         добавить("HealthKit.HKQuantityTypeIdentifier.activeEnergyBurned()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.activeEnergyBurned } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.activeEnergyBurned } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.appleExerciseTime()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.appleExerciseTime } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.appleExerciseTime } as @Sendable () -> HKQuantityTypeIdentifier)
@@ -1114,11 +1112,11 @@ extension КаталогAPI {
         добавить("HealthKit.HKQuantityTypeIdentifier.dietaryFatPolyunsaturated()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryFatPolyunsaturated } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryFatPolyunsaturated } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.dietaryFatSaturated()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryFatSaturated } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryFatSaturated } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.dietaryFatTotal()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryFatTotal } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryFatTotal } as @Sendable () -> HKQuantityTypeIdentifier)
+        добавить("HealthKit.HKQuantityTypeIdentifier.dietaryFiber()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryFiber } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryFiber } as @Sendable () -> HKQuantityTypeIdentifier)
+        добавить("HealthKit.HKQuantityTypeIdentifier.dietaryFolate()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryFolate } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryFolate } as @Sendable () -> HKQuantityTypeIdentifier)
     }
 
     private mutating func часть1008() {
-        добавить("HealthKit.HKQuantityTypeIdentifier.dietaryFiber()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryFiber } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryFiber } as @Sendable () -> HKQuantityTypeIdentifier)
-        добавить("HealthKit.HKQuantityTypeIdentifier.dietaryFolate()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryFolate } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryFolate } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.dietaryIodine()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryIodine } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryIodine } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.dietaryIron()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryIron } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryIron } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.dietaryMagnesium()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.dietaryMagnesium } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.dietaryMagnesium } as @Sendable () -> HKQuantityTypeIdentifier)
@@ -1165,11 +1163,11 @@ extension КаталогAPI {
         добавить("HealthKit.HKQuantityTypeIdentifier.heartRateRecoveryOneMinute()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.heartRateRecoveryOneMinute } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.heartRateRecoveryOneMinute } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.heartRateVariabilityRMSSD()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.heartRateVariabilityRMSSD } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.heartRateVariabilityRMSSD } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.heartRateVariabilitySDNN()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.heartRateVariabilitySDNN } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.heartRateVariabilitySDNN } as @Sendable () -> HKQuantityTypeIdentifier)
+        добавить("HealthKit.HKQuantityTypeIdentifier.height()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.height } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.height } as @Sendable () -> HKQuantityTypeIdentifier)
+        добавить("HealthKit.HKQuantityTypeIdentifier.hipCircumference()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.hipCircumference } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.hipCircumference } as @Sendable () -> HKQuantityTypeIdentifier)
     }
 
     private mutating func часть1056() {
-        добавить("HealthKit.HKQuantityTypeIdentifier.height()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.height } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.height } as @Sendable () -> HKQuantityTypeIdentifier)
-        добавить("HealthKit.HKQuantityTypeIdentifier.hipCircumference()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.hipCircumference } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.hipCircumference } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.inhalerUsage()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.inhalerUsage } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.inhalerUsage } as @Sendable () -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.init(rawValue:String)", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier(rawValue: $0) } as @Sendable (String) -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier(rawValue: $0) } as @Sendable (String) -> HKQuantityTypeIdentifier)
         добавить("HealthKit.HKQuantityTypeIdentifier.insulinDelivery()", "HKQuantityTypeIdentifier", "{ HKQuantityTypeIdentifier.insulinDelivery } as @Sendable () -> HKQuantityTypeIdentifier", { HKQuantityTypeIdentifier.insulinDelivery } as @Sendable () -> HKQuantityTypeIdentifier)
@@ -1216,11 +1214,11 @@ extension КаталогAPI {
         добавить("HealthKit.HKQuery.predicateForClinicalRecords(withFHIRResourceType:HKFHIRResourceType)", "Foundation.NSPredicate", "{ HKQuery.predicateForClinicalRecords(withFHIRResourceType: $0) } as @MainActor @Sendable (HKFHIRResourceType) -> Foundation.NSPredicate", { HKQuery.predicateForClinicalRecords(withFHIRResourceType: $0) } as @MainActor @Sendable (HKFHIRResourceType) -> Foundation.NSPredicate, главныйАктор: true)
         добавить("HealthKit.HKQuery.predicateForElectrocardiograms(classification:HKElectrocardiogram.Classification)", "Foundation.NSPredicate", "{ HKQuery.predicateForElectrocardiograms(classification: $0) } as @MainActor @Sendable (HKElectrocardiogram.Classification) -> Foundation.NSPredicate", { HKQuery.predicateForElectrocardiograms(classification: $0) } as @MainActor @Sendable (HKElectrocardiogram.Classification) -> Foundation.NSPredicate, главныйАктор: true)
         добавить("HealthKit.HKQuery.predicateForElectrocardiograms(symptomsStatus:HKElectrocardiogram.SymptomsStatus)", "Foundation.NSPredicate", "{ HKQuery.predicateForElectrocardiograms(symptomsStatus: $0) } as @MainActor @Sendable (HKElectrocardiogram.SymptomsStatus) -> Foundation.NSPredicate", { HKQuery.predicateForElectrocardiograms(symptomsStatus: $0) } as @MainActor @Sendable (HKElectrocardiogram.SymptomsStatus) -> Foundation.NSPredicate, главныйАктор: true)
+        добавить("HealthKit.HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifier:HKHealthConceptIdentifier)", "Foundation.NSPredicate", "{ HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifier: $0) } as @MainActor @Sendable (HKHealthConceptIdentifier) -> Foundation.NSPredicate", { HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifier: $0) } as @MainActor @Sendable (HKHealthConceptIdentifier) -> Foundation.NSPredicate, главныйАктор: true)
+        добавить("HealthKit.HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifiers:Set<HKHealthConceptIdentifier>)", "Foundation.NSPredicate", "{ HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifiers: $0) } as @MainActor @Sendable (Set<HKHealthConceptIdentifier>) -> Foundation.NSPredicate", { HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifiers: $0) } as @MainActor @Sendable (Set<HKHealthConceptIdentifier>) -> Foundation.NSPredicate, главныйАктор: true)
     }
 
     private mutating func часть1104() {
-        добавить("HealthKit.HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifier:HKHealthConceptIdentifier)", "Foundation.NSPredicate", "{ HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifier: $0) } as @MainActor @Sendable (HKHealthConceptIdentifier) -> Foundation.NSPredicate", { HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifier: $0) } as @MainActor @Sendable (HKHealthConceptIdentifier) -> Foundation.NSPredicate, главныйАктор: true)
-        добавить("HealthKit.HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifiers:Set<HKHealthConceptIdentifier>)", "Foundation.NSPredicate", "{ HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifiers: $0) } as @MainActor @Sendable (Set<HKHealthConceptIdentifier>) -> Foundation.NSPredicate", { HKQuery.predicateForMedicationDoseEvent(medicationConceptIdentifiers: $0) } as @MainActor @Sendable (Set<HKHealthConceptIdentifier>) -> Foundation.NSPredicate, главныйАктор: true)
         добавить("HealthKit.HKQuery.predicateForMedicationDoseEvent(scheduledDate:Foundation.Date)", "Foundation.NSPredicate", "{ HKQuery.predicateForMedicationDoseEvent(scheduledDate: $0) } as @MainActor @Sendable (Foundation.Date) -> Foundation.NSPredicate", { HKQuery.predicateForMedicationDoseEvent(scheduledDate: $0) } as @MainActor @Sendable (Foundation.Date) -> Foundation.NSPredicate, главныйАктор: true)
         добавить("HealthKit.HKQuery.predicateForMedicationDoseEvent(scheduledDates:Set<Foundation.Date>)", "Foundation.NSPredicate", "{ HKQuery.predicateForMedicationDoseEvent(scheduledDates: $0) } as @MainActor @Sendable (Set<Foundation.Date>) -> Foundation.NSPredicate", { HKQuery.predicateForMedicationDoseEvent(scheduledDates: $0) } as @MainActor @Sendable (Set<Foundation.Date>) -> Foundation.NSPredicate, главныйАктор: true)
         добавить("HealthKit.HKQuery.predicateForMedicationDoseEvent(scheduledStart:Foundation.Date?,end:Foundation.Date?)", "Foundation.NSPredicate", "{ HKQuery.predicateForMedicationDoseEvent(scheduledStart: $0, end: $1) } as @MainActor @Sendable (Foundation.Date?, Foundation.Date?) -> Foundation.NSPredicate", { HKQuery.predicateForMedicationDoseEvent(scheduledStart: $0, end: $1) } as @MainActor @Sendable (Foundation.Date?, Foundation.Date?) -> Foundation.NSPredicate, главныйАктор: true)
@@ -1267,11 +1265,11 @@ extension КаталогAPI {
         добавить("HealthKit.HKQueryOptions.isEmpty(HKQueryOptions)", "Bool", "{ $0.isEmpty } as @Sendable (HKQueryOptions) -> Bool", { $0.isEmpty } as @Sendable (HKQueryOptions) -> Bool)
         добавить("HealthKit.HKQueryOptions.isStrictSubset(HKQueryOptions,HKQueryOptions)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool)
         добавить("HealthKit.HKQueryOptions.isStrictSuperset(HKQueryOptions,HKQueryOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool)
+        добавить("HealthKit.HKQueryOptions.isSubset(HKQueryOptions,HKQueryOptions)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool", { $0.isSubset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool)
+        добавить("HealthKit.HKQueryOptions.isSuperset(HKQueryOptions,HKQueryOptions)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool)
     }
 
     private mutating func часть1152() {
-        добавить("HealthKit.HKQueryOptions.isSubset(HKQueryOptions,HKQueryOptions)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool", { $0.isSubset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool)
-        добавить("HealthKit.HKQueryOptions.isSuperset(HKQueryOptions,HKQueryOptions)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (HKQueryOptions, HKQueryOptions) -> Bool)
         добавить("HealthKit.HKQueryOptions.strictEndDate()", "HKQueryOptions", "{ HKQueryOptions.strictEndDate } as @Sendable () -> HKQueryOptions", { HKQueryOptions.strictEndDate } as @Sendable () -> HKQueryOptions)
         добавить("HealthKit.HKQueryOptions.strictStartDate()", "HKQueryOptions", "{ HKQueryOptions.strictStartDate } as @Sendable () -> HKQueryOptions", { HKQueryOptions.strictStartDate } as @Sendable () -> HKQueryOptions)
         добавитьИзменение("HealthKit.HKQueryOptions.subtract(HKQueryOptions,HKQueryOptions) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout HKQueryOptions, HKQueryOptions) -> Void", { $0.subtract($1) } as @Sendable (inout HKQueryOptions, HKQueryOptions) -> Void)
@@ -1307,7 +1305,6 @@ extension КаталогAPI {
         добавить("HealthKit.HKSeriesType.heartbeat()", "HKSeriesType", "{ HKSeriesType.heartbeat() } as @Sendable () -> HKSeriesType", { HKSeriesType.heartbeat() } as @Sendable () -> HKSeriesType)
         добавить("HealthKit.HKSeriesType.workoutRoute()", "HKSeriesType", "{ HKSeriesType.workoutRoute() } as @Sendable () -> HKSeriesType", { HKSeriesType.workoutRoute() } as @Sendable () -> HKSeriesType)
         добавить("HealthKit.HKSource.bundleIdentifier(HKSource)", "String", "{ $0.bundleIdentifier } as @Sendable (HKSource) -> String", { $0.bundleIdentifier } as @Sendable (HKSource) -> String)
-        добавить("HealthKit.HKSource.default()", "HKSource", "{ HKSource.default() } as @Sendable () -> HKSource", { HKSource.default() } as @Sendable () -> HKSource)
         добавить("HealthKit.HKSource.init(coder:Foundation.NSCoder)", "HKSource?", "{ HKSource(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HKSource?", { HKSource(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HKSource?, главныйАктор: true)
         добавить("HealthKit.HKSource.name(HKSource)", "String", "{ $0.name } as @Sendable (HKSource) -> String", { $0.name } as @Sendable (HKSource) -> String)
         добавить("HealthKit.HKSourceRevision.init(coder:Foundation.NSCoder)", "HKSourceRevision?", "{ HKSourceRevision(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HKSourceRevision?", { HKSourceRevision(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HKSourceRevision?, главныйАктор: true)
@@ -1318,12 +1315,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKSourceRevisionAnyProductType() get", "String", "{ HealthKit.HKSourceRevisionAnyProductType } as @Sendable () -> String", { HealthKit.HKSourceRevisionAnyProductType } as @Sendable () -> String)
         добавить("HealthKit.HKSourceRevisionAnyVersion() get", "String", "{ HealthKit.HKSourceRevisionAnyVersion } as @Sendable () -> String", { HealthKit.HKSourceRevisionAnyVersion } as @Sendable () -> String)
         добавить("HealthKit.HKStateOfMind.Association.!=(HKStateOfMind.Association,HKStateOfMind.Association)", "Bool", "{ $0 != $1 } as @Sendable (HKStateOfMind.Association, HKStateOfMind.Association) -> Bool", { $0 != $1 } as @Sendable (HKStateOfMind.Association, HKStateOfMind.Association) -> Bool)
-    }
-
-    private mutating func часть1200() {
         добавить("HealthKit.HKStateOfMind.Association.community()", "HKStateOfMind.Association", "{ HKStateOfMind.Association.community } as @Sendable () -> HKStateOfMind.Association", { HKStateOfMind.Association.community } as @Sendable () -> HKStateOfMind.Association)
         добавить("HealthKit.HKStateOfMind.Association.currentEvents()", "HKStateOfMind.Association", "{ HKStateOfMind.Association.currentEvents } as @Sendable () -> HKStateOfMind.Association", { HKStateOfMind.Association.currentEvents } as @Sendable () -> HKStateOfMind.Association)
         добавить("HealthKit.HKStateOfMind.Association.dating()", "HKStateOfMind.Association", "{ HKStateOfMind.Association.dating } as @Sendable () -> HKStateOfMind.Association", { HKStateOfMind.Association.dating } as @Sendable () -> HKStateOfMind.Association)
+    }
+
+    private mutating func часть1200() {
         добавить("HealthKit.HKStateOfMind.Association.education()", "HKStateOfMind.Association", "{ HKStateOfMind.Association.education } as @Sendable () -> HKStateOfMind.Association", { HKStateOfMind.Association.education } as @Sendable () -> HKStateOfMind.Association)
         добавить("HealthKit.HKStateOfMind.Association.family()", "HKStateOfMind.Association", "{ HKStateOfMind.Association.family } as @Sendable () -> HKStateOfMind.Association", { HKStateOfMind.Association.family } as @Sendable () -> HKStateOfMind.Association)
         добавить("HealthKit.HKStateOfMind.Association.fitness()", "HKStateOfMind.Association", "{ HKStateOfMind.Association.fitness } as @Sendable () -> HKStateOfMind.Association", { HKStateOfMind.Association.fitness } as @Sendable () -> HKStateOfMind.Association)
@@ -1369,12 +1366,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKStateOfMind.Label.happy()", "HKStateOfMind.Label", "{ HKStateOfMind.Label.happy } as @Sendable () -> HKStateOfMind.Label", { HKStateOfMind.Label.happy } as @Sendable () -> HKStateOfMind.Label)
         добавить("HealthKit.HKStateOfMind.Label.hashValue(HKStateOfMind.Label)", "Int", "{ $0.hashValue } as @Sendable (HKStateOfMind.Label) -> Int", { $0.hashValue } as @Sendable (HKStateOfMind.Label) -> Int)
         добавить("HealthKit.HKStateOfMind.Label.hopeful()", "HKStateOfMind.Label", "{ HKStateOfMind.Label.hopeful } as @Sendable () -> HKStateOfMind.Label", { HKStateOfMind.Label.hopeful } as @Sendable () -> HKStateOfMind.Label)
-    }
-
-    private mutating func часть1248() {
         добавить("HealthKit.HKStateOfMind.Label.hopeless()", "HKStateOfMind.Label", "{ HKStateOfMind.Label.hopeless } as @Sendable () -> HKStateOfMind.Label", { HKStateOfMind.Label.hopeless } as @Sendable () -> HKStateOfMind.Label)
         добавить("HealthKit.HKStateOfMind.Label.indifferent()", "HKStateOfMind.Label", "{ HKStateOfMind.Label.indifferent } as @Sendable () -> HKStateOfMind.Label", { HKStateOfMind.Label.indifferent } as @Sendable () -> HKStateOfMind.Label)
         добавить("HealthKit.HKStateOfMind.Label.init(rawValue:Int)", "HKStateOfMind.Label?", "{ HKStateOfMind.Label(rawValue: $0) } as @Sendable (Int) -> HKStateOfMind.Label?", { HKStateOfMind.Label(rawValue: $0) } as @Sendable (Int) -> HKStateOfMind.Label?)
+    }
+
+    private mutating func часть1248() {
         добавить("HealthKit.HKStateOfMind.Label.irritated()", "HKStateOfMind.Label", "{ HKStateOfMind.Label.irritated } as @Sendable () -> HKStateOfMind.Label", { HKStateOfMind.Label.irritated } as @Sendable () -> HKStateOfMind.Label)
         добавить("HealthKit.HKStateOfMind.Label.jealous()", "HKStateOfMind.Label", "{ HKStateOfMind.Label.jealous } as @Sendable () -> HKStateOfMind.Label", { HKStateOfMind.Label.jealous } as @Sendable () -> HKStateOfMind.Label)
         добавить("HealthKit.HKStateOfMind.Label.joyful()", "HKStateOfMind.Label", "{ HKStateOfMind.Label.joyful } as @Sendable () -> HKStateOfMind.Label", { HKStateOfMind.Label.joyful } as @Sendable () -> HKStateOfMind.Label)
@@ -1420,12 +1417,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKStatistics.mostRecentQuantity(HKStatistics,HKSource)", "HKQuantity?", "{ $0.mostRecentQuantity(for: $1) } as @Sendable (HKStatistics, HKSource) -> HKQuantity?", { $0.mostRecentQuantity(for: $1) } as @Sendable (HKStatistics, HKSource) -> HKQuantity?)
         добавить("HealthKit.HKStatistics.mostRecentQuantityDateInterval(HKStatistics)", "Foundation.DateInterval?", "{ $0.mostRecentQuantityDateInterval() } as @Sendable (HKStatistics) -> Foundation.DateInterval?", { $0.mostRecentQuantityDateInterval() } as @Sendable (HKStatistics) -> Foundation.DateInterval?)
         добавить("HealthKit.HKStatistics.mostRecentQuantityDateInterval(HKStatistics,HKSource)", "Foundation.DateInterval?", "{ $0.mostRecentQuantityDateInterval(for: $1) } as @Sendable (HKStatistics, HKSource) -> Foundation.DateInterval?", { $0.mostRecentQuantityDateInterval(for: $1) } as @Sendable (HKStatistics, HKSource) -> Foundation.DateInterval?)
-    }
-
-    private mutating func часть1296() {
         добавить("HealthKit.HKStatistics.quantityType(HKStatistics)", "HKQuantityType", "{ $0.quantityType } as @Sendable (HKStatistics) -> HKQuantityType", { $0.quantityType } as @Sendable (HKStatistics) -> HKQuantityType)
         добавить("HealthKit.HKStatistics.sources(HKStatistics)", "[HKSource]?", "{ $0.sources } as @Sendable (HKStatistics) -> [HKSource]?", { $0.sources } as @Sendable (HKStatistics) -> [HKSource]?)
         добавить("HealthKit.HKStatistics.startDate(HKStatistics)", "Foundation.Date", "{ $0.startDate } as @Sendable (HKStatistics) -> Foundation.Date", { $0.startDate } as @Sendable (HKStatistics) -> Foundation.Date)
+    }
+
+    private mutating func часть1296() {
         добавить("HealthKit.HKStatistics.sumQuantity(HKStatistics)", "HKQuantity?", "{ $0.sumQuantity() } as @Sendable (HKStatistics) -> HKQuantity?", { $0.sumQuantity() } as @Sendable (HKStatistics) -> HKQuantity?)
         добавить("HealthKit.HKStatistics.sumQuantity(HKStatistics,HKSource)", "HKQuantity?", "{ $0.sumQuantity(for: $1) } as @Sendable (HKStatistics, HKSource) -> HKQuantity?", { $0.sumQuantity(for: $1) } as @Sendable (HKStatistics, HKSource) -> HKQuantity?)
         добавить("HealthKit.HKStatisticsCollection.sources(HKStatisticsCollection)", "Set<HKSource>", "{ $0.sources() } as @Sendable (HKStatisticsCollection) -> Set<HKSource>", { $0.sources() } as @Sendable (HKStatisticsCollection) -> Set<HKSource>)
@@ -1471,12 +1468,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKSwimmingStrokeStyle.!=(HKSwimmingStrokeStyle,HKSwimmingStrokeStyle)", "Bool", "{ $0 != $1 } as @Sendable (HKSwimmingStrokeStyle, HKSwimmingStrokeStyle) -> Bool", { $0 != $1 } as @Sendable (HKSwimmingStrokeStyle, HKSwimmingStrokeStyle) -> Bool)
         добавить("HealthKit.HKSwimmingStrokeStyle.backstroke()", "HKSwimmingStrokeStyle", "{ HKSwimmingStrokeStyle.backstroke } as @Sendable () -> HKSwimmingStrokeStyle", { HKSwimmingStrokeStyle.backstroke } as @Sendable () -> HKSwimmingStrokeStyle)
         добавить("HealthKit.HKSwimmingStrokeStyle.breaststroke()", "HKSwimmingStrokeStyle", "{ HKSwimmingStrokeStyle.breaststroke } as @Sendable () -> HKSwimmingStrokeStyle", { HKSwimmingStrokeStyle.breaststroke } as @Sendable () -> HKSwimmingStrokeStyle)
-    }
-
-    private mutating func часть1344() {
         добавить("HealthKit.HKSwimmingStrokeStyle.butterfly()", "HKSwimmingStrokeStyle", "{ HKSwimmingStrokeStyle.butterfly } as @Sendable () -> HKSwimmingStrokeStyle", { HKSwimmingStrokeStyle.butterfly } as @Sendable () -> HKSwimmingStrokeStyle)
         добавить("HealthKit.HKSwimmingStrokeStyle.freestyle()", "HKSwimmingStrokeStyle", "{ HKSwimmingStrokeStyle.freestyle } as @Sendable () -> HKSwimmingStrokeStyle", { HKSwimmingStrokeStyle.freestyle } as @Sendable () -> HKSwimmingStrokeStyle)
         добавить("HealthKit.HKSwimmingStrokeStyle.hashValue(HKSwimmingStrokeStyle)", "Int", "{ $0.hashValue } as @Sendable (HKSwimmingStrokeStyle) -> Int", { $0.hashValue } as @Sendable (HKSwimmingStrokeStyle) -> Int)
+    }
+
+    private mutating func часть1344() {
         добавить("HealthKit.HKSwimmingStrokeStyle.init(rawValue:Int)", "HKSwimmingStrokeStyle?", "{ HKSwimmingStrokeStyle(rawValue: $0) } as @Sendable (Int) -> HKSwimmingStrokeStyle?", { HKSwimmingStrokeStyle(rawValue: $0) } as @Sendable (Int) -> HKSwimmingStrokeStyle?)
         добавить("HealthKit.HKSwimmingStrokeStyle.kickboard()", "HKSwimmingStrokeStyle", "{ HKSwimmingStrokeStyle.kickboard } as @Sendable () -> HKSwimmingStrokeStyle", { HKSwimmingStrokeStyle.kickboard } as @Sendable () -> HKSwimmingStrokeStyle)
         добавить("HealthKit.HKSwimmingStrokeStyle.mixed()", "HKSwimmingStrokeStyle", "{ HKSwimmingStrokeStyle.mixed } as @Sendable () -> HKSwimmingStrokeStyle", { HKSwimmingStrokeStyle.mixed } as @Sendable () -> HKSwimmingStrokeStyle)
@@ -1522,12 +1519,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKUnit.mile()", "HKUnit", "{ HKUnit.mile() } as @Sendable () -> HKUnit", { HKUnit.mile() } as @Sendable () -> HKUnit)
         добавить("HealthKit.HKUnit.millimeterOfMercury()", "HKUnit", "{ HKUnit.millimeterOfMercury() } as @Sendable () -> HKUnit", { HKUnit.millimeterOfMercury() } as @Sendable () -> HKUnit)
         добавить("HealthKit.HKUnit.minute()", "HKUnit", "{ HKUnit.minute() } as @Sendable () -> HKUnit", { HKUnit.minute() } as @Sendable () -> HKUnit)
-    }
-
-    private mutating func часть1392() {
         добавить("HealthKit.HKUnit.moleUnit(with:HKMetricPrefix,molarMass:Double)", "HKUnit", "{ HKUnit.moleUnit(with: $0, molarMass: $1) } as @Sendable (HKMetricPrefix, Double) -> HKUnit", { HKUnit.moleUnit(with: $0, molarMass: $1) } as @Sendable (HKMetricPrefix, Double) -> HKUnit)
         добавить("HealthKit.HKUnit.moleUnit(withMolarMass:Double)", "HKUnit", "{ HKUnit.moleUnit(withMolarMass: $0) } as @Sendable (Double) -> HKUnit", { HKUnit.moleUnit(withMolarMass: $0) } as @Sendable (Double) -> HKUnit)
         добавить("HealthKit.HKUnit.ounce()", "HKUnit", "{ HKUnit.ounce() } as @Sendable () -> HKUnit", { HKUnit.ounce() } as @Sendable () -> HKUnit)
+    }
+
+    private mutating func часть1392() {
         добавить("HealthKit.HKUnit.pascal()", "HKUnit", "{ HKUnit.pascal() } as @Sendable () -> HKUnit", { HKUnit.pascal() } as @Sendable () -> HKUnit)
         добавить("HealthKit.HKUnit.pascalUnit(with:HKMetricPrefix)", "HKUnit", "{ HKUnit.pascalUnit(with: $0) } as @Sendable (HKMetricPrefix) -> HKUnit", { HKUnit.pascalUnit(with: $0) } as @Sendable (HKMetricPrefix) -> HKUnit)
         добавить("HealthKit.HKUnit.percent()", "HKUnit", "{ HKUnit.percent() } as @Sendable () -> HKUnit", { HKUnit.percent() } as @Sendable () -> HKUnit)
@@ -1573,12 +1570,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKUserAnnotatedMedicationQueryDescriptor.predicate(HKUserAnnotatedMedicationQueryDescriptor)", "Foundation.NSPredicate?", "{ $0.predicate } as @MainActor @Sendable (HKUserAnnotatedMedicationQueryDescriptor) -> Foundation.NSPredicate?", { $0.predicate } as @MainActor @Sendable (HKUserAnnotatedMedicationQueryDescriptor) -> Foundation.NSPredicate?, главныйАктор: true)
         добавить("HealthKit.HKUserMotionContext.!=(HKUserMotionContext,HKUserMotionContext)", "Bool", "{ $0 != $1 } as @Sendable (HKUserMotionContext, HKUserMotionContext) -> Bool", { $0 != $1 } as @Sendable (HKUserMotionContext, HKUserMotionContext) -> Bool)
         добавить("HealthKit.HKUserMotionContext.active()", "HKUserMotionContext", "{ HKUserMotionContext.active } as @Sendable () -> HKUserMotionContext", { HKUserMotionContext.active } as @Sendable () -> HKUserMotionContext)
-    }
-
-    private mutating func часть1440() {
         добавить("HealthKit.HKUserMotionContext.hashValue(HKUserMotionContext)", "Int", "{ $0.hashValue } as @Sendable (HKUserMotionContext) -> Int", { $0.hashValue } as @Sendable (HKUserMotionContext) -> Int)
         добавить("HealthKit.HKUserMotionContext.init(rawValue:Int)", "HKUserMotionContext?", "{ HKUserMotionContext(rawValue: $0) } as @Sendable (Int) -> HKUserMotionContext?", { HKUserMotionContext(rawValue: $0) } as @Sendable (Int) -> HKUserMotionContext?)
         добавить("HealthKit.HKUserMotionContext.notSet()", "HKUserMotionContext", "{ HKUserMotionContext.notSet } as @Sendable () -> HKUserMotionContext", { HKUserMotionContext.notSet } as @Sendable () -> HKUserMotionContext)
+    }
+
+    private mutating func часть1440() {
         добавить("HealthKit.HKUserMotionContext.stationary()", "HKUserMotionContext", "{ HKUserMotionContext.stationary } as @Sendable () -> HKUserMotionContext", { HKUserMotionContext.stationary } as @Sendable () -> HKUserMotionContext)
         добавить("HealthKit.HKVO2MaxTestType.!=(HKVO2MaxTestType,HKVO2MaxTestType)", "Bool", "{ $0 != $1 } as @Sendable (HKVO2MaxTestType, HKVO2MaxTestType) -> Bool", { $0 != $1 } as @Sendable (HKVO2MaxTestType, HKVO2MaxTestType) -> Bool)
         добавить("HealthKit.HKVO2MaxTestType.hashValue(HKVO2MaxTestType)", "Int", "{ $0.hashValue } as @Sendable (HKVO2MaxTestType) -> Int", { $0.hashValue } as @Sendable (HKVO2MaxTestType) -> Int)
@@ -1624,12 +1621,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKVisionEye.right()", "HKVisionEye", "{ HKVisionEye.right } as @Sendable () -> HKVisionEye", { HKVisionEye.right } as @Sendable () -> HKVisionEye)
         добавить("HealthKit.HKVisionPrescription.dateIssued(HKVisionPrescription)", "Foundation.Date", "{ $0.dateIssued } as @Sendable (HKVisionPrescription) -> Foundation.Date", { $0.dateIssued } as @Sendable (HKVisionPrescription) -> Foundation.Date)
         добавить("HealthKit.HKVisionPrescription.expirationDate(HKVisionPrescription)", "Foundation.Date?", "{ $0.expirationDate } as @Sendable (HKVisionPrescription) -> Foundation.Date?", { $0.expirationDate } as @Sendable (HKVisionPrescription) -> Foundation.Date?)
-    }
-
-    private mutating func часть1488() {
         добавить("HealthKit.HKVisionPrescription.prescriptionType(HKVisionPrescription)", "HKVisionPrescriptionType", "{ $0.prescriptionType } as @Sendable (HKVisionPrescription) -> HKVisionPrescriptionType", { $0.prescriptionType } as @Sendable (HKVisionPrescription) -> HKVisionPrescriptionType)
         добавить("HealthKit.HKVisionPrescriptionType.!=(HKVisionPrescriptionType,HKVisionPrescriptionType)", "Bool", "{ $0 != $1 } as @Sendable (HKVisionPrescriptionType, HKVisionPrescriptionType) -> Bool", { $0 != $1 } as @Sendable (HKVisionPrescriptionType, HKVisionPrescriptionType) -> Bool)
         добавить("HealthKit.HKVisionPrescriptionType.contacts()", "HKVisionPrescriptionType", "{ HKVisionPrescriptionType.contacts } as @Sendable () -> HKVisionPrescriptionType", { HKVisionPrescriptionType.contacts } as @Sendable () -> HKVisionPrescriptionType)
+    }
+
+    private mutating func часть1488() {
         добавить("HealthKit.HKVisionPrescriptionType.glasses()", "HKVisionPrescriptionType", "{ HKVisionPrescriptionType.glasses } as @Sendable () -> HKVisionPrescriptionType", { HKVisionPrescriptionType.glasses } as @Sendable () -> HKVisionPrescriptionType)
         добавить("HealthKit.HKVisionPrescriptionType.hashValue(HKVisionPrescriptionType)", "Int", "{ $0.hashValue } as @Sendable (HKVisionPrescriptionType) -> Int", { $0.hashValue } as @Sendable (HKVisionPrescriptionType) -> Int)
         добавить("HealthKit.HKVisionPrescriptionType.init(rawValue:UInt)", "HKVisionPrescriptionType?", "{ HKVisionPrescriptionType(rawValue: $0) } as @Sendable (UInt) -> HKVisionPrescriptionType?", { HKVisionPrescriptionType(rawValue: $0) } as @Sendable (UInt) -> HKVisionPrescriptionType?)
@@ -1675,12 +1672,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKWeatherCondition.showers()", "HKWeatherCondition", "{ HKWeatherCondition.showers } as @Sendable () -> HKWeatherCondition", { HKWeatherCondition.showers } as @Sendable () -> HKWeatherCondition)
         добавить("HealthKit.HKWeatherCondition.sleet()", "HKWeatherCondition", "{ HKWeatherCondition.sleet } as @Sendable () -> HKWeatherCondition", { HKWeatherCondition.sleet } as @Sendable () -> HKWeatherCondition)
         добавить("HealthKit.HKWeatherCondition.smoky()", "HKWeatherCondition", "{ HKWeatherCondition.smoky } as @Sendable () -> HKWeatherCondition", { HKWeatherCondition.smoky } as @Sendable () -> HKWeatherCondition)
-    }
-
-    private mutating func часть1536() {
         добавить("HealthKit.HKWeatherCondition.snow()", "HKWeatherCondition", "{ HKWeatherCondition.snow } as @Sendable () -> HKWeatherCondition", { HKWeatherCondition.snow } as @Sendable () -> HKWeatherCondition)
         добавить("HealthKit.HKWeatherCondition.thunderstorms()", "HKWeatherCondition", "{ HKWeatherCondition.thunderstorms } as @Sendable () -> HKWeatherCondition", { HKWeatherCondition.thunderstorms } as @Sendable () -> HKWeatherCondition)
         добавить("HealthKit.HKWeatherCondition.tornado()", "HKWeatherCondition", "{ HKWeatherCondition.tornado } as @Sendable () -> HKWeatherCondition", { HKWeatherCondition.tornado } as @Sendable () -> HKWeatherCondition)
+    }
+
+    private mutating func часть1536() {
         добавить("HealthKit.HKWeatherCondition.tropicalStorm()", "HKWeatherCondition", "{ HKWeatherCondition.tropicalStorm } as @Sendable () -> HKWeatherCondition", { HKWeatherCondition.tropicalStorm } as @Sendable () -> HKWeatherCondition)
         добавить("HealthKit.HKWeatherCondition.windy()", "HKWeatherCondition", "{ HKWeatherCondition.windy } as @Sendable () -> HKWeatherCondition", { HKWeatherCondition.windy } as @Sendable () -> HKWeatherCondition)
         добавить("HealthKit.HKWheelchairUse.!=(HKWheelchairUse,HKWheelchairUse)", "Bool", "{ $0 != $1 } as @Sendable (HKWheelchairUse, HKWheelchairUse) -> Bool", { $0 != $1 } as @Sendable (HKWheelchairUse, HKWheelchairUse) -> Bool)
@@ -1726,12 +1723,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKWorkoutActivityType.crossCountrySkiing()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.crossCountrySkiing } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.crossCountrySkiing } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.crossTraining()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.crossTraining } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.crossTraining } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.curling()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.curling } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.curling } as @Sendable () -> HKWorkoutActivityType)
-    }
-
-    private mutating func часть1584() {
         добавить("HealthKit.HKWorkoutActivityType.cycling()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.cycling } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.cycling } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.discSports()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.discSports } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.discSports } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.downhillSkiing()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.downhillSkiing } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.downhillSkiing } as @Sendable () -> HKWorkoutActivityType)
+    }
+
+    private mutating func часть1584() {
         добавить("HealthKit.HKWorkoutActivityType.elliptical()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.elliptical } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.elliptical } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.equestrianSports()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.equestrianSports } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.equestrianSports } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.fencing()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.fencing } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.fencing } as @Sendable () -> HKWorkoutActivityType)
@@ -1777,12 +1774,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKWorkoutActivityType.stairs()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.stairs } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.stairs } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.stepTraining()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.stepTraining } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.stepTraining } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.surfingSports()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.surfingSports } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.surfingSports } as @Sendable () -> HKWorkoutActivityType)
-    }
-
-    private mutating func часть1632() {
         добавить("HealthKit.HKWorkoutActivityType.swimBikeRun()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.swimBikeRun } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.swimBikeRun } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.swimming()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.swimming } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.swimming } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.tableTennis()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.tableTennis } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.tableTennis } as @Sendable () -> HKWorkoutActivityType)
+    }
+
+    private mutating func часть1632() {
         добавить("HealthKit.HKWorkoutActivityType.taiChi()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.taiChi } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.taiChi } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.tennis()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.tennis } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.tennis } as @Sendable () -> HKWorkoutActivityType)
         добавить("HealthKit.HKWorkoutActivityType.trackAndField()", "HKWorkoutActivityType", "{ HKWorkoutActivityType.trackAndField } as @Sendable () -> HKWorkoutActivityType", { HKWorkoutActivityType.trackAndField } as @Sendable () -> HKWorkoutActivityType)
@@ -1828,12 +1825,12 @@ extension КаталогAPI {
         добавитьИзменение("HealthKit.HKWorkoutConfiguration.locationType(HKWorkoutConfiguration,HKWorkoutSessionLocationType) set", "Void", "{ $0.locationType = $1 } as @MainActor @Sendable (inout HKWorkoutConfiguration, HKWorkoutSessionLocationType) -> Void", { $0.locationType = $1 } as @MainActor @Sendable (inout HKWorkoutConfiguration, HKWorkoutSessionLocationType) -> Void, главныйАктор: true)
         добавить("HealthKit.HKWorkoutConfiguration.swimmingLocationType(HKWorkoutConfiguration)", "HKWorkoutSwimmingLocationType", "{ $0.swimmingLocationType } as @MainActor @Sendable (HKWorkoutConfiguration) -> HKWorkoutSwimmingLocationType", { $0.swimmingLocationType } as @MainActor @Sendable (HKWorkoutConfiguration) -> HKWorkoutSwimmingLocationType, главныйАктор: true)
         добавитьИзменение("HealthKit.HKWorkoutConfiguration.swimmingLocationType(HKWorkoutConfiguration,HKWorkoutSwimmingLocationType) set", "Void", "{ $0.swimmingLocationType = $1 } as @MainActor @Sendable (inout HKWorkoutConfiguration, HKWorkoutSwimmingLocationType) -> Void", { $0.swimmingLocationType = $1 } as @MainActor @Sendable (inout HKWorkoutConfiguration, HKWorkoutSwimmingLocationType) -> Void, главныйАктор: true)
-    }
-
-    private mutating func часть1680() {
         добавить("HealthKit.HKWorkoutEffortRelationship.activity(HKWorkoutEffortRelationship)", "HKWorkoutActivity?", "{ $0.activity } as @Sendable (HKWorkoutEffortRelationship) -> HKWorkoutActivity?", { $0.activity } as @Sendable (HKWorkoutEffortRelationship) -> HKWorkoutActivity?)
         добавить("HealthKit.HKWorkoutEffortRelationship.init(coder:Foundation.NSCoder)", "HKWorkoutEffortRelationship?", "{ HKWorkoutEffortRelationship(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HKWorkoutEffortRelationship?", { HKWorkoutEffortRelationship(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HKWorkoutEffortRelationship?, главныйАктор: true)
         добавить("HealthKit.HKWorkoutEffortRelationship.samples(HKWorkoutEffortRelationship)", "[HKSample]?", "{ $0.samples } as @Sendable (HKWorkoutEffortRelationship) -> [HKSample]?", { $0.samples } as @Sendable (HKWorkoutEffortRelationship) -> [HKSample]?)
+    }
+
+    private mutating func часть1680() {
         добавить("HealthKit.HKWorkoutEffortRelationship.workout(HKWorkoutEffortRelationship)", "HKWorkout", "{ $0.workout } as @Sendable (HKWorkoutEffortRelationship) -> HKWorkout", { $0.workout } as @Sendable (HKWorkoutEffortRelationship) -> HKWorkout)
         добавить("HealthKit.HKWorkoutEffortRelationshipQueryDescriptor.Result.newAnchor(HKWorkoutEffortRelationshipQueryDescriptor.Result)", "HKQueryAnchor", "{ $0.newAnchor } as @MainActor @Sendable (HKWorkoutEffortRelationshipQueryDescriptor.Result) -> HKQueryAnchor", { $0.newAnchor } as @MainActor @Sendable (HKWorkoutEffortRelationshipQueryDescriptor.Result) -> HKQueryAnchor, главныйАктор: true)
         добавить("HealthKit.HKWorkoutEffortRelationshipQueryDescriptor.Result.relationships(HKWorkoutEffortRelationshipQueryDescriptor.Result)", "[HKWorkoutEffortRelationship]", "{ $0.relationships } as @MainActor @Sendable (HKWorkoutEffortRelationshipQueryDescriptor.Result) -> [HKWorkoutEffortRelationship]", { $0.relationships } as @MainActor @Sendable (HKWorkoutEffortRelationshipQueryDescriptor.Result) -> [HKWorkoutEffortRelationship], главныйАктор: true)
@@ -1879,12 +1876,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKWorkoutSession.prepare(HKWorkoutSession)", "Void", "{ $0.prepare() } as @Sendable (HKWorkoutSession) -> Void", { $0.prepare() } as @Sendable (HKWorkoutSession) -> Void)
         добавить("HealthKit.HKWorkoutSession.resume(HKWorkoutSession)", "Void", "{ $0.resume() } as @Sendable (HKWorkoutSession) -> Void", { $0.resume() } as @Sendable (HKWorkoutSession) -> Void)
         добавить("HealthKit.HKWorkoutSession.startActivity(HKWorkoutSession,Foundation.Date?)", "Void", "{ $0.startActivity(with: $1) } as @Sendable (HKWorkoutSession, Foundation.Date?) -> Void", { $0.startActivity(with: $1) } as @Sendable (HKWorkoutSession, Foundation.Date?) -> Void)
-    }
-
-    private mutating func часть1728() {
         добавить("HealthKit.HKWorkoutSession.startDate(HKWorkoutSession)", "Foundation.Date?", "{ $0.startDate } as @Sendable (HKWorkoutSession) -> Foundation.Date?", { $0.startDate } as @Sendable (HKWorkoutSession) -> Foundation.Date?)
         добавить("HealthKit.HKWorkoutSession.state(HKWorkoutSession)", "HKWorkoutSessionState", "{ $0.state } as @Sendable (HKWorkoutSession) -> HKWorkoutSessionState", { $0.state } as @Sendable (HKWorkoutSession) -> HKWorkoutSessionState)
         добавить("HealthKit.HKWorkoutSession.stopActivity(HKWorkoutSession,Foundation.Date?)", "Void", "{ $0.stopActivity(with: $1) } as @Sendable (HKWorkoutSession, Foundation.Date?) -> Void", { $0.stopActivity(with: $1) } as @Sendable (HKWorkoutSession, Foundation.Date?) -> Void)
+    }
+
+    private mutating func часть1728() {
         добавить("HealthKit.HKWorkoutSession.type(HKWorkoutSession)", "HKWorkoutSessionType", "{ $0.type } as @Sendable (HKWorkoutSession) -> HKWorkoutSessionType", { $0.type } as @Sendable (HKWorkoutSession) -> HKWorkoutSessionType)
         добавить("HealthKit.HKWorkoutSession.workoutConfiguration(HKWorkoutSession)", "HKWorkoutConfiguration", "{ $0.workoutConfiguration } as @MainActor @Sendable (HKWorkoutSession) -> HKWorkoutConfiguration", { $0.workoutConfiguration } as @MainActor @Sendable (HKWorkoutSession) -> HKWorkoutConfiguration, главныйАктор: true)
         добавить("HealthKit.HKWorkoutSessionLocationType.!=(HKWorkoutSessionLocationType,HKWorkoutSessionLocationType)", "Bool", "{ $0 != $1 } as @Sendable (HKWorkoutSessionLocationType, HKWorkoutSessionLocationType) -> Bool", { $0 != $1 } as @Sendable (HKWorkoutSessionLocationType, HKWorkoutSessionLocationType) -> Bool)
@@ -1930,12 +1927,12 @@ extension КаталогAPI {
         добавить("HealthKit.HKWorkoutZoneConfiguration.Source.system()", "HKWorkoutZoneConfiguration.Source", "{ HKWorkoutZoneConfiguration.Source.system } as @Sendable () -> HKWorkoutZoneConfiguration.Source", { HKWorkoutZoneConfiguration.Source.system } as @Sendable () -> HKWorkoutZoneConfiguration.Source)
         добавить("HealthKit.HKWorkoutZoneConfiguration.Source.user()", "HKWorkoutZoneConfiguration.Source", "{ HKWorkoutZoneConfiguration.Source.user } as @Sendable () -> HKWorkoutZoneConfiguration.Source", { HKWorkoutZoneConfiguration.Source.user } as @Sendable () -> HKWorkoutZoneConfiguration.Source)
         добавить("HealthKit.HKWorkoutZoneConfiguration.init(quantityType:HKQuantityType,zoneBoundaries:[HKQuantity]) throws", "HKWorkoutZoneConfiguration", "{ try HKWorkoutZoneConfiguration(quantityType: $0, zoneBoundaries: $1) } as @Sendable (HKQuantityType, [HKQuantity]) throws -> HKWorkoutZoneConfiguration", { try HKWorkoutZoneConfiguration(quantityType: $0, zoneBoundaries: $1) } as @Sendable (HKQuantityType, [HKQuantity]) throws -> HKWorkoutZoneConfiguration)
-    }
-
-    private mutating func часть1776() {
         добавить("HealthKit.HKWorkoutZoneConfiguration.quantityType(HKWorkoutZoneConfiguration)", "HKQuantityType", "{ $0.quantityType } as @Sendable (HKWorkoutZoneConfiguration) -> HKQuantityType", { $0.quantityType } as @Sendable (HKWorkoutZoneConfiguration) -> HKQuantityType)
         добавить("HealthKit.HKWorkoutZoneConfiguration.source(HKWorkoutZoneConfiguration)", "HKWorkoutZoneConfiguration.Source", "{ $0.source } as @Sendable (HKWorkoutZoneConfiguration) -> HKWorkoutZoneConfiguration.Source", { $0.source } as @Sendable (HKWorkoutZoneConfiguration) -> HKWorkoutZoneConfiguration.Source)
         добавить("HealthKit.HKWorkoutZoneConfiguration.zones(HKWorkoutZoneConfiguration)", "[HKWorkoutZone]", "{ $0.zones } as @Sendable (HKWorkoutZoneConfiguration) -> [HKWorkoutZone]", { $0.zones } as @Sendable (HKWorkoutZoneConfiguration) -> [HKWorkoutZone])
+    }
+
+    private mutating func часть1776() {
         добавить("HealthKit.HKWorkoutZoneDuration.zone(HKWorkoutZoneDuration)", "HKWorkoutZone", "{ $0.zone } as @Sendable (HKWorkoutZoneDuration) -> HKWorkoutZone", { $0.zone } as @Sendable (HKWorkoutZoneDuration) -> HKWorkoutZone)
         добавить("HealthKit.HKWorkoutZoneGroup.configuration(HKWorkoutZoneGroup)", "HKWorkoutZoneConfiguration", "{ $0.configuration } as @Sendable (HKWorkoutZoneGroup) -> HKWorkoutZoneConfiguration", { $0.configuration } as @Sendable (HKWorkoutZoneGroup) -> HKWorkoutZoneConfiguration)
         добавить("HealthKit.HKWorkoutZoneGroup.zoneDurations(HKWorkoutZoneGroup)", "[HKWorkoutZoneDuration]", "{ $0.zoneDurations } as @Sendable (HKWorkoutZoneGroup) -> [HKWorkoutZoneDuration]", { $0.zoneDurations } as @Sendable (HKWorkoutZoneGroup) -> [HKWorkoutZoneDuration])

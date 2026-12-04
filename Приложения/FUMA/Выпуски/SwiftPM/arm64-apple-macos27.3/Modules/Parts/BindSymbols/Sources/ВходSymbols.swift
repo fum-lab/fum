@@ -5,6 +5,7 @@ import БиблиотекаSDK
 extension ПоставщикSDK {
     public mutating func подключитьSymbols() {
         б110ad82e6ab6dab4601eef3a_0()
+        б8687f98d62ee898e6a29b2e5_0()
     }
 }
 #endif

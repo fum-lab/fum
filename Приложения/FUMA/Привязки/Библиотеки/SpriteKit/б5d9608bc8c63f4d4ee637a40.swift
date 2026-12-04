@@ -52,7 +52,6 @@ extension КаталогAPI {
         добавить("SpriteKit.SKAction.reach(to:CGPoint,rootNode:SKNode,velocity:CGFloat)", "SKAction", "{ SKAction.reach(to: $0, rootNode: $1, velocity: $2) } as @MainActor @Sendable (CGPoint, SKNode, CGFloat) -> SKAction", { SKAction.reach(to: $0, rootNode: $1, velocity: $2) } as @MainActor @Sendable (CGPoint, SKNode, CGFloat) -> SKAction, главныйАктор: true)
         добавить("SpriteKit.SKAction.reach(to:SKNode,rootNode:SKNode,velocity:CGFloat)", "SKAction", "{ SKAction.reach(to: $0, rootNode: $1, velocity: $2) } as @MainActor @Sendable (SKNode, SKNode, CGFloat) -> SKAction", { SKAction.reach(to: $0, rootNode: $1, velocity: $2) } as @MainActor @Sendable (SKNode, SKNode, CGFloat) -> SKAction, главныйАктор: true)
         добавить("SpriteKit.SKAction.removeFromParent()", "SKAction", "{ SKAction.removeFromParent() } as @MainActor @Sendable () -> SKAction", { SKAction.removeFromParent() } as @MainActor @Sendable () -> SKAction, главныйАктор: true)
-        добавить("SpriteKit.SKAction.repeat(SKAction,count:Int)", "SKAction", "{ SKAction.repeat($0, count: $1) } as @MainActor @Sendable (SKAction, Int) -> SKAction", { SKAction.repeat($0, count: $1) } as @MainActor @Sendable (SKAction, Int) -> SKAction, главныйАктор: true)
         добавить("SpriteKit.SKAction.repeatForever(SKAction)", "SKAction", "{ SKAction.repeatForever($0) } as @MainActor @Sendable (SKAction) -> SKAction", { SKAction.repeatForever($0) } as @MainActor @Sendable (SKAction) -> SKAction, главныйАктор: true)
         добавить("SpriteKit.SKAction.reversed(SKAction)", "SKAction", "{ $0.reversed() } as @MainActor @Sendable (SKAction) -> SKAction", { $0.reversed() } as @MainActor @Sendable (SKAction) -> SKAction, главныйАктор: true)
         добавить("SpriteKit.SKAction.run(SKAction,onChildWithName:String)", "SKAction", "{ SKAction.run($0, onChildWithName: $1) } as @MainActor @Sendable (SKAction, String) -> SKAction", { SKAction.run($0, onChildWithName: $1) } as @MainActor @Sendable (SKAction, String) -> SKAction, главныйАктор: true)
@@ -76,10 +75,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKActionTimingMode.linear()", "SKActionTimingMode", "{ SKActionTimingMode.linear } as @Sendable () -> SKActionTimingMode", { SKActionTimingMode.linear } as @Sendable () -> SKActionTimingMode)
         добавить("SpriteKit.SKAttribute.init(coder:Foundation.NSCoder)", "SKAttribute?", "{ SKAttribute(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKAttribute?", { SKAttribute(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKAttribute?, главныйАктор: true)
         добавить("SpriteKit.SKAttribute.init(name:String,type:SKAttributeType)", "SKAttribute", "{ SKAttribute(name: $0, type: $1) } as @MainActor @Sendable (String, SKAttributeType) -> SKAttribute", { SKAttribute(name: $0, type: $1) } as @MainActor @Sendable (String, SKAttributeType) -> SKAttribute, главныйАктор: true)
+        добавить("SpriteKit.SKAttribute.name(SKAttribute)", "String", "{ $0.name } as @MainActor @Sendable (SKAttribute) -> String", { $0.name } as @MainActor @Sendable (SKAttribute) -> String, главныйАктор: true)
     }
 
     private mutating func часть48() {
-        добавить("SpriteKit.SKAttribute.name(SKAttribute)", "String", "{ $0.name } as @MainActor @Sendable (SKAttribute) -> String", { $0.name } as @MainActor @Sendable (SKAttribute) -> String, главныйАктор: true)
         добавить("SpriteKit.SKAttribute.type(SKAttribute)", "SKAttributeType", "{ $0.type } as @MainActor @Sendable (SKAttribute) -> SKAttributeType", { $0.type } as @MainActor @Sendable (SKAttribute) -> SKAttributeType, главныйАктор: true)
         добавить("SpriteKit.SKAttributeType.!=(SKAttributeType,SKAttributeType)", "Bool", "{ $0 != $1 } as @Sendable (SKAttributeType, SKAttributeType) -> Bool", { $0 != $1 } as @Sendable (SKAttributeType, SKAttributeType) -> Bool)
         добавить("SpriteKit.SKAttributeType.float()", "SKAttributeType", "{ SKAttributeType.float } as @Sendable () -> SKAttributeType", { SKAttributeType.float } as @Sendable () -> SKAttributeType)
@@ -127,10 +126,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKConstraint.orient(to:CGPoint,in:SKNode,offset:SKRange)", "SKConstraint", "{ SKConstraint.orient(to: $0, in: $1, offset: $2) } as @MainActor @Sendable (CGPoint, SKNode, SKRange) -> SKConstraint", { SKConstraint.orient(to: $0, in: $1, offset: $2) } as @MainActor @Sendable (CGPoint, SKNode, SKRange) -> SKConstraint, главныйАктор: true)
         добавить("SpriteKit.SKConstraint.orient(to:CGPoint,offset:SKRange)", "SKConstraint", "{ SKConstraint.orient(to: $0, offset: $1) } as @MainActor @Sendable (CGPoint, SKRange) -> SKConstraint", { SKConstraint.orient(to: $0, offset: $1) } as @MainActor @Sendable (CGPoint, SKRange) -> SKConstraint, главныйАктор: true)
         добавить("SpriteKit.SKConstraint.orient(to:SKNode,offset:SKRange)", "SKConstraint", "{ SKConstraint.orient(to: $0, offset: $1) } as @MainActor @Sendable (SKNode, SKRange) -> SKConstraint", { SKConstraint.orient(to: $0, offset: $1) } as @MainActor @Sendable (SKNode, SKRange) -> SKConstraint, главныйАктор: true)
+        добавить("SpriteKit.SKConstraint.positionX(SKRange)", "SKConstraint", "{ SKConstraint.positionX($0) } as @MainActor @Sendable (SKRange) -> SKConstraint", { SKConstraint.positionX($0) } as @MainActor @Sendable (SKRange) -> SKConstraint, главныйАктор: true)
     }
 
     private mutating func часть96() {
-        добавить("SpriteKit.SKConstraint.positionX(SKRange)", "SKConstraint", "{ SKConstraint.positionX($0) } as @MainActor @Sendable (SKRange) -> SKConstraint", { SKConstraint.positionX($0) } as @MainActor @Sendable (SKRange) -> SKConstraint, главныйАктор: true)
         добавить("SpriteKit.SKConstraint.positionX(SKRange,y:SKRange)", "SKConstraint", "{ SKConstraint.positionX($0, y: $1) } as @MainActor @Sendable (SKRange, SKRange) -> SKConstraint", { SKConstraint.positionX($0, y: $1) } as @MainActor @Sendable (SKRange, SKRange) -> SKConstraint, главныйАктор: true)
         добавить("SpriteKit.SKConstraint.positionY(SKRange)", "SKConstraint", "{ SKConstraint.positionY($0) } as @MainActor @Sendable (SKRange) -> SKConstraint", { SKConstraint.positionY($0) } as @MainActor @Sendable (SKRange) -> SKConstraint, главныйАктор: true)
         добавить("SpriteKit.SKConstraint.referenceNode(SKConstraint)", "SKNode?", "{ $0.referenceNode } as @MainActor @Sendable (SKConstraint) -> SKNode?", { $0.referenceNode } as @MainActor @Sendable (SKConstraint) -> SKNode?, главныйАктор: true)
@@ -178,10 +177,10 @@ extension КаталогAPI {
         добавитьИзменение("SpriteKit.SKEmitterNode.particleBlendMode(SKEmitterNode,SKBlendMode) set", "Void", "{ $0.particleBlendMode = $1 } as @MainActor @Sendable (inout SKEmitterNode, SKBlendMode) -> Void", { $0.particleBlendMode = $1 } as @MainActor @Sendable (inout SKEmitterNode, SKBlendMode) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKEmitterNode.particleColorAlphaRange(SKEmitterNode)", "CGFloat", "{ $0.particleColorAlphaRange } as @MainActor @Sendable (SKEmitterNode) -> CGFloat", { $0.particleColorAlphaRange } as @MainActor @Sendable (SKEmitterNode) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKEmitterNode.particleColorAlphaRange(SKEmitterNode,CGFloat) set", "Void", "{ $0.particleColorAlphaRange = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void", { $0.particleColorAlphaRange = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void, главныйАктор: true)
+        добавить("SpriteKit.SKEmitterNode.particleColorAlphaSpeed(SKEmitterNode)", "CGFloat", "{ $0.particleColorAlphaSpeed } as @MainActor @Sendable (SKEmitterNode) -> CGFloat", { $0.particleColorAlphaSpeed } as @MainActor @Sendable (SKEmitterNode) -> CGFloat, главныйАктор: true)
     }
 
     private mutating func часть144() {
-        добавить("SpriteKit.SKEmitterNode.particleColorAlphaSpeed(SKEmitterNode)", "CGFloat", "{ $0.particleColorAlphaSpeed } as @MainActor @Sendable (SKEmitterNode) -> CGFloat", { $0.particleColorAlphaSpeed } as @MainActor @Sendable (SKEmitterNode) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKEmitterNode.particleColorAlphaSpeed(SKEmitterNode,CGFloat) set", "Void", "{ $0.particleColorAlphaSpeed = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void", { $0.particleColorAlphaSpeed = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKEmitterNode.particleColorBlendFactor(SKEmitterNode)", "CGFloat", "{ $0.particleColorBlendFactor } as @MainActor @Sendable (SKEmitterNode) -> CGFloat", { $0.particleColorBlendFactor } as @MainActor @Sendable (SKEmitterNode) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKEmitterNode.particleColorBlendFactor(SKEmitterNode,CGFloat) set", "Void", "{ $0.particleColorBlendFactor = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void", { $0.particleColorBlendFactor = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void, главныйАктор: true)
@@ -229,10 +228,10 @@ extension КаталогAPI {
         добавитьИзменение("SpriteKit.SKEmitterNode.particleScaleSequence(SKEmitterNode,SKKeyframeSequence?) set", "Void", "{ $0.particleScaleSequence = $1 } as @MainActor @Sendable (inout SKEmitterNode, SKKeyframeSequence?) -> Void", { $0.particleScaleSequence = $1 } as @MainActor @Sendable (inout SKEmitterNode, SKKeyframeSequence?) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKEmitterNode.particleScaleSpeed(SKEmitterNode)", "CGFloat", "{ $0.particleScaleSpeed } as @MainActor @Sendable (SKEmitterNode) -> CGFloat", { $0.particleScaleSpeed } as @MainActor @Sendable (SKEmitterNode) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKEmitterNode.particleScaleSpeed(SKEmitterNode,CGFloat) set", "Void", "{ $0.particleScaleSpeed = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void", { $0.particleScaleSpeed = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void, главныйАктор: true)
+        добавить("SpriteKit.SKEmitterNode.particleSize(SKEmitterNode)", "CGSize", "{ $0.particleSize } as @MainActor @Sendable (SKEmitterNode) -> CGSize", { $0.particleSize } as @MainActor @Sendable (SKEmitterNode) -> CGSize, главныйАктор: true)
     }
 
     private mutating func часть192() {
-        добавить("SpriteKit.SKEmitterNode.particleSize(SKEmitterNode)", "CGSize", "{ $0.particleSize } as @MainActor @Sendable (SKEmitterNode) -> CGSize", { $0.particleSize } as @MainActor @Sendable (SKEmitterNode) -> CGSize, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKEmitterNode.particleSize(SKEmitterNode,CGSize) set", "Void", "{ $0.particleSize = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGSize) -> Void", { $0.particleSize = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGSize) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKEmitterNode.particleSpeed(SKEmitterNode)", "CGFloat", "{ $0.particleSpeed } as @MainActor @Sendable (SKEmitterNode) -> CGFloat", { $0.particleSpeed } as @MainActor @Sendable (SKEmitterNode) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKEmitterNode.particleSpeed(SKEmitterNode,CGFloat) set", "Void", "{ $0.particleSpeed = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void", { $0.particleSpeed = $1 } as @MainActor @Sendable (inout SKEmitterNode, CGFloat) -> Void, главныйАктор: true)
@@ -280,10 +279,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKFieldNode.texture(SKFieldNode)", "SKTexture?", "{ $0.texture } as @MainActor @Sendable (SKFieldNode) -> SKTexture?", { $0.texture } as @MainActor @Sendable (SKFieldNode) -> SKTexture?, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKFieldNode.texture(SKFieldNode,SKTexture?) set", "Void", "{ $0.texture = $1 } as @MainActor @Sendable (inout SKFieldNode, SKTexture?) -> Void", { $0.texture = $1 } as @MainActor @Sendable (inout SKFieldNode, SKTexture?) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKFieldNode.turbulenceField(withSmoothness:CGFloat,animationSpeed:CGFloat)", "SKFieldNode", "{ SKFieldNode.turbulenceField(withSmoothness: $0, animationSpeed: $1) } as @MainActor @Sendable (CGFloat, CGFloat) -> SKFieldNode", { SKFieldNode.turbulenceField(withSmoothness: $0, animationSpeed: $1) } as @MainActor @Sendable (CGFloat, CGFloat) -> SKFieldNode, главныйАктор: true)
+        добавить("SpriteKit.SKFieldNode.velocityField(with:SKTexture)", "SKFieldNode", "{ SKFieldNode.velocityField(with: $0) } as @MainActor @Sendable (SKTexture) -> SKFieldNode", { SKFieldNode.velocityField(with: $0) } as @MainActor @Sendable (SKTexture) -> SKFieldNode, главныйАктор: true)
     }
 
     private mutating func часть240() {
-        добавить("SpriteKit.SKFieldNode.velocityField(with:SKTexture)", "SKFieldNode", "{ SKFieldNode.velocityField(with: $0) } as @MainActor @Sendable (SKTexture) -> SKFieldNode", { SKFieldNode.velocityField(with: $0) } as @MainActor @Sendable (SKTexture) -> SKFieldNode, главныйАктор: true)
         добавить("SpriteKit.SKFieldNode.vortexField()", "SKFieldNode", "{ SKFieldNode.vortexField() } as @MainActor @Sendable () -> SKFieldNode", { SKFieldNode.vortexField() } as @MainActor @Sendable () -> SKFieldNode, главныйАктор: true)
         добавить("SpriteKit.SKInterpolationMode.!=(SKInterpolationMode,SKInterpolationMode)", "Bool", "{ $0 != $1 } as @Sendable (SKInterpolationMode, SKInterpolationMode) -> Bool", { $0 != $1 } as @Sendable (SKInterpolationMode, SKInterpolationMode) -> Bool)
         добавить("SpriteKit.SKInterpolationMode.hashValue(SKInterpolationMode)", "Int", "{ $0.hashValue } as @Sendable (SKInterpolationMode) -> Int", { $0.hashValue } as @Sendable (SKInterpolationMode) -> Int)
@@ -331,10 +330,10 @@ extension КаталогAPI {
         добавитьИзменение("SpriteKit.SKLabelNode.text(SKLabelNode,String?) set", "Void", "{ $0.text = $1 } as @MainActor @Sendable (inout SKLabelNode, String?) -> Void", { $0.text = $1 } as @MainActor @Sendable (inout SKLabelNode, String?) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKLabelNode.verticalAlignmentMode(SKLabelNode)", "SKLabelVerticalAlignmentMode", "{ $0.verticalAlignmentMode } as @MainActor @Sendable (SKLabelNode) -> SKLabelVerticalAlignmentMode", { $0.verticalAlignmentMode } as @MainActor @Sendable (SKLabelNode) -> SKLabelVerticalAlignmentMode, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKLabelNode.verticalAlignmentMode(SKLabelNode,SKLabelVerticalAlignmentMode) set", "Void", "{ $0.verticalAlignmentMode = $1 } as @MainActor @Sendable (inout SKLabelNode, SKLabelVerticalAlignmentMode) -> Void", { $0.verticalAlignmentMode = $1 } as @MainActor @Sendable (inout SKLabelNode, SKLabelVerticalAlignmentMode) -> Void, главныйАктор: true)
+        добавить("SpriteKit.SKLabelVerticalAlignmentMode.!=(SKLabelVerticalAlignmentMode,SKLabelVerticalAlignmentMode)", "Bool", "{ $0 != $1 } as @Sendable (SKLabelVerticalAlignmentMode, SKLabelVerticalAlignmentMode) -> Bool", { $0 != $1 } as @Sendable (SKLabelVerticalAlignmentMode, SKLabelVerticalAlignmentMode) -> Bool)
     }
 
     private mutating func часть288() {
-        добавить("SpriteKit.SKLabelVerticalAlignmentMode.!=(SKLabelVerticalAlignmentMode,SKLabelVerticalAlignmentMode)", "Bool", "{ $0 != $1 } as @Sendable (SKLabelVerticalAlignmentMode, SKLabelVerticalAlignmentMode) -> Bool", { $0 != $1 } as @Sendable (SKLabelVerticalAlignmentMode, SKLabelVerticalAlignmentMode) -> Bool)
         добавить("SpriteKit.SKLabelVerticalAlignmentMode.baseline()", "SKLabelVerticalAlignmentMode", "{ SKLabelVerticalAlignmentMode.baseline } as @Sendable () -> SKLabelVerticalAlignmentMode", { SKLabelVerticalAlignmentMode.baseline } as @Sendable () -> SKLabelVerticalAlignmentMode)
         добавить("SpriteKit.SKLabelVerticalAlignmentMode.bottom()", "SKLabelVerticalAlignmentMode", "{ SKLabelVerticalAlignmentMode.bottom } as @Sendable () -> SKLabelVerticalAlignmentMode", { SKLabelVerticalAlignmentMode.bottom } as @Sendable () -> SKLabelVerticalAlignmentMode)
         добавить("SpriteKit.SKLabelVerticalAlignmentMode.center()", "SKLabelVerticalAlignmentMode", "{ SKLabelVerticalAlignmentMode.center } as @Sendable () -> SKLabelVerticalAlignmentMode", { SKLabelVerticalAlignmentMode.center } as @Sendable () -> SKLabelVerticalAlignmentMode)
@@ -382,10 +381,10 @@ extension КаталогAPI {
         добавитьИзменение("SpriteKit.SKNode.name(SKNode,String?) set", "Void", "{ $0.name = $1 } as @MainActor @Sendable (inout SKNode, String?) -> Void", { $0.name = $1 } as @MainActor @Sendable (inout SKNode, String?) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKNode.nodes(SKNode,CGPoint)", "[SKNode]", "{ $0.nodes(at: $1) } as @MainActor @Sendable (SKNode, CGPoint) -> [SKNode]", { $0.nodes(at: $1) } as @MainActor @Sendable (SKNode, CGPoint) -> [SKNode], главныйАктор: true)
         добавить("SpriteKit.SKNode.parent(SKNode)", "SKNode?", "{ $0.parent } as @MainActor @Sendable (SKNode) -> SKNode?", { $0.parent } as @MainActor @Sendable (SKNode) -> SKNode?, главныйАктор: true)
+        добавить("SpriteKit.SKNode.physicsBody(SKNode)", "SKPhysicsBody?", "{ $0.physicsBody } as @MainActor @Sendable (SKNode) -> SKPhysicsBody?", { $0.physicsBody } as @MainActor @Sendable (SKNode) -> SKPhysicsBody?, главныйАктор: true)
     }
 
     private mutating func часть336() {
-        добавить("SpriteKit.SKNode.physicsBody(SKNode)", "SKPhysicsBody?", "{ $0.physicsBody } as @MainActor @Sendable (SKNode) -> SKPhysicsBody?", { $0.physicsBody } as @MainActor @Sendable (SKNode) -> SKPhysicsBody?, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKNode.physicsBody(SKNode,SKPhysicsBody?) set", "Void", "{ $0.physicsBody = $1 } as @MainActor @Sendable (inout SKNode, SKPhysicsBody?) -> Void", { $0.physicsBody = $1 } as @MainActor @Sendable (inout SKNode, SKPhysicsBody?) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKNode.position(SKNode)", "CGPoint", "{ $0.position } as @MainActor @Sendable (SKNode) -> CGPoint", { $0.position } as @MainActor @Sendable (SKNode) -> CGPoint, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKNode.position(SKNode,CGPoint) set", "Void", "{ $0.position = $1 } as @MainActor @Sendable (inout SKNode, CGPoint) -> Void", { $0.position = $1 } as @MainActor @Sendable (inout SKNode, CGPoint) -> Void, главныйАктор: true)
@@ -433,10 +432,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKPhysicsBody.applyForce(SKPhysicsBody,CGVector)", "Void", "{ $0.applyForce($1) } as @MainActor @Sendable (SKPhysicsBody, CGVector) -> Void", { $0.applyForce($1) } as @MainActor @Sendable (SKPhysicsBody, CGVector) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKPhysicsBody.applyForce(SKPhysicsBody,CGVector,CGPoint)", "Void", "{ $0.applyForce($1, at: $2) } as @MainActor @Sendable (SKPhysicsBody, CGVector, CGPoint) -> Void", { $0.applyForce($1, at: $2) } as @MainActor @Sendable (SKPhysicsBody, CGVector, CGPoint) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKPhysicsBody.applyImpulse(SKPhysicsBody,CGVector)", "Void", "{ $0.applyImpulse($1) } as @MainActor @Sendable (SKPhysicsBody, CGVector) -> Void", { $0.applyImpulse($1) } as @MainActor @Sendable (SKPhysicsBody, CGVector) -> Void, главныйАктор: true)
+        добавить("SpriteKit.SKPhysicsBody.applyImpulse(SKPhysicsBody,CGVector,CGPoint)", "Void", "{ $0.applyImpulse($1, at: $2) } as @MainActor @Sendable (SKPhysicsBody, CGVector, CGPoint) -> Void", { $0.applyImpulse($1, at: $2) } as @MainActor @Sendable (SKPhysicsBody, CGVector, CGPoint) -> Void, главныйАктор: true)
     }
 
     private mutating func часть384() {
-        добавить("SpriteKit.SKPhysicsBody.applyImpulse(SKPhysicsBody,CGVector,CGPoint)", "Void", "{ $0.applyImpulse($1, at: $2) } as @MainActor @Sendable (SKPhysicsBody, CGVector, CGPoint) -> Void", { $0.applyImpulse($1, at: $2) } as @MainActor @Sendable (SKPhysicsBody, CGVector, CGPoint) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKPhysicsBody.applyTorque(SKPhysicsBody,CGFloat)", "Void", "{ $0.applyTorque($1) } as @MainActor @Sendable (SKPhysicsBody, CGFloat) -> Void", { $0.applyTorque($1) } as @MainActor @Sendable (SKPhysicsBody, CGFloat) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKPhysicsBody.area(SKPhysicsBody)", "CGFloat", "{ $0.area } as @MainActor @Sendable (SKPhysicsBody) -> CGFloat", { $0.area } as @MainActor @Sendable (SKPhysicsBody) -> CGFloat, главныйАктор: true)
         добавить("SpriteKit.SKPhysicsBody.categoryBitMask(SKPhysicsBody)", "UInt32", "{ $0.categoryBitMask } as @MainActor @Sendable (SKPhysicsBody) -> UInt32", { $0.categoryBitMask } as @MainActor @Sendable (SKPhysicsBody) -> UInt32, главныйАктор: true)
@@ -484,10 +483,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKPhysicsContact.bodyA(SKPhysicsContact)", "SKPhysicsBody", "{ $0.bodyA } as @MainActor @Sendable (SKPhysicsContact) -> SKPhysicsBody", { $0.bodyA } as @MainActor @Sendable (SKPhysicsContact) -> SKPhysicsBody, главныйАктор: true)
         добавить("SpriteKit.SKPhysicsContact.bodyB(SKPhysicsContact)", "SKPhysicsBody", "{ $0.bodyB } as @MainActor @Sendable (SKPhysicsContact) -> SKPhysicsBody", { $0.bodyB } as @MainActor @Sendable (SKPhysicsContact) -> SKPhysicsBody, главныйАктор: true)
         добавить("SpriteKit.SKPhysicsContact.collisionImpulse(SKPhysicsContact)", "CGFloat", "{ $0.collisionImpulse } as @MainActor @Sendable (SKPhysicsContact) -> CGFloat", { $0.collisionImpulse } as @MainActor @Sendable (SKPhysicsContact) -> CGFloat, главныйАктор: true)
+        добавить("SpriteKit.SKPhysicsContact.contactNormal(SKPhysicsContact)", "CGVector", "{ $0.contactNormal } as @MainActor @Sendable (SKPhysicsContact) -> CGVector", { $0.contactNormal } as @MainActor @Sendable (SKPhysicsContact) -> CGVector, главныйАктор: true)
     }
 
     private mutating func часть432() {
-        добавить("SpriteKit.SKPhysicsContact.contactNormal(SKPhysicsContact)", "CGVector", "{ $0.contactNormal } as @MainActor @Sendable (SKPhysicsContact) -> CGVector", { $0.contactNormal } as @MainActor @Sendable (SKPhysicsContact) -> CGVector, главныйАктор: true)
         добавить("SpriteKit.SKPhysicsContact.contactPoint(SKPhysicsContact)", "CGPoint", "{ $0.contactPoint } as @MainActor @Sendable (SKPhysicsContact) -> CGPoint", { $0.contactPoint } as @MainActor @Sendable (SKPhysicsContact) -> CGPoint, главныйАктор: true)
         добавить("SpriteKit.SKPhysicsJoint.bodyA(SKPhysicsJoint)", "SKPhysicsBody", "{ $0.bodyA } as @MainActor @Sendable (SKPhysicsJoint) -> SKPhysicsBody", { $0.bodyA } as @MainActor @Sendable (SKPhysicsJoint) -> SKPhysicsBody, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKPhysicsJoint.bodyA(SKPhysicsJoint,SKPhysicsBody) set", "Void", "{ $0.bodyA = $1 } as @MainActor @Sendable (inout SKPhysicsJoint, SKPhysicsBody) -> Void", { $0.bodyA = $1 } as @MainActor @Sendable (inout SKPhysicsJoint, SKPhysicsBody) -> Void, главныйАктор: true)
@@ -535,10 +534,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKPhysicsWorld.speed(SKPhysicsWorld)", "CGFloat", "{ $0.speed } as @MainActor @Sendable (SKPhysicsWorld) -> CGFloat", { $0.speed } as @MainActor @Sendable (SKPhysicsWorld) -> CGFloat, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKPhysicsWorld.speed(SKPhysicsWorld,CGFloat) set", "Void", "{ $0.speed = $1 } as @MainActor @Sendable (inout SKPhysicsWorld, CGFloat) -> Void", { $0.speed = $1 } as @MainActor @Sendable (inout SKPhysicsWorld, CGFloat) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKRange.init(coder:Foundation.NSCoder)", "SKRange?", "{ SKRange(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKRange?", { SKRange(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKRange?, главныйАктор: true)
+        добавить("SpriteKit.SKRange.init(constantValue:CGFloat)", "SKRange", "{ SKRange(constantValue: $0) } as @MainActor @Sendable (CGFloat) -> SKRange", { SKRange(constantValue: $0) } as @MainActor @Sendable (CGFloat) -> SKRange, главныйАктор: true)
     }
 
     private mutating func часть480() {
-        добавить("SpriteKit.SKRange.init(constantValue:CGFloat)", "SKRange", "{ SKRange(constantValue: $0) } as @MainActor @Sendable (CGFloat) -> SKRange", { SKRange(constantValue: $0) } as @MainActor @Sendable (CGFloat) -> SKRange, главныйАктор: true)
         добавить("SpriteKit.SKRange.init(lowerLimit:CGFloat)", "SKRange", "{ SKRange(lowerLimit: $0) } as @MainActor @Sendable (CGFloat) -> SKRange", { SKRange(lowerLimit: $0) } as @MainActor @Sendable (CGFloat) -> SKRange, главныйАктор: true)
         добавить("SpriteKit.SKRange.init(lowerLimit:CGFloat,upperLimit:CGFloat)", "SKRange", "{ SKRange(lowerLimit: $0, upperLimit: $1) } as @MainActor @Sendable (CGFloat, CGFloat) -> SKRange", { SKRange(lowerLimit: $0, upperLimit: $1) } as @MainActor @Sendable (CGFloat, CGFloat) -> SKRange, главныйАктор: true)
         добавить("SpriteKit.SKRange.init(upperLimit:CGFloat)", "SKRange", "{ SKRange(upperLimit: $0) } as @MainActor @Sendable (CGFloat) -> SKRange", { SKRange(upperLimit: $0) } as @MainActor @Sendable (CGFloat) -> SKRange, главныйАктор: true)
@@ -586,10 +585,10 @@ extension КаталогAPI {
         добавитьИзменение("SpriteKit.SKRenderer.showsPhysics(SKRenderer,Bool) set", "Void", "{ $0.showsPhysics = $1 } as @MainActor @Sendable (inout SKRenderer, Bool) -> Void", { $0.showsPhysics = $1 } as @MainActor @Sendable (inout SKRenderer, Bool) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKRenderer.showsQuadCount(SKRenderer)", "Bool", "{ $0.showsQuadCount } as @MainActor @Sendable (SKRenderer) -> Bool", { $0.showsQuadCount } as @MainActor @Sendable (SKRenderer) -> Bool, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKRenderer.showsQuadCount(SKRenderer,Bool) set", "Void", "{ $0.showsQuadCount = $1 } as @MainActor @Sendable (inout SKRenderer, Bool) -> Void", { $0.showsQuadCount = $1 } as @MainActor @Sendable (inout SKRenderer, Bool) -> Void, главныйАктор: true)
+        добавить("SpriteKit.SKRepeatMode.!=(SKRepeatMode,SKRepeatMode)", "Bool", "{ $0 != $1 } as @Sendable (SKRepeatMode, SKRepeatMode) -> Bool", { $0 != $1 } as @Sendable (SKRepeatMode, SKRepeatMode) -> Bool)
     }
 
     private mutating func часть528() {
-        добавить("SpriteKit.SKRepeatMode.!=(SKRepeatMode,SKRepeatMode)", "Bool", "{ $0 != $1 } as @Sendable (SKRepeatMode, SKRepeatMode) -> Bool", { $0 != $1 } as @Sendable (SKRepeatMode, SKRepeatMode) -> Bool)
         добавить("SpriteKit.SKRepeatMode.clamp()", "SKRepeatMode", "{ SKRepeatMode.clamp } as @Sendable () -> SKRepeatMode", { SKRepeatMode.clamp } as @Sendable () -> SKRepeatMode)
         добавить("SpriteKit.SKRepeatMode.hashValue(SKRepeatMode)", "Int", "{ $0.hashValue } as @Sendable (SKRepeatMode) -> Int", { $0.hashValue } as @Sendable (SKRepeatMode) -> Int)
         добавить("SpriteKit.SKRepeatMode.init(rawValue:Int)", "SKRepeatMode?", "{ SKRepeatMode(rawValue: $0) } as @Sendable (Int) -> SKRepeatMode?", { SKRepeatMode(rawValue: $0) } as @Sendable (Int) -> SKRepeatMode?)
@@ -637,10 +636,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKShader.uniformNamed(SKShader,String)", "SKUniform?", "{ $0.uniformNamed($1) } as @MainActor @Sendable (SKShader, String) -> SKUniform?", { $0.uniformNamed($1) } as @MainActor @Sendable (SKShader, String) -> SKUniform?, главныйАктор: true)
         добавить("SpriteKit.SKShader.uniforms(SKShader)", "[SKUniform]", "{ $0.uniforms } as @MainActor @Sendable (SKShader) -> [SKUniform]", { $0.uniforms } as @MainActor @Sendable (SKShader) -> [SKUniform], главныйАктор: true)
         добавитьИзменение("SpriteKit.SKShader.uniforms(SKShader,[SKUniform]) set", "Void", "{ $0.uniforms = $1 } as @MainActor @Sendable (inout SKShader, [SKUniform]) -> Void", { $0.uniforms = $1 } as @MainActor @Sendable (inout SKShader, [SKUniform]) -> Void, главныйАктор: true)
+        добавить("SpriteKit.SKShapeNode.attributeValues(SKShapeNode)", "[String : SKAttributeValue]", "{ $0.attributeValues } as @MainActor @Sendable (SKShapeNode) -> [String : SKAttributeValue]", { $0.attributeValues } as @MainActor @Sendable (SKShapeNode) -> [String : SKAttributeValue], главныйАктор: true)
     }
 
     private mutating func часть576() {
-        добавить("SpriteKit.SKShapeNode.attributeValues(SKShapeNode)", "[String : SKAttributeValue]", "{ $0.attributeValues } as @MainActor @Sendable (SKShapeNode) -> [String : SKAttributeValue]", { $0.attributeValues } as @MainActor @Sendable (SKShapeNode) -> [String : SKAttributeValue], главныйАктор: true)
         добавитьИзменение("SpriteKit.SKShapeNode.attributeValues(SKShapeNode,[String : SKAttributeValue]) set", "Void", "{ $0.attributeValues = $1 } as @MainActor @Sendable (inout SKShapeNode, [String : SKAttributeValue]) -> Void", { $0.attributeValues = $1 } as @MainActor @Sendable (inout SKShapeNode, [String : SKAttributeValue]) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKShapeNode.blendMode(SKShapeNode)", "SKBlendMode", "{ $0.blendMode } as @MainActor @Sendable (SKShapeNode) -> SKBlendMode", { $0.blendMode } as @MainActor @Sendable (SKShapeNode) -> SKBlendMode, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKShapeNode.blendMode(SKShapeNode,SKBlendMode) set", "Void", "{ $0.blendMode = $1 } as @MainActor @Sendable (inout SKShapeNode, SKBlendMode) -> Void", { $0.blendMode = $1 } as @MainActor @Sendable (inout SKShapeNode, SKBlendMode) -> Void, главныйАктор: true)
@@ -688,10 +687,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKSpriteNode.init(texture:SKTexture?,size:CGSize)", "SKSpriteNode", "{ SKSpriteNode(texture: $0, size: $1) } as @MainActor @Sendable (SKTexture?, CGSize) -> SKSpriteNode", { SKSpriteNode(texture: $0, size: $1) } as @MainActor @Sendable (SKTexture?, CGSize) -> SKSpriteNode, главныйАктор: true)
         добавить("SpriteKit.SKSpriteNode.lightingBitMask(SKSpriteNode)", "UInt32", "{ $0.lightingBitMask } as @MainActor @Sendable (SKSpriteNode) -> UInt32", { $0.lightingBitMask } as @MainActor @Sendable (SKSpriteNode) -> UInt32, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKSpriteNode.lightingBitMask(SKSpriteNode,UInt32) set", "Void", "{ $0.lightingBitMask = $1 } as @MainActor @Sendable (inout SKSpriteNode, UInt32) -> Void", { $0.lightingBitMask = $1 } as @MainActor @Sendable (inout SKSpriteNode, UInt32) -> Void, главныйАктор: true)
+        добавить("SpriteKit.SKSpriteNode.normalTexture(SKSpriteNode)", "SKTexture?", "{ $0.normalTexture } as @MainActor @Sendable (SKSpriteNode) -> SKTexture?", { $0.normalTexture } as @MainActor @Sendable (SKSpriteNode) -> SKTexture?, главныйАктор: true)
     }
 
     private mutating func часть624() {
-        добавить("SpriteKit.SKSpriteNode.normalTexture(SKSpriteNode)", "SKTexture?", "{ $0.normalTexture } as @MainActor @Sendable (SKSpriteNode) -> SKTexture?", { $0.normalTexture } as @MainActor @Sendable (SKSpriteNode) -> SKTexture?, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKSpriteNode.normalTexture(SKSpriteNode,SKTexture?) set", "Void", "{ $0.normalTexture = $1 } as @MainActor @Sendable (inout SKSpriteNode, SKTexture?) -> Void", { $0.normalTexture = $1 } as @MainActor @Sendable (inout SKSpriteNode, SKTexture?) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKSpriteNode.scale(SKSpriteNode,CGSize)", "Void", "{ $0.scale(to: $1) } as @MainActor @Sendable (SKSpriteNode, CGSize) -> Void", { $0.scale(to: $1) } as @MainActor @Sendable (SKSpriteNode, CGSize) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKSpriteNode.setValue(SKSpriteNode,SKAttributeValue,String)", "Void", "{ $0.setValue($1, forAttribute: $2) } as @MainActor @Sendable (SKSpriteNode, SKAttributeValue, String) -> Void", { $0.setValue($1, forAttribute: $2) } as @MainActor @Sendable (SKSpriteNode, SKAttributeValue, String) -> Void, главныйАктор: true)
@@ -739,10 +738,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKTileAdjacencyMask.!=(SKTileAdjacencyMask,SKTileAdjacencyMask)", "Bool", "{ $0 != $1 } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> Bool", { $0 != $1 } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> Bool)
         добавить("SpriteKit.SKTileAdjacencyMask.adjacencyAll()", "SKTileAdjacencyMask", "{ SKTileAdjacencyMask.adjacencyAll } as @Sendable () -> SKTileAdjacencyMask", { SKTileAdjacencyMask.adjacencyAll } as @Sendable () -> SKTileAdjacencyMask)
         добавить("SpriteKit.SKTileAdjacencyMask.adjacencyDown()", "SKTileAdjacencyMask", "{ SKTileAdjacencyMask.adjacencyDown } as @Sendable () -> SKTileAdjacencyMask", { SKTileAdjacencyMask.adjacencyDown } as @Sendable () -> SKTileAdjacencyMask)
+        добавить("SpriteKit.SKTileAdjacencyMask.adjacencyDownEdge()", "SKTileAdjacencyMask", "{ SKTileAdjacencyMask.adjacencyDownEdge } as @Sendable () -> SKTileAdjacencyMask", { SKTileAdjacencyMask.adjacencyDownEdge } as @Sendable () -> SKTileAdjacencyMask)
     }
 
     private mutating func часть672() {
-        добавить("SpriteKit.SKTileAdjacencyMask.adjacencyDownEdge()", "SKTileAdjacencyMask", "{ SKTileAdjacencyMask.adjacencyDownEdge } as @Sendable () -> SKTileAdjacencyMask", { SKTileAdjacencyMask.adjacencyDownEdge } as @Sendable () -> SKTileAdjacencyMask)
         добавить("SpriteKit.SKTileAdjacencyMask.adjacencyLeft()", "SKTileAdjacencyMask", "{ SKTileAdjacencyMask.adjacencyLeft } as @Sendable () -> SKTileAdjacencyMask", { SKTileAdjacencyMask.adjacencyLeft } as @Sendable () -> SKTileAdjacencyMask)
         добавить("SpriteKit.SKTileAdjacencyMask.adjacencyLeftEdge()", "SKTileAdjacencyMask", "{ SKTileAdjacencyMask.adjacencyLeftEdge } as @Sendable () -> SKTileAdjacencyMask", { SKTileAdjacencyMask.adjacencyLeftEdge } as @Sendable () -> SKTileAdjacencyMask)
         добавить("SpriteKit.SKTileAdjacencyMask.adjacencyLowerLeft()", "SKTileAdjacencyMask", "{ SKTileAdjacencyMask.adjacencyLowerLeft } as @Sendable () -> SKTileAdjacencyMask", { SKTileAdjacencyMask.adjacencyLowerLeft } as @Sendable () -> SKTileAdjacencyMask)
@@ -790,10 +789,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKTileAdjacencyMask.isSuperset(SKTileAdjacencyMask,SKTileAdjacencyMask)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> Bool)
         добавитьИзменение("SpriteKit.SKTileAdjacencyMask.subtract(SKTileAdjacencyMask,SKTileAdjacencyMask) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout SKTileAdjacencyMask, SKTileAdjacencyMask) -> Void", { $0.subtract($1) } as @Sendable (inout SKTileAdjacencyMask, SKTileAdjacencyMask) -> Void)
         добавить("SpriteKit.SKTileAdjacencyMask.subtracting(SKTileAdjacencyMask,SKTileAdjacencyMask)", "SKTileAdjacencyMask", "{ $0.subtracting($1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> SKTileAdjacencyMask", { $0.subtracting($1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> SKTileAdjacencyMask)
+        добавить("SpriteKit.SKTileAdjacencyMask.symmetricDifference(SKTileAdjacencyMask,SKTileAdjacencyMask)", "SKTileAdjacencyMask", "{ $0.symmetricDifference($1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> SKTileAdjacencyMask", { $0.symmetricDifference($1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> SKTileAdjacencyMask)
     }
 
     private mutating func часть720() {
-        добавить("SpriteKit.SKTileAdjacencyMask.symmetricDifference(SKTileAdjacencyMask,SKTileAdjacencyMask)", "SKTileAdjacencyMask", "{ $0.symmetricDifference($1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> SKTileAdjacencyMask", { $0.symmetricDifference($1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> SKTileAdjacencyMask)
         добавить("SpriteKit.SKTileAdjacencyMask.union(SKTileAdjacencyMask,SKTileAdjacencyMask)", "SKTileAdjacencyMask", "{ $0.union($1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> SKTileAdjacencyMask", { $0.union($1) } as @Sendable (SKTileAdjacencyMask, SKTileAdjacencyMask) -> SKTileAdjacencyMask)
         добавить("SpriteKit.SKTileDefinition.flipHorizontally(SKTileDefinition)", "Bool", "{ $0.flipHorizontally } as @MainActor @Sendable (SKTileDefinition) -> Bool", { $0.flipHorizontally } as @MainActor @Sendable (SKTileDefinition) -> Bool, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKTileDefinition.flipHorizontally(SKTileDefinition,Bool) set", "Void", "{ $0.flipHorizontally = $1 } as @MainActor @Sendable (inout SKTileDefinition, Bool) -> Void", { $0.flipHorizontally = $1 } as @MainActor @Sendable (inout SKTileDefinition, Bool) -> Void, главныйАктор: true)
@@ -841,10 +840,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKTileGroupRule.init(adjacency:SKTileAdjacencyMask,tileDefinitions:[SKTileDefinition])", "SKTileGroupRule", "{ SKTileGroupRule(adjacency: $0, tileDefinitions: $1) } as @MainActor @Sendable (SKTileAdjacencyMask, [SKTileDefinition]) -> SKTileGroupRule", { SKTileGroupRule(adjacency: $0, tileDefinitions: $1) } as @MainActor @Sendable (SKTileAdjacencyMask, [SKTileDefinition]) -> SKTileGroupRule, главныйАктор: true)
         добавить("SpriteKit.SKTileGroupRule.init(coder:Foundation.NSCoder)", "SKTileGroupRule?", "{ SKTileGroupRule(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKTileGroupRule?", { SKTileGroupRule(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKTileGroupRule?, главныйАктор: true)
         добавить("SpriteKit.SKTileGroupRule.name(SKTileGroupRule)", "String?", "{ $0.name } as @MainActor @Sendable (SKTileGroupRule) -> String?", { $0.name } as @MainActor @Sendable (SKTileGroupRule) -> String?, главныйАктор: true)
+        добавитьИзменение("SpriteKit.SKTileGroupRule.name(SKTileGroupRule,String?) set", "Void", "{ $0.name = $1 } as @MainActor @Sendable (inout SKTileGroupRule, String?) -> Void", { $0.name = $1 } as @MainActor @Sendable (inout SKTileGroupRule, String?) -> Void, главныйАктор: true)
     }
 
     private mutating func часть768() {
-        добавитьИзменение("SpriteKit.SKTileGroupRule.name(SKTileGroupRule,String?) set", "Void", "{ $0.name = $1 } as @MainActor @Sendable (inout SKTileGroupRule, String?) -> Void", { $0.name = $1 } as @MainActor @Sendable (inout SKTileGroupRule, String?) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKTileGroupRule.tileDefinitions(SKTileGroupRule)", "[SKTileDefinition]", "{ $0.tileDefinitions } as @MainActor @Sendable (SKTileGroupRule) -> [SKTileDefinition]", { $0.tileDefinitions } as @MainActor @Sendable (SKTileGroupRule) -> [SKTileDefinition], главныйАктор: true)
         добавитьИзменение("SpriteKit.SKTileGroupRule.tileDefinitions(SKTileGroupRule,[SKTileDefinition]) set", "Void", "{ $0.tileDefinitions = $1 } as @MainActor @Sendable (inout SKTileGroupRule, [SKTileDefinition]) -> Void", { $0.tileDefinitions = $1 } as @MainActor @Sendable (inout SKTileGroupRule, [SKTileDefinition]) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKTileMapNode.anchorPoint(SKTileMapNode)", "CGPoint", "{ $0.anchorPoint } as @MainActor @Sendable (SKTileMapNode) -> CGPoint", { $0.anchorPoint } as @MainActor @Sendable (SKTileMapNode) -> CGPoint, главныйАктор: true)
@@ -892,10 +891,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKTileSet.init(named:String)", "SKTileSet?", "{ SKTileSet(named: $0) } as @MainActor @Sendable (String) -> SKTileSet?", { SKTileSet(named: $0) } as @MainActor @Sendable (String) -> SKTileSet?, главныйАктор: true)
         добавить("SpriteKit.SKTileSet.init(tileGroups:[SKTileGroup])", "SKTileSet", "{ SKTileSet(tileGroups: $0) } as @MainActor @Sendable ([SKTileGroup]) -> SKTileSet", { SKTileSet(tileGroups: $0) } as @MainActor @Sendable ([SKTileGroup]) -> SKTileSet, главныйАктор: true)
         добавить("SpriteKit.SKTileSet.init(tileGroups:[SKTileGroup],tileSetType:SKTileSetType)", "SKTileSet", "{ SKTileSet(tileGroups: $0, tileSetType: $1) } as @MainActor @Sendable ([SKTileGroup], SKTileSetType) -> SKTileSet", { SKTileSet(tileGroups: $0, tileSetType: $1) } as @MainActor @Sendable ([SKTileGroup], SKTileSetType) -> SKTileSet, главныйАктор: true)
+        добавить("SpriteKit.SKTileSet.name(SKTileSet)", "String?", "{ $0.name } as @MainActor @Sendable (SKTileSet) -> String?", { $0.name } as @MainActor @Sendable (SKTileSet) -> String?, главныйАктор: true)
     }
 
     private mutating func часть816() {
-        добавить("SpriteKit.SKTileSet.name(SKTileSet)", "String?", "{ $0.name } as @MainActor @Sendable (SKTileSet) -> String?", { $0.name } as @MainActor @Sendable (SKTileSet) -> String?, главныйАктор: true)
         добавитьИзменение("SpriteKit.SKTileSet.name(SKTileSet,String?) set", "Void", "{ $0.name = $1 } as @MainActor @Sendable (inout SKTileSet, String?) -> Void", { $0.name = $1 } as @MainActor @Sendable (inout SKTileSet, String?) -> Void, главныйАктор: true)
         добавить("SpriteKit.SKTileSet.tileGroups(SKTileSet)", "[SKTileGroup]", "{ $0.tileGroups } as @MainActor @Sendable (SKTileSet) -> [SKTileGroup]", { $0.tileGroups } as @MainActor @Sendable (SKTileSet) -> [SKTileGroup], главныйАктор: true)
         добавитьИзменение("SpriteKit.SKTileSet.tileGroups(SKTileSet,[SKTileGroup]) set", "Void", "{ $0.tileGroups = $1 } as @MainActor @Sendable (inout SKTileSet, [SKTileGroup]) -> Void", { $0.tileGroups = $1 } as @MainActor @Sendable (inout SKTileSet, [SKTileGroup]) -> Void, главныйАктор: true)
@@ -943,10 +942,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKUniformType.floatVector4()", "SKUniformType", "{ SKUniformType.floatVector4 } as @Sendable () -> SKUniformType", { SKUniformType.floatVector4 } as @Sendable () -> SKUniformType)
         добавить("SpriteKit.SKUniformType.hashValue(SKUniformType)", "Int", "{ $0.hashValue } as @Sendable (SKUniformType) -> Int", { $0.hashValue } as @Sendable (SKUniformType) -> Int)
         добавить("SpriteKit.SKUniformType.init(rawValue:Int)", "SKUniformType?", "{ SKUniformType(rawValue: $0) } as @Sendable (Int) -> SKUniformType?", { SKUniformType(rawValue: $0) } as @Sendable (Int) -> SKUniformType?)
+        добавить("SpriteKit.SKUniformType.none()", "SKUniformType", "{ SKUniformType.none } as @Sendable () -> SKUniformType", { SKUniformType.none } as @Sendable () -> SKUniformType)
     }
 
     private mutating func часть864() {
-        добавить("SpriteKit.SKUniformType.none()", "SKUniformType", "{ SKUniformType.none } as @Sendable () -> SKUniformType", { SKUniformType.none } as @Sendable () -> SKUniformType)
         добавить("SpriteKit.SKUniformType.texture()", "SKUniformType", "{ SKUniformType.texture } as @Sendable () -> SKUniformType", { SKUniformType.texture } as @Sendable () -> SKUniformType)
         добавить("SpriteKit.SKVIEW_AVAILABLE() get", "Int32", "{ SpriteKit.SKVIEW_AVAILABLE } as @Sendable () -> Int32", { SpriteKit.SKVIEW_AVAILABLE } as @Sendable () -> Int32)
         добавить("SpriteKit.SKVideoNode.anchorPoint(SKVideoNode)", "CGPoint", "{ $0.anchorPoint } as @MainActor @Sendable (SKVideoNode) -> CGPoint", { $0.anchorPoint } as @MainActor @Sendable (SKVideoNode) -> CGPoint, главныйАктор: true)
@@ -994,10 +993,10 @@ extension КаталогAPI {
         добавить("SpriteKit.SKWarpGeometry.init(coder:Foundation.NSCoder)", "SKWarpGeometry?", "{ SKWarpGeometry(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKWarpGeometry?", { SKWarpGeometry(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKWarpGeometry?, главныйАктор: true)
         добавить("SpriteKit.SKWarpGeometryGrid.init(coder:Foundation.NSCoder)", "SKWarpGeometryGrid?", "{ SKWarpGeometryGrid(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKWarpGeometryGrid?", { SKWarpGeometryGrid(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> SKWarpGeometryGrid?, главныйАктор: true)
         добавить("SpriteKit.SKWarpGeometryGrid.init(columns:Int,rows:Int)", "SKWarpGeometryGrid", "{ SKWarpGeometryGrid(columns: $0, rows: $1) } as @MainActor @Sendable (Int, Int) -> SKWarpGeometryGrid", { SKWarpGeometryGrid(columns: $0, rows: $1) } as @MainActor @Sendable (Int, Int) -> SKWarpGeometryGrid, главныйАктор: true)
+        добавить("SpriteKit.SKWarpGeometryGrid.init(columns:Int,rows:Int,sourcePositions:[SIMD2<Float>],destinationPositions:[SIMD2<Float>])", "SKWarpGeometryGrid", "{ SKWarpGeometryGrid(columns: $0, rows: $1, sourcePositions: $2, destinationPositions: $3) } as @MainActor @Sendable (Int, Int, [SIMD2<Float>], [SIMD2<Float>]) -> SKWarpGeometryGrid", { SKWarpGeometryGrid(columns: $0, rows: $1, sourcePositions: $2, destinationPositions: $3) } as @MainActor @Sendable (Int, Int, [SIMD2<Float>], [SIMD2<Float>]) -> SKWarpGeometryGrid, главныйАктор: true)
     }
 
     private mutating func часть912() {
-        добавить("SpriteKit.SKWarpGeometryGrid.init(columns:Int,rows:Int,sourcePositions:[SIMD2<Float>],destinationPositions:[SIMD2<Float>])", "SKWarpGeometryGrid", "{ SKWarpGeometryGrid(columns: $0, rows: $1, sourcePositions: $2, destinationPositions: $3) } as @MainActor @Sendable (Int, Int, [SIMD2<Float>], [SIMD2<Float>]) -> SKWarpGeometryGrid", { SKWarpGeometryGrid(columns: $0, rows: $1, sourcePositions: $2, destinationPositions: $3) } as @MainActor @Sendable (Int, Int, [SIMD2<Float>], [SIMD2<Float>]) -> SKWarpGeometryGrid, главныйАктор: true)
         добавить("SpriteKit.SKWarpGeometryGrid.numberOfColumns(SKWarpGeometryGrid)", "Int", "{ $0.numberOfColumns } as @MainActor @Sendable (SKWarpGeometryGrid) -> Int", { $0.numberOfColumns } as @MainActor @Sendable (SKWarpGeometryGrid) -> Int, главныйАктор: true)
         добавить("SpriteKit.SKWarpGeometryGrid.numberOfRows(SKWarpGeometryGrid)", "Int", "{ $0.numberOfRows } as @MainActor @Sendable (SKWarpGeometryGrid) -> Int", { $0.numberOfRows } as @MainActor @Sendable (SKWarpGeometryGrid) -> Int, главныйАктор: true)
         добавить("SpriteKit.SKWarpGeometryGrid.replacingByDestinationPositions(SKWarpGeometryGrid,[SIMD2<Float>])", "SKWarpGeometryGrid", "{ $0.replacingByDestinationPositions(positions: $1) } as @MainActor @Sendable (SKWarpGeometryGrid, [SIMD2<Float>]) -> SKWarpGeometryGrid", { $0.replacingByDestinationPositions(positions: $1) } as @MainActor @Sendable (SKWarpGeometryGrid, [SIMD2<Float>]) -> SKWarpGeometryGrid, главныйАктор: true)

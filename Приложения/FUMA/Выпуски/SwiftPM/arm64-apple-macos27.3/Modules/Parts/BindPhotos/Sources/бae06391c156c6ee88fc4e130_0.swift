@@ -12,7 +12,9 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("Photos.PHAssetResourceManager.default()", "PHAssetResourceManager", "{ PHAssetResourceManager.`default`() } as @Sendable () -> PHAssetResourceManager", { PHAssetResourceManager.`default`() } as @Sendable () -> PHAssetResourceManager)
         добавить("Photos.PHAssetResourceUploadJobChangeRequest.createJob(destination:Foundation.URLRequest,resource:PHAssetResource)", "Void", "{ PHAssetResourceUploadJobChangeRequest.createJob(destination: $0, resource: $1) } as @MainActor @Sendable (Foundation.URLRequest, PHAssetResource) -> Void", { PHAssetResourceUploadJobChangeRequest.createJob(destination: $0, resource: $1) } as @MainActor @Sendable (Foundation.URLRequest, PHAssetResource) -> Void, главныйАктор: true)
+        добавить("Photos.PHImageManager.default()", "PHImageManager", "{ PHImageManager.`default`() } as @Sendable () -> PHImageManager", { PHImageManager.`default`() } as @Sendable () -> PHImageManager)
         добавить("Photos.PHLivePhotoEditingErrorCode.!=(PHLivePhotoEditingErrorCode,PHLivePhotoEditingErrorCode)", "Bool", "{ $0 != $1 } as @Sendable (PHLivePhotoEditingErrorCode, PHLivePhotoEditingErrorCode) -> Bool", { $0 != $1 } as @Sendable (PHLivePhotoEditingErrorCode, PHLivePhotoEditingErrorCode) -> Bool)
         добавить("Photos.PHLivePhotoEditingErrorCode.hashValue(PHLivePhotoEditingErrorCode)", "Int", "{ $0.hashValue } as @Sendable (PHLivePhotoEditingErrorCode) -> Int", { $0.hashValue } as @Sendable (PHLivePhotoEditingErrorCode) -> Int)
         добавить("Photos.PHLivePhotoEditingErrorCode.init(rawValue:Int)", "PHLivePhotoEditingErrorCode?", "{ PHLivePhotoEditingErrorCode(rawValue: $0) } as @Sendable (Int) -> PHLivePhotoEditingErrorCode?", { PHLivePhotoEditingErrorCode(rawValue: $0) } as @Sendable (Int) -> PHLivePhotoEditingErrorCode?)

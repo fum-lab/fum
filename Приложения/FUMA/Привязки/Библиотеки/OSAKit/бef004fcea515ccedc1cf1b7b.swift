@@ -12,7 +12,7 @@ extension КаталогAPI {
 
     private mutating func часть0() {
         добавить("OSAKit.OSALanguage.availableLanguages()", "[OSALanguage]", "{ OSALanguage.availableLanguages() } as @MainActor @Sendable () -> [OSALanguage]", { OSALanguage.availableLanguages() } as @MainActor @Sendable () -> [OSALanguage], главныйАктор: true)
-        добавить("OSAKit.OSALanguage.default()", "OSALanguage?", "{ OSALanguage.default() } as @MainActor @Sendable () -> OSALanguage?", { OSALanguage.default() } as @MainActor @Sendable () -> OSALanguage?, главныйАктор: true)
+        добавить("OSAKit.OSALanguage.default()", "OSALanguage?", "{ OSALanguage.`default`() } as @MainActor @Sendable () -> OSALanguage?", { OSALanguage.`default`() } as @MainActor @Sendable () -> OSALanguage?, главныйАктор: true)
         добавить("OSAKit.OSALanguage.features(OSALanguage)", "OSALanguageFeatures", "{ $0.features } as @MainActor @Sendable (OSALanguage) -> OSALanguageFeatures", { $0.features } as @MainActor @Sendable (OSALanguage) -> OSALanguageFeatures, главныйАктор: true)
         добавить("OSAKit.OSALanguage.info(OSALanguage)", "String?", "{ $0.info } as @MainActor @Sendable (OSALanguage) -> String?", { $0.info } as @MainActor @Sendable (OSALanguage) -> String?, главныйАктор: true)
         добавить("OSAKit.OSALanguage.init(forName:String)", "OSALanguage?", "{ OSALanguage(forName: $0) } as @MainActor @Sendable (String) -> OSALanguage?", { OSALanguage(forName: $0) } as @MainActor @Sendable (String) -> OSALanguage?, главныйАктор: true)

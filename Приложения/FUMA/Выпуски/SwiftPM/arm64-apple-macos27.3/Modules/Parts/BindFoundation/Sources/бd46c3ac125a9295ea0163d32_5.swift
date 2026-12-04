@@ -22,6 +22,7 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("Foundation.Int32.&(Int32,Int32)", "Int32", "{ $0 & $1 } as @Sendable (Int32, Int32) -> Int32", { $0 & $1 } as @Sendable (Int32, Int32) -> Int32)
         добавить("Foundation.Int32.&*(Int32,Int32)", "Int32", "{ $0 &* $1 } as @Sendable (Int32, Int32) -> Int32", { $0 &* $1 } as @Sendable (Int32, Int32) -> Int32)
         добавитьИзменение("Foundation.Int32.&*=(Int32,Int32) mutating", "Void", "{ $0 &*= $1 } as @Sendable (inout Int32, Int32) -> Void", { $0 &*= $1 } as @Sendable (inout Int32, Int32) -> Void)
         добавить("Foundation.Int32.&+(Int32,Int32)", "Int32", "{ $0 &+ $1 } as @Sendable (Int32, Int32) -> Int32", { $0 &+ $1 } as @Sendable (Int32, Int32) -> Int32)
@@ -69,10 +70,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Int64.&-(Int64,Int64)", "Int64", "{ $0 &- $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &- $1 } as @Sendable (Int64, Int64) -> Int64)
         добавитьИзменение("Foundation.Int64.&-=(Int64,Int64) mutating", "Void", "{ $0 &-= $1 } as @Sendable (inout Int64, Int64) -> Void", { $0 &-= $1 } as @Sendable (inout Int64, Int64) -> Void)
         добавить("Foundation.Int64.&<<(Int64,Int64)", "Int64", "{ $0 &<< $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &<< $1 } as @Sendable (Int64, Int64) -> Int64)
-        добавить("Foundation.Int64.&>>(Int64,Int64)", "Int64", "{ $0 &>> $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &>> $1 } as @Sendable (Int64, Int64) -> Int64)
     }
 
     private mutating func часть48() {
+        добавить("Foundation.Int64.&>>(Int64,Int64)", "Int64", "{ $0 &>> $1 } as @Sendable (Int64, Int64) -> Int64", { $0 &>> $1 } as @Sendable (Int64, Int64) -> Int64)
         добавить("Foundation.Int64.+(Int64)", "Int64", "{ +$0 } as @Sendable (Int64) -> Int64", { +$0 } as @Sendable (Int64) -> Int64)
         добавитьИзменение("Foundation.Int64.+=(Int64,Int64) mutating", "Void", "{ $0 += $1 } as @Sendable (inout Int64, Int64) -> Void", { $0 += $1 } as @Sendable (inout Int64, Int64) -> Void)
         добавить("Foundation.Int64.-(Int64)", "Int64", "{ -$0 } as @Sendable (Int64) -> Int64", { -$0 } as @Sendable (Int64) -> Int64)
@@ -120,10 +121,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Int8.<(Int8,Int8)", "Bool", "{ $0 < $1 } as @Sendable (Int8, Int8) -> Bool", { $0 < $1 } as @Sendable (Int8, Int8) -> Bool)
         добавить("Foundation.Int8.<=(Int8,Int8)", "Bool", "{ $0 <= $1 } as @Sendable (Int8, Int8) -> Bool", { $0 <= $1 } as @Sendable (Int8, Int8) -> Bool)
         добавить("Foundation.Int8.==(Int8,Int8)", "Bool", "{ $0 == $1 } as @Sendable (Int8, Int8) -> Bool", { $0 == $1 } as @Sendable (Int8, Int8) -> Bool)
-        добавить("Foundation.Int8.>(Int8,Int8)", "Bool", "{ $0 > $1 } as @Sendable (Int8, Int8) -> Bool", { $0 > $1 } as @Sendable (Int8, Int8) -> Bool)
     }
 
     private mutating func часть96() {
+        добавить("Foundation.Int8.>(Int8,Int8)", "Bool", "{ $0 > $1 } as @Sendable (Int8, Int8) -> Bool", { $0 > $1 } as @Sendable (Int8, Int8) -> Bool)
         добавить("Foundation.Int8.>=(Int8,Int8)", "Bool", "{ $0 >= $1 } as @Sendable (Int8, Int8) -> Bool", { $0 >= $1 } as @Sendable (Int8, Int8) -> Bool)
         добавить("Foundation.Int8.^(Int8,Int8)", "Int8", "{ $0 ^ $1 } as @Sendable (Int8, Int8) -> Int8", { $0 ^ $1 } as @Sendable (Int8, Int8) -> Int8)
         добавить("Foundation.Int8.advanced(Int8,Int)", "Int8", "{ $0.advanced(by: $1) } as @Sendable (Int8, Int) -> Int8", { $0.advanced(by: $1) } as @Sendable (Int8, Int) -> Int8)
@@ -171,10 +172,10 @@ extension ПоставщикSDK {
         добавить("Foundation.JSONDecoder.nonConformingFloatDecodingStrategy(JSONDecoder)", "JSONDecoder.NonConformingFloatDecodingStrategy", "{ $0.nonConformingFloatDecodingStrategy } as @Sendable (JSONDecoder) -> JSONDecoder.NonConformingFloatDecodingStrategy", { $0.nonConformingFloatDecodingStrategy } as @Sendable (JSONDecoder) -> JSONDecoder.NonConformingFloatDecodingStrategy)
         добавитьИзменение("Foundation.JSONDecoder.nonConformingFloatDecodingStrategy(JSONDecoder,JSONDecoder.NonConformingFloatDecodingStrategy) set", "Void", "{ $0.nonConformingFloatDecodingStrategy = $1 } as @Sendable (inout JSONDecoder, JSONDecoder.NonConformingFloatDecodingStrategy) -> Void", { $0.nonConformingFloatDecodingStrategy = $1 } as @Sendable (inout JSONDecoder, JSONDecoder.NonConformingFloatDecodingStrategy) -> Void)
         добавить("Foundation.JSONEncoder.DataEncodingStrategy.base64()", "JSONEncoder.DataEncodingStrategy", "{ JSONEncoder.DataEncodingStrategy.base64 } as @Sendable () -> JSONEncoder.DataEncodingStrategy", { JSONEncoder.DataEncodingStrategy.base64 } as @Sendable () -> JSONEncoder.DataEncodingStrategy)
-        добавить("Foundation.JSONEncoder.DataEncodingStrategy.deferredToData()", "JSONEncoder.DataEncodingStrategy", "{ JSONEncoder.DataEncodingStrategy.deferredToData } as @Sendable () -> JSONEncoder.DataEncodingStrategy", { JSONEncoder.DataEncodingStrategy.deferredToData } as @Sendable () -> JSONEncoder.DataEncodingStrategy)
     }
 
     private mutating func часть144() {
+        добавить("Foundation.JSONEncoder.DataEncodingStrategy.deferredToData()", "JSONEncoder.DataEncodingStrategy", "{ JSONEncoder.DataEncodingStrategy.deferredToData } as @Sendable () -> JSONEncoder.DataEncodingStrategy", { JSONEncoder.DataEncodingStrategy.deferredToData } as @Sendable () -> JSONEncoder.DataEncodingStrategy)
         добавить("Foundation.JSONEncoder.DateEncodingStrategy.deferredToDate()", "JSONEncoder.DateEncodingStrategy", "{ JSONEncoder.DateEncodingStrategy.deferredToDate } as @Sendable () -> JSONEncoder.DateEncodingStrategy", { JSONEncoder.DateEncodingStrategy.deferredToDate } as @Sendable () -> JSONEncoder.DateEncodingStrategy)
         добавить("Foundation.JSONEncoder.DateEncodingStrategy.formatted(DateFormatter)", "JSONEncoder.DateEncodingStrategy", "{ JSONEncoder.DateEncodingStrategy.formatted($0) } as @Sendable (DateFormatter) -> JSONEncoder.DateEncodingStrategy", { JSONEncoder.DateEncodingStrategy.formatted($0) } as @Sendable (DateFormatter) -> JSONEncoder.DateEncodingStrategy)
         добавить("Foundation.JSONEncoder.DateEncodingStrategy.iso8601()", "JSONEncoder.DateEncodingStrategy", "{ JSONEncoder.DateEncodingStrategy.iso8601 } as @Sendable () -> JSONEncoder.DateEncodingStrategy", { JSONEncoder.DateEncodingStrategy.iso8601 } as @Sendable () -> JSONEncoder.DateEncodingStrategy)
@@ -222,10 +223,10 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.JSONSerialization.ReadingOptions.formIntersection(JSONSerialization.ReadingOptions,JSONSerialization.ReadingOptions) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout JSONSerialization.ReadingOptions, JSONSerialization.ReadingOptions) -> Void", { $0.formIntersection($1) } as @Sendable (inout JSONSerialization.ReadingOptions, JSONSerialization.ReadingOptions) -> Void)
         добавитьИзменение("Foundation.JSONSerialization.ReadingOptions.formSymmetricDifference(JSONSerialization.ReadingOptions,JSONSerialization.ReadingOptions) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout JSONSerialization.ReadingOptions, JSONSerialization.ReadingOptions) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout JSONSerialization.ReadingOptions, JSONSerialization.ReadingOptions) -> Void)
         добавитьИзменение("Foundation.JSONSerialization.ReadingOptions.formUnion(JSONSerialization.ReadingOptions,JSONSerialization.ReadingOptions) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout JSONSerialization.ReadingOptions, JSONSerialization.ReadingOptions) -> Void", { $0.formUnion($1) } as @Sendable (inout JSONSerialization.ReadingOptions, JSONSerialization.ReadingOptions) -> Void)
-        добавить("Foundation.JSONSerialization.ReadingOptions.fragmentsAllowed()", "JSONSerialization.ReadingOptions", "{ JSONSerialization.ReadingOptions.fragmentsAllowed } as @Sendable () -> JSONSerialization.ReadingOptions", { JSONSerialization.ReadingOptions.fragmentsAllowed } as @Sendable () -> JSONSerialization.ReadingOptions)
     }
 
     private mutating func часть192() {
+        добавить("Foundation.JSONSerialization.ReadingOptions.fragmentsAllowed()", "JSONSerialization.ReadingOptions", "{ JSONSerialization.ReadingOptions.fragmentsAllowed } as @Sendable () -> JSONSerialization.ReadingOptions", { JSONSerialization.ReadingOptions.fragmentsAllowed } as @Sendable () -> JSONSerialization.ReadingOptions)
         добавить("Foundation.JSONSerialization.ReadingOptions.init()", "JSONSerialization.ReadingOptions", "{ JSONSerialization.ReadingOptions() } as @Sendable () -> JSONSerialization.ReadingOptions", { JSONSerialization.ReadingOptions() } as @Sendable () -> JSONSerialization.ReadingOptions)
         добавить("Foundation.JSONSerialization.ReadingOptions.init(rawValue:UInt)", "JSONSerialization.ReadingOptions", "{ JSONSerialization.ReadingOptions(rawValue: $0) } as @Sendable (UInt) -> JSONSerialization.ReadingOptions", { JSONSerialization.ReadingOptions(rawValue: $0) } as @Sendable (UInt) -> JSONSerialization.ReadingOptions)
         добавить("Foundation.JSONSerialization.ReadingOptions.intersection(JSONSerialization.ReadingOptions,JSONSerialization.ReadingOptions)", "JSONSerialization.ReadingOptions", "{ $0.intersection($1) } as @Sendable (JSONSerialization.ReadingOptions, JSONSerialization.ReadingOptions) -> JSONSerialization.ReadingOptions", { $0.intersection($1) } as @Sendable (JSONSerialization.ReadingOptions, JSONSerialization.ReadingOptions) -> JSONSerialization.ReadingOptions)
@@ -273,10 +274,10 @@ extension ПоставщикSDK {
         добавить("Foundation.LengthFormatter.Unit.init(rawValue:Int)", "LengthFormatter.Unit?", "{ LengthFormatter.Unit(rawValue: $0) } as @Sendable (Int) -> LengthFormatter.Unit?", { LengthFormatter.Unit(rawValue: $0) } as @Sendable (Int) -> LengthFormatter.Unit?)
         добавить("Foundation.LengthFormatter.Unit.kilometer()", "LengthFormatter.Unit", "{ LengthFormatter.Unit.kilometer } as @Sendable () -> LengthFormatter.Unit", { LengthFormatter.Unit.kilometer } as @Sendable () -> LengthFormatter.Unit)
         добавить("Foundation.LengthFormatter.Unit.meter()", "LengthFormatter.Unit", "{ LengthFormatter.Unit.meter } as @Sendable () -> LengthFormatter.Unit", { LengthFormatter.Unit.meter } as @Sendable () -> LengthFormatter.Unit)
-        добавить("Foundation.LengthFormatter.Unit.mile()", "LengthFormatter.Unit", "{ LengthFormatter.Unit.mile } as @Sendable () -> LengthFormatter.Unit", { LengthFormatter.Unit.mile } as @Sendable () -> LengthFormatter.Unit)
     }
 
     private mutating func часть240() {
+        добавить("Foundation.LengthFormatter.Unit.mile()", "LengthFormatter.Unit", "{ LengthFormatter.Unit.mile } as @Sendable () -> LengthFormatter.Unit", { LengthFormatter.Unit.mile } as @Sendable () -> LengthFormatter.Unit)
         добавить("Foundation.LengthFormatter.Unit.millimeter()", "LengthFormatter.Unit", "{ LengthFormatter.Unit.millimeter } as @Sendable () -> LengthFormatter.Unit", { LengthFormatter.Unit.millimeter } as @Sendable () -> LengthFormatter.Unit)
         добавить("Foundation.LengthFormatter.Unit.yard()", "LengthFormatter.Unit", "{ LengthFormatter.Unit.yard } as @Sendable () -> LengthFormatter.Unit", { LengthFormatter.Unit.yard } as @Sendable () -> LengthFormatter.Unit)
         добавить("Foundation.LengthFormatter.isForPersonHeightUse(LengthFormatter)", "Bool", "{ $0.isForPersonHeightUse } as @MainActor @Sendable (LengthFormatter) -> Bool", { $0.isForPersonHeightUse } as @MainActor @Sendable (LengthFormatter) -> Bool, главныйАктор: true)
@@ -324,10 +325,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Locale.Currency.!=(Locale.Currency,Locale.Currency)", "Bool", "{ $0 != $1 } as @Sendable (Locale.Currency, Locale.Currency) -> Bool", { $0 != $1 } as @Sendable (Locale.Currency, Locale.Currency) -> Bool)
         добавить("Foundation.Locale.Currency.==(Locale.Currency,Locale.Currency)", "Bool", "{ $0 == $1 } as @Sendable (Locale.Currency, Locale.Currency) -> Bool", { $0 == $1 } as @Sendable (Locale.Currency, Locale.Currency) -> Bool)
         добавить("Foundation.Locale.Currency.debugDescription(Locale.Currency)", "String", "{ $0.debugDescription } as @Sendable (Locale.Currency) -> String", { $0.debugDescription } as @Sendable (Locale.Currency) -> String)
-        добавить("Foundation.Locale.Currency.hashValue(Locale.Currency)", "Int", "{ $0.hashValue } as @Sendable (Locale.Currency) -> Int", { $0.hashValue } as @Sendable (Locale.Currency) -> Int)
     }
 
     private mutating func часть288() {
+        добавить("Foundation.Locale.Currency.hashValue(Locale.Currency)", "Int", "{ $0.hashValue } as @Sendable (Locale.Currency) -> Int", { $0.hashValue } as @Sendable (Locale.Currency) -> Int)
         добавить("Foundation.Locale.Currency.identifier(Locale.Currency)", "String", "{ $0.identifier } as @Sendable (Locale.Currency) -> String", { $0.identifier } as @Sendable (Locale.Currency) -> String)
         добавитьИзменение("Foundation.Locale.Currency.identifier(Locale.Currency,String) set", "Void", "{ $0.identifier = $1 } as @Sendable (inout Locale.Currency, String) -> Void", { $0.identifier = $1 } as @Sendable (inout Locale.Currency, String) -> Void)
         добавить("Foundation.Locale.Currency.init(String)", "Locale.Currency", "{ Locale.Currency($0) } as @Sendable (String) -> Locale.Currency", { Locale.Currency($0) } as @Sendable (String) -> Locale.Currency)
@@ -375,10 +376,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Locale.Language.parent(Locale.Language)", "Locale.Language?", "{ $0.parent } as @Sendable (Locale.Language) -> Locale.Language?", { $0.parent } as @Sendable (Locale.Language) -> Locale.Language?)
         добавить("Foundation.Locale.Language.region(Locale.Language)", "Locale.Region?", "{ $0.region } as @Sendable (Locale.Language) -> Locale.Region?", { $0.region } as @Sendable (Locale.Language) -> Locale.Region?)
         добавить("Foundation.Locale.Language.script(Locale.Language)", "Locale.Script?", "{ $0.script } as @Sendable (Locale.Language) -> Locale.Script?", { $0.script } as @Sendable (Locale.Language) -> Locale.Script?)
-        добавить("Foundation.Locale.Language.systemLanguages()", "[Locale.Language]", "{ Locale.Language.systemLanguages } as @Sendable () -> [Locale.Language]", { Locale.Language.systemLanguages } as @Sendable () -> [Locale.Language])
     }
 
     private mutating func часть336() {
+        добавить("Foundation.Locale.Language.systemLanguages()", "[Locale.Language]", "{ Locale.Language.systemLanguages } as @Sendable () -> [Locale.Language]", { Locale.Language.systemLanguages } as @Sendable () -> [Locale.Language])
         добавить("Foundation.Locale.LanguageCode.!=(Locale.LanguageCode,Locale.LanguageCode)", "Bool", "{ $0 != $1 } as @Sendable (Locale.LanguageCode, Locale.LanguageCode) -> Bool", { $0 != $1 } as @Sendable (Locale.LanguageCode, Locale.LanguageCode) -> Bool)
         добавить("Foundation.Locale.LanguageCode.==(Locale.LanguageCode,Locale.LanguageCode)", "Bool", "{ $0 == $1 } as @Sendable (Locale.LanguageCode, Locale.LanguageCode) -> Bool", { $0 == $1 } as @Sendable (Locale.LanguageCode, Locale.LanguageCode) -> Bool)
         добавить("Foundation.Locale.LanguageCode.IdentifierType.!=(Locale.LanguageCode.IdentifierType,Locale.LanguageCode.IdentifierType)", "Bool", "{ $0 != $1 } as @Sendable (Locale.LanguageCode.IdentifierType, Locale.LanguageCode.IdentifierType) -> Bool", { $0 != $1 } as @Sendable (Locale.LanguageCode.IdentifierType, Locale.LanguageCode.IdentifierType) -> Bool)
@@ -426,10 +427,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Locale.LanguageCode.hawaiian()", "Locale.LanguageCode", "{ Locale.LanguageCode.hawaiian } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.hawaiian } as @Sendable () -> Locale.LanguageCode)
         добавить("Foundation.Locale.LanguageCode.hebrew()", "Locale.LanguageCode", "{ Locale.LanguageCode.hebrew } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.hebrew } as @Sendable () -> Locale.LanguageCode)
         добавить("Foundation.Locale.LanguageCode.hindi()", "Locale.LanguageCode", "{ Locale.LanguageCode.hindi } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.hindi } as @Sendable () -> Locale.LanguageCode)
-        добавить("Foundation.Locale.LanguageCode.hungarian()", "Locale.LanguageCode", "{ Locale.LanguageCode.hungarian } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.hungarian } as @Sendable () -> Locale.LanguageCode)
     }
 
     private mutating func часть384() {
+        добавить("Foundation.Locale.LanguageCode.hungarian()", "Locale.LanguageCode", "{ Locale.LanguageCode.hungarian } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.hungarian } as @Sendable () -> Locale.LanguageCode)
         добавить("Foundation.Locale.LanguageCode.icelandic()", "Locale.LanguageCode", "{ Locale.LanguageCode.icelandic } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.icelandic } as @Sendable () -> Locale.LanguageCode)
         добавить("Foundation.Locale.LanguageCode.identifier(Locale.LanguageCode)", "String", "{ $0.identifier } as @Sendable (Locale.LanguageCode) -> String", { $0.identifier } as @Sendable (Locale.LanguageCode) -> String)
         добавить("Foundation.Locale.LanguageCode.identifier(Locale.LanguageCode,Locale.LanguageCode.IdentifierType)", "String?", "{ $0.identifier($1) } as @Sendable (Locale.LanguageCode, Locale.LanguageCode.IdentifierType) -> String?", { $0.identifier($1) } as @Sendable (Locale.LanguageCode, Locale.LanguageCode.IdentifierType) -> String?)
@@ -477,10 +478,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Locale.LanguageCode.rohingya()", "Locale.LanguageCode", "{ Locale.LanguageCode.rohingya } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.rohingya } as @Sendable () -> Locale.LanguageCode)
         добавить("Foundation.Locale.LanguageCode.romanian()", "Locale.LanguageCode", "{ Locale.LanguageCode.romanian } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.romanian } as @Sendable () -> Locale.LanguageCode)
         добавить("Foundation.Locale.LanguageCode.russian()", "Locale.LanguageCode", "{ Locale.LanguageCode.russian } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.russian } as @Sendable () -> Locale.LanguageCode)
-        добавить("Foundation.Locale.LanguageCode.samoan()", "Locale.LanguageCode", "{ Locale.LanguageCode.samoan } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.samoan } as @Sendable () -> Locale.LanguageCode)
     }
 
     private mutating func часть432() {
+        добавить("Foundation.Locale.LanguageCode.samoan()", "Locale.LanguageCode", "{ Locale.LanguageCode.samoan } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.samoan } as @Sendable () -> Locale.LanguageCode)
         добавить("Foundation.Locale.LanguageCode.sanskrit()", "Locale.LanguageCode", "{ Locale.LanguageCode.sanskrit } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.sanskrit } as @Sendable () -> Locale.LanguageCode)
         добавить("Foundation.Locale.LanguageCode.santali()", "Locale.LanguageCode", "{ Locale.LanguageCode.santali } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.santali } as @Sendable () -> Locale.LanguageCode)
         добавить("Foundation.Locale.LanguageCode.serbian()", "Locale.LanguageCode", "{ Locale.LanguageCode.serbian } as @Sendable () -> Locale.LanguageCode", { Locale.LanguageCode.serbian } as @Sendable () -> Locale.LanguageCode)
@@ -528,10 +529,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Locale.NumberingSystem.debugDescription(Locale.NumberingSystem)", "String", "{ $0.debugDescription } as @Sendable (Locale.NumberingSystem) -> String", { $0.debugDescription } as @Sendable (Locale.NumberingSystem) -> String)
         добавить("Foundation.Locale.NumberingSystem.hashValue(Locale.NumberingSystem)", "Int", "{ $0.hashValue } as @Sendable (Locale.NumberingSystem) -> Int", { $0.hashValue } as @Sendable (Locale.NumberingSystem) -> Int)
         добавить("Foundation.Locale.NumberingSystem.identifier(Locale.NumberingSystem)", "String", "{ $0.identifier } as @Sendable (Locale.NumberingSystem) -> String", { $0.identifier } as @Sendable (Locale.NumberingSystem) -> String)
-        добавитьИзменение("Foundation.Locale.NumberingSystem.identifier(Locale.NumberingSystem,String) set", "Void", "{ $0.identifier = $1 } as @Sendable (inout Locale.NumberingSystem, String) -> Void", { $0.identifier = $1 } as @Sendable (inout Locale.NumberingSystem, String) -> Void)
     }
 
     private mutating func часть480() {
+        добавитьИзменение("Foundation.Locale.NumberingSystem.identifier(Locale.NumberingSystem,String) set", "Void", "{ $0.identifier = $1 } as @Sendable (inout Locale.NumberingSystem, String) -> Void", { $0.identifier = $1 } as @Sendable (inout Locale.NumberingSystem, String) -> Void)
         добавить("Foundation.Locale.NumberingSystem.init(String)", "Locale.NumberingSystem", "{ Locale.NumberingSystem($0) } as @Sendable (String) -> Locale.NumberingSystem", { Locale.NumberingSystem($0) } as @Sendable (String) -> Locale.NumberingSystem)
         добавить("Foundation.Locale.NumberingSystem.init(stringLiteral:String)", "Locale.NumberingSystem", "{ Locale.NumberingSystem(stringLiteral: $0) } as @Sendable (String) -> Locale.NumberingSystem", { Locale.NumberingSystem(stringLiteral: $0) } as @Sendable (String) -> Locale.NumberingSystem)
         добавить("Foundation.Locale.Region.!=(Locale.Region,Locale.Region)", "Bool", "{ $0 != $1 } as @Sendable (Locale.Region, Locale.Region) -> Bool", { $0 != $1 } as @Sendable (Locale.Region, Locale.Region) -> Bool)
@@ -579,10 +580,10 @@ extension ПоставщикSDK {
         добавить("Foundation.Locale.Region.britishVirginIslands()", "Locale.Region", "{ Locale.Region.britishVirginIslands } as @Sendable () -> Locale.Region", { Locale.Region.britishVirginIslands } as @Sendable () -> Locale.Region)
         добавить("Foundation.Locale.Region.brunei()", "Locale.Region", "{ Locale.Region.brunei } as @Sendable () -> Locale.Region", { Locale.Region.brunei } as @Sendable () -> Locale.Region)
         добавить("Foundation.Locale.Region.bulgaria()", "Locale.Region", "{ Locale.Region.bulgaria } as @Sendable () -> Locale.Region", { Locale.Region.bulgaria } as @Sendable () -> Locale.Region)
-        добавить("Foundation.Locale.Region.burkinaFaso()", "Locale.Region", "{ Locale.Region.burkinaFaso } as @Sendable () -> Locale.Region", { Locale.Region.burkinaFaso } as @Sendable () -> Locale.Region)
     }
 
     private mutating func часть528() {
+        добавить("Foundation.Locale.Region.burkinaFaso()", "Locale.Region", "{ Locale.Region.burkinaFaso } as @Sendable () -> Locale.Region", { Locale.Region.burkinaFaso } as @Sendable () -> Locale.Region)
         добавить("Foundation.Locale.Region.burundi()", "Locale.Region", "{ Locale.Region.burundi } as @Sendable () -> Locale.Region", { Locale.Region.burundi } as @Sendable () -> Locale.Region)
         добавить("Foundation.Locale.Region.cambodia()", "Locale.Region", "{ Locale.Region.cambodia } as @Sendable () -> Locale.Region", { Locale.Region.cambodia } as @Sendable () -> Locale.Region)
         добавить("Foundation.Locale.Region.cameroon()", "Locale.Region", "{ Locale.Region.cameroon } as @Sendable () -> Locale.Region", { Locale.Region.cameroon } as @Sendable () -> Locale.Region)
@@ -594,7 +595,6 @@ extension ПоставщикSDK {
         добавить("Foundation.Locale.Region.caymanIslands()", "Locale.Region", "{ Locale.Region.caymanIslands } as @Sendable () -> Locale.Region", { Locale.Region.caymanIslands } as @Sendable () -> Locale.Region)
         добавить("Foundation.Locale.Region.centralAfricanRepublic()", "Locale.Region", "{ Locale.Region.centralAfricanRepublic } as @Sendable () -> Locale.Region", { Locale.Region.centralAfricanRepublic } as @Sendable () -> Locale.Region)
         добавить("Foundation.Locale.Region.ceutaMelilla()", "Locale.Region", "{ Locale.Region.ceutaMelilla } as @Sendable () -> Locale.Region", { Locale.Region.ceutaMelilla } as @Sendable () -> Locale.Region)
-        добавить("Foundation.Locale.Region.chad()", "Locale.Region", "{ Locale.Region.chad } as @Sendable () -> Locale.Region", { Locale.Region.chad } as @Sendable () -> Locale.Region)
     }
 }
 #endif

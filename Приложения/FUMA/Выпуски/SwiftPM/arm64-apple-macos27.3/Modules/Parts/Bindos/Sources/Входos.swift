@@ -4,6 +4,7 @@ import БиблиотекаSDK
 @available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьos() {
+        б22078682b7f769965ea5cac0_0()
         б4f391f009031bf9ec9480cc8_0()
     }
 }

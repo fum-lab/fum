@@ -10,5 +10,6 @@ extension КаталогAPI {
 
     private mutating func часть0() {
         добавить("MediaPlayer.MPMediaItemArtwork.imageCropRect(MPMediaItemArtwork)", "CGRect", "{ $0.imageCropRect } as @MainActor @Sendable (MPMediaItemArtwork) -> CGRect", { $0.imageCropRect } as @MainActor @Sendable (MPMediaItemArtwork) -> CGRect, главныйАктор: true)
+        добавить("MediaPlayer.MPNowPlayingInfoCenter.default()", "MPNowPlayingInfoCenter", "{ MPNowPlayingInfoCenter.`default`() } as @MainActor @Sendable () -> MPNowPlayingInfoCenter", { MPNowPlayingInfoCenter.`default`() } as @MainActor @Sendable () -> MPNowPlayingInfoCenter, главныйАктор: true)
     }
 }

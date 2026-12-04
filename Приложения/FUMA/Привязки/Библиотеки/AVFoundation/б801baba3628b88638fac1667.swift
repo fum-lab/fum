@@ -9,6 +9,7 @@ extension КаталогAPI {
     }
 
     private mutating func часть0() {
+        добавить("AVFoundation.AVMovie.is(AVMovie,AVFileType)", "Bool", "{ $0.is(compatibleWithFileType: $1) } as @MainActor @Sendable (AVMovie, AVFileType) -> Bool", { $0.is(compatibleWithFileType: $1) } as @MainActor @Sendable (AVMovie, AVFileType) -> Bool, главныйАктор: true)
         добавить("AVFoundation.AVMutableMovie.isCompatibleWithSavedPhotosAlbum(AVMutableMovie)", "Bool", "{ $0.isCompatibleWithSavedPhotosAlbum } as @MainActor @Sendable (AVMutableMovie) -> Bool", { $0.isCompatibleWithSavedPhotosAlbum } as @MainActor @Sendable (AVMutableMovie) -> Bool, главныйАктор: true)
     }
 }

@@ -492,7 +492,6 @@ extension ПоставщикSDK {
         добавить("HealthKit.HKDocumentSample.documentType(HKDocumentSample)", "HKDocumentType", "{ $0.documentType } as @Sendable (HKDocumentSample) -> HKDocumentType", { $0.documentType } as @Sendable (HKDocumentSample) -> HKDocumentType)
         добавить("HealthKit.HKDocumentType.init(HKDocumentTypeIdentifier)", "HKDocumentType", "{ HKDocumentType($0) } as @Sendable (HKDocumentTypeIdentifier) -> HKDocumentType", { HKDocumentType($0) } as @Sendable (HKDocumentTypeIdentifier) -> HKDocumentType)
         добавить("HealthKit.HKDocumentTypeIdentifier.!=(HKDocumentTypeIdentifier,HKDocumentTypeIdentifier)", "Bool", "{ $0 != $1 } as @Sendable (HKDocumentTypeIdentifier, HKDocumentTypeIdentifier) -> Bool", { $0 != $1 } as @Sendable (HKDocumentTypeIdentifier, HKDocumentTypeIdentifier) -> Bool)
-        добавить("HealthKit.HKDocumentTypeIdentifier.CDA()", "HKDocumentTypeIdentifier", "{ HKDocumentTypeIdentifier.CDA } as @Sendable () -> HKDocumentTypeIdentifier", { HKDocumentTypeIdentifier.CDA } as @Sendable () -> HKDocumentTypeIdentifier)
     }
 }
 #endif

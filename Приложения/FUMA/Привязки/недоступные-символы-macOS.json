@@ -1,5 +1,4 @@
 {
-  "Accelerate.vImage.BufferType.init(rawValue:Int)": "SDK требует BufferType.init(bufferTypeCode:model:)",
   "Carbon.kHIObjectCustomDataCDEFProcIDKey() get": "_kHIObjectCustomDataCDEFProcIDKey",
   "Carbon.kHITextViewClassID() get": "_kHITextViewClassID",
   "Carbon.kTXNActionAlignCenter() get": "_kTXNActionAlignCenter",

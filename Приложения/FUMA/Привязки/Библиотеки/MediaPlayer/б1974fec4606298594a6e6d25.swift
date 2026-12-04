@@ -113,6 +113,7 @@ extension КаталогAPI {
     }
 
     private mutating func часть96() {
+        добавить("MediaPlayer.MPNowPlayingInfoCenter.default()", "MPNowPlayingInfoCenter", "{ MPNowPlayingInfoCenter.default() } as @MainActor @Sendable () -> MPNowPlayingInfoCenter", { MPNowPlayingInfoCenter.default() } as @MainActor @Sendable () -> MPNowPlayingInfoCenter, главныйАктор: true)
         добавить("MediaPlayer.MPNowPlayingSession.automaticallyPublishesNowPlayingInfo(MPNowPlayingSession)", "Bool", "{ $0.automaticallyPublishesNowPlayingInfo } as @MainActor @Sendable (MPNowPlayingSession) -> Bool", { $0.automaticallyPublishesNowPlayingInfo } as @MainActor @Sendable (MPNowPlayingSession) -> Bool, главныйАктор: true)
         добавитьИзменение("MediaPlayer.MPNowPlayingSession.automaticallyPublishesNowPlayingInfo(MPNowPlayingSession,Bool) set", "Void", "{ $0.automaticallyPublishesNowPlayingInfo = $1 } as @MainActor @Sendable (inout MPNowPlayingSession, Bool) -> Void", { $0.automaticallyPublishesNowPlayingInfo = $1 } as @MainActor @Sendable (inout MPNowPlayingSession, Bool) -> Void, главныйАктор: true)
         добавитьОжидание("MediaPlayer.MPNowPlayingSession.becomeActiveIfPossible(MPNowPlayingSession) async", "Bool", "{ await $0.becomeActiveIfPossible() } as @MainActor @Sendable (MPNowPlayingSession) async -> Bool", { await $0.becomeActiveIfPossible() } as @MainActor @Sendable (MPNowPlayingSession) async -> Bool, главныйАктор: true)

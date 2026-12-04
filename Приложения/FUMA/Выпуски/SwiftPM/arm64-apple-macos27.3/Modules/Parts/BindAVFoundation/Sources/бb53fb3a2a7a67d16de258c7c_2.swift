@@ -22,7 +22,6 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
-        добавить("AVFoundation.AVMediaType.audio()", "AVMediaType", "{ AVMediaType.audio } as @Sendable () -> AVMediaType", { AVMediaType.audio } as @Sendable () -> AVMediaType)
         добавить("AVFoundation.AVMediaType.auxiliaryPicture()", "AVMediaType", "{ AVMediaType.auxiliaryPicture } as @Sendable () -> AVMediaType", { AVMediaType.auxiliaryPicture } as @Sendable () -> AVMediaType)
         добавить("AVFoundation.AVMediaType.closedCaption()", "AVMediaType", "{ AVMediaType.closedCaption } as @Sendable () -> AVMediaType", { AVMediaType.closedCaption } as @Sendable () -> AVMediaType)
         добавить("AVFoundation.AVMediaType.depthData()", "AVMediaType", "{ AVMediaType.depthData } as @Sendable () -> AVMediaType", { AVMediaType.depthData } as @Sendable () -> AVMediaType)
@@ -70,10 +69,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataIdentifier.commonIdentifierDescription()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.commonIdentifierDescription } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.commonIdentifierDescription } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.commonIdentifierFormat()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.commonIdentifierFormat } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.commonIdentifierFormat } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.commonIdentifierLanguage()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.commonIdentifierLanguage } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.commonIdentifierLanguage } as @Sendable () -> AVMetadataIdentifier)
+        добавить("AVFoundation.AVMetadataIdentifier.commonIdentifierLastModifiedDate()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.commonIdentifierLastModifiedDate } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.commonIdentifierLastModifiedDate } as @Sendable () -> AVMetadataIdentifier)
     }
 
     private mutating func часть48() {
-        добавить("AVFoundation.AVMetadataIdentifier.commonIdentifierLastModifiedDate()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.commonIdentifierLastModifiedDate } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.commonIdentifierLastModifiedDate } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.commonIdentifierLocation()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.commonIdentifierLocation } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.commonIdentifierLocation } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.commonIdentifierMake()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.commonIdentifierMake } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.commonIdentifierMake } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.commonIdentifierModel()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.commonIdentifierModel } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.commonIdentifierModel } as @Sendable () -> AVMetadataIdentifier)
@@ -121,10 +120,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataIdentifier.iTunesMetadataPlaylistID()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.iTunesMetadataPlaylistID } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.iTunesMetadataPlaylistID } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.iTunesMetadataPredefinedGenre()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.iTunesMetadataPredefinedGenre } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.iTunesMetadataPredefinedGenre } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.iTunesMetadataProducer()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.iTunesMetadataProducer } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.iTunesMetadataProducer } as @Sendable () -> AVMetadataIdentifier)
+        добавить("AVFoundation.AVMetadataIdentifier.iTunesMetadataPublisher()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.iTunesMetadataPublisher } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.iTunesMetadataPublisher } as @Sendable () -> AVMetadataIdentifier)
     }
 
     private mutating func часть96() {
-        добавить("AVFoundation.AVMetadataIdentifier.iTunesMetadataPublisher()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.iTunesMetadataPublisher } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.iTunesMetadataPublisher } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.iTunesMetadataRecordCompany()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.iTunesMetadataRecordCompany } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.iTunesMetadataRecordCompany } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.iTunesMetadataReleaseDate()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.iTunesMetadataReleaseDate } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.iTunesMetadataReleaseDate } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.iTunesMetadataSoloist()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.iTunesMetadataSoloist } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.iTunesMetadataSoloist } as @Sendable () -> AVMetadataIdentifier)
@@ -172,10 +171,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataInternetRadioStationOwner()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataInternetRadioStationOwner } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataInternetRadioStationOwner } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataInvolvedPeopleList_v23()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataInvolvedPeopleList_v23 } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataInvolvedPeopleList_v23 } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataInvolvedPeopleList_v24()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataInvolvedPeopleList_v24 } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataInvolvedPeopleList_v24 } as @Sendable () -> AVMetadataIdentifier)
+        добавить("AVFoundation.AVMetadataIdentifier.id3MetadataLanguage()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataLanguage } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataLanguage } as @Sendable () -> AVMetadataIdentifier)
     }
 
     private mutating func часть144() {
-        добавить("AVFoundation.AVMetadataIdentifier.id3MetadataLanguage()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataLanguage } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataLanguage } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataLeadPerformer()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataLeadPerformer } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataLeadPerformer } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataLength()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataLength } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataLength } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataLink()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataLink } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataLink } as @Sendable () -> AVMetadataIdentifier)
@@ -223,10 +222,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataSynchronizedLyric()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataSynchronizedLyric } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataSynchronizedLyric } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataSynchronizedTempoCodes()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataSynchronizedTempoCodes } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataSynchronizedTempoCodes } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataTaggingTime()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataTaggingTime } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataTaggingTime } as @Sendable () -> AVMetadataIdentifier)
+        добавить("AVFoundation.AVMetadataIdentifier.id3MetadataTermsOfUse()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataTermsOfUse } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataTermsOfUse } as @Sendable () -> AVMetadataIdentifier)
     }
 
     private mutating func часть192() {
-        добавить("AVFoundation.AVMetadataIdentifier.id3MetadataTermsOfUse()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataTermsOfUse } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataTermsOfUse } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataTime()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataTime } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataTime } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataTitleDescription()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataTitleDescription } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataTitleDescription } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.id3MetadataTitleSortOrder()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.id3MetadataTitleSortOrder } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.id3MetadataTitleSortOrder } as @Sendable () -> AVMetadataIdentifier)
@@ -274,10 +273,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataCameraLensIrisFNumber()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataCameraLensIrisFNumber } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataCameraLensIrisFNumber } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataCameraLensModel()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataCameraLensModel } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataCameraLensModel } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataCameraShutterSpeedAngle()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataCameraShutterSpeedAngle } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataCameraShutterSpeedAngle } as @Sendable () -> AVMetadataIdentifier)
+        добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataCameraShutterSpeedTime()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataCameraShutterSpeedTime } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataCameraShutterSpeedTime } as @Sendable () -> AVMetadataIdentifier)
     }
 
     private mutating func часть240() {
-        добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataCameraShutterSpeedTime()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataCameraShutterSpeedTime } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataCameraShutterSpeedTime } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataCameraWhiteBalance()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataCameraWhiteBalance } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataCameraWhiteBalance } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataCinematicVideoIntent()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataCinematicVideoIntent } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataCinematicVideoIntent } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataCollectionUser()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataCollectionUser } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataCollectionUser } as @Sendable () -> AVMetadataIdentifier)
@@ -325,10 +324,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataVideoOrientation()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataVideoOrientation } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataVideoOrientation } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataWhiteBalanceByCCTColorMatrices()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataWhiteBalanceByCCTColorMatrices } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataWhiteBalanceByCCTColorMatrices } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataWhiteBalanceByCCTWhiteBalanceFactors()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataWhiteBalanceByCCTWhiteBalanceFactors } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataWhiteBalanceByCCTWhiteBalanceFactors } as @Sendable () -> AVMetadataIdentifier)
+        добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataYear()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataYear } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataYear } as @Sendable () -> AVMetadataIdentifier)
     }
 
     private mutating func часть288() {
-        добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataYear()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataYear } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataYear } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeMetadataiXML()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeMetadataiXML } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeMetadataiXML } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeUserDataAccessibilityDescription()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeUserDataAccessibilityDescription } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeUserDataAccessibilityDescription } as @Sendable () -> AVMetadataIdentifier)
         добавить("AVFoundation.AVMetadataIdentifier.quickTimeUserDataAlbum()", "AVMetadataIdentifier", "{ AVMetadataIdentifier.quickTimeUserDataAlbum } as @Sendable () -> AVMetadataIdentifier", { AVMetadataIdentifier.quickTimeUserDataAlbum } as @Sendable () -> AVMetadataIdentifier)
@@ -376,10 +375,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataItem.extendedLanguageTag(AVMetadataItem)", "String?", "{ $0.extendedLanguageTag } as @MainActor @Sendable (AVMetadataItem) -> String?", { $0.extendedLanguageTag } as @MainActor @Sendable (AVMetadataItem) -> String?, главныйАктор: true)
         добавить("AVFoundation.AVMetadataItem.identifier(AVMetadataItem)", "AVMetadataIdentifier?", "{ $0.identifier } as @MainActor @Sendable (AVMetadataItem) -> AVMetadataIdentifier?", { $0.identifier } as @MainActor @Sendable (AVMetadataItem) -> AVMetadataIdentifier?, главныйАктор: true)
         добавить("AVFoundation.AVMetadataItem.keySpace(AVMetadataItem)", "AVMetadataKeySpace?", "{ $0.keySpace } as @MainActor @Sendable (AVMetadataItem) -> AVMetadataKeySpace?", { $0.keySpace } as @MainActor @Sendable (AVMetadataItem) -> AVMetadataKeySpace?, главныйАктор: true)
+        добавить("AVFoundation.AVMetadataItem.keySpace(forIdentifier:AVMetadataIdentifier)", "AVMetadataKeySpace?", "{ AVMetadataItem.keySpace(forIdentifier: $0) } as @Sendable (AVMetadataIdentifier) -> AVMetadataKeySpace?", { AVMetadataItem.keySpace(forIdentifier: $0) } as @Sendable (AVMetadataIdentifier) -> AVMetadataKeySpace?)
     }
 
     private mutating func часть336() {
-        добавить("AVFoundation.AVMetadataItem.keySpace(forIdentifier:AVMetadataIdentifier)", "AVMetadataKeySpace?", "{ AVMetadataItem.keySpace(forIdentifier: $0) } as @Sendable (AVMetadataIdentifier) -> AVMetadataKeySpace?", { AVMetadataItem.keySpace(forIdentifier: $0) } as @Sendable (AVMetadataIdentifier) -> AVMetadataKeySpace?)
         добавить("AVFoundation.AVMetadataItem.locale(AVMetadataItem)", "Foundation.Locale?", "{ $0.locale } as @MainActor @Sendable (AVMetadataItem) -> Foundation.Locale?", { $0.locale } as @MainActor @Sendable (AVMetadataItem) -> Foundation.Locale?, главныйАктор: true)
         добавить("AVFoundation.AVMetadataItem.metadataItems(from:[AVMetadataItem],filteredAndSortedAccordingToPreferredLanguages:[String])", "[AVMetadataItem]", "{ AVMetadataItem.metadataItems(from: $0, filteredAndSortedAccordingToPreferredLanguages: $1) } as @MainActor @Sendable ([AVMetadataItem], [String]) -> [AVMetadataItem]", { AVMetadataItem.metadataItems(from: $0, filteredAndSortedAccordingToPreferredLanguages: $1) } as @MainActor @Sendable ([AVMetadataItem], [String]) -> [AVMetadataItem], главныйАктор: true)
         добавить("AVFoundation.AVMetadataItem.metadataItems(from:[AVMetadataItem],filteredBy:AVMetadataItemFilter)", "[AVMetadataItem]", "{ AVMetadataItem.metadataItems(from: $0, filteredBy: $1) } as @MainActor @Sendable ([AVMetadataItem], AVMetadataItemFilter) -> [AVMetadataItem]", { AVMetadataItem.metadataItems(from: $0, filteredBy: $1) } as @MainActor @Sendable ([AVMetadataItem], AVMetadataItemFilter) -> [AVMetadataItem], главныйАктор: true)
@@ -427,10 +426,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataKey.iTunesMetadataKeyBeatsPerMin()", "AVMetadataKey", "{ AVMetadataKey.iTunesMetadataKeyBeatsPerMin } as @Sendable () -> AVMetadataKey", { AVMetadataKey.iTunesMetadataKeyBeatsPerMin } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.iTunesMetadataKeyComposer()", "AVMetadataKey", "{ AVMetadataKey.iTunesMetadataKeyComposer } as @Sendable () -> AVMetadataKey", { AVMetadataKey.iTunesMetadataKeyComposer } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.iTunesMetadataKeyConductor()", "AVMetadataKey", "{ AVMetadataKey.iTunesMetadataKeyConductor } as @Sendable () -> AVMetadataKey", { AVMetadataKey.iTunesMetadataKeyConductor } as @Sendable () -> AVMetadataKey)
+        добавить("AVFoundation.AVMetadataKey.iTunesMetadataKeyContentRating()", "AVMetadataKey", "{ AVMetadataKey.iTunesMetadataKeyContentRating } as @Sendable () -> AVMetadataKey", { AVMetadataKey.iTunesMetadataKeyContentRating } as @Sendable () -> AVMetadataKey)
     }
 
     private mutating func часть384() {
-        добавить("AVFoundation.AVMetadataKey.iTunesMetadataKeyContentRating()", "AVMetadataKey", "{ AVMetadataKey.iTunesMetadataKeyContentRating } as @Sendable () -> AVMetadataKey", { AVMetadataKey.iTunesMetadataKeyContentRating } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.iTunesMetadataKeyCopyright()", "AVMetadataKey", "{ AVMetadataKey.iTunesMetadataKeyCopyright } as @Sendable () -> AVMetadataKey", { AVMetadataKey.iTunesMetadataKeyCopyright } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.iTunesMetadataKeyCoverArt()", "AVMetadataKey", "{ AVMetadataKey.iTunesMetadataKeyCoverArt } as @Sendable () -> AVMetadataKey", { AVMetadataKey.iTunesMetadataKeyCoverArt } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.iTunesMetadataKeyCredits()", "AVMetadataKey", "{ AVMetadataKey.iTunesMetadataKeyCredits } as @Sendable () -> AVMetadataKey", { AVMetadataKey.iTunesMetadataKeyCredits } as @Sendable () -> AVMetadataKey)
@@ -478,10 +477,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyCommercial()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyCommercial } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyCommercial } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyCommercialInformation()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyCommercialInformation } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyCommercialInformation } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyComposer()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyComposer } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyComposer } as @Sendable () -> AVMetadataKey)
+        добавить("AVFoundation.AVMetadataKey.id3MetadataKeyConductor()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyConductor } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyConductor } as @Sendable () -> AVMetadataKey)
     }
 
     private mutating func часть432() {
-        добавить("AVFoundation.AVMetadataKey.id3MetadataKeyConductor()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyConductor } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyConductor } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyContentGroupDescription()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyContentGroupDescription } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyContentGroupDescription } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyContentType()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyContentType } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyContentType } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyCopyright()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyCopyright } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyCopyright } as @Sendable () -> AVMetadataKey)
@@ -529,10 +528,10 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyOwnership()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyOwnership } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyOwnership } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyPartOfASet()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyPartOfASet } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyPartOfASet } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyPayment()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyPayment } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyPayment } as @Sendable () -> AVMetadataKey)
+        добавить("AVFoundation.AVMetadataKey.id3MetadataKeyPerformerSortOrder()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyPerformerSortOrder } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyPerformerSortOrder } as @Sendable () -> AVMetadataKey)
     }
 
     private mutating func часть480() {
-        добавить("AVFoundation.AVMetadataKey.id3MetadataKeyPerformerSortOrder()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyPerformerSortOrder } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyPerformerSortOrder } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyPlayCounter()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyPlayCounter } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyPlayCounter } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyPlaylistDelay()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyPlaylistDelay } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyPlaylistDelay } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyPopularimeter()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyPopularimeter } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyPopularimeter } as @Sendable () -> AVMetadataKey)
@@ -546,6 +545,7 @@ extension ПоставщикSDK {
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyRelativeVolumeAdjustment()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyRelativeVolumeAdjustment } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyRelativeVolumeAdjustment } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyRelativeVolumeAdjustment2()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyRelativeVolumeAdjustment2 } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyRelativeVolumeAdjustment2 } as @Sendable () -> AVMetadataKey)
         добавить("AVFoundation.AVMetadataKey.id3MetadataKeyReleaseTime()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyReleaseTime } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyReleaseTime } as @Sendable () -> AVMetadataKey)
+        добавить("AVFoundation.AVMetadataKey.id3MetadataKeyReverb()", "AVMetadataKey", "{ AVMetadataKey.id3MetadataKeyReverb } as @Sendable () -> AVMetadataKey", { AVMetadataKey.id3MetadataKeyReverb } as @Sendable () -> AVMetadataKey)
     }
 }
 #endif

@@ -9,8 +9,10 @@ extension КаталогAPI {
     }
 
     private mutating func часть0() {
+        добавить("SceneKit.SCNAction.repeat(SCNAction,count:Int)", "SCNAction", "{ SCNAction.`repeat`($0, count: $1) } as @MainActor @Sendable (SCNAction, Int) -> SCNAction", { SCNAction.`repeat`($0, count: $1) } as @MainActor @Sendable (SCNAction, Int) -> SCNAction, главныйАктор: true)
         добавить("SceneKit.SCNAntialiasingMode.multisampling16X()", "SCNAntialiasingMode", "{ SCNAntialiasingMode.multisampling16X } as @Sendable () -> SCNAntialiasingMode", { SCNAntialiasingMode.multisampling16X } as @Sendable () -> SCNAntialiasingMode)
         добавить("SceneKit.SCNAntialiasingMode.multisampling8X()", "SCNAntialiasingMode", "{ SCNAntialiasingMode.multisampling8X } as @Sendable () -> SCNAntialiasingMode", { SCNAntialiasingMode.multisampling8X } as @Sendable () -> SCNAntialiasingMode)
+        добавить("SceneKit.SCNPhysicsBody.static()", "SCNPhysicsBody", "{ SCNPhysicsBody.`static`() } as @MainActor @Sendable () -> SCNPhysicsBody", { SCNPhysicsBody.`static`() } as @MainActor @Sendable () -> SCNPhysicsBody, главныйАктор: true)
         добавить("SceneKit.SCNProgram.geometryShader(SCNProgram)", "String?", "{ $0.geometryShader } as @MainActor @Sendable (SCNProgram) -> String?", { $0.geometryShader } as @MainActor @Sendable (SCNProgram) -> String?, главныйАктор: true)
         добавитьИзменение("SceneKit.SCNProgram.geometryShader(SCNProgram,String?) set", "Void", "{ $0.geometryShader = $1 } as @MainActor @Sendable (inout SCNProgram, String?) -> Void", { $0.geometryShader = $1 } as @MainActor @Sendable (inout SCNProgram, String?) -> Void, главныйАктор: true)
         добавить("SceneKit.SCNProgram.tessellationControlShader(SCNProgram)", "String?", "{ $0.tessellationControlShader } as @MainActor @Sendable (SCNProgram) -> String?", { $0.tessellationControlShader } as @MainActor @Sendable (SCNProgram) -> String?, главныйАктор: true)

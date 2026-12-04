@@ -11,7 +11,6 @@ extension ПоставщикSDK {
         часть0()
         часть48()
         часть96()
-        часть144()
     }
 
     private mutating func часть0() {
@@ -135,8 +134,6 @@ extension ПоставщикSDK {
         добавить("Symbols.SymbolEffectOptions.hashValue(SymbolEffectOptions)", "Int", "{ $0.hashValue } as @Sendable (SymbolEffectOptions) -> Int", { $0.hashValue } as @Sendable (SymbolEffectOptions) -> Int)
         добавить("Symbols.SymbolEffectOptions.nonRepeating()", "SymbolEffectOptions", "{ SymbolEffectOptions.nonRepeating } as @Sendable () -> SymbolEffectOptions", { SymbolEffectOptions.nonRepeating } as @Sendable () -> SymbolEffectOptions)
         добавить("Symbols.SymbolEffectOptions.nonRepeating(SymbolEffectOptions)", "SymbolEffectOptions", "{ $0.nonRepeating } as @Sendable (SymbolEffectOptions) -> SymbolEffectOptions", { $0.nonRepeating } as @Sendable (SymbolEffectOptions) -> SymbolEffectOptions)
-        добавить("Symbols.SymbolEffectOptions.repeat(SymbolEffectOptions,SymbolEffectOptions.RepeatBehavior)", "SymbolEffectOptions", "{ $0.repeat($1) } as @MainActor @Sendable (SymbolEffectOptions, SymbolEffectOptions.RepeatBehavior) -> SymbolEffectOptions", { $0.repeat($1) } as @MainActor @Sendable (SymbolEffectOptions, SymbolEffectOptions.RepeatBehavior) -> SymbolEffectOptions, главныйАктор: true)
-        добавить("Symbols.SymbolEffectOptions.repeat(SymbolEffectOptions.RepeatBehavior)", "SymbolEffectOptions", "{ SymbolEffectOptions.repeat($0) } as @MainActor @Sendable (SymbolEffectOptions.RepeatBehavior) -> SymbolEffectOptions", { SymbolEffectOptions.repeat($0) } as @MainActor @Sendable (SymbolEffectOptions.RepeatBehavior) -> SymbolEffectOptions, главныйАктор: true)
         добавить("Symbols.SymbolEffectOptions.speed(Double)", "SymbolEffectOptions", "{ SymbolEffectOptions.speed($0) } as @Sendable (Double) -> SymbolEffectOptions", { SymbolEffectOptions.speed($0) } as @Sendable (Double) -> SymbolEffectOptions)
         добавить("Symbols.SymbolEffectOptions.speed(SymbolEffectOptions,Double)", "SymbolEffectOptions", "{ $0.speed($1) } as @Sendable (SymbolEffectOptions, Double) -> SymbolEffectOptions", { $0.speed($1) } as @Sendable (SymbolEffectOptions, Double) -> SymbolEffectOptions)
         добавить("Symbols.VariableColorSymbolEffect.!=(VariableColorSymbolEffect,VariableColorSymbolEffect)", "Bool", "{ $0 != $1 } as @Sendable (VariableColorSymbolEffect, VariableColorSymbolEffect) -> Bool", { $0 != $1 } as @Sendable (VariableColorSymbolEffect, VariableColorSymbolEffect) -> Bool)
@@ -165,9 +162,6 @@ extension ПоставщикSDK {
         добавить("Symbols.WiggleSymbolEffect.right(WiggleSymbolEffect)", "WiggleSymbolEffect", "{ $0.right } as @Sendable (WiggleSymbolEffect) -> WiggleSymbolEffect", { $0.right } as @Sendable (WiggleSymbolEffect) -> WiggleSymbolEffect)
         добавить("Symbols.WiggleSymbolEffect.up(WiggleSymbolEffect)", "WiggleSymbolEffect", "{ $0.up } as @Sendable (WiggleSymbolEffect) -> WiggleSymbolEffect", { $0.up } as @Sendable (WiggleSymbolEffect) -> WiggleSymbolEffect)
         добавить("Symbols.WiggleSymbolEffect.wholeSymbol(WiggleSymbolEffect)", "WiggleSymbolEffect", "{ $0.wholeSymbol } as @Sendable (WiggleSymbolEffect) -> WiggleSymbolEffect", { $0.wholeSymbol } as @Sendable (WiggleSymbolEffect) -> WiggleSymbolEffect)
-    }
-
-    private mutating func часть144() {
         добавить("Symbols.WiggleSymbolEffect.wiggle()", "WiggleSymbolEffect", "{ WiggleSymbolEffect.wiggle } as @Sendable () -> WiggleSymbolEffect", { WiggleSymbolEffect.wiggle } as @Sendable () -> WiggleSymbolEffect)
     }
 }

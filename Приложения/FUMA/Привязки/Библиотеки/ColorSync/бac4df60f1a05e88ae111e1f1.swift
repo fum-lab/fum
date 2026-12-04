@@ -2,9 +2,10 @@
 // Создано генератором фум-привязки из карточек API.
 import ColorSync
 import Foundation
+import class ColorSync.ColorSyncProfile
 
 extension КаталогAPI {
-    mutating func б2a53023ef4aabc135c107eb0() {
+    mutating func бac4df60f1a05e88ae111e1f1() {
         часть0()
     }
 

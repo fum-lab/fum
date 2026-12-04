@@ -594,7 +594,6 @@ extension ПоставщикSDK {
         добавить("Foundation.Data.Deallocator.none()", "Data.Deallocator", "{ Data.Deallocator.none } as @MainActor @Sendable () -> Data.Deallocator", { Data.Deallocator.none } as @MainActor @Sendable () -> Data.Deallocator, главныйАктор: true)
         добавить("Foundation.Data.Deallocator.unmap()", "Data.Deallocator", "{ Data.Deallocator.unmap } as @MainActor @Sendable () -> Data.Deallocator", { Data.Deallocator.unmap } as @MainActor @Sendable () -> Data.Deallocator, главныйАктор: true)
         добавить("Foundation.Data.Deallocator.virtualMemory()", "Data.Deallocator", "{ Data.Deallocator.virtualMemory } as @MainActor @Sendable () -> Data.Deallocator", { Data.Deallocator.virtualMemory } as @MainActor @Sendable () -> Data.Deallocator, главныйАктор: true)
-        добавитьИзменение("Foundation.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", { $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?)
     }
 }
 #endif

@@ -22,6 +22,7 @@ extension ПоставщикSDK {
     }
 
     private mutating func часть0() {
+        добавить("Foundation.NSDate.isEqual(NSDate,Date)", "Bool", "{ $0.isEqual(to: $1) } as @Sendable (NSDate, Date) -> Bool", { $0.isEqual(to: $1) } as @Sendable (NSDate, Date) -> Bool)
         добавить("Foundation.NSDate.laterDate(NSDate,Date)", "Date", "{ $0.laterDate($1) } as @Sendable (NSDate, Date) -> Date", { $0.laterDate($1) } as @Sendable (NSDate, Date) -> Date)
         добавить("Foundation.NSDate.now()", "Date", "{ NSDate.now } as @Sendable () -> Date", { NSDate.now } as @Sendable () -> Date)
         добавить("Foundation.NSDate.timeIntervalSince(NSDate,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (NSDate, Date) -> TimeInterval", { $0.timeIntervalSince($1) } as @Sendable (NSDate, Date) -> TimeInterval)
@@ -69,10 +70,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSDateComponents.weekday(NSDateComponents)", "Int", "{ $0.weekday } as @MainActor @Sendable (NSDateComponents) -> Int", { $0.weekday } as @MainActor @Sendable (NSDateComponents) -> Int, главныйАктор: true)
         добавитьИзменение("Foundation.NSDateComponents.weekday(NSDateComponents,Int) set", "Void", "{ $0.weekday = $1 } as @MainActor @Sendable (inout NSDateComponents, Int) -> Void", { $0.weekday = $1 } as @MainActor @Sendable (inout NSDateComponents, Int) -> Void, главныйАктор: true)
         добавить("Foundation.NSDateComponents.weekdayOrdinal(NSDateComponents)", "Int", "{ $0.weekdayOrdinal } as @MainActor @Sendable (NSDateComponents) -> Int", { $0.weekdayOrdinal } as @MainActor @Sendable (NSDateComponents) -> Int, главныйАктор: true)
-        добавитьИзменение("Foundation.NSDateComponents.weekdayOrdinal(NSDateComponents,Int) set", "Void", "{ $0.weekdayOrdinal = $1 } as @MainActor @Sendable (inout NSDateComponents, Int) -> Void", { $0.weekdayOrdinal = $1 } as @MainActor @Sendable (inout NSDateComponents, Int) -> Void, главныйАктор: true)
     }
 
     private mutating func часть48() {
+        добавитьИзменение("Foundation.NSDateComponents.weekdayOrdinal(NSDateComponents,Int) set", "Void", "{ $0.weekdayOrdinal = $1 } as @MainActor @Sendable (inout NSDateComponents, Int) -> Void", { $0.weekdayOrdinal = $1 } as @MainActor @Sendable (inout NSDateComponents, Int) -> Void, главныйАктор: true)
         добавить("Foundation.NSDateComponents.year(NSDateComponents)", "Int", "{ $0.year } as @MainActor @Sendable (NSDateComponents) -> Int", { $0.year } as @MainActor @Sendable (NSDateComponents) -> Int, главныйАктор: true)
         добавитьИзменение("Foundation.NSDateComponents.year(NSDateComponents,Int) set", "Void", "{ $0.year = $1 } as @MainActor @Sendable (inout NSDateComponents, Int) -> Void", { $0.year = $1 } as @MainActor @Sendable (inout NSDateComponents, Int) -> Void, главныйАктор: true)
         добавить("Foundation.NSDateComponents.yearForWeekOfYear(NSDateComponents)", "Int", "{ $0.yearForWeekOfYear } as @MainActor @Sendable (NSDateComponents) -> Int", { $0.yearForWeekOfYear } as @MainActor @Sendable (NSDateComponents) -> Int, главныйАктор: true)
@@ -120,10 +121,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSDecimalNumber.multiplying(NSDecimalNumber,Int16)", "NSDecimalNumber", "{ $0.multiplying(byPowerOf10: $1) } as @Sendable (NSDecimalNumber, Int16) -> NSDecimalNumber", { $0.multiplying(byPowerOf10: $1) } as @Sendable (NSDecimalNumber, Int16) -> NSDecimalNumber)
         добавить("Foundation.NSDecimalNumber.multiplying(NSDecimalNumber,NSDecimalNumber)", "NSDecimalNumber", "{ $0.multiplying(by: $1) } as @Sendable (NSDecimalNumber, NSDecimalNumber) -> NSDecimalNumber", { $0.multiplying(by: $1) } as @Sendable (NSDecimalNumber, NSDecimalNumber) -> NSDecimalNumber)
         добавить("Foundation.NSDecimalNumber.notANumber()", "NSDecimalNumber", "{ NSDecimalNumber.notANumber } as @Sendable () -> NSDecimalNumber", { NSDecimalNumber.notANumber } as @Sendable () -> NSDecimalNumber)
-        добавить("Foundation.NSDecimalNumber.one()", "NSDecimalNumber", "{ NSDecimalNumber.one } as @Sendable () -> NSDecimalNumber", { NSDecimalNumber.one } as @Sendable () -> NSDecimalNumber)
     }
 
     private mutating func часть96() {
+        добавить("Foundation.NSDecimalNumber.one()", "NSDecimalNumber", "{ NSDecimalNumber.one } as @Sendable () -> NSDecimalNumber", { NSDecimalNumber.one } as @Sendable () -> NSDecimalNumber)
         добавить("Foundation.NSDecimalNumber.raising(NSDecimalNumber,Int)", "NSDecimalNumber", "{ $0.raising(toPower: $1) } as @Sendable (NSDecimalNumber, Int) -> NSDecimalNumber", { $0.raising(toPower: $1) } as @Sendable (NSDecimalNumber, Int) -> NSDecimalNumber)
         добавить("Foundation.NSDecimalNumber.subtracting(NSDecimalNumber,NSDecimalNumber)", "NSDecimalNumber", "{ $0.subtracting($1) } as @Sendable (NSDecimalNumber, NSDecimalNumber) -> NSDecimalNumber", { $0.subtracting($1) } as @Sendable (NSDecimalNumber, NSDecimalNumber) -> NSDecimalNumber)
         добавить("Foundation.NSDecimalNumber.zero()", "NSDecimalNumber", "{ NSDecimalNumber.zero } as @Sendable () -> NSDecimalNumber", { NSDecimalNumber.zero } as @Sendable () -> NSDecimalNumber)
@@ -171,10 +172,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSEnumerationOptions.isStrictSuperset(NSEnumerationOptions,NSEnumerationOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> Bool)
         добавить("Foundation.NSEnumerationOptions.isSubset(NSEnumerationOptions,NSEnumerationOptions)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> Bool", { $0.isSubset(of: $1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> Bool)
         добавить("Foundation.NSEnumerationOptions.isSuperset(NSEnumerationOptions,NSEnumerationOptions)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> Bool)
-        добавить("Foundation.NSEnumerationOptions.reverse()", "NSEnumerationOptions", "{ NSEnumerationOptions.reverse } as @Sendable () -> NSEnumerationOptions", { NSEnumerationOptions.reverse } as @Sendable () -> NSEnumerationOptions)
     }
 
     private mutating func часть144() {
+        добавить("Foundation.NSEnumerationOptions.reverse()", "NSEnumerationOptions", "{ NSEnumerationOptions.reverse } as @Sendable () -> NSEnumerationOptions", { NSEnumerationOptions.reverse } as @Sendable () -> NSEnumerationOptions)
         добавитьИзменение("Foundation.NSEnumerationOptions.subtract(NSEnumerationOptions,NSEnumerationOptions) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout NSEnumerationOptions, NSEnumerationOptions) -> Void", { $0.subtract($1) } as @Sendable (inout NSEnumerationOptions, NSEnumerationOptions) -> Void)
         добавить("Foundation.NSEnumerationOptions.subtracting(NSEnumerationOptions,NSEnumerationOptions)", "NSEnumerationOptions", "{ $0.subtracting($1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> NSEnumerationOptions", { $0.subtracting($1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> NSEnumerationOptions)
         добавить("Foundation.NSEnumerationOptions.symmetricDifference(NSEnumerationOptions,NSEnumerationOptions)", "NSEnumerationOptions", "{ $0.symmetricDifference($1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> NSEnumerationOptions", { $0.symmetricDifference($1) } as @Sendable (NSEnumerationOptions, NSEnumerationOptions) -> NSEnumerationOptions)
@@ -222,10 +223,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSExceptionName.objectNotAvailableException()", "NSExceptionName", "{ NSExceptionName.objectNotAvailableException } as @Sendable () -> NSExceptionName", { NSExceptionName.objectNotAvailableException } as @Sendable () -> NSExceptionName)
         добавить("Foundation.NSExceptionName.oldStyleException()", "NSExceptionName", "{ NSExceptionName.oldStyleException } as @Sendable () -> NSExceptionName", { NSExceptionName.oldStyleException } as @Sendable () -> NSExceptionName)
         добавить("Foundation.NSExceptionName.parseErrorException()", "NSExceptionName", "{ NSExceptionName.parseErrorException } as @Sendable () -> NSExceptionName", { NSExceptionName.parseErrorException } as @Sendable () -> NSExceptionName)
-        добавить("Foundation.NSExceptionName.portReceiveException()", "NSExceptionName", "{ NSExceptionName.portReceiveException } as @Sendable () -> NSExceptionName", { NSExceptionName.portReceiveException } as @Sendable () -> NSExceptionName)
     }
 
     private mutating func часть192() {
+        добавить("Foundation.NSExceptionName.portReceiveException()", "NSExceptionName", "{ NSExceptionName.portReceiveException } as @Sendable () -> NSExceptionName", { NSExceptionName.portReceiveException } as @Sendable () -> NSExceptionName)
         добавить("Foundation.NSExceptionName.portSendException()", "NSExceptionName", "{ NSExceptionName.portSendException } as @Sendable () -> NSExceptionName", { NSExceptionName.portSendException } as @Sendable () -> NSExceptionName)
         добавить("Foundation.NSExceptionName.portTimeoutException()", "NSExceptionName", "{ NSExceptionName.portTimeoutException } as @Sendable () -> NSExceptionName", { NSExceptionName.portTimeoutException } as @Sendable () -> NSExceptionName)
         добавить("Foundation.NSExceptionName.rangeException()", "NSExceptionName", "{ NSExceptionName.rangeException } as @Sendable () -> NSExceptionName", { NSExceptionName.rangeException } as @Sendable () -> NSExceptionName)
@@ -273,10 +274,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSExpression.keyPath(NSExpression)", "String", "{ $0.keyPath } as @MainActor @Sendable (NSExpression) -> String", { $0.keyPath } as @MainActor @Sendable (NSExpression) -> String, главныйАктор: true)
         добавить("Foundation.NSExpression.left(NSExpression)", "NSExpression", "{ $0.left } as @MainActor @Sendable (NSExpression) -> NSExpression", { $0.left } as @MainActor @Sendable (NSExpression) -> NSExpression, главныйАктор: true)
         добавить("Foundation.NSExpression.operand(NSExpression)", "NSExpression", "{ $0.operand } as @MainActor @Sendable (NSExpression) -> NSExpression", { $0.operand } as @MainActor @Sendable (NSExpression) -> NSExpression, главныйАктор: true)
-        добавить("Foundation.NSExpression.predicate(NSExpression)", "NSPredicate", "{ $0.predicate } as @MainActor @Sendable (NSExpression) -> NSPredicate", { $0.predicate } as @MainActor @Sendable (NSExpression) -> NSPredicate, главныйАктор: true)
     }
 
     private mutating func часть240() {
+        добавить("Foundation.NSExpression.predicate(NSExpression)", "NSPredicate", "{ $0.predicate } as @MainActor @Sendable (NSExpression) -> NSPredicate", { $0.predicate } as @MainActor @Sendable (NSExpression) -> NSPredicate, главныйАктор: true)
         добавить("Foundation.NSExpression.right(NSExpression)", "NSExpression", "{ $0.right } as @MainActor @Sendable (NSExpression) -> NSExpression", { $0.right } as @MainActor @Sendable (NSExpression) -> NSExpression, главныйАктор: true)
         добавить("Foundation.NSExpression.true(NSExpression)", "NSExpression", "{ $0.true } as @MainActor @Sendable (NSExpression) -> NSExpression", { $0.true } as @MainActor @Sendable (NSExpression) -> NSExpression, главныйАктор: true)
         добавить("Foundation.NSExpression.variable(NSExpression)", "String", "{ $0.variable } as @MainActor @Sendable (NSExpression) -> String", { $0.variable } as @MainActor @Sendable (NSExpression) -> String, главныйАктор: true)
@@ -324,10 +325,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSFileCoordinator.ReadingOptions.isDisjoint(NSFileCoordinator.ReadingOptions,NSFileCoordinator.ReadingOptions)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool)
         добавить("Foundation.NSFileCoordinator.ReadingOptions.isEmpty(NSFileCoordinator.ReadingOptions)", "Bool", "{ $0.isEmpty } as @Sendable (NSFileCoordinator.ReadingOptions) -> Bool", { $0.isEmpty } as @Sendable (NSFileCoordinator.ReadingOptions) -> Bool)
         добавить("Foundation.NSFileCoordinator.ReadingOptions.isStrictSubset(NSFileCoordinator.ReadingOptions,NSFileCoordinator.ReadingOptions)", "Bool", "{ $0.isStrictSubset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool", { $0.isStrictSubset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool)
-        добавить("Foundation.NSFileCoordinator.ReadingOptions.isStrictSuperset(NSFileCoordinator.ReadingOptions,NSFileCoordinator.ReadingOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool)
     }
 
     private mutating func часть288() {
+        добавить("Foundation.NSFileCoordinator.ReadingOptions.isStrictSuperset(NSFileCoordinator.ReadingOptions,NSFileCoordinator.ReadingOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool)
         добавить("Foundation.NSFileCoordinator.ReadingOptions.isSubset(NSFileCoordinator.ReadingOptions,NSFileCoordinator.ReadingOptions)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool", { $0.isSubset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool)
         добавить("Foundation.NSFileCoordinator.ReadingOptions.isSuperset(NSFileCoordinator.ReadingOptions,NSFileCoordinator.ReadingOptions)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (NSFileCoordinator.ReadingOptions, NSFileCoordinator.ReadingOptions) -> Bool)
         добавить("Foundation.NSFileCoordinator.ReadingOptions.resolvesSymbolicLink()", "NSFileCoordinator.ReadingOptions", "{ NSFileCoordinator.ReadingOptions.resolvesSymbolicLink } as @Sendable () -> NSFileCoordinator.ReadingOptions", { NSFileCoordinator.ReadingOptions.resolvesSymbolicLink } as @Sendable () -> NSFileCoordinator.ReadingOptions)
@@ -375,10 +376,10 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.NSFileManagerSupportedSyncControls.formIntersection(NSFileManagerSupportedSyncControls,NSFileManagerSupportedSyncControls) mutating", "Void", "{ $0.formIntersection($1) } as @Sendable (inout NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> Void", { $0.formIntersection($1) } as @Sendable (inout NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> Void)
         добавитьИзменение("Foundation.NSFileManagerSupportedSyncControls.formSymmetricDifference(NSFileManagerSupportedSyncControls,NSFileManagerSupportedSyncControls) mutating", "Void", "{ $0.formSymmetricDifference($1) } as @Sendable (inout NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> Void", { $0.formSymmetricDifference($1) } as @Sendable (inout NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> Void)
         добавитьИзменение("Foundation.NSFileManagerSupportedSyncControls.formUnion(NSFileManagerSupportedSyncControls,NSFileManagerSupportedSyncControls) mutating", "Void", "{ $0.formUnion($1) } as @Sendable (inout NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> Void", { $0.formUnion($1) } as @Sendable (inout NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> Void)
-        добавить("Foundation.NSFileManagerSupportedSyncControls.init()", "NSFileManagerSupportedSyncControls", "{ NSFileManagerSupportedSyncControls() } as @Sendable () -> NSFileManagerSupportedSyncControls", { NSFileManagerSupportedSyncControls() } as @Sendable () -> NSFileManagerSupportedSyncControls)
     }
 
     private mutating func часть336() {
+        добавить("Foundation.NSFileManagerSupportedSyncControls.init()", "NSFileManagerSupportedSyncControls", "{ NSFileManagerSupportedSyncControls() } as @Sendable () -> NSFileManagerSupportedSyncControls", { NSFileManagerSupportedSyncControls() } as @Sendable () -> NSFileManagerSupportedSyncControls)
         добавить("Foundation.NSFileManagerSupportedSyncControls.init(rawValue:UInt)", "NSFileManagerSupportedSyncControls", "{ NSFileManagerSupportedSyncControls(rawValue: $0) } as @Sendable (UInt) -> NSFileManagerSupportedSyncControls", { NSFileManagerSupportedSyncControls(rawValue: $0) } as @Sendable (UInt) -> NSFileManagerSupportedSyncControls)
         добавить("Foundation.NSFileManagerSupportedSyncControls.intersection(NSFileManagerSupportedSyncControls,NSFileManagerSupportedSyncControls)", "NSFileManagerSupportedSyncControls", "{ $0.intersection($1) } as @Sendable (NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> NSFileManagerSupportedSyncControls", { $0.intersection($1) } as @Sendable (NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> NSFileManagerSupportedSyncControls)
         добавить("Foundation.NSFileManagerSupportedSyncControls.isDisjoint(NSFileManagerSupportedSyncControls,NSFileManagerSupportedSyncControls)", "Bool", "{ $0.isDisjoint(with: $1) } as @Sendable (NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> Bool", { $0.isDisjoint(with: $1) } as @Sendable (NSFileManagerSupportedSyncControls, NSFileManagerSupportedSyncControls) -> Bool)
@@ -426,10 +427,10 @@ extension ПоставщикSDK {
         добавитьИзменение("Foundation.NSFileVersion.AddingOptions.subtract(NSFileVersion.AddingOptions,NSFileVersion.AddingOptions) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> Void", { $0.subtract($1) } as @Sendable (inout NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> Void)
         добавить("Foundation.NSFileVersion.AddingOptions.subtracting(NSFileVersion.AddingOptions,NSFileVersion.AddingOptions)", "NSFileVersion.AddingOptions", "{ $0.subtracting($1) } as @Sendable (NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> NSFileVersion.AddingOptions", { $0.subtracting($1) } as @Sendable (NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> NSFileVersion.AddingOptions)
         добавить("Foundation.NSFileVersion.AddingOptions.symmetricDifference(NSFileVersion.AddingOptions,NSFileVersion.AddingOptions)", "NSFileVersion.AddingOptions", "{ $0.symmetricDifference($1) } as @Sendable (NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> NSFileVersion.AddingOptions", { $0.symmetricDifference($1) } as @Sendable (NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> NSFileVersion.AddingOptions)
-        добавить("Foundation.NSFileVersion.AddingOptions.union(NSFileVersion.AddingOptions,NSFileVersion.AddingOptions)", "NSFileVersion.AddingOptions", "{ $0.union($1) } as @Sendable (NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> NSFileVersion.AddingOptions", { $0.union($1) } as @Sendable (NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> NSFileVersion.AddingOptions)
     }
 
     private mutating func часть384() {
+        добавить("Foundation.NSFileVersion.AddingOptions.union(NSFileVersion.AddingOptions,NSFileVersion.AddingOptions)", "NSFileVersion.AddingOptions", "{ $0.union($1) } as @Sendable (NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> NSFileVersion.AddingOptions", { $0.union($1) } as @Sendable (NSFileVersion.AddingOptions, NSFileVersion.AddingOptions) -> NSFileVersion.AddingOptions)
         добавить("Foundation.NSFileVersion.ReplacingOptions.!=(NSFileVersion.ReplacingOptions,NSFileVersion.ReplacingOptions)", "Bool", "{ $0 != $1 } as @Sendable (NSFileVersion.ReplacingOptions, NSFileVersion.ReplacingOptions) -> Bool", { $0 != $1 } as @Sendable (NSFileVersion.ReplacingOptions, NSFileVersion.ReplacingOptions) -> Bool)
         добавить("Foundation.NSFileVersion.ReplacingOptions.byMoving()", "NSFileVersion.ReplacingOptions", "{ NSFileVersion.ReplacingOptions.byMoving } as @Sendable () -> NSFileVersion.ReplacingOptions", { NSFileVersion.ReplacingOptions.byMoving } as @Sendable () -> NSFileVersion.ReplacingOptions)
         добавить("Foundation.NSFileVersion.ReplacingOptions.contains(NSFileVersion.ReplacingOptions,NSFileVersion.ReplacingOptions)", "Bool", "{ $0.contains($1) } as @Sendable (NSFileVersion.ReplacingOptions, NSFileVersion.ReplacingOptions) -> Bool", { $0.contains($1) } as @Sendable (NSFileVersion.ReplacingOptions, NSFileVersion.ReplacingOptions) -> Bool)
@@ -477,10 +478,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSFormattingErrorMaximum() get", "Int", "{ Foundation.NSFormattingErrorMaximum } as @Sendable () -> Int", { Foundation.NSFormattingErrorMaximum } as @Sendable () -> Int)
         добавить("Foundation.NSFormattingErrorMinimum() get", "Int", "{ Foundation.NSFormattingErrorMinimum } as @Sendable () -> Int", { Foundation.NSFormattingErrorMinimum } as @Sendable () -> Int)
         добавить("Foundation.NSFoundationVersionNumber() get", "Double", "{ Foundation.NSFoundationVersionNumber } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber } as @Sendable () -> Double)
-        добавить("Foundation.NSFoundationVersionNumber10_0() get", "Double", "{ Foundation.NSFoundationVersionNumber10_0 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_0 } as @Sendable () -> Double)
     }
 
     private mutating func часть432() {
+        добавить("Foundation.NSFoundationVersionNumber10_0() get", "Double", "{ Foundation.NSFoundationVersionNumber10_0 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_0 } as @Sendable () -> Double)
         добавить("Foundation.NSFoundationVersionNumber10_1() get", "Double", "{ Foundation.NSFoundationVersionNumber10_1 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_1 } as @Sendable () -> Double)
         добавить("Foundation.NSFoundationVersionNumber10_10() get", "Double", "{ Foundation.NSFoundationVersionNumber10_10 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_10 } as @Sendable () -> Double)
         добавить("Foundation.NSFoundationVersionNumber10_10_1() get", "Double", "{ Foundation.NSFoundationVersionNumber10_10_1 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_10_1 } as @Sendable () -> Double)
@@ -528,10 +529,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSFoundationVersionNumber10_4_4_PowerPC() get", "Double", "{ Foundation.NSFoundationVersionNumber10_4_4_PowerPC } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_4_4_PowerPC } as @Sendable () -> Double)
         добавить("Foundation.NSFoundationVersionNumber10_4_5() get", "Double", "{ Foundation.NSFoundationVersionNumber10_4_5 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_4_5 } as @Sendable () -> Double)
         добавить("Foundation.NSFoundationVersionNumber10_4_6() get", "Double", "{ Foundation.NSFoundationVersionNumber10_4_6 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_4_6 } as @Sendable () -> Double)
-        добавить("Foundation.NSFoundationVersionNumber10_4_7() get", "Double", "{ Foundation.NSFoundationVersionNumber10_4_7 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_4_7 } as @Sendable () -> Double)
     }
 
     private mutating func часть480() {
+        добавить("Foundation.NSFoundationVersionNumber10_4_7() get", "Double", "{ Foundation.NSFoundationVersionNumber10_4_7 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_4_7 } as @Sendable () -> Double)
         добавить("Foundation.NSFoundationVersionNumber10_4_8() get", "Double", "{ Foundation.NSFoundationVersionNumber10_4_8 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_4_8 } as @Sendable () -> Double)
         добавить("Foundation.NSFoundationVersionNumber10_4_9() get", "Double", "{ Foundation.NSFoundationVersionNumber10_4_9 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_4_9 } as @Sendable () -> Double)
         добавить("Foundation.NSFoundationVersionNumber10_5() get", "Double", "{ Foundation.NSFoundationVersionNumber10_5 } as @Sendable () -> Double", { Foundation.NSFoundationVersionNumber10_5 } as @Sendable () -> Double)
@@ -579,10 +580,10 @@ extension ПоставщикSDK {
         добавить("Foundation.NSGrammaticalCase.hashValue(NSGrammaticalCase)", "Int", "{ $0.hashValue } as @Sendable (NSGrammaticalCase) -> Int", { $0.hashValue } as @Sendable (NSGrammaticalCase) -> Int)
         добавить("Foundation.NSGrammaticalCase.illative()", "NSGrammaticalCase", "{ NSGrammaticalCase.illative } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.illative } as @Sendable () -> NSGrammaticalCase)
         добавить("Foundation.NSGrammaticalCase.inessive()", "NSGrammaticalCase", "{ NSGrammaticalCase.inessive } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.inessive } as @Sendable () -> NSGrammaticalCase)
-        добавить("Foundation.NSGrammaticalCase.init(rawValue:Int)", "NSGrammaticalCase?", "{ NSGrammaticalCase(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalCase?", { NSGrammaticalCase(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalCase?)
     }
 
     private mutating func часть528() {
+        добавить("Foundation.NSGrammaticalCase.init(rawValue:Int)", "NSGrammaticalCase?", "{ NSGrammaticalCase(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalCase?", { NSGrammaticalCase(rawValue: $0) } as @Sendable (Int) -> NSGrammaticalCase?)
         добавить("Foundation.NSGrammaticalCase.instrumental()", "NSGrammaticalCase", "{ NSGrammaticalCase.instrumental } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.instrumental } as @Sendable () -> NSGrammaticalCase)
         добавить("Foundation.NSGrammaticalCase.locative()", "NSGrammaticalCase", "{ NSGrammaticalCase.locative } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.locative } as @Sendable () -> NSGrammaticalCase)
         добавить("Foundation.NSGrammaticalCase.nominative()", "NSGrammaticalCase", "{ NSGrammaticalCase.nominative } as @Sendable () -> NSGrammaticalCase", { NSGrammaticalCase.nominative } as @Sendable () -> NSGrammaticalCase)

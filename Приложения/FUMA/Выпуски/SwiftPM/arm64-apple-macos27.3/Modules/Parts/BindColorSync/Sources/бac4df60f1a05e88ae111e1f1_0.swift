@@ -4,10 +4,11 @@ import БиблиотекаSDK
 // Создано генератором фум-привязки из карточек API.
 import ColorSync
 import Foundation
+import class ColorSync.ColorSyncProfile
 
 @available(macOS 27.3, *)
 extension ПоставщикSDK {
-    mutating func б2a53023ef4aabc135c107eb0_0() {
+    mutating func бac4df60f1a05e88ae111e1f1_0() {
         часть0()
     }
 

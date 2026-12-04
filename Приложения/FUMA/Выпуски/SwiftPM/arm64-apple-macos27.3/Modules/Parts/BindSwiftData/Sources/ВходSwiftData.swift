@@ -4,6 +4,7 @@ import БиблиотекаSDK
 @available(macOS 27.3, *)
 extension ПоставщикSDK {
     public mutating func подключитьSwiftData() {
+        б63232253f0516d84aecea0d8_0()
         бdb850f7526d3b5b9f0f73378_0()
     }
 }

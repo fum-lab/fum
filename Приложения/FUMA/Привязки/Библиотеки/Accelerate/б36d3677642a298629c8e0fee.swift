@@ -2100,7 +2100,6 @@ extension КаталогAPI {
     private mutating func часть1920() {
         добавить("Accelerate.vImage.BufferType.hashValue(vImage.BufferType)", "Int", "{ $0.hashValue } as @MainActor @Sendable (vImage.BufferType) -> Int", { $0.hashValue } as @MainActor @Sendable (vImage.BufferType) -> Int, главныйАктор: true)
         добавить("Accelerate.vImage.BufferType.indexed()", "vImage.BufferType", "{ vImage.BufferType.indexed } as @MainActor @Sendable () -> vImage.BufferType", { vImage.BufferType.indexed } as @MainActor @Sendable () -> vImage.BufferType, главныйАктор: true)
-        добавить("Accelerate.vImage.BufferType.init(rawValue:Int)", "vImage.BufferType?", "{ vImage.BufferType(rawValue: $0) } as @MainActor @Sendable (Int) -> vImage.BufferType?", { vImage.BufferType(rawValue: $0) } as @MainActor @Sendable (Int) -> vImage.BufferType?, главныйАктор: true)
         добавить("Accelerate.vImage.BufferType.labA()", "vImage.BufferType", "{ vImage.BufferType.labA } as @MainActor @Sendable () -> vImage.BufferType", { vImage.BufferType.labA } as @MainActor @Sendable () -> vImage.BufferType, главныйАктор: true)
         добавить("Accelerate.vImage.BufferType.labB()", "vImage.BufferType", "{ vImage.BufferType.labB } as @MainActor @Sendable () -> vImage.BufferType", { vImage.BufferType.labB } as @MainActor @Sendable () -> vImage.BufferType, главныйАктор: true)
         добавить("Accelerate.vImage.BufferType.labL()", "vImage.BufferType", "{ vImage.BufferType.labL } as @MainActor @Sendable () -> vImage.BufferType", { vImage.BufferType.labL } as @MainActor @Sendable () -> vImage.BufferType, главныйАктор: true)
@@ -2146,10 +2145,10 @@ extension КаталогAPI {
         добавить("Accelerate.vImage.Error.rawValue(vImage.Error)", "Int", "{ $0.rawValue } as @Sendable (vImage.Error) -> Int", { $0.rawValue } as @Sendable (vImage.Error) -> Int)
         добавить("Accelerate.vImage.Error.roiLargerThanInputBuffer()", "vImage.Error", "{ vImage.Error.roiLargerThanInputBuffer } as @Sendable () -> vImage.Error", { vImage.Error.roiLargerThanInputBuffer } as @Sendable () -> vImage.Error)
         добавить("Accelerate.vImage.Error.unknownFlagsBit()", "vImage.Error", "{ vImage.Error.unknownFlagsBit } as @Sendable () -> vImage.Error", { vImage.Error.unknownFlagsBit } as @Sendable () -> vImage.Error)
+        добавить("Accelerate.vImage.Error.unsupportedConversion()", "vImage.Error", "{ vImage.Error.unsupportedConversion } as @Sendable () -> vImage.Error", { vImage.Error.unsupportedConversion } as @Sendable () -> vImage.Error)
     }
 
     private mutating func часть1968() {
-        добавить("Accelerate.vImage.Error.unsupportedConversion()", "vImage.Error", "{ vImage.Error.unsupportedConversion } as @Sendable () -> vImage.Error", { vImage.Error.unsupportedConversion } as @Sendable () -> vImage.Error)
         добавить("Accelerate.vImage.FloodFillConnectivity.!=(vImage.FloodFillConnectivity,vImage.FloodFillConnectivity)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (vImage.FloodFillConnectivity, vImage.FloodFillConnectivity) -> Bool", { $0 != $1 } as @MainActor @Sendable (vImage.FloodFillConnectivity, vImage.FloodFillConnectivity) -> Bool, главныйАктор: true)
         добавить("Accelerate.vImage.FloodFillConnectivity.edges()", "vImage.FloodFillConnectivity", "{ vImage.FloodFillConnectivity.edges } as @MainActor @Sendable () -> vImage.FloodFillConnectivity", { vImage.FloodFillConnectivity.edges } as @MainActor @Sendable () -> vImage.FloodFillConnectivity, главныйАктор: true)
         добавить("Accelerate.vImage.FloodFillConnectivity.edgesAndCorners()", "vImage.FloodFillConnectivity", "{ vImage.FloodFillConnectivity.edgesAndCorners } as @MainActor @Sendable () -> vImage.FloodFillConnectivity", { vImage.FloodFillConnectivity.edgesAndCorners } as @MainActor @Sendable () -> vImage.FloodFillConnectivity, главныйАктор: true)
@@ -2197,10 +2196,10 @@ extension КаталогAPI {
         добавить("Accelerate.vImage.InterleavedFx4.channelCount()", "Int", "{ vImage.InterleavedFx4.channelCount } as @Sendable () -> Int", { vImage.InterleavedFx4.channelCount } as @Sendable () -> Int)
         добавить("Accelerate.vImage.MultidimensionalLookupTable.InterpolationMethod.!=(vImage.MultidimensionalLookupTable.InterpolationMethod,vImage.MultidimensionalLookupTable.InterpolationMethod)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (vImage.MultidimensionalLookupTable.InterpolationMethod, vImage.MultidimensionalLookupTable.InterpolationMethod) -> Bool", { $0 != $1 } as @MainActor @Sendable (vImage.MultidimensionalLookupTable.InterpolationMethod, vImage.MultidimensionalLookupTable.InterpolationMethod) -> Bool, главныйАктор: true)
         добавить("Accelerate.vImage.MultidimensionalLookupTable.InterpolationMethod.==(vImage.MultidimensionalLookupTable.InterpolationMethod,vImage.MultidimensionalLookupTable.InterpolationMethod)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (vImage.MultidimensionalLookupTable.InterpolationMethod, vImage.MultidimensionalLookupTable.InterpolationMethod) -> Bool", { $0 == $1 } as @MainActor @Sendable (vImage.MultidimensionalLookupTable.InterpolationMethod, vImage.MultidimensionalLookupTable.InterpolationMethod) -> Bool, главныйАктор: true)
+        добавить("Accelerate.vImage.MultidimensionalLookupTable.InterpolationMethod.full()", "vImage.MultidimensionalLookupTable.InterpolationMethod", "{ vImage.MultidimensionalLookupTable.InterpolationMethod.full } as @MainActor @Sendable () -> vImage.MultidimensionalLookupTable.InterpolationMethod", { vImage.MultidimensionalLookupTable.InterpolationMethod.full } as @MainActor @Sendable () -> vImage.MultidimensionalLookupTable.InterpolationMethod, главныйАктор: true)
     }
 
     private mutating func часть2016() {
-        добавить("Accelerate.vImage.MultidimensionalLookupTable.InterpolationMethod.full()", "vImage.MultidimensionalLookupTable.InterpolationMethod", "{ vImage.MultidimensionalLookupTable.InterpolationMethod.full } as @MainActor @Sendable () -> vImage.MultidimensionalLookupTable.InterpolationMethod", { vImage.MultidimensionalLookupTable.InterpolationMethod.full } as @MainActor @Sendable () -> vImage.MultidimensionalLookupTable.InterpolationMethod, главныйАктор: true)
         добавить("Accelerate.vImage.MultidimensionalLookupTable.InterpolationMethod.half()", "vImage.MultidimensionalLookupTable.InterpolationMethod", "{ vImage.MultidimensionalLookupTable.InterpolationMethod.half } as @MainActor @Sendable () -> vImage.MultidimensionalLookupTable.InterpolationMethod", { vImage.MultidimensionalLookupTable.InterpolationMethod.half } as @MainActor @Sendable () -> vImage.MultidimensionalLookupTable.InterpolationMethod, главныйАктор: true)
         добавить("Accelerate.vImage.MultidimensionalLookupTable.InterpolationMethod.hashValue(vImage.MultidimensionalLookupTable.InterpolationMethod)", "Int", "{ $0.hashValue } as @MainActor @Sendable (vImage.MultidimensionalLookupTable.InterpolationMethod) -> Int", { $0.hashValue } as @MainActor @Sendable (vImage.MultidimensionalLookupTable.InterpolationMethod) -> Int, главныйАктор: true)
         добавить("Accelerate.vImage.MultidimensionalLookupTable.InterpolationMethod.none()", "vImage.MultidimensionalLookupTable.InterpolationMethod", "{ vImage.MultidimensionalLookupTable.InterpolationMethod.none } as @MainActor @Sendable () -> vImage.MultidimensionalLookupTable.InterpolationMethod", { vImage.MultidimensionalLookupTable.InterpolationMethod.none } as @MainActor @Sendable () -> vImage.MultidimensionalLookupTable.InterpolationMethod, главныйАктор: true)
@@ -2248,10 +2247,10 @@ extension КаталогAPI {
         добавить("Accelerate.vImage.Planar16U.channelCount()", "Int", "{ vImage.Planar16U.channelCount } as @Sendable () -> Int", { vImage.Planar16U.channelCount } as @Sendable () -> Int)
         добавить("Accelerate.vImage.Planar8.bitCountPerComponent()", "Int", "{ vImage.Planar8.bitCountPerComponent } as @Sendable () -> Int", { vImage.Planar8.bitCountPerComponent } as @Sendable () -> Int)
         добавить("Accelerate.vImage.Planar8.bitCountPerPixel()", "Int", "{ vImage.Planar8.bitCountPerPixel } as @Sendable () -> Int", { vImage.Planar8.bitCountPerPixel } as @Sendable () -> Int)
+        добавить("Accelerate.vImage.Planar8.channelCount()", "Int", "{ vImage.Planar8.channelCount } as @Sendable () -> Int", { vImage.Planar8.channelCount } as @Sendable () -> Int)
     }
 
     private mutating func часть2064() {
-        добавить("Accelerate.vImage.Planar8.channelCount()", "Int", "{ vImage.Planar8.channelCount } as @Sendable () -> Int", { vImage.Planar8.channelCount } as @Sendable () -> Int)
         добавить("Accelerate.vImage.Planar8x2.bitCountPerPlanarPixel()", "Int", "{ vImage.Planar8x2.bitCountPerPlanarPixel } as @Sendable () -> Int", { vImage.Planar8x2.bitCountPerPlanarPixel } as @Sendable () -> Int)
         добавить("Accelerate.vImage.Planar8x2.planeCount()", "Int", "{ vImage.Planar8x2.planeCount } as @Sendable () -> Int", { vImage.Planar8x2.planeCount } as @Sendable () -> Int)
         добавить("Accelerate.vImage.Planar8x3.bitCountPerPlanarPixel()", "Int", "{ vImage.Planar8x3.bitCountPerPlanarPixel } as @Sendable () -> Int", { vImage.Planar8x3.bitCountPerPlanarPixel } as @Sendable () -> Int)
@@ -2299,10 +2298,10 @@ extension КаталогAPI {
         добавить("Accelerate.vImageARGBType.hashValue(vImageARGBType)", "Int", "{ $0.hashValue } as @Sendable (vImageARGBType) -> Int", { $0.hashValue } as @Sendable (vImageARGBType) -> Int)
         добавить("Accelerate.vImageARGBType.init(UInt32)", "vImageARGBType", "{ vImageARGBType($0) } as @Sendable (UInt32) -> vImageARGBType", { vImageARGBType($0) } as @Sendable (UInt32) -> vImageARGBType)
         добавить("Accelerate.vImageARGBType.init(rawValue:UInt32)", "vImageARGBType", "{ vImageARGBType(rawValue: $0) } as @Sendable (UInt32) -> vImageARGBType", { vImageARGBType(rawValue: $0) } as @Sendable (UInt32) -> vImageARGBType)
+        добавить("Accelerate.vImageARGBType.rawValue(vImageARGBType)", "UInt32", "{ $0.rawValue } as @Sendable (vImageARGBType) -> UInt32", { $0.rawValue } as @Sendable (vImageARGBType) -> UInt32)
     }
 
     private mutating func часть2112() {
-        добавить("Accelerate.vImageARGBType.rawValue(vImageARGBType)", "UInt32", "{ $0.rawValue } as @Sendable (vImageARGBType) -> UInt32", { $0.rawValue } as @Sendable (vImageARGBType) -> UInt32)
         добавить("Accelerate.vImageCVImageFormat.!=(vImageCVImageFormat,vImageCVImageFormat)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (vImageCVImageFormat, vImageCVImageFormat) -> Bool", { $0 != $1 } as @MainActor @Sendable (vImageCVImageFormat, vImageCVImageFormat) -> Bool, главныйАктор: true)
         добавить("Accelerate.vImageCVImageFormat.==(vImageCVImageFormat,vImageCVImageFormat)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (vImageCVImageFormat, vImageCVImageFormat) -> Bool", { $0 == $1 } as @MainActor @Sendable (vImageCVImageFormat, vImageCVImageFormat) -> Bool, главныйАктор: true)
         добавить("Accelerate.vImageCVImageFormat.ChromaSiting.!=(vImageCVImageFormat.ChromaSiting,vImageCVImageFormat.ChromaSiting)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (vImageCVImageFormat.ChromaSiting, vImageCVImageFormat.ChromaSiting) -> Bool", { $0 != $1 } as @MainActor @Sendable (vImageCVImageFormat.ChromaSiting, vImageCVImageFormat.ChromaSiting) -> Bool, главныйАктор: true)
@@ -2350,10 +2349,10 @@ extension КаталогAPI {
         добавить("Accelerate.vImageCVImageFormat.Format.format422YpCbCr10()", "vImageCVImageFormat.Format", "{ vImageCVImageFormat.Format.format422YpCbCr10 } as @MainActor @Sendable () -> vImageCVImageFormat.Format", { vImageCVImageFormat.Format.format422YpCbCr10 } as @MainActor @Sendable () -> vImageCVImageFormat.Format, главныйАктор: true)
         добавить("Accelerate.vImageCVImageFormat.Format.format422YpCbCr10BiPlanarFullRange()", "vImageCVImageFormat.Format", "{ vImageCVImageFormat.Format.format422YpCbCr10BiPlanarFullRange } as @MainActor @Sendable () -> vImageCVImageFormat.Format", { vImageCVImageFormat.Format.format422YpCbCr10BiPlanarFullRange } as @MainActor @Sendable () -> vImageCVImageFormat.Format, главныйАктор: true)
         добавить("Accelerate.vImageCVImageFormat.Format.format422YpCbCr10BiPlanarVideoRange()", "vImageCVImageFormat.Format", "{ vImageCVImageFormat.Format.format422YpCbCr10BiPlanarVideoRange } as @MainActor @Sendable () -> vImageCVImageFormat.Format", { vImageCVImageFormat.Format.format422YpCbCr10BiPlanarVideoRange } as @MainActor @Sendable () -> vImageCVImageFormat.Format, главныйАктор: true)
+        добавить("Accelerate.vImageCVImageFormat.Format.format422YpCbCr16()", "vImageCVImageFormat.Format", "{ vImageCVImageFormat.Format.format422YpCbCr16 } as @MainActor @Sendable () -> vImageCVImageFormat.Format", { vImageCVImageFormat.Format.format422YpCbCr16 } as @MainActor @Sendable () -> vImageCVImageFormat.Format, главныйАктор: true)
     }
 
     private mutating func часть2160() {
-        добавить("Accelerate.vImageCVImageFormat.Format.format422YpCbCr16()", "vImageCVImageFormat.Format", "{ vImageCVImageFormat.Format.format422YpCbCr16 } as @MainActor @Sendable () -> vImageCVImageFormat.Format", { vImageCVImageFormat.Format.format422YpCbCr16 } as @MainActor @Sendable () -> vImageCVImageFormat.Format, главныйАктор: true)
         добавить("Accelerate.vImageCVImageFormat.Format.format422YpCbCr8()", "vImageCVImageFormat.Format", "{ vImageCVImageFormat.Format.format422YpCbCr8 } as @MainActor @Sendable () -> vImageCVImageFormat.Format", { vImageCVImageFormat.Format.format422YpCbCr8 } as @MainActor @Sendable () -> vImageCVImageFormat.Format, главныйАктор: true)
         добавить("Accelerate.vImageCVImageFormat.Format.format422YpCbCr8FullRange()", "vImageCVImageFormat.Format", "{ vImageCVImageFormat.Format.format422YpCbCr8FullRange } as @MainActor @Sendable () -> vImageCVImageFormat.Format", { vImageCVImageFormat.Format.format422YpCbCr8FullRange } as @MainActor @Sendable () -> vImageCVImageFormat.Format, главныйАктор: true)
         добавить("Accelerate.vImageCVImageFormat.Format.format422YpCbCr8_yuvs()", "vImageCVImageFormat.Format", "{ vImageCVImageFormat.Format.format422YpCbCr8_yuvs } as @MainActor @Sendable () -> vImageCVImageFormat.Format", { vImageCVImageFormat.Format.format422YpCbCr8_yuvs } as @MainActor @Sendable () -> vImageCVImageFormat.Format, главныйАктор: true)
@@ -2401,10 +2400,10 @@ extension КаталогAPI {
         добавить("Accelerate.vImageChannelDescription.full(vImageChannelDescription)", "CGFloat", "{ $0.full } as @Sendable (vImageChannelDescription) -> CGFloat", { $0.full } as @Sendable (vImageChannelDescription) -> CGFloat)
         добавить("Accelerate.vImageChannelDescription.init()", "vImageChannelDescription", "{ vImageChannelDescription() } as @Sendable () -> vImageChannelDescription", { vImageChannelDescription() } as @Sendable () -> vImageChannelDescription)
         добавить("Accelerate.vImageChannelDescription.init(min:CGFloat,zero:CGFloat,full:CGFloat,max:CGFloat)", "vImageChannelDescription", "{ vImageChannelDescription(min: $0, zero: $1, full: $2, max: $3) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> vImageChannelDescription", { vImageChannelDescription(min: $0, zero: $1, full: $2, max: $3) } as @Sendable (CGFloat, CGFloat, CGFloat, CGFloat) -> vImageChannelDescription)
+        добавить("Accelerate.vImageChannelDescription.max(vImageChannelDescription)", "CGFloat", "{ $0.max } as @Sendable (vImageChannelDescription) -> CGFloat", { $0.max } as @Sendable (vImageChannelDescription) -> CGFloat)
     }
 
     private mutating func часть2208() {
-        добавить("Accelerate.vImageChannelDescription.max(vImageChannelDescription)", "CGFloat", "{ $0.max } as @Sendable (vImageChannelDescription) -> CGFloat", { $0.max } as @Sendable (vImageChannelDescription) -> CGFloat)
         добавить("Accelerate.vImageChannelDescription.min(vImageChannelDescription)", "CGFloat", "{ $0.min } as @Sendable (vImageChannelDescription) -> CGFloat", { $0.min } as @Sendable (vImageChannelDescription) -> CGFloat)
         добавить("Accelerate.vImageChannelDescription.zero(vImageChannelDescription)", "CGFloat", "{ $0.zero } as @Sendable (vImageChannelDescription) -> CGFloat", { $0.zero } as @Sendable (vImageChannelDescription) -> CGFloat)
         добавить("Accelerate.vImageConstCVImageFormat.!=(vImageConstCVImageFormat,vImageConstCVImageFormat)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (vImageConstCVImageFormat, vImageConstCVImageFormat) -> Bool", { $0 != $1 } as @MainActor @Sendable (vImageConstCVImageFormat, vImageConstCVImageFormat) -> Bool, главныйАктор: true)
@@ -2452,10 +2451,10 @@ extension КаталогAPI {
         добавить("Accelerate.vImageWhitePoint.white_y(vImageWhitePoint)", "Float", "{ $0.white_y } as @Sendable (vImageWhitePoint) -> Float", { $0.white_y } as @Sendable (vImageWhitePoint) -> Float)
         добавить("Accelerate.vImageYpCbCrType.!=(vImageYpCbCrType,vImageYpCbCrType)", "Bool", "{ $0 != $1 } as @Sendable (vImageYpCbCrType, vImageYpCbCrType) -> Bool", { $0 != $1 } as @Sendable (vImageYpCbCrType, vImageYpCbCrType) -> Bool)
         добавить("Accelerate.vImageYpCbCrType.hashValue(vImageYpCbCrType)", "Int", "{ $0.hashValue } as @Sendable (vImageYpCbCrType) -> Int", { $0.hashValue } as @Sendable (vImageYpCbCrType) -> Int)
+        добавить("Accelerate.vImageYpCbCrType.init(UInt32)", "vImageYpCbCrType", "{ vImageYpCbCrType($0) } as @Sendable (UInt32) -> vImageYpCbCrType", { vImageYpCbCrType($0) } as @Sendable (UInt32) -> vImageYpCbCrType)
     }
 
     private mutating func часть2256() {
-        добавить("Accelerate.vImageYpCbCrType.init(UInt32)", "vImageYpCbCrType", "{ vImageYpCbCrType($0) } as @Sendable (UInt32) -> vImageYpCbCrType", { vImageYpCbCrType($0) } as @Sendable (UInt32) -> vImageYpCbCrType)
         добавить("Accelerate.vImageYpCbCrType.init(rawValue:UInt32)", "vImageYpCbCrType", "{ vImageYpCbCrType(rawValue: $0) } as @Sendable (UInt32) -> vImageYpCbCrType", { vImageYpCbCrType(rawValue: $0) } as @Sendable (UInt32) -> vImageYpCbCrType)
         добавить("Accelerate.vImageYpCbCrType.rawValue(vImageYpCbCrType)", "UInt32", "{ $0.rawValue } as @Sendable (vImageYpCbCrType) -> UInt32", { $0.rawValue } as @Sendable (vImageYpCbCrType) -> UInt32)
         добавить("Accelerate.vImage_ARGBToYpCbCr.init()", "vImage_ARGBToYpCbCr", "{ vImage_ARGBToYpCbCr() } as @Sendable () -> vImage_ARGBToYpCbCr", { vImage_ARGBToYpCbCr() } as @Sendable () -> vImage_ARGBToYpCbCr)
@@ -2503,10 +2502,10 @@ extension КаталогAPI {
         добавить("Accelerate.vImage_CGImageFormat.init()", "vImage_CGImageFormat", "{ vImage_CGImageFormat() } as @MainActor @Sendable () -> vImage_CGImageFormat", { vImage_CGImageFormat() } as @MainActor @Sendable () -> vImage_CGImageFormat, главныйАктор: true)
         добавить("Accelerate.vImage_CGImageFormat.version(vImage_CGImageFormat)", "UInt32", "{ $0.version } as @MainActor @Sendable (vImage_CGImageFormat) -> UInt32", { $0.version } as @MainActor @Sendable (vImage_CGImageFormat) -> UInt32, главныйАктор: true)
         добавить("Accelerate.vImage_InterpolationMethod.!=(vImage_InterpolationMethod,vImage_InterpolationMethod)", "Bool", "{ $0 != $1 } as @Sendable (vImage_InterpolationMethod, vImage_InterpolationMethod) -> Bool", { $0 != $1 } as @Sendable (vImage_InterpolationMethod, vImage_InterpolationMethod) -> Bool)
+        добавить("Accelerate.vImage_InterpolationMethod.hashValue(vImage_InterpolationMethod)", "Int", "{ $0.hashValue } as @Sendable (vImage_InterpolationMethod) -> Int", { $0.hashValue } as @Sendable (vImage_InterpolationMethod) -> Int)
     }
 
     private mutating func часть2304() {
-        добавить("Accelerate.vImage_InterpolationMethod.hashValue(vImage_InterpolationMethod)", "Int", "{ $0.hashValue } as @Sendable (vImage_InterpolationMethod) -> Int", { $0.hashValue } as @Sendable (vImage_InterpolationMethod) -> Int)
         добавить("Accelerate.vImage_InterpolationMethod.init(UInt32)", "vImage_InterpolationMethod", "{ vImage_InterpolationMethod($0) } as @Sendable (UInt32) -> vImage_InterpolationMethod", { vImage_InterpolationMethod($0) } as @Sendable (UInt32) -> vImage_InterpolationMethod)
         добавить("Accelerate.vImage_InterpolationMethod.init(rawValue:UInt32)", "vImage_InterpolationMethod", "{ vImage_InterpolationMethod(rawValue: $0) } as @Sendable (UInt32) -> vImage_InterpolationMethod", { vImage_InterpolationMethod(rawValue: $0) } as @Sendable (UInt32) -> vImage_InterpolationMethod)
         добавить("Accelerate.vImage_InterpolationMethod.rawValue(vImage_InterpolationMethod)", "UInt32", "{ $0.rawValue } as @Sendable (vImage_InterpolationMethod) -> UInt32", { $0.rawValue } as @Sendable (vImage_InterpolationMethod) -> UInt32)
@@ -2554,10 +2553,10 @@ extension КаталогAPI {
         добавить("Accelerate.vatanf(vFloat)", "vFloat", "Accelerate.vatanf as @Sendable (vFloat) -> vFloat", Accelerate.vatanf as @Sendable (vFloat) -> vFloat)
         добавить("Accelerate.vatanhf(vFloat)", "vFloat", "Accelerate.vatanhf as @Sendable (vFloat) -> vFloat", Accelerate.vatanhf as @Sendable (vFloat) -> vFloat)
         добавить("Accelerate.vceilf(vFloat)", "vFloat", "Accelerate.vceilf as @Sendable (vFloat) -> vFloat", Accelerate.vceilf as @Sendable (vFloat) -> vFloat)
+        добавить("Accelerate.vclassifyf(vFloat)", "vUInt32", "Accelerate.vclassifyf as @Sendable (vFloat) -> vUInt32", Accelerate.vclassifyf as @Sendable (vFloat) -> vUInt32)
     }
 
     private mutating func часть2352() {
-        добавить("Accelerate.vclassifyf(vFloat)", "vUInt32", "Accelerate.vclassifyf as @Sendable (vFloat) -> vUInt32", Accelerate.vclassifyf as @Sendable (vFloat) -> vUInt32)
         добавить("Accelerate.vcopysignf(vFloat,vFloat)", "vFloat", "Accelerate.vcopysignf as @Sendable (vFloat, vFloat) -> vFloat", Accelerate.vcopysignf as @Sendable (vFloat, vFloat) -> vFloat)
         добавить("Accelerate.vcosf(vFloat)", "vFloat", "Accelerate.vcosf as @Sendable (vFloat) -> vFloat", Accelerate.vcosf as @Sendable (vFloat) -> vFloat)
         добавить("Accelerate.vcoshf(vFloat)", "vFloat", "Accelerate.vcoshf as @Sendable (vFloat) -> vFloat", Accelerate.vcoshf as @Sendable (vFloat) -> vFloat)

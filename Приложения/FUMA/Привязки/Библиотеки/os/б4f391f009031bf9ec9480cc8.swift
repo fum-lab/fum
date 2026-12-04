@@ -116,7 +116,6 @@ extension КаталогAPI {
     private mutating func часть96() {
         добавить("os.OSLogPrivacy.auto(mask:OSLogPrivacy.Mask)", "OSLogPrivacy", "{ OSLogPrivacy.auto(mask: $0) } as @MainActor @Sendable (OSLogPrivacy.Mask) -> OSLogPrivacy", { OSLogPrivacy.auto(mask: $0) } as @MainActor @Sendable (OSLogPrivacy.Mask) -> OSLogPrivacy, главныйАктор: true)
         добавить("os.OSLogPrivacy.private()", "OSLogPrivacy", "{ OSLogPrivacy.private } as @MainActor @Sendable () -> OSLogPrivacy", { OSLogPrivacy.private } as @MainActor @Sendable () -> OSLogPrivacy, главныйАктор: true)
-        добавить("os.OSLogPrivacy.private(mask:OSLogPrivacy.Mask)", "OSLogPrivacy", "{ OSLogPrivacy.private(mask: $0) } as @MainActor @Sendable (OSLogPrivacy.Mask) -> OSLogPrivacy", { OSLogPrivacy.private(mask: $0) } as @MainActor @Sendable (OSLogPrivacy.Mask) -> OSLogPrivacy, главныйАктор: true)
         добавить("os.OSLogPrivacy.public()", "OSLogPrivacy", "{ OSLogPrivacy.public } as @MainActor @Sendable () -> OSLogPrivacy", { OSLogPrivacy.public } as @MainActor @Sendable () -> OSLogPrivacy, главныйАктор: true)
         добавить("os.OSLogPrivacy.sensitive()", "OSLogPrivacy", "{ OSLogPrivacy.sensitive } as @MainActor @Sendable () -> OSLogPrivacy", { OSLogPrivacy.sensitive } as @MainActor @Sendable () -> OSLogPrivacy, главныйАктор: true)
         добавить("os.OSLogPrivacy.sensitive(mask:OSLogPrivacy.Mask)", "OSLogPrivacy", "{ OSLogPrivacy.sensitive(mask: $0) } as @MainActor @Sendable (OSLogPrivacy.Mask) -> OSLogPrivacy", { OSLogPrivacy.sensitive(mask: $0) } as @MainActor @Sendable (OSLogPrivacy.Mask) -> OSLogPrivacy, главныйАктор: true)
@@ -162,10 +161,10 @@ extension КаталогAPI {
         добавить("os.OSSignposter.init(logger:Logger)", "OSSignposter", "{ OSSignposter(logger: $0) } as @Sendable (Logger) -> OSSignposter", { OSSignposter(logger: $0) } as @Sendable (Logger) -> OSSignposter)
         добавить("os.OSSignposter.init(subsystem:String,category:OSLog.Category)", "OSSignposter", "{ OSSignposter(subsystem: $0, category: $1) } as @Sendable (String, OSLog.Category) -> OSSignposter", { OSSignposter(subsystem: $0, category: $1) } as @Sendable (String, OSLog.Category) -> OSSignposter)
         добавить("os.OSSignposter.init(subsystem:String,category:String)", "OSSignposter", "{ OSSignposter(subsystem: $0, category: $1) } as @Sendable (String, String) -> OSSignposter", { OSSignposter(subsystem: $0, category: $1) } as @Sendable (String, String) -> OSSignposter)
+        добавить("os.OSSignposter.isEnabled(OSSignposter)", "Bool", "{ $0.isEnabled } as @Sendable (OSSignposter) -> Bool", { $0.isEnabled } as @Sendable (OSSignposter) -> Bool)
     }
 
     private mutating func часть144() {
-        добавить("os.OSSignposter.isEnabled(OSSignposter)", "Bool", "{ $0.isEnabled } as @Sendable (OSSignposter) -> Bool", { $0.isEnabled } as @Sendable (OSSignposter) -> Bool)
         добавить("os.OSSignposter.makeSignpostID(OSSignposter)", "OSSignpostID", "{ $0.makeSignpostID() } as @Sendable (OSSignposter) -> OSSignpostID", { $0.makeSignpostID() } as @Sendable (OSSignposter) -> OSSignpostID)
         добавить("os.OS_ATOMIC_USES_CXX() get", "Int32", "{ os.OS_ATOMIC_USES_CXX } as @Sendable () -> Int32", { os.OS_ATOMIC_USES_CXX } as @Sendable () -> Int32)
         добавить("os.OS_LOG_STRING_SECTION() get", "String", "{ os.OS_LOG_STRING_SECTION } as @Sendable () -> String", { os.OS_LOG_STRING_SECTION } as @Sendable () -> String)

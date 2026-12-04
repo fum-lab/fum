@@ -555,7 +555,6 @@ extension ПоставщикSDK {
         добавить("MetalPerformanceShaders.MPSImageThresholdBinary.thresholdValue(MPSImageThresholdBinary)", "Float", "{ $0.thresholdValue } as @MainActor @Sendable (MPSImageThresholdBinary) -> Float", { $0.thresholdValue } as @MainActor @Sendable (MPSImageThresholdBinary) -> Float, главныйАктор: true)
         добавить("MetalPerformanceShaders.MPSImageThresholdBinaryInverse.maximumValue(MPSImageThresholdBinaryInverse)", "Float", "{ $0.maximumValue } as @MainActor @Sendable (MPSImageThresholdBinaryInverse) -> Float", { $0.maximumValue } as @MainActor @Sendable (MPSImageThresholdBinaryInverse) -> Float, главныйАктор: true)
         добавить("MetalPerformanceShaders.MPSImageThresholdBinaryInverse.thresholdValue(MPSImageThresholdBinaryInverse)", "Float", "{ $0.thresholdValue } as @MainActor @Sendable (MPSImageThresholdBinaryInverse) -> Float", { $0.thresholdValue } as @MainActor @Sendable (MPSImageThresholdBinaryInverse) -> Float, главныйАктор: true)
-        добавить("MetalPerformanceShaders.MPSImageThresholdToZero.thresholdValue(MPSImageThresholdToZero)", "Float", "{ $0.thresholdValue } as @MainActor @Sendable (MPSImageThresholdToZero) -> Float", { $0.thresholdValue } as @MainActor @Sendable (MPSImageThresholdToZero) -> Float, главныйАктор: true)
     }
 }
 #endif

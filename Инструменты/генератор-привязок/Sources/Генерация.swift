@@ -4121,8 +4121,10 @@ func исходникBase64(_ данные: Data) throws -> String {
                 return
             }
             if пути.first == "--карта-библиотеки-sdk" {
-                guard пути.count == 2 else { throw Отказ("Укажите выпуск") }
-                let адреса = try ПроверкаSDK.Библиотеки.восстановить(URL(fileURLWithPath: пути[1]), создатьКарту: true)
+                guard (2...3).contains(пути.count) else { throw Отказ("Укажите выпуск и при необходимости прежний компактный выпуск") }
+                let прежний = пути.dropFirst(2).first.map { URL(fileURLWithPath: $0) }
+                let адреса = try ПроверкаSDK.Библиотеки.восстановить(URL(fileURLWithPath: пути[1]), создатьКарту: true,
+                                                                    прежнийВыпуск: прежний)
                 try FileHandle.standardOutput.write(contentsOf: Data(адреса.карта.utf8))
                 return
             }

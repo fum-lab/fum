@@ -52,6 +52,7 @@ AVRouting/б1cae69a2cb2d7b219e91ea58.swift
 Accelerate/б36d3677642a298629c8e0fee.swift
 Accelerate/б5905818e809d18298596e1cf.swift
 Accelerate/б66f57fe3584c305457e57935.swift
+Accelerate/бe4374ff5aef1534fa3bfb7f2.swift
 Accelerate/бe6bb79921d9e3e0670cc7ad2.swift
 Accessibility/б24351552b202cfcf132b57f4.swift
 Accessibility/б8673bf4c571038021e993d27.swift
@@ -104,8 +105,9 @@ Cinematic/б522b61511db9c09fa2d7dad4.swift
 Cinematic/б857084b5cbe6e9f5406405b1.swift
 Cinematic/б863147c7b0a8f14d2f8095df.swift
 CloudKit/б55ea582cdab66edb43f7cdcc.swift
-ColorSync/б0bd05e667de063e89e14c1f2.swift
+CloudKit/бa12bdade00d3d11119163d24.swift
 ColorSync/б17420557d267e96d0e146a59.swift
+ColorSync/б5617230e4938f9bb8227a7b2.swift
 Combine/б48f16f0e47c7be027d4f4ef3.swift
 CommonCrypto/б56cbbab11f23b262d9cf02d1.swift
 Compression/бb72ee099b055ecd13549aafd.swift
@@ -388,6 +390,7 @@ MetalKit/б84f862c1a3fc0737ea1b2879.swift
 MetalKit/б9e2edb4520a0cf254908c45c.swift
 MetalPerformanceShaders/б011e40b4f560be0441c51be4.swift
 MetalPerformanceShaders/бa4adb7ade9c5903ef94488f0.swift
+MetalPerformanceShaders/бd32291188d88e97875d6afa5.swift
 MetalPerformanceShaders/бd75502e0d670072db83097ae.swift
 MetalPerformanceShaders/бd7a0a4e2c59573b6997e6ddf.swift
 MetalPerformanceShaders/бf3fd67e02beedde6ce73581c.swift
@@ -414,6 +417,7 @@ NetworkExtension/б6a680fb97d7e3b980d7f9aac.swift
 NetworkExtension/б6b255c2a8ea3a64a8c2c2dcf.swift
 NetworkExtension/б9c72262f7092a1a1d4031a2d.swift
 NetworkExtension/бaff2477f25b7c6defa103b86.swift
+NetworkExtension/бcb2b5a0dedaf22e81496879c.swift
 NowPlaying/б729645741a76cf5a7b00a6ec.swift
 NowPlaying/б82363ec21577f1d920e1ced9.swift
 OSLog/б2339213cd06fe88717cda90e.swift
@@ -437,6 +441,7 @@ Photos/б0c7e08fa9d32dd738fc0fc31.swift
 Photos/б28dcf3789fb756fcd02b199b.swift
 Photos/б33defcc1b043426124378f91.swift
 Photos/б7395aac806dcb79417a5a46c.swift
+Photos/бc120fb0a94d1947da4d64294.swift
 Photos/бe0e55a6bb68e2756ca335f54.swift
 PhotosUI/б154ef3874ca9e1edc3e6c033.swift
 PhotosUI/б33cf460371c06de9409e20ef.swift
@@ -460,6 +465,7 @@ RealityFoundation/бaf51332ad3b9718a844664bf.swift
 RealityFoundation/бc694af4100aa45539e4c5111.swift
 RealityFoundation/бc96bd94b9fbfa9cdd503aae4.swift
 RealityFoundation/бd58c79f41edd15b94fd70e59.swift
+RealityFoundation/бebaa2449e753cc985d574b26.swift
 RealityKit/б140c5a0f0022f297a11425e9.swift
 RealityKit/б2c439aea39438ac08b8abb8f.swift
 RealityKit/б3429b5b7721e21c1205ba435.swift
@@ -543,6 +549,7 @@ StoreKit/бa82be81844e8435237e66c49.swift
 StoreKit/бe71ea9bb0ee96a4ac67deebc.swift
 StoreKit/бeea569b8fe2ee69e7fcc73c3.swift
 Swift/бdf2c91c138d9cdb74aa30983.swift
+SwiftData/б6cc33822ad524c3f533a222e.swift
 SwiftData/бdb850f7526d3b5b9f0f73378.swift
 SwiftUI/б2696654ccdd31e29568a5f50.swift
 SwiftUI/б51c2bba14181d3a48c463a7a.swift
@@ -562,6 +569,7 @@ SwiftUICore/бc86cf55ffdc7bc270c42bce6.swift
 SwiftUICore/бd2d8840c54794265529c9c92.swift
 SwiftUICore/бe357d00c60be8d48526c7015.swift
 Symbols/б110ad82e6ab6dab4601eef3a.swift
+Symbols/бb60229088100a292d9447339.swift
 Synchronization/б9a4a0cb8c5e09c1f5ef401c1.swift
 System/бdac5f0d46b0a6f42168927a4.swift
 SystemConfiguration/б5efb1997d444cc85ec70d9c1.swift
@@ -627,6 +635,7 @@ libunwind/бbda2ce0723c5245b6ca82ed3.swift
 libxml2/б0bab9f914aca9cb7dcea586c.swift
 networkext/бadee9f0d3d178d6afd66cd07.swift
 notify/бb858ed44a99202f20cf43d38.swift
+os/б4d2fa077ba1a90ae21a7522c.swift
 os/б4f391f009031bf9ec9480cc8.swift
 os_object/б22421e2a7035c57e966c3d2b.swift
 os_object/б42ab59ee22ffd18475668fe8.swift
