@@ -1,7 +1,0 @@
-{
-  "Foundation.Date.ISO8601FormatStyle.dateSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateSeparator) set": "cannot assign to property: 'dateSeparator' setter is inaccessible",
-  "Foundation.Date.ISO8601FormatStyle.dateTimeSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateTimeSeparator) set": "cannot assign to property: 'dateTimeSeparator' setter is inaccessible",
-  "Foundation.Date.ISO8601FormatStyle.includingFractionalSeconds(Date.ISO8601FormatStyle,Bool) set": "cannot assign to property: 'includingFractionalSeconds' setter is inaccessible",
-  "Foundation.Date.ISO8601FormatStyle.timeSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.TimeSeparator) set": "cannot assign to property: 'timeSeparator' setter is inaccessible",
-  "Foundation.Date.ISO8601FormatStyle.timeZoneSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.TimeZoneSeparator) set": "cannot assign to property: 'timeZoneSeparator' setter is inaccessible"
-}

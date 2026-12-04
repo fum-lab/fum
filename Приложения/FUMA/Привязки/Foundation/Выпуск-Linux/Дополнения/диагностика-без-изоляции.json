@@ -1,0 +1,797 @@
+{
+  "Foundation.AttributeScopes.FoundationAttributes.AlternateDescriptionAttribute.description(AttributeScopes.FoundationAttributes.AlternateDescriptionAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.AlternateDescriptionAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.ByteCountAttribute.description(AttributeScopes.FoundationAttributes.ByteCountAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.ByteCountAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.DateFieldAttribute.description(AttributeScopes.FoundationAttributes.DateFieldAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.DateFieldAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.DurationFieldAttribute.description(AttributeScopes.FoundationAttributes.DurationFieldAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.DurationFieldAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.ImageURLAttribute.description(AttributeScopes.FoundationAttributes.ImageURLAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.ImageURLAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.LanguageIdentifierAttribute.description(AttributeScopes.FoundationAttributes.LanguageIdentifierAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.LanguageIdentifierAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.LinkAttribute.description(AttributeScopes.FoundationAttributes.LinkAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.LinkAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.NumberFormatAttributes.NumberPartAttribute.description(AttributeScopes.FoundationAttributes.NumberFormatAttributes.NumberPartAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.NumberFormatAttributes.NumberPartAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.NumberFormatAttributes.SymbolAttribute.description(AttributeScopes.FoundationAttributes.NumberFormatAttributes.SymbolAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.NumberFormatAttributes.SymbolAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.PersonNameComponentAttribute.description(AttributeScopes.FoundationAttributes.PersonNameComponentAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.PersonNameComponentAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.ReplacementIndexAttribute.description(AttributeScopes.FoundationAttributes.ReplacementIndexAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.ReplacementIndexAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.AttributeScopes.FoundationAttributes.WritingDirectionAttribute.description(AttributeScopes.FoundationAttributes.WritingDirectionAttribute)" : [
+    "conformance of 'AttributeScopes.FoundationAttributes.WritingDirectionAttribute' to 'Sendable' is unavailable"
+  ],
+  "Foundation.ByteCountFormatStyle.Attributed.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'ByteCountFormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.ByteCountFormatStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'ByteCountFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.ByteCountFormatter.encode(ByteCountFormatter,NSCoder)" : [
+    "conformance of 'ByteCountFormatter' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.ByteCountFormatter.init()" : [
+    "conformance of 'ByteCountFormatter' to 'Sendable' is unavailable"
+  ],
+  "Foundation.ByteCountFormatter.init(coder:NSCoder)" : [
+    "conformance of 'ByteCountFormatter' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.Date.AnchoredRelativeFormatStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.AnchoredRelativeFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Date.AttributedStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.AttributedStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Date.FormatStyle.Attributed.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.FormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Date.FormatStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'ParseableFormatStyle' requires the types 'Date.FormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Date.FormatStyle.fixed(format:Date.FormatString,timeZone:TimeZone,locale:Locale?)" : [
+    "static method 'fixed(format:timeZone:locale:)' requires the types 'Date.FormatStyle' and 'Date.ParseStrategy' be equivalent"
+  ],
+  "Foundation.Date.ISO8601FormatStyle.dateSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateSeparator) set" : [
+    "cannot assign to property: 'dateSeparator' setter is inaccessible"
+  ],
+  "Foundation.Date.ISO8601FormatStyle.dateTimeSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateTimeSeparator) set" : [
+    "cannot assign to property: 'dateTimeSeparator' setter is inaccessible"
+  ],
+  "Foundation.Date.ISO8601FormatStyle.includingFractionalSeconds(Date.ISO8601FormatStyle,Bool) set" : [
+    "cannot assign to property: 'includingFractionalSeconds' setter is inaccessible"
+  ],
+  "Foundation.Date.ISO8601FormatStyle.timeSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.TimeSeparator) set" : [
+    "cannot assign to property: 'timeSeparator' setter is inaccessible"
+  ],
+  "Foundation.Date.ISO8601FormatStyle.timeZoneSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.TimeZoneSeparator) set" : [
+    "cannot assign to property: 'timeZoneSeparator' setter is inaccessible"
+  ],
+  "Foundation.Date.IntervalFormatStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.IntervalFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Date.RelativeFormatStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.RelativeFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Date.VerbatimFormatStyle.Attributed.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.VerbatimFormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Date.VerbatimFormatStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'ParseableFormatStyle' requires the types 'Date.VerbatimFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.DateFormatter.init(coder:NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.DateIntervalFormatter.encode(DateIntervalFormatter,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.DateIntervalFormatter.init(coder:NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.Decimal.FormatStyle.Attributed.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Decimal.FormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Decimal.FormatStyle.Percent.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'ParseableFormatStyle' requires the types 'Decimal.FormatStyle.Percent' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Decimal.FormatStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'ParseableFormatStyle' requires the types 'Decimal.FormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Dimension.encode(Dimension,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.Dimension.init(coder:NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.Duration.TimeFormatStyle.Attributed.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Duration.TimeFormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Duration.TimeFormatStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Duration.TimeFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Duration.UnitsFormatStyle.Attributed.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Duration.UnitsFormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Duration.UnitsFormatStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Duration.UnitsFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.EnergyFormatter.init()" : [
+    "conformance of 'EnergyFormatter' to 'Sendable' is unavailable"
+  ],
+  "Foundation.EnergyFormatter.init(coder:NSCoder)" : [
+    "conformance of 'EnergyFormatter' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.Formatter.encode(Formatter,NSCoder)" : [
+    "type 'Formatter' does not conform to the 'Sendable' protocol",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.Formatter.init()" : [
+    "type 'Formatter' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.HTTPURLResponse.encode(HTTPURLResponse,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.HTTPURLResponse.init(coder:NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.Host.address(Host)" : [
+    "conformance of 'Host' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Host.addresses(Host)" : [
+    "conformance of 'Host' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Host.current()" : [
+    "conformance of 'Host' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Host.init(address:String)" : [
+    "conformance of 'Host' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Host.init(name:String?)" : [
+    "conformance of 'Host' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Host.isEqual(Host,Host)" : [
+    "conformance of 'Host' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Host.localizedName(Host)" : [
+    "conformance of 'Host' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Host.name(Host)" : [
+    "conformance of 'Host' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Host.names(Host)" : [
+    "conformance of 'Host' to 'Sendable' is unavailable"
+  ],
+  "Foundation.ISO8601DateFormatter.encode(ISO8601DateFormatter,NSCoder)" : [
+    "conformance of 'ISO8601DateFormatter' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.ISO8601DateFormatter.init(coder:NSCoder)" : [
+    "conformance of 'ISO8601DateFormatter' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.InputStream.close(InputStream)" : [
+    "conformance of 'InputStream' to 'Sendable' is unavailable"
+  ],
+  "Foundation.InputStream.open(InputStream)" : [
+    "conformance of 'InputStream' to 'Sendable' is unavailable"
+  ],
+  "Foundation.InputStream.remove(InputStream,RunLoop,RunLoop.Mode)" : [
+    "conformance of 'InputStream' to 'Sendable' is unavailable",
+    "conformance of 'RunLoop' to 'Sendable' is unavailable"
+  ],
+  "Foundation.InputStream.schedule(InputStream,RunLoop,RunLoop.Mode)" : [
+    "conformance of 'InputStream' to 'Sendable' is unavailable",
+    "conformance of 'RunLoop' to 'Sendable' is unavailable"
+  ],
+  "Foundation.InputStream.streamStatus(InputStream)" : [
+    "conformance of 'InputStream' to 'Sendable' is unavailable"
+  ],
+  "Foundation.LengthFormatter.init()" : [
+    "conformance of 'LengthFormatter' to 'Sendable' is unavailable"
+  ],
+  "Foundation.LengthFormatter.init(coder:NSCoder)" : [
+    "conformance of 'LengthFormatter' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.MassFormatter.init()" : [
+    "conformance of 'MassFormatter' to 'Sendable' is unavailable"
+  ],
+  "Foundation.MassFormatter.init(coder:NSCoder)" : [
+    "conformance of 'MassFormatter' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.MassFormatter.unitStringDisplayedAdjacent(MassFormatter,Double,MassFormatter.Unit)" : [
+    "conformance of 'MassFormatter' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAffineTransform.encode(NSAffineTransform,NSCoder)" : [
+    "conformance of 'NSAffineTransform' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSAffineTransform.hash(NSAffineTransform)" : [
+    "conformance of 'NSAffineTransform' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAffineTransform.rotate(NSAffineTransform,byDegrees:CGFloat)" : [
+    "conformance of 'NSAffineTransform' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAffineTransform.rotate(NSAffineTransform,byRadians:CGFloat)" : [
+    "conformance of 'NSAffineTransform' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAffineTransform.scale(NSAffineTransform,CGFloat)" : [
+    "conformance of 'NSAffineTransform' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAffineTransform.scaleX(NSAffineTransform,CGFloat,CGFloat)" : [
+    "conformance of 'NSAffineTransform' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAffineTransform.transform(NSAffineTransform,CGPoint)" : [
+    "conformance of 'NSAffineTransform' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAffineTransform.transform(NSAffineTransform,CGSize)" : [
+    "conformance of 'NSAffineTransform' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAffineTransform.translateX(NSAffineTransform,CGFloat,CGFloat)" : [
+    "conformance of 'NSAffineTransform' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSArray.description(NSArray,Locale?)" : [
+    "conformance of 'NSArray' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSArray.description(NSArray,Locale?,Int)" : [
+    "conformance of 'NSArray' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSArray.encode(NSArray,NSCoder)" : [
+    "conformance of 'NSArray' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSArray.hash(NSArray)" : [
+    "conformance of 'NSArray' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAttributedString.description(NSAttributedString)" : [
+    "conformance of 'NSAttributedString' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSAttributedString.encode(NSAttributedString,NSCoder)" : [
+    "conformance of 'NSAttributedString' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSCalendar.description(NSCalendar)" : [
+    "conformance of 'NSCalendar' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCalendar.encode(NSCalendar,NSCoder)" : [
+    "conformance of 'NSCalendar' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSCalendar.hash(NSCalendar)" : [
+    "conformance of 'NSCalendar' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCalendar.nextWeekendAfter(NSCalendar,Date,NSCalendar.Options)" : [
+    "conformance of 'NSCalendar' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCalendar.range(NSCalendar,Date)" : [
+    "conformance of 'NSCalendar' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCalendar.range(NSCalendar,NSCalendar.Unit,Date)" : [
+    "conformance of 'NSCalendar' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCharacterSet.description(NSCharacterSet)" : [
+    "conformance of 'NSCharacterSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCharacterSet.encode(NSCharacterSet,NSCoder)" : [
+    "conformance of 'NSCharacterSet' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSCharacterSet.hash(NSCharacterSet)" : [
+    "conformance of 'NSCharacterSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCharacterSet.init()" : [
+    "conformance of 'NSCharacterSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCharacterSet.longCharacterIsMember(NSCharacterSet,UInt32)" : [
+    "conformance of 'NSCharacterSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCompoundPredicate.subpredicates(NSCompoundPredicate)" : [
+    "conformance of 'NSPredicate' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCountedSet.encode(NSCountedSet,NSCoder)" : [
+    "conformance of 'NSSet' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSCountedSet.init()" : [
+    "conformance of 'NSSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSCountedSet.init(coder:NSCoder)" : [
+    "conformance of 'NSSet' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSCountedSet.removeAllObjects(NSCountedSet)" : [
+    "conformance of 'NSSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSData.debugDescription(NSData)" : [
+    "conformance of 'NSData' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSData.encode(NSData,NSCoder)" : [
+    "conformance of 'NSData' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSData.hash(NSData)" : [
+    "conformance of 'NSData' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSData.init()" : [
+    "conformance of 'NSData' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSDate.encode(NSDate,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSDateComponents.encode(NSDateComponents,NSCoder)" : [
+    "conformance of 'NSDateComponents' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSDateComponents.hash(NSDateComponents)" : [
+    "conformance of 'NSDateComponents' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSDateComponents.init()" : [
+    "conformance of 'NSDateComponents' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSDateInterval.encode(NSDateInterval,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSDecimalNumber.init(coder:NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSDecimalNumberHandler.encode(NSDecimalNumberHandler,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSDictionary.description(NSDictionary,Locale?)" : [
+    "conformance of 'NSDictionary' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSDictionary.description(NSDictionary,Locale?,Int)" : [
+    "conformance of 'NSDictionary' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSDictionary.encode(NSDictionary,NSCoder)" : [
+    "conformance of 'NSDictionary' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSDictionary.hash(NSDictionary)" : [
+    "conformance of 'NSDictionary' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSDictionary.write(NSDictionary,String,Bool)" : [
+    "conformance of 'NSDictionary' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSDictionary.write(NSDictionary,URL,Bool)" : [
+    "conformance of 'NSDictionary' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSError.encode(NSError,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSIndexPath.<(NSIndexPath,NSIndexPath)" : [
+    "conformance of 'NSIndexPath' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSIndexPath.<=(NSIndexPath,NSIndexPath)" : [
+    "conformance of 'NSIndexPath' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSIndexPath.>(NSIndexPath,NSIndexPath)" : [
+    "conformance of 'NSIndexPath' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSIndexPath.>=(NSIndexPath,NSIndexPath)" : [
+    "conformance of 'NSIndexPath' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSIndexPath.encode(NSIndexPath,NSCoder)" : [
+    "conformance of 'NSIndexPath' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSIndexPath.hash(NSIndexPath)" : [
+    "conformance of 'NSIndexPath' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSIndexPath.init()" : [
+    "conformance of 'NSIndexPath' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSIndexSet.encode(NSIndexSet,NSCoder)" : [
+    "conformance of 'NSIndexSet' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSIndexSet.hash(NSIndexSet)" : [
+    "conformance of 'NSIndexSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSIndexSet.init()" : [
+    "conformance of 'NSIndexSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSKeyedArchiver.allowsKeyedCoding(NSKeyedArchiver)" : [
+    "conformance of 'NSKeyedArchiver' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSKeyedArchiver.encode(NSKeyedArchiver,Data)" : [
+    "conformance of 'NSKeyedArchiver' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSKeyedArchiver.encode(NSKeyedArchiver,Int,String)" : [
+    "conformance of 'NSKeyedArchiver' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSKeyedArchiver.systemVersion(NSKeyedArchiver)" : [
+    "conformance of 'NSKeyedArchiver' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSKeyedUnarchiver.allowsKeyedCoding(NSKeyedUnarchiver)" : [
+    "conformance of 'NSKeyedUnarchiver' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSKeyedUnarchiver.decodeData(NSKeyedUnarchiver)" : [
+    "conformance of 'NSKeyedUnarchiver' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSKeyedUnarchiver.decodeInteger(NSKeyedUnarchiver,String)" : [
+    "conformance of 'NSKeyedUnarchiver' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSKeyedUnarchiver.systemVersion(NSKeyedUnarchiver)" : [
+    "conformance of 'NSKeyedUnarchiver' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSLocale.encode(NSLocale,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSMeasurement.encode(NSMeasurement,NSCoder)" : [
+    "conformance of 'NSMeasurement' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSMeasurement.hash(NSMeasurement)" : [
+    "conformance of 'NSMeasurement' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableAttributedString.init(attributedString:NSAttributedString)" : [
+    "conformance of 'NSAttributedString' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableAttributedString.init(coder:NSCoder)" : [
+    "conformance of 'NSAttributedString' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSMutableAttributedString.init(string:String)" : [
+    "conformance of 'NSAttributedString' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableData.init()" : [
+    "conformance of 'NSData' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableData.init(coder:NSCoder)" : [
+    "conformance of 'NSData' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSMutableData.init(contentsOf:URL)" : [
+    "conformance of 'NSData' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableData.init(contentsOfFile:String)" : [
+    "conformance of 'NSData' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableData.init(data:Data)" : [
+    "conformance of 'NSData' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableOrderedSet.init(orderedSet:NSOrderedSet)" : [
+    "conformance of 'NSOrderedSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableOrderedSet.init(orderedSet:NSOrderedSet,copyItems:Bool)" : [
+    "conformance of 'NSOrderedSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableString.init(coder:NSCoder)" : [
+    "conformance of 'NSString' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSMutableString.init(string:String)" : [
+    "conformance of 'NSString' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableURLRequest.httpMethod(NSMutableURLRequest,String?) set" : [
+    "conformance of 'NSURLRequest' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSMutableURLRequest.init(coder:NSCoder)" : [
+    "conformance of 'NSURLRequest' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSMutableURLRequest.init(url:URL)" : [
+    "conformance of 'NSURLRequest' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSNotification.description(NSNotification)" : [
+    "conformance of 'NSNotification' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSNotification.encode(NSNotification,NSCoder)" : [
+    "conformance of 'NSNotification' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSNotification.init()" : [
+    "conformance of 'NSNotification' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSNull.encode(NSNull,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSNumber.encode(NSNumber,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSObject.!=(NSObject,NSObject)" : [
+    "type 'NSObject' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSObject.==(NSObject,NSObject)" : [
+    "type 'NSObject' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSObject.debugDescription(NSObject)" : [
+    "type 'NSObject' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSObject.description(NSObject)" : [
+    "type 'NSObject' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSObject.hash(NSObject)" : [
+    "type 'NSObject' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSObject.hashValue(NSObject)" : [
+    "type 'NSObject' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSObject.init()" : [
+    "type 'NSObject' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSObject.isProxy(NSObject)" : [
+    "type 'NSObject' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSObject.self(NSObject)" : [
+    "cannot call value of non-function type 'NSObject'"
+  ],
+  "Foundation.NSOrderedSet.description(NSOrderedSet,Locale?)" : [
+    "conformance of 'NSOrderedSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSOrderedSet.description(NSOrderedSet,Locale?,Int)" : [
+    "conformance of 'NSOrderedSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSOrderedSet.encode(NSOrderedSet,NSCoder)" : [
+    "conformance of 'NSOrderedSet' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSPersonNameComponents.encode(NSPersonNameComponents,NSCoder)" : [
+    "conformance of 'NSPersonNameComponents' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSPersonNameComponents.init()" : [
+    "conformance of 'NSPersonNameComponents' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSRegularExpression.encode(NSRegularExpression,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSSet.description(NSSet,Locale?)" : [
+    "conformance of 'NSSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSSet.encode(NSSet,NSCoder)" : [
+    "conformance of 'NSSet' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSSet.hash(NSSet)" : [
+    "conformance of 'NSSet' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSString.<(NSString,NSString)" : [
+    "conformance of 'NSString' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSString.<=(NSString,NSString)" : [
+    "conformance of 'NSString' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSString.>(NSString,NSString)" : [
+    "conformance of 'NSString' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSString.>=(NSString,NSString)" : [
+    "conformance of 'NSString' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSString.encode(NSString,NSCoder)" : [
+    "conformance of 'NSString' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSString.stringsByAppendingPaths(NSString,[String])" : [
+    "conformance of 'NSString' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSTextCheckingResult.encode(NSTextCheckingResult,NSCoder)" : [
+    "conformance of 'NSTextCheckingResult' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSTextCheckingResult.init()" : [
+    "conformance of 'NSTextCheckingResult' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSTimeZone.encode(NSTimeZone,NSCoder)" : [
+    "conformance of 'NSTimeZone' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSTimeZone.hash(NSTimeZone)" : [
+    "conformance of 'NSTimeZone' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSURL.encode(NSURL,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSURLComponents.hash(NSURLComponents)" : [
+    "conformance of 'NSURLComponents' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSURLComponents.percentEncodedHost(NSURLComponents)" : [
+    "conformance of 'NSURLComponents' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSURLComponents.percentEncodedHost(NSURLComponents,String?) set" : [
+    "conformance of 'NSURLComponents' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSURLQueryItem.encode(NSURLQueryItem,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSURLRequest.description(NSURLRequest)" : [
+    "conformance of 'NSURLRequest' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSURLRequest.encode(NSURLRequest,NSCoder)" : [
+    "conformance of 'NSURLRequest' to 'Sendable' is unavailable",
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSURLRequest.hash(NSURLRequest)" : [
+    "conformance of 'NSURLRequest' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NSURLRequest.httpMethod(NSURLRequest,String?) set" : [
+    "cannot assign to property: 'httpMethod' setter is inaccessible"
+  ],
+  "Foundation.NSUUID.encode(NSUUID,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSValue.encode(NSValue,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.NSZone.init()" : [
+    "conformance of 'NSZone' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NotificationQueue.dequeueNotifications(NotificationQueue,Notification,NotificationQueue.NotificationCoalescing)" : [
+    "conformance of 'Notification' to 'Sendable' is unavailable",
+    "conformance of 'NotificationQueue' to 'Sendable' is unavailable"
+  ],
+  "Foundation.NumberFormatter.init(coder:NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.OutputStream.close(OutputStream)" : [
+    "conformance of 'OutputStream' to 'Sendable' is unavailable"
+  ],
+  "Foundation.OutputStream.open(OutputStream)" : [
+    "conformance of 'OutputStream' to 'Sendable' is unavailable"
+  ],
+  "Foundation.OutputStream.remove(OutputStream,RunLoop,RunLoop.Mode)" : [
+    "conformance of 'OutputStream' to 'Sendable' is unavailable",
+    "conformance of 'RunLoop' to 'Sendable' is unavailable"
+  ],
+  "Foundation.OutputStream.schedule(OutputStream,RunLoop,RunLoop.Mode)" : [
+    "conformance of 'OutputStream' to 'Sendable' is unavailable",
+    "conformance of 'RunLoop' to 'Sendable' is unavailable"
+  ],
+  "Foundation.OutputStream.streamStatus(OutputStream)" : [
+    "conformance of 'OutputStream' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Port.init()" : [
+    "type 'Port' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.RunLoop.acceptInput(RunLoop,String,Date)" : [
+    "conformance of 'RunLoop' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Scanner.scanLocation(Scanner)" : [
+    "conformance of 'Scanner' to 'Sendable' is unavailable"
+  ],
+  "Foundation.Scanner.scanLocation(Scanner,Int) set" : [
+    "conformance of 'Scanner' to 'Sendable' is unavailable"
+  ],
+  "Foundation.SocketPort.hash(SocketPort)" : [
+    "conformance of 'SocketPort' to 'Sendable' is unavailable"
+  ],
+  "Foundation.SocketPort.invalidate(SocketPort)" : [
+    "conformance of 'SocketPort' to 'Sendable' is unavailable"
+  ],
+  "Foundation.SocketPort.isValid(SocketPort)" : [
+    "conformance of 'SocketPort' to 'Sendable' is unavailable"
+  ],
+  "Foundation.SocketPort.remove(SocketPort,RunLoop,RunLoop.Mode)" : [
+    "conformance of 'RunLoop' to 'Sendable' is unavailable",
+    "conformance of 'SocketPort' to 'Sendable' is unavailable"
+  ],
+  "Foundation.SocketPort.schedule(SocketPort,RunLoop,RunLoop.Mode)" : [
+    "conformance of 'RunLoop' to 'Sendable' is unavailable",
+    "conformance of 'SocketPort' to 'Sendable' is unavailable"
+  ],
+  "Foundation.SocketPort.send(SocketPort,Date,Int,NSMutableArray?,Port?,Int)" : [
+    "conformance of 'NSArray' to 'Sendable' is unavailable",
+    "conformance of 'SocketPort' to 'Sendable' is unavailable",
+    "type 'Port' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.SocketPort.send(SocketPort,Date,NSMutableArray?,Port?,Int)" : [
+    "conformance of 'NSArray' to 'Sendable' is unavailable",
+    "conformance of 'SocketPort' to 'Sendable' is unavailable",
+    "type 'Port' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.Stream.init()" : [
+    "type 'Stream' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.StringStyle.currency(code:String)" : [
+    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'StringStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
+  ],
+  "Foundation.Thread.mainThread()" : [
+    "conformance of 'Thread' to 'Sendable' is unavailable"
+  ],
+  "Foundation.URLCredential.encode(URLCredential,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.URLProtocol.task(URLProtocol,URLSessionTask?) set" : [
+    "conformance of 'URLProtocol' to 'Sendable' is unavailable"
+  ],
+  "Foundation.URLResourceValues.typeIdentifier(URLResourceValues)" : [
+    "conformance of 'URLResourceValues' to 'Sendable' is unavailable"
+  ],
+  "Foundation.URLResponse.encode(URLResponse,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.URLSessionTask.countOfBytesExpectedToReceive(URLSessionTask,Int64) set" : [
+    "cannot assign to property: 'countOfBytesExpectedToReceive' setter is inaccessible"
+  ],
+  "Foundation.URLSessionTask.countOfBytesExpectedToSend(URLSessionTask,Int64) set" : [
+    "cannot assign to property: 'countOfBytesExpectedToSend' setter is inaccessible"
+  ],
+  "Foundation.URLSessionTask.countOfBytesReceived(URLSessionTask,Int64) set" : [
+    "cannot assign to property: 'countOfBytesReceived' setter is inaccessible"
+  ],
+  "Foundation.URLSessionTask.countOfBytesSent(URLSessionTask,Int64) set" : [
+    "cannot assign to property: 'countOfBytesSent' setter is inaccessible"
+  ],
+  "Foundation.URLSessionTask.currentRequest(URLSessionTask,URLRequest?) set" : [
+    "cannot assign to property: 'currentRequest' setter is inaccessible"
+  ],
+  "Foundation.URLSessionTask.response(URLSessionTask,URLResponse?) set" : [
+    "cannot assign to property: 'response' setter is inaccessible"
+  ],
+  "Foundation.URLSessionTask.state(URLSessionTask,URLSessionTask.State) set" : [
+    "cannot assign to property: 'state' setter is inaccessible"
+  ],
+  "Foundation.Unit.encode(Unit,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.UnitConverterLinear.encode(UnitConverterLinear,NSCoder)" : [
+    "type 'NSCoder' does not conform to the 'Sendable' protocol"
+  ],
+  "Foundation.XMLDTD.childCount(XMLDTD)" : [
+    "conformance of 'XMLNode' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLDocument.childCount(XMLDocument)" : [
+    "conformance of 'XMLNode' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.Index.!=(XMLNode.Index,XMLNode.Index)" : [
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.Index.<(XMLNode.Index,XMLNode.Index)" : [
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.Index.<=(XMLNode.Index,XMLNode.Index)" : [
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.Index.==(XMLNode.Index,XMLNode.Index)" : [
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.Index.>(XMLNode.Index,XMLNode.Index)" : [
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.Index.>=(XMLNode.Index,XMLNode.Index)" : [
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.count(XMLNode)" : [
+    "conformance of 'XMLNode' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.endIndex(XMLNode)" : [
+    "conformance of 'XMLNode' to 'Sendable' is unavailable",
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.index(XMLNode,XMLNode.Index)" : [
+    "conformance of 'XMLNode' to 'Sendable' is unavailable",
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.isEmpty(XMLNode)" : [
+    "conformance of 'XMLNode' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.startIndex(XMLNode)" : [
+    "conformance of 'XMLNode' to 'Sendable' is unavailable",
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.subscript(XMLNode,XMLNode.Index)" : [
+    "conformance of 'XMLNode' to 'Sendable' is unavailable",
+    "conformance of 'XMLNode.Index' to 'Sendable' is unavailable"
+  ],
+  "Foundation.XMLNode.underestimatedCount(XMLNode)" : [
+    "conformance of 'XMLNode' to 'Sendable' is unavailable"
+  ]
+}

@@ -1072,6 +1072,11 @@ import Testing
         #expect(код.contains("import Foundation\n"))
         #expect(код.contains("импорт: \"Foundation\""))
         #expect(код.contains("добавить(\"\(новый)\","))
+        let изолированный = try сверка.код([новый], главныйАктор: [новый])
+        #expect(изолированный.contains("@MainActor @Sendable (URL) -> Int"))
+        #expect(изолированный.contains("главныйАктор: true"))
+        #expect(throws: Отказ.self) { _ = try сверка.код([новый], главныйАктор: [новый, новый]) }
+        #expect(throws: Отказ.self) { _ = try сверка.код([новый], главныйАктор: ["Foundation.NoSuchKey()"]) }
         #expect(throws: Отказ.self) { _ = try сверка.код([новый, новый]) }
         #expect(throws: Отказ.self) { _ = try сверка.код(["Foundation.URL.absoluteString(URL)"]) }
         let другой = вход.replacingOccurrences(of: "FoundationEssentials", with: "Foundation")

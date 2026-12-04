@@ -23,7 +23,28 @@ export LC_ALL=C
     printf 'Каталог Foundation Linux: %d ключей совпали\n' "$count"
 }
 
+отборДополнений() {
+    jq -e --slurpfile report "$1" --arg sendable "does not conform to the 'Sendable' protocol|conformance of .+ to 'Sendable' is unavailable" '
+        ($report[0]."дополнения") as $keys |
+        if ($report|length)!=1 or ($keys|length)==0 or ((keys-$keys)|length)>0 then
+            error("Диагностика вне кандидатов Foundation Linux")
+        else
+            {"ключи":$keys,"главныйАктор":([to_entries[] |
+                select((.value|length)>0 and all(.value[];test($sendable))) | .key] | sort)}
+        end
+    ' "$2"
+}
+
+свестиОтказы() {
+    jq -es 'if (map(length)|add)==(add|length) then add else error("Повтор причины отказа") end' "$@"
+}
+
 case "${1:-}" in
+    --отбор-дополнений)
+        [[ $# == 3 && -f $2 && -f $3 ]] || exit 2
+        отборДополнений "$2" "$3"
+        exit
+        ;;
     --запросы-каталога|--сверить-каталог)
         [[ $# == 2 && -f $2 ]] || exit 2
         keys=$(ключиКаталога "$2")
@@ -49,7 +70,7 @@ if [[ ${1:-} == --исходники ]]; then
             printf '%s\n' *.symbols.json | cmp - <(awk '{print $2}' "$pins")
             shasum -a 256 -c "$pins"
         ) >&2
-        additions=(--дополнения-linux "$5" "$d/Дополнения/ключи.json")
+        additions=(--дополнения-linux "$5" "$work/отбор.json")
     fi
     b=Приложения/FUMA/Привязки/Библиотеки
     src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
@@ -58,18 +79,25 @@ if [[ ${1:-} == --исходники ]]; then
     printf '{}\n' > "$work/пусто.json"
     "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/пусто.json" > "$work/Проба.swift"
     "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$d/отказы-типизации.json" > "$work/Кандидат.swift"
-    jq -es 'if (map(length)|add)==(add|length) then add else error("Повтор причины отказа") end' \
-        "$d/отказы-типизации.json" "$d/отказы-сборки.json" > "$work/итог.json"
+    свестиОтказы "$d/отказы-типизации.json" "$d/отказы-сборки.json" > "$work/итог.json"
+    exclusions="$work/итог.json"
     probe=()
     if [[ $# == 5 ]]; then
-        "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/итог.json" "${additions[@]}" \
+        extra="$d/Дополнения"
+        jq -e '."дополнения"' "$extra/сверка.json" > "$work/ключи-без-изоляции.json"
+        отборДополнений "$extra/сверка.json" "$extra/диагностика-без-изоляции.json" > "$work/отбор.json"
+        "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" \
+            --дополнения-linux "$5" "$work/ключи-без-изоляции.json" > "$work/Проба-без-изоляции.swift"
+        "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" "${additions[@]}" \
             > "$work/Проба-дополнения.swift"
-        probe=(Проба-дополнения.swift)
-        jq -es 'if (map(length)|add)==(add|length) then add else error("Повтор причины отказа") end' \
-            "$work/итог.json" "$d/Дополнения/отказы.json" > "$work/все-отказы.json"
-        mv "$work/все-отказы.json" "$work/итог.json"
+        свестиОтказы "$exclusions" "$extra/отказы-типизации.json" > "$work/отказы-кандидата.json"
+        "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/отказы-кандидата.json" "${additions[@]}" \
+            > "$work/Кандидат-дополнения.swift"
+        свестиОтказы "$work/отказы-кандидата.json" "$extra/отказы-объекта.json" > "$work/все-отказы.json"
+        exclusions="$work/все-отказы.json"
+        probe=(Проба-без-изоляции.swift Проба-дополнения.swift Кандидат-дополнения.swift)
     fi
-    "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/итог.json" ${additions[@]+"${additions[@]}"} > "$work/Foundation.swift"
+    "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" ${additions[@]+"${additions[@]}"} > "$work/Foundation.swift"
     work=$(cd "$work" && pwd -P)
     if [[ $# == 5 ]]; then
         for file in проверка.jsonl ожидание.jsonl; do
@@ -90,18 +118,27 @@ swiftc=$2
 common=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization)
 runner=(-module-name fum "$PWD"/{КаталогAPI,ПотокНативныхВызовов,ПривязкиAPI,main}.swift)
 case "$1" in
-    --диагностика|--диагностика-объекта|--диагностика-дополнений)
+    --диагностика|--диагностика-объекта|--диагностика-без-изоляции|--диагностика-дополнений|--диагностика-объекта-дополнений)
         mode=(-typecheck)
-        if [[ $1 == --диагностика-дополнений ]]; then
-            test -s Проба-дополнения.swift
-            mkdir диагностика-дополнений
-            cp Проба-дополнения.swift диагностика-дополнений/Проба.swift
-            cd диагностика-дополнений
-        elif [[ $1 == --диагностика-объекта ]]; then
-            mkdir диагностика-объекта
-            cp Кандидат.swift диагностика-объекта/Проба.swift
-            cd диагностика-объекта
-            mode=(-static-executable -emit-object -o Проба.o)
+        source=Проба.swift
+        case "$1" in
+            --диагностика-объекта)
+                source=Кандидат.swift
+                mode=(-static-executable -emit-object -o Проба.o)
+                ;;
+            --диагностика-без-изоляции) source=Проба-без-изоляции.swift ;;
+            --диагностика-дополнений) source=Проба-дополнения.swift ;;
+            --диагностика-объекта-дополнений)
+                source=Кандидат-дополнения.swift
+                mode=(-emit-object -o Проба.o)
+                ;;
+        esac
+        if [[ $source != Проба.swift ]]; then
+            scratch=${1#--}
+            test -s "$source"
+            mkdir "$scratch"
+            cp "$source" "$scratch/Проба.swift"
+            cd "$scratch"
         fi
         rc=0
         diagnostics=$("$swiftc" "${common[@]}" "${mode[@]}" -diagnostic-style llvm -no-color-diagnostics \

@@ -29,3 +29,20 @@
 {"id":"linuxAMRead","операция":"Foundation.DateFormatter.amSymbol(DateFormatter)","аргументы":{"1":"@linuxFormatter"}}
 {"id":"linuxAMSetAgain","операция":"Foundation.DateFormatter.amSymbol(DateFormatter,String) set","аргументы":{"1":"@linuxFormatter","2":"\"early\""}}
 {"id":"linuxAMReadAgain","операция":"Foundation.DateFormatter.amSymbol(DateFormatter)","аргументы":{"1":"@linuxFormatter"}}
+{"id":"batch-character-set","операция":"Foundation.NSCharacterSet.init(charactersIn:String)","аргументы":{"1":"\"éЯ\"","сохранить":"batchSet"}}
+{"id":"batch-member","операция":"Foundation.NSCharacterSet.longCharacterIsMember(NSCharacterSet,UInt32)","аргументы":{"1":"@batchSet","2":"233"}}
+{"id":"batch-absent","операция":"Foundation.NSCharacterSet.longCharacterIsMember(NSCharacterSet,UInt32)","аргументы":{"1":"@batchSet","2":"228"}}
+{"id":"batch-data","операция":"Foundation.NSData.init()","аргументы":{"сохранить":"batchData"}}
+{"id":"batch-length","операция":"Foundation.NSData.length(NSData)","аргументы":{"1":"@batchData"}}
+{"id":"batch-wrong-type","операция":"Foundation.NSCharacterSet.longCharacterIsMember(NSCharacterSet,UInt32)","аргументы":{"1":"@batchData","2":"233"}}
+{"id":"batch-first-string","операция":"Foundation.NSString.init(string:String)","аргументы":{"1":"\"alpha\"","сохранить":"batchFirst"}}
+{"id":"batch-second-string","операция":"Foundation.NSString.init(string:String)","аргументы":{"1":"\"beta\"","сохранить":"batchSecond"}}
+{"id":"batch-strings-less","операция":"Foundation.NSString.<(NSString,NSString)","аргументы":{"1":"@batchFirst","2":"@batchSecond"}}
+{"id":"batch-strings-reversed","операция":"Foundation.NSString.<(NSString,NSString)","аргументы":{"1":"@batchSecond","2":"@batchFirst"}}
+{"id":"batch-factor","операция":"Foundation.CGFloat.init(Double)","аргументы":{"1":"4.5","сохранить":"batchFactor"}}
+{"id":"batch-double","операция":"Foundation.CGFloat.init(Double)","аргументы":{"1":"2","сохранить":"batchDouble"}}
+{"id":"batch-product","операция":"Foundation.CGFloat.*(CGFloat,CGFloat)","аргументы":{"1":"@batchFactor","2":"@batchDouble"}}
+{"id":"batch-sum-set","операция":"Foundation.CGFloat.+=(CGFloat,CGFloat) mutating","аргументы":{"1":"@batchFactor","2":"@batchDouble"}}
+{"id":"batch-sum-get","операция":"Foundation.CGFloat.native(CGFloat)","аргументы":{"1":"@batchFactor"}}
+{"id":"batch-absent-sil","операция":"Foundation.AttributeScopes.FoundationAttributes.ByteCountAttribute.description(AttributeScopes.FoundationAttributes.ByteCountAttribute)","аргументы":{}}
+{"id":"batch-after","операция":"Foundation.NSCharacterSet.longCharacterIsMember(NSCharacterSet,UInt32)","аргументы":{"1":"@batchSet","2":"1071"}}

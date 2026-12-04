@@ -26,7 +26,7 @@ case "${3:-}" in
     foundationExpected=$(patch -s -F0 -o - "$expected" < "$api/ожидание-Linux.diff")
     foundationInputs=("$api/проверка.jsonl")
     if [[ $3 == --foundation-с-дополнениями ]]; then
-      dir=".fum-sdk/linux/Foundation-Additions"
+      dir=".fum-sdk/linux/Foundation-Additions-Full"
       foundationExpected+=$'\n'$(cat "$api/Дополнения/ожидание.jsonl")
       foundationInputs+=("$api/Дополнения/проверка.jsonl")
     fi

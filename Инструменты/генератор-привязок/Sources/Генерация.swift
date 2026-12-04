@@ -3236,8 +3236,35 @@ struct СверкаFoundationLinux {
         let неоднозначные: [String]
     }
 
+    struct Отбор: Decodable {
+        let ключи: [String]
+        let главныйАктор: [String]
+
+        static func прочитать(_ файл: String) throws -> Self {
+            let данные = try Data(contentsOf: URL(fileURLWithPath: файл))
+            let декодер = JSONDecoder()
+            if let ключи = try? декодер.decode([String].self, from: данные) {
+                return Self(ключи: ключи, главныйАктор: [])
+            }
+            return try декодер.decode(Self.self, from: данные)
+        }
+    }
+
+    private struct Дополнение {
+        let привязка: Привязка
+        let импорт: String
+
+        func регистрация(_ ключ: String, главныйАктор: Bool = false) -> ПроверкаSDK.Регистрация {
+            var запись = привязка
+            запись.главныйАктор = главныйАктор
+            let строка = регистрацияSDK(запись, ключ: ключ, импортПеревода: импорт)
+            let импорты = Set([импорт] + запись.импортыКода).sorted().map { "import " + $0 }
+            return .init(ключ: ключ, строка: строка, импорты: импорты)
+        }
+    }
+
     let отчёт: Отчёт
-    private let дополнения: [String: ПроверкаSDK.Регистрация]
+    private let дополнения: [String: Дополнение]
 
     static func прочитать(_ каталог: URL) throws -> [String: Data] {
         let список = try FileManager.default.contentsOfDirectory(atPath: каталог.path)
@@ -3269,7 +3296,7 @@ struct СверкаFoundationLinux {
         let декодер = JSONDecoder()
         let цель = ЦельГрафаLinux()
         var исходные = Set<String>(), источники = [Источник]()
-        var варианты = [String: Set<ПроверкаSDK.Регистрация>]()
+        var варианты = [String: [ПроверкаSDK.Регистрация: Дополнение]]()
         for файл in данные.keys.sorted() {
             let байты = данные[файл]!
             let граф = try декодер.decode(Граф.self, from: байты)
@@ -3292,9 +3319,8 @@ struct СверкаFoundationLinux {
                     исходные.insert(исходный)
                     let импорт = Self.публичныйИмпорт(модуль)
                     запись.зависимости = Set(запись.зависимости.map(Self.публичныйИмпорт)).sorted()
-                    let строка = регистрацияSDK(запись, ключ: ключ, импортПеревода: импорт)
-                    let импорты = Set([импорт] + запись.импортыКода).sorted().map { "import " + $0 }
-                    варианты[ключ, default: []].insert(.init(ключ: ключ, строка: строка, импорты: импорты))
+                    let дополнение = Дополнение(привязка: запись, импорт: импорт)
+                    варианты[ключ, default: [:]][дополнение.регистрация(ключ)] = дополнение
                 }
             }
             источники.append(.init(файл: файл, sha256: ТочкаSIL.хэш(байты),
@@ -3302,7 +3328,7 @@ struct СверкаFoundationLinux {
         }
         let известны = Set(выпуск.map(Self.нормализовать))
         let новые = варианты.filter { !известны.contains($0.key) }
-        дополнения = новые.compactMapValues { $0.count == 1 ? $0.first : nil }
+        дополнения = новые.compactMapValues { $0.count == 1 ? $0.values.first : nil }
         отчёт = Отчёт(графы: источники, ключейВыпуска: выпуск.count,
                       ключейДоСнятияКвалификаторов: исходные.count,
                       точныхСовпадений: исходные.intersection(выпуск).count,
@@ -3312,16 +3338,19 @@ struct СверкаFoundationLinux {
                       неоднозначные: новые.filter { $0.value.count > 1 }.keys.sorted())
     }
 
-    func выбрать(_ ключи: [String]) throws -> [ПроверкаSDK.Регистрация] {
-        guard !ключи.isEmpty, Set(ключи).count == ключи.count else { throw Отказ("Пустой список или повтор ключа") }
+    func выбрать(_ ключи: [String], главныйАктор: [String] = []) throws -> [ПроверкаSDK.Регистрация] {
+        let выбранные = Set(ключи), изоляция = Set(главныйАктор)
+        guard !выбранные.isEmpty, выбранные.count == ключи.count,
+              изоляция.count == главныйАктор.count, изоляция.isSubset(of: выбранные)
+        else { throw Отказ("Неверные ключи или изоляция дополнений") }
         return try ключи.sorted().map { ключ in
             guard let запись = дополнения[ключ] else { throw Отказ("Нет однозначного дополнения " + ключ) }
-            return запись
+            return запись.регистрация(ключ, главныйАктор: изоляция.contains(ключ))
         }
     }
 
-    func код(_ ключи: [String]) throws -> String {
-        let записи = try выбрать(ключи)
+    func код(_ ключи: [String], главныйАктор: [String] = []) throws -> String {
+        let записи = try выбрать(ключи, главныйАктор: главныйАктор)
         typealias Б = ПроверкаSDK.Библиотеки
         return Б.часть("модуль1", Set(записи.flatMap(\.импорты)).sorted(), записи)
     }
@@ -3331,8 +3360,8 @@ struct СверкаFoundationLinux {
     }
 
     func выбрать(из файл: String) throws -> [ПроверкаSDK.Регистрация] {
-        let ключи = try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(fileURLWithPath: файл)))
-        return try выбрать(ключи)
+        let отбор = try Отбор.прочитать(файл)
+        return try выбрать(отбор.ключи, главныйАктор: отбор.главныйАктор)
     }
 }
 
@@ -3626,8 +3655,8 @@ func исходникBase64(_ данные: Data) throws -> String {
                 let сверка = try СверкаFoundationLinux.открыть(пути[2], URL(fileURLWithPath: пути[1]))
                 let данные: Data
                 if дополнения {
-                    let ключи = try JSONDecoder().decode([String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[3])))
-                    данные = Data(try сверка.код(ключи).utf8)
+                    let отбор = try СверкаFoundationLinux.Отбор.прочитать(пути[3])
+                    данные = Data(try сверка.код(отбор.ключи, главныйАктор: отбор.главныйАктор).utf8)
                 } else {
                     данные = try документJSON(сверка.отчёт)
                 }
