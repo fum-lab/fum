@@ -1,8 +1,11 @@
 public enum ОшибкаКомандногоИсполнения: String, Error {
     case аргументы, приватныйКаталог, кодировка, записьПовтора, расхождениеПовтора
 }
-let аргументы = Array(CommandLine.arguments.dropFirst())
 import Foundation
+#if FUMA_LINUX_EFFECT_AUDIT
+try FileHandle.standardOutput.write(contentsOf: КаталогAPI.обзорКандидатовLinux())
+#else
+let аргументы = Array(CommandLine.arguments.dropFirst())
 #if FUMA_LINUX
 import Glibc
 if аргументы.first == "--mcp" {
@@ -23,3 +26,4 @@ do {
     try? FileHandle.standardError.write(contentsOf: Data(сообщение.utf8))
     exit(2)
 }
+#endif

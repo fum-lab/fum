@@ -14,7 +14,7 @@ struct КаталогAPI: Sendable {
     // Классифицируем сам вызов. Чтение аргументов и сохранение ответа в памяти
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
-        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы
+        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов
 
         var допускаетПересчёт: Bool {
@@ -51,6 +51,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-файловой-системы", "внешнее", "запрос-FileManager")
             case .часы:
                 признаки = ("нечистая", "чтение-часов", "внешнее", "текущее-время-Date")
+            case .контекстПроцесса:
+                признаки = ("нечистая", "чтение-состояния-процесса", "внешнее", "контекст-процесса-Glibc")
+            case .размерСтраницы:
+                признаки = ("нечистая", "чтение-конфигурации-системы", "внешнее", "размер-страницы-Glibc")
             }
             return ["чистота": признаки.0, "вводВывод": признаки.1,
                     "состояние": признаки.2, "основание": признаки.3]
@@ -165,6 +169,12 @@ struct КаталогAPI: Sendable {
             задать("Foundation.Date.init()", "Date", "{ Date() } as @Sendable () -> Date", .часы)
             задать("Foundation.Date.timeIntervalSinceReferenceDate()", "TimeInterval",
                    "{ Date.timeIntervalSinceReferenceDate } as @Sendable () -> TimeInterval", .часы)
+            #if FUMA_LINUX
+            for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
+                задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
+            }
+            задать("Glibc.getpagesize()", "Int32", "Glibc.getpagesize as @Sendable () -> Int32", .размерСтраницы)
+            #endif
             #if FUMA_MACOS || FUMA_LINUX || FUMA_TUPLES
             КаталогAPI.правилаДеления10001 { имя, тип, выражение, диапазон in
                 задать(имя, тип, выражение, .деление(возможенВыходЗаДиапазон: диапазон))
@@ -173,7 +183,20 @@ struct КаталогAPI: Sendable {
             return таблица
         }()
 
+        #if FUMA_LINUX
+        private static let функцииGlibc: [String: String] = [
+                "getpid": "Int32", "getppid": "Int32", "getuid": "UInt32",
+                "geteuid": "UInt32", "getgid": "UInt32", "getegid": "UInt32"
+        ]
+        #endif
+
         static func определить(_ имя: String, _ тип: String, _ выражение: String, изменяет: Bool) -> Эффект {
+            #if FUMA_LINUX
+            if имя.hasPrefix("Glibc."), !изменяет, let функция = функцииGlibc.first(where: { имя == "Glibc.\($0.key)()" }),
+               тип == функция.value, выражение == "Glibc.\(функция.key) as @Sendable () -> \(тип)" {
+                return .контекстПроцесса
+            }
+            #endif
             guard let правило = правила[имя], правило.тип == тип, правило.изменяет == изменяет,
                   правило.выражение.utf8.elementsEqual(выражение.utf8) else {
                 return изменяет ? .изменение : .неизвестен
@@ -235,6 +258,22 @@ struct КаталогAPI: Sendable {
     private var ожидания = Set<String>()
     private var версияОбщихМодулей: String?
     private var функции: [String: @MainActor @Sendable (inout ПамятьAPI, [String: String]) async throws -> String] = [:]
+
+#if FUMA_LINUX_EFFECT_AUDIT
+private init(пустойКаталог: Void) {}
+
+static func обзорКандидатовLinux() throws -> Data {
+    var каталог = КаталогAPI(пустойКаталог: ())
+    каталог.подключитьКандидатовLinux()
+    var строки = каталог.записи
+    for i in строки.indices {
+        строки[i].эффекты = (каталог.эффекты[строки[i].операция] ?? .неизвестен).описание
+    }
+    let кодировщик = JSONEncoder()
+    кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return try кодировщик.encode(строки.sorted { $0.операция < $1.операция })
+}
+#endif
 
     private init() {
         заполнить()
