@@ -1,5 +1,75 @@
 import Foundation
 
+public struct РасположениеСтрокиFUMA: Codable, Equatable, Sendable {
+    public enum Ошибка: Error { case невернаяВыборка }
+
+    public init(границыГрафем: [Int], полоса: Range<Int>) {
+        self.границыГрафем = границыГрафем
+        self.полоса = полоса
+    }
+
+    public let границыГрафем: [Int]
+    public let полоса: Range<Int>
+
+    public func выборка(x: Int, y: Int, программа: ОпределениеОператора) throws -> Range<Int>? {
+        struct Запрос: Encodable {
+            let x, y, верх, низ: Int
+            let позиции: [Int]
+        }
+        struct Выборка: Decodable {
+            let начало, конец: Int
+        }
+        let вход = Запрос(x: x, y: y, верх: полоса.lowerBound, низ: полоса.upperBound, позиции: границыГрафем)
+        let ответ = try ВводТекстаFUMA.выполнить(программа, вход)
+        guard let выборка = try JSONDecoder().decode(Выборка?.self, from: ответ) else { return nil }
+        guard границыГрафем.indices.contains(выборка.начало), границыГрафем.indices.contains(выборка.конец),
+              выборка.начало < выборка.конец else { throw Ошибка.невернаяВыборка }
+        return выборка.начало..<выборка.конец
+    }
+}
+
+/// Прямоугольник маски в текстуре предъявления и обратное отображение пикселя.
+public struct ГеометрияПредъявленияFUMA: Codable, Equatable, Sendable {
+    private let исходник, начало, размер: SIMD2<Int>
+
+    init(исходник: SIMD2<Int>, текстура: SIMD2<Int>) {
+        self.исходник = исходник
+        if текстура.x * исходник.y <= текстура.y * исходник.x {
+            размер = SIMD2(текстура.x, max(1, текстура.x * исходник.y / исходник.x))
+        } else {
+            размер = SIMD2(max(1, текстура.y * исходник.x / исходник.y), текстура.y)
+        }
+        начало = SIMD2((текстура.x - размер.x) / 2, (текстура.y - размер.y) / 2)
+    }
+
+    public func допустима(текстура: SIMD2<Int>) -> Bool {
+        for i in 0..<2 {
+            guard (1...Int(Int32.max)).contains(исходник[i]),
+                  (1...Int(Int32.max)).contains(текстура[i]),
+                  (1...текстура[i]).contains(размер[i]),
+                  (0...(текстура[i] - размер[i])).contains(начало[i]) else { return false }
+        }
+        return true
+    }
+
+    public static func вписать(исходник: SIMD2<Int>, текстура: SIMD2<Int>) -> Self? {
+        guard [исходник.x, исходник.y, текстура.x, текстура.y].allSatisfy({ (1...Int(Int32.max)).contains($0) })
+        else { return nil }
+        return Self(исходник: исходник, текстура: текстура)
+    }
+
+    var прямоугольник: SIMD4<UInt32> {
+        .init(UInt32(начало.x), UInt32(начало.y), UInt32(размер.x), UInt32(размер.y))
+    }
+
+    public func пиксельИсходника(x: Int, y: Int) -> (x: Int, y: Int)? {
+        guard допустима(текстура: .init(repeating: Int(Int32.max))),
+              (начало.x..<(начало.x + размер.x)).contains(x),
+              (начало.y..<(начало.y + размер.y)).contains(y) else { return nil }
+        return ((x - начало.x) * исходник.x / размер.x, (y - начало.y) * исходник.y / размер.y)
+    }
+}
+
 public struct ТочкаУказателяFUMA: Codable, Equatable, Sendable {
     public let x, y: Double
 

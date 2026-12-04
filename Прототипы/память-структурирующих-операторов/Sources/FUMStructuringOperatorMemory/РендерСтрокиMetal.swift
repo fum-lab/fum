@@ -2,26 +2,7 @@
 import Foundation
 import МодельГлифа
 
-public struct РасположениеСтрокиFUMA: Sendable {
-    public let границыГрафем: [Int]
-    public let полоса: Range<Int>
 
-    public func выборка(x: Int, y: Int, программа: ОпределениеОператора) throws -> Range<Int>? {
-        struct Запрос: Encodable {
-            let x, y, верх, низ: Int
-            let позиции: [Int]
-        }
-        struct Выборка: Decodable {
-            let начало, конец: Int
-        }
-        let вход = Запрос(x: x, y: y, верх: полоса.lowerBound, низ: полоса.upperBound, позиции: границыГрафем)
-        let ответ = try ВводТекстаFUMA.выполнить(программа, вход)
-        guard let выборка = try JSONDecoder().decode(Выборка?.self, from: ответ) else { return nil }
-        guard границыГрафем.indices.contains(выборка.начало), границыГрафем.indices.contains(выборка.конец),
-              выборка.начало < выборка.конец else { throw РастрMetal.Ошибка.команда }
-        return выборка.начало..<выборка.конец
-    }
-}
 
 /// Нативная граница между командами FUMA и растеризатором Metal.
 public struct РендерСтрокиMetal {
