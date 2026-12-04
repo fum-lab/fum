@@ -62,6 +62,12 @@ guest mkdir -p data-linux
 COPYFILE_DISABLE=1 tar cf - -C "$data" Data.swift примеры.jq SHA256SUMS |
   guest tar xf - -C data-linux
 guest bash гость.sh --проверенные-привязки
+dates=Приложения/FUMA/Привязки/Foundation/Values
+guest mkdir "$graph/проверка-дат"
+COPYFILE_DISABLE=1 tar cf - -C "$dates" даты.jq проверить-даты.sh |
+  guest tar xf - -C "$graph/проверка-дат"
+dates_count=$(guest bash "$graph/проверка-дат/проверить-даты.sh" "$swiftc" ./fum "$graph/результат-дат")
+printf 'Даты Foundation: %s сверенных ответов у каждого исполнителя\n' "$dates_count"
 for f in linux-перевод.swift ЯдроAPI.swift вызовы.tsv;do guest cat "$f" | cmp "$b/$f" -;done
 for f in fum.cpio.gz перевод.cpio.gz;do guest cat "$f" > "$dir/$f";done
 swift build --product fum-linux
