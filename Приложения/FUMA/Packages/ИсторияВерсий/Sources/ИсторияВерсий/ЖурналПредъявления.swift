@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 
@@ -13,16 +14,24 @@ public struct ПредъявлениеFUMA: Codable, Equatable, Sendable {
     public struct СценаСтроки: Codable, Equatable, Sendable {
         public let геометрия: ГеометрияПредъявленияFUMA
         public let строка: РасположениеСтрокиFUMA
+        public let отпечатокВыбора: String?
 
-        public init(геометрия: ГеометрияПредъявленияFUMA, строка: РасположениеСтрокиFUMA) {
+        public static func отпечаток(_ программа: ОпределениеОператора) throws -> String {
+            try SHA256.hash(data: программа.данные()).map { String(format: "%02x", $0) }.joined()
+        }
+
+        public init(геометрия: ГеометрияПредъявленияFUMA, строка: РасположениеСтрокиFUMA, отпечатокВыбора: String? = nil) {
             self.геометрия = геометрия
             self.строка = строка
+            self.отпечатокВыбора = отпечатокВыбора
         }
     }
     public let сцена: СценаСтроки?
 
     public func выборка(x: Int, y: Int, программа: ОпределениеОператора) throws -> АдресТекстовойВыборкиFUMA? {
-        guard let сцена else { throw ОтказИстории.несовместимыйСегмент }
+        guard let сцена, let отпечаток = сцена.отпечатокВыбора,
+              try СценаСтроки.отпечаток(программа) == отпечаток
+        else { throw ОтказИстории.несовместимыйСегмент }
         guard let точка = сцена.геометрия.пиксельИсходника(x: x, y: y),
               let диапазон = try сцена.строка.выборка(x: точка.x, y: точка.y, программа: программа)
         else { return nil }
