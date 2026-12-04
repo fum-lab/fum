@@ -49,6 +49,13 @@ private struct ЧастьВыборки {
 }
 
 public extension ХранилищеВерсийFUMA where Снимок == СнимокТекстовогоРедактораFUMA {
+    func следКлавишиТекущейВерсии() throws -> СледКлавишиFUMA? {
+        guard let данные = происхождение else { return nil }
+        let декодировщик = JSONDecoder()
+        if (try? декодировщик.decode(СледВосстановленияFUMA.self, from: данные)) != nil { return nil }
+        return try декодировщик.decode(СледКлавишиFUMA.self, from: данные)
+    }
+
     func адресВыборки(_ выборка: Range<Int>, версия номер: Int? = nil) throws -> АдресТекстовойВыборкиFUMA {
         guard let ссылка = ссылкаНаВерсию(номер ?? текущая) else { throw ОтказИстории.неверныйВход }
         let адрес = АдресТекстовойВыборкиFUMA(версия: ссылка, диапазон: выборка)
