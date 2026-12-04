@@ -75,6 +75,21 @@ final class КомпиляцияГрафаДляПроверки {
     return String(ответ.dropFirst(метка.count))
   }
 
+  func повторить(_ исходник: String, _ запись: URL) throws -> String {
+    try исходник.write(to: граф, atomically: true, encoding: .utf8)
+    try """
+    import Foundation
+    import FUMStructuringOperatorMemory
+    let запись = try ВоспроизводимыйГраф.открыть(URL(fileURLWithPath: CommandLine.arguments[1]))
+    print(try выполнитьГраф(запись))
+    """.write(to: граф.deletingLastPathComponent().appendingPathComponent("main.swift"),
+              atomically: true, encoding: .utf8)
+    _ = try swift(["build", "--jobs", "3", "-Xswiftc", "-strict-concurrency=complete",
+                   "-Xswiftc", "-warnings-as-errors"])
+    let путь = try swift(["build", "--show-bin-path"]).trimmingCharacters(in: .newlines)
+    return try запустить(URL(fileURLWithPath: путь).appendingPathComponent("Проверка"), [запись.path])
+  }
+
   private func swift(_ аргументы: [String]) throws -> String {
     #if os(macOS)
     let путь = "/usr/bin/xcrun"
