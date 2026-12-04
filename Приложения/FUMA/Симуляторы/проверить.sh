@@ -95,21 +95,22 @@ case "${1:-}" in
       -C "$PWD/$base" {Swift,Foundation}/Values/{проверка.jsonl,ожидание.jsonl,отказы-linux.json} Swift/Values/различие-linux.json
     exit ;;
   --исходники-перегрузок-linux)
-    test "$#" = 1
+    [[ $# == 1 || ( $# == 2 && $2 == --весь-swift ) ]] || exit 2
     base=Приложения/FUMA/Привязки
     calls=$base/Swift/Overloads
-    code=$(swift run --scratch-path .fum-sdk/dispatch-build фум-привязки \
-      --регистрации-потока-sdk "$base/Библиотеки" --недоступные "$calls/отказы-linux.json" \
-      < "$calls/проверка.jsonl" && printf '.') || exit 1
+    if [[ ${2:-} == --весь-swift ]]; then
+      code=$(swift run --scratch-path .fum-sdk/dispatch-build фум-привязки \
+        --регистрации-выпуска-swift "$base/Библиотеки" "$base/Swift/отказы-выпуска-linux.json" && printf '.') || exit 1
+    else
+      code=$(swift run --scratch-path .fum-sdk/dispatch-build фум-привязки \
+        --регистрации-потока-sdk "$base/Библиотеки" --недоступные "$calls/отказы-linux.json" \
+        < "$calls/проверка.jsonl" && printf '.') || exit 1
+    fi
     code=${code%.}
     sha=$(printf %s "$code" | shasum -a 256 | cut -d' ' -f1)
     out=".fum-sdk/portable/$sha"
     mkdir -p "$out"
-    if [[ -e "$out/Перегрузки.swift" ]]; then
-      printf %s "$code" | cmp "$out/Перегрузки.swift" -
-    else
-      (set -C; printf %s "$code" > "$out/Перегрузки.swift")
-    fi
+    saveSource "$out/Перегрузки.swift" printf %s "$code"
     COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$out" Перегрузки.swift \
       -C "$PWD/$b" main.swift ПривязкиAPI.swift init.S гость.sh \
       -C "$PWD/$src" КаталогAPI.swift ПотокНативныхВызовов.swift \

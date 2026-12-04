@@ -787,6 +787,13 @@ import Testing
         #expect(throws: Отказ.self) { _ = try код(а, недоступные: нет) }
         #expect(throws: Отказ.self) { _ = try код(а + строка("Swift.нет()"), недоступные: ["Swift.нет()": "нет"]) }
         #expect(throws: Отказ.self) { _ = try код(а, недоступные: ["Swift.Int.==(Int,Int)": " "]) }
+        let нетSwift = ["Swift.UnsafeCurrentTask.name(UnsafeCurrentTask)": "Нет члена на цели"]
+        let профиль = try Б.регистрацииВыпускаSwift(каталог, недоступные: нетSwift)
+        #expect(профиль.contains("добавитьНедоступную(\"Swift.UnsafeCurrentTask.name(UnsafeCurrentTask)\")"))
+        #expect(!профиль.contains("добавить(\"Swift.UnsafeCurrentTask.name(UnsafeCurrentTask)\""))
+        let число = профиль.split(separator: "\n").filter { $0.hasPrefix("        добавить") }.count
+        #expect(try число == Б.регистрацииSwift(каталог).count)
+        #expect(throws: Отказ.self) { _ = try Б.регистрацииВыпускаSwift(каталог, недоступные: нет) }
         let предел = а.dropLast() + String(repeating: " ", count: 4097 - а.utf8.count)
         let граничный = try код(String(предел) + "\n")
         #expect(try код(а) == граничный)

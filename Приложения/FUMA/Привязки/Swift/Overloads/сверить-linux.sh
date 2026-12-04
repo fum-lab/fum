@@ -25,11 +25,27 @@
         }' <(jq -r 'keys[]' "$dir/отказы-linux.json") "$1"
 }
 
+проверитьКаталогSwiftLinux() {
+    local keys count
+    keys=$(awk -F '"' '/^        добавить(Изменение|Ожидание)?\("Swift[.]/{ print $2 }' Перегрузки.swift | sort)
+    [[ -n $keys ]] || return 1
+    count=$(printf '%s\n' "$keys" | wc -l)
+    jq -cn --argjson count "$count" 'range(0;$count;32) |
+        {id:tostring,"операция":"каталог-функций","аргументы":{"префикс":"Swift.","начало":tostring}}' |
+        ./fum --поток-нативных-вызовов |
+        jq -er --argjson count "$count" '."результат" | fromjson |
+            if ."всего"!=$count then error("Состав каталога Swift Linux")
+            else ."функции"[]."операция" end' |
+        sort | cmp - <(printf '%s\n' "$keys")
+    printf 'Каталог Swift Linux: %d ключей совпали\n' "$count"
+}
+
 проверитьПерегрузкиLinux() {
     local dir expected reference expectedDiagnostics expectedStatus=0 diagnostics status=0 errors translation runner
     local args=()
     dir=$(dirname "${BASH_SOURCE[0]}")
     [[ $(uname -s) == Linux && $(uname -m) == aarch64 ]] || return 2
+    проверитьКаталогSwiftLinux
     expected=$(ожиданиеПерегрузок)
     # Допуск проверяется компилятором и обновляется при изменении состава отказывающих членов.
     reference=$(patch --silent --fuzz=0 --output=- "$dir/перевод.swift" < "$dir/../Linux.diff" && printf .)
