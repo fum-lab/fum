@@ -98,24 +98,24 @@ import Swift
     }
 }
 @MainActor func часть18300(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
         try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.invalidNonSurrogateCodePointByte()", { Unicode.UTF8.ValidationError.Kind.invalidNonSurrogateCodePointByte } as @Sendable () -> Unicode.UTF8.ValidationError.Kind)
     } else {
         try обработать("Swift.Unicode.UTF8.ValidationError.Kind.invalidNonSurrogateCodePointByte()") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
         try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)", { $0.rawValue } as @Sendable (Unicode.UTF8.ValidationError.Kind) -> UInt8)
     } else {
         try обработать("Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
 @MainActor func часть18303(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
         try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.init(rawValue:UInt8)", { Unicode.UTF8.ValidationError.Kind(rawValue: $0) } as @Sendable (UInt8) -> Unicode.UTF8.ValidationError.Kind?)
     } else {
         try обработать("Swift.Unicode.UTF8.ValidationError.Kind.init(rawValue:UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
+    if #available(macOS 27.3, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
         try выполнить(&память, "Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)", { $0.rawValue } as @Sendable (Unicode.UTF8.ValidationError.Kind) -> UInt8)
     } else {
         try обработать("Swift.Unicode.UTF8.ValidationError.Kind.rawValue(Unicode.UTF8.ValidationError.Kind)") { _ in throw ПамятьAPI.Отказ.имя }
