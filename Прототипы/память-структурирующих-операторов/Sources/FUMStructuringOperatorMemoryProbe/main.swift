@@ -131,7 +131,7 @@ private func записатьPNG(_ изображение: CGImage, _ выход
 
 @main
 struct FUMStructuringOperatorMemoryProbe {
-  static func main() {
+  static func main() async {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
       #if canImport(Metal) && canImport(CoreGraphics) && canImport(ImageIO)
@@ -158,6 +158,14 @@ struct FUMStructuringOperatorMemoryProbe {
       #endif
       if arguments.first == "исполнить" {
         try исполнить(Array(arguments.dropFirst()))
+        return
+      }
+      if arguments.first == "повторить-параллельно" {
+        guard arguments.count == 2 else {
+          throw OperatorMemoryError.invalidFixture("Нужен один путь к подтверждённой записи")
+        }
+        let запись = try ВоспроизводимыйГраф.открыть(URL(fileURLWithPath: arguments[1]))
+        print(try await запись.граф.исполнитьПараллельно(запись))
         return
       }
       let suite = try ScenarioFixtureLoader.loadBundledSuite()
@@ -189,6 +197,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe fixture <scenario-id>
             FUMStructuringOperatorMemoryProbe --help
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
+            FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
 
           The default run is local, deterministic, fixture-only, and performs no external effects.
           Чистое исполнение читает отдельный конечный stdin. Результат JSON — stdout;
