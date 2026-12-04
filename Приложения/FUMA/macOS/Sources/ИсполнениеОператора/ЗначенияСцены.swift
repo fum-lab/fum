@@ -1,0 +1,164 @@
+#if FUMA_MACOS
+import Foundation
+
+struct СохранённыеЗначенияСцены: Codable, Equatable {
+    let имя: String
+    let свойства: [String: String]
+}
+
+struct СнимокЗначенийСцены: Codable {
+    let профиль: String
+    let объекты: [СохранённыеЗначенияСцены]
+}
+
+@MainActor struct ЗначенияСцены {
+    enum Отказ: String, Error {
+        case допуск = "свойство-сцены-недоступно"
+        case формат = "неверные-значения-сцены"
+        case расхождение = "значения-сцены-не-совпали"
+    }
+
+    private enum ТипЗначения {
+        case текст, рамка, число, флаг
+
+        func проверить(_ текст: String) throws {
+            guard (1...4096).contains(текст.utf8.count) else { throw Отказ.формат }
+            let данные = Data(текст.utf8)
+            let json = JSONDecoder()
+            switch self {
+            case .текст: _ = try json.decode(String.self, from: данные)
+            case .рамка: _ = try json.decode(CGRect.self, from: данные)
+            case .число: _ = try json.decode(Double.self, from: данные)
+            case .флаг: _ = try json.decode(Bool.self, from: данные)
+            }
+        }
+    }
+
+    private struct Поле {
+        let имя: String
+        let тип: ТипЗначения
+        let читать: String
+        let писать: String
+        var дополнительные: [String: String] = [:]
+    }
+
+    private struct Объект {
+        let имя: String
+        let поля: [Поле]
+    }
+
+    private static let минимум = Поле(имя: "минимум", тип: .число,
+        читать: "AppKit.NSSlider.minValue(NSSlider)", писать: "AppKit.NSSlider.minValue(NSSlider,Double) set")
+    private static let максимум = Поле(имя: "максимум", тип: .число,
+        читать: "AppKit.NSSlider.maxValue(NSSlider)", писать: "AppKit.NSSlider.maxValue(NSSlider,Double) set")
+    private static let рамкаВида = Поле(имя: "рамка", тип: .рамка, читать: "AppKit.NSView.frame(NSView)",
+        писать: "AppKit.NSView.frame(NSView,Foundation.NSRect) set")
+
+    private static let таблица: [String: [Поле]] = [
+        "FUMA.Scene.window(CGRect)": [
+            Поле(имя: "рамка", тип: .рамка, читать: "AppKit.NSWindow.frame(NSWindow)",
+                писать: "AppKit.NSWindow.setFrame(NSWindow,Foundation.NSRect,Bool)", дополнительные: ["3": "false"]),
+            Поле(имя: "заголовок", тип: .текст, читать: "AppKit.NSWindow.title(NSWindow)",
+                писать: "AppKit.NSWindow.title(NSWindow,String) set")
+        ],
+        "AppKit.NSView.init(frame:Foundation.NSRect)": [рамкаВида],
+        "AppKit.NSControl(NSControl)->NSView": [рамкаВида],
+        "AppKit.NSButton.init(frame:Foundation.NSRect)": [
+            Поле(имя: "заголовок", тип: .текст, читать: "AppKit.NSButton.title(NSButton)",
+                писать: "AppKit.NSButton.title(NSButton,String) set")
+        ],
+        "AppKit.NSSlider.init(frame:Foundation.NSRect)": [минимум, максимум],
+        "AppKit.NSSlider(NSSlider)->NSControl": [
+            Поле(имя: "значение", тип: .число, читать: "AppKit.NSControl.doubleValue(NSControl)",
+                писать: "AppKit.NSControl.doubleValue(NSControl,Double) set")
+        ],
+        "QuartzCore.CALayer.init()": [
+            Поле(имя: "радиус", тип: .число, читать: "QuartzCore.CALayer.cornerRadius(CALayer)",
+                писать: "QuartzCore.CALayer.cornerRadius(CALayer,CGFloat) set"),
+            Поле(имя: "обрезка", тип: .флаг, читать: "QuartzCore.CALayer.masksToBounds(CALayer)",
+                писать: "QuartzCore.CALayer.masksToBounds(CALayer,Bool) set"),
+            Поле(имя: "непрозрачность", тип: .число, читать: "QuartzCore.CALayer.opacity(CALayer)",
+                писать: "QuartzCore.CALayer.opacity(CALayer,Float) set")
+        ]
+    ]
+
+    private static let профиль = "fum.значения-сцены-appkit.1"
+    private let объекты: [Объект]
+
+    init(_ постройка: ПостроениеСцены, разрешены: Set<String>) throws {
+        объекты = постройка.программа.compactMap { шаг in
+            guard let имя = шаг.аргументы["сохранить"], let поля = Self.таблица[шаг.операция] else { return nil }
+            return Объект(имя: имя, поля: поля)
+        }
+        let каталог = КаталогAPI.общий
+        guard объекты.allSatisfy({ объект in
+            объект.поля.allSatisfy { поле in
+                разрешены.contains(поле.читать) && разрешены.contains(поле.писать) &&
+                каталог.синхронныйВызов(поле.читать) && каталог.синхронныйВызов(поле.писать)
+            }
+        }) else { throw Отказ.допуск }
+    }
+
+    func прочитать(_ память: inout ПамятьAPI) async throws -> СнимокЗначенийСцены {
+        var результат: [СохранённыеЗначенияСцены] = []
+        for объект in объекты {
+            var свойства: [String: String] = [:]
+            for поле in объект.поля {
+                свойства[поле.имя] = try await КаталогAPI.общий.вызвать(поле.читать,
+                    аргументы: ["1": "@" + объект.имя], память: &память)
+            }
+            результат.append(СохранённыеЗначенияСцены(имя: объект.имя, свойства: свойства))
+        }
+        let снимок = СнимокЗначенийСцены(профиль: Self.профиль, объекты: результат)
+        try проверить(снимок)
+        return снимок
+    }
+
+    func проверить(_ снимок: СнимокЗначенийСцены) throws {
+        guard снимок.профиль == Self.профиль, снимок.объекты.count == объекты.count,
+              try JSONEncoder().encode(снимок).count <= 32_768 else { throw Отказ.формат }
+        for (объект, сохранённый) in zip(объекты, снимок.объекты) {
+            guard сохранённый.имя == объект.имя, сохранённый.свойства.count == объект.поля.count
+            else { throw Отказ.формат }
+            for поле in объект.поля {
+                guard let текст = сохранённый.свойства[поле.имя] else { throw Отказ.формат }
+                do { try поле.тип.проверить(текст) }
+                catch { throw Отказ.формат }
+            }
+            if let минимум = сохранённый.свойства[Self.минимум.имя],
+               let максимум = сохранённый.свойства[Self.максимум.имя],
+               try Self.число(минимум) > Self.число(максимум) {
+                throw Отказ.формат
+            }
+        }
+    }
+
+    func восстановить(_ снимок: СнимокЗначенийСцены, память: inout ПамятьAPI) async throws {
+        let каталог = КаталогAPI.общий
+        for (объект, сохранённый) in zip(объекты, снимок.объекты) {
+            let ссылка = "@" + объект.имя
+            var поля = объект.поля
+            if let минимум = сохранённый.свойства[Self.минимум.имя] {
+                let прежнийМаксимум = try await каталог.вызвать(Self.максимум.читать,
+                    аргументы: ["1": ссылка], память: &память)
+                if try Self.число(минимум) > Self.число(прежнийМаксимум) { поля.reverse() }
+            }
+            for поле in поля {
+                guard let значение = сохранённый.свойства[поле.имя] else { throw Отказ.формат }
+                var аргументы = поле.дополнительные
+                аргументы["1"] = ссылка
+                аргументы["2"] = значение
+                _ = try await каталог.вызвать(поле.писать, аргументы: аргументы, память: &память)
+            }
+        }
+        let проверка = try await прочитать(&память)
+        guard проверка.объекты == снимок.объекты else { throw Отказ.расхождение }
+    }
+
+    private static func число(_ текст: String) throws -> Double {
+        guard let значение = try? JSONDecoder().decode(Double.self, from: Data(текст.utf8)), значение.isFinite
+        else { throw Отказ.формат }
+        return значение
+    }
+}
+#endif

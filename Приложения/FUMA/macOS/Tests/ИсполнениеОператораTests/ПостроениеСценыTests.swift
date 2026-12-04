@@ -42,7 +42,8 @@ private let представление = ШагСобытияFUMA(операци
     }
 }
 
-@Test @MainActor func построениеСценыВосстанавливаетВыбранныйОбработчик() async throws {
+@Test(arguments: [false, true])
+@MainActor func построениеСценыВосстанавливаетВыбранныйОбработчик(соЗначениями: Bool) async throws {
     let путь = FileManager.default.temporaryDirectory
         .appendingPathComponent("сцена-тест-" + UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: false)
@@ -73,11 +74,21 @@ private let представление = ШагСобытияFUMA(операци
     let другая = ШагСобытияFUMA(операция: "AppKit.NSView.wantsLayer(NSView,Bool) set",
         аргументы: ["1": "@круг", "2": "true"])
     let номерОкна = "AppKit.NSWindow.windowNumber(NSWindow)"
-    let ключи = Array(Set((программа + изменить + [другая]).map(\.операция) + [номерОкна]))
+    let ключиСвойств = [
+        "AppKit.NSWindow.title(NSWindow)", "AppKit.NSWindow.title(NSWindow,String) set",
+        "AppKit.NSWindow.frame(NSWindow)", "AppKit.NSWindow.setFrame(NSWindow,Foundation.NSRect,Bool)",
+        "AppKit.NSView.frame(NSView)", "AppKit.NSView.frame(NSView,Foundation.NSRect) set",
+        "AppKit.NSSlider.minValue(NSSlider)", "AppKit.NSSlider.minValue(NSSlider,Double) set",
+        "AppKit.NSSlider.maxValue(NSSlider)", "AppKit.NSSlider.maxValue(NSSlider,Double) set",
+        "AppKit.NSControl.doubleValue(NSControl)", "AppKit.NSControl.doubleValue(NSControl,Double) set"
+    ]
+    let ключи = Array(Set((программа + изменить + [другая]).map(\.операция) + [номерОкна] +
+                         (соЗначениями ? ключиСвойств : [])))
 
     struct Квитанция: Decodable {
         let версия: UUID
         let редакцииОбработчиков: [String: String]
+        let сохраненоСвойств: Int?
     }
     struct Состояние: Decodable {
         let редакция: String
@@ -101,10 +112,19 @@ private let представление = ШагСобытияFUMA(операци
         let прежнееОкно = try await окноСеанса(сеанс)
         defer { сеанс.отключитьДействия(); прежнееОкно.close() }
         #expect(!сеанс.действие(.bind, элемент: "@ввод", программа: изменить).ошибка)
-        сохранённая = try ответ(Квитанция.self, await сеанс.построение(.checkpoint))
+        let ползунок = try #require(прежнееОкно.contentView?.subviews.compactMap { $0 as? NSSlider }.first)
+        let круг = try #require(прежнееОкно.contentView?.subviews.first { $0.frame.origin == CGPoint(x: 10, y: 20) })
+        прежнееОкно.title = "Изменённая сцена"
+        круг.setFrameSize(CGSize(width: 64, height: 69))
+        ползунок.maxValue = 300
+        ползунок.minValue = 200
+        ползунок.doubleValue = 247
+        сохранённая = try ответ(Квитанция.self, await сеанс.построение(.checkpoint, соЗначениями: соЗначениями))
+        #expect(сохранённая.сохраненоСвойств == (соЗначениями ? 7 : nil))
         #expect(!сеанс.действие(.bind, элемент: "@ввод", программа: [другая]).ошибка)
         let поздняя = try ответ(Квитанция.self, await сеанс.построение(.checkpoint))
         #expect(поздняя.редакцииОбработчиков != сохранённая.редакцииОбработчиков)
+        #expect(поздняя.сохраненоСвойств == сохранённая.сохраненоСвойств)
     }
 
     let новый = try СеансFUMA(разрешить: ключи, записыватьВСцену: каталог)
@@ -116,19 +136,49 @@ private let представление = ШагСобытияFUMA(операци
     let круг = try #require(новоеОкно.contentView?.subviews.first { $0.frame.origin == CGPoint(x: 10, y: 20) })
     let до = try ответ(Состояние.self, новый.действие(.status, элемент: "@ввод"))
     #expect(до.исполнено == 0)
-    #expect(круг.frame.size == CGSize(width: 40, height: 40))
-    ползунок.maxValue = 100
-    ползунок.doubleValue = 55
+    if соЗначениями {
+        #expect(новоеОкно.title == "Изменённая сцена")
+        #expect(круг.frame.size == CGSize(width: 64, height: 69))
+        #expect(ползунок.minValue == 200)
+        #expect(ползунок.maxValue == 300)
+        #expect(ползунок.doubleValue == 247)
+    } else {
+        #expect(новоеОкно.title.isEmpty)
+        #expect(круг.frame.size == CGSize(width: 40, height: 40))
+        ползунок.maxValue = 100
+    }
+    let следующее: Double = соЗначениями ? 255 : 55
+    ползунок.doubleValue = следующее
     #expect(NSApplication.shared.sendAction(try #require(ползунок.action), to: ползунок.target, from: ползунок))
     for _ in 0..<200 {
         let после = try ответ(Состояние.self, новый.действие(.status, элемент: "@ввод"))
         if после.исполнено == 1 {
             #expect(после.редакция == сохранённая.редакцииОбработчиков["ввод"])
             #expect(после.ошибка == nil)
-            #expect(круг.frame.size == CGSize(width: 55, height: 55))
+            #expect(круг.frame.size == CGSize(width: следующее, height: следующее))
             return
         }
         try await Task.sleep(for: .milliseconds(5))
     }
     Issue.record("Событие AppKit не обработано восстановленной сценой")
+}
+
+@Test @MainActor func построениеСценыПроверяетЛитералыИВерсиюЗначений() throws {
+    let ключи: Set<String> = [окно.операция, "AppKit.NSWindow.title(NSWindow)",
+        "AppKit.NSWindow.title(NSWindow,String) set", "AppKit.NSWindow.frame(NSWindow)",
+        "AppKit.NSWindow.setFrame(NSWindow,Foundation.NSRect,Bool)"]
+    let план = try ПостроениеСцены([окно], каталог: .общий, разрешены: ключи)
+    let значения = try ЗначенияСцены(план, разрешены: ключи)
+    let профиль = "fum.значения-сцены-appkit.1"
+    let слепок = СохранённыеЗначенияСцены(имя: "окно",
+        свойства: ["рамка": "[[150,150],[420,240]]", "заголовок": "\"Изменённая сцена\""])
+    try значения.проверить(.init(профиль: профиль, объекты: [слепок]))
+    #expect(throws: ЗначенияСцены.Отказ.формат) {
+        try значения.проверить(.init(профиль: "неизвестная.2", объекты: [слепок]))
+    }
+    let ссылка = СохранённыеЗначенияСцены(имя: "окно",
+        свойства: ["рамка": "@чужаяРамка", "заголовок": "\"FUMA\""])
+    #expect(throws: ЗначенияСцены.Отказ.формат) {
+        try значения.проверить(.init(профиль: профиль, объекты: [ссылка]))
+    }
 }
