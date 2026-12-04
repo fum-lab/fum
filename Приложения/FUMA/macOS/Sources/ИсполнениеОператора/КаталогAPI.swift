@@ -330,6 +330,14 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.relativeString(URL)", "String", "{ $0.relativeString } as @Sendable (URL) -> String", .компонентыURL)
             задать("FoundationEssentials.URL.scheme(URL)", "String?", "{ $0.scheme } as @Sendable (URL) -> String?", .компонентыURL)
             задать("FoundationEssentials.URL.user(URL,Bool)", "String?", "{ $0.user(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URL.!=(URL,URL)", "Bool", "{ $0 != $1 } as @Sendable (URL, URL) -> Bool", .компонентыURL)
+            задать("FoundationEssentials.URL.==(URL,URL)", "Bool", "{ $0 == $1 } as @Sendable (URL, URL) -> Bool", .компонентыURL)
+            задать("FoundationEssentials.URL.appendPathExtension(URL,String) mutating", "Void", "{ $0.appendPathExtension($1) } as @Sendable (inout URL, String) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            задать("FoundationEssentials.URL.appendingPathExtension(URL,String)", "URL", "{ $0.appendingPathExtension($1) } as @Sendable (URL, String) -> URL", .компонентыURL)
+            задать("FoundationEssentials.URL.deleteLastPathComponent(URL) mutating", "Void", "{ $0.deleteLastPathComponent() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            задать("FoundationEssentials.URL.deletePathExtension(URL) mutating", "Void", "{ $0.deletePathExtension() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            задать("FoundationEssentials.URL.deletingLastPathComponent(URL)", "URL", "{ $0.deletingLastPathComponent() } as @Sendable (URL) -> URL", .компонентыURL)
+            задать("FoundationEssentials.URL.deletingPathExtension(URL)", "URL", "{ $0.deletingPathExtension() } as @Sendable (URL) -> URL", .компонентыURL)
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
             }

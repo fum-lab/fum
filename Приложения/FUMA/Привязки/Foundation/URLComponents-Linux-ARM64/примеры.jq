@@ -123,3 +123,24 @@ row("no-url";"url(URLComponents)";{"1":"@edit"};"null")
       {"1":"@!address-absolute","2":.flag};($component.values[.i]|tojson))
   )
 )
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials.URL."+$name),"аргументы":$args,"результат":$result};
+  "https://h.example.invalid/dir/a%20b.txt?q=x#f" as $url |
+  "https://h.example.invalid/dir/?q=x#f" as $parent |
+  check("path-source";"init(string:String)";{"1":($url|tojson),"сохранить":"path-source"};"\"@path-source\""),
+  check("adding-extension";"appendingPathExtension(URL,String)";
+    {"1":"@!path-source","2":"\"gz\"","сохранить":"path-edit"};"\"@path-edit\""),
+  check("added-extension-url";"absoluteString(URL)";{"1":"@path-edit"};"\"https://h.example.invalid/dir/a%20b.txt.gz?q=x#f\""),
+  check("different-after-extension";"!=(URL,URL)";{"1":"@path-edit","2":"@!path-source"};"true"),
+  check("extract-parent";"deletingLastPathComponent(URL)";{"1":"@!path-source"};($parent|tojson)),
+  check("extract-stem";"deletingPathExtension(URL)";{"1":"@!path-source"};"\"https://h.example.invalid/dir/a%20b?q=x#f\""),
+  check("delete-extension";"deletePathExtension(URL) mutating";{"1":"@path-edit"};"null"),
+  check("equal-after-delete";"==(URL,URL)";{"1":"@path-edit","2":"@!path-source"};"true"),
+  check("append-extension";"appendPathExtension(URL,String) mutating";{"1":"@path-edit","2":"\"tar\""};"null"),
+  check("appended-extension-url";"absoluteString(URL)";{"1":"@path-edit"};"\"https://h.example.invalid/dir/a%20b.txt.tar?q=x#f\""),
+  check("delete-component";"deleteLastPathComponent(URL) mutating";{"1":"@path-edit"};"null"),
+  check("edited-parent";"absoluteString(URL)";{"1":"@path-edit"};($parent|tojson)),
+  check("untouched-source";"absoluteString(URL)";{"1":"@!path-source"};($url|tojson))
+)
