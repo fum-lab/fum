@@ -12,11 +12,16 @@ final class ФизическаяКлавиатураMac {
         guard монитор == nil else { return }
         монитор = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { событие in
             let перехвачено = MainActor.assumeIsolated {
-                guard событие.window?.isKeyWindow == true, let код = Self.коды[событие.keyCode] else { return false }
-                return принять(код, Self.фаза(событие), Self.модификаторы(событие.modifierFlags))
+                guard событие.window?.isKeyWindow == true else { return false }
+                return Self.передать(событие, принять: принять)
             }
             return перехвачено && событие.type == .keyDown ? nil : событие
         }
+    }
+
+    static func передать(_ событие: NSEvent, принять: (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Bool) -> Bool {
+        guard let код = коды[событие.keyCode] else { return false }
+        return принять(код, фаза(событие), модификаторы(событие.modifierFlags))
     }
 
     func отключить() {

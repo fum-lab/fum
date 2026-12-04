@@ -4,6 +4,19 @@ import FUMStructuringOperatorMemory
 import SwiftUI
 import ИсторияВерсий
 
+private enum РежимОкна: String {
+    case обычный
+    case показ = "--проверка-предъявления"
+    case клавиша = "--проверка-физической-клавиши"
+    case отладочныйMCP = "--отладочный-mcp"
+
+    init(_ аргументы: [String]) {
+        self = аргументы.dropFirst().first.flatMap(Self.init(rawValue:)) ?? .обычный
+    }
+
+    var проверяетПоказ: Bool { self == .показ || self == .клавиша }
+}
+
 struct ОкноТекстаFUMA: App {
     private let запуск = Result { try СеансОкнаТекста(аргументы: CommandLine.arguments) }
 
@@ -23,8 +36,7 @@ struct ОкноТекстаFUMA: App {
                 Text("Редактор FUMA: \(String(describing: ошибка))")
                     .padding(24)
                     .onAppear {
-                        if let режим = CommandLine.arguments.dropFirst().first,
-                           ["--проверка-предъявления", "--отладочный-mcp"].contains(режим) {
+                        if РежимОкна(CommandLine.arguments) != .обычный {
                             let строка = "Ошибка запуска редактора FUMA: \(ошибка)\n"
                             try? FileHandle.standardError.write(contentsOf: Data(строка.utf8))
                             exit(2)
@@ -55,6 +67,7 @@ final class СеансОкнаТекста: ObservableObject {
     private enum Отказ: Error {
         case нуженПутьКРепозиторию
         case нуженАбсолютныйКаталогИсторииВнеРепозитория
+        case проверкаКлавишиТребуетПустогоСеанса
     }
 
     @Published private(set) var кадр: РастрMetal.Кадр
@@ -78,16 +91,17 @@ final class СеансОкнаТекста: ObservableObject {
     private var подтверждённыйКадр: РастрMetal.Кадр
     private var номерСобытия = 0
     private(set) var номерКадра = 1
-    private let проверкаПоказа: Bool
-    private let отладочныйMCP: Bool
+    private let режим: РежимОкна
+    private var проверкаКлавиши = ПроверкаФизическойКлавиши()
     private var обслуживаетMCP = false
+    var проверяетКлавишу: Bool { режим == .клавиша }
 
     init(аргументы: [String]) throws {
-        проверкаПоказа = аргументы.dropFirst().first == "--проверка-предъявления"
-        отладочныйMCP = аргументы.dropFirst().first == "--отладочный-mcp"
-        let аргументы = проверкаПоказа || отладочныйMCP
+        режим = РежимОкна(аргументы)
+        let аргументы = режим != .обычный
             ? [аргументы[0]] + аргументы.dropFirst(2) : аргументы
         guard [2, 4].contains(аргументы.count), аргументы[1].hasPrefix("/") else { throw Отказ.нуженПутьКРепозиторию }
+        guard режим != .клавиша || аргументы.count == 2 else { throw Отказ.проверкаКлавишиТребуетПустогоСеанса }
         let корень = URL(filePath: аргументы[1], directoryHint: .isDirectory)
         var каталог: URL?
         if аргументы.count == 4 {
@@ -203,34 +217,46 @@ final class СеансОкнаТекста: ObservableObject {
     func предъявлено(_ квитанция: КвитанцияПоказаMetal) {
         guard квитанция.номерКадра == номерКадра else { return }
         состояниеПоказа = "Metal · \(квитанция.ширина) × \(квитанция.высота) пикселей · показан кадр \(номерКадра)"
-        if проверкаПоказа {
-            do {
-                let данные = try каноническиеДанные(квитанция)
-                try FileHandle.standardOutput.write(contentsOf: данные + Data([10]))
-                NSApplication.shared.terminate(nil)
-            } catch {
-                отказПоказа(String(describing: error))
+        guard режим.проверяетПоказ else { return }
+        do {
+            if проверяетКлавишу {
+                switch try проверкаКлавиши.принять(квитанция, события: номерСобытия, текст: память.текст.текст) {
+                case .нажать(let текстСистемы):
+                    try ПроверкаФизическойКлавиши.отправить(текстСистемы, принять: принять)
+                case .завершить(let наблюдения):
+                    try завершитьПроверку(наблюдения)
+                }
+            } else {
+                try завершитьПроверку(квитанция)
             }
+        } catch {
+            отказПоказа(String(describing: error))
         }
+    }
+
+    private func завершитьПроверку(_ свидетельство: some Encodable) throws {
+        let данные = try каноническиеДанные(свидетельство)
+        try FileHandle.standardOutput.write(contentsOf: данные + Data([10]))
+        NSApplication.shared.terminate(nil)
     }
 
     func отказПоказа(_ причина: String) {
         состояниеПоказа = "Metal · отказ предъявления · \(причина)"
-        if проверкаПоказа {
+        if режим.проверяетПоказ {
             try? FileHandle.standardError.write(contentsOf: Data((состояниеПоказа + "\n").utf8))
             exit(2)
         }
     }
 
     var наблюдениеПоказа: ((String) -> Void)? {
-        guard проверкаПоказа else { return nil }
+        guard режим.проверяетПоказ else { return nil }
         return { сообщение in
             try? FileHandle.standardError.write(contentsOf: Data(("Metal · " + сообщение + "\n").utf8))
         }
     }
 
     func служебныйРежим() async {
-        if отладочныйMCP, !обслуживаетMCP {
+        if режим == .отладочныйMCP, !обслуживаетMCP {
             обслуживаетMCP = true
             var сервер = ОтладочныйMCPРедактора(сеанс: self)
             do {
@@ -242,7 +268,7 @@ final class СеансОкнаТекста: ObservableObject {
                 exit(2)
             }
         }
-        guard проверкаПоказа else { return }
+        guard режим.проверяетПоказ else { return }
         do {
             try await Task.sleep(for: .seconds(5))
             отказПоказа("За 5 секунд не получена квитанция предъявления")
