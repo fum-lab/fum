@@ -68,6 +68,15 @@ public final class ЖурналПредъявленияFUMA {
     private var носитель: Сегмент?
     private var следующий = 0
 
+    func скопировать(из архив: URL, в каталог: URL, сеанс: UUID) throws {
+        guard корень == Self.путь(архив, сеанс: сеанс) else { throw ОтказИстории.неверныйВход }
+        guard let носитель else { return }
+        let цель = Self.путь(каталог, сеанс: сеанс)
+        try FileManager.default.createDirectory(at: цель, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        _ = try носитель.скопироватьПодтверждённое(в: цель)
+    }
+
     public init(каталог: URL, сеанс: UUID) {
         self.сеанс = сеанс
         корень = Self.путь(каталог, сеанс: сеанс)
