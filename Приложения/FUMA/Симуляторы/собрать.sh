@@ -55,13 +55,15 @@ guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"
 cmp "$glibc/ЯдроAPI.swift" "$b/ЯдроAPI.swift"
 integers=Приложения/FUMA/Привязки/Swift/Целые-Linux-ARM64
 guest mkdir -p целые-linux
-COPYFILE_DISABLE=1 tar cf - -C "$integers" Модуль0.swift Подключение.swift SHA256SUMS ключи.json примеры.jq |
+COPYFILE_DISABLE=1 tar cf - -C "$integers" Модуль0.swift Подключение.swift SHA256SUMS ключи.json примеры.jq проверить.sh |
   guest tar xf - -C целые-linux
 data=Приложения/FUMA/Привязки/Foundation/Data-Linux-ARM64
 guest mkdir -p data-linux
 COPYFILE_DISABLE=1 tar cf - -C "$data" Data.swift примеры.jq SHA256SUMS |
   guest tar xf - -C data-linux
 guest bash гость.sh --проверенные-привязки
+integers_count=$(guest bash целые-linux/проверить.sh "$swiftc" ./fum "$graph/результат-целых")
+printf 'Целые Swift: %s сверенных ответов у каждого исполнителя\n' "$integers_count"
 guest mkdir "$graph/проверка-данных"
 COPYFILE_DISABLE=1 tar cf - -C "$(dirname "$data")" \
   Data-Linux-ARM64/примеры.jq Data-Linux-ARM64/проверить.sh Base64/проверка.jsonl Base64/ожидание.jsonl |
