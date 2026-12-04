@@ -221,6 +221,10 @@ import Testing
     try Data().write(to: каталог.appendingPathComponent("размер-3.json"), options: .withoutOverwriting)
     #expect(throws: (any Error).self) { try журнал.подтвердить(ширина: 1700, высота: 300, масштаб: 2) }
     #expect(журнал.текущий == второй)
+    // Возврат к прежней геометрии после пропущенного изменения уже не дубликат.
+    #expect(throws: ОшибкаИсполнения.self) {
+      try журнал.подтвердить(ширина: 1601, высота: 221, масштаб: 1.5)
+    }
     #expect(throws: (any Error).self) { try журнал.подтвердить(ширина: 1800, высота: 300, масштаб: 2) }
 
     var определение = try #require(JSONSerialization.jsonObject(with: данные) as? [String: Any])
