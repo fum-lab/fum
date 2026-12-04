@@ -1,7 +1,7 @@
 import Foundation
 
 /// Обработчик принимает JSON-значение события и вызывает операции общего каталога.
-public struct ШагСобытияFUMA: Codable, Sendable {
+public struct ШагСобытияFUMA: Codable, Sendable, Equatable {
     let операция: String
     let аргументы: [String: String]
 

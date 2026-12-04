@@ -42,8 +42,13 @@ private let представление = ШагСобытияFUMA(операци
     }
 }
 
-@Test(arguments: [false, true])
-@MainActor func построениеСценыВосстанавливаетВыбранныйОбработчик(соЗначениями: Bool) async throws {
+enum РежимПроверкиСобытия: CaseIterable {
+    case безЗначений, соЗначениями, изменённыйСнимок, эффектВнеПрофиля, дваСобытия
+}
+
+@Test(arguments: РежимПроверкиСобытия.allCases)
+@MainActor func построениеСценыВосстанавливаетВыбранныйОбработчик(режим: РежимПроверкиСобытия) async throws {
+    let соЗначениями = режим != .безЗначений
     let путь = FileManager.default.temporaryDirectory
         .appendingPathComponent("сцена-тест-" + UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: false)
@@ -82,7 +87,8 @@ private let представление = ШагСобытияFUMA(операци
         "AppKit.NSSlider.maxValue(NSSlider)", "AppKit.NSSlider.maxValue(NSSlider,Double) set",
         "AppKit.NSControl.doubleValue(NSControl)", "AppKit.NSControl.doubleValue(NSControl,Double) set"
     ]
-    let ключи = Array(Set((программа + изменить + [другая]).map(\.операция) + [номерОкна] +
+    let выбранная = режим == .эффектВнеПрофиля ? изменить + [другая] : изменить
+    let ключи = Array(Set((программа + выбранная + [другая]).map(\.операция) + [номерОкна] +
                          (соЗначениями ? ключиСвойств : [])))
 
     struct Квитанция: Decodable {
@@ -94,6 +100,7 @@ private let представление = ШагСобытияFUMA(операци
         let редакция: String
         let исполнено: Int
         let ошибка: String?
+        let событие: UUID?
     }
     func ответ<T: Decodable>(_ тип: T.Type, _ ответ: (текст: String, ошибка: Bool)) throws -> T {
         try #require(!ответ.ошибка, "\(ответ.текст)")
@@ -111,7 +118,7 @@ private let представление = ШагСобытияFUMA(операци
         _ = try ответ(Квитанция.self, await сеанс.построение(.build, программа: программа))
         let прежнееОкно = try await окноСеанса(сеанс)
         defer { сеанс.отключитьДействия(); прежнееОкно.close() }
-        #expect(!сеанс.действие(.bind, элемент: "@ввод", программа: изменить).ошибка)
+        #expect(!сеанс.действие(.bind, элемент: "@ввод", программа: выбранная).ошибка)
         let ползунок = try #require(прежнееОкно.contentView?.subviews.compactMap { $0 as? NSSlider }.first)
         let круг = try #require(прежнееОкно.contentView?.subviews.first { $0.frame.origin == CGPoint(x: 10, y: 20) })
         прежнееОкно.title = "Изменённая сцена"
@@ -127,40 +134,108 @@ private let представление = ШагСобытияFUMA(операци
         #expect(поздняя.сохраненоСвойств == сохранённая.сохраненоСвойств)
     }
 
-    let новый = try СеансFUMA(разрешить: ключи, записыватьВСцену: каталог)
-    let собрана = try ответ(Квитанция.self, await новый.построение(.reopen, версия: сохранённая.версия))
-    let новоеОкно = try await окноСеанса(новый)
-    defer { новый.отключитьДействия(); новоеОкно.close() }
-    #expect(собрана.редакцииОбработчиков == сохранённая.редакцииОбработчиков)
-    let ползунок = try #require(новоеОкно.contentView?.subviews.compactMap { $0 as? NSSlider }.first)
-    let круг = try #require(новоеОкно.contentView?.subviews.first { $0.frame.origin == CGPoint(x: 10, y: 20) })
-    let до = try ответ(Состояние.self, новый.действие(.status, элемент: "@ввод"))
-    #expect(до.исполнено == 0)
-    if соЗначениями {
-        #expect(новоеОкно.title == "Изменённая сцена")
-        #expect(круг.frame.size == CGSize(width: 64, height: 69))
-        #expect(ползунок.minValue == 200)
-        #expect(ползунок.maxValue == 300)
-        #expect(ползунок.doubleValue == 247)
-    } else {
-        #expect(новоеОкно.title.isEmpty)
-        #expect(круг.frame.size == CGSize(width: 40, height: 40))
-        ползунок.maxValue = 100
-    }
-    let следующее: Double = соЗначениями ? 255 : 55
-    ползунок.doubleValue = следующее
-    #expect(NSApplication.shared.sendAction(try #require(ползунок.action), to: ползунок.target, from: ползунок))
-    for _ in 0..<200 {
-        let после = try ответ(Состояние.self, новый.действие(.status, элемент: "@ввод"))
-        if после.исполнено == 1 {
-            #expect(после.редакция == сохранённая.редакцииОбработчиков["ввод"])
-            #expect(после.ошибка == nil)
-            #expect(круг.frame.size == CGSize(width: следующее, height: следующее))
-            return
+    let событие: UUID
+    let версияДо: UUID
+    let версияПосле: UUID
+    do {
+        let новый = try СеансFUMA(разрешить: ключи, записыватьВСцену: каталог)
+        let собрана = try ответ(Квитанция.self, await новый.построение(.reopen, версия: сохранённая.версия))
+        let новоеОкно = try await окноСеанса(новый)
+        defer { новый.отключитьДействия(); новоеОкно.close() }
+        #expect(собрана.редакцииОбработчиков == сохранённая.редакцииОбработчиков)
+        let ползунок = try #require(новоеОкно.contentView?.subviews.compactMap { $0 as? NSSlider }.first)
+        let круг = try #require(новоеОкно.contentView?.subviews.first { $0.frame.origin == CGPoint(x: 10, y: 20) })
+        let до = try ответ(Состояние.self, новый.действие(.status, элемент: "@ввод"))
+        #expect(до.исполнено == 0)
+        if соЗначениями {
+            #expect(новоеОкно.title == "Изменённая сцена")
+            #expect(круг.frame.size == CGSize(width: 64, height: 69))
+            #expect(ползунок.minValue == 200)
+            #expect(ползунок.maxValue == 300)
+            #expect(ползунок.doubleValue == 247)
+        } else {
+            #expect(новоеОкно.title.isEmpty)
+            #expect(круг.frame.size == CGSize(width: 40, height: 40))
+            ползунок.maxValue = 100
         }
-        try await Task.sleep(for: .milliseconds(5))
+        let следующее: Double = соЗначениями ? 255 : 55
+        func доставить(_ значение: Double, номер: Int) async throws -> Состояние {
+            ползунок.doubleValue = значение
+            #expect(NSApplication.shared.sendAction(try #require(ползунок.action), to: ползунок.target, from: ползунок))
+            for _ in 0..<200 {
+                let после = try ответ(Состояние.self, новый.действие(.status, элемент: "@ввод"))
+                if после.исполнено == номер { return после }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            return try #require(nil as Состояние?, "Событие AppKit не обработано восстановленной сценой")
+        }
+        let после = try await доставить(следующее, номер: 1)
+        #expect(после.редакция == сохранённая.редакцииОбработчиков["ввод"])
+        #expect(после.ошибка == nil)
+        #expect(круг.frame.size == CGSize(width: следующее, height: следующее))
+        событие = try #require(после.событие)
+        версияДо = собрана.версия
+        if режим == .изменённыйСнимок {
+            круг.setFrameSize(CGSize(width: 99, height: 99))
+        }
+        if режим == .дваСобытия {
+            let второе = try await доставить(256, номер: 2)
+            #expect(второе.событие != nil && второе.событие != событие)
+        }
+        версияПосле = try ответ(Квитанция.self, await новый.построение(.checkpoint)).версия
     }
-    Issue.record("Событие AppKit не обработано восстановленной сценой")
+
+    if режим == .безЗначений {
+        await #expect(throws: ПроверкаСобытияВСцене.Отказ.значения) {
+            try await ЖурналСобытийСцены.сверитьВСцене(каталог: каталог, событие: событие, версияПосле: версияПосле)
+        }
+        return
+    }
+    await #expect(throws: ПроверкаСобытияВСцене.Отказ.границы) {
+        try await ЖурналСобытийСцены.сверитьВСцене(каталог: каталог, событие: событие, версияПосле: версияДо)
+    }
+    if режим == .дваСобытия {
+        await #expect(throws: ПроверкаСобытияВСцене.Отказ.границы) {
+            try await ЖурналСобытийСцены.сверитьВСцене(каталог: каталог, событие: событие, версияПосле: версияПосле)
+        }
+        return
+    }
+    if режим == .эффектВнеПрофиля {
+        await #expect(throws: ПроверкаСобытияВСцене.Отказ.операция) {
+            try await ЖурналСобытийСцены.сверитьВСцене(каталог: каталог, событие: событие, версияПосле: версияПосле)
+        }
+        return
+    }
+
+    let сегмент = каталог.appendingPathComponent("сегмент.fumobs")
+    let байты = try Data(contentsOf: сегмент)
+    let результат = try await ЖурналСобытийСцены.сверитьВСцене(
+        каталог: каталог, событие: событие, версияПосле: версияПосле)
+    #expect(try Data(contentsOf: сегмент) == байты)
+
+    struct Сравнение: Decodable {
+        let различияОтветов: [Int]
+        let различияСвойств: [Свойство]
+        struct Свойство: Decodable {
+            let объект: String
+            let имя: String
+            let сохранённое: String
+            let наблюдённое: String
+        }
+    }
+    let сравнение = try JSONDecoder().decode(Сравнение.self, from: результат.данные)
+    #expect(сравнение.различияОтветов.isEmpty)
+    if режим == .изменённыйСнимок {
+        #expect(результат.код == 3)
+        let свойство = try #require(сравнение.различияСвойств.first)
+        #expect(сравнение.различияСвойств.count == 1)
+        #expect(свойство.объект == "круг" && свойство.имя == "рамка")
+        #expect(свойство.сохранённое == "[[10,20],[99,99]]")
+        #expect(свойство.наблюдённое == "[[10,20],[255,255]]")
+    } else {
+        #expect(результат.код == 0)
+        #expect(сравнение.различияСвойств.isEmpty)
+    }
 }
 
 @Test @MainActor func построениеСценыПроверяетЛитералыИВерсиюЗначений() throws {
@@ -221,7 +296,9 @@ private let представление = ШагСобытияFUMA(операци
     let обработчик = ШагСобытияFUMA(операция: СнимокКадраСцены.операцияЗаливки,
         аргументы: ["1": "@полотно", "2": "@очередь", "3": "$событие:xFraction", "4": "0.25", "5": "0.1"])
     let номерОкна = "AppKit.NSWindow.windowNumber(NSWindow)"
-    let ключи = поток.map(\.операция) + [обработчик.операция, номерОкна]
+    let ключи = поток.map(\.операция) + [обработчик.операция, номерОкна,
+        "AppKit.NSWindow.title(NSWindow)", "AppKit.NSWindow.title(NSWindow,String) set",
+        "AppKit.NSWindow.frame(NSWindow)", "AppKit.NSWindow.setFrame(NSWindow,Foundation.NSRect,Bool)"]
 
     struct ОтветПостроения: Decodable {
         let версия: UUID
@@ -274,7 +351,7 @@ private let представление = ШагСобытияFUMA(операци
         let первая = try ответ(СтатусКадра.self, await сеанс.версияКадра(.статус, элемент: "@полотно"))
         try await доставить(0.25, сеанс: сеанс, окно: староеОкно, номер: 2)
         _ = try ответ(СтатусКадра.self, await сеанс.версияКадра(.undo, элемент: "@полотно"))
-        сохранённая = try ответ(ОтветПостроения.self, await сеанс.построение(.checkpoint))
+        сохранённая = try ответ(ОтветПостроения.self, await сеанс.построение(.checkpoint, соЗначениями: true))
         прежняяСерия = первая.серия
         try #require(сохранённая.кадр != nil)
         #expect(сохранённая.кадр == первая.текущая)
@@ -282,6 +359,8 @@ private let представление = ШагСобытияFUMA(операци
 
     let новаяСерия: UUID
     let версияОткрытия: UUID
+    let версияПослеЩелчка: UUID
+    let щелчок: UUID
     do {
         let сеанс = try СеансFUMA(разрешить: ключи, записыватьВСцену: каталог)
         let открытая = try ответ(ОтветПостроения.self, await сеанс.построение(.reopen, версия: сохранённая.версия))
@@ -289,7 +368,7 @@ private let представление = ШагСобытияFUMA(операци
         defer { сеанс.отключитьДействия(); новоеОкно.close() }
         #expect(!новоеОкно.isVisible)
         #expect(открытая.кадр == сохранённая.кадр)
-        #expect(открытая.вызововОткрытия == поток.count + 1)
+        #expect(открытая.вызововОткрытия == поток.count + 4 + 1)
         версияОткрытия = открытая.версия
         let начальное = try ответ(СтатусКадра.self, await сеанс.версияКадра(.статус, элемент: "@полотно"))
         новаяСерия = начальное.серия
@@ -300,7 +379,15 @@ private let представление = ШагСобытияFUMA(операци
         try await доставить(0.5, сеанс: сеанс, окно: новоеОкно, номер: 1)
         let после = try ответ(СтатусКадра.self, await сеанс.версияКадра(.статус, элемент: "@полотно"))
         #expect(после.отмена == сохранённая.кадр)
+        щелчок = try #require(после.текущая.flatMap(UUID.init(uuidString:)))
+        версияПослеЩелчка = try ответ(ОтветПостроения.self, await сеанс.построение(.checkpoint)).версия
     }
+    let байты = try Data(contentsOf: каталог.appendingPathComponent("сегмент.fumobs"))
+    let сверка = try await ЖурналСобытийСцены.сверитьВСцене(каталог: каталог,
+        событие: щелчок, версияПосле: версияПослеЩелчка)
+    #expect(сверка.код == 0)
+    #expect(try Data(contentsOf: каталог.appendingPathComponent("сегмент.fumobs")) == байты)
+
     let после = try JSONDecoder().decode(СтатусКадра.self,
         from: ЖурналСобытийСцены.версииКадров(каталог: каталог, серия: новаяСерия))
     #expect(после.отмена == сохранённая.кадр)
@@ -315,7 +402,8 @@ private let представление = ШагСобытияFUMA(операци
     }
     let экспорт = try JSONDecoder().decode(Экспорт.self,
         from: ЖурналСобытийСцены.потокСцены(каталог: каталог, версия: версияОткрытия))
-    #expect(экспорт.поток.map(\.операция) == поток.map(\.операция) + [СнимокКадраСцены.операцияЗаливки])
+    #expect(экспорт.поток.prefix(поток.count).map(\.операция) == поток.map(\.операция))
+    #expect(экспорт.поток.last?.операция == СнимокКадраСцены.операцияЗаливки)
     let последний = try #require(экспорт.поток.last)
     let ответMetal = try #require(экспорт.ответы[последний.id])
     let drawable = try JSONDecoder().decode([Int].self, from: Data(ответMetal.utf8))
