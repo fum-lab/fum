@@ -1,7 +1,10 @@
 import Foundation
 
 public struct СобытиеКлавишиFUMA: Encodable, Sendable {
-    public enum Фаза: String, Encodable, Sendable { case вниз, вверх, повтор }
+    public enum Фаза: String, Encodable, Sendable {
+        case вниз, вверх, повтор
+        case потеряФокуса = "потеря-фокуса"
+    }
 
     public let номер, клавиша: Int
     public let фаза: Фаза
@@ -16,7 +19,7 @@ public struct СобытиеКлавишиFUMA: Encodable, Sendable {
 }
 
 public struct ТаблицаКлавишFUMA: Sendable {
-    fileprivate let узел: УзелОпределения
+    let узел: УзелОпределения
 
     public init(_ данные: Data) throws {
         var разбор = try РазборОпределения(данные)
@@ -50,7 +53,7 @@ public struct ПереходТекстаFUMA: Decodable, Equatable, Sendable {
 /// Передаёт событие двум программам FUMA и возвращает состояние потребителю.
 public struct ВводТекстаFUMA {
     private struct ЗапросНазначения: Encodable {
-        let событие: СобытиеКлавишиFUMA
+        let событие: УзелОпределения
         let раскладка: УзелОпределения
     }
 
@@ -68,13 +71,25 @@ public struct ВводТекстаFUMA {
 
     public func принять(_ событие: СобытиеКлавишиFUMA, раскладка: ТаблицаКлавишFUMA,
                         после память: ПамятьТекстаFUMA) throws -> ПереходТекстаFUMA {
-        let действие = try выполнить(назначение, ЗапросНазначения(событие: событие, раскладка: раскладка.узел))
-        var разбор = try РазборОпределения(действие, входJSON: true)
-        let запрос = ЗапросПерехода(память: память, назначение: try разбор.разобрать())
-        return try JSONDecoder().decode(ПереходТекстаFUMA.self, from: выполнить(переход, запрос))
+        let событие = try Self.узел(каноническиеДанные(событие))
+        return try применить(назначить(событие, раскладка: раскладка), после: память)
     }
 
-    private func выполнить(_ программа: ОпределениеОператора, _ вход: some Encodable) throws -> Data {
+    func назначить(_ событие: УзелОпределения, раскладка: ТаблицаКлавишFUMA) throws -> УзелОпределения {
+        try Self.узел(Self.выполнить(назначение, ЗапросНазначения(событие: событие, раскладка: раскладка.узел)))
+    }
+
+    func применить(_ назначение: УзелОпределения, после память: ПамятьТекстаFUMA) throws -> ПереходТекстаFUMA {
+        let запрос = ЗапросПерехода(память: память, назначение: назначение)
+        return try JSONDecoder().decode(ПереходТекстаFUMA.self, from: Self.выполнить(переход, запрос))
+    }
+
+    static func узел(_ данные: Data) throws -> УзелОпределения {
+        var разбор = try РазборОпределения(данные, входJSON: true)
+        return try разбор.разобрать()
+    }
+
+    static func выполнить(_ программа: ОпределениеОператора, _ вход: some Encodable) throws -> Data {
         let json = String(decoding: try каноническиеДанные(вход), as: UTF8.self)
         let результат = try AutomationExecutor.выполнить(программа, вход: .текст(json)).результат
         guard case .текст(let ответ) = результат else {

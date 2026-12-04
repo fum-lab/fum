@@ -8,15 +8,14 @@ import IOKit.hidsystem
 final class ФизическаяКлавиатураMac {
     private var монитор: Any?
 
-    func подключить(_ принять: @escaping (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Void) {
+    func подключить(_ принять: @escaping (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Bool) {
         guard монитор == nil else { return }
         монитор = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { событие in
-            MainActor.assumeIsolated {
-                if событие.window?.isKeyWindow == true, let код = Self.коды[событие.keyCode] {
-                    принять(код, Self.фаза(событие), Self.модификаторы(событие.modifierFlags))
-                }
+            let перехвачено = MainActor.assumeIsolated {
+                guard событие.window?.isKeyWindow == true, let код = Self.коды[событие.keyCode] else { return false }
+                return принять(код, Self.фаза(событие), Self.модификаторы(событие.modifierFlags))
             }
-            return событие
+            return перехвачено && событие.type == .keyDown ? nil : событие
         }
     }
 
