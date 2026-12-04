@@ -15,7 +15,7 @@ struct КаталогAPI: Sendable {
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеData, удалениеData, шагИтератораData
-        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов
+        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов, явныйИнтервалDate
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -55,6 +55,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "неизвестно", "изменение-первого-аргумента", "регистрация-inout")
             case .файлы:
                 признаки = ("нечистая", "чтение-файловой-системы", "внешнее", "запрос-FileManager")
+            case .явныйИнтервалDate:
+                признаки = ("чистая", "нет", "нет", "явный-интервал-Date")
             case .часы:
                 признаки = ("нечистая", "чтение-часов", "внешнее", "текущее-время-Date")
             case .байтыData:
@@ -182,6 +184,14 @@ struct КаталогAPI: Sendable {
                    "{ $0.fileExists(atPath: $1) } as @MainActor @Sendable (FileManager, String) -> Bool", .файлы)
             задать("Foundation.FileManager.contentsOfDirectory(FileManager,String) throws", "[String]",
                    "{ try $0.contentsOfDirectory(atPath: $1) } as @MainActor @Sendable (FileManager, String) throws -> [String]", .файлы)
+            задать("Foundation.Date.addingTimeInterval(Date,TimeInterval)", "Date", "{ $0.addingTimeInterval($1) } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
+            задать("Foundation.Date.init(timeInterval:TimeInterval,since:Date)", "Date", "{ Date(timeInterval: $0, since: $1) } as @Sendable (TimeInterval, Date) -> Date", .явныйИнтервалDate)
+            задать("Foundation.Date.init(timeIntervalSince1970:TimeInterval)", "Date", "{ Date(timeIntervalSince1970: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
+            задать("Foundation.Date.init(timeIntervalSinceReferenceDate:TimeInterval)", "Date", "{ Date(timeIntervalSinceReferenceDate: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
+            задать("Foundation.Date.timeIntervalBetween1970AndReferenceDate()", "Double", "{ Date.timeIntervalBetween1970AndReferenceDate } as @Sendable () -> Double", .явныйИнтервалDate)
+            задать("Foundation.Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
+            задать("Foundation.Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
+            задать("Foundation.Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
             задать("Foundation.Date.init()", "Date", "{ Date() } as @Sendable () -> Date", .часы)
             задать("Foundation.Date.timeIntervalSinceReferenceDate()", "TimeInterval",
                    "{ Date.timeIntervalSinceReferenceDate } as @Sendable () -> TimeInterval", .часы)
