@@ -125,13 +125,18 @@ fi
 checked=()
 case "${1:-}" in
   --проверенные-привязки)
-    test "$#" = 1
-    (cd целые-linux; sha256sum --strict -c SHA256SUMS)
-    (cd data-linux; sha256sum --strict -c SHA256SUMS)
-    (cd uuid-linux; sha256sum --strict -c SHA256SUMS)
-    checked=(-D FUMA_LINUX_CHECKED_INTEGERS целые-linux/Модуль0.swift целые-linux/Подключение.swift
-              -D FUMA_LINUX_CHECKED_DATA data-linux/Data.swift
-              -D FUMA_LINUX_CHECKED_UUID uuid-linux/UUID.swift)
+    [[ $# == 2 && "$2" == /* ]]
+    release_root=$2
+    releases=$(jq -ce -f проверить-выпуски-linux.jq "$release_root/список.json")
+    while IFS= read -r release; do
+      directory="$release_root/$(jq -r '."каталог"' <<< "$release")"
+      definition=$(jq -r '."определение"' <<< "$release")
+      (cd "$directory"; sha256sum --strict -c SHA256SUMS)
+      checked+=(-D "$definition")
+      while IFS= read -r file; do
+        checked+=("$directory/$file")
+      done < <(jq -r '."исходники"[]' <<< "$release")
+    done < <(printf '%s\n' "$releases" | jq -c '.[] | select(."определение" != null)')
     ;;
   "") test "$#" = 0 ;;
   *) exit 2 ;;

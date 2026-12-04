@@ -53,35 +53,33 @@ guest bash -s -- "$swiftc" / "$graph/unistd" < "$b/граф-glibc.sh"
 guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"
 "$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$glibc/Glibc.symbols.json" > "$glibc/ЯдроAPI.swift"
 cmp "$glibc/ЯдроAPI.swift" "$b/ЯдроAPI.swift"
-integers=Приложения/FUMA/Привязки/Swift/Целые-Linux-ARM64
-guest mkdir -p целые-linux
-COPYFILE_DISABLE=1 tar cf - -C "$integers" Модуль0.swift Подключение.swift SHA256SUMS ключи.json примеры.jq проверить.sh |
-  guest tar xf - -C целые-linux
-data=Приложения/FUMA/Привязки/Foundation/Data-Linux-ARM64
-guest mkdir -p data-linux
-COPYFILE_DISABLE=1 tar cf - -C "$data" Data.swift примеры.jq SHA256SUMS |
-  guest tar xf - -C data-linux
-uuid=Приложения/FUMA/Привязки/Foundation/UUID-Linux-ARM64
-guest mkdir -p uuid-linux
-COPYFILE_DISABLE=1 tar cf - -C "$uuid" UUID.swift примеры.jq SHA256SUMS проверить.sh |
-  guest tar xf - -C uuid-linux
-guest bash гость.sh --проверенные-привязки
-uuid_count=$(guest bash uuid-linux/проверить.sh "$swiftc" ./fum "$graph/результат-uuid")
-printf 'UUID Foundation: %s сверенных ответов у каждого исполнителя\n' "$uuid_count"
-integers_count=$(guest bash целые-linux/проверить.sh "$swiftc" ./fum "$graph/результат-целых")
-printf 'Целые Swift: %s сверенных ответов у каждого исполнителя\n' "$integers_count"
-guest mkdir "$graph/проверка-данных"
-COPYFILE_DISABLE=1 tar cf - -C "$(dirname "$data")" \
-  Data-Linux-ARM64/примеры.jq Data-Linux-ARM64/проверить.sh Base64/проверка.jsonl Base64/ожидание.jsonl |
-  guest tar xf - -C "$graph/проверка-данных"
-data_count=$(guest bash "$graph/проверка-данных/Data-Linux-ARM64/проверить.sh" "$swiftc" ./fum "$graph/результат-данных")
-printf 'Data и Base64: %s сверенных ответов у каждого исполнителя\n' "$data_count"
-dates=Приложения/FUMA/Привязки/Foundation/Values
-guest mkdir "$graph/проверка-дат"
-COPYFILE_DISABLE=1 tar cf - -C "$dates" даты.jq проверить-даты.sh |
-  guest tar xf - -C "$graph/проверка-дат"
-dates_count=$(guest bash "$graph/проверка-дат/проверить-даты.sh" "$swiftc" ./fum "$graph/результат-дат")
-printf 'Даты Foundation: %s сверенных ответов у каждого исполнителя\n' "$dates_count"
+releases=$(jq -ce -f "$b/проверить-выпуски-linux.jq" "$b/выпуски-linux.json")
+release_root="$graph/выпуски"
+guest mkdir "$release_root"
+printf '%s\n' "$releases" | guest tee "$release_root/список.json" >/dev/null
+files=()
+while IFS= read -r file; do
+  files+=("$file")
+done < <(printf '%s\n' "$releases" | jq -r '
+  [.[] | ."каталог" as $dir |
+    ((."исходники" + ."файлы" + [."проверка"])[] | $dir + "/" + .),
+    ."дополнительно"[]] | unique[]')
+COPYFILE_DISABLE=1 tar cf - -C Приложения/FUMA/Привязки -- "${files[@]}" |
+  guest tar xf - -C "$release_root"
+guest bash гость.sh --проверенные-привязки "$release_root"
+verified=0
+while IFS= read -r release; do
+  checker=$(jq -r '."каталог" + "/" + ."проверка"' <<< "$release")
+  name=$(jq -r '."имя"' <<< "$release")
+  title=$(jq -r '."надпись"' <<< "$release")
+  count=$(guest bash "$release_root/$checker" "$swiftc" ./fum "$graph/результат-$name" </dev/null)
+  verified=$((verified + 1))
+  printf '%s: %s сверенных ответов у каждого исполнителя\n' "$title" "$count"
+done < <(printf '%s\n' "$releases" | jq -c '.[]')
+[[ "$verified" -eq "$(jq length <<< "$releases")" ]] || {
+  echo 'Выполнены не все проверки выпусков Linux' >&2
+  exit 1
+}
 for f in linux-перевод.swift ЯдроAPI.swift вызовы.tsv;do guest cat "$f" | cmp "$b/$f" -;done
 for f in fum.cpio.gz перевод.cpio.gz;do guest cat "$f" > "$dir/$f";done
 swift build --product fum-linux
