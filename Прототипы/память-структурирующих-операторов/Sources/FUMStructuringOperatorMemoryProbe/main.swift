@@ -160,14 +160,17 @@ struct FUMStructuringOperatorMemoryProbe {
         try исполнить(Array(arguments.dropFirst()))
         return
       }
+      if arguments.first == "повторить-с-сечением" {
+        guard arguments.count == 2 else { throw CocoaError(.fileReadInvalidFileName) }
+        let запись = try ВоспроизводимыйГраф.открыть(URL(fileURLWithPath: arguments[1]))
+        try вывестиОтчёт(запись.повторитьССечением())
+        return
+      }
       if arguments.first == "сравнить-графы" {
         guard arguments.count == 3 else { throw CocoaError(.fileReadInvalidFileName) }
         let запись = try ВоспроизводимыйГраф.открыть(URL(fileURLWithPath: arguments[1]))
         let кандидат = try ВоспроизводимыйГраф(КонечныйВвод.определение(arguments[2]))
-        let кодировщик = JSONEncoder()
-        кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        let отчёт = try запись.сравнить(с: кандидат)
-        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(отчёт) + Data([10]))
+        try вывестиОтчёт(запись.сравнить(с: кандидат))
         return
       }
       if arguments.first == "повторить-параллельно" {
@@ -209,6 +212,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
+            FUMStructuringOperatorMemoryProbe повторить-с-сечением <файл-записи> (выводит весь сохранённый вход)
 
           The default run is local, deterministic, fixture-only, and performs no external effects.
           Чистое исполнение читает отдельный конечный stdin. Результат JSON — stdout;
@@ -269,4 +273,10 @@ struct FUMStructuringOperatorMemoryProbe {
     FileHandle.standardOutput.write(data)
     FileHandle.standardOutput.write(Data("\n".utf8))
   }
+}
+
+private func вывестиОтчёт(_ отчёт: some Encodable) throws {
+  let кодировщик = JSONEncoder()
+  кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+  try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(отчёт) + Data([10]))
 }

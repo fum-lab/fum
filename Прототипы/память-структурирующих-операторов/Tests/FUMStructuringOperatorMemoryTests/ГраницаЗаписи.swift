@@ -76,6 +76,30 @@ import Testing
     #expect(try граф.исполнить(запись) == "7")
   }
 
+  @Test(arguments: [20, 50]) func сечениеДвухИсточников(яркость: Int) throws {
+    let путь = пакет.deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("fuma/packages/граница-записи/два-источника.json")
+    let данные = try Data(contentsOf: путь)
+    let граф = try ВоспроизводимыйГраф(данные)
+    let файл = пакет.appendingPathComponent(".build/сечение-\(UUID()).json")
+    defer { try? FileManager.default.removeItem(at: файл) }
+    let вход = #"{"яркость":\#(яркость),"порог":7,"версияПризнака":"v1","прежнийВывод":9}"#
+    _ = try граф.записать(вход, в: файл)
+    let запись = try ВоспроизводимыйГраф.открыть(файл)
+    let отчёт = try запись.повторитьССечением()
+    #expect(отчёт.используются == ["порог", "яркость"])
+    #expect(отчёт.толькоЗаписаны == ["версияПризнака", "прежнийВывод"])
+    #expect(отчёт.неЗаписаны == ["кадр"])
+    #expect(отчёт.пересчёт == (яркость == 20 ? "0" : "7"))
+    try проверитьОтчёт(["повторить-с-сечением", файл.path], отчёт)
+    #expect(отчёт.запись.contains(#""прежнийВывод":9"#))
+    var объект = try #require(JSONSerialization.jsonObject(with: данные) as? [String: Any])
+    var поля = try #require(объект["входы"] as? [String: [String: String]])
+    поля["порог"]?["источник"] = "наблюдение"
+    объект["входы"] = поля
+    отказ(try JSONSerialization.data(withJSONObject: объект), "нет-записи")
+  }
+
   @Test func сравнениеНаЗаписиСохраняетОтказИНеПереписываетИсторию() throws {
     let данные = try программа()
     let исходный = try ВоспроизводимыйГраф(данные)
@@ -102,20 +126,25 @@ import Testing
     let путь = файл.appendingPathExtension("граф.json")
     try новый.программа.write(to: путь, options: .withoutOverwriting)
     defer { try? FileManager.default.removeItem(at: путь) }
+    try проверитьОтчёт(["сравнить-графы", файл.path, путь.path], пара)
+    #expect(throws: ОшибкаИсполнения.self) { try новый.исполнить(запись) }
+    #expect(try Data(contentsOf: файл) == до)
+  }
+
+  private final class ПакетПроверки: NSObject {}
+
+  private func проверитьОтчёт(_ команда: [String], _ образец: some Encodable) throws {
     #if os(macOS)
-    final class ПакетПроверки: NSObject {}
     let продукт = Bundle(for: ПакетПроверки.self).bundleURL
     #else
     let продукт = try #require(Bundle.main.executableURL)
     #endif
     let инструмент = продукт.deletingLastPathComponent().appendingPathComponent("FUMStructuringOperatorMemoryProbe")
-    let запуск = try ЗапускПроверки(инструмент, ["сравнить-графы", файл.path, путь.path], папка: пакет)
+    let запуск = try ЗапускПроверки(инструмент, команда, папка: пакет)
     try #require(запуск.код == 0)
     let отчёт = try JSONSerialization.jsonObject(with: запуск.вывод) as? NSDictionary
-    let ожидание = try JSONSerialization.jsonObject(with: каноническиеДанные(пара)) as? NSDictionary
+    let ожидание = try JSONSerialization.jsonObject(with: каноническиеДанные(образец)) as? NSDictionary
     #expect(try #require(отчёт) == #require(ожидание))
-    #expect(throws: ОшибкаИсполнения.self) { try новый.исполнить(запись) }
-    #expect(try Data(contentsOf: файл) == до)
   }
 
   @Test func записьПовторИПеревод() throws {
