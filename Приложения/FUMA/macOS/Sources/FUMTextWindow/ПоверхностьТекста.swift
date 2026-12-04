@@ -7,7 +7,7 @@ struct ПоверхностьТекста: View {
     @FocusState private var фокус: Bool
     @Environment(\.scenePhase) private var фазаСцены
 
-    private var слушатьКлавиатуру: Bool { фокус && фазаСцены == .active && !сеанс.проверяетКлавишу }
+    private var слушатьКлавиатуру: Bool { фокус && фазаСцены == .active && !сеанс.синтетическийВвод }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
