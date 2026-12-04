@@ -6,14 +6,16 @@ public struct СледКлавишиFUMA: Codable, Equatable, Sendable {
     public let событие: СобытиеКлавишиFUMA
     public let приёмНаносекунды: UInt64
     public let сборка, раскладка: String?
+    public let правка: ПравкаТекстаFUMA?
 
     public init(сеанс: UUID, событие: СобытиеКлавишиFUMA, приёмНаносекунды: UInt64,
-                сборка: String?, раскладка: String?) {
+                сборка: String?, раскладка: String?, правка: ПравкаТекстаFUMA? = nil) {
         self.сеанс = сеанс
         self.событие = событие
         self.приёмНаносекунды = приёмНаносекунды
         self.сборка = сборка
         self.раскладка = раскладка
+        self.правка = правка
     }
 }
 

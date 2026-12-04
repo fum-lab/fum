@@ -44,10 +44,16 @@ public struct ПамятьТекстаFUMA: Codable, Equatable, Sendable {
     }
 }
 
+/// Полуоткрытый диапазон байтов в предыдущем тексте и длина вставки в байтах результата.
+public struct ПравкаТекстаFUMA: Codable, Equatable, Sendable {
+    public let началоБайт, конецБайт, байтовВставки: Int
+}
+
 public struct ПереходТекстаFUMA: Decodable, Equatable, Sendable {
     public let память: ПамятьТекстаFUMA
     public let изменилось: Bool
     public let исход: String
+    public let правка: ПравкаТекстаFUMA?
 }
 
 /// Передаёт событие двум программам FUMA и возвращает состояние потребителю.
