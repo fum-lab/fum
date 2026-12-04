@@ -1,5 +1,6 @@
 import CoreFoundation
 import Foundation
+import ИсторияВерсий
 
 /// Локальный отладочный stdio-транспорт одного окна. Обработчик действует на главном акторе редактора.
 @MainActor
@@ -8,10 +9,34 @@ struct ОтладочныйMCPРедактора {
     private enum Стадия { case ожидание, объявлен, готов }
     private enum Отказ: Error { case длинноеСообщение, незаконченноеСообщение }
 
+    private struct ЗапросВыборки: Decodable {
+        let start, end: Int
+        let version: Int?
+    }
+
+    private struct АдресВыборки: Codable {
+        let start, end: Int
+        let version: СсылкаНаВерсиюFUMA
+
+        init(_ адрес: АдресТекстовойВыборкиFUMA) {
+            start = адрес.диапазон.lowerBound
+            end = адрес.диапазон.upperBound
+            version = адрес.версия
+        }
+
+        func адрес() throws -> АдресТекстовойВыборкиFUMA {
+            try .init(версия: version, диапазон: ОтладочныйMCPРедактора.диапазон(start, end))
+        }
+    }
+
+    private struct ЗапросВосстановления: Decodable {
+        let target, source: АдресВыборки
+        let revision: РевизияРедактораFUMA
+    }
+
     private let сеанс: СеансОкнаТекста
     private var стадия = Стадия.ожидание
     private let версия = "2025-06-18"
-    private let инструмент = "editor_layout"
 
     init(сеанс: СеансОкнаТекста) {
         self.сеанс = сеанс
@@ -67,23 +92,47 @@ struct ОтладочныйMCPРедактора {
 
         switch метод {
         case "tools/list":
-            let имена = СеансОкнаТекста.Раскладка.allCases.map(\.rawValue)
-            let схема: Объект = [
-                "type": "object", "additionalProperties": false,
-                "properties": ["layout": ["type": "string", "enum": имена]],
-            ]
-            return ответ(id, ["tools": [[
-                "name": инструмент,
-                "description": "Получить или изменить раскладку работающего редактора FUMA",
-                "inputSchema": схема,
-            ]]])
+            return ответ(id, ["tools": схемыИнструментов()])
         case "tools/call":
-            guard let параметры = запрос["params"] as? Объект, параметры["name"] as? String == инструмент
-            else { return ошибка(id, -32602, "Неизвестный отладочный инструмент") }
+            guard let параметры = запрос["params"] as? Объект, let имя = параметры["name"] as? String
+            else { return ошибка(id, -32602, "Ожидается имя инструмента") }
             let аргументы = параметры["arguments"] as? Объект ?? [:]
             guard параметры["arguments"] == nil || параметры["arguments"] is Объект else {
                 return отказИнструмента(id, "Аргументы должны быть объектом")
             }
+            return вызвать(id, имя: имя, аргументы: аргументы)
+        default:
+            return ошибка(id, -32601, "Метод не поддерживается")
+        }
+    }
+
+    private func схемыИнструментов() -> [Объект] {
+        func объект(_ поля: Объект, обязательные: [String] = []) -> Объект {
+            var схема: Объект = ["type": "object", "additionalProperties": false, "properties": поля]
+            if !обязательные.isEmpty { схема["required"] = обязательные }
+            return схема
+        }
+        let целое: Объект = ["type": "integer", "minimum": 0]
+        let версия = объект(["номер": целое, "хэшЗаписи": ["type": "string", "pattern": "^[0-9a-f]{64}$"]],
+            обязательные: ["номер", "хэшЗаписи"])
+        let адрес = объект(["start": целое, "end": целое, "version": версия], обязательные: ["start", "end", "version"])
+        let ревизия = объект(["сеанс": ["type": "string", "format": "uuid"], "номер": целое],
+            обязательные: ["сеанс", "номер"])
+        let раскладки = СеансОкнаТекста.Раскладка.allCases.map(\.rawValue)
+        return [
+            ["name": "editor_layout", "description": "Получить или изменить раскладку работающего редактора FUMA",
+             "inputSchema": объект(["layout": ["type": "string", "enum": раскладки]])],
+            ["name": "editor_selection", "description": "Получить точный адрес диапазона графем и ревизию редактора",
+             "inputSchema": объект(["start": целое, "end": целое, "version": целое], обязательные: ["start", "end"])],
+            ["name": "editor_restore_selection", "description": "Восстановить фрагмент из записанной версии в текущую выборку",
+             "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
+                                   обязательные: ["target", "source", "revision"])],
+        ]
+    }
+
+    private func вызвать(_ id: Any, имя: String, аргументы: Объект) -> Объект {
+        switch имя {
+        case "editor_layout":
             guard Set(аргументы.keys).isSubset(of: ["layout"]) else {
                 return отказИнструмента(id, "Неизвестное поле аргументов")
             }
@@ -93,14 +142,47 @@ struct ОтладочныйMCPРедактора {
                 else { return отказИнструмента(id, "Нужна раскладка dvorak, qwerty или cyrillic") }
                 сеанс.раскладка = раскладка
             }
-            let состояние: Объект = ["layout": сеанс.раскладка.rawValue, "previous": прежняя.rawValue]
-            return ответ(id, [
-                "content": [["type": "text", "text": "Раскладка редактора: \(сеанс.раскладка.rawValue)"]],
-                "structuredContent": состояние, "isError": false,
-            ])
+            return результатИнструмента(id, "Раскладка редактора: \(сеанс.раскладка.rawValue)",
+                ["layout": сеанс.раскладка.rawValue, "previous": прежняя.rawValue])
+        case "editor_selection", "editor_restore_selection":
+            do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
+            catch { return отказИнструмента(id, "Выборка редактора: \(error)") }
         default:
-            return ошибка(id, -32601, "Метод не поддерживается")
+            return ошибка(id, -32602, "Неизвестный отладочный инструмент")
         }
+    }
+
+    private func выполнитьВыборку(_ id: Any, имя: String, аргументы: Объект) throws -> Объект {
+        let данные = try JSONSerialization.data(withJSONObject: аргументы)
+        if имя == "editor_selection" {
+            guard Set(аргументы.keys).isSubset(of: ["start", "end", "version"]) else { throw ОтказИстории.неверныйВход }
+            let запрос = try JSONDecoder().decode(ЗапросВыборки.self, from: данные)
+            let адрес = try сеанс.адресВыборки(Self.диапазон(запрос.start, запрос.end), версия: запрос.version)
+            return try результатИнструмента(id, "Выборка редактора", [
+                "selection": сериализовать(АдресВыборки(адрес)), "revision": сериализовать(сеанс.ревизияРедактора),
+                "frame": сеанс.номерКадра, "presentedFrame": сериализовать(сеанс.номерПредъявленногоКадра),
+            ])
+        }
+        guard Set(аргументы.keys) == ["target", "source", "revision"] else { throw ОтказИстории.неверныйВход }
+        let запрос = try JSONDecoder().decode(ЗапросВосстановления.self, from: данные)
+        let итог = try сеанс.восстановитьВыборку(запрос.target.адрес(), из: запрос.source.адрес(), по: запрос.revision)
+        return try результатИнструмента(id, итог.rawValue, [
+            "outcome": итог.rawValue, "version": сериализовать(сеанс.ссылкаНаВерсию),
+            "revision": сериализовать(сеанс.ревизияРедактора), "frame": сеанс.номерКадра,
+        ])
+    }
+
+    nonisolated private static func диапазон(_ начало: Int, _ конец: Int) throws -> Range<Int> {
+        guard начало >= 0, конец >= начало else { throw ОтказИстории.неверныйВход }
+        return начало..<конец
+    }
+
+    private func сериализовать(_ значение: some Encodable) throws -> Any {
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode(значение), options: .fragmentsAllowed)
+    }
+
+    private func результатИнструмента(_ id: Any, _ строка: String, _ состояние: Объект) -> Объект {
+        ответ(id, ["content": [["type": "text", "text": строка]], "structuredContent": состояние, "isError": false])
     }
 
     private func ответ(_ id: Any, _ результат: Объект) -> Объект {

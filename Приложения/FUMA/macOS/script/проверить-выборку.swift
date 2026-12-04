@@ -1,0 +1,159 @@
+import Foundation
+import FUMStructuringOperatorMemory
+import ИсторияВерсий
+
+typealias Объект = [String: Any]
+
+enum ОтказПроверки: Error {
+    case аргументы, каталог, ответ(Int), результат(String), показ
+}
+
+func открытьИсторию(_ корень: URL, каталог: URL, толькоЧтение: Bool = false) throws
+    -> ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA> {
+    let данные = try Data(contentsOf: корень.appending(path: "fuma/packages/история-версий/переход.json"))
+    let основа = СнимокТекстовогоРедактораFUMA(.init(текст: .init(номер: 0, текст: "x", начало: 1, конец: 1)))
+    return try .init(программа: .разобрать(данные), основание: основа,
+        профиль: "текстовый-буфер.1", каталог: каталог, толькоЧтение: толькоЧтение)
+}
+
+func подготовить(_ корень: URL, каталог: URL) throws {
+    let история = try открытьИсторию(корень, каталог: каталог)
+    let второй = СнимокТекстовогоРедактораFUMA(.init(текст: .init(номер: 2, текст: "xab", начало: 3, конец: 3)))
+    guard try история.выполнить(.сохранить, снимок: второй) == .сохранено
+    else { throw ОтказПроверки.результат("подготовка архива") }
+}
+
+struct СеансПроверки {
+    private let вход: FileHandle
+    private let выход: FileHandle
+    private var следующий = 0
+
+    init(вход: FileHandle, выход: FileHandle) {
+        self.вход = вход
+        self.выход = выход
+    }
+
+    private func записать(_ сообщение: Объект) throws {
+        try вход.write(contentsOf: JSONSerialization.data(withJSONObject: сообщение) + Data([10]))
+    }
+
+    mutating func запрос(_ метод: String, параметры: Объект = [:]) throws -> Объект {
+        let номер = следующий
+        следующий += 1
+        try записать(["jsonrpc": "2.0", "id": номер, "method": метод, "params": параметры])
+        var строка = Data()
+        while строка.count < 8192, let байт = try выход.read(upToCount: 1)?.first {
+            if байт == 10 {
+                guard let ответ = try JSONSerialization.jsonObject(with: строка) as? Объект,
+                      ответ["id"] as? Int == номер, let итог = ответ["result"] as? Объект
+                else { throw ОтказПроверки.ответ(номер) }
+                return итог
+            }
+            строка.append(байт)
+        }
+        throw ОтказПроверки.ответ(номер)
+    }
+
+    mutating func начать() throws {
+        _ = try запрос("initialize", параметры: [
+            "protocolVersion": "2025-06-18", "capabilities": [:],
+            "clientInfo": ["name": "fuma-selection-check", "version": "1"],
+        ])
+        try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
+        let список = try запрос("tools/list")
+        let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
+        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection"]
+        else { throw ОтказПроверки.результат("список инструментов") }
+    }
+
+    mutating func инструмент(_ имя: String, _ вход: Объект, ожидаетсяОтказ: Bool = false) throws -> Объект {
+        let ответ = try запрос("tools/call", параметры: ["name": имя, "arguments": вход])
+        guard ответ["isError"] as? Bool == ожидаетсяОтказ else { throw ОтказПроверки.результат(имя) }
+        if ожидаетсяОтказ { return ответ }
+        guard let данные = ответ["structuredContent"] as? Объект else { throw ОтказПроверки.результат(имя) }
+        return данные
+    }
+
+    mutating func ждатьКадр(_ номер: Int) throws {
+        let предел = ContinuousClock.now.advanced(by: .seconds(5))
+        repeat {
+            let состояние = try инструмент("editor_selection", ["start": 0, "end": 0])
+            if состояние["presentedFrame"] as? Int == номер { return }
+            Thread.sleep(forTimeInterval: 0.05)
+        } while ContinuousClock.now < предел
+        throw ОтказПроверки.показ
+    }
+}
+
+func проверитьОкно(_ программа: URL, корень: URL, каталог: URL) throws
+    -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA) {
+    let окно = Process()
+    let вход = Pipe()
+    let выход = Pipe()
+    окно.executableURL = программа
+    окно.arguments = ["--отладочный-mcp", корень.path, "--история", каталог.path]
+    окно.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
+    окно.standardInput = вход
+    окно.standardOutput = выход
+    try окно.run()
+    defer {
+        try? вход.fileHandleForWriting.close()
+        if окно.isRunning { окно.terminate() }
+        окно.waitUntilExit()
+    }
+    DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(20)) {
+        if окно.isRunning { окно.terminate() }
+    }
+
+    var сеанс = СеансПроверки(вход: вход.fileHandleForWriting, выход: выход.fileHandleForReading)
+    try сеанс.начать()
+    let раскладка = try сеанс.инструмент("editor_layout", ["layout": "qwerty"])
+    let возврат = try сеанс.инструмент("editor_layout", ["layout": "dvorak"])
+    guard раскладка["layout"] as? String == "qwerty", возврат["previous"] as? String == "qwerty"
+    else { throw ОтказПроверки.результат("раскладка") }
+    try сеанс.ждатьКадр(1)
+    let источник = try сеанс.инструмент("editor_selection", ["start": 0, "end": 1, "version": 0])
+    let цель = try сеанс.инструмент("editor_selection", ["start": 1, "end": 2])
+    guard let адресИсточника = источник["selection"] as? Объект, let адресЦели = цель["selection"],
+          let ревизия = цель["revision"] as? Объект, let идентификатор = ревизия["сеанс"] as? String,
+          let uuid = UUID(uuidString: идентификатор) else { throw ОтказПроверки.результат("адрес цели") }
+    _ = try сеанс.инструмент("editor_selection", ["start": 2, "end": 1], ожидаетсяОтказ: true)
+    var неверныйИсточник = адресИсточника
+    неверныйИсточник["end"] = -1
+    _ = try сеанс.инструмент("editor_restore_selection",
+        ["source": неверныйИсточник, "target": адресЦели, "revision": ревизия], ожидаетсяОтказ: true)
+    let замена: Объект = ["source": адресИсточника, "target": адресЦели, "revision": ревизия]
+    let итог = try сеанс.инструмент("editor_restore_selection", замена)
+    guard итог["outcome"] as? String == "сохранено", итог["frame"] as? Int == 2,
+          let запись = итог["version"] else { throw ОтказПроверки.результат("восстановление") }
+    let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: запись))
+    _ = try сеанс.инструмент("editor_restore_selection", замена, ожидаетсяОтказ: true)
+    try сеанс.ждатьКадр(2)
+    try вход.fileHandleForWriting.close()
+    окно.waitUntilExit()
+    guard окно.terminationReason == .exit, окно.terminationStatus == 0
+    else { throw ОтказПроверки.результат("закрытие окна") }
+    return (uuid, 2, версия)
+}
+
+let аргументы = Array(CommandLine.arguments.dropFirst())
+guard аргументы.count == 3, аргументы.allSatisfy({ $0.hasPrefix("/") }) else { throw ОтказПроверки.аргументы }
+let корень = URL(filePath: аргументы[0], directoryHint: .isDirectory)
+let программа = URL(filePath: аргументы[1])
+let каталог = URL(filePath: аргументы[2], directoryHint: .isDirectory)
+let файлы = FileManager.default
+var отношение: FileManager.URLRelationship = .other
+try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
+guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
+else { throw ОтказПроверки.каталог }
+try подготовить(корень, каталог: каталог)
+let итог = try проверитьОкно(программа, корень: корень, каталог: каталог)
+let история = try открытьИсторию(корень, каталог: каталог, толькоЧтение: true)
+let часть = try история.происхождениеВыборки(1..<2)
+guard история.снимок.текст == "xxb", история.ссылкаНаВерсию == итог.версия,
+      часть.count == 1, часть.first?.исход == .перенос, часть.first?.версия.номер == 0
+else { throw ОтказПроверки.результат("повторное открытие архива") }
+let показы = try ЖурналПредъявленияFUMA.прочитать(каталог: каталог, сеанс: итог.сеанс)
+guard показы.contains(where: { $0.кадр == итог.кадр && $0.версия == итог.версия })
+else { throw ОтказПроверки.показ }
+print("Восстановление выборки: версия \(итог.версия.номер), показан кадр \(итог.кадр).")
