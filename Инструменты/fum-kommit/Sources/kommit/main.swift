@@ -123,10 +123,25 @@ struct ОшибкаДоставки: Error {
     init(_ описание: String) { self.описание = описание }
 }
 
+@MainActor
 func vypolnitj() throws {
     let argumentyi = CommandLine.arguments
-    guard argumentyi.count >= 4, argumentyi[2].hasPrefix("/") else { throw Oshibka.argumentyi }
+    guard argumentyi.count >= 3, argumentyi[2].hasPrefix("/") else { throw Oshibka.argumentyi }
     let repo = Repozitorij(korenj: argumentyi[2])
+    if argumentyi[1] == "obnovitj-redaktor" {
+        guard try repo.stroka(repo.git("rev-parse", "--show-toplevel")) == repo.korenj,
+              try repo.stroka(repo.git("symbolic-ref", "HEAD")) == glavnayaVetka else { throw Oshibka.sostoyaniye }
+        let редактор = РедакторПослеКоммита(репозиторий: repo)
+        if argumentyi.count == 4, argumentyi[3] == "--дождаться" {
+            try редактор.обновить()
+        } else {
+            guard argumentyi.count == 3 else { throw Oshibka.argumentyi }
+            print(try редактор.запуститьВФоне() ? "Проверка редактора запущена в фоне." : "Редактор не установлен.")
+        }
+        return
+    }
+
+    guard argumentyi.count >= 4 else { throw Oshibka.argumentyi }
     if argumentyi[1] == "plan" {
         let plan = try repo.snimok(puti: Array(argumentyi.dropFirst(3)))
         print(plan.vetka)
@@ -166,6 +181,15 @@ func vypolnitj() throws {
     guard try repo.snimok(puti: puti) == tekuschij else { throw Oshibka.sostoyaniye }
     _ = try repo.git("update-ref", "-m", "fum-kommit", tekuschij.vetka, kommit, tekuschij.baza)
     print(kommit)
+    if tekuschij.vetka == glavnayaVetka {
+        do {
+            if try РедакторПослеКоммита(репозиторий: repo).запуститьВФоне() {
+                FileHandle.standardError.write(Data("Проверка редактора запущена в фоне.\n".utf8))
+            }
+        } catch {
+            FileHandle.standardError.write(Data("Коммит сохранён. Запуск обновления редактора: \(error).\n".utf8))
+        }
+    }
     try repo.отправить(kommit, в: tekuschij.vetka)
 }
 
@@ -174,12 +198,16 @@ do {
 } catch let ошибка as ОшибкаДоставки {
     FileHandle.standardError.write(Data("Локальный коммит сохранён. \(ошибка.описание)\n".utf8))
     exit(2)
+} catch let ошибка as ОшибкаОбновленияРедактора {
+    FileHandle.standardError.write(Data((ошибка.description + "\n").utf8))
+    exit(3)
 } catch {
     let podskazka = """
     Otkaz fum-kommit.
     plan <korenj> <puti...>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> <puti...>
     kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> <puti...>
+    obnovitj-redaktor <korenj> [--дождаться]
     """
     FileHandle.standardError.write(Data(podskazka.utf8))
     exit(1)

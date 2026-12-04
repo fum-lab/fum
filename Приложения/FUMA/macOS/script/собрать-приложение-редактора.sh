@@ -1,25 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
-if [[ $# != 1 || $1 != /*.app ]]; then
-    printf 'Передайте абсолютный путь к новому пакету .app.\n' >&2
-    exit 2
-fi
-
 root=$(cd -P "$(dirname "$0")/../../../.." && pwd)
-destination=$1
-parent=$(cd -P "$(dirname "$destination")" && pwd)
-destination="$parent/$(basename "$destination")"
-if [[ -e $destination || -L $destination ]]; then
-    printf 'Путь пакета занят: %s\n' "$destination" >&2
-    exit 2
-fi
 
 git_read() {
     GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 /usr/bin/git -C "$root" "$@"
 }
 
-revision=$(git_read rev-parse --verify HEAD)
 mac=Приложения/FUMA/macOS
 font=Приложения/FUMA/Операторы/Шрифт/Ресурсы
 packages=Приложения/FUMA/Packages
@@ -31,6 +18,51 @@ resources=(
     fuma/packages/история-версий/переход.json
 )
 
+sources_to_build=(
+    "$mac/Package.swift" "$mac/Sources" "$mac/Tests" "$mac/Xcode/FUM-Text-Editor-Info.plist"
+    Приложения/FUMA/Выпуски/SwiftPM/arm64-apple-macos27.3/Modules
+    Прототипы/память-структурирующих-операторов
+    "$packages"/{АрхивныйСнимокЗадачи,СнимокАгентскойЗадачи,ИсторияВерсий,КонтейнерНаблюдений,МодельГлифа}
+)
+
+путь_нужен() {
+    printf 'Передайте абсолютный путь к новому пакету .app.\n' >&2
+    exit 2
+}
+
+точная_ревизия() {
+    if [[ ! $1 =~ ^[0-9a-f]{40}$ ]] || ! git_read cat-file -e "$1^{commit}"; then
+        printf 'Нужен существующий точный OID коммита.\n' >&2
+        exit 2
+    fi
+}
+
+if [[ ${1-} == --сравнить-входы ]]; then
+    [[ $# == 3 ]] || exit 2
+    точная_ревизия "$2"
+    точная_ревизия "$3"
+    git_read diff --quiet --no-ext-diff "$2" "$3" -- \
+        "${sources_to_build[@]}" "${resources[@]}" "$mac/script/собрать-приложение-редактора.sh" .gitattributes
+    exit
+fi
+
+if [[ ${1-} == --ревизия ]]; then
+    [[ $# == 3 ]] || путь_нужен
+    точная_ревизия "$2"
+    revision=$2
+    shift 2
+else
+    revision=$(git_read rev-parse --verify HEAD)
+fi
+[[ $# == 1 && $1 == /*.app ]] || путь_нужен
+destination=$1
+parent=$(cd -P "$(dirname "$destination")" && pwd)
+destination="$parent/$(basename "$destination")"
+if [[ -e $destination || -L $destination ]]; then
+    printf 'Путь пакета занят: %s\n' "$destination" >&2
+    exit 2
+fi
+
 work=$(/usr/bin/mktemp -d "$parent/.fum-editor-build.XXXXXXXX")
 trap '/bin/rm -rf -- "$work"' EXIT
 sources="$work/sources"
@@ -38,11 +70,7 @@ stage="$work/FUMA.app"
 contents="$stage/Contents"
 mkdir -p "$sources" "$contents/MacOS" "$contents/Resources"
 
-git_read archive --format=tar "$revision" -- \
-    "$mac/Package.swift" "$mac/Sources" "$mac/Tests" "$mac/Xcode/FUM-Text-Editor-Info.plist" \
-    Приложения/FUMA/Выпуски/SwiftPM/arm64-apple-macos27.3/Modules \
-    Прототипы/память-структурирующих-операторов \
-    "$packages"/{АрхивныйСнимокЗадачи,СнимокАгентскойЗадачи,ИсторияВерсий,КонтейнерНаблюдений,МодельГлифа} |
+git_read archive --format=tar "$revision" -- "${sources_to_build[@]}" |
     /usr/bin/tar -xf - -C "$sources"
 git_read archive --format=tar "$revision" -- "${resources[@]}" |
     /usr/bin/tar -xf - -C "$contents/Resources"
