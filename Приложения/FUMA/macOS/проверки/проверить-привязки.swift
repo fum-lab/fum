@@ -224,7 +224,8 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
     print("Файлов Swift \(исходники.count), PID \(pid). Совпали значения \(значения), ошибки \(ошибки). PID подтверждён, часы в интервале.")
 }
 
-@MainActor func проверить(_ путь: String, перевод: Bool) throws {
+@MainActor func проверить(_ путь: String, режим: String?) throws {
+    let перевод = режим != nil
     var запросы = Data()
     var ответы: [Ответ] = []
     let процесс = Process()
@@ -262,6 +263,36 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
             ответы.append(ответ)
         }
         return ответ.результат ?? ""
+    }
+
+    if режим == "--сравнить-пять-модулей" {
+        let до = mach_continuous_time()
+        guard let такты = UInt64(try вызов("Darwin.mach_continuous_time()")),
+              (до...mach_continuous_time()).contains(такты),
+              try вызов("Darwin.getpid()") == String(процесс.processIdentifier)
+        else { throw Отказ(причина: "PID или часы рантайма") }
+
+        let умножить = "Swift.Int.*(Int,Int)"
+        guard try вызов("AppKit.IndexPath.init(item:Int,section:Int)",
+                       ["1":"4","2":"2","сохранить":"индекс"]) == #""@индекс""#,
+              try вызов("AppKit.IndexPath.item(Foundation.IndexPath)",
+                       ["1":"@индекс","сохранить":"число"]) == #""@число""#,
+              try вызов("Foundation.NSNotFound() get", ["сохранить":"предел"]) == #""@предел""#
+        else { throw Отказ(причина: "Индекс и предел") }
+        _ = try вызов(умножить, ["1":"@число","2":"@предел","сохранить":"итог"], ошибка: "неверные-аргументы")
+        guard try вызов(умножить, ["1":"@число","2":"3","сохранить":"итог"]) == #""@итог""#,
+              try вызов("Swift.Int.description(Int)", ["1":"@итог","сохранить":"текст"]) == #""@текст""#,
+              try вызов("UniformTypeIdentifiers.UTType.utf8PlainText()", ["сохранить":"тип"]) == #""@тип""#,
+              try вызов("CoreTransferable.String.exported(String,UniformTypeIdentifiers.UTType?) async throws",
+                       ["1":"@текст","2":"@?тип"]) == #""MTI=""#
+        else { throw Отказ(причина: "Результат экспорта UTF-8") }
+        try вход.fileHandleForWriting.close()
+        процесс.waitUntilExit()
+        guard процесс.terminationStatus == 0 else { throw Отказ(причина: "Завершение процесса") }
+        for раздельно in [false, true] {
+            try сравнить(путь, запросы: запросы, ответы: ответы, раздельно: раздельно)
+        }
+        return
     }
 
     var записи: [Запись] = []
@@ -738,11 +769,11 @@ func сравнить(_ путь: String, запросы: Data, ответы: [�
 }
 
 do {
-    let перевод = CommandLine.arguments.count == 3 && CommandLine.arguments.last == "--сравнить"
-    guard CommandLine.arguments.count == 2 || перевод else {
-        throw Отказ(причина: "Укажите путь к программе fum и необязательный флаг --сравнить")
+    let режим = CommandLine.arguments.count == 3 ? CommandLine.arguments[2] : nil
+    guard CommandLine.arguments.count == 2 || режим == "--сравнить" || режим == "--сравнить-пять-модулей" else {
+        throw Отказ(причина: "Укажите путь к программе fum и необязательный флаг --сравнить или --сравнить-пять-модулей")
     }
-    try проверить(CommandLine.arguments[1], перевод: перевод)
+    try проверить(CommandLine.arguments[1], режим: режим)
 } catch {
     print(error)
     exit(1)
