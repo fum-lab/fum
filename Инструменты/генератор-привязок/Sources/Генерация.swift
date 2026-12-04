@@ -769,7 +769,7 @@ private extension Граф.Символ {
 
     func разобрать(_ модуль: String, типы: Set<String>, версия: any ЦельДоступностиГрафа, подстановка: Подстановка?, связь: Граф.Связь?, кортежи: Bool,
                    точнаяСигнатура: Bool = false, glibcARM64: Bool = false,
-                   псевдонимы: [String: ПсевдонимРезультата] = [:], dataLinux: Bool = false) -> Result<Привязка, Отказ> {
+                   псевдонимы: [String: ПсевдонимРезультата] = [:], foundationLinux: Bool = false) -> Result<Привязка, Отказ> {
         var внешние = Set<String>()
         var зависимости = Set<String>()
         func текстТипа(_ части: [Граф.Фрагмент]) -> String {
@@ -877,7 +877,22 @@ private extension Граф.Символ {
         if член && (!доступенТип(носитель) || !pathComponents.dropLast().allSatisfy(идентификатор)) {
             return пропуск("тип-получателя")
         }
+        // Специализируем однопараметрические методы URL с точной связью StringProtocol.
+        let строковыйПараметрURL: String? = {
+            guard foundationLinux, экземпляр, pathComponents.count == 2, pathComponents[0] == "URL",
+                  ["append(path:directoryHint:)", "append(component:directoryHint:)",
+                   "appending(path:directoryHint:)", "appending(component:directoryHint:)"].contains(запись),
+                  let параметры = swiftGenerics?.parameters, параметры.count == 1,
+                  let параметр = параметры.first, параметр.index == 0, параметр.depth == 0,
+                  let ограничения = swiftGenerics?.constraints, ограничения.count == 1,
+                  let ограничение = ограничения.first, ограничение.kind == "conformance",
+                  ограничение.lhs == параметр.name, ограничение.rhs == "StringProtocol",
+                  ограничение.rhsPrecise == "s:Sy"
+            else { return nil }
+            return параметр.name
+        }()
         func уточнить(_ тип: String, вход: Bool = false) -> String {
+            if вход, тип == строковыйПараметрURL { return "String" }
             if тип.hasSuffix("!"),
                (вид == "swift.func" && identifier?.precise == "c:@F@" + название)
                 || (глобальное && identifier?.precise == "c:@" + название) {
@@ -1027,7 +1042,7 @@ private extension Граф.Символ {
         guard выход == "Void" || доступенТип(выход) || (кортежи && поляКортежа(выход) != nil)
         else { return пропуск("тип-результата") }
         var отказГраницData = false
-        if dataLinux {
+        if foundationLinux {
             let условие: String?
             switch (полноеИмя, выражение, входы, выход, изменяет) {
             case ("FoundationEssentials.Data.subscript", "{ $0[$1] }", ["Data", "Data.Index"], "UInt8", false),
@@ -1253,7 +1268,7 @@ private extension Граф {
             return символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка,
                                     связь: связь, кортежи: кортежи, точнаяСигнатура: точная,
                                     glibcARM64: glibcARM64, псевдонимы: сведения.псевдонимы,
-                                    dataLinux: module.name == "FoundationEssentials" && module.platform?.operatingSystem?.name == "linux").map { исходная in
+                                    foundationLinux: module.name == "FoundationEssentials" && module.platform?.operatingSystem?.name == "linux").map { исходная in
                 var запись = исходная
                 запись.зависимости = Set(module.зависимости + исходная.зависимости).sorted()
                 запись.специализация = подстановка?.запрос

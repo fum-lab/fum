@@ -144,3 +144,34 @@ row("no-url";"url(URLComponents)";{"1":"@edit"};"null")
   check("edited-parent";"absoluteString(URL)";{"1":"@path-edit"};($parent|tojson)),
   check("untouched-source";"absoluteString(URL)";{"1":"@!path-source"};($url|tojson))
 )
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials.URL."+$name),"аргументы":$args,"результат":$result};
+  (
+    ("isDirectory","notDirectory","inferFromPath","checkFileSystem") |
+    check(("hint-"+.);("DirectoryHint."+.+"()");{"сохранить":.};("@" + . | tojson))
+  ),
+  check("modern-path-source";"init(string:String)";
+    {"1":"\"https://h.example.invalid/root/\"","сохранить":"modern-path-source"};"\"@modern-path-source\""),
+  check("modern-path";"appending(URL,path:String,directoryHint:URL.DirectoryHint)";
+    {"1":"@!modern-path-source","2":"\"a/b\"","3":"@isDirectory"};"\"https://h.example.invalid/root/a/b/\""),
+  check("modern-component";"appending(URL,component:String,directoryHint:URL.DirectoryHint)";
+    {"1":"@!modern-path-source","2":"\"a/b\"","3":"@notDirectory","сохранить":"modern-component"};"\"@modern-component\""),
+  check("modern-component-url";"absoluteString(URL)";{"1":"@modern-component"};"\"https://h.example.invalid/root/a%2Fb\""),
+  check("modern-mutate-path";"append(URL,path:String,directoryHint:URL.DirectoryHint) mutating";
+    {"1":"@modern-component","2":"\"d/\"","3":"@inferFromPath"};"null"),
+  check("modern-mutate-component";"append(URL,component:String,directoryHint:URL.DirectoryHint) mutating";
+    {"1":"@modern-component","2":"\"e/f\"","3":"@isDirectory"};"null"),
+  check("modern-mutation-url";"absoluteString(URL)";{"1":"@modern-component"};
+    "\"https://h.example.invalid/root/a%2Fb/d/e%2Ff/\""),
+  check("modern-source-unchanged";"absoluteString(URL)";{"1":"@!modern-path-source"};
+    "\"https://h.example.invalid/root/\""),
+  check("modern-file-root";"init(string:String)";{"1":"\"file:///\"","сохранить":"modern-file-root"};
+    "\"@modern-file-root\""),
+  check("modern-filesystem-directory";"appending(URL,component:String,directoryHint:URL.DirectoryHint)";
+    {"1":"@!modern-file-root","2":"\"dev\"","3":"@checkFileSystem","сохранить":"modern-dev"};"\"@modern-dev\""),
+  check("modern-filesystem-directory-url";"absoluteString(URL)";{"1":"@modern-dev"};"\"file:///dev/\""),
+  check("modern-filesystem-file";"appending(URL,component:String,directoryHint:URL.DirectoryHint)";
+    {"1":"@modern-dev","2":"\"null\"","3":"@checkFileSystem"};"\"file:///dev/null\"")
+)

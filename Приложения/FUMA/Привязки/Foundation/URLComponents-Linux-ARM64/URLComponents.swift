@@ -12,11 +12,19 @@ extension КаталогAPI {
     private mutating func часть0() {
         добавить("FoundationEssentials.URL.!=(URL,URL)", "Bool", "{ $0 != $1 } as @Sendable (URL, URL) -> Bool", { $0 != $1 } as @Sendable (URL, URL) -> Bool)
         добавить("FoundationEssentials.URL.==(URL,URL)", "Bool", "{ $0 == $1 } as @Sendable (URL, URL) -> Bool", { $0 == $1 } as @Sendable (URL, URL) -> Bool)
+        добавить("FoundationEssentials.URL.DirectoryHint.checkFileSystem()", "URL.DirectoryHint", "{ URL.DirectoryHint.checkFileSystem } as @Sendable () -> URL.DirectoryHint", { URL.DirectoryHint.checkFileSystem } as @Sendable () -> URL.DirectoryHint)
+        добавить("FoundationEssentials.URL.DirectoryHint.inferFromPath()", "URL.DirectoryHint", "{ URL.DirectoryHint.inferFromPath } as @Sendable () -> URL.DirectoryHint", { URL.DirectoryHint.inferFromPath } as @Sendable () -> URL.DirectoryHint)
+        добавить("FoundationEssentials.URL.DirectoryHint.isDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.isDirectory } as @Sendable () -> URL.DirectoryHint", { URL.DirectoryHint.isDirectory } as @Sendable () -> URL.DirectoryHint)
+        добавить("FoundationEssentials.URL.DirectoryHint.notDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.notDirectory } as @Sendable () -> URL.DirectoryHint", { URL.DirectoryHint.notDirectory } as @Sendable () -> URL.DirectoryHint)
         добавить("FoundationEssentials.URL.absoluteString(URL)", "String", "{ $0.absoluteString } as @Sendable (URL) -> String", { $0.absoluteString } as @Sendable (URL) -> String)
         добавить("FoundationEssentials.URL.absoluteURL(URL)", "URL", "{ $0.absoluteURL } as @Sendable (URL) -> URL", { $0.absoluteURL } as @Sendable (URL) -> URL)
         добавитьИзменение("FoundationEssentials.URL.append(URL,[URLQueryItem]) mutating", "Void", "{ $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void", { $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void)
+        добавитьИзменение("FoundationEssentials.URL.append(URL,component:String,directoryHint:URL.DirectoryHint) mutating", "Void", "{ $0.append(component: $1, directoryHint: $2) } as @Sendable (inout URL, String, URL.DirectoryHint) -> Void", { $0.append(component: $1, directoryHint: $2) } as @Sendable (inout URL, String, URL.DirectoryHint) -> Void)
+        добавитьИзменение("FoundationEssentials.URL.append(URL,path:String,directoryHint:URL.DirectoryHint) mutating", "Void", "{ $0.append(path: $1, directoryHint: $2) } as @Sendable (inout URL, String, URL.DirectoryHint) -> Void", { $0.append(path: $1, directoryHint: $2) } as @Sendable (inout URL, String, URL.DirectoryHint) -> Void)
         добавитьИзменение("FoundationEssentials.URL.appendPathExtension(URL,String) mutating", "Void", "{ $0.appendPathExtension($1) } as @Sendable (inout URL, String) -> Void", { $0.appendPathExtension($1) } as @Sendable (inout URL, String) -> Void)
         добавить("FoundationEssentials.URL.appending(URL,[URLQueryItem])", "URL", "{ $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL", { $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL)
+        добавить("FoundationEssentials.URL.appending(URL,component:String,directoryHint:URL.DirectoryHint)", "URL", "{ $0.appending(component: $1, directoryHint: $2) } as @Sendable (URL, String, URL.DirectoryHint) -> URL", { $0.appending(component: $1, directoryHint: $2) } as @Sendable (URL, String, URL.DirectoryHint) -> URL)
+        добавить("FoundationEssentials.URL.appending(URL,path:String,directoryHint:URL.DirectoryHint)", "URL", "{ $0.appending(path: $1, directoryHint: $2) } as @Sendable (URL, String, URL.DirectoryHint) -> URL", { $0.appending(path: $1, directoryHint: $2) } as @Sendable (URL, String, URL.DirectoryHint) -> URL)
         добавить("FoundationEssentials.URL.appendingPathExtension(URL,String)", "URL", "{ $0.appendingPathExtension($1) } as @Sendable (URL, String) -> URL", { $0.appendingPathExtension($1) } as @Sendable (URL, String) -> URL)
         добавить("FoundationEssentials.URL.baseURL(URL)", "URL?", "{ $0.baseURL } as @Sendable (URL) -> URL?", { $0.baseURL } as @Sendable (URL) -> URL?)
         добавитьИзменение("FoundationEssentials.URL.deleteLastPathComponent(URL) mutating", "Void", "{ $0.deleteLastPathComponent() } as @Sendable (inout URL) -> Void", { $0.deleteLastPathComponent() } as @Sendable (inout URL) -> Void)
@@ -50,6 +58,9 @@ extension КаталогAPI {
         добавить("FoundationEssentials.URLComponents.init()", "URLComponents", "{ URLComponents() } as @Sendable () -> URLComponents", { URLComponents() } as @Sendable () -> URLComponents)
         добавить("FoundationEssentials.URLComponents.init(string:String)", "URLComponents?", "{ URLComponents(string: $0) } as @Sendable (String) -> URLComponents?", { URLComponents(string: $0) } as @Sendable (String) -> URLComponents?)
         добавить("FoundationEssentials.URLComponents.init(string:String,encodingInvalidCharacters:Bool)", "URLComponents?", "{ URLComponents(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URLComponents?", { URLComponents(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URLComponents?)
+    }
+
+    private mutating func часть48() {
         добавить("FoundationEssentials.URLComponents.init(url:URL,resolvingAgainstBaseURL:Bool)", "URLComponents?", "{ URLComponents(url: $0, resolvingAgainstBaseURL: $1) } as @Sendable (URL, Bool) -> URLComponents?", { URLComponents(url: $0, resolvingAgainstBaseURL: $1) } as @Sendable (URL, Bool) -> URLComponents?)
         добавить("FoundationEssentials.URLComponents.password(URLComponents)", "String?", "{ $0.password } as @Sendable (URLComponents) -> String?", { $0.password } as @Sendable (URLComponents) -> String?)
         добавитьИзменение("FoundationEssentials.URLComponents.password(URLComponents,String?) set", "Void", "{ $0.password = $1 } as @Sendable (inout URLComponents, String?) -> Void", { $0.password = $1 } as @Sendable (inout URLComponents, String?) -> Void)
@@ -58,9 +69,6 @@ extension КаталогAPI {
         добавить("FoundationEssentials.URLComponents.percentEncodedFragment(URLComponents)", "String?", "{ $0.percentEncodedFragment } as @Sendable (URLComponents) -> String?", { $0.percentEncodedFragment } as @Sendable (URLComponents) -> String?)
         добавить("FoundationEssentials.URLComponents.percentEncodedPassword(URLComponents)", "String?", "{ $0.percentEncodedPassword } as @Sendable (URLComponents) -> String?", { $0.percentEncodedPassword } as @Sendable (URLComponents) -> String?)
         добавить("FoundationEssentials.URLComponents.percentEncodedPath(URLComponents)", "String", "{ $0.percentEncodedPath } as @Sendable (URLComponents) -> String", { $0.percentEncodedPath } as @Sendable (URLComponents) -> String)
-    }
-
-    private mutating func часть48() {
         добавить("FoundationEssentials.URLComponents.percentEncodedQuery(URLComponents)", "String?", "{ $0.percentEncodedQuery } as @Sendable (URLComponents) -> String?", { $0.percentEncodedQuery } as @Sendable (URLComponents) -> String?)
         добавить("FoundationEssentials.URLComponents.percentEncodedUser(URLComponents)", "String?", "{ $0.percentEncodedUser } as @Sendable (URLComponents) -> String?", { $0.percentEncodedUser } as @Sendable (URLComponents) -> String?)
         добавить("FoundationEssentials.URLComponents.port(URLComponents)", "Int?", "{ $0.port } as @Sendable (URLComponents) -> Int?", { $0.port } as @Sendable (URLComponents) -> Int?)
