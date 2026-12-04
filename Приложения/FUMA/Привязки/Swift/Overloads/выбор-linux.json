@@ -1,0 +1,3675 @@
+{
+  "схема": "fum.выбор-перегрузок-Swift-Linux.1",
+  "цель": "aarch64-unknown-linux-gnu",
+  "компилятор": "Swift version 6.2.4 (swift-6.2.4-RELEASE)\nTarget: aarch64-unknown-linux-gnu",
+  "сопоставлениеSHA256": "64344ded49414f0be389944f033ff86c25147c6c63fbf6c96d04ea6e156c07d6",
+  "переводSHA256": "e4b75662a0565e0bddf16e533c4f1a5d0b6ace23f3059fc5d5cecb868af60b02",
+  "пробыSHA256": "34cf15adc47ecca7e264f8608cfeb3e56270fca69e82203a3102f313d1d4751f",
+  "проверено": 916,
+  "выбор": [
+    {
+      "ключ": "Swift.Array<Bool>.append(Array<Bool>,Bool) mutating",
+      "sil": "$sSa6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.Array<Bool>.init(repeating:Bool,count:Int)",
+      "sil": "$sSa9repeating5countSayxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.Array<Bool>.insert(Array<Bool>,Bool,Int) mutating",
+      "sil": "$sSa6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.Array<Bool>.remove(Array<Bool>,Int) mutating",
+      "sil": "$sSa6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.Array<Bool>.removeAll(Array<Bool>,Bool) mutating",
+      "sil": "$sSa9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.Array<Bool>.reserveCapacity(Array<Bool>,Int) mutating",
+      "sil": "$sSa15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.Array<Bool>.split(Array<Bool>,Bool,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.Array<Double>.append(Array<Double>,Double) mutating",
+      "sil": "$sSa6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.Array<Double>.init(repeating:Double,count:Int)",
+      "sil": "$sSa9repeating5countSayxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.Array<Double>.insert(Array<Double>,Double,Int) mutating",
+      "sil": "$sSa6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.Array<Double>.remove(Array<Double>,Int) mutating",
+      "sil": "$sSa6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.Array<Double>.removeAll(Array<Double>,Bool) mutating",
+      "sil": "$sSa9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.Array<Double>.reserveCapacity(Array<Double>,Int) mutating",
+      "sil": "$sSa15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.Array<Double>.split(Array<Double>,Double,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.Array<Int>.append(Array<Int>,Int) mutating",
+      "sil": "$sSa6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.Array<Int>.init(repeating:Int,count:Int)",
+      "sil": "$sSa9repeating5countSayxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.Array<Int>.insert(Array<Int>,Int,Int) mutating",
+      "sil": "$sSa6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.Array<Int>.remove(Array<Int>,Int) mutating",
+      "sil": "$sSa6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.Array<Int>.removeAll(Array<Int>,Bool) mutating",
+      "sil": "$sSa9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.Array<Int>.reserveCapacity(Array<Int>,Int) mutating",
+      "sil": "$sSa15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.Array<Int>.split(Array<Int>,Int,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.Array<String>.append(Array<String>,String) mutating",
+      "sil": "$sSa6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.Array<String>.init(repeating:String,count:Int)",
+      "sil": "$sSa9repeating5countSayxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.Array<String>.insert(Array<String>,String,Int) mutating",
+      "sil": "$sSa6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.Array<String>.joined(Array<String>,String)",
+      "sil": "$sSKsSS7ElementRtzrlE6joined9separatorS2S_tF"
+    },
+    {
+      "ключ": "Swift.Array<String>.remove(Array<String>,Int) mutating",
+      "sil": "$sSa6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.Array<String>.removeAll(Array<String>,Bool) mutating",
+      "sil": "$sSa9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.Array<String>.reserveCapacity(Array<String>,Int) mutating",
+      "sil": "$sSa15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.Array<String>.split(Array<String>,String,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.Array<UInt8>.append(Array<UInt8>,UInt8) mutating",
+      "sil": "$sSa6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.Array<UInt8>.init(repeating:UInt8,count:Int)",
+      "sil": "$sSa9repeating5countSayxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.Array<UInt8>.insert(Array<UInt8>,UInt8,Int) mutating",
+      "sil": "$sSa6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.Array<UInt8>.remove(Array<UInt8>,Int) mutating",
+      "sil": "$sSa6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.Array<UInt8>.removeAll(Array<UInt8>,Bool) mutating",
+      "sil": "$sSa9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.Array<UInt8>.reserveCapacity(Array<UInt8>,Int) mutating",
+      "sil": "$sSa15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.Array<UInt8>.split(Array<UInt8>,UInt8,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.append(ArraySlice<Bool>,Bool) mutating",
+      "sil": "$ss10ArraySliceV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.init(repeating:Bool,count:Int)",
+      "sil": "$ss10ArraySliceV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.insert(ArraySlice<Bool>,Bool,Int) mutating",
+      "sil": "$ss10ArraySliceV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.popLast(ArraySlice<Bool>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.remove(ArraySlice<Bool>,Int) mutating",
+      "sil": "$ss10ArraySliceV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.removeAll(ArraySlice<Bool>,Bool) mutating",
+      "sil": "$ss10ArraySliceV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.removeFirst(ArraySlice<Bool>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.removeFirst(ArraySlice<Bool>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.removeLast(ArraySlice<Bool>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.removeLast(ArraySlice<Bool>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.reserveCapacity(ArraySlice<Bool>,Int) mutating",
+      "sil": "$ss10ArraySliceV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Bool>.split(ArraySlice<Bool>,Bool,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.append(ArraySlice<Double>,Double) mutating",
+      "sil": "$ss10ArraySliceV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.init(repeating:Double,count:Int)",
+      "sil": "$ss10ArraySliceV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.insert(ArraySlice<Double>,Double,Int) mutating",
+      "sil": "$ss10ArraySliceV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.popLast(ArraySlice<Double>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.remove(ArraySlice<Double>,Int) mutating",
+      "sil": "$ss10ArraySliceV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.removeAll(ArraySlice<Double>,Bool) mutating",
+      "sil": "$ss10ArraySliceV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.removeFirst(ArraySlice<Double>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.removeFirst(ArraySlice<Double>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.removeLast(ArraySlice<Double>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.removeLast(ArraySlice<Double>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.reserveCapacity(ArraySlice<Double>,Int) mutating",
+      "sil": "$ss10ArraySliceV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Double>.split(ArraySlice<Double>,Double,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.append(ArraySlice<Int>,Int) mutating",
+      "sil": "$ss10ArraySliceV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.init(repeating:Int,count:Int)",
+      "sil": "$ss10ArraySliceV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.insert(ArraySlice<Int>,Int,Int) mutating",
+      "sil": "$ss10ArraySliceV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.popLast(ArraySlice<Int>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.remove(ArraySlice<Int>,Int) mutating",
+      "sil": "$ss10ArraySliceV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.removeAll(ArraySlice<Int>,Bool) mutating",
+      "sil": "$ss10ArraySliceV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.removeFirst(ArraySlice<Int>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.removeFirst(ArraySlice<Int>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.removeLast(ArraySlice<Int>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.removeLast(ArraySlice<Int>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.reserveCapacity(ArraySlice<Int>,Int) mutating",
+      "sil": "$ss10ArraySliceV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<Int>.split(ArraySlice<Int>,Int,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.append(ArraySlice<String>,String) mutating",
+      "sil": "$ss10ArraySliceV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.init(repeating:String,count:Int)",
+      "sil": "$ss10ArraySliceV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.insert(ArraySlice<String>,String,Int) mutating",
+      "sil": "$ss10ArraySliceV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.joined(ArraySlice<String>,String)",
+      "sil": "$sSKsSS7ElementRtzrlE6joined9separatorS2S_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.popLast(ArraySlice<String>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.remove(ArraySlice<String>,Int) mutating",
+      "sil": "$ss10ArraySliceV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.removeAll(ArraySlice<String>,Bool) mutating",
+      "sil": "$ss10ArraySliceV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.removeFirst(ArraySlice<String>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.removeFirst(ArraySlice<String>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.removeLast(ArraySlice<String>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.removeLast(ArraySlice<String>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.reserveCapacity(ArraySlice<String>,Int) mutating",
+      "sil": "$ss10ArraySliceV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<String>.split(ArraySlice<String>,String,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.append(ArraySlice<UInt8>,UInt8) mutating",
+      "sil": "$ss10ArraySliceV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.init(repeating:UInt8,count:Int)",
+      "sil": "$ss10ArraySliceV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.insert(ArraySlice<UInt8>,UInt8,Int) mutating",
+      "sil": "$ss10ArraySliceV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.popLast(ArraySlice<UInt8>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.remove(ArraySlice<UInt8>,Int) mutating",
+      "sil": "$ss10ArraySliceV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.removeAll(ArraySlice<UInt8>,Bool) mutating",
+      "sil": "$ss10ArraySliceV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.removeFirst(ArraySlice<UInt8>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.removeFirst(ArraySlice<UInt8>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.removeLast(ArraySlice<UInt8>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.removeLast(ArraySlice<UInt8>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.reserveCapacity(ArraySlice<UInt8>,Int) mutating",
+      "sil": "$ss10ArraySliceV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ArraySlice<UInt8>.split(ArraySlice<UInt8>,UInt8,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Bool>.append(ContiguousArray<Bool>,Bool) mutating",
+      "sil": "$ss15ContiguousArrayV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Bool>.init(repeating:Bool,count:Int)",
+      "sil": "$ss15ContiguousArrayV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Bool>.insert(ContiguousArray<Bool>,Bool,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Bool>.remove(ContiguousArray<Bool>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Bool>.removeAll(ContiguousArray<Bool>,Bool) mutating",
+      "sil": "$ss15ContiguousArrayV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Bool>.reserveCapacity(ContiguousArray<Bool>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Bool>.split(ContiguousArray<Bool>,Bool,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Double>.append(ContiguousArray<Double>,Double) mutating",
+      "sil": "$ss15ContiguousArrayV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Double>.init(repeating:Double,count:Int)",
+      "sil": "$ss15ContiguousArrayV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Double>.insert(ContiguousArray<Double>,Double,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Double>.remove(ContiguousArray<Double>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Double>.removeAll(ContiguousArray<Double>,Bool) mutating",
+      "sil": "$ss15ContiguousArrayV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Double>.reserveCapacity(ContiguousArray<Double>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Double>.split(ContiguousArray<Double>,Double,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Int>.append(ContiguousArray<Int>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Int>.init(repeating:Int,count:Int)",
+      "sil": "$ss15ContiguousArrayV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Int>.insert(ContiguousArray<Int>,Int,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Int>.remove(ContiguousArray<Int>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Int>.removeAll(ContiguousArray<Int>,Bool) mutating",
+      "sil": "$ss15ContiguousArrayV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Int>.reserveCapacity(ContiguousArray<Int>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<Int>.split(ContiguousArray<Int>,Int,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<String>.append(ContiguousArray<String>,String) mutating",
+      "sil": "$ss15ContiguousArrayV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<String>.init(repeating:String,count:Int)",
+      "sil": "$ss15ContiguousArrayV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<String>.insert(ContiguousArray<String>,String,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<String>.joined(ContiguousArray<String>,String)",
+      "sil": "$sSKsSS7ElementRtzrlE6joined9separatorS2S_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<String>.remove(ContiguousArray<String>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<String>.removeAll(ContiguousArray<String>,Bool) mutating",
+      "sil": "$ss15ContiguousArrayV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<String>.reserveCapacity(ContiguousArray<String>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<String>.split(ContiguousArray<String>,String,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<UInt8>.append(ContiguousArray<UInt8>,UInt8) mutating",
+      "sil": "$ss15ContiguousArrayV6appendyyxnF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<UInt8>.init(repeating:UInt8,count:Int)",
+      "sil": "$ss15ContiguousArrayV9repeating5countAByxGx_SitcfC"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<UInt8>.insert(ContiguousArray<UInt8>,UInt8,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6insert_2atyxn_SitF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<UInt8>.remove(ContiguousArray<UInt8>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV6remove2atxSi_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<UInt8>.removeAll(ContiguousArray<UInt8>,Bool) mutating",
+      "sil": "$ss15ContiguousArrayV9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<UInt8>.reserveCapacity(ContiguousArray<UInt8>,Int) mutating",
+      "sil": "$ss15ContiguousArrayV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.ContiguousArray<UInt8>.split(ContiguousArray<UInt8>,UInt8,Int,Bool)",
+      "sil": "$sSlsSQ7ElementRpzrlE5split9separator9maxSplits25omittingEmptySubsequencesSay11SubSequenceQzGAB_SiSbtF"
+    },
+    {
+      "ключ": "Swift.Double.init(signOf:Double,magnitudeOf:Double)",
+      "sil": "$sSd6signOf09magnitudeB0S2d_SdtcfC"
+    },
+    {
+      "ключ": "Swift.Double.negate(Double) mutating",
+      "sil": "$sSd6negateyyF"
+    },
+    {
+      "ключ": "Swift.Float.init(signOf:Float,magnitudeOf:Float)",
+      "sil": "$sSf6signOf09magnitudeB0S2f_SftcfC"
+    },
+    {
+      "ключ": "Swift.Float.negate(Float) mutating",
+      "sil": "$sSf6negateyyF"
+    },
+    {
+      "ключ": "Swift.Float16.init(signOf:Float16,magnitudeOf:Float16)",
+      "sil": "$ss7Float16V6signOf09magnitudeC0A2B_ABtcfC"
+    },
+    {
+      "ключ": "Swift.Float16.negate(Float16) mutating",
+      "sil": "$ss7Float16V6negateyyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Double>.clamp(SIMD16<Double>,SIMD16<Double>,SIMD16<Double>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Double>.clamped(SIMD16<Double>,SIMD16<Double>,SIMD16<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Double>.init(lowHalf:SIMD8<Double>,highHalf:SIMD8<Double>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Double>.init(repeating:Double)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Double>.max(SIMD16<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Double>.min(SIMD16<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float16>.clamp(SIMD16<Float16>,SIMD16<Float16>,SIMD16<Float16>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float16>.clamped(SIMD16<Float16>,SIMD16<Float16>,SIMD16<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float16>.init(lowHalf:SIMD8<Float16>,highHalf:SIMD8<Float16>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float16>.init(repeating:Float16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float16>.max(SIMD16<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float16>.min(SIMD16<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float>.clamp(SIMD16<Float>,SIMD16<Float>,SIMD16<Float>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float>.clamped(SIMD16<Float>,SIMD16<Float>,SIMD16<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float>.init(lowHalf:SIMD8<Float>,highHalf:SIMD8<Float>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float>.init(repeating:Float)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float>.max(SIMD16<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Float>.min(SIMD16<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int16>.clamp(SIMD16<Int16>,SIMD16<Int16>,SIMD16<Int16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int16>.clamped(SIMD16<Int16>,SIMD16<Int16>,SIMD16<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int16>.init(lowHalf:SIMD8<Int16>,highHalf:SIMD8<Int16>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int16>.init(repeating:Int16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int16>.max(SIMD16<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int16>.min(SIMD16<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int32>.clamp(SIMD16<Int32>,SIMD16<Int32>,SIMD16<Int32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int32>.clamped(SIMD16<Int32>,SIMD16<Int32>,SIMD16<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int32>.init(lowHalf:SIMD8<Int32>,highHalf:SIMD8<Int32>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int32>.init(repeating:Int32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int32>.max(SIMD16<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int32>.min(SIMD16<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int64>.clamp(SIMD16<Int64>,SIMD16<Int64>,SIMD16<Int64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int64>.clamped(SIMD16<Int64>,SIMD16<Int64>,SIMD16<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int64>.init(lowHalf:SIMD8<Int64>,highHalf:SIMD8<Int64>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int64>.init(repeating:Int64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int64>.max(SIMD16<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int64>.min(SIMD16<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int8>.clamp(SIMD16<Int8>,SIMD16<Int8>,SIMD16<Int8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int8>.clamped(SIMD16<Int8>,SIMD16<Int8>,SIMD16<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int8>.init(lowHalf:SIMD8<Int8>,highHalf:SIMD8<Int8>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int8>.init(repeating:Int8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int8>.max(SIMD16<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int8>.min(SIMD16<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int>.clamp(SIMD16<Int>,SIMD16<Int>,SIMD16<Int>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int>.clamped(SIMD16<Int>,SIMD16<Int>,SIMD16<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int>.init(lowHalf:SIMD8<Int>,highHalf:SIMD8<Int>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int>.init(repeating:Int)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int>.max(SIMD16<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<Int>.min(SIMD16<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt16>.clamp(SIMD16<UInt16>,SIMD16<UInt16>,SIMD16<UInt16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt16>.clamped(SIMD16<UInt16>,SIMD16<UInt16>,SIMD16<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt16>.init(lowHalf:SIMD8<UInt16>,highHalf:SIMD8<UInt16>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt16>.init(repeating:UInt16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt16>.max(SIMD16<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt16>.min(SIMD16<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt32>.clamp(SIMD16<UInt32>,SIMD16<UInt32>,SIMD16<UInt32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt32>.clamped(SIMD16<UInt32>,SIMD16<UInt32>,SIMD16<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt32>.init(lowHalf:SIMD8<UInt32>,highHalf:SIMD8<UInt32>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt32>.init(repeating:UInt32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt32>.max(SIMD16<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt32>.min(SIMD16<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt64>.clamp(SIMD16<UInt64>,SIMD16<UInt64>,SIMD16<UInt64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt64>.clamped(SIMD16<UInt64>,SIMD16<UInt64>,SIMD16<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt64>.init(lowHalf:SIMD8<UInt64>,highHalf:SIMD8<UInt64>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt64>.init(repeating:UInt64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt64>.max(SIMD16<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt64>.min(SIMD16<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt8>.clamp(SIMD16<UInt8>,SIMD16<UInt8>,SIMD16<UInt8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt8>.clamped(SIMD16<UInt8>,SIMD16<UInt8>,SIMD16<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt8>.init(lowHalf:SIMD8<UInt8>,highHalf:SIMD8<UInt8>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt8>.init(repeating:UInt8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt8>.max(SIMD16<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt8>.min(SIMD16<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt>.clamp(SIMD16<UInt>,SIMD16<UInt>,SIMD16<UInt>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt>.clamped(SIMD16<UInt>,SIMD16<UInt>,SIMD16<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt>.init(lowHalf:SIMD8<UInt>,highHalf:SIMD8<UInt>)",
+      "sil": "$ss6SIMD16V7lowHalf04highC0AByxGs5SIMD8VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt>.init(repeating:UInt)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt>.max(SIMD16<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD16<UInt>.min(SIMD16<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Double>.clamp(SIMD2<Double>,SIMD2<Double>,SIMD2<Double>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Double>.clamped(SIMD2<Double>,SIMD2<Double>,SIMD2<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Double>.init(repeating:Double)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<Double>.max(SIMD2<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Double>.min(SIMD2<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float16>.clamp(SIMD2<Float16>,SIMD2<Float16>,SIMD2<Float16>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float16>.clamped(SIMD2<Float16>,SIMD2<Float16>,SIMD2<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float16>.init(repeating:Float16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float16>.max(SIMD2<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float16>.min(SIMD2<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float>.clamp(SIMD2<Float>,SIMD2<Float>,SIMD2<Float>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float>.clamped(SIMD2<Float>,SIMD2<Float>,SIMD2<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float>.init(repeating:Float)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float>.max(SIMD2<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Float>.min(SIMD2<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int16>.clamp(SIMD2<Int16>,SIMD2<Int16>,SIMD2<Int16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int16>.clamped(SIMD2<Int16>,SIMD2<Int16>,SIMD2<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int16>.init(repeating:Int16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int16>.max(SIMD2<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int16>.min(SIMD2<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int32>.clamp(SIMD2<Int32>,SIMD2<Int32>,SIMD2<Int32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int32>.clamped(SIMD2<Int32>,SIMD2<Int32>,SIMD2<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int32>.init(repeating:Int32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int32>.max(SIMD2<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int32>.min(SIMD2<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int64>.clamp(SIMD2<Int64>,SIMD2<Int64>,SIMD2<Int64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int64>.clamped(SIMD2<Int64>,SIMD2<Int64>,SIMD2<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int64>.init(repeating:Int64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int64>.max(SIMD2<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int64>.min(SIMD2<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int8>.clamp(SIMD2<Int8>,SIMD2<Int8>,SIMD2<Int8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int8>.clamped(SIMD2<Int8>,SIMD2<Int8>,SIMD2<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int8>.init(repeating:Int8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int8>.max(SIMD2<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int8>.min(SIMD2<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int>.clamp(SIMD2<Int>,SIMD2<Int>,SIMD2<Int>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int>.clamped(SIMD2<Int>,SIMD2<Int>,SIMD2<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int>.init(repeating:Int)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int>.max(SIMD2<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<Int>.min(SIMD2<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt16>.clamp(SIMD2<UInt16>,SIMD2<UInt16>,SIMD2<UInt16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt16>.clamped(SIMD2<UInt16>,SIMD2<UInt16>,SIMD2<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt16>.init(repeating:UInt16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt16>.max(SIMD2<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt16>.min(SIMD2<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt32>.clamp(SIMD2<UInt32>,SIMD2<UInt32>,SIMD2<UInt32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt32>.clamped(SIMD2<UInt32>,SIMD2<UInt32>,SIMD2<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt32>.init(repeating:UInt32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt32>.max(SIMD2<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt32>.min(SIMD2<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt64>.clamp(SIMD2<UInt64>,SIMD2<UInt64>,SIMD2<UInt64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt64>.clamped(SIMD2<UInt64>,SIMD2<UInt64>,SIMD2<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt64>.init(repeating:UInt64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt64>.max(SIMD2<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt64>.min(SIMD2<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt8>.clamp(SIMD2<UInt8>,SIMD2<UInt8>,SIMD2<UInt8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt8>.clamped(SIMD2<UInt8>,SIMD2<UInt8>,SIMD2<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt8>.init(repeating:UInt8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt8>.max(SIMD2<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt8>.min(SIMD2<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt>.clamp(SIMD2<UInt>,SIMD2<UInt>,SIMD2<UInt>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt>.clamped(SIMD2<UInt>,SIMD2<UInt>,SIMD2<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt>.init(repeating:UInt)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt>.max(SIMD2<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD2<UInt>.min(SIMD2<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Double>.clamp(SIMD32<Double>,SIMD32<Double>,SIMD32<Double>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Double>.clamped(SIMD32<Double>,SIMD32<Double>,SIMD32<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Double>.init(lowHalf:SIMD16<Double>,highHalf:SIMD16<Double>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Double>.init(repeating:Double)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Double>.max(SIMD32<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Double>.min(SIMD32<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float16>.clamp(SIMD32<Float16>,SIMD32<Float16>,SIMD32<Float16>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float16>.clamped(SIMD32<Float16>,SIMD32<Float16>,SIMD32<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float16>.init(lowHalf:SIMD16<Float16>,highHalf:SIMD16<Float16>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float16>.init(repeating:Float16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float16>.max(SIMD32<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float16>.min(SIMD32<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float>.clamp(SIMD32<Float>,SIMD32<Float>,SIMD32<Float>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float>.clamped(SIMD32<Float>,SIMD32<Float>,SIMD32<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float>.init(lowHalf:SIMD16<Float>,highHalf:SIMD16<Float>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float>.init(repeating:Float)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float>.max(SIMD32<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Float>.min(SIMD32<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int16>.clamp(SIMD32<Int16>,SIMD32<Int16>,SIMD32<Int16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int16>.clamped(SIMD32<Int16>,SIMD32<Int16>,SIMD32<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int16>.init(lowHalf:SIMD16<Int16>,highHalf:SIMD16<Int16>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int16>.init(repeating:Int16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int16>.max(SIMD32<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int16>.min(SIMD32<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int32>.clamp(SIMD32<Int32>,SIMD32<Int32>,SIMD32<Int32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int32>.clamped(SIMD32<Int32>,SIMD32<Int32>,SIMD32<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int32>.init(lowHalf:SIMD16<Int32>,highHalf:SIMD16<Int32>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int32>.init(repeating:Int32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int32>.max(SIMD32<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int32>.min(SIMD32<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int64>.clamp(SIMD32<Int64>,SIMD32<Int64>,SIMD32<Int64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int64>.clamped(SIMD32<Int64>,SIMD32<Int64>,SIMD32<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int64>.init(lowHalf:SIMD16<Int64>,highHalf:SIMD16<Int64>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int64>.init(repeating:Int64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int64>.max(SIMD32<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int64>.min(SIMD32<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int8>.clamp(SIMD32<Int8>,SIMD32<Int8>,SIMD32<Int8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int8>.clamped(SIMD32<Int8>,SIMD32<Int8>,SIMD32<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int8>.init(lowHalf:SIMD16<Int8>,highHalf:SIMD16<Int8>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int8>.init(repeating:Int8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int8>.max(SIMD32<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int8>.min(SIMD32<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int>.clamp(SIMD32<Int>,SIMD32<Int>,SIMD32<Int>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int>.clamped(SIMD32<Int>,SIMD32<Int>,SIMD32<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int>.init(lowHalf:SIMD16<Int>,highHalf:SIMD16<Int>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int>.init(repeating:Int)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int>.max(SIMD32<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<Int>.min(SIMD32<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt16>.clamp(SIMD32<UInt16>,SIMD32<UInt16>,SIMD32<UInt16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt16>.clamped(SIMD32<UInt16>,SIMD32<UInt16>,SIMD32<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt16>.init(lowHalf:SIMD16<UInt16>,highHalf:SIMD16<UInt16>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt16>.init(repeating:UInt16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt16>.max(SIMD32<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt16>.min(SIMD32<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt32>.clamp(SIMD32<UInt32>,SIMD32<UInt32>,SIMD32<UInt32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt32>.clamped(SIMD32<UInt32>,SIMD32<UInt32>,SIMD32<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt32>.init(lowHalf:SIMD16<UInt32>,highHalf:SIMD16<UInt32>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt32>.init(repeating:UInt32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt32>.max(SIMD32<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt32>.min(SIMD32<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt64>.clamp(SIMD32<UInt64>,SIMD32<UInt64>,SIMD32<UInt64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt64>.clamped(SIMD32<UInt64>,SIMD32<UInt64>,SIMD32<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt64>.init(lowHalf:SIMD16<UInt64>,highHalf:SIMD16<UInt64>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt64>.init(repeating:UInt64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt64>.max(SIMD32<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt64>.min(SIMD32<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt8>.clamp(SIMD32<UInt8>,SIMD32<UInt8>,SIMD32<UInt8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt8>.clamped(SIMD32<UInt8>,SIMD32<UInt8>,SIMD32<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt8>.init(lowHalf:SIMD16<UInt8>,highHalf:SIMD16<UInt8>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt8>.init(repeating:UInt8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt8>.max(SIMD32<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt8>.min(SIMD32<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt>.clamp(SIMD32<UInt>,SIMD32<UInt>,SIMD32<UInt>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt>.clamped(SIMD32<UInt>,SIMD32<UInt>,SIMD32<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt>.init(lowHalf:SIMD16<UInt>,highHalf:SIMD16<UInt>)",
+      "sil": "$ss6SIMD32V7lowHalf04highC0AByxGs6SIMD16VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt>.init(repeating:UInt)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt>.max(SIMD32<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD32<UInt>.min(SIMD32<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Double>.clamp(SIMD3<Double>,SIMD3<Double>,SIMD3<Double>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Double>.clamped(SIMD3<Double>,SIMD3<Double>,SIMD3<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Double>.init(repeating:Double)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<Double>.max(SIMD3<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Double>.min(SIMD3<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float16>.clamp(SIMD3<Float16>,SIMD3<Float16>,SIMD3<Float16>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float16>.clamped(SIMD3<Float16>,SIMD3<Float16>,SIMD3<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float16>.init(repeating:Float16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float16>.max(SIMD3<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float16>.min(SIMD3<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float>.clamp(SIMD3<Float>,SIMD3<Float>,SIMD3<Float>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float>.clamped(SIMD3<Float>,SIMD3<Float>,SIMD3<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float>.init(repeating:Float)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float>.max(SIMD3<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Float>.min(SIMD3<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int16>.clamp(SIMD3<Int16>,SIMD3<Int16>,SIMD3<Int16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int16>.clamped(SIMD3<Int16>,SIMD3<Int16>,SIMD3<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int16>.init(repeating:Int16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int16>.max(SIMD3<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int16>.min(SIMD3<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int32>.clamp(SIMD3<Int32>,SIMD3<Int32>,SIMD3<Int32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int32>.clamped(SIMD3<Int32>,SIMD3<Int32>,SIMD3<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int32>.init(repeating:Int32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int32>.max(SIMD3<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int32>.min(SIMD3<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int64>.clamp(SIMD3<Int64>,SIMD3<Int64>,SIMD3<Int64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int64>.clamped(SIMD3<Int64>,SIMD3<Int64>,SIMD3<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int64>.init(repeating:Int64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int64>.max(SIMD3<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int64>.min(SIMD3<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int8>.clamp(SIMD3<Int8>,SIMD3<Int8>,SIMD3<Int8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int8>.clamped(SIMD3<Int8>,SIMD3<Int8>,SIMD3<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int8>.init(repeating:Int8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int8>.max(SIMD3<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int8>.min(SIMD3<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int>.clamp(SIMD3<Int>,SIMD3<Int>,SIMD3<Int>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int>.clamped(SIMD3<Int>,SIMD3<Int>,SIMD3<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int>.init(repeating:Int)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int>.max(SIMD3<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<Int>.min(SIMD3<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt16>.clamp(SIMD3<UInt16>,SIMD3<UInt16>,SIMD3<UInt16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt16>.clamped(SIMD3<UInt16>,SIMD3<UInt16>,SIMD3<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt16>.init(repeating:UInt16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt16>.max(SIMD3<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt16>.min(SIMD3<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt32>.clamp(SIMD3<UInt32>,SIMD3<UInt32>,SIMD3<UInt32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt32>.clamped(SIMD3<UInt32>,SIMD3<UInt32>,SIMD3<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt32>.init(repeating:UInt32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt32>.max(SIMD3<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt32>.min(SIMD3<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt64>.clamp(SIMD3<UInt64>,SIMD3<UInt64>,SIMD3<UInt64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt64>.clamped(SIMD3<UInt64>,SIMD3<UInt64>,SIMD3<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt64>.init(repeating:UInt64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt64>.max(SIMD3<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt64>.min(SIMD3<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt8>.clamp(SIMD3<UInt8>,SIMD3<UInt8>,SIMD3<UInt8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt8>.clamped(SIMD3<UInt8>,SIMD3<UInt8>,SIMD3<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt8>.init(repeating:UInt8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt8>.max(SIMD3<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt8>.min(SIMD3<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt>.clamp(SIMD3<UInt>,SIMD3<UInt>,SIMD3<UInt>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt>.clamped(SIMD3<UInt>,SIMD3<UInt>,SIMD3<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt>.init(repeating:UInt)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt>.max(SIMD3<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD3<UInt>.min(SIMD3<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Double>.clamp(SIMD4<Double>,SIMD4<Double>,SIMD4<Double>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Double>.clamped(SIMD4<Double>,SIMD4<Double>,SIMD4<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Double>.init(lowHalf:SIMD2<Double>,highHalf:SIMD2<Double>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Double>.init(repeating:Double)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Double>.max(SIMD4<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Double>.min(SIMD4<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float16>.clamp(SIMD4<Float16>,SIMD4<Float16>,SIMD4<Float16>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float16>.clamped(SIMD4<Float16>,SIMD4<Float16>,SIMD4<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float16>.init(lowHalf:SIMD2<Float16>,highHalf:SIMD2<Float16>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float16>.init(repeating:Float16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float16>.max(SIMD4<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float16>.min(SIMD4<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float>.clamp(SIMD4<Float>,SIMD4<Float>,SIMD4<Float>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float>.clamped(SIMD4<Float>,SIMD4<Float>,SIMD4<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float>.init(lowHalf:SIMD2<Float>,highHalf:SIMD2<Float>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float>.init(repeating:Float)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float>.max(SIMD4<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Float>.min(SIMD4<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int16>.clamp(SIMD4<Int16>,SIMD4<Int16>,SIMD4<Int16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int16>.clamped(SIMD4<Int16>,SIMD4<Int16>,SIMD4<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int16>.init(lowHalf:SIMD2<Int16>,highHalf:SIMD2<Int16>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int16>.init(repeating:Int16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int16>.max(SIMD4<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int16>.min(SIMD4<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int32>.clamp(SIMD4<Int32>,SIMD4<Int32>,SIMD4<Int32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int32>.clamped(SIMD4<Int32>,SIMD4<Int32>,SIMD4<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int32>.init(lowHalf:SIMD2<Int32>,highHalf:SIMD2<Int32>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int32>.init(repeating:Int32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int32>.max(SIMD4<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int32>.min(SIMD4<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int64>.clamp(SIMD4<Int64>,SIMD4<Int64>,SIMD4<Int64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int64>.clamped(SIMD4<Int64>,SIMD4<Int64>,SIMD4<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int64>.init(lowHalf:SIMD2<Int64>,highHalf:SIMD2<Int64>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int64>.init(repeating:Int64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int64>.max(SIMD4<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int64>.min(SIMD4<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int8>.clamp(SIMD4<Int8>,SIMD4<Int8>,SIMD4<Int8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int8>.clamped(SIMD4<Int8>,SIMD4<Int8>,SIMD4<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int8>.init(lowHalf:SIMD2<Int8>,highHalf:SIMD2<Int8>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int8>.init(repeating:Int8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int8>.max(SIMD4<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int8>.min(SIMD4<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int>.clamp(SIMD4<Int>,SIMD4<Int>,SIMD4<Int>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int>.clamped(SIMD4<Int>,SIMD4<Int>,SIMD4<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int>.init(lowHalf:SIMD2<Int>,highHalf:SIMD2<Int>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int>.init(repeating:Int)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int>.max(SIMD4<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<Int>.min(SIMD4<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt16>.clamp(SIMD4<UInt16>,SIMD4<UInt16>,SIMD4<UInt16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt16>.clamped(SIMD4<UInt16>,SIMD4<UInt16>,SIMD4<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt16>.init(lowHalf:SIMD2<UInt16>,highHalf:SIMD2<UInt16>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt16>.init(repeating:UInt16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt16>.max(SIMD4<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt16>.min(SIMD4<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt32>.clamp(SIMD4<UInt32>,SIMD4<UInt32>,SIMD4<UInt32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt32>.clamped(SIMD4<UInt32>,SIMD4<UInt32>,SIMD4<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt32>.init(lowHalf:SIMD2<UInt32>,highHalf:SIMD2<UInt32>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt32>.init(repeating:UInt32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt32>.max(SIMD4<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt32>.min(SIMD4<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt64>.clamp(SIMD4<UInt64>,SIMD4<UInt64>,SIMD4<UInt64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt64>.clamped(SIMD4<UInt64>,SIMD4<UInt64>,SIMD4<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt64>.init(lowHalf:SIMD2<UInt64>,highHalf:SIMD2<UInt64>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt64>.init(repeating:UInt64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt64>.max(SIMD4<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt64>.min(SIMD4<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt8>.clamp(SIMD4<UInt8>,SIMD4<UInt8>,SIMD4<UInt8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt8>.clamped(SIMD4<UInt8>,SIMD4<UInt8>,SIMD4<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt8>.init(lowHalf:SIMD2<UInt8>,highHalf:SIMD2<UInt8>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt8>.init(repeating:UInt8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt8>.max(SIMD4<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt8>.min(SIMD4<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt>.clamp(SIMD4<UInt>,SIMD4<UInt>,SIMD4<UInt>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt>.clamped(SIMD4<UInt>,SIMD4<UInt>,SIMD4<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt>.init(lowHalf:SIMD2<UInt>,highHalf:SIMD2<UInt>)",
+      "sil": "$ss5SIMD4V7lowHalf04highC0AByxGs5SIMD2VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt>.init(repeating:UInt)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt>.max(SIMD4<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD4<UInt>.min(SIMD4<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Double>.clamp(SIMD64<Double>,SIMD64<Double>,SIMD64<Double>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Double>.clamped(SIMD64<Double>,SIMD64<Double>,SIMD64<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Double>.init(lowHalf:SIMD32<Double>,highHalf:SIMD32<Double>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Double>.init(repeating:Double)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Double>.max(SIMD64<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Double>.min(SIMD64<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float16>.clamp(SIMD64<Float16>,SIMD64<Float16>,SIMD64<Float16>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float16>.clamped(SIMD64<Float16>,SIMD64<Float16>,SIMD64<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float16>.init(lowHalf:SIMD32<Float16>,highHalf:SIMD32<Float16>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float16>.init(repeating:Float16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float16>.max(SIMD64<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float16>.min(SIMD64<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float>.clamp(SIMD64<Float>,SIMD64<Float>,SIMD64<Float>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float>.clamped(SIMD64<Float>,SIMD64<Float>,SIMD64<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float>.init(lowHalf:SIMD32<Float>,highHalf:SIMD32<Float>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float>.init(repeating:Float)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float>.max(SIMD64<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Float>.min(SIMD64<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int16>.clamp(SIMD64<Int16>,SIMD64<Int16>,SIMD64<Int16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int16>.clamped(SIMD64<Int16>,SIMD64<Int16>,SIMD64<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int16>.init(lowHalf:SIMD32<Int16>,highHalf:SIMD32<Int16>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int16>.init(repeating:Int16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int16>.max(SIMD64<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int16>.min(SIMD64<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int32>.clamp(SIMD64<Int32>,SIMD64<Int32>,SIMD64<Int32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int32>.clamped(SIMD64<Int32>,SIMD64<Int32>,SIMD64<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int32>.init(lowHalf:SIMD32<Int32>,highHalf:SIMD32<Int32>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int32>.init(repeating:Int32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int32>.max(SIMD64<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int32>.min(SIMD64<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int64>.clamp(SIMD64<Int64>,SIMD64<Int64>,SIMD64<Int64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int64>.clamped(SIMD64<Int64>,SIMD64<Int64>,SIMD64<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int64>.init(lowHalf:SIMD32<Int64>,highHalf:SIMD32<Int64>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int64>.init(repeating:Int64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int64>.max(SIMD64<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int64>.min(SIMD64<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int8>.clamp(SIMD64<Int8>,SIMD64<Int8>,SIMD64<Int8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int8>.clamped(SIMD64<Int8>,SIMD64<Int8>,SIMD64<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int8>.init(lowHalf:SIMD32<Int8>,highHalf:SIMD32<Int8>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int8>.init(repeating:Int8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int8>.max(SIMD64<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int8>.min(SIMD64<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int>.clamp(SIMD64<Int>,SIMD64<Int>,SIMD64<Int>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int>.clamped(SIMD64<Int>,SIMD64<Int>,SIMD64<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int>.init(lowHalf:SIMD32<Int>,highHalf:SIMD32<Int>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int>.init(repeating:Int)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int>.max(SIMD64<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<Int>.min(SIMD64<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt16>.clamp(SIMD64<UInt16>,SIMD64<UInt16>,SIMD64<UInt16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt16>.clamped(SIMD64<UInt16>,SIMD64<UInt16>,SIMD64<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt16>.init(lowHalf:SIMD32<UInt16>,highHalf:SIMD32<UInt16>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt16>.init(repeating:UInt16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt16>.max(SIMD64<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt16>.min(SIMD64<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt32>.clamp(SIMD64<UInt32>,SIMD64<UInt32>,SIMD64<UInt32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt32>.clamped(SIMD64<UInt32>,SIMD64<UInt32>,SIMD64<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt32>.init(lowHalf:SIMD32<UInt32>,highHalf:SIMD32<UInt32>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt32>.init(repeating:UInt32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt32>.max(SIMD64<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt32>.min(SIMD64<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt64>.clamp(SIMD64<UInt64>,SIMD64<UInt64>,SIMD64<UInt64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt64>.clamped(SIMD64<UInt64>,SIMD64<UInt64>,SIMD64<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt64>.init(lowHalf:SIMD32<UInt64>,highHalf:SIMD32<UInt64>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt64>.init(repeating:UInt64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt64>.max(SIMD64<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt64>.min(SIMD64<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt8>.clamp(SIMD64<UInt8>,SIMD64<UInt8>,SIMD64<UInt8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt8>.clamped(SIMD64<UInt8>,SIMD64<UInt8>,SIMD64<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt8>.init(lowHalf:SIMD32<UInt8>,highHalf:SIMD32<UInt8>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt8>.init(repeating:UInt8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt8>.max(SIMD64<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt8>.min(SIMD64<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt>.clamp(SIMD64<UInt>,SIMD64<UInt>,SIMD64<UInt>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt>.clamped(SIMD64<UInt>,SIMD64<UInt>,SIMD64<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt>.init(lowHalf:SIMD32<UInt>,highHalf:SIMD32<UInt>)",
+      "sil": "$ss6SIMD64V7lowHalf04highC0AByxGs6SIMD32VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt>.init(repeating:UInt)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt>.max(SIMD64<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD64<UInt>.min(SIMD64<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Double>.clamp(SIMD8<Double>,SIMD8<Double>,SIMD8<Double>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Double>.clamped(SIMD8<Double>,SIMD8<Double>,SIMD8<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Double>.init(lowHalf:SIMD4<Double>,highHalf:SIMD4<Double>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Double>.init(repeating:Double)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Double>.max(SIMD8<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Double>.min(SIMD8<Double>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float16>.clamp(SIMD8<Float16>,SIMD8<Float16>,SIMD8<Float16>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float16>.clamped(SIMD8<Float16>,SIMD8<Float16>,SIMD8<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float16>.init(lowHalf:SIMD4<Float16>,highHalf:SIMD4<Float16>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float16>.init(repeating:Float16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float16>.max(SIMD8<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float16>.min(SIMD8<Float16>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float>.clamp(SIMD8<Float>,SIMD8<Float>,SIMD8<Float>) mutating",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float>.clamped(SIMD8<Float>,SIMD8<Float>,SIMD8<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float>.init(lowHalf:SIMD4<Float>,highHalf:SIMD4<Float>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float>.init(repeating:Float)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float>.max(SIMD8<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Float>.min(SIMD8<Float>)",
+      "sil": "$ss4SIMDPsSF6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int16>.clamp(SIMD8<Int16>,SIMD8<Int16>,SIMD8<Int16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int16>.clamped(SIMD8<Int16>,SIMD8<Int16>,SIMD8<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int16>.init(lowHalf:SIMD4<Int16>,highHalf:SIMD4<Int16>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int16>.init(repeating:Int16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int16>.max(SIMD8<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int16>.min(SIMD8<Int16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int32>.clamp(SIMD8<Int32>,SIMD8<Int32>,SIMD8<Int32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int32>.clamped(SIMD8<Int32>,SIMD8<Int32>,SIMD8<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int32>.init(lowHalf:SIMD4<Int32>,highHalf:SIMD4<Int32>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int32>.init(repeating:Int32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int32>.max(SIMD8<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int32>.min(SIMD8<Int32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int64>.clamp(SIMD8<Int64>,SIMD8<Int64>,SIMD8<Int64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int64>.clamped(SIMD8<Int64>,SIMD8<Int64>,SIMD8<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int64>.init(lowHalf:SIMD4<Int64>,highHalf:SIMD4<Int64>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int64>.init(repeating:Int64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int64>.max(SIMD8<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int64>.min(SIMD8<Int64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int8>.clamp(SIMD8<Int8>,SIMD8<Int8>,SIMD8<Int8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int8>.clamped(SIMD8<Int8>,SIMD8<Int8>,SIMD8<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int8>.init(lowHalf:SIMD4<Int8>,highHalf:SIMD4<Int8>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int8>.init(repeating:Int8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int8>.max(SIMD8<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int8>.min(SIMD8<Int8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int>.clamp(SIMD8<Int>,SIMD8<Int>,SIMD8<Int>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int>.clamped(SIMD8<Int>,SIMD8<Int>,SIMD8<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int>.init(lowHalf:SIMD4<Int>,highHalf:SIMD4<Int>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int>.init(repeating:Int)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int>.max(SIMD8<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<Int>.min(SIMD8<Int>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt16>.clamp(SIMD8<UInt16>,SIMD8<UInt16>,SIMD8<UInt16>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt16>.clamped(SIMD8<UInt16>,SIMD8<UInt16>,SIMD8<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt16>.init(lowHalf:SIMD4<UInt16>,highHalf:SIMD4<UInt16>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt16>.init(repeating:UInt16)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt16>.max(SIMD8<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt16>.min(SIMD8<UInt16>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt32>.clamp(SIMD8<UInt32>,SIMD8<UInt32>,SIMD8<UInt32>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt32>.clamped(SIMD8<UInt32>,SIMD8<UInt32>,SIMD8<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt32>.init(lowHalf:SIMD4<UInt32>,highHalf:SIMD4<UInt32>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt32>.init(repeating:UInt32)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt32>.max(SIMD8<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt32>.min(SIMD8<UInt32>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt64>.clamp(SIMD8<UInt64>,SIMD8<UInt64>,SIMD8<UInt64>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt64>.clamped(SIMD8<UInt64>,SIMD8<UInt64>,SIMD8<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt64>.init(lowHalf:SIMD4<UInt64>,highHalf:SIMD4<UInt64>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt64>.init(repeating:UInt64)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt64>.max(SIMD8<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt64>.min(SIMD8<UInt64>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt8>.clamp(SIMD8<UInt8>,SIMD8<UInt8>,SIMD8<UInt8>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt8>.clamped(SIMD8<UInt8>,SIMD8<UInt8>,SIMD8<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt8>.init(lowHalf:SIMD4<UInt8>,highHalf:SIMD4<UInt8>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt8>.init(repeating:UInt8)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt8>.max(SIMD8<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt8>.min(SIMD8<UInt8>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt>.clamp(SIMD8<UInt>,SIMD8<UInt>,SIMD8<UInt>) mutating",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE5clamp10lowerBound05upperE0yx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt>.clamped(SIMD8<UInt>,SIMD8<UInt>,SIMD8<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE7clamped10lowerBound05upperE0xx_xtF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt>.init(lowHalf:SIMD4<UInt>,highHalf:SIMD4<UInt>)",
+      "sil": "$ss5SIMD8V7lowHalf04highC0AByxGs5SIMD4VyxG_AHtcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt>.init(repeating:UInt)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt>.max(SIMD8<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3maxADyF"
+    },
+    {
+      "ключ": "Swift.SIMD8<UInt>.min(SIMD8<UInt>)",
+      "sil": "$ss4SIMDPsSL6ScalarRpzrlE3minADyF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int16>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int16>>.replace(SIMDMask<SIMD16<Int16>>,SIMDMask<SIMD16<Int16>>,SIMDMask<SIMD16<Int16>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD16Vys5Int16VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int16>>.replacing(SIMDMask<SIMD16<Int16>>,SIMDMask<SIMD16<Int16>>,SIMDMask<SIMD16<Int16>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD16Vys5Int16VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int32>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int32>>.replace(SIMDMask<SIMD16<Int32>>,SIMDMask<SIMD16<Int32>>,SIMDMask<SIMD16<Int32>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD16Vys5Int32VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int32>>.replacing(SIMDMask<SIMD16<Int32>>,SIMDMask<SIMD16<Int32>>,SIMDMask<SIMD16<Int32>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD16Vys5Int32VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int64>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int64>>.replace(SIMDMask<SIMD16<Int64>>,SIMDMask<SIMD16<Int64>>,SIMDMask<SIMD16<Int64>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD16Vys5Int64VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int64>>.replacing(SIMDMask<SIMD16<Int64>>,SIMDMask<SIMD16<Int64>>,SIMDMask<SIMD16<Int64>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD16Vys5Int64VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int8>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int8>>.replace(SIMDMask<SIMD16<Int8>>,SIMDMask<SIMD16<Int8>>,SIMDMask<SIMD16<Int8>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD16Vys4Int8VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int8>>.replacing(SIMDMask<SIMD16<Int8>>,SIMDMask<SIMD16<Int8>>,SIMDMask<SIMD16<Int8>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD16Vys4Int8VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int>>.replace(SIMDMask<SIMD16<Int>>,SIMDMask<SIMD16<Int>>,SIMDMask<SIMD16<Int>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD16VySiGRszrlE7replace4with5whereyAByAEG_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD16<Int>>.replacing(SIMDMask<SIMD16<Int>>,SIMDMask<SIMD16<Int>>,SIMDMask<SIMD16<Int>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD16VySiGRszrlE9replacing4with5whereAByAEGAI_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int16>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int16>>.replace(SIMDMask<SIMD2<Int16>>,SIMDMask<SIMD2<Int16>>,SIMDMask<SIMD2<Int16>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD2Vys5Int16VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int16>>.replacing(SIMDMask<SIMD2<Int16>>,SIMDMask<SIMD2<Int16>>,SIMDMask<SIMD2<Int16>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD2Vys5Int16VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int32>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int32>>.replace(SIMDMask<SIMD2<Int32>>,SIMDMask<SIMD2<Int32>>,SIMDMask<SIMD2<Int32>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD2Vys5Int32VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int32>>.replacing(SIMDMask<SIMD2<Int32>>,SIMDMask<SIMD2<Int32>>,SIMDMask<SIMD2<Int32>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD2Vys5Int32VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int64>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int64>>.replace(SIMDMask<SIMD2<Int64>>,SIMDMask<SIMD2<Int64>>,SIMDMask<SIMD2<Int64>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD2Vys5Int64VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int64>>.replacing(SIMDMask<SIMD2<Int64>>,SIMDMask<SIMD2<Int64>>,SIMDMask<SIMD2<Int64>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD2Vys5Int64VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int8>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int8>>.replace(SIMDMask<SIMD2<Int8>>,SIMDMask<SIMD2<Int8>>,SIMDMask<SIMD2<Int8>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD2Vys4Int8VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int8>>.replacing(SIMDMask<SIMD2<Int8>>,SIMDMask<SIMD2<Int8>>,SIMDMask<SIMD2<Int8>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD2Vys4Int8VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int>>.replace(SIMDMask<SIMD2<Int>>,SIMDMask<SIMD2<Int>>,SIMDMask<SIMD2<Int>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD2VySiGRszrlE7replace4with5whereyAByAEG_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD2<Int>>.replacing(SIMDMask<SIMD2<Int>>,SIMDMask<SIMD2<Int>>,SIMDMask<SIMD2<Int>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD2VySiGRszrlE9replacing4with5whereAByAEGAI_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int16>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int16>>.replace(SIMDMask<SIMD32<Int16>>,SIMDMask<SIMD32<Int16>>,SIMDMask<SIMD32<Int16>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD32Vys5Int16VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int16>>.replacing(SIMDMask<SIMD32<Int16>>,SIMDMask<SIMD32<Int16>>,SIMDMask<SIMD32<Int16>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD32Vys5Int16VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int32>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int32>>.replace(SIMDMask<SIMD32<Int32>>,SIMDMask<SIMD32<Int32>>,SIMDMask<SIMD32<Int32>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD32Vys5Int32VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int32>>.replacing(SIMDMask<SIMD32<Int32>>,SIMDMask<SIMD32<Int32>>,SIMDMask<SIMD32<Int32>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD32Vys5Int32VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int64>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int64>>.replace(SIMDMask<SIMD32<Int64>>,SIMDMask<SIMD32<Int64>>,SIMDMask<SIMD32<Int64>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD32Vys5Int64VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int64>>.replacing(SIMDMask<SIMD32<Int64>>,SIMDMask<SIMD32<Int64>>,SIMDMask<SIMD32<Int64>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD32Vys5Int64VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int8>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int8>>.replace(SIMDMask<SIMD32<Int8>>,SIMDMask<SIMD32<Int8>>,SIMDMask<SIMD32<Int8>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD32Vys4Int8VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int8>>.replacing(SIMDMask<SIMD32<Int8>>,SIMDMask<SIMD32<Int8>>,SIMDMask<SIMD32<Int8>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD32Vys4Int8VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int>>.replace(SIMDMask<SIMD32<Int>>,SIMDMask<SIMD32<Int>>,SIMDMask<SIMD32<Int>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD32VySiGRszrlE7replace4with5whereyAByAEG_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD32<Int>>.replacing(SIMDMask<SIMD32<Int>>,SIMDMask<SIMD32<Int>>,SIMDMask<SIMD32<Int>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD32VySiGRszrlE9replacing4with5whereAByAEGAI_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int16>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int16>>.replace(SIMDMask<SIMD3<Int16>>,SIMDMask<SIMD3<Int16>>,SIMDMask<SIMD3<Int16>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD3Vys5Int16VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int16>>.replacing(SIMDMask<SIMD3<Int16>>,SIMDMask<SIMD3<Int16>>,SIMDMask<SIMD3<Int16>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD3Vys5Int16VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int32>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int32>>.replace(SIMDMask<SIMD3<Int32>>,SIMDMask<SIMD3<Int32>>,SIMDMask<SIMD3<Int32>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD3Vys5Int32VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int32>>.replacing(SIMDMask<SIMD3<Int32>>,SIMDMask<SIMD3<Int32>>,SIMDMask<SIMD3<Int32>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD3Vys5Int32VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int64>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int64>>.replace(SIMDMask<SIMD3<Int64>>,SIMDMask<SIMD3<Int64>>,SIMDMask<SIMD3<Int64>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD3Vys5Int64VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int64>>.replacing(SIMDMask<SIMD3<Int64>>,SIMDMask<SIMD3<Int64>>,SIMDMask<SIMD3<Int64>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD3Vys5Int64VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int8>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int8>>.replace(SIMDMask<SIMD3<Int8>>,SIMDMask<SIMD3<Int8>>,SIMDMask<SIMD3<Int8>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD3Vys4Int8VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int8>>.replacing(SIMDMask<SIMD3<Int8>>,SIMDMask<SIMD3<Int8>>,SIMDMask<SIMD3<Int8>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD3Vys4Int8VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int>>.replace(SIMDMask<SIMD3<Int>>,SIMDMask<SIMD3<Int>>,SIMDMask<SIMD3<Int>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD3VySiGRszrlE7replace4with5whereyAByAEG_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD3<Int>>.replacing(SIMDMask<SIMD3<Int>>,SIMDMask<SIMD3<Int>>,SIMDMask<SIMD3<Int>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD3VySiGRszrlE9replacing4with5whereAByAEGAI_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int16>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int16>>.replace(SIMDMask<SIMD4<Int16>>,SIMDMask<SIMD4<Int16>>,SIMDMask<SIMD4<Int16>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD4Vys5Int16VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int16>>.replacing(SIMDMask<SIMD4<Int16>>,SIMDMask<SIMD4<Int16>>,SIMDMask<SIMD4<Int16>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD4Vys5Int16VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int32>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int32>>.replace(SIMDMask<SIMD4<Int32>>,SIMDMask<SIMD4<Int32>>,SIMDMask<SIMD4<Int32>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD4Vys5Int32VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int32>>.replacing(SIMDMask<SIMD4<Int32>>,SIMDMask<SIMD4<Int32>>,SIMDMask<SIMD4<Int32>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD4Vys5Int32VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int64>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int64>>.replace(SIMDMask<SIMD4<Int64>>,SIMDMask<SIMD4<Int64>>,SIMDMask<SIMD4<Int64>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD4Vys5Int64VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int64>>.replacing(SIMDMask<SIMD4<Int64>>,SIMDMask<SIMD4<Int64>>,SIMDMask<SIMD4<Int64>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD4Vys5Int64VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int8>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int8>>.replace(SIMDMask<SIMD4<Int8>>,SIMDMask<SIMD4<Int8>>,SIMDMask<SIMD4<Int8>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD4Vys4Int8VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int8>>.replacing(SIMDMask<SIMD4<Int8>>,SIMDMask<SIMD4<Int8>>,SIMDMask<SIMD4<Int8>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD4Vys4Int8VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int>>.replace(SIMDMask<SIMD4<Int>>,SIMDMask<SIMD4<Int>>,SIMDMask<SIMD4<Int>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD4VySiGRszrlE7replace4with5whereyAByAEG_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD4<Int>>.replacing(SIMDMask<SIMD4<Int>>,SIMDMask<SIMD4<Int>>,SIMDMask<SIMD4<Int>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD4VySiGRszrlE9replacing4with5whereAByAEGAI_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int16>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int16>>.replace(SIMDMask<SIMD64<Int16>>,SIMDMask<SIMD64<Int16>>,SIMDMask<SIMD64<Int16>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD64Vys5Int16VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int16>>.replacing(SIMDMask<SIMD64<Int16>>,SIMDMask<SIMD64<Int16>>,SIMDMask<SIMD64<Int16>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD64Vys5Int16VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int32>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int32>>.replace(SIMDMask<SIMD64<Int32>>,SIMDMask<SIMD64<Int32>>,SIMDMask<SIMD64<Int32>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD64Vys5Int32VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int32>>.replacing(SIMDMask<SIMD64<Int32>>,SIMDMask<SIMD64<Int32>>,SIMDMask<SIMD64<Int32>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD64Vys5Int32VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int64>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int64>>.replace(SIMDMask<SIMD64<Int64>>,SIMDMask<SIMD64<Int64>>,SIMDMask<SIMD64<Int64>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD64Vys5Int64VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int64>>.replacing(SIMDMask<SIMD64<Int64>>,SIMDMask<SIMD64<Int64>>,SIMDMask<SIMD64<Int64>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD64Vys5Int64VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int8>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int8>>.replace(SIMDMask<SIMD64<Int8>>,SIMDMask<SIMD64<Int8>>,SIMDMask<SIMD64<Int8>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD64Vys4Int8VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int8>>.replacing(SIMDMask<SIMD64<Int8>>,SIMDMask<SIMD64<Int8>>,SIMDMask<SIMD64<Int8>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD64Vys4Int8VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int>>.replace(SIMDMask<SIMD64<Int>>,SIMDMask<SIMD64<Int>>,SIMDMask<SIMD64<Int>>) mutating",
+      "sil": "$ss8SIMDMaskVss6SIMD64VySiGRszrlE7replace4with5whereyAByAEG_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD64<Int>>.replacing(SIMDMask<SIMD64<Int>>,SIMDMask<SIMD64<Int>>,SIMDMask<SIMD64<Int>>)",
+      "sil": "$ss8SIMDMaskVss6SIMD64VySiGRszrlE9replacing4with5whereAByAEGAI_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int16>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int16>>.replace(SIMDMask<SIMD8<Int16>>,SIMDMask<SIMD8<Int16>>,SIMDMask<SIMD8<Int16>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD8Vys5Int16VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int16>>.replacing(SIMDMask<SIMD8<Int16>>,SIMDMask<SIMD8<Int16>>,SIMDMask<SIMD8<Int16>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD8Vys5Int16VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int32>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int32>>.replace(SIMDMask<SIMD8<Int32>>,SIMDMask<SIMD8<Int32>>,SIMDMask<SIMD8<Int32>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD8Vys5Int32VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int32>>.replacing(SIMDMask<SIMD8<Int32>>,SIMDMask<SIMD8<Int32>>,SIMDMask<SIMD8<Int32>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD8Vys5Int32VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int64>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int64>>.replace(SIMDMask<SIMD8<Int64>>,SIMDMask<SIMD8<Int64>>,SIMDMask<SIMD8<Int64>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD8Vys5Int64VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int64>>.replacing(SIMDMask<SIMD8<Int64>>,SIMDMask<SIMD8<Int64>>,SIMDMask<SIMD8<Int64>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD8Vys5Int64VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int8>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int8>>.replace(SIMDMask<SIMD8<Int8>>,SIMDMask<SIMD8<Int8>>,SIMDMask<SIMD8<Int8>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD8Vys4Int8VGRszrlE7replace4with5whereyAByAGG_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int8>>.replacing(SIMDMask<SIMD8<Int8>>,SIMDMask<SIMD8<Int8>>,SIMDMask<SIMD8<Int8>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD8Vys4Int8VGRszrlE9replacing4with5whereAByAGGAK_AKtF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int>>.init(repeating:Bool)",
+      "sil": "$ss4SIMDPsE9repeatingx6ScalarQz_tcfC"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int>>.replace(SIMDMask<SIMD8<Int>>,SIMDMask<SIMD8<Int>>,SIMDMask<SIMD8<Int>>) mutating",
+      "sil": "$ss8SIMDMaskVss5SIMD8VySiGRszrlE7replace4with5whereyAByAEG_AItF"
+    },
+    {
+      "ключ": "Swift.SIMDMask<SIMD8<Int>>.replacing(SIMDMask<SIMD8<Int>>,SIMDMask<SIMD8<Int>>,SIMDMask<SIMD8<Int>>)",
+      "sil": "$ss8SIMDMaskVss5SIMD8VySiGRszrlE9replacing4with5whereAByAEGAI_AItF"
+    },
+    {
+      "ключ": "Swift.Set<Bool>.subtract(Set<Bool>,Set<Bool>) mutating",
+      "sil": "$sSh8subtractyyShyxGF"
+    },
+    {
+      "ключ": "Swift.Set<Double>.subtract(Set<Double>,Set<Double>) mutating",
+      "sil": "$sSh8subtractyyShyxGF"
+    },
+    {
+      "ключ": "Swift.Set<Int>.subtract(Set<Int>,Set<Int>) mutating",
+      "sil": "$sSh8subtractyyShyxGF"
+    },
+    {
+      "ключ": "Swift.Set<String>.subtract(Set<String>,Set<String>) mutating",
+      "sil": "$sSh8subtractyyShyxGF"
+    },
+    {
+      "ключ": "Swift.Set<UInt8>.subtract(Set<UInt8>,Set<UInt8>) mutating",
+      "sil": "$sSh8subtractyyShyxGF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Bool>>.init(repeating:Bool,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Bool>>.insert(Slice<Array<Bool>>,Bool,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Bool>>.popLast(Slice<Array<Bool>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Bool>>.remove(Slice<Array<Bool>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Bool>>.removeFirst(Slice<Array<Bool>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Bool>>.removeFirst(Slice<Array<Bool>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Bool>>.removeLast(Slice<Array<Bool>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Bool>>.removeLast(Slice<Array<Bool>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Bool>>.removeSubrange(Slice<Array<Bool>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Double>>.init(repeating:Double,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Double>>.insert(Slice<Array<Double>>,Double,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Double>>.popLast(Slice<Array<Double>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Double>>.remove(Slice<Array<Double>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Double>>.removeFirst(Slice<Array<Double>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Double>>.removeFirst(Slice<Array<Double>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Double>>.removeLast(Slice<Array<Double>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Double>>.removeLast(Slice<Array<Double>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Double>>.removeSubrange(Slice<Array<Double>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Int>>.init(repeating:Int,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Int>>.insert(Slice<Array<Int>>,Int,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Int>>.popLast(Slice<Array<Int>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Int>>.remove(Slice<Array<Int>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Int>>.removeFirst(Slice<Array<Int>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Int>>.removeFirst(Slice<Array<Int>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Int>>.removeLast(Slice<Array<Int>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Int>>.removeLast(Slice<Array<Int>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<Int>>.removeSubrange(Slice<Array<Int>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.init(repeating:String,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.insert(Slice<Array<String>>,String,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.joined(Slice<Array<String>>,String)",
+      "sil": "$sSKsSS7ElementRtzrlE6joined9separatorS2S_tF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.popLast(Slice<Array<String>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.remove(Slice<Array<String>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.removeFirst(Slice<Array<String>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.removeFirst(Slice<Array<String>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.removeLast(Slice<Array<String>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.removeLast(Slice<Array<String>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<String>>.removeSubrange(Slice<Array<String>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<UInt8>>.init(repeating:UInt8,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<Array<UInt8>>.insert(Slice<Array<UInt8>>,UInt8,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<UInt8>>.popLast(Slice<Array<UInt8>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<UInt8>>.remove(Slice<Array<UInt8>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<UInt8>>.removeFirst(Slice<Array<UInt8>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<UInt8>>.removeFirst(Slice<Array<UInt8>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<UInt8>>.removeLast(Slice<Array<UInt8>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<UInt8>>.removeLast(Slice<Array<UInt8>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<Array<UInt8>>.removeSubrange(Slice<Array<UInt8>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Bool>>.init(repeating:Bool,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Bool>>.insert(Slice<ArraySlice<Bool>>,Bool,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Bool>>.popLast(Slice<ArraySlice<Bool>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Bool>>.remove(Slice<ArraySlice<Bool>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Bool>>.removeFirst(Slice<ArraySlice<Bool>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Bool>>.removeFirst(Slice<ArraySlice<Bool>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Bool>>.removeLast(Slice<ArraySlice<Bool>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Bool>>.removeLast(Slice<ArraySlice<Bool>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Bool>>.removeSubrange(Slice<ArraySlice<Bool>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Double>>.init(repeating:Double,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Double>>.insert(Slice<ArraySlice<Double>>,Double,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Double>>.popLast(Slice<ArraySlice<Double>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Double>>.remove(Slice<ArraySlice<Double>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Double>>.removeFirst(Slice<ArraySlice<Double>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Double>>.removeFirst(Slice<ArraySlice<Double>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Double>>.removeLast(Slice<ArraySlice<Double>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Double>>.removeLast(Slice<ArraySlice<Double>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Double>>.removeSubrange(Slice<ArraySlice<Double>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Int>>.init(repeating:Int,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Int>>.insert(Slice<ArraySlice<Int>>,Int,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Int>>.popLast(Slice<ArraySlice<Int>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Int>>.remove(Slice<ArraySlice<Int>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Int>>.removeFirst(Slice<ArraySlice<Int>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Int>>.removeFirst(Slice<ArraySlice<Int>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Int>>.removeLast(Slice<ArraySlice<Int>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Int>>.removeLast(Slice<ArraySlice<Int>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<Int>>.removeSubrange(Slice<ArraySlice<Int>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.init(repeating:String,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.insert(Slice<ArraySlice<String>>,String,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.joined(Slice<ArraySlice<String>>,String)",
+      "sil": "$sSKsSS7ElementRtzrlE6joined9separatorS2S_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.popLast(Slice<ArraySlice<String>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.remove(Slice<ArraySlice<String>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.removeFirst(Slice<ArraySlice<String>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.removeFirst(Slice<ArraySlice<String>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.removeLast(Slice<ArraySlice<String>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.removeLast(Slice<ArraySlice<String>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<String>>.removeSubrange(Slice<ArraySlice<String>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<UInt8>>.init(repeating:UInt8,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<UInt8>>.insert(Slice<ArraySlice<UInt8>>,UInt8,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<UInt8>>.popLast(Slice<ArraySlice<UInt8>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<UInt8>>.remove(Slice<ArraySlice<UInt8>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<UInt8>>.removeFirst(Slice<ArraySlice<UInt8>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<UInt8>>.removeFirst(Slice<ArraySlice<UInt8>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<UInt8>>.removeLast(Slice<ArraySlice<UInt8>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<UInt8>>.removeLast(Slice<ArraySlice<UInt8>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ArraySlice<UInt8>>.removeSubrange(Slice<ArraySlice<UInt8>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Bool>>.init(repeating:Bool,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Bool>>.insert(Slice<ContiguousArray<Bool>>,Bool,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Bool>>.popLast(Slice<ContiguousArray<Bool>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Bool>>.remove(Slice<ContiguousArray<Bool>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Bool>>.removeFirst(Slice<ContiguousArray<Bool>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Bool>>.removeFirst(Slice<ContiguousArray<Bool>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Bool>>.removeLast(Slice<ContiguousArray<Bool>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Bool>>.removeLast(Slice<ContiguousArray<Bool>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Bool>>.removeSubrange(Slice<ContiguousArray<Bool>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Double>>.init(repeating:Double,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Double>>.insert(Slice<ContiguousArray<Double>>,Double,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Double>>.popLast(Slice<ContiguousArray<Double>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Double>>.remove(Slice<ContiguousArray<Double>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Double>>.removeFirst(Slice<ContiguousArray<Double>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Double>>.removeFirst(Slice<ContiguousArray<Double>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Double>>.removeLast(Slice<ContiguousArray<Double>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Double>>.removeLast(Slice<ContiguousArray<Double>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Double>>.removeSubrange(Slice<ContiguousArray<Double>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Int>>.init(repeating:Int,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Int>>.insert(Slice<ContiguousArray<Int>>,Int,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Int>>.popLast(Slice<ContiguousArray<Int>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Int>>.remove(Slice<ContiguousArray<Int>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Int>>.removeFirst(Slice<ContiguousArray<Int>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Int>>.removeFirst(Slice<ContiguousArray<Int>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Int>>.removeLast(Slice<ContiguousArray<Int>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Int>>.removeLast(Slice<ContiguousArray<Int>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<Int>>.removeSubrange(Slice<ContiguousArray<Int>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.init(repeating:String,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.insert(Slice<ContiguousArray<String>>,String,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.joined(Slice<ContiguousArray<String>>,String)",
+      "sil": "$sSKsSS7ElementRtzrlE6joined9separatorS2S_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.popLast(Slice<ContiguousArray<String>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.remove(Slice<ContiguousArray<String>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.removeFirst(Slice<ContiguousArray<String>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.removeFirst(Slice<ContiguousArray<String>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.removeLast(Slice<ContiguousArray<String>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.removeLast(Slice<ContiguousArray<String>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<String>>.removeSubrange(Slice<ContiguousArray<String>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<UInt8>>.init(repeating:UInt8,count:Int)",
+      "sil": "$ss5SliceVsSmRzrlE9repeating5countAByxG7ElementQz_SitcfC"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<UInt8>>.insert(Slice<ContiguousArray<UInt8>>,UInt8,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6insert_2aty7ElementSTQz_5IndexSlQztF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<UInt8>>.popLast(Slice<ContiguousArray<UInt8>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE7popLast7ElementSTQzSgyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<UInt8>>.remove(Slice<ContiguousArray<UInt8>>,Int) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE6remove2at7ElementSTQz5IndexSlQz_tF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<UInt8>>.removeFirst(Slice<ContiguousArray<UInt8>>) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirst7ElementQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<UInt8>>.removeFirst(Slice<ContiguousArray<UInt8>>,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<UInt8>>.removeLast(Slice<ContiguousArray<UInt8>>) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLast7ElementSTQzyF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<UInt8>>.removeLast(Slice<ContiguousArray<UInt8>>,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Slice<ContiguousArray<UInt8>>.removeSubrange(Slice<ContiguousArray<UInt8>>,Range<Int>) mutating",
+      "sil": "$ss5SliceVsSKRzSmRzrlE14removeSubrangeyySny5IndexSlQzGF"
+    },
+    {
+      "ключ": "Swift.String.UnicodeScalarView.reserveCapacity(String.UnicodeScalarView,Int) mutating",
+      "sil": "$sSS17UnicodeScalarViewV15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.String.init(stringInterpolation:DefaultStringInterpolation)",
+      "sil": "$sSS19stringInterpolationSSs013DefaultStringB0V_tcfC"
+    },
+    {
+      "ключ": "Swift.String.removeAll(String,Bool) mutating",
+      "sil": "$sSS9removeAll15keepingCapacityySb_tF"
+    },
+    {
+      "ключ": "Swift.String.reserveCapacity(String,Int) mutating",
+      "sil": "$sSS15reserveCapacityyySiF"
+    },
+    {
+      "ключ": "Swift.Substring.UnicodeScalarView.removeFirst(Substring.UnicodeScalarView,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Substring.UnicodeScalarView.removeLast(Substring.UnicodeScalarView,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    },
+    {
+      "ключ": "Swift.Substring.init(stringInterpolation:DefaultStringInterpolation)",
+      "sil": "$sSs19stringInterpolationSss013DefaultStringB0V_tcfC"
+    },
+    {
+      "ключ": "Swift.Substring.removeFirst(Substring,Int) mutating",
+      "sil": "$sSms11SubSequenceQzRszrlE11removeFirstyySiF"
+    },
+    {
+      "ключ": "Swift.Substring.removeLast(Substring,Int) mutating",
+      "sil": "$sSmsSKRz11SubSequenceSlQzRszrlE10removeLastyySiF"
+    }
+  ]
+}

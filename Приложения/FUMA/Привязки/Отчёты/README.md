@@ -1,5 +1,7 @@
 # Отчёты о привязках FUMA
 
+- [4 декабря 2026. Выбор перегрузок Swift на Linux ARM64](2026-12-04-перегрузки-SIL-Linux.md)
+
 - [4 декабря 2026. Общий выпуск Swift на Linux ARM64](2026-12-04-полный-Swift-Linux.md)
 
 - [4 декабря 2026. Выбор перегрузок Swift в переводе FUMA](2026-12-04-выбор-перегрузок-Swift.md)
@@ -105,6 +107,6 @@ git -C "$PWD" -c core.quotePath=false diff --cached --name-status --diff-filter=
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 05:54:12 MSK -->
-<!-- content-sha256: sha256:70727994dddf585fc32a17e296cafa5ac24703194ba9d768e988278a55e78a9a -->
+<!-- last-content-edit: 2026-12-04 06:10:08 MSK -->
+<!-- content-sha256: sha256:2b7fe93ca30b124efda287048fe22b2c1bdc60a65d42efe7dbdd2f8444d9fe16 -->
 <!-- FUM-MD-RECENCY:END -->
