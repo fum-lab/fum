@@ -19,3 +19,21 @@ caseFor($type; "zero()"; {}; "0"),
 caseFor($type; ("&+("+$pair+")"); {"1":(if $signed then $w.max else $w.umax end),"2":"1"}; (if $signed then $w.min else "0" end)),
 caseFor($type; ("&-("+$pair+")"); {"1":(if $signed then $w.min else "0" end),"2":"1"}; (if $signed then $w.max else $w.umax end)),
 caseFor($type; ("&*("+$pair+")"); {"1":(if $signed then $w.min else $w.umax end),"2":"2"}; (if $signed then "0" else ($w.umax | sub("5$";"4")) end))
+,
+(({op:"!=", yes:["0","1"], no:["0","0"]},
+ {op:"==", yes:["1","1"], no:["1","0"]},
+ {op:"<",  yes:["0","1"], no:["1","0"]},
+ {op:"<=", yes:["1","1"], no:["1","0"]},
+ {op:">",  yes:["1","0"], no:["0","1"]},
+ {op:">=", yes:["1","1"], no:["0","1"]}) as $compare |
+(
+  caseFor($type; ($compare.op+"("+$pair+")"); {"1":$compare.yes[0],"2":$compare.yes[1]}; "true") | .id += "-true"
+),
+(
+  caseFor($type; ($compare.op+"("+$pair+")"); {"1":$compare.no[0],"2":$compare.no[1]}; "false") | .id += "-false"
+))
+,
+caseFor($type; ("&("+$pair+")"); {"1":"10","2":"12"}; "8"),
+caseFor($type; ("|("+$pair+")"); {"1":"10","2":"12"}; "14"),
+caseFor($type; ("^("+$pair+")"); {"1":"10","2":"12"}; "6"),
+caseFor($type; ("~("+$type+")"); {"1":"0"}; (if $signed then "-1" else $w.umax end))

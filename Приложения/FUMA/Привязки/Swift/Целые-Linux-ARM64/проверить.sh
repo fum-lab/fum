@@ -8,7 +8,7 @@ out=${3:?Укажите новый каталог результата}
 dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
 jq -cn -f "$dir/примеры.jq" > "$out/примеры.jsonl"
-jq -sS 'map(.["операция"]) | sort' "$out/примеры.jsonl" | cmp "$dir/ключи.json" -
+jq -sS 'map(.["операция"]) | unique' "$out/примеры.jsonl" | cmp "$dir/ключи.json" -
 jq -c 'del(.["результат"])' "$out/примеры.jsonl" > "$out/вход.jsonl"
 jq -csS 'map({id,"результат":.["результат"]})' "$out/примеры.jsonl" > "$out/ожидание.json"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization)
