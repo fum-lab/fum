@@ -1,7 +1,7 @@
 import Foundation
 
-public struct СобытиеКлавишиFUMA: Encodable, Sendable {
-    public enum Фаза: String, Encodable, Sendable {
+public struct СобытиеКлавишиFUMA: Codable, Equatable, Sendable {
+    public enum Фаза: String, Codable, Equatable, Sendable {
         case вниз, вверх, повтор
         case потеряФокуса = "потеря-фокуса"
     }

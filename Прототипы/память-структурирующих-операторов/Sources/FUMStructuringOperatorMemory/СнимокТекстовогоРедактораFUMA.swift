@@ -1,3 +1,22 @@
+import Foundation
+
+/// Наблюдаемый вход завершённого шага. Время приёма измеряется от монотонных часов процесса.
+public struct СледКлавишиFUMA: Codable, Equatable, Sendable {
+    public let сеанс: UUID
+    public let событие: СобытиеКлавишиFUMA
+    public let приёмНаносекунды: UInt64
+    public let сборка, раскладка: String?
+
+    public init(сеанс: UUID, событие: СобытиеКлавишиFUMA, приёмНаносекунды: UInt64,
+                сборка: String?, раскладка: String?) {
+        self.сеанс = сеанс
+        self.событие = событие
+        self.приёмНаносекунды = приёмНаносекунды
+        self.сборка = сборка
+        self.раскладка = раскладка
+    }
+}
+
 /// Устойчивое состояние текста. Номер доставки и промежуточный поиск принадлежат сеансу.
 public struct СнимокТекстовогоРедактораFUMA: Codable, Equatable, Sendable {
     public let текст: String
