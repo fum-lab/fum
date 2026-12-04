@@ -209,6 +209,15 @@ extension ОтветШагаСцены {
         return try кодировщик.encode(СписокПостроений(неполныйХвост: читатель.естьХвост, версии: версии))
     }
 
+    public static func потокСцены(каталог: URL, версия: UUID) throws -> Data {
+        let читатель = try Сегмент(кореньДанных: каталог, запись: false)
+        defer { читатель.закрыть() }
+        let поток = try ПотокСцены(построение(читатель, версия: версия))
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
+        return try кодировщик.encode(поток)
+    }
+
     func начать(элемент: String, источник: String, окно: Int?,
                 поля: [String: String], программа: [ШагСобытияFUMA], кадр: МестоКадра? = nil,
                 редакцияОбработчика: String? = nil) throws -> Вход {
