@@ -15,9 +15,20 @@ jq -eS '
      (map(.["операция"]) | unique | length) != length or
      any(.[]; (.["эффекты"]["основание"] | type) != "string")
   then error("Некорректный каталог кандидатов") else . end |
+  def reasons:
+    group_by(."эффекты"."основание") |
+    map({key:.[0]."эффекты"."основание",value:length}) | from_entries;
+  def module_name:
+    ."операция" | capture("^(?<имя>[A-Za-z_][A-Za-z0-9_]*)[.]")."имя";
+  if any(.[]; ([module_name] | length) != 1)
+  then error("Некорректное имя модуля кандидата") else . end |
   {
-    "схема":"fum.эффекты-кандидатов-linux.1",
+    "схема":"fum.эффекты-кандидатов-linux.2",
     "регистраций":length,
-    "основания":(group_by(.["эффекты"]["основание"]) |
-       map({key:.[0]["эффекты"]["основание"],value:length}) | from_entries)
+    "основания":reasons,
+    "модули":(group_by(module_name) | map({
+      "имя":(.[0] | module_name),
+      "регистраций":length,
+      "основания":reasons
+    }))
   }' "$out/каталог.json"
