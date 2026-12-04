@@ -307,7 +307,7 @@ import CryptoKit
     }
 }
 
-private struct ОтветТеста: Decodable {
+struct ОтветТеста: Decodable {
     let id: String?
     let процесс: Int32
     let результат: String?
@@ -330,7 +330,7 @@ private struct ОтветТеста: Decodable {
     return try Data(contentsOf: приёмник)
 }
 
-@MainActor private func обмен(_ строки: String, параметры: [String] = ["--поток-нативных-вызовов"]) async throws -> [ОтветТеста] {
+@MainActor func обмен(_ строки: String, параметры: [String] = ["--поток-нативных-вызовов"]) async throws -> [ОтветТеста] {
     try await обработать(строки, параметры: параметры).split(separator: 10).map {
         try JSONDecoder().decode(ОтветТеста.self, from: Data($0))
     }

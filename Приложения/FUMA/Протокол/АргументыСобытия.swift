@@ -33,20 +33,20 @@ enum АргументСобытия {
     }
 }
 
-struct ЗапросПотокаAPI: Decodable {
+struct ЗапросПотокаAPI: Codable {
     let id: String
     let операция: String
     let аргументы: [String: String]
 }
 
-struct ПакетСобытияAPI: Decodable {
+struct ПакетСобытияAPI: Codable {
     static let пределСтроки = 24_576
 
     let поля: [String: String]
     let вызовы: [ЗапросПотокаAPI]
 }
 
-enum СтрокаПотокаAPI: Decodable {
+enum СтрокаПотокаAPI: Codable {
     case вызов(ЗапросПотокаAPI)
     case событие(ПакетСобытияAPI)
 
@@ -58,6 +58,18 @@ enum СтрокаПотокаAPI: Decodable {
             self = .событие(try конверт.decode(ПакетСобытияAPI.self, forKey: .событие))
         } else {
             self = .вызов(try ЗапросПотокаAPI(from: decoder))
+        }
+    }
+}
+
+extension СтрокаПотокаAPI {
+    func encode(to encoder: any Encoder) throws {
+        switch self {
+        case .вызов(let запрос):
+            try запрос.encode(to: encoder)
+        case .событие(let пакет):
+            var конверт = encoder.container(keyedBy: Ключ.self)
+            try конверт.encode(пакет, forKey: .событие)
         }
     }
 }
