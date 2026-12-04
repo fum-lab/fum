@@ -23,3 +23,21 @@
 ) | . as $row |
 {id:$row.id, "операция":$row.operation, "аргументы":$row.args} +
   (if $row | has("error") then {"ошибка":$row.error} else {"результат":$row.result} end))
+,
+(
+  ({id:"subscript-first", key:"subscript(Data,Data.Index)", i:"0", result:"0"},
+   {id:"subscript-last", key:"subscript(Data,Data.Index)", i:"2", result:"128"},
+   {id:"subscript-end", key:"subscript(Data,Data.Index)", i:"3"},
+   {id:"subscript-negative", key:"subscript(Data,Data.Index)", i:"-1"},
+   {id:"subscript-empty", key:"subscript(Data,Data.Index)", i:"0", data:"\"\""},
+   {id:"after-last", key:"index(Data,after:Data.Index)", i:"2", result:"3"},
+   {id:"after-end", key:"index(Data,after:Data.Index)", i:"3"},
+   {id:"after-negative", key:"index(Data,after:Data.Index)", i:"-1"},
+   {id:"before-end", key:"index(Data,before:Data.Index)", i:"3", result:"2"},
+   {id:"before-start", key:"index(Data,before:Data.Index)", i:"0"},
+   {id:"before-outside", key:"index(Data,before:Data.Index)", i:"4"}) |
+  {id, "операция":("FoundationEssentials.Data."+.key),
+   "аргументы":{"1":(.data // "\"AP+A\""),"2":.i}} +
+  (if has("result") then {"результат":.result}
+   else {"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":34}} end)
+)

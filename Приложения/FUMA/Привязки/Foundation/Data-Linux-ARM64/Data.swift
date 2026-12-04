@@ -13,11 +13,14 @@ extension КаталогAPI {
         добавитьИзменение("FoundationEssentials.Data.append(Data,[UInt8]) mutating", "Void", "{ $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void", { $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void)
         добавить("FoundationEssentials.Data.count(Data)", "Int", "{ $0.count } as @Sendable (Data) -> Int", { $0.count } as @Sendable (Data) -> Int)
         добавить("FoundationEssentials.Data.endIndex(Data)", "Data.Index", "{ $0.endIndex } as @Sendable (Data) -> Data.Index", { $0.endIndex } as @Sendable (Data) -> Data.Index)
+        добавить("FoundationEssentials.Data.index(Data,after:Data.Index)", "Data.Index", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(after: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", { guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(after: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index)
+        добавить("FoundationEssentials.Data.index(Data,before:Data.Index)", "Data.Index", "{ guard $0.startIndex < $1 && $1 <= $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(before: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", { guard $0.startIndex < $1 && $1 <= $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(before: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index)
         добавить("FoundationEssentials.Data.init()", "Data", "{ Data() } as @Sendable () -> Data", { Data() } as @Sendable () -> Data)
         добавить("FoundationEssentials.Data.isEmpty(Data)", "Bool", "{ $0.isEmpty } as @Sendable (Data) -> Bool", { $0.isEmpty } as @Sendable (Data) -> Bool)
         добавитьИзменение("FoundationEssentials.Data.removeAll(Data,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Data, Bool) -> Void", { $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Data, Bool) -> Void)
         добавитьИзменение("FoundationEssentials.Data.reverse(Data) mutating", "Void", "{ $0.reverse() } as @Sendable (inout Data) -> Void", { $0.reverse() } as @Sendable (inout Data) -> Void)
         добавитьИзменение("FoundationEssentials.Data.sort(Data) mutating", "Void", "{ $0.sort() } as @Sendable (inout Data) -> Void", { $0.sort() } as @Sendable (inout Data) -> Void)
         добавить("FoundationEssentials.Data.startIndex(Data)", "Data.Index", "{ $0.startIndex } as @Sendable (Data) -> Data.Index", { $0.startIndex } as @Sendable (Data) -> Data.Index)
+        добавить("FoundationEssentials.Data.subscript(Data,Data.Index)", "UInt8", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0[$1] } as @Sendable (Data, Data.Index) throws -> UInt8", { guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0[$1] } as @Sendable (Data, Data.Index) throws -> UInt8)
     }
 }

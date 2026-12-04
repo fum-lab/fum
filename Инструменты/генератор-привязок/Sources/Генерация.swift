@@ -769,7 +769,7 @@ private extension Граф.Символ {
 
     func разобрать(_ модуль: String, типы: Set<String>, версия: any ЦельДоступностиГрафа, подстановка: Подстановка?, связь: Граф.Связь?, кортежи: Bool,
                    точнаяСигнатура: Bool = false, glibcARM64: Bool = false,
-                   псевдонимы: [String: ПсевдонимРезультата] = [:]) -> Result<Привязка, Отказ> {
+                   псевдонимы: [String: ПсевдонимРезультата] = [:], dataLinux: Bool = false) -> Result<Привязка, Отказ> {
         var внешние = Set<String>()
         var зависимости = Set<String>()
         func текстТипа(_ части: [Граф.Фрагмент]) -> String {
@@ -1026,12 +1026,30 @@ private extension Граф.Символ {
         else { return пропуск("тип-входа") }
         guard выход == "Void" || доступенТип(выход) || (кортежи && поляКортежа(выход) != nil)
         else { return пропуск("тип-результата") }
+        var отказИндекса = false
+        if dataLinux, входы == ["Data", "Data.Index"] {
+            let условие: String?
+            switch (полноеИмя, выражение, выход) {
+            case ("FoundationEssentials.Data.subscript", "{ $0[$1] }", "UInt8"),
+                 ("FoundationEssentials.Data.index", "{ $0.index(after: $1) }", "Data.Index"):
+                условие = "$0.startIndex <= $1 && $1 < $0.endIndex"
+            case ("FoundationEssentials.Data.index", "{ $0.index(before: $1) }", "Data.Index"):
+                условие = "$0.startIndex < $1 && $1 <= $0.endIndex"
+            default:
+                условие = nil
+            }
+            if let условие {
+                let вызов = выражение.dropFirst(2).dropLast(2)
+                выражение = "{ guard \(условие) else { throw POSIXError(.ERANGE) }; return \(вызов) }"
+                отказИндекса = true
+            }
+        }
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,
                                  метки: экземпляр ? [] : меткиКлюча,
                                  меткиЭкземпляра: экземпляр ? меткиКлюча : [],
                                  зависимости: зависимости.sorted(),
                                  возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true,
-                                 изменяет: изменяет, доступ: глобальное ? .чтение : nil, ожидает: ожидает))
+                                 изменяет: изменяет, доступ: глобальное ? .чтение : nil, ожидает: ожидает, адаптерМожетОтказать: отказИндекса))
     }
 }
 
@@ -1218,7 +1236,8 @@ private extension Граф {
             let точная = !точныеИмена.isEmpty && точныеИмена.contains(module.name + "." + символ.имя)
             return символ.разобрать(module.name, типы: типы, версия: версия, подстановка: подстановка,
                                     связь: связь, кортежи: кортежи, точнаяСигнатура: точная,
-                                    glibcARM64: glibcARM64, псевдонимы: сведения.псевдонимы).map { исходная in
+                                    glibcARM64: glibcARM64, псевдонимы: сведения.псевдонимы,
+                                    dataLinux: module.name == "FoundationEssentials" && module.platform?.operatingSystem?.name == "linux").map { исходная in
                 var запись = исходная
                 запись.зависимости = Set(module.зависимости + исходная.зависимости).sorted()
                 запись.специализация = подстановка?.запрос

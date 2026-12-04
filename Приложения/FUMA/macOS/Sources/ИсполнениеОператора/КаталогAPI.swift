@@ -14,7 +14,7 @@ struct КаталогAPI: Sendable {
     // Классифицируем сам вызов. Чтение аргументов и сохранение ответа в памяти
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
-        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, изменениеData
+        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов
 
         var допускаетПересчёт: Bool {
@@ -27,6 +27,9 @@ struct КаталогAPI: Sendable {
         var отказы: [String: String] {
             if self == .разборЦелого {
                 return ["состояние": "проверка-основания", "EINVAL": "основание-вне-2…36"]
+            }
+            if self == .индексыData {
+                return ["состояние": "проверки-индекса", "ERANGE": "индекс-вне-границ"]
             }
             guard case .деление(let диапазон) = self else { return ["состояние": "неизвестно"] }
             var описание = ["состояние": "проверки-деления", "EDOM": "нулевой-делитель"]
@@ -53,6 +56,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-часов", "внешнее", "текущее-время-Date")
             case .байтыData:
                 признаки = ("чистая", "нет", "нет", "структура-байтов-Data")
+            case .индексыData:
+                признаки = ("чистая", "нет", "нет", "границы-индекса-Data")
             case .изменениеData:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-байтов-Data")
             case .контекстПроцесса:
@@ -194,6 +199,9 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Data.removeAll(Data,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Data, Bool) -> Void", .изменениеData, изменяет: true)
             задать("FoundationEssentials.Data.reverse(Data) mutating", "Void", "{ $0.reverse() } as @Sendable (inout Data) -> Void", .изменениеData, изменяет: true)
             задать("FoundationEssentials.Data.sort(Data) mutating", "Void", "{ $0.sort() } as @Sendable (inout Data) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.index(Data,after:Data.Index)", "Data.Index", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(after: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", .индексыData)
+            задать("FoundationEssentials.Data.index(Data,before:Data.Index)", "Data.Index", "{ guard $0.startIndex < $1 && $1 <= $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(before: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", .индексыData)
+            задать("FoundationEssentials.Data.subscript(Data,Data.Index)", "UInt8", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0[$1] } as @Sendable (Data, Data.Index) throws -> UInt8", .индексыData)
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
             }
