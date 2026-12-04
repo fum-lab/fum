@@ -14,7 +14,7 @@ struct КаталогAPI: Sendable {
     // Классифицируем сам вызов. Чтение аргументов и сохранение ответа в памяти
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
-        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы
+        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов
 
         var допускаетПересчёт: Bool {
@@ -51,6 +51,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-файловой-системы", "внешнее", "запрос-FileManager")
             case .часы:
                 признаки = ("нечистая", "чтение-часов", "внешнее", "текущее-время-Date")
+            case .байтыData:
+                признаки = ("чистая", "нет", "нет", "структура-байтов-Data")
             case .контекстПроцесса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "внешнее", "контекст-процесса-Glibc")
             case .размерСтраницы:
@@ -169,6 +171,13 @@ struct КаталогAPI: Sendable {
             задать("Foundation.Date.init()", "Date", "{ Date() } as @Sendable () -> Date", .часы)
             задать("Foundation.Date.timeIntervalSinceReferenceDate()", "TimeInterval",
                    "{ Date.timeIntervalSinceReferenceDate } as @Sendable () -> TimeInterval", .часы)
+            #if FUMA_LINUX
+            задать("FoundationEssentials.Data.init()", "Data", "{ Data() } as @Sendable () -> Data", .байтыData)
+            for (поле, тип) in [("count", "Int"), ("isEmpty", "Bool"), ("startIndex", "Data.Index"), ("endIndex", "Data.Index")] {
+                задать("FoundationEssentials.Data.\(поле)(Data)", тип,
+                       "{ $0.\(поле) } as @Sendable (Data) -> \(тип)", .байтыData)
+            }
+            #endif
             #if FUMA_LINUX
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
@@ -300,6 +309,9 @@ static func обзорКандидатовLinux() throws -> Data {
         подключитьLinux()
         #if FUMA_LINUX_CHECKED_INTEGERS
         подключитьКандидатовLinux()
+        #endif
+        #if FUMA_LINUX_CHECKED_DATA
+        подключитьDataLinux()
         #endif
         #endif
         #if FUMA_MACOS || FUMA_TEXT || FUMA_SELECTION

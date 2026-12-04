@@ -57,7 +57,11 @@ integers=Приложения/FUMA/Привязки/Swift/Целые-Linux-ARM64
 guest mkdir -p целые-linux
 COPYFILE_DISABLE=1 tar cf - -C "$integers" Модуль0.swift Подключение.swift SHA256SUMS ключи.json примеры.jq |
   guest tar xf - -C целые-linux
-guest bash гость.sh --проверенные-целые
+data=Приложения/FUMA/Привязки/Foundation/Data-Linux-ARM64
+guest mkdir -p data-linux
+COPYFILE_DISABLE=1 tar cf - -C "$data" Data.swift примеры.jq SHA256SUMS |
+  guest tar xf - -C data-linux
+guest bash гость.sh --проверенные-привязки
 for f in linux-перевод.swift ЯдроAPI.swift вызовы.tsv;do guest cat "$f" | cmp "$b/$f" -;done
 for f in fum.cpio.gz перевод.cpio.gz;do guest cat "$f" > "$dir/$f";done
 swift build --product fum-linux

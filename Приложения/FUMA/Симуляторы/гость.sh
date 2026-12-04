@@ -27,7 +27,7 @@ set -euo pipefail
     done <<< "$1" | awk '{bytes+=$1} END {printf "%.0f\n",bytes}'
 }
 
-if [[ $# == 1 && $1 != --проверенные-целые ]]; then
+if [[ $# == 1 && $1 != --проверенные-привязки ]]; then
   case "$1" in
     --значения-Swift|--значения-Foundation)
       module=${1#--значения-}; dir="образы-Values-$module"; input="$module/Values"; compiled="перевод-$module" ;;
@@ -122,12 +122,14 @@ if [[ $# == 1 && $1 != --проверенные-целые ]]; then
   (cd "$dir" && sha256sum fum.cpio.gz перевод.cpio.gz >SHA256SUMS)
   exit
 fi
-integers=()
+checked=()
 case "${1:-}" in
-  --проверенные-целые)
+  --проверенные-привязки)
     test "$#" = 1
     (cd целые-linux; sha256sum --strict -c SHA256SUMS)
-    integers=(-D FUMA_LINUX_CHECKED_INTEGERS целые-linux/Модуль0.swift целые-linux/Подключение.swift)
+    (cd data-linux; sha256sum --strict -c SHA256SUMS)
+    checked=(-D FUMA_LINUX_CHECKED_INTEGERS целые-linux/Модуль0.swift целые-linux/Подключение.swift
+              -D FUMA_LINUX_CHECKED_DATA data-linux/Data.swift)
     ;;
   "") test "$#" = 0 ;;
   *) exit 2 ;;
@@ -135,7 +137,7 @@ esac
 bash таблица.sh
 swiftc=./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin/swiftc
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static-executable)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift МножестваFoundation.swift -D FUMA_PORTABLE ПереносимыеТипы.swift "${integers[@]}" -o fum
+"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift МножестваFoundation.swift -D FUMA_PORTABLE ПереносимыеТипы.swift "${checked[@]}" -o fum
 ./fum --перевести-вызовы-в-swift <linux-вход >linux-перевод.swift
 "$swiftc" "${flags[@]}" linux-перевод.swift -o перевод
 gcc -static -nostdlib init.S -o init
