@@ -4078,15 +4078,21 @@ import Testing
         #expect(часть.contains("mutating func модуль7()"))
         #expect(часть.contains(запись.вызов))
         #expect(!часть.contains("struct ПамятьAPI"))
-        #expect(throws: (any Error).self) {
+        let подмена = #expect(throws: Отказ.self) {
             try ПроверкаSDK.часть([набор], ожидания: [запись.ключ: "другое выражение"], номер: 7)
         }
+        #expect(подмена?.description == "Часть 7: изменилось выражение для \(запись.ключ)")
         #expect(throws: (any Error).self) {
             try ПроверкаSDK.часть([], ожидания: ожидания, номер: 7)
         }
-        #expect(throws: (any Error).self) {
+        let повтор = #expect(throws: Отказ.self) {
             try ПроверкаSDK.часть([набор, набор], ожидания: ожидания, номер: 7)
         }
+        #expect(повтор?.description == "Часть 7: повтор ключа \(запись.ключ)")
+        let пропуск = #expect(throws: Отказ.self) {
+            try ПроверкаSDK.часть([набор], ожидания: ожидания.merging(["пропуск":"выражение"]) { _, новое in новое }, номер: 7)
+        }
+        #expect(пропуск?.description == "Часть 7: не воспроизведён ключ пропуск")
     }
 
     @Test func отклоняетКоллизииИПодстановкуКода() throws {
