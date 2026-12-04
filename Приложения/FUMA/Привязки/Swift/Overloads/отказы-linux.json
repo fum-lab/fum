@@ -1,0 +1,5 @@
+{
+  "Swift.UnownedTaskExecutor.hashValue(UnownedTaskExecutor)": "value of type 'UnownedTaskExecutor' has no member 'hashValue'",
+  "Swift.UnsafeCurrentTask.hasActiveCancellationShield(UnsafeCurrentTask)": "value of type 'UnsafeCurrentTask' has no member 'hasActiveCancellationShield'",
+  "Swift.UnsafeCurrentTask.name(UnsafeCurrentTask)": "value of type 'UnsafeCurrentTask' has no member 'name'"
+}

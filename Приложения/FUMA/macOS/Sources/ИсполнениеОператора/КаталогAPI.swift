@@ -417,6 +417,15 @@ struct КаталогAPI: Sendable {
     }
     #endif
 
+    mutating func добавитьНедоступную(_ имя: String) {
+        // Перевод сохраняет место отказа в потоке. Каталог вызовов не объявляет этот ключ доступным.
+        инструкции[имя] = ([], "    \(Self.отказПеревода(имя))")
+    }
+
+    private static func отказПеревода(_ имя: String) -> String {
+        "try обработать(\"\(имя)\") { _ in throw ПамятьAPI.Отказ.имя }"
+    }
+
     private mutating func зарегистрировать(_ имя: String, _ тип: String, _ выражение: String, команда: String? = nil,
                                             изменяет: Bool = false, ожидает: Bool = false, выход: Any.Type, ссылки: [Int], импорт: String?, зависимости: [String],
                                             главныйАктор: Bool, начинаяСMacOS: String?, условиеApple: String? = nil) {
@@ -437,7 +446,7 @@ struct КаталогAPI: Sendable {
                 if #available(\(условие), *) {
                 \(вызов)
                 } else {
-                    try обработать("\(имя)") { _ in throw ПамятьAPI.Отказ.имя }
+                    \(Self.отказПеревода(имя))
                 }
             """
         }

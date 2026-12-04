@@ -94,6 +94,28 @@ case "${1:-}" in
       -C "$PWD/$b/Ubuntu-x86_64" проверить.sh \
       -C "$PWD/$base" {Swift,Foundation}/Values/{проверка.jsonl,ожидание.jsonl,отказы-linux.json} Swift/Values/различие-linux.json
     exit ;;
+  --исходники-перегрузок-linux)
+    test "$#" = 1
+    base=Приложения/FUMA/Привязки
+    calls=$base/Swift/Overloads
+    code=$(swift run --scratch-path .fum-sdk/dispatch-build фум-привязки \
+      --регистрации-потока-sdk "$base/Библиотеки" --недоступные "$calls/отказы-linux.json" \
+      < "$calls/проверка.jsonl" && printf '.') || exit 1
+    code=${code%.}
+    sha=$(printf %s "$code" | shasum -a 256 | cut -d' ' -f1)
+    out=".fum-sdk/portable/$sha"
+    mkdir -p "$out"
+    if [[ -e "$out/Перегрузки.swift" ]]; then
+      printf %s "$code" | cmp "$out/Перегрузки.swift" -
+    else
+      (set -C; printf %s "$code" > "$out/Перегрузки.swift")
+    fi
+    COPYFILE_DISABLE=1 tar -cf - -C "$PWD/$out" Перегрузки.swift \
+      -C "$PWD/$b" main.swift ПривязкиAPI.swift init.S гость.sh \
+      -C "$PWD/$src" КаталогAPI.swift ПотокНативныхВызовов.swift \
+      -C "$PWD/$b/Ubuntu-x86_64" проверить.sh \
+      -C "$PWD/$base" Swift/Linux.diff Swift/Overloads/{проверка.jsonl,ожидание.jsonl,перевод.swift,отказы-linux.json,сверить-linux.sh}
+    exit ;;
   --исходники-linux)
     test "$#" = 1
     portable=$(подготовитьFoundation)

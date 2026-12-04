@@ -6,6 +6,7 @@ if [[ $# == 1 ]]; then
       module=${1#--значения-}; dir="образы-Values-$module"; input="$module/Values"; compiled="перевод-$module" ;;
     --кортежи) dir=образы; input=Swift; compiled=перевод-кортежей ;;
     --полная-разрядность) dir=образы-FullWidth; input=Swift/FullWidth; compiled=перевод-полной-разрядности ;;
+    --перегрузки) dir=образы-Overloads; input=Swift/Overloads; compiled=перевод-перегрузок ;;
     --текст) dir=образы-Text; input=Swift/Text; compiled=перевод-текста ;;
     --utf16) dir=образы-UTF16; input=Swift/UTF16; compiled=перевод-utf16 ;;
     --sequence) dir=образы-Sequence; input=Swift/Sequence; compiled=перевод-sequence ;;

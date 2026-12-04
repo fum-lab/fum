@@ -28,11 +28,12 @@ case "${3:-}" in
       tar -xOf "$dir/$archive.cpio.gz" input | values сверить "$module" проверка
     done
     ;;
-  --кортежи|--полная-разрядность|--текст|--utf16|--sequence|--collection|--edits|--dictionary|--optional|--mutation|--set|--переносимые-типы|--запись-свойств|--ресурс|--время)
+  --кортежи|--полная-разрядность|--перегрузки|--текст|--utf16|--sequence|--collection|--edits|--dictionary|--optional|--mutation|--set|--переносимые-типы|--запись-свойств|--ресурс|--время)
     api=Приложения/FUMA/Привязки/Swift
     case "$3" in
       --кортежи) dir="$dir/Swift"; count=362 ;;
       --полная-разрядность) dir="$dir/FullWidth"; api="$api/FullWidth"; count=324 ;;
+      --перегрузки) dir="$dir/Overloads"; api="$api/Overloads"; count=39 ;;
       --текст) dir="$dir/Text"; api="$api/Text"; count=58 ;;
       --utf16) dir="$dir/UTF16"; api="$api/UTF16"; count=42 ;;
       --sequence) dir="$dir/Sequence-v3"; api="$api/Sequence"; count=864 ;;
@@ -49,6 +50,9 @@ case "${3:-}" in
     esac
     expected="$api/ожидание.jsonl"
     test "$(wc -l <"$expected")" -eq "$count"
+    if [[ $3 == --перегрузки ]]; then
+      overloadsExpected=$(bash "$api/сверить-linux.sh" --ожидание)
+    fi
     if test "${2:-}" != --7.3.7; then
       echo "776921191685ca4d1cfccde69d5905aad3cd0cec238ef93f7edd199f9ece1125  $image" | shasum -a256 -c -
     fi
@@ -75,6 +79,8 @@ esac
 сверитьОтветы(){
   if [[ ${3:-} == --значения-* ]]; then
     values сверить "$module" ожидание
+  elif [[ ${3:-} == --перегрузки ]]; then
+    cmp - <(printf '%s\n' "$overloadsExpected")
   else
     cmp "$expected" -
   fi

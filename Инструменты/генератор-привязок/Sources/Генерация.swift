@@ -3457,16 +3457,26 @@ func исходникBase64(_ данные: Data) throws -> String {
                 return
             }
             if пути.first == "--регистрации-потока-sdk" {
-                let параметры = Set(пути.dropFirst(2))
-                guard пути.count >= 2, параметры.count == пути.count - 2, параметры.isSubset(of: ["--с-кодами", "--файлы"])
+                var опции = Array(пути.dropFirst(2))
+                var недоступные = [String: String]()
+                if опции.first == "--недоступные" {
+                    guard опции.count >= 2 else { throw Отказ("Нужен файл причин недоступности") }
+                    let данные = try Data(contentsOf: URL(fileURLWithPath: опции[1]))
+                    недоступные = try JSONDecoder().decode([String: String].self, from: данные)
+                    опции.removeFirst(2)
+                }
+                let параметры = Set(опции)
+                guard пути.count >= 2, параметры.count == опции.count, параметры.isSubset(of: ["--с-кодами", "--файлы"])
                 else { throw Отказ("Укажите каталог библиотек и передайте поток на стандартный вход") }
                 let корень = URL(fileURLWithPath: пути[1]), сКодами = параметры.contains("--с-кодами")
                 func читать() throws -> Data? { try FileHandle.standardInput.read(upToCount: 65536) }
                 let данные: Data
                 if параметры.contains("--файлы") {
-                    данные = try ПроверкаSDK.Библиотеки.файлыПотока(корень, сКодами: сКодами, читать: читать)
+                    данные = try ПроверкаSDK.Библиотеки.файлыПотока(
+                        корень, сКодами: сКодами, недоступные: недоступные, читать: читать)
                 } else {
-                    данные = Data(try ПроверкаSDK.Библиотеки.регистрацииПотока(корень, сКодами: сКодами, читать: читать).utf8)
+                    данные = Data(try ПроверкаSDK.Библиотеки.регистрацииПотока(
+                        корень, сКодами: сКодами, недоступные: недоступные, читать: читать).utf8)
                 }
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return

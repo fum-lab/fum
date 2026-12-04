@@ -745,9 +745,9 @@ import Testing
         let а = строка("Swift.Int.==(Int,Int)")
         let б = строка("UniformTypeIdentifiers.UTType.png()")
         let удалить = строка("освободить-значение")
-        func код(_ вход: String) throws -> String {
+        func код(_ вход: String, недоступные: [String: String] = [:]) throws -> String {
             var байты = Data(вход.utf8)[...]
-            return try Б.регистрацииПотока(каталог) {
+            return try Б.регистрацииПотока(каталог, недоступные: недоступные) {
                 guard !байты.isEmpty else { return nil }
                 let блок = байты.prefix(31)
                 байты = байты.dropFirst(блок.count)
@@ -779,6 +779,14 @@ import Testing
         #expect(текст.components(separatedBy: "добавить(\"Swift.Int.==(Int,Int)\"").count == 2)
         #expect(текст.contains("UTType.png()") && !текст.contains("UTType.jpeg()"))
         #expect(!текст.contains("освободить-значение"))
+        let нет = ["UniformTypeIdentifiers.UTType.png()": "Член отсутствует в стандартной библиотеке цели"]
+        let отказ = try код(а + б, недоступные: нет)
+        #expect(отказ.contains("добавитьНедоступную(\"UniformTypeIdentifiers.UTType.png()\")"))
+        #expect(!отказ.contains("import UniformTypeIdentifiers"))
+        #expect(отказ.contains("добавить(\"Swift.Int.==(Int,Int)\""))
+        #expect(throws: Отказ.self) { _ = try код(а, недоступные: нет) }
+        #expect(throws: Отказ.self) { _ = try код(а + строка("Swift.нет()"), недоступные: ["Swift.нет()": "нет"]) }
+        #expect(throws: Отказ.self) { _ = try код(а, недоступные: ["Swift.Int.==(Int,Int)": " "]) }
         let предел = а.dropLast() + String(repeating: " ", count: 4097 - а.utf8.count)
         let граничный = try код(String(предел) + "\n")
         #expect(try код(а) == граничный)

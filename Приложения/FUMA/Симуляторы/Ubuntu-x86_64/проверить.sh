@@ -11,6 +11,14 @@ flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -static
     "$swiftc" -static-executable "$object" -o "$exe"
 }
 sources=(-module-name fum -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION main.swift ПривязкиAPI.swift Минимум.swift КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ЯдроAPI.swift ФайлыAPI.swift ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift МножестваFoundation.swift -D FUMA_PORTABLE)
+if [[ ${2:-} == --перегрузки ]]; then
+    test "$#" = 2
+    export LC_ALL=C
+    source Swift/Overloads/сверить-linux.sh
+    собратьПрограмму fum fum.o -module-name fum main.swift ПривязкиAPI.swift КаталогAPI.swift ПотокНативныхВызовов.swift Перегрузки.swift
+    проверитьПерегрузкиLinux
+    exit
+fi
 if [[ ${2:-} == --значения ]]; then
     test "$#" = 2
     values(){ bash значения.sh "$1" . linux "${@:2}"; }
