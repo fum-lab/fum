@@ -594,7 +594,8 @@ extension ПроверкаSDK.Библиотеки {
     static func регистрацииВыпускаSDK(_ корень: URL, _ модуль: String, _ импорты: ИмпортыЦели,
                                       недоступные: [String: String], дополнения: [Запись] = [],
                                       главныйАктор: [String] = [], кодировкиLinux: [String: String] = [:],
-                                      локалиLinux: [String: ПереносЛокали] = [:], вызовыLinux: [String] = []) throws -> String {
+                                      локалиLinux: [String: ПереносЛокали] = [:], вызовыLinux: [String] = [],
+                                      календариLinux: ПроверкаКалендарей? = nil) throws -> String {
         let записи = try выбранные(корень, [модуль], nil)
         let новыеКлючи = Set(дополнения.map(\.ключ))
         guard новыеКлючи.count == дополнения.count, новыеКлючи.isDisjoint(with: записи.keys),
@@ -626,7 +627,18 @@ extension ПроверкаSDK.Библиотеки {
         guard перенос.count == кодировкиLinux.count + локалиLinux.count + вызовыLinux.count,
               перенос.isSubset(of: записи.keys), перенос.isDisjoint(with: отказы.keys),
               перенос.isDisjoint(with: изоляция) else { throw Отказ("Неверные ключи переносов Foundation Linux") }
+        let конструктор = try календариLinux.map { профиль in
+            let ключ = "Foundation.Calendar.init(identifier:Calendar.Identifier)"
+            guard модуль == "Foundation", let запись = записи[ключ], отказы[ключ] == nil,
+                  !перенос.contains(ключ), !изоляция.contains(ключ)
+            else { throw Отказ("Недоступен проверяемый конструктор Calendar") }
+            let имена = Set(записи.keys.compactMap {
+                $0.wholeMatch(of: /Foundation\.Calendar\.Identifier\.([A-Za-z][A-Za-z0-9]*)\(\)/).map { String($0.1) }
+            })
+            return try проверитьКалендарьLinux(запись, профиль, имена)
+        }
         let профиль = try (Array(записи.values) + дополнения).map { запись in
+            if let конструктор, запись.ключ == конструктор.ключ { return конструктор }
             if изоляция.contains(запись.ключ) { return try изолироватьНаГлавномАкторе(запись) }
             if let свойство = кодировкиLinux[запись.ключ] { return try перенестиКодировкуLinux(запись, свойство) }
             if let локаль = локалиLinux[запись.ключ] { return try перенестиЛокальLinux(запись, локаль) }
@@ -636,6 +648,44 @@ extension ПроверкаSDK.Библиотеки {
             .sorted { $0.ключ < $1.ключ }
         let импортыСборки = дополняют.union(профиль.flatMap(\.импорты)).sorted()
         return часть("модуль1", импортыСборки, профиль, импортыПеревода: импорты.дополняют.sorted())
+    }
+
+    struct ПроверкаКалендарей: Decodable {
+        let моменты: [Int]
+        let компоненты: [String: [[Int]]]
+    }
+
+    static func проверитьКалендарьLinux(_ запись: Запись, _ профиль: ПроверкаКалендарей, _ имена: Set<String>) throws -> Запись {
+        guard !имена.isEmpty, Set(профиль.компоненты.keys) == имена,
+              имена.allSatisfy({ $0.wholeMatch(of: /[A-Za-z][A-Za-z0-9]*/) != nil }),
+              !профиль.моменты.isEmpty, профиль.моменты == Set(профиль.моменты).sorted(),
+              профиль.компоненты.values.allSatisfy({ даты in
+                  даты.count == профиль.моменты.count && даты.allSatisfy { дата in
+                      дата.count == 4 && (1...13).contains(дата[1]) &&
+                          (1...31).contains(дата[2]) && (0...1).contains(дата[3])
+                  }
+              })
+        else { throw Отказ("Неверные наблюдения Calendar") }
+
+        func регистрация(_ выражение: String, проверка: Bool = false) -> String {
+            let привязка = Привязка(имя: "Foundation.Calendar.init", выражение: "{ " + выражение + " }",
+                входы: ["Calendar.Identifier"], выход: "Calendar", метки: ["identifier"], адаптерМожетОтказать: проверка)
+            return регистрацияSDK(привязка, ключ: привязка.ключ)
+        }
+        guard запись.ключ == "Foundation.Calendar.init(identifier:Calendar.Identifier)",
+              регистрация("Calendar(identifier: $0)").utf8.elementsEqual(запись.строка.utf8)
+        else { throw Отказ("Не подтверждена исходная форма вызова Calendar") }
+
+        let варианты = профиль.компоненты.sorted { $0.key < $1.key }.map { имя, даты in
+            "case .\(имя): ожидается = \(даты)"
+        }.joined(separator: "; ")
+        let код = "let календарь = Calendar(identifier: $0); var проба = календарь; проба.timeZone = .gmt; "
+            + "let ожидается: [[Int?]]; switch $0 { \(варианты); @unknown default: throw CocoaError(.featureUnsupported) }; "
+            + "let фактические: [[Int?]] = \(профиль.моменты).map { момент in "
+            + "let поля = проба.dateComponents([.year, .month, .day, .isLeapMonth], from: Date(timeIntervalSince1970: Double(момент))); "
+            + "return [поля.year, поля.month, поля.day, поля.isLeapMonth == true ? 1 : 0] }; "
+            + "guard фактические == ожидается else { throw CocoaError(.featureUnsupported) }; return календарь"
+        return Запись(ключ: запись.ключ, строка: регистрация(код, проверка: true), импорты: запись.импорты)
     }
 
     private static let публичныеФормыLinux: [String: (исходная: String, доступная: String)] = {

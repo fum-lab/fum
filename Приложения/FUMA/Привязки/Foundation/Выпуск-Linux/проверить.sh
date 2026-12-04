@@ -188,7 +188,8 @@ if [[ ${1:-} == --исходники ]]; then
         probe=(Проба-без-изоляции.swift Проба-дополнения.swift Кандидат-дополнения.swift)
     fi
     "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" \
-        ${additions[@]+"${additions[@]}"} ${adjustments[@]+"${adjustments[@]}"} > "$work/Foundation.swift"
+        ${additions[@]+"${additions[@]}"} ${adjustments[@]+"${adjustments[@]}"} \
+        --календари-linux "$d/календари.json" > "$work/Foundation.swift"
     work=$(cd "$work" && pwd -P)
     if [[ $# == 5 ]]; then
         for file in проверка.jsonl ожидание.jsonl; do

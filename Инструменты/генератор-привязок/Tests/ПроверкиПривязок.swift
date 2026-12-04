@@ -1219,6 +1219,30 @@ import Testing
         }
     }
 
+    @Test func выпускFoundationПроверяетНаблюдаемуюСемантикуКалендаря() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let профиль = Б.ПроверкаКалендарей(моменты: [1_767_484_800],
+            компоненты: ["gregorian": [[2026, 1, 4, 0]], "bangla": [[1432, 9, 19, 0]]])
+        let ключ = "Foundation.Calendar.init(identifier:Calendar.Identifier)"
+        let вызов = "{ Calendar(identifier: $0) } as @Sendable (Calendar.Identifier) -> Calendar"
+        let строка = "        добавить(\"\(ключ)\", \"Calendar\", \(String(reflecting: вызов)), \(вызов))"
+        let запись = ПроверкаSDK.Регистрация(ключ: ключ, строка: строка, импорты: ["import Foundation"])
+        let имена: Set<String> = ["bangla", "gregorian"]
+        let проверка = try Б.проверитьКалендарьLinux(запись, профиль, имена)
+        #expect(проверка.ключ == ключ)
+        #expect(проверка.импорты == запись.импорты)
+        #expect(проверка.строка.contains("case .bangla: ожидается = [[1432, 9, 19, 0]]"))
+        #expect(проверка.строка.contains("guard фактические == ожидается else { throw CocoaError(.featureUnsupported) }"))
+        #expect(проверка.строка.contains("as @Sendable (Calendar.Identifier) throws -> Calendar"))
+        #expect(throws: Отказ.self) { try Б.проверитьКалендарьLinux(запись, профиль, ["gregorian"]) }
+        let неверный = Б.ПроверкаКалендарей(моменты: [100],
+            компоненты: ["gregorian": [[2026, 13, 1, 0]], "bangla": [[1400, 1, 1]]])
+        #expect(throws: Отказ.self) { try Б.проверитьКалендарьLinux(запись, неверный, имена) }
+        #expect(throws: Отказ.self) {
+            try Б.проверитьКалендарьLinux(.init(ключ: ключ, строка: строка + " ", импорты: запись.импорты), профиль, имена)
+        }
+    }
+
     @Test func общийВыпускFoundationСохраняетТипыNSLocaleЧерезПубличноеЧтение() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         func запись(_ ключ: String, _ тип: String, _ вызов: String) -> ПроверкаSDK.Регистрация {
