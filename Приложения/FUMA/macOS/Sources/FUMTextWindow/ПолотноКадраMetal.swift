@@ -13,11 +13,11 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     let номерКадра: Int
     let версия: СсылкаНаВерсиюFUMA?
     let показ: ПредъявлениеМаскиMetal
-    let предъявлено: (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA?, ГеометрияПредъявленияFUMA) -> Void
+    let предъявлено: (КвитанцияПоказаMetal, Int?, СсылкаНаВерсиюFUMA?, ГеометрияПредъявленияFUMA) -> Void
     let указать: (СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void
     let подключитьПроверочнуюПоверхность: (MTKView) -> Void
     let подтвердитьРазмер: (Int, Int, Double) throws -> РазмерПоверхностиFUMA?
-    let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double, Int?) -> Void
+    let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double, Int?) -> Int?
     let отказ: (String) -> Void
     let наблюдение: ((String) -> Void)?
 
@@ -191,8 +191,9 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                 let время = показанное.presentedTime
                 Task { @MainActor in
                     guard let self, self.активен else { return }
+                    var запись: Int?
                     if let версия, время.isFinite, время > 0 {
-                        записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера)
+                        запись = записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера)
                     }
                     guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
                     guard время.isFinite, время > 0 else {
@@ -206,7 +207,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                         return
                     }
                     self.разрешитьПовтор()
-                    self.вход.предъявлено(квитанция, версия, геометрия)
+                    self.вход.предъявлено(квитанция, запись, версия, геометрия)
                 }
             }
             команда.addCompletedHandler { [weak self] ответ in
