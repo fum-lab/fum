@@ -14,7 +14,7 @@ struct КаталогAPI: Sendable {
     // Классифицируем сам вызов. Чтение аргументов и сохранение ответа в памяти
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
-        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеData, удалениеData
+        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов
 
         var допускаетПересчёт: Bool {
@@ -65,6 +65,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-байтов-Data")
             case .удалениеData:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "границы-удаления-байтов-Data")
+            case .шагИтератораData:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "шаг-итератора-Data")
             case .контекстПроцесса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "внешнее", "контекст-процесса-Glibc")
             case .размерСтраницы:
@@ -212,6 +214,8 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Data.subscript(Data,Data.Index)", "UInt8", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0[$1] } as @Sendable (Data, Data.Index) throws -> UInt8", .индексыData)
             задать("FoundationEssentials.Data.removeFirst(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeFirst($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
             задать("FoundationEssentials.Data.removeLast(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeLast($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
+            задать("FoundationEssentials.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", .шагИтератораData, изменяет: true)
+            задать("FoundationEssentials.Data.makeIterator(Data)", "Data.Iterator", "{ $0.makeIterator() } as @Sendable (Data) -> Data.Iterator", .байтыData)
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
             }

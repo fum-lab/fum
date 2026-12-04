@@ -34,14 +34,14 @@ printf '%s\n' '{"id":"effects","операция":"каталог-функций
 printf '%s\n' '{"id":"data-effects","операция":"каталог-функций","аргументы":{"префикс":"FoundationEssentials.Data.","эффекты":"да","отказы":"да"}}' |
   "$out/fum" --поток-нативных-вызовов |
   jq -e '."результат" | fromjson | ."функции" |
-    map(select(."операция" | test("^FoundationEssentials[.]Data[.](!=|==|underestimatedCount)[(]"))) |
-    length == 3 and all(.[]; ."эффекты"."чистота" == "чистая" and
-      ."эффекты"."основание" == "структура-байтов-Data" and ."эффекты"."вводВывод" == "нет")' >/dev/null
-printf '%s\n' '{"id":"trim-effects","операция":"каталог-функций","аргументы":{"префикс":"FoundationEssentials.Data.remove","эффекты":"да","отказы":"да"}}' |
-  "$out/fum" --поток-нативных-вызовов |
-  jq -e '."результат" | fromjson | ."функции" |
-    map(select(."операция" | test("^FoundationEssentials[.]Data[.]remove(First|Last)[(]"))) |
-    length == 2 and all(.[]; ."эффекты"."вводВывод" == "нет" and
-      ."эффекты"."состояние" == "изменение-первого-аргумента" and
-      ."отказы".ERANGE == "число-байтов-вне-границ")' >/dev/null
+    def group($pattern): map(select(."операция" | test("^FoundationEssentials[.]Data[.]" + $pattern + "[(]")));
+    def local: ."эффекты"."вводВывод" == "нет";
+    def mutates: local and ."эффекты"."состояние" == "изменение-первого-аргумента";
+    (group("(!=|==|underestimatedCount|makeIterator)") |
+     length == 4 and all(.[]; local and ."эффекты"."чистота" == "чистая" and
+       ."эффекты"."основание" == "структура-байтов-Data")) and
+    (group("remove(First|Last)") |
+     length == 2 and all(.[]; mutates and ."отказы".ERANGE == "число-байтов-вне-границ")) and
+    (group("Iterator[.]next") |
+     length == 1 and all(.[]; mutates and ."эффекты"."основание" == "шаг-итератора-Data"))' >/dev/null
 wc -l < "$out/вход.jsonl"

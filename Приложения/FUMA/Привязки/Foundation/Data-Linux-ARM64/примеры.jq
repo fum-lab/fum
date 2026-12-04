@@ -78,3 +78,20 @@
   (if has("result") then {"результат":.result}
    else {"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":34}} end)
 )
+,
+(
+  ({id:"iter-data", key:"init()", args:{"сохранить":"iter-data"}, result:"\"@iter-data\""},
+   {id:"iter-load", key:"append(Data,[UInt8]) mutating", args:{"1":"@iter-data","2":"[0,255,128]"}, result:"null"},
+   {id:"iter-new", key:"makeIterator(Data)", args:{"1":"@iter-data","сохранить":"iter"}, result:"\"@iter\""},
+   {id:"iter-remove-byte", key:"removeFirst(Data,Int) mutating", args:{"1":"@iter-data","2":"1"}, result:"null"},
+   {id:"iter-first", key:"Iterator.next(Data.Iterator) mutating", args:{"1":"@iter"}, result:"0"},
+   {id:"iter-second", key:"Iterator.next(Data.Iterator) mutating", args:{"1":"@iter"}, result:"255"},
+   {id:"iter-third", key:"Iterator.next(Data.Iterator) mutating", args:{"1":"@iter"}, result:"128"},
+   {id:"iter-end", key:"Iterator.next(Data.Iterator) mutating", args:{"1":"@iter"}, result:"null"},
+   {id:"iter-still-end", key:"Iterator.next(Data.Iterator) mutating", args:{"1":"@iter"}, result:"null"},
+   {id:"iter-trimmed", key:"makeIterator(Data)", args:{"1":"@iter-data","сохранить":"iter-trimmed"}, result:"\"@iter-trimmed\""},
+   {id:"iter-trimmed-first", key:"Iterator.next(Data.Iterator) mutating", args:{"1":"@iter-trimmed"}, result:"255"},
+   {id:"iter-empty", key:"makeIterator(Data)", args:{"1":"\"\"","сохранить":"iter-empty"}, result:"\"@iter-empty\""},
+   {id:"iter-empty-end", key:"Iterator.next(Data.Iterator) mutating", args:{"1":"@iter-empty"}, result:"null"}) |
+  {id, "операция":("FoundationEssentials.Data."+.key), "аргументы":.args, "результат":.result}
+)
