@@ -29,7 +29,7 @@ export LC_ALL=C
         if ($report|length)!=1 or ($keys|length)==0 or ((keys-$keys)|length)>0 then
             error("Диагностика вне кандидатов Foundation Linux")
         else
-            {"ключи":$keys,"главныйАктор":([to_entries[] |
+            {"ключи":(($keys + ($report[0]."несовместимыеПолучатели" // []))|sort),"главныйАктор":([to_entries[] |
                 select((.value|length)>0 and all(.value[];test($sendable))) | .key] | sort)}
         end
     ' "$2"
@@ -84,7 +84,7 @@ if [[ ${1:-} == --исходники ]]; then
     probe=()
     if [[ $# == 5 ]]; then
         extra="$d/Дополнения"
-        jq -e '."дополнения"' "$extra/сверка.json" > "$work/ключи-без-изоляции.json"
+        jq -e '(."дополнения" + (."несовместимыеПолучатели" // [])) | sort' "$extra/сверка.json" > "$work/ключи-без-изоляции.json"
         отборДополнений "$extra/сверка.json" "$extra/диагностика-без-изоляции.json" > "$work/отбор.json"
         "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" \
             --дополнения-linux "$5" "$work/ключи-без-изоляции.json" > "$work/Проба-без-изоляции.swift"

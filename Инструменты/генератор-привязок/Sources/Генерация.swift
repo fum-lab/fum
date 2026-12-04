@@ -3207,6 +3207,7 @@ struct СверкаFoundationLinux {
         "Foundation", "FoundationEssentials", "FoundationInternationalization", "FoundationNetworking", "FoundationXML"
     ]
     private static let суффикс = ".symbols.json"
+    private static let видыТипов: Set<String> = ["swift.struct", "swift.enum", "swift.class"]
 
     private static func публичныйИмпорт(_ модуль: String) -> String {
         switch модуль {
@@ -3223,7 +3224,7 @@ struct СверкаFoundationLinux {
     }
 
     struct Отчёт: Encodable {
-        let схема = "fum.foundation-графы-linux.1"
+        let схема = "fum.foundation-графы-linux.2"
         let цель = "aarch64-unknown-linux-gnu"
         let компилятор = ЦельГрафаLinux.компилятор
         let графы: [Источник]
@@ -3233,6 +3234,7 @@ struct СверкаFoundationLinux {
         let ключейПослеСнятияКвалификаторов: Int
         let совпалоПослеСнятияКвалификаторов: Int
         let дополнения: [String]
+        let несовместимыеПолучатели: [String]
         let неоднозначные: [String]
     }
 
@@ -3265,6 +3267,7 @@ struct СверкаFoundationLinux {
 
     let отчёт: Отчёт
     private let дополнения: [String: Дополнение]
+    private let несовместимыеПолучатели: Set<String>
 
     static func прочитать(_ каталог: URL) throws -> [String: Data] {
         let список = try FileManager.default.contentsOfDirectory(atPath: каталог.path)
@@ -3290,16 +3293,26 @@ struct СверкаFoundationLinux {
         return String(ключ[..<начало]) + сигнатура
     }
 
+    private static func разныеПолучатели(_ символ: Граф.Символ, _ типы: Set<String>) -> Bool {
+        guard символ.kind.identifier == "swift.type.method", let id = символ.identifier?.precise,
+              let маркер = id.range(of: "::SYNTHESIZED::") else { return false }
+        let получатель = String(id[маркер.upperBound...])
+        guard типы.contains(получатель) else { return false }
+        // Разные объявления исключают равенство. Одинаковое объявление не
+        // определяет равенство обобщённых аргументов.
+        return (символ.swiftGenerics?.constraints ?? []).contains {
+            guard $0.kind == "sameType", $0.lhs == "Self", let требуется = $0.rhsPrecise else { return false }
+            return требуется != получатель && типы.contains(требуется)
+        }
+    }
+
     init(_ данные: [String: Data], выпуск: Set<String>) throws {
         guard !данные.isEmpty, !выпуск.isEmpty, выпуск.allSatisfy({ $0.hasPrefix("Foundation.") })
         else { throw Отказ("Нужны графы и ключи выпуска Foundation") }
         let декодер = JSONDecoder()
         let цель = ЦельГрафаLinux()
-        var исходные = Set<String>(), источники = [Источник]()
-        var варианты = [String: [ПроверкаSDK.Регистрация: Дополнение]]()
-        for файл in данные.keys.sorted() {
-            let байты = данные[файл]!
-            let граф = try декодер.decode(Граф.self, from: байты)
+        let графы = try данные.keys.sorted().map { файл in
+            let граф = try декодер.decode(Граф.self, from: данные[файл]!)
             let модуль = граф.module.name
             let имя = файл.dropLast(Self.суффикс.count).split(separator: "@", omittingEmptySubsequences: false)
             guard файл.hasSuffix(Self.суффикс), (1...2).contains(имя.count),
@@ -3308,8 +3321,33 @@ struct СверкаFoundationLinux {
                   граф.module.platform?.operatingSystem?.name == "linux",
                   граф.metadata?.generator == ЦельГрафаLinux.компилятор, !граф.symbols.isEmpty
             else { throw Отказ("Граф вне выпуска Foundation Linux ARM64: " + файл) }
+            return (файл, граф)
+        }
+        var типы = Set<String>()
+        for (_, граф) in графы {
+            for символ in граф.symbols where Self.видыТипов.contains(символ.kind.identifier) {
+                if let id = символ.identifier?.precise { типы.insert(id) }
+            }
+        }
+        var исходные = Set<String>(), источники = [Источник](), несовместимые = Set<String>()
+        var варианты = [String: [ПроверкаSDK.Регистрация: Дополнение]]()
+        for (файл, граф) in графы {
+            let модуль = граф.module.name
+            let индекс = граф.индексРазбора(цель)
+            var допустимые = [Граф.Символ](), отклонённые = [Граф.Символ]()
+            for символ in граф.symbols {
+                if Self.разныеПолучатели(символ, типы) { отклонённые.append(символ) }
+                else { допустимые.append(символ) }
+            }
             var пропуски = [String: Int]()
-            for (_, результат) in граф.операции(граф.symbols, версия: цель) {
+            if !отклонённые.isEmpty {
+                пропуски["несовместимый-получатель"] = отклонённые.count
+                for (_, результат) in граф.операции(отклонённые, версия: цель, индекс: индекс) {
+                    guard case .success(let запись) = результат, запись.ключ.hasPrefix(модуль + ".") else { continue }
+                    несовместимые.insert(Self.нормализовать("Foundation" + запись.ключ.dropFirst(модуль.count)))
+                }
+            }
+            for (_, результат) in граф.операции(допустимые, версия: цель, индекс: индекс) {
                 switch результат {
                 case .failure(let причина): пропуски[причина.description, default: 0] += 1
                 case .success(var запись):
@@ -3323,27 +3361,31 @@ struct СверкаFoundationLinux {
                     варианты[ключ, default: [:]][дополнение.регистрация(ключ)] = дополнение
                 }
             }
-            источники.append(.init(файл: файл, sha256: ТочкаSIL.хэш(байты),
+            источники.append(.init(файл: файл, sha256: ТочкаSIL.хэш(данные[файл]!),
                                    объявлений: граф.symbols.count, пропуски: пропуски))
         }
         let известны = Set(выпуск.map(Self.нормализовать))
         let новые = варианты.filter { !известны.contains($0.key) }
         дополнения = новые.compactMapValues { $0.count == 1 ? $0.values.first : nil }
+        несовместимыеПолучатели = несовместимые.subtracting(известны).subtracting(варианты.keys)
         отчёт = Отчёт(графы: источники, ключейВыпуска: выпуск.count,
                       ключейДоСнятияКвалификаторов: исходные.count,
                       точныхСовпадений: исходные.intersection(выпуск).count,
                       ключейПослеСнятияКвалификаторов: варианты.count,
                       совпалоПослеСнятияКвалификаторов: известны.intersection(варианты.keys).count,
                       дополнения: дополнения.keys.sorted(),
+                      несовместимыеПолучатели: несовместимыеПолучатели.sorted(),
                       неоднозначные: новые.filter { $0.value.count > 1 }.keys.sorted())
     }
 
     func выбрать(_ ключи: [String], главныйАктор: [String] = []) throws -> [ПроверкаSDK.Регистрация] {
         let выбранные = Set(ключи), изоляция = Set(главныйАктор)
         guard !выбранные.isEmpty, выбранные.count == ключи.count,
-              изоляция.count == главныйАктор.count, изоляция.isSubset(of: выбранные)
+              изоляция.count == главныйАктор.count, изоляция.isSubset(of: выбранные),
+              изоляция.isDisjoint(with: несовместимыеПолучатели)
         else { throw Отказ("Неверные ключи или изоляция дополнений") }
         return try ключи.sorted().map { ключ in
+            if несовместимыеПолучатели.contains(ключ) { return ПроверкаSDK.Библиотеки.недоступная(ключ) }
             guard let запись = дополнения[ключ] else { throw Отказ("Нет однозначного дополнения " + ключ) }
             return запись.регистрация(ключ, главныйАктор: изоляция.contains(ключ))
         }

@@ -1094,6 +1094,39 @@ import Testing
         }
     }
 
+    @Test func сверкаFoundationLinuxПроверяетРавенствоSelfВГрафе() throws {
+        let данные = Data("""
+        {"metadata":{"generator":"Swift version 6.2.4 (swift-6.2.4-RELEASE)"},
+         "module":{"name":"FoundationInternationalization","platform":{"architecture":"aarch64","operatingSystem":{"name":"linux"}}},
+         "symbols":[
+           {"identifier":{"precise":"s:TestDateV"},"kind":{"identifier":"swift.struct"},"pathComponents":["Date"],"declarationFragments":[{"spelling":"struct Date"}]},
+           {"identifier":{"precise":"s:TestDateFormatV"},"kind":{"identifier":"swift.struct"},"pathComponents":["Date","FormatStyle"],"declarationFragments":[{"spelling":"struct FormatStyle"}]},
+           {"identifier":{"precise":"s:TestDateParseV"},"kind":{"identifier":"swift.struct"},"pathComponents":["Date","ParseStrategy"],"declarationFragments":[{"spelling":"struct ParseStrategy"}]},
+           {"identifier":{"precise":"s:TestDateAlias"},"kind":{"identifier":"swift.typealias"},"pathComponents":["Date","Alias"],"declarationFragments":[{"spelling":"typealias Alias = Date.FormatStyle"}]},
+           {"identifier":{"precise":"s:Fixed::SYNTHESIZED::s:TestDateFormatV"},
+            "kind":{"identifier":"swift.type.method"},"pathComponents":["Date","FormatStyle","fixed()"],
+            "functionSignature":{"returns":[{"spelling":"Self"}]},
+            "swiftGenerics":{"constraints":[{"kind":"sameType","lhs":"Self","rhs":"Date.ParseStrategy","rhsPrecise":"s:TestDateParseV"}]}},
+           {"identifier":{"precise":"s:Fixed::SYNTHESIZED::s:TestDateParseV"},
+            "kind":{"identifier":"swift.type.method"},"pathComponents":["Date","ParseStrategy","fixed()"],
+            "functionSignature":{"returns":[{"spelling":"Self"}]},
+            "swiftGenerics":{"constraints":[{"kind":"sameType","lhs":"Self","rhs":"Date.ParseStrategy","rhsPrecise":"s:TestDateParseV"}]}},
+           {"identifier":{"precise":"s:Alias::SYNTHESIZED::s:TestDateFormatV"},
+            "kind":{"identifier":"swift.type.method"},"pathComponents":["Date","FormatStyle","viaAlias()"],
+            "functionSignature":{"returns":[{"spelling":"Self"}]},
+            "swiftGenerics":{"constraints":[{"kind":"sameType","lhs":"Self","rhs":"Date.Alias","rhsPrecise":"s:TestDateAlias"}]}}]}
+        """.utf8)
+        let сверка = try СверкаFoundationLinux(["FoundationInternationalization.symbols.json": данные],
+                                              выпуск: ["Foundation.Date.now()"])
+        let отказ = "Foundation.Date.FormatStyle.fixed()"
+        #expect(!сверка.отчёт.дополнения.contains(отказ))
+        #expect(сверка.отчёт.несовместимыеПолучатели == [отказ])
+        #expect(try сверка.выбрать([отказ]).map(\.строка) == ["        добавитьНедоступную(\"\(отказ)\")"])
+        #expect(throws: Отказ.self) { try сверка.выбрать([отказ], главныйАктор: [отказ]) }
+        #expect(сверка.отчёт.дополнения.contains("Foundation.Date.ParseStrategy.fixed()"))
+        #expect(сверка.отчёт.дополнения.contains("Foundation.Date.FormatStyle.viaAlias()"))
+    }
+
     @Test func кодировкиСтрокПроверяютПротоколИСпециализациюБайтов() throws {
         let граф = """
         {"module":{"name":"Foundation"},"symbols":[

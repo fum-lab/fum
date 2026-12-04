@@ -35,12 +35,6 @@
   "Foundation.AttributeScopes.FoundationAttributes.WritingDirectionAttribute.description(AttributeScopes.FoundationAttributes.WritingDirectionAttribute)" : [
     "conformance of 'AttributeScopes.FoundationAttributes.WritingDirectionAttribute' to 'Sendable' is unavailable"
   ],
-  "Foundation.ByteCountFormatStyle.Attributed.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'ByteCountFormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.ByteCountFormatStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'ByteCountFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
   "Foundation.ByteCountFormatter.encode(ByteCountFormatter,NSCoder)" : [
     "conformance of 'ByteCountFormatter' to 'Sendable' is unavailable",
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
@@ -51,21 +45,6 @@
   "Foundation.ByteCountFormatter.init(coder:NSCoder)" : [
     "conformance of 'ByteCountFormatter' to 'Sendable' is unavailable",
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
-  ],
-  "Foundation.Date.AnchoredRelativeFormatStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.AnchoredRelativeFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Date.AttributedStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.AttributedStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Date.FormatStyle.Attributed.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.FormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Date.FormatStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'ParseableFormatStyle' requires the types 'Date.FormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Date.FormatStyle.fixed(format:Date.FormatString,timeZone:TimeZone,locale:Locale?)" : [
-    "static method 'fixed(format:timeZone:locale:)' requires the types 'Date.FormatStyle' and 'Date.ParseStrategy' be equivalent"
   ],
   "Foundation.Date.ISO8601FormatStyle.dateSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.DateSeparator) set" : [
     "cannot assign to property: 'dateSeparator' setter is inaccessible"
@@ -82,18 +61,6 @@
   "Foundation.Date.ISO8601FormatStyle.timeZoneSeparator(Date.ISO8601FormatStyle,Date.ISO8601FormatStyle.TimeZoneSeparator) set" : [
     "cannot assign to property: 'timeZoneSeparator' setter is inaccessible"
   ],
-  "Foundation.Date.IntervalFormatStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.IntervalFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Date.RelativeFormatStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.RelativeFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Date.VerbatimFormatStyle.Attributed.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Date.VerbatimFormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Date.VerbatimFormatStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'ParseableFormatStyle' requires the types 'Date.VerbatimFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
   "Foundation.DateFormatter.init(coder:NSCoder)" : [
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
   ],
@@ -103,32 +70,11 @@
   "Foundation.DateIntervalFormatter.init(coder:NSCoder)" : [
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
   ],
-  "Foundation.Decimal.FormatStyle.Attributed.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Decimal.FormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Decimal.FormatStyle.Percent.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'ParseableFormatStyle' requires the types 'Decimal.FormatStyle.Percent' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Decimal.FormatStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'ParseableFormatStyle' requires the types 'Decimal.FormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
   "Foundation.Dimension.encode(Dimension,NSCoder)" : [
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
   ],
   "Foundation.Dimension.init(coder:NSCoder)" : [
     "type 'NSCoder' does not conform to the 'Sendable' protocol"
-  ],
-  "Foundation.Duration.TimeFormatStyle.Attributed.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Duration.TimeFormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Duration.TimeFormatStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Duration.TimeFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Duration.UnitsFormatStyle.Attributed.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Duration.UnitsFormatStyle.Attributed' and 'Decimal.FormatStyle.Currency' be equivalent"
-  ],
-  "Foundation.Duration.UnitsFormatStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'Duration.UnitsFormatStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
   ],
   "Foundation.EnergyFormatter.init()" : [
     "conformance of 'EnergyFormatter' to 'Sendable' is unavailable"
@@ -699,9 +645,6 @@
   ],
   "Foundation.Stream.init()" : [
     "type 'Stream' does not conform to the 'Sendable' protocol"
-  ],
-  "Foundation.StringStyle.currency(code:String)" : [
-    "referencing static method 'currency(code:)' on 'FormatStyle' requires the types 'StringStyle' and 'Decimal.FormatStyle.Currency' be equivalent"
   ],
   "Foundation.Thread.mainThread()" : [
     "conformance of 'Thread' to 'Sendable' is unavailable"
