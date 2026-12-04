@@ -44,6 +44,30 @@ sendable="does not conform to the 'Sendable' protocol|conformance of .+ to 'Send
     ' "$1"
 }
 
+пробаКодировок() {
+    printf 'import Foundation\nimport CoreFoundation\n'
+    jq -er --arg reason "cannot convert value of type '@Sendable () -> String.Encoding' to type '@Sendable () -> UInt' in coercion" '
+        [to_entries[] | select(.value == [$reason]) |
+            .key | capture("^Foundation\\.(?<name>NS[A-Za-z0-9]+StringEncoding)\\(\\) get$") | .name] |
+        sort[] | "print(Foundation." + . + ".rawValue)"
+    ' "$1"
+    printf '%s\n' 'print(CoreFoundation.kCFStringEncodingASCII)' 'print(CFStringBuiltInEncodings.ASCII.rawValue)'
+}
+
+переименованияКодировок() {
+    jq -nReS --arg pattern "^Проба\\.swift:[0-9]+:[0-9]+: error: '(?<name>NS[A-Za-z0-9]+StringEncoding)' has been renamed to '(?<property>String\\.Encoding\\.[A-Za-z][A-Za-z0-9_]*)'\$" \
+        --arg core "error: module 'CoreFoundation' has no member named 'kCFStringEncodingASCII'" '
+        [inputs | select(contains(": error: "))] as $errors |
+        [$errors[] | capture($pattern) | {key:("Foundation."+.name+"() get"), value:.property}] as $properties |
+        if ($properties|length)==0 or ($properties|length)!=($properties|unique_by(.key)|length) or
+           ($errors|length)!=($properties|length)+1 or ([$errors[]|select(endswith($core))]|length)!=1 then
+            error("Неизвестная диагностика кандидатов кодировок Foundation")
+        else
+            ($properties + [{key:"Foundation.kCFStringEncodingASCII() get",value:"CFStringBuiltInEncodings.ASCII"}]) | from_entries
+        end
+    ' "$1"
+}
+
 доступЗаписи() {
     jq -eS '
         .ABIRoot as $root |
@@ -92,6 +116,13 @@ case "${1:-}" in
         отборИзоляции "$2"
         exit
         ;;
+    --проба-кодировок|--переименования-кодировок)
+        [[ $# == 2 && -f $2 ]] || exit 2
+        if [[ $1 == --проба-кодировок ]]; then пробаКодировок "$2"
+        else переименованияКодировок "$2"
+        fi
+        exit
+        ;;
     --запросы-каталога|--сверить-каталог)
         [[ $# == 2 && -f $2 ]] || exit 2
         keys=$(ключиКаталога "$2")
@@ -109,7 +140,7 @@ if [[ ${1:-} == --исходники ]]; then
     work=$3
     d=Приложения/FUMA/Привязки/Foundation/Выпуск-Linux
     additions=()
-    actor=()
+    adjustments=()
     fixtures="$PWD/$d"
     if [[ $# == 5 ]]; then
         (
@@ -135,26 +166,27 @@ if [[ ${1:-} == --исходники ]]; then
         extra="$d/Дополнения"
         # В совмещённом выпуске отказы с пустым результатом определяет генератор из графов.
         exclusions="$work/отказы-общего-выпуска.json"
-        actor=(--главный-актор-linux "$d/главный-актор.json")
-        jq -e --slurpfile actor "$d/главный-актор.json" '
-            if ($actor[0] - keys | length)>0 then error("Ключ изоляции без отказа типизации")
-            else delpaths($actor[0]|map([.])) end
+        adjustments=(--главный-актор-linux "$d/главный-актор.json" --коды-кодировок-linux "$d/коды-кодировок.json")
+        jq -e --slurpfile actor "$d/главный-актор.json" --slurpfile encodings "$d/коды-кодировок.json" '
+            ($actor[0] + ($encodings[0]|keys)) as $restored |
+            if ($restored - keys | length)>0 then error("Восстановленный ключ без отказа типизации")
+            else delpaths($restored|map([.])) end
         ' "$d/отказы-типизации.json" > "$exclusions"
         отборДополнений "$extra/сверка.json" "$work/пусто.json" | jq -e '."ключи"' > "$work/ключи-без-изоляции.json"
         отборДополнений "$extra/сверка.json" "$extra/диагностика-без-изоляции.json" > "$work/отбор.json"
         "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" \
-            --дополнения-linux "$5" "$work/ключи-без-изоляции.json" "${actor[@]}" > "$work/Проба-без-изоляции.swift"
+            --дополнения-linux "$5" "$work/ключи-без-изоляции.json" "${adjustments[@]}" > "$work/Проба-без-изоляции.swift"
         "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" "${additions[@]}" \
-            "${actor[@]}" > "$work/Проба-дополнения.swift"
+            "${adjustments[@]}" > "$work/Проба-дополнения.swift"
         свестиОтказы "$exclusions" "$extra/отказы-типизации.json" > "$work/отказы-кандидата.json"
         "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/отказы-кандидата.json" "${additions[@]}" \
-            "${actor[@]}" > "$work/Кандидат-дополнения.swift"
+            "${adjustments[@]}" > "$work/Кандидат-дополнения.swift"
         свестиОтказы "$work/отказы-кандидата.json" "$extra/отказы-объекта.json" > "$work/все-отказы.json"
         exclusions="$work/все-отказы.json"
         probe=(Проба-без-изоляции.swift Проба-дополнения.swift Кандидат-дополнения.swift)
     fi
     "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" \
-        ${additions[@]+"${additions[@]}"} ${actor[@]+"${actor[@]}"} > "$work/Foundation.swift"
+        ${additions[@]+"${additions[@]}"} ${adjustments[@]+"${adjustments[@]}"} > "$work/Foundation.swift"
     work=$(cd "$work" && pwd -P)
     if [[ $# == 5 ]]; then
         for file in проверка.jsonl ожидание.jsonl; do

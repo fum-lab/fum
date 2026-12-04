@@ -593,7 +593,7 @@ extension ПроверкаSDK.Библиотеки {
 
     static func регистрацииВыпускаSDK(_ корень: URL, _ модуль: String, _ импорты: ИмпортыЦели,
                                       недоступные: [String: String], дополнения: [Запись] = [],
-                                      главныйАктор: [String] = []) throws -> String {
+                                      главныйАктор: [String] = [], кодировкиLinux: [String: String] = [:]) throws -> String {
         let записи = try выбранные(корень, [модуль], nil)
         let новыеКлючи = Set(дополнения.map(\.ключ))
         guard новыеКлючи.count == дополнения.count, новыеКлючи.isDisjoint(with: записи.keys),
@@ -620,13 +620,42 @@ extension ПроверкаSDK.Библиотеки {
         let изоляция = Set(главныйАктор)
         guard изоляция.count == главныйАктор.count, изоляция.isSubset(of: записи.keys),
               изоляция.isDisjoint(with: отказы.keys) else { throw Отказ("Неверные ключи изоляции общего выпуска SDK") }
+        let кодировки = Set(кодировкиLinux.keys)
+        guard кодировки.isSubset(of: записи.keys), кодировки.isDisjoint(with: отказы.keys),
+              кодировки.isDisjoint(with: изоляция) else { throw Отказ("Неверные ключи кодировок Foundation Linux") }
         let профиль = try (Array(записи.values) + дополнения).map { запись in
             if изоляция.contains(запись.ключ) { return try изолироватьНаГлавномАкторе(запись) }
+            if let свойство = кодировкиLinux[запись.ключ] { return try перенестиКодировкуLinux(запись, свойство) }
             return применитьНедоступность(запись, отказы)
         }
             .sorted { $0.ключ < $1.ключ }
         let импортыСборки = дополняют.union(профиль.flatMap(\.импорты)).sorted()
         return часть("модуль1", импортыСборки, профиль, импортыПеревода: импорты.дополняют.sorted())
+    }
+
+    static func перенестиКодировкуLinux(_ запись: Запись, _ свойство: String) throws -> Запись {
+        let отказ = Отказ("Не подтверждена форма константы кодировки " + запись.ключ)
+        let имя: String
+        let тип: String
+        let зависимости: [String]
+        if let совпадение = запись.ключ.wholeMatch(of: /Foundation\.(NS[A-Za-z0-9]+StringEncoding)\(\) get/),
+           свойство.wholeMatch(of: /String\.Encoding\.[A-Za-z][A-Za-z0-9_]*/) != nil {
+            имя = "Foundation." + совпадение.1
+            тип = "UInt"
+            зависимости = []
+        } else if запись.ключ == "Foundation.kCFStringEncodingASCII() get", свойство == "CFStringBuiltInEncodings.ASCII" {
+            имя = "Foundation.kCFStringEncodingASCII"
+            тип = "CoreFoundation.CFStringEncoding"
+            зависимости = ["CoreFoundation"]
+        } else { throw отказ }
+
+        func строка(_ выражение: String) -> String {
+            let привязка = Привязка(имя: имя, выражение: "{ " + выражение + " }", входы: [], выход: тип,
+                                    зависимости: зависимости, доступ: .чтение)
+            return регистрацияSDK(привязка, ключ: запись.ключ)
+        }
+        guard строка(имя).utf8.elementsEqual(запись.строка.utf8) else { throw отказ }
+        return Запись(ключ: запись.ключ, строка: строка(свойство + ".rawValue"), импорты: запись.импорты)
     }
 
     static func изолироватьНаГлавномАкторе(_ запись: Запись) throws -> Запись {

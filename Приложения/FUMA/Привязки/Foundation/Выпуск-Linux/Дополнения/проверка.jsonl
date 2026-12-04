@@ -61,3 +61,27 @@
 {"id":"zone-west-name","операция":"Foundation.NSTimeZone.name(NSTimeZone)","аргументы":{"1":"@zone-west"}}
 {"id":"zone-west-offset","операция":"Foundation.NSTimeZone.secondsFromGMT(NSTimeZone)","аргументы":{"1":"@zone-west"}}
 {"id":"zone-west-dst","операция":"Foundation.NSTimeZone.isDaylightSavingTime(NSTimeZone)","аргументы":{"1":"@zone-west"}}
+{"id":"encoding-NSASCIIStringEncoding","операция":"Foundation.NSASCIIStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSISO2022JPStringEncoding","операция":"Foundation.NSISO2022JPStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSISOLatin1StringEncoding","операция":"Foundation.NSISOLatin1StringEncoding() get","аргументы":{}}
+{"id":"encoding-NSISOLatin2StringEncoding","операция":"Foundation.NSISOLatin2StringEncoding() get","аргументы":{}}
+{"id":"encoding-NSJapaneseEUCStringEncoding","операция":"Foundation.NSJapaneseEUCStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSMacOSRomanStringEncoding","операция":"Foundation.NSMacOSRomanStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSNEXTSTEPStringEncoding","операция":"Foundation.NSNEXTSTEPStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSNonLossyASCIIStringEncoding","операция":"Foundation.NSNonLossyASCIIStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSShiftJISStringEncoding","операция":"Foundation.NSShiftJISStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSSymbolStringEncoding","операция":"Foundation.NSSymbolStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSUTF16BigEndianStringEncoding","операция":"Foundation.NSUTF16BigEndianStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSUTF16LittleEndianStringEncoding","операция":"Foundation.NSUTF16LittleEndianStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSUTF16StringEncoding","операция":"Foundation.NSUTF16StringEncoding() get","аргументы":{}}
+{"id":"encoding-NSUTF32BigEndianStringEncoding","операция":"Foundation.NSUTF32BigEndianStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSUTF32LittleEndianStringEncoding","операция":"Foundation.NSUTF32LittleEndianStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSUTF32StringEncoding","операция":"Foundation.NSUTF32StringEncoding() get","аргументы":{}}
+{"id":"encoding-NSUTF8StringEncoding","операция":"Foundation.NSUTF8StringEncoding() get","аргументы":{}}
+{"id":"encoding-NSUnicodeStringEncoding","операция":"Foundation.NSUnicodeStringEncoding() get","аргументы":{}}
+{"id":"encoding-NSWindowsCP1250StringEncoding","операция":"Foundation.NSWindowsCP1250StringEncoding() get","аргументы":{}}
+{"id":"encoding-NSWindowsCP1251StringEncoding","операция":"Foundation.NSWindowsCP1251StringEncoding() get","аргументы":{}}
+{"id":"encoding-NSWindowsCP1252StringEncoding","операция":"Foundation.NSWindowsCP1252StringEncoding() get","аргументы":{}}
+{"id":"encoding-NSWindowsCP1253StringEncoding","операция":"Foundation.NSWindowsCP1253StringEncoding() get","аргументы":{}}
+{"id":"encoding-NSWindowsCP1254StringEncoding","операция":"Foundation.NSWindowsCP1254StringEncoding() get","аргументы":{}}
+{"id":"encoding-kCFStringEncodingASCII","операция":"Foundation.kCFStringEncodingASCII() get","аргументы":{}}

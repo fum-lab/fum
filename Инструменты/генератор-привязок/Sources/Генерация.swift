@@ -3166,7 +3166,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
     return (строки + [""]).joined(separator: "\n")
 }
 
-private func регистрацияSDK(_ запись: Привязка, ключ: String, импортПеревода: String? = nil) -> String {
+func регистрацияSDK(_ запись: Привязка, ключ: String, импортПеревода: String? = nil) -> String {
     let вызов = запись.вызов
     let источник = String(запись.имя.prefix { $0 != "." })
     let модуль = запись.имя.hasPrefix("FUMA.Tuple.") ? "Swift" : импортSDK(источник)
@@ -3792,10 +3792,18 @@ func исходникBase64(_ данные: Data) throws -> String {
                 return
             }
             if пути.first == "--регистрации-выпуска-sdk" {
-                let изоляция = пути.count >= 7 && пути[пути.count - 2] == "--главный-актор-linux" && пути[2] == "Foundation"
-                let числоПараметров = пути.count - (изоляция ? 2 : 0)
-                let дополнить = числоПараметров == 8 && пути[5] == "--дополнения-linux" && пути[2] == "Foundation"
-                guard числоПараметров == 5 || дополнить else {
+                var основные = пути
+                let флагиLinux = ["--главный-актор-linux", "--коды-кодировок-linux"]
+                var файлыLinux = [String: URL]()
+                while основные.count >= 7 && основные[2] == "Foundation" {
+                    let флаг = основные[основные.count - 2]
+                    guard флагиLinux.contains(флаг) else { break }
+                    let файл = URL(fileURLWithPath: основные.removeLast())
+                    основные.removeLast()
+                    guard файлыLinux.updateValue(файл, forKey: флаг) == nil else { throw Отказ("Повтор параметра " + флаг) }
+                }
+                let дополнить = основные.count == 8 && основные[5] == "--дополнения-linux" && основные[2] == "Foundation"
+                guard основные.count == 5 || дополнить else {
                     throw Отказ("Укажите библиотеки, модуль, профиль импортов, диагностики и при необходимости графы и ключи дополнений Linux")
                 }
                 typealias Б = ПроверкаSDK.Библиотеки
@@ -3803,14 +3811,17 @@ func исходникBase64(_ данные: Data) throws -> String {
                 let декодер = JSONDecoder()
                 let импорты = try декодер.decode(Б.ИмпортыЦели.self, from: Data(contentsOf: URL(fileURLWithPath: пути[3])))
                 var отказы = try декодер.decode([String: String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[4])))
-                let сверка = дополнить ? try СверкаFoundationLinux.открыть(пути[6], библиотека) : nil
+                let сверка = дополнить ? try СверкаFoundationLinux.открыть(основные[6], библиотека) : nil
                 for ключ in сверка?.отчёт.невозможныеВОбщемВыпуске ?? [] where отказы[ключ] == nil {
                     отказы[ключ] = "Пустой тип результата Foundation Linux"
                 }
-                let новые = try сверка?.выбрать(из: пути[7]) ?? []
-                let актор = изоляция ? try декодер.decode([String].self, from: Data(contentsOf: URL(fileURLWithPath: пути.last!))) : []
+                let новые = try сверка?.выбрать(из: основные[7]) ?? []
+                let актор = try файлыLinux["--главный-актор-linux"].map { try декодер.decode([String].self, from: Data(contentsOf: $0)) } ?? []
+                let кодировки = try файлыLinux["--коды-кодировок-linux"].map {
+                    try декодер.decode([String: String].self, from: Data(contentsOf: $0))
+                } ?? [:]
                 let код = try Б.регистрацииВыпускаSDK(библиотека, пути[2], импорты, недоступные: отказы,
-                                                    дополнения: новые, главныйАктор: актор)
+                                                    дополнения: новые, главныйАктор: актор, кодировкиLinux: кодировки)
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }

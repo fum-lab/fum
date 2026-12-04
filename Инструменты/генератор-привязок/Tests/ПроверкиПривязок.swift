@@ -1137,6 +1137,24 @@ import Testing
         }
     }
 
+    @Test func общийВыпускFoundationСохраняетЧисловойКодКодировки() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let ключ = "Foundation.NSUTF8StringEncoding() get"
+        let вызов = "{ Foundation.NSUTF8StringEncoding } as @Sendable () -> UInt"
+        let исходник = "        добавить(\"\(ключ)\", \"UInt\", \(String(reflecting: вызов)), \(вызов))"
+        let запись = ПроверкаSDK.Регистрация(ключ: ключ, строка: исходник, импорты: ["import Foundation"])
+        let перенос = try Б.перенестиКодировкуLinux(запись, "String.Encoding.utf8")
+        let ожидается = "{ String.Encoding.utf8.rawValue } as @Sendable () -> UInt"
+        #expect(перенос.строка == "        добавить(\"\(ключ)\", \"UInt\", \(String(reflecting: ожидается)), \(ожидается))")
+        #expect(перенос.ключ == ключ)
+        #expect(перенос.импорты == запись.импорты)
+        #expect(throws: Отказ.self) { try Б.перенестиКодировкуLinux(запись, "Foundation.utf8") }
+        let другая = исходник.replacingOccurrences(of: "-> UInt", with: "-> Int")
+        #expect(throws: Отказ.self) {
+            try Б.перенестиКодировкуLinux(.init(ключ: ключ, строка: другая, импорты: запись.импорты), "String.Encoding.utf8")
+        }
+    }
+
     @Test func общийВыпускFoundationИзолируетОбеКопииВызова() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let ключ = "Foundation.NSTimeZone.name(NSTimeZone)"
