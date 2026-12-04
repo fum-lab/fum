@@ -3,10 +3,25 @@ set -euo pipefail
 swiftc=${1:?Укажите путь к swiftc}
 fum=${2:?Укажите путь к исполняемому FUMA}
 out=${3:?Укажите новый каталог результата}
-[[ $# == 3 && -x "$swiftc" && -x "$fum" ]]
+[[ ( $# == 3 || $# == 4 ) && -x "$swiftc" && -x "$fum" ]]
+extra=${4:-}
+expected_keys=8
+if [[ -n "$extra" ]]; then
+  [[ -f "$extra" ]]
+  expected_keys=18
+fi
 dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
-jq -cn -f "$dir/даты.jq" > "$out/примеры.jsonl"
+if [[ -n "$extra" ]]; then
+  {
+    jq -cn -f "$dir/даты.jq" |
+      jq -c '."операция" |= sub("^Foundation[.]"; "FoundationEssentials.")'
+    jq -cn -f "$extra" |
+      jq -c '{id,"операция":("FoundationEssentials.Date."+.key),"аргументы":.args,"результат":.result}'
+  } > "$out/примеры.jsonl"
+else
+  jq -cn -f "$dir/даты.jq" > "$out/примеры.jsonl"
+fi
 jq -c 'del(."результат")' "$out/примеры.jsonl" > "$out/вход.jsonl"
 jq -csS 'map({id, "результат"})' "$out/примеры.jsonl" > "$out/ожидание.json"
 "$fum" --перевести-вызовы-в-swift < "$out/вход.jsonl" > "$out/трансляция.swift"
@@ -23,8 +38,8 @@ jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
   jq -c '{id:., "операция":"каталог-функций","аргументы":{"префикс":.,"эффекты":"да"}}' > "$out/запросы.jsonl"
 printf '%s\n' '{"id":"clock","операция":"каталог-функций","аргументы":{"префикс":"Foundation.Date.init()","эффекты":"да"}}' >> "$out/запросы.jsonl"
 "$fum" --поток-нативных-вызовов < "$out/запросы.jsonl" |
-  jq -se '
-    length == 9 and all(.[]; . as $row |
+  jq -se --argjson count "$((expected_keys + 1))" '
+    length == $count and all(.[]; . as $row |
       (."результат" | fromjson | ."функции") as $functions |
       ($functions|length) == 1 and
       ($functions[0] | if $row.id == "clock" then

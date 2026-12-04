@@ -60,5 +60,23 @@
       "даты.jq"
     ],
     "дополнительно": []
+  },
+  {
+    "имя": "date-essentials",
+    "надпись": "Date FoundationEssentials",
+    "каталог": "Foundation/Date-Linux-ARM64",
+    "определение": "FUMA_LINUX_CHECKED_DATE",
+    "исходники": [
+      "Date.swift"
+    ],
+    "проверка": "проверить.sh",
+    "файлы": [
+      "SHA256SUMS",
+      "сравнения.jq"
+    ],
+    "дополнительно": [
+      "Foundation/Values/даты.jq",
+      "Foundation/Values/проверить-даты.sh"
+    ]
   }
 ]

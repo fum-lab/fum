@@ -242,6 +242,24 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.UUID.>=(UUID,UUID)", "Bool", "{ $0 >= $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
             задать("FoundationEssentials.UUID.init(uuidString:String)", "UUID?", "{ UUID(uuidString: $0) } as @Sendable (String) -> UUID?", .явныйUUID)
             задать("FoundationEssentials.UUID.uuidString(UUID)", "String", "{ $0.uuidString } as @Sendable (UUID) -> String", .явныйUUID)
+            задать("FoundationEssentials.Date.!=(Date,Date)", "Bool", "{ $0 != $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.+(Date,TimeInterval)", "Date", "{ $0 + $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.-(Date,TimeInterval)", "Date", "{ $0 - $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.<(Date,Date)", "Bool", "{ $0 < $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.<=(Date,Date)", "Bool", "{ $0 <= $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.==(Date,Date)", "Bool", "{ $0 == $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.>(Date,Date)", "Bool", "{ $0 > $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.>=(Date,Date)", "Bool", "{ $0 >= $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.addingTimeInterval(Date,TimeInterval)", "Date", "{ $0.addingTimeInterval($1) } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.advanced(Date,TimeInterval)", "Date", "{ $0.advanced(by: $1) } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.distance(Date,Date)", "TimeInterval", "{ $0.distance(to: $1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.init(timeInterval:TimeInterval,since:Date)", "Date", "{ Date(timeInterval: $0, since: $1) } as @Sendable (TimeInterval, Date) -> Date", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.init(timeIntervalSince1970:TimeInterval)", "Date", "{ Date(timeIntervalSince1970: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.init(timeIntervalSinceReferenceDate:TimeInterval)", "Date", "{ Date(timeIntervalSinceReferenceDate: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.timeIntervalBetween1970AndReferenceDate()", "TimeInterval", "{ Date.timeIntervalBetween1970AndReferenceDate } as @Sendable () -> TimeInterval", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
             }
@@ -378,6 +396,9 @@ static func обзорКандидатовLinux() throws -> Data {
         #endif
         #if FUMA_LINUX_CHECKED_UUID
         подключитьUUIDLinux()
+        #endif
+        #if FUMA_LINUX_CHECKED_DATE
+        подключитьDateLinux()
         #endif
         #endif
         #if FUMA_MACOS || FUMA_TEXT || FUMA_SELECTION
