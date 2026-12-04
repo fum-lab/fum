@@ -69,3 +69,28 @@ caseFor($type; ("magnitude("+$type+")"); {"1":(if $signed then $w.min else $w.um
 caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax end)};
   (if $signed then "-1" else "1" end)),
 (caseFor($type; ("signum("+$type+")"); {"1":"0"}; "0") | .id += "-zero"))
+,
+((
+  {op:"adding", ordinary:"10", input:[(if $signed then $w.max else $w.umax end),"1"],
+   overflow:(if $signed then $w.min else "0" end)},
+  {op:"subtracting", ordinary:"4", input:[(if $signed then $w.min else "0" end),"1"],
+   overflow:(if $signed then $w.max else $w.umax end)},
+  {op:"multiplied", ordinary:"21", input:[(if $signed then $w.min else $w.umax end),"2"],
+   overflow:(if $signed then "0" else ($w.umax | sub("5$";"4")) end)},
+  {op:"divided", ordinary:"2", input:["7","0"], overflow:"7"},
+  {op:"remainder", ordinary:"1", input:["7","0"], overflow:"7"}
+) as $spec |
+(
+  {label:"обычный", input:["7","3"], result:$spec.ordinary, overflow:false},
+  {label:"граница", input:$spec.input, result:$spec.overflow, overflow:true}
+) as $example |
+($type + "-" + $spec.op + "-" + $example.label) as $slot |
+("((partialValue: " + $type + ", overflow: Bool))") as $tuple |
+(
+  {id:$slot, "операция":("Swift."+$type+"."+$spec.op+"ReportingOverflow("+$pair+")"),
+   "аргументы":{"1":$example.input[0],"2":$example.input[1],"сохранить":$slot}, "результат":("@" + $slot | tojson)},
+  {id:($slot+"-значение"), "операция":("FUMA.Tuple.partialValue"+$tuple),
+   "аргументы":{"1":("@"+$slot)}, "результат":$example.result},
+  {id:($slot+"-переполнение"), "операция":("FUMA.Tuple.overflow"+$tuple),
+   "аргументы":{"1":("@"+$slot)}, "результат":($example.overflow|tostring)}
+) | .["штатныйКортеж"] = true)
