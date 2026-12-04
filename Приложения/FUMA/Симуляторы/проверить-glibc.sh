@@ -13,7 +13,14 @@ dir=$(guest mktemp -d)
 guest bash -s -- "$swiftc" / "$dir/граф" < "$b/граф-glibc.sh"
 guest cat "$dir/граф/Glibc.symbols.json" > "$out/Glibc.symbols.json"
 "$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$out/Glibc.symbols.json" > "$out/ЯдроAPI.swift"
+cmp "$out/ЯдроAPI.swift" "$b/ЯдроAPI.swift"
 jq -cn '["getpid","getppid","getuid","geteuid","getgid","getegid","getpagesize"][] | {id:., "операция":("Glibc."+.+"()"), "аргументы":{}}' > "$out/вход"
+cat >> "$out/вход" <<'JSONL'
+{"id":"родитель","операция":"Glibc.getppid()","аргументы":{"сохранить":"родитель"}}
+{"id":"из-родителя","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"@родитель","2":"0"}}
+{"id":"пользователь","операция":"Glibc.getuid()","аргументы":{"сохранить":"пользователь"}}
+{"id":"из-пользователя","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"@пользователь","2":"0"}}
+JSONL
 portable=$(bash "$b/проверить.sh" --подготовить-foundation)
 COPYFILE_DISABLE=1 tar cf - \
   -C "$PWD/$portable" ПереносимыеТипы.swift \
@@ -41,7 +48,13 @@ for mode in рантайм программа; do
       if map(.id) != ($input | map(.id)) or
          any(.[]; .["процесс"] != ($pid | tonumber) or
                   (.["результат"] | type != "string") or
-                  (.["результат"] | test("^[0-9]+$") | not)) or
+                  (if .id == "родитель" or .id == "пользователь" then
+                     .["результат"] != ("@" + .id | tojson)
+                   elif .id == "из-родителя" or .id == "из-пользователя" then
+                     .["результат"] != "0"
+                   else
+                     (.["результат"] | test("^[0-9]+$") | not)
+                   end)) or
          any(.[]; .id == "getpid" and .["результат"] != $pid)
       then error("Ответы Glibc не соответствуют входам или процессу")
       else map(del(.["процесс"]) | if .id == "getpid" then .["результат"] = "PID" else . end)

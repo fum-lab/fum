@@ -1,6 +1,6 @@
 # Начальные привязки Glibc для ARM64 GNU/Linux
 
-Выборка для сравнения вызовов рантайма и трансляции в Swift по графу `unistd.h`.
+Выборка для генерации регистраций рантайма и трансляции в Swift из графа `unistd.h`. Поле `расширитьДоInt` сохраняет тип результата шести опубликованных операций.
 
 ```json
 {
@@ -13,11 +13,19 @@
     "Glibc.getpid()",
     "Glibc.getppid()",
     "Glibc.getuid()"
+  ],
+  "расширитьДоInt": [
+    "Glibc.getegid()",
+    "Glibc.geteuid()",
+    "Glibc.getgid()",
+    "Glibc.getpid()",
+    "Glibc.getppid()",
+    "Glibc.getuid()"
   ]
 }
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-05 00:41:17 MSK -->
-<!-- content-sha256: sha256:88b1e09d57214f71ff9c12c43152e6b439b971e1cbf9f62bb589bdb40c9789bd -->
+<!-- last-content-edit: 2026-12-05 00:44:59 MSK -->
+<!-- content-sha256: sha256:6ce3087fb053806cd05f6d2155aca238aab41fb155e690c64a54443556a760e3 -->
 <!-- FUM-MD-RECENCY:END -->

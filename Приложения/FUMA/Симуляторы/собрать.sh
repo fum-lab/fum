@@ -44,6 +44,15 @@ fi
 guest cat ядро/.config | cmp "$b/linux.config" -
 guest cat ядро/arch/arm64/boot/Image >"$dir/Image"
 echo "776921191685ca4d1cfccde69d5905aad3cd0cec238ef93f7edd199f9ece1125  $dir/Image" | shasum -a256 -c -
+swift build --product фум-привязки
+generator="$(swift build --show-bin-path)/фум-привязки"
+glibc=$(mktemp -d "$PWD/$dir/glibc.XXXXXX")
+graph=$(guest mktemp -d)
+swiftc="$(guest realpath ./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin)/swiftc"
+guest bash -s -- "$swiftc" / "$graph/unistd" < "$b/граф-glibc.sh"
+guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"
+"$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$glibc/Glibc.symbols.json" > "$glibc/ЯдроAPI.swift"
+cmp "$glibc/ЯдроAPI.swift" "$b/ЯдроAPI.swift"
 guest bash гость.sh
 for f in linux-перевод.swift ЯдроAPI.swift вызовы.tsv;do guest cat "$f" | cmp "$b/$f" -;done
 for f in fum.cpio.gz перевод.cpio.gz;do guest cat "$f" > "$dir/$f";done
