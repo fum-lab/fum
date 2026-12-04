@@ -3293,7 +3293,7 @@ import Testing
         #expect(throws: Отказ.self) { try проверить(новый) }
     }
 
-    @Test func протоколСкаляраТолькоДляОператоровSIMD() throws {
+    @Test func протоколСкаляраУОператоровИЧленовSIMD() throws {
         let тип = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["SIMD2"],"declarationFragments":[{"spelling":"struct SIMD2<Scalar>"}],"swiftGenerics":{"parameters":[{"name":"Scalar","depth":0,"index":0}]}}"#
         let вещественный = #"{"kind":"conformance","lhs":"Self.Scalar","rhs":"FloatingPoint","rhsPrecise":"s:SF"}"#
         let целый = #"{"kind":"conformance","lhs":"Self.Scalar","rhs":"FixedWidthInteger","rhsPrecise":"s:s17FixedWidthIntegerP"}"#
@@ -3331,6 +3331,28 @@ import Testing
             #expect(try ключи("Int8", [операция("+", вариант)]).count == 1)
             #expect(сняты.isEmpty)
         }
+
+        let свойство = #"{"kind":{"identifier":"swift.property"},"identifier":{"precise":"s:s4SIMDPss17FixedWidthInteger6ScalarRpzrlE19leadingZeroBitCountxvp::SYNTHESIZED::s:s5SIMD2V"},"pathComponents":["SIMD2","leadingZeroBitCount"],"declarationFragments":[{"spelling":"var leadingZeroBitCount: Self { get }"}],"swiftExtension":{"extendedModule":"Swift","typeKind":"swift.protocol","constraints":[\#(целый)]}}"#
+        let корень = #"{"kind":{"identifier":"swift.method"},"identifier":{"precise":"s:s4SIMDPsSF6ScalarRpzrlE10squareRootxyF::SYNTHESIZED::s:s5SIMD2V"},"pathComponents":["SIMD2","squareRoot()"],"functionSignature":{"parameters":[],"returns":[{"spelling":"Self"}]},"swiftExtension":{"extendedModule":"Swift","typeKind":"swift.protocol","constraints":[\#(вещественный)]},"swiftGenerics":{"constraints":[\#(вещественный)]}}"#
+        let целыйКлюч = "Swift.SIMD2<Int8>.leadingZeroBitCount(SIMD2<Int8>)"
+        let вещественныйКлюч = "Swift.SIMD2<Float>.squareRoot(SIMD2<Float>)"
+        #expect(try ключи("Int8", [корень, свойство]) == [целыйКлюч])
+        #expect(сняты.map(\.протокол) == ["s:SF"])
+        #expect(try ключи("Float", [корень, свойство]) == [вещественныйКлюч])
+        #expect(сняты.map(\.протокол) == ["s:s17FixedWidthIntegerP"])
+
+        let другойПротокол = корень.replacingOccurrences(of: "s:s4SIMDP", with: "s:4Test5OtherP")
+        let чужойПриёмник = корень.replacingOccurrences(of: "::s:s5SIMD2V", with: "::s:s5SIMD4V")
+        let чужоеРасширение = корень.replacingOccurrences(of: #""extendedModule":"Swift""#, with: #""extendedModule":"Other""#)
+        let ложноеУсловие = корень.replacingOccurrences(of: "s:SF", with: "foreign")
+        for вариант in [другойПротокол, чужойПриёмник, чужоеРасширение, ложноеУсловие] {
+            #expect(try ключи("Int8", [вариант, свойство]).count == 2)
+            #expect(сняты.isEmpty)
+        }
+        let статический = корень
+            .replacingOccurrences(of: "swift.method", with: "swift.type.method")
+        #expect(try ключи("Int8", [статический, свойство]).count == 2)
+        #expect(сняты.isEmpty)
     }
 
     @Test func сверкаПерегрузокПоСигнатуреИПереводу() throws {

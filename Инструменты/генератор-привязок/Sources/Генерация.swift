@@ -357,8 +357,14 @@ private struct Граф: Decodable {
         let parameters: [ПараметрТипа]?
         let constraints: [Ограничение]?
     }
+    struct РасширениеSwift: Decodable {
+        let extendedModule: String?
+        let typeKind: String?
+        let constraints: [Обобщение.Ограничение]?
+    }
     struct Символ: Decodable {
         let swiftGenerics: Обобщение?
+        let swiftExtension: РасширениеSwift?
         let identifier: Идентичность?
         let kind: Вид
         let pathComponents: [String]
@@ -1086,7 +1092,7 @@ private extension Граф {
                 for с in группа where !заняты.contains(с.pathComponents[1]) {
                     guard let номер = с.identifier?.precise, индекс.владельцы[номер]?.target == база,
                           с.swiftGenerics == nil, !индекс.устарел(с), !отказИсполнения(с) else { continue }
-                    выбор.append(Символ(swiftGenerics: nil, identifier: с.identifier, kind: с.kind,
+                    выбор.append(Символ(swiftGenerics: nil, swiftExtension: с.swiftExtension, identifier: с.identifier, kind: с.kind,
                         pathComponents: [потомок, с.pathComponents[1]], functionSignature: с.functionSignature,
                         availability: с.availability, declarationFragments: с.declarationFragments))
                 }
@@ -1247,13 +1253,26 @@ private extension Подстановка {
             let а = заменить(слева), б = заменить(справа)
             if а != б && число(а) && число(б) { return (а, б, nil) }
         }
-        // Граф может не перечислить все перегрузки метода. Например, Swift
-        // принимает SIMD2<Float>.random(in:), хотя виден только целый вариант.
-        // Для операторов SIMD проверяем точную пару имени и идентификатора.
-        guard символ.kind.identifier == "swift.func.op",
-              запрос.тип?.wholeMatch(of: #/SIMD(?:2|3|4|8|16|32|64)/#) != nil,
+        guard let вектор = запрос.тип, вектор.wholeMatch(of: #/SIMD(?:2|3|4|8|16|32|64)/#) != nil,
               let тип = значения["Self.Scalar"] else { return nil }
-        for условие in символ.swiftGenerics?.constraints ?? [] where условие.kind == "conformance" {
+        let условия: [Граф.Обобщение.Ограничение]
+        switch символ.kind.identifier {
+        case "swift.func.op":
+            условия = символ.swiftGenerics?.constraints ?? []
+        case "swift.method", "swift.property":
+            // Унаследованный член должен принадлежать расширению самого Swift.SIMD.
+            // Статические методы оставляем компилятору. Граф показывает не все
+            // перегрузки random(in:), которые принимает Swift.
+            guard let расширение = символ.swiftExtension, расширение.extendedModule == "Swift",
+                  расширение.typeKind == "swift.protocol", let номер = символ.identifier?.precise,
+                  номер.hasPrefix("s:s4SIMDP"),
+                  номер.hasSuffix("::SYNTHESIZED::s:s\(вектор.utf8.count)\(вектор)V")
+            else { return nil }
+            условия = расширение.constraints ?? []
+        default:
+            return nil
+        }
+        for условие in условия where условие.kind == "conformance" {
             guard условие.lhs == "Self.Scalar", let имя = условие.rhs,
                   let id = условие.rhsPrecise else { continue }
             switch (имя, id) {
