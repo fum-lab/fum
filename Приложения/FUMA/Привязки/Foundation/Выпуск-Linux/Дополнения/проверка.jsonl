@@ -156,3 +156,37 @@
 {"id":"bundle-main-url","операция":"Foundation.Bundle.bundleURL(Bundle)","аргументы":{"1":"@mainBundle","сохранить":"mainBundleURL"}}
 {"id":"bundle-find-in","операция":"Foundation.Bundle.urls(forResourcesWithExtension:String?,subdirectory:String?,in:URL)","аргументы":{"1":"\"fum-probe-absent\"","2":"null","3":"@mainBundleURL"}}
 {"id":"bundle-find-in-missing","операция":"Foundation.Bundle.urls(forResourcesWithExtension:String?,subdirectory:String?,in:URL)","аргументы":{"1":"\"fum-probe-absent\"","2":"null","3":"@!fileBase"}}
+{"id":"async-config","операция":"Foundation.URLSessionConfiguration.ephemeral()","аргументы":{"сохранить":"asyncConfig"}}
+{"id":"async-cache","операция":"Foundation.URLSessionConfiguration.urlCache(URLSessionConfiguration)","аргументы":{"1":"@asyncConfig","сохранить":"asyncCache"}}
+{"id":"async-storage","операция":"Foundation.URLSessionConfiguration.urlCredentialStorage(URLSessionConfiguration)","аргументы":{"1":"@asyncConfig","сохранить":"asyncStorage"}}
+{"id":"async-session","операция":"Foundation.URLSession.init(configuration:URLSessionConfiguration)","аргументы":{"1":"@asyncConfig","сохранить":"asyncSession"}}
+{"id":"async-url","операция":"Foundation.URL.init(string:String)","аргументы":{"1":"\"https://fum-probe.invalid/cache\"","сохранить":"asyncURL"}}
+{"id":"async-data-task","операция":"Foundation.URLSession.dataTask(URLSession,URL)","аргументы":{"1":"@asyncSession","2":"@!asyncURL","сохранить":"asyncDataTask"}}
+{"id":"async-cache-missing","операция":"Foundation.URLCache.cachedResponse(URLCache,URLSessionDataTask) async","аргументы":{"1":"@!asyncCache","2":"@asyncDataTask","сохранить":"asyncCacheMissing"}}
+{"id":"async-cache-missing-data","операция":"Foundation.CachedURLResponse.data(CachedURLResponse)","аргументы":{"1":"@!asyncCacheMissing"}}
+{"id":"async-response","операция":"Foundation.URLResponse.init(url:URL,mimeType:String?,expectedContentLength:Int,textEncodingName:String?)","аргументы":{"1":"@!asyncURL","2":"\"text/plain\"","3":"4","4":"\"utf-8\"","сохранить":"asyncResponse"}}
+{"id":"async-cache-record","операция":"Foundation.CachedURLResponse.init(response:URLResponse,data:Data)","аргументы":{"1":"@asyncResponse","2":"\"RlVNQQ==\"","сохранить":"asyncCachedResponse"}}
+{"id":"async-store-response","операция":"Foundation.URLCache.storeCachedResponse(URLCache,CachedURLResponse,URLSessionDataTask)","аргументы":{"1":"@!asyncCache","2":"@asyncCachedResponse","3":"@asyncDataTask"}}
+{"id":"async-cache-hit","операция":"Foundation.URLCache.cachedResponse(URLCache,URLSessionDataTask) async","аргументы":{"1":"@!asyncCache","2":"@asyncDataTask","сохранить":"asyncCacheHit"}}
+{"id":"async-cache-hit-data","операция":"Foundation.CachedURLResponse.data(CachedURLResponse)","аргументы":{"1":"@!asyncCacheHit"}}
+{"id":"async-task","операция":"Foundation.URLSessionDataTask(URLSessionDataTask)->URLSessionTask","аргументы":{"1":"@asyncDataTask","сохранить":"asyncTask"}}
+{"id":"async-space","операция":"Foundation.URLProtectionSpace.init(host:String,port:Int,protocol:String?,realm:String?,authenticationMethod:String?)","аргументы":{"1":"\"fum-probe.invalid\"","2":"443","3":"\"https\"","4":"\"FUMA probe\"","5":"\"NSURLAuthenticationMethodHTTPBasic\"","сохранить":"asyncSpace"}}
+{"id":"async-credentials-missing","операция":"Foundation.URLCredentialStorage.credentials(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async","аргументы":{"1":"@!asyncStorage","2":"@asyncSpace","3":"@asyncTask","сохранить":"asyncCredentialsMissing"}}
+{"id":"async-default-missing","операция":"Foundation.URLCredentialStorage.defaultCredential(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async","аргументы":{"1":"@!asyncStorage","2":"@asyncSpace","3":"@asyncTask","сохранить":"asyncDefaultMissing"}}
+{"id":"async-default-missing-user","операция":"Foundation.URLCredential.user(URLCredential)","аргументы":{"1":"@!asyncDefaultMissing"}}
+{"id":"async-persistence","операция":"Foundation.URLCredential.Persistence.forSession()","аргументы":{"сохранить":"asyncPersistence"}}
+{"id":"async-credential","операция":"Foundation.URLCredential.init(user:String,password:String,persistence:URLCredential.Persistence)","аргументы":{"1":"\"fum-test-user\"","2":"\"\"","3":"@asyncPersistence","сохранить":"asyncCredential"}}
+{"id":"async-set","операция":"Foundation.URLCredentialStorage.set(URLCredentialStorage,URLCredential,URLProtectionSpace,URLSessionTask)","аргументы":{"1":"@!asyncStorage","2":"@asyncCredential","3":"@asyncSpace","4":"@asyncTask"}}
+{"id":"async-set-default","операция":"Foundation.URLCredentialStorage.setDefaultCredential(URLCredentialStorage,URLCredential,URLProtectionSpace,URLSessionTask)","аргументы":{"1":"@!asyncStorage","2":"@asyncCredential","3":"@asyncSpace","4":"@asyncTask"}}
+{"id":"async-credentials-present","операция":"Foundation.URLCredentialStorage.credentials(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async","аргументы":{"1":"@!asyncStorage","2":"@asyncSpace","3":"@asyncTask","сохранить":"asyncCredentials"}}
+{"id":"async-default-present","операция":"Foundation.URLCredentialStorage.defaultCredential(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async","аргументы":{"1":"@!asyncStorage","2":"@asyncSpace","3":"@asyncTask","сохранить":"asyncDefault"}}
+{"id":"async-default-user","операция":"Foundation.URLCredential.user(URLCredential)","аргументы":{"1":"@!asyncDefault"}}
+{"id":"async-flush","операция":"Foundation.URLSession.flush(URLSession) async","аргументы":{"1":"@asyncSession"}}
+{"id":"async-cache-after-flush","операция":"Foundation.URLCache.cachedResponse(URLCache,URLSessionDataTask) async","аргументы":{"1":"@!asyncCache","2":"@asyncDataTask","сохранить":"asyncAfterFlush"}}
+{"id":"async-cache-data-after-flush","операция":"Foundation.CachedURLResponse.data(CachedURLResponse)","аргументы":{"1":"@!asyncAfterFlush"}}
+{"id":"async-reset","операция":"Foundation.URLSession.reset(URLSession) async","аргументы":{"1":"@asyncSession"}}
+{"id":"async-cache-after-reset","операция":"Foundation.URLCache.cachedResponse(URLCache,URLSessionDataTask) async","аргументы":{"1":"@!asyncCache","2":"@asyncDataTask","сохранить":"asyncAfterReset"}}
+{"id":"async-cache-missing-after-reset","операция":"Foundation.CachedURLResponse.data(CachedURLResponse)","аргументы":{"1":"@!asyncAfterReset"}}
+{"id":"async-default-after-reset","операция":"Foundation.URLCredentialStorage.defaultCredential(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async","аргументы":{"1":"@!asyncStorage","2":"@asyncSpace","3":"@asyncTask","сохранить":"asyncDefaultAfterReset"}}
+{"id":"async-default-missing-after-reset","операция":"Foundation.URLCredential.user(URLCredential)","аргументы":{"1":"@!asyncDefaultAfterReset"}}
+{"id":"async-invalidate","операция":"Foundation.URLSession.invalidateAndCancel(URLSession)","аргументы":{"1":"@asyncSession"}}

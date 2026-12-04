@@ -376,6 +376,9 @@
   "Foundation.NSMutableString.init(string:String)" : [
     "conformance of 'NSString' to 'Sendable' is unavailable"
   ],
+  "Foundation.NSMutableURLRequest(NSMutableURLRequest)->NSURLRequest" : [
+    "conformance of 'NSURLRequest' to 'Sendable' is unavailable"
+  ],
   "Foundation.NSMutableURLRequest.httpMethod(NSMutableURLRequest,String?) set" : [
     "conformance of 'NSURLRequest' to 'Sendable' is unavailable"
   ],

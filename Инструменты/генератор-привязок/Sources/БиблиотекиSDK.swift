@@ -641,11 +641,11 @@ extension ПроверкаSDK.Библиотеки {
     private static let публичныеФормыLinux: [String: (исходная: String, доступная: String)] = {
         var формы = [String: (исходная: String, доступная: String)]()
         func добавить(_ имя: String, _ входы: [String], _ выход: String, метки: [String] = [],
-                      _ исходная: String, _ доступная: String, проверка: Bool = false) {
+                      _ исходная: String, _ доступная: String, проверка: Bool = false, ожидание: Bool = false) {
             let исходная = Привязка(имя: "Foundation." + имя, выражение: "{ " + исходная + " }", входы: входы,
-                                    выход: выход, метки: метки)
+                                    выход: выход, метки: метки, ожидает: ожидание)
             let доступная = Привязка(имя: исходная.имя, выражение: "{ " + доступная + " }", входы: входы,
-                                     выход: выход, метки: метки, адаптерМожетОтказать: проверка)
+                                     выход: выход, метки: метки, ожидает: ожидание, адаптерМожетОтказать: проверка)
             let ключ = исходная.ключ
             формы[ключ] = (регистрацияSDK(исходная, ключ: ключ), регистрацияSDK(доступная, ключ: ключ))
         }
@@ -684,6 +684,25 @@ extension ПроверкаSDK.Библиотеки {
         добавить("Bundle.urls", ["String?", "String?", "URL"], "[URL]?", метки: ["forResourcesWithExtension", "subdirectory", "in"],
                  "Bundle.urls(forResourcesWithExtension: $0, subdirectory: $1, in: $2)",
                  "Bundle(url: $2)?.urls(forResourcesWithExtension: $0, subdirectory: $1)" + вSwiftURL)
+
+        func добавитьОжидание(_ имя: String, _ входы: [String], _ выход: String,
+                              _ исходныйВызов: String, _ обратныйВызов: String) {
+            let имена = ["получатель"] + входы.indices.dropFirst().map { "аргумент\($0)" }
+            let захваты = имена.enumerated().map { "\($0.element) = $\($0.offset)" }.joined(separator: ", ")
+            let завершение = выход == "Void" ? "продолжение.resume()" : "значение in продолжение.resume(returning: значение)"
+            добавить(имя, входы, выход, исходныйВызов,
+                     "withCheckedContinuation { [\(захваты)] продолжение in \(обратныйВызов) { \(завершение) } }",
+                     ожидание: true)
+        }
+        добавитьОжидание("URLSession.flush", ["URLSession"], "Void", "$0.flush()", "получатель.flush")
+        добавитьОжидание("URLSession.reset", ["URLSession"], "Void", "$0.reset()", "получатель.reset")
+        добавитьОжидание("URLCache.cachedResponse", ["URLCache", "URLSessionDataTask"], "CachedURLResponse?",
+                         "$0.cachedResponse(for: $1)", "получатель.getCachedResponse(for: аргумент1)")
+        let входыХранилища = ["URLCredentialStorage", "URLProtectionSpace", "URLSessionTask"]
+        добавитьОжидание("URLCredentialStorage.credentials", входыХранилища, "[String : URLCredential]?",
+                         "$0.credentials(for: $1, task: $2)", "получатель.getCredentials(for: аргумент1, task: аргумент2)")
+        добавитьОжидание("URLCredentialStorage.defaultCredential", входыХранилища, "URLCredential?",
+                         "$0.defaultCredential(for: $1, task: $2)", "получатель.getDefaultCredential(for: аргумент1, task: аргумент2)")
         return формы
     }()
 

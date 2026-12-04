@@ -9,5 +9,10 @@
   "Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool)",
   "Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool,relativeTo:URL?)",
   "Foundation.NSURL.fileURL(withPath:String,relativeTo:URL?)",
-  "Foundation.NSURL.init(string:String,encodingInvalidCharacters:Bool)"
+  "Foundation.NSURL.init(string:String,encodingInvalidCharacters:Bool)",
+  "Foundation.URLCache.cachedResponse(URLCache,URLSessionDataTask) async",
+  "Foundation.URLCredentialStorage.credentials(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async",
+  "Foundation.URLCredentialStorage.defaultCredential(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async",
+  "Foundation.URLSession.flush(URLSession) async",
+  "Foundation.URLSession.reset(URLSession) async"
 ]

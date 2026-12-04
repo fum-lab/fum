@@ -1094,6 +1094,30 @@ import Testing
         }
     }
 
+    @Test func сверкаFoundationNetworkingДобавляетОднозначноеПриведениеКБазе() throws {
+        let граф = #"""
+        {"metadata":{"generator":"Swift version 6.2.4 (swift-6.2.4-RELEASE)"},
+         "module":{"name":"FoundationNetworking","platform":{"architecture":"aarch64","operatingSystem":{"name":"linux"}}},
+         "symbols":[
+           {"identifier":{"precise":"s:URLSessionTask"},"kind":{"identifier":"swift.class"},"pathComponents":["URLSessionTask"],"declarationFragments":[{"spelling":"class URLSessionTask"}]},
+           {"identifier":{"precise":"s:URLSessionDataTask"},"kind":{"identifier":"swift.class"},"pathComponents":["URLSessionDataTask"],"declarationFragments":[{"spelling":"class URLSessionDataTask"}]},
+           {"identifier":{"precise":"s:OtherTask"},"kind":{"identifier":"swift.class"},"pathComponents":["OtherTask"],"declarationFragments":[{"spelling":"class OtherTask"}]}],
+         "relationships":[{"kind":"inheritsFrom","source":"s:URLSessionDataTask","target":"s:URLSessionTask"}]}
+        """#
+        let ключ = "Foundation.URLSessionDataTask(URLSessionDataTask)->URLSessionTask"
+        let файл = "FoundationNetworking.symbols.json"
+        let выпуск: Set<String> = ["Foundation.Other.value()"]
+        let сверка = try СверкаFoundationLinux([файл: Data(граф.utf8)], выпуск: выпуск)
+        #expect(сверка.отчёт.дополнения == [ключ])
+        let исходник = try сверка.код([ключ])
+        #expect(исходник.contains("{ $0 as URLSessionTask } as @Sendable (URLSessionDataTask) -> URLSessionTask"))
+        #expect(исходник.contains("импорт: \"FoundationNetworking\""))
+
+        let неоднозначный = граф.replacingOccurrences(of: #""target":"s:URLSessionTask"}]"#,
+            with: #""target":"s:URLSessionTask"},{"kind":"inheritsFrom","source":"s:URLSessionDataTask","target":"s:OtherTask"}]"#)
+        #expect(try СверкаFoundationLinux([файл: Data(неоднозначный.utf8)], выпуск: выпуск).отчёт.дополнения.isEmpty)
+    }
+
     @Test func сверкаFoundationLinuxСохраняетЭкранированиеИмениМетода() throws {
         let граф = Data(#"""
         {"module":{"name":"Foundation"},"symbols":[
@@ -1164,6 +1188,35 @@ import Testing
         #expect(перенос.ключ == ключ)
         #expect(перенос.строка.contains("guard !объект.absoluteString.isEmpty else { throw CocoaError(.coderInvalidValue) }; return объект as URL"))
         #expect(перенос.строка.contains("as @Sendable (Data, URL?) throws -> URL"))
+    }
+
+    @Test func общийВыпускFoundationСохраняетОжиданиеИАргументыОбратногоВызова() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let пробы = [
+            ("Foundation.URLSession.reset(URLSession) async", "Void",
+             "await $0.reset()", "@Sendable (URLSession) async -> Void",
+             "await withCheckedContinuation { [получатель = $0] продолжение in получатель.reset { продолжение.resume() } }"),
+            ("Foundation.URLCache.cachedResponse(URLCache,URLSessionDataTask) async", "CachedURLResponse?",
+             "await $0.cachedResponse(for: $1)", "@Sendable (URLCache, URLSessionDataTask) async -> CachedURLResponse?",
+             "await withCheckedContinuation { [получатель = $0, аргумент1 = $1] продолжение in получатель.getCachedResponse(for: аргумент1) { значение in продолжение.resume(returning: значение) } }"),
+            ("Foundation.URLCredentialStorage.credentials(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async", "[String : URLCredential]?",
+             "await $0.credentials(for: $1, task: $2)",
+             "@Sendable (URLCredentialStorage, URLProtectionSpace, URLSessionTask) async -> [String : URLCredential]?",
+             "await withCheckedContinuation { [получатель = $0, аргумент1 = $1, аргумент2 = $2] продолжение in получатель.getCredentials(for: аргумент1, task: аргумент2) { значение in продолжение.resume(returning: значение) } }")
+        ]
+        for (ключ, тип, исходный, сигнатура, ожидание) in пробы {
+            let вызов = "{ \(исходный) } as \(сигнатура)"
+            let строка = "        добавитьОжидание(\"\(ключ)\", \"\(тип)\", \(String(reflecting: вызов)), \(вызов))"
+            let запись = ПроверкаSDK.Регистрация(ключ: ключ, строка: строка, импорты: ["import Foundation"])
+            let перенос = try Б.перенестиВызовLinux(запись)
+            let переносВызова = "{ \(ожидание) } as \(сигнатура)"
+            #expect(перенос.ключ == ключ)
+            #expect(перенос.импорты == запись.импорты)
+            #expect(перенос.строка == "        добавитьОжидание(\"\(ключ)\", \"\(тип)\", \(String(reflecting: переносВызова)), \(переносВызова))")
+            #expect(throws: Отказ.self) {
+                try Б.перенестиВызовLinux(.init(ключ: ключ, строка: строка.replacingOccurrences(of: "добавитьОжидание", with: "добавить"), импорты: запись.импорты))
+            }
+        }
     }
 
     @Test func общийВыпускFoundationСохраняетТипыNSLocaleЧерезПубличноеЧтение() throws {

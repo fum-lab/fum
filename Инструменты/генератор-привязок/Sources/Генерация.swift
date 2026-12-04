@@ -1103,11 +1103,14 @@ private extension Граф {
 
     // Связь наследования разрешает обычное приведение Swift к базовому классу.
     private func приведения(_ версия: any ЦельДоступностиГрафа) -> [String: Привязка] {
+        let сетевыеКлассыLinux = версия.домен == "Linux" && module.name == "FoundationNetworking"
         var классы: [String: String] = [:]
         for символ in symbols where символ.kind.identifier == "swift.class" && символ.pathComponents.count == 1 {
             let имя = символ.pathComponents[0]
             guard идентификатор(имя), символ.availability?.allSatisfy({ $0.доступна(версия) }) != false,
-                  let ключ = символ.identifier?.precise, ключ == ИндексСсылокSDK.ключ(имя) else { continue }
+                  let ключ = символ.identifier?.precise,
+                  ключ == ИндексСсылокSDK.ключ(имя) || (сетевыеКлассыLinux && ключ.hasPrefix("s:") && символ.swiftGenerics == nil)
+            else { continue }
             if классы[ключ] == nil { классы[ключ] = имя }
             else { классы[ключ] = "" }
         }

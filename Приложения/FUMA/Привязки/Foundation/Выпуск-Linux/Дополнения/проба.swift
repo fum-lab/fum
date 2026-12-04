@@ -474,6 +474,7 @@ extension КаталогAPI {
         добавить("Foundation.HTTPCookie.description(HTTPCookie)", "String", "{ $0.description } as @Sendable (HTTPCookie) -> String", { $0.description } as @Sendable (HTTPCookie) -> String, импорт: "FoundationNetworking")
         добавить("Foundation.HTTPCookiePropertyKey.rawValue(HTTPCookiePropertyKey)", "String", "{ $0.rawValue } as @Sendable (HTTPCookiePropertyKey) -> String", { $0.rawValue } as @Sendable (HTTPCookiePropertyKey) -> String, импорт: "FoundationNetworking")
         добавить("Foundation.HTTPCookieStorage.description(HTTPCookieStorage)", "String", "{ $0.description } as @Sendable (HTTPCookieStorage) -> String", { $0.description } as @Sendable (HTTPCookieStorage) -> String, импорт: "FoundationNetworking")
+        добавить("Foundation.HTTPURLResponse(HTTPURLResponse)->URLResponse", "URLResponse", "{ $0 as URLResponse } as @Sendable (HTTPURLResponse) -> URLResponse", { $0 as URLResponse } as @Sendable (HTTPURLResponse) -> URLResponse, импорт: "FoundationNetworking")
         добавить("Foundation.HTTPURLResponse.description(HTTPURLResponse)", "String", "{ $0.description } as @Sendable (HTTPURLResponse) -> String", { $0.description } as @Sendable (HTTPURLResponse) -> String, импорт: "FoundationNetworking")
         добавить("Foundation.HTTPURLResponse.encode(HTTPURLResponse,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (HTTPURLResponse, Foundation.NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (HTTPURLResponse, Foundation.NSCoder) -> Void, импорт: "FoundationNetworking", главныйАктор: true)
         добавить("Foundation.HTTPURLResponse.init(coder:NSCoder)", "HTTPURLResponse?", "{ HTTPURLResponse(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HTTPURLResponse?", { HTTPURLResponse(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> HTTPURLResponse?, импорт: "FoundationNetworking", главныйАктор: true)
@@ -489,10 +490,10 @@ extension КаталогAPI {
         добавить("Foundation.ISO8601DateFormatter.Options.rawValue(ISO8601DateFormatter.Options)", "UInt", "{ $0.rawValue } as @Sendable (ISO8601DateFormatter.Options) -> UInt", { $0.rawValue } as @Sendable (ISO8601DateFormatter.Options) -> UInt, импорт: "Foundation")
         добавить("Foundation.ISO8601DateFormatter.encode(ISO8601DateFormatter,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (ISO8601DateFormatter, NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (ISO8601DateFormatter, NSCoder) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.ISO8601DateFormatter.init(coder:NSCoder)", "ISO8601DateFormatter?", "{ ISO8601DateFormatter(coder: $0) } as @MainActor @Sendable (NSCoder) -> ISO8601DateFormatter?", { ISO8601DateFormatter(coder: $0) } as @MainActor @Sendable (NSCoder) -> ISO8601DateFormatter?, импорт: "Foundation", главныйАктор: true)
-        добавить("Foundation.ISO8601DateFormatter.supportsSecureCoding()", "Bool", "{ ISO8601DateFormatter.supportsSecureCoding } as @Sendable () -> Bool", { ISO8601DateFormatter.supportsSecureCoding } as @Sendable () -> Bool, импорт: "Foundation")
     }
 
     private mutating func часть432() {
+        добавить("Foundation.ISO8601DateFormatter.supportsSecureCoding()", "Bool", "{ ISO8601DateFormatter.supportsSecureCoding } as @Sendable () -> Bool", { ISO8601DateFormatter.supportsSecureCoding } as @Sendable () -> Bool, импорт: "Foundation")
         добавить("Foundation.InputStream.close(InputStream)", "Void", "{ $0.close() } as @MainActor @Sendable (InputStream) -> Void", { $0.close() } as @MainActor @Sendable (InputStream) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.InputStream.open(InputStream)", "Void", "{ $0.open() } as @MainActor @Sendable (InputStream) -> Void", { $0.open() } as @MainActor @Sendable (InputStream) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.InputStream.remove(InputStream,RunLoop,RunLoop.Mode)", "Void", "{ $0.remove(from: $1, forMode: $2) } as @MainActor @Sendable (InputStream, RunLoop, RunLoop.Mode) -> Void", { $0.remove(from: $1, forMode: $2) } as @MainActor @Sendable (InputStream, RunLoop, RunLoop.Mode) -> Void, импорт: "Foundation", главныйАктор: true)
@@ -540,10 +541,10 @@ extension КаталогAPI {
         добавить("Foundation.NSAffineTransform.hash(NSAffineTransform)", "Int", "{ $0.hash } as @MainActor @Sendable (NSAffineTransform) -> Int", { $0.hash } as @MainActor @Sendable (NSAffineTransform) -> Int, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSAffineTransform.rotate(NSAffineTransform,byDegrees:CGFloat)", "Void", "{ $0.rotate(byDegrees: $1) } as @MainActor @Sendable (NSAffineTransform, CGFloat) -> Void", { $0.rotate(byDegrees: $1) } as @MainActor @Sendable (NSAffineTransform, CGFloat) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSAffineTransform.rotate(NSAffineTransform,byRadians:CGFloat)", "Void", "{ $0.rotate(byRadians: $1) } as @MainActor @Sendable (NSAffineTransform, CGFloat) -> Void", { $0.rotate(byRadians: $1) } as @MainActor @Sendable (NSAffineTransform, CGFloat) -> Void, импорт: "Foundation", главныйАктор: true)
-        добавить("Foundation.NSAffineTransform.scale(NSAffineTransform,CGFloat)", "Void", "{ $0.scale(by: $1) } as @MainActor @Sendable (NSAffineTransform, CGFloat) -> Void", { $0.scale(by: $1) } as @MainActor @Sendable (NSAffineTransform, CGFloat) -> Void, импорт: "Foundation", главныйАктор: true)
     }
 
     private mutating func часть480() {
+        добавить("Foundation.NSAffineTransform.scale(NSAffineTransform,CGFloat)", "Void", "{ $0.scale(by: $1) } as @MainActor @Sendable (NSAffineTransform, CGFloat) -> Void", { $0.scale(by: $1) } as @MainActor @Sendable (NSAffineTransform, CGFloat) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSAffineTransform.scaleX(NSAffineTransform,CGFloat,CGFloat)", "Void", "{ $0.scaleX(by: $1, yBy: $2) } as @MainActor @Sendable (NSAffineTransform, CGFloat, CGFloat) -> Void", { $0.scaleX(by: $1, yBy: $2) } as @MainActor @Sendable (NSAffineTransform, CGFloat, CGFloat) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSAffineTransform.supportsSecureCoding()", "Bool", "{ NSAffineTransform.supportsSecureCoding } as @Sendable () -> Bool", { NSAffineTransform.supportsSecureCoding } as @Sendable () -> Bool, импорт: "Foundation")
         добавить("Foundation.NSAffineTransform.transform(NSAffineTransform,CGPoint)", "CGPoint", "{ $0.transform($1) } as @MainActor @Sendable (NSAffineTransform, CGPoint) -> CGPoint", { $0.transform($1) } as @MainActor @Sendable (NSAffineTransform, CGPoint) -> CGPoint, импорт: "Foundation", главныйАктор: true)
@@ -591,10 +592,10 @@ extension КаталогAPI {
         добавить("Foundation.NSConditionLock.unlock(NSConditionLock)", "Void", "{ $0.unlock() } as @Sendable (NSConditionLock) -> Void", { $0.unlock() } as @Sendable (NSConditionLock) -> Void, импорт: "Foundation")
         добавить("Foundation.NSCountedSet.encode(NSCountedSet,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (NSCountedSet, NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (NSCountedSet, NSCoder) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSCountedSet.init()", "NSCountedSet", "{ NSCountedSet() } as @MainActor @Sendable () -> NSCountedSet", { NSCountedSet() } as @MainActor @Sendable () -> NSCountedSet, импорт: "Foundation", главныйАктор: true)
-        добавить("Foundation.NSCountedSet.init(coder:NSCoder)", "NSCountedSet?", "{ NSCountedSet(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSCountedSet?", { NSCountedSet(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSCountedSet?, импорт: "Foundation", главныйАктор: true)
     }
 
     private mutating func часть528() {
+        добавить("Foundation.NSCountedSet.init(coder:NSCoder)", "NSCountedSet?", "{ NSCountedSet(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSCountedSet?", { NSCountedSet(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSCountedSet?, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSCountedSet.removeAllObjects(NSCountedSet)", "Void", "{ $0.removeAllObjects() } as @MainActor @Sendable (NSCountedSet) -> Void", { $0.removeAllObjects() } as @MainActor @Sendable (NSCountedSet) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSData.debugDescription(NSData)", "String", "{ $0.debugDescription } as @MainActor @Sendable (NSData) -> String", { $0.debugDescription } as @MainActor @Sendable (NSData) -> String, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSData.encode(NSData,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (NSData, NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (NSData, NSCoder) -> Void, импорт: "Foundation", главныйАктор: true)
@@ -642,10 +643,10 @@ extension КаталогAPI {
         добавить("Foundation.NSDecimalNumber.init(value:UInt8)", "NSDecimalNumber", "{ NSDecimalNumber(value: $0) } as @Sendable (UInt8) -> NSDecimalNumber", { NSDecimalNumber(value: $0) } as @Sendable (UInt8) -> NSDecimalNumber, импорт: "Foundation")
         добавить("Foundation.NSDecimalNumber.int16Value(NSDecimalNumber)", "Int16", "{ $0.int16Value } as @Sendable (NSDecimalNumber) -> Int16", { $0.int16Value } as @Sendable (NSDecimalNumber) -> Int16, импорт: "Foundation")
         добавить("Foundation.NSDecimalNumber.int32Value(NSDecimalNumber)", "Int32", "{ $0.int32Value } as @Sendable (NSDecimalNumber) -> Int32", { $0.int32Value } as @Sendable (NSDecimalNumber) -> Int32, импорт: "Foundation")
-        добавить("Foundation.NSDecimalNumber.int64Value(NSDecimalNumber)", "Int64", "{ $0.int64Value } as @Sendable (NSDecimalNumber) -> Int64", { $0.int64Value } as @Sendable (NSDecimalNumber) -> Int64, импорт: "Foundation")
     }
 
     private mutating func часть576() {
+        добавить("Foundation.NSDecimalNumber.int64Value(NSDecimalNumber)", "Int64", "{ $0.int64Value } as @Sendable (NSDecimalNumber) -> Int64", { $0.int64Value } as @Sendable (NSDecimalNumber) -> Int64, импорт: "Foundation")
         добавить("Foundation.NSDecimalNumber.int8Value(NSDecimalNumber)", "Int8", "{ $0.int8Value } as @Sendable (NSDecimalNumber) -> Int8", { $0.int8Value } as @Sendable (NSDecimalNumber) -> Int8, импорт: "Foundation")
         добавить("Foundation.NSDecimalNumber.intValue(NSDecimalNumber)", "Int", "{ $0.intValue } as @Sendable (NSDecimalNumber) -> Int", { $0.intValue } as @Sendable (NSDecimalNumber) -> Int, импорт: "Foundation")
         добавить("Foundation.NSDecimalNumber.uint16Value(NSDecimalNumber)", "UInt16", "{ $0.uint16Value } as @Sendable (NSDecimalNumber) -> UInt16", { $0.uint16Value } as @Sendable (NSDecimalNumber) -> UInt16, импорт: "Foundation")
@@ -693,10 +694,10 @@ extension КаталогAPI {
         добавить("Foundation.NSKeyedUnarchiver.decodeInteger(NSKeyedUnarchiver,String)", "Int", "{ $0.decodeInteger(forKey: $1) } as @MainActor @Sendable (NSKeyedUnarchiver, String) -> Int", { $0.decodeInteger(forKey: $1) } as @MainActor @Sendable (NSKeyedUnarchiver, String) -> Int, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSKeyedUnarchiver.systemVersion(NSKeyedUnarchiver)", "UInt32", "{ $0.systemVersion } as @MainActor @Sendable (NSKeyedUnarchiver) -> UInt32", { $0.systemVersion } as @MainActor @Sendable (NSKeyedUnarchiver) -> UInt32, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSLocale.Key.calendarIdentifier()", "NSLocale.Key", "{ NSLocale.Key.calendarIdentifier } as @Sendable () -> NSLocale.Key", { NSLocale.Key.calendarIdentifier } as @Sendable () -> NSLocale.Key, импорт: "Foundation")
-        добавить("Foundation.NSLocale.Key.rawValue(NSLocale.Key)", "String", "{ $0.rawValue } as @Sendable (NSLocale.Key) -> String", { $0.rawValue } as @Sendable (NSLocale.Key) -> String, импорт: "Foundation")
     }
 
     private mutating func часть624() {
+        добавить("Foundation.NSLocale.Key.rawValue(NSLocale.Key)", "String", "{ $0.rawValue } as @Sendable (NSLocale.Key) -> String", { $0.rawValue } as @Sendable (NSLocale.Key) -> String, импорт: "Foundation")
         добавить("Foundation.NSLocale.displayName(NSLocale,NSLocale.Key,String)", "String?", "{ $0.displayName(forKey: $1, value: $2) } as @Sendable (NSLocale, NSLocale.Key, String) -> String?", { $0.displayName(forKey: $1, value: $2) } as @Sendable (NSLocale, NSLocale.Key, String) -> String?, импорт: "Foundation")
         добавить("Foundation.NSLocale.encode(NSLocale,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (NSLocale, NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (NSLocale, NSCoder) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSLocale.hash(NSLocale)", "Int", "{ $0.hash } as @Sendable (NSLocale) -> Int", { $0.hash } as @Sendable (NSLocale) -> Int, импорт: "Foundation")
@@ -722,6 +723,7 @@ extension КаталогAPI {
         добавить("Foundation.NSMutableOrderedSet.init(orderedSet:NSOrderedSet,copyItems:Bool)", "NSMutableOrderedSet", "{ NSMutableOrderedSet(orderedSet: $0, copyItems: $1) } as @MainActor @Sendable (NSOrderedSet, Bool) -> NSMutableOrderedSet", { NSMutableOrderedSet(orderedSet: $0, copyItems: $1) } as @MainActor @Sendable (NSOrderedSet, Bool) -> NSMutableOrderedSet, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSMutableString.init(coder:NSCoder)", "NSMutableString?", "{ NSMutableString(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSMutableString?", { NSMutableString(coder: $0) } as @MainActor @Sendable (NSCoder) -> NSMutableString?, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSMutableString.init(string:String)", "NSMutableString", "{ NSMutableString(string: $0) } as @MainActor @Sendable (String) -> NSMutableString", { NSMutableString(string: $0) } as @MainActor @Sendable (String) -> NSMutableString, импорт: "Foundation", главныйАктор: true)
+        добавить("Foundation.NSMutableURLRequest(NSMutableURLRequest)->NSURLRequest", "NSURLRequest", "{ $0 as NSURLRequest } as @MainActor @Sendable (NSMutableURLRequest) -> NSURLRequest", { $0 as NSURLRequest } as @MainActor @Sendable (NSMutableURLRequest) -> NSURLRequest, импорт: "FoundationNetworking", главныйАктор: true)
         добавитьИзменение("Foundation.NSMutableURLRequest.httpMethod(NSMutableURLRequest,String?) set", "Void", "{ $0.httpMethod = $1 } as @MainActor @Sendable (inout NSMutableURLRequest, String?) -> Void", { $0.httpMethod = $1 } as @MainActor @Sendable (inout NSMutableURLRequest, String?) -> Void, импорт: "FoundationNetworking", главныйАктор: true)
         добавить("Foundation.NSMutableURLRequest.init(coder:NSCoder)", "NSMutableURLRequest?", "{ NSMutableURLRequest(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSMutableURLRequest?", { NSMutableURLRequest(coder: $0) } as @MainActor @Sendable (Foundation.NSCoder) -> NSMutableURLRequest?, импорт: "FoundationNetworking", главныйАктор: true)
         добавить("Foundation.NSMutableURLRequest.init(url:URL)", "NSMutableURLRequest", "{ NSMutableURLRequest(url: $0) } as @MainActor @Sendable (FoundationEssentials.URL) -> NSMutableURLRequest", { NSMutableURLRequest(url: $0) } as @MainActor @Sendable (FoundationEssentials.URL) -> NSMutableURLRequest, импорт: "FoundationNetworking", зависимости: ["Foundation"], главныйАктор: true)
@@ -743,11 +745,11 @@ extension КаталогAPI {
         добавить("Foundation.NSNumber.description(NSNumber)", "String", "{ $0.description } as @Sendable (NSNumber) -> String", { $0.description } as @Sendable (NSNumber) -> String, импорт: "Foundation")
         добавить("Foundation.NSNumber.description(NSNumber,Locale?)", "String", "{ $0.description(withLocale: $1) } as @Sendable (NSNumber, FoundationEssentials.Locale?) -> String", { $0.description(withLocale: $1) } as @Sendable (NSNumber, FoundationEssentials.Locale?) -> String, импорт: "Foundation", зависимости: ["Foundation"])
         добавить("Foundation.NSNumber.encode(NSNumber,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (NSNumber, NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (NSNumber, NSCoder) -> Void, импорт: "Foundation", главныйАктор: true)
-        добавить("Foundation.NSNumber.hash(NSNumber)", "Int", "{ $0.hash } as @Sendable (NSNumber) -> Int", { $0.hash } as @Sendable (NSNumber) -> Int, импорт: "Foundation")
-        добавить("Foundation.NSNumber.init(value:Int8)", "NSNumber", "{ NSNumber(value: $0) } as @Sendable (Int8) -> NSNumber", { NSNumber(value: $0) } as @Sendable (Int8) -> NSNumber, импорт: "Foundation")
     }
 
     private mutating func часть672() {
+        добавить("Foundation.NSNumber.hash(NSNumber)", "Int", "{ $0.hash } as @Sendable (NSNumber) -> Int", { $0.hash } as @Sendable (NSNumber) -> Int, импорт: "Foundation")
+        добавить("Foundation.NSNumber.init(value:Int8)", "NSNumber", "{ NSNumber(value: $0) } as @Sendable (Int8) -> NSNumber", { NSNumber(value: $0) } as @Sendable (Int8) -> NSNumber, импорт: "Foundation")
         добавить("Foundation.NSObject.!=(NSObject,NSObject)", "Bool", "{ $0 != $1 } as @MainActor @Sendable (NSObject, NSObject) -> Bool", { $0 != $1 } as @MainActor @Sendable (NSObject, NSObject) -> Bool, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSObject.==(NSObject,NSObject)", "Bool", "{ $0 == $1 } as @MainActor @Sendable (NSObject, NSObject) -> Bool", { $0 == $1 } as @MainActor @Sendable (NSObject, NSObject) -> Bool, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSObject.debugDescription(NSObject)", "String", "{ $0.debugDescription } as @MainActor @Sendable (NSObject) -> String", { $0.debugDescription } as @MainActor @Sendable (NSObject) -> String, импорт: "Foundation", главныйАктор: true)
@@ -794,11 +796,11 @@ extension КаталогAPI {
         добавить("Foundation.NSTextCheckingResult.CheckingType.rawValue(NSTextCheckingResult.CheckingType)", "UInt64", "{ $0.rawValue } as @Sendable (NSTextCheckingResult.CheckingType) -> UInt64", { $0.rawValue } as @Sendable (NSTextCheckingResult.CheckingType) -> UInt64, импорт: "Foundation")
         добавить("Foundation.NSTextCheckingResult.encode(NSTextCheckingResult,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (NSTextCheckingResult, NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (NSTextCheckingResult, NSCoder) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSTextCheckingResult.init()", "NSTextCheckingResult", "{ NSTextCheckingResult() } as @MainActor @Sendable () -> NSTextCheckingResult", { NSTextCheckingResult() } as @MainActor @Sendable () -> NSTextCheckingResult, импорт: "Foundation", главныйАктор: true)
-        добавить("Foundation.NSTextCheckingResult.supportsSecureCoding()", "Bool", "{ NSTextCheckingResult.supportsSecureCoding } as @Sendable () -> Bool", { NSTextCheckingResult.supportsSecureCoding } as @Sendable () -> Bool, импорт: "Foundation")
-        добавить("Foundation.NSTimeZone.encode(NSTimeZone,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (NSTimeZone, NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (NSTimeZone, NSCoder) -> Void, импорт: "Foundation", главныйАктор: true)
     }
 
     private mutating func часть720() {
+        добавить("Foundation.NSTextCheckingResult.supportsSecureCoding()", "Bool", "{ NSTextCheckingResult.supportsSecureCoding } as @Sendable () -> Bool", { NSTextCheckingResult.supportsSecureCoding } as @Sendable () -> Bool, импорт: "Foundation")
+        добавить("Foundation.NSTimeZone.encode(NSTimeZone,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (NSTimeZone, NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (NSTimeZone, NSCoder) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSTimeZone.hash(NSTimeZone)", "Int", "{ $0.hash } as @MainActor @Sendable (NSTimeZone) -> Int", { $0.hash } as @MainActor @Sendable (NSTimeZone) -> Int, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.NSTimeZone.supportsSecureCoding()", "Bool", "{ NSTimeZone.supportsSecureCoding } as @Sendable () -> Bool", { NSTimeZone.supportsSecureCoding } as @Sendable () -> Bool, импорт: "Foundation")
         добавить("Foundation.NSURL.checkResourceIsReachable(NSURL) throws", "Bool", "{ try $0.checkResourceIsReachable() } as @Sendable (NSURL) throws -> Bool", { try $0.checkResourceIsReachable() } as @Sendable (NSURL) throws -> Bool, импорт: "Foundation")
@@ -845,11 +847,11 @@ extension КаталогAPI {
         добавить("Foundation.OutputStream.remove(OutputStream,RunLoop,RunLoop.Mode)", "Void", "{ $0.remove(from: $1, forMode: $2) } as @MainActor @Sendable (OutputStream, RunLoop, RunLoop.Mode) -> Void", { $0.remove(from: $1, forMode: $2) } as @MainActor @Sendable (OutputStream, RunLoop, RunLoop.Mode) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.OutputStream.schedule(OutputStream,RunLoop,RunLoop.Mode)", "Void", "{ $0.schedule(in: $1, forMode: $2) } as @MainActor @Sendable (OutputStream, RunLoop, RunLoop.Mode) -> Void", { $0.schedule(in: $1, forMode: $2) } as @MainActor @Sendable (OutputStream, RunLoop, RunLoop.Mode) -> Void, импорт: "Foundation", главныйАктор: true)
         добавить("Foundation.OutputStream.streamStatus(OutputStream)", "Stream.Status", "{ $0.streamStatus } as @MainActor @Sendable (OutputStream) -> Stream.Status", { $0.streamStatus } as @MainActor @Sendable (OutputStream) -> Stream.Status, импорт: "Foundation", главныйАктор: true)
-        добавить("Foundation.POSIXError.E2BIG()", "Glibc.POSIXErrorCode", "{ POSIXError.E2BIG } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.E2BIG } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
-        добавить("Foundation.POSIXError.EACCES()", "Glibc.POSIXErrorCode", "{ POSIXError.EACCES } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.EACCES } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
     }
 
     private mutating func часть768() {
+        добавить("Foundation.POSIXError.E2BIG()", "Glibc.POSIXErrorCode", "{ POSIXError.E2BIG } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.E2BIG } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
+        добавить("Foundation.POSIXError.EACCES()", "Glibc.POSIXErrorCode", "{ POSIXError.EACCES } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.EACCES } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
         добавить("Foundation.POSIXError.EADDRINUSE()", "Glibc.POSIXErrorCode", "{ POSIXError.EADDRINUSE } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.EADDRINUSE } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
         добавить("Foundation.POSIXError.EADDRNOTAVAIL()", "Glibc.POSIXErrorCode", "{ POSIXError.EADDRNOTAVAIL } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.EADDRNOTAVAIL } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
         добавить("Foundation.POSIXError.EAFNOSUPPORT()", "Glibc.POSIXErrorCode", "{ POSIXError.EAFNOSUPPORT } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.EAFNOSUPPORT } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
@@ -896,11 +898,11 @@ extension КаталогAPI {
         добавить("Foundation.POSIXError.ENOENT()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOENT } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOENT } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
         добавить("Foundation.POSIXError.ENOEXEC()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOEXEC } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOEXEC } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
         добавить("Foundation.POSIXError.ENOLCK()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOLCK } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOLCK } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
-        добавить("Foundation.POSIXError.ENOLINK()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOLINK } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOLINK } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
-        добавить("Foundation.POSIXError.ENOMEM()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOMEM } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOMEM } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
     }
 
     private mutating func часть816() {
+        добавить("Foundation.POSIXError.ENOLINK()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOLINK } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOLINK } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
+        добавить("Foundation.POSIXError.ENOMEM()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOMEM } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOMEM } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
         добавить("Foundation.POSIXError.ENOMSG()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOMSG } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOMSG } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
         добавить("Foundation.POSIXError.ENOPROTOOPT()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOPROTOOPT } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOPROTOOPT } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
         добавить("Foundation.POSIXError.ENOSPC()", "Glibc.POSIXErrorCode", "{ POSIXError.ENOSPC } as @Sendable () -> Glibc.POSIXErrorCode", { POSIXError.ENOSPC } as @Sendable () -> Glibc.POSIXErrorCode, импорт: "Foundation", зависимости: ["Glibc"])
@@ -947,11 +949,11 @@ extension КаталогAPI {
         добавить("Foundation.ProgressKind.rawValue(ProgressKind)", "String", "{ $0.rawValue } as @Sendable (ProgressKind) -> String", { $0.rawValue } as @Sendable (ProgressKind) -> String, импорт: "Foundation")
         добавить("Foundation.ProgressUserInfoKey.rawValue(ProgressUserInfoKey)", "String", "{ $0.rawValue } as @Sendable (ProgressUserInfoKey) -> String", { $0.rawValue } as @Sendable (ProgressUserInfoKey) -> String, импорт: "Foundation")
         добавить("Foundation.PropertyListDecoder.PropertyListFormat.!=(PropertyListDecoder.PropertyListFormat,PropertyListDecoder.PropertyListFormat)", "Bool", "{ $0 != $1 } as @Sendable (PropertyListDecoder.PropertyListFormat, PropertyListDecoder.PropertyListFormat) -> Bool", { $0 != $1 } as @Sendable (PropertyListDecoder.PropertyListFormat, PropertyListDecoder.PropertyListFormat) -> Bool, импорт: "Foundation")
-        добавить("Foundation.PropertyListDecoder.PropertyListFormat.binary()", "PropertyListDecoder.PropertyListFormat", "{ PropertyListDecoder.PropertyListFormat.binary } as @Sendable () -> PropertyListDecoder.PropertyListFormat", { PropertyListDecoder.PropertyListFormat.binary } as @Sendable () -> PropertyListDecoder.PropertyListFormat, импорт: "Foundation")
-        добавить("Foundation.PropertyListDecoder.PropertyListFormat.hashValue(PropertyListDecoder.PropertyListFormat)", "Int", "{ $0.hashValue } as @Sendable (PropertyListDecoder.PropertyListFormat) -> Int", { $0.hashValue } as @Sendable (PropertyListDecoder.PropertyListFormat) -> Int, импорт: "Foundation")
     }
 
     private mutating func часть864() {
+        добавить("Foundation.PropertyListDecoder.PropertyListFormat.binary()", "PropertyListDecoder.PropertyListFormat", "{ PropertyListDecoder.PropertyListFormat.binary } as @Sendable () -> PropertyListDecoder.PropertyListFormat", { PropertyListDecoder.PropertyListFormat.binary } as @Sendable () -> PropertyListDecoder.PropertyListFormat, импорт: "Foundation")
+        добавить("Foundation.PropertyListDecoder.PropertyListFormat.hashValue(PropertyListDecoder.PropertyListFormat)", "Int", "{ $0.hashValue } as @Sendable (PropertyListDecoder.PropertyListFormat) -> Int", { $0.hashValue } as @Sendable (PropertyListDecoder.PropertyListFormat) -> Int, импорт: "Foundation")
         добавить("Foundation.PropertyListDecoder.PropertyListFormat.init(rawValue:UInt)", "PropertyListDecoder.PropertyListFormat?", "{ PropertyListDecoder.PropertyListFormat(rawValue: $0) } as @Sendable (UInt) -> PropertyListDecoder.PropertyListFormat?", { PropertyListDecoder.PropertyListFormat(rawValue: $0) } as @Sendable (UInt) -> PropertyListDecoder.PropertyListFormat?, импорт: "Foundation")
         добавить("Foundation.PropertyListDecoder.PropertyListFormat.openStep()", "PropertyListDecoder.PropertyListFormat", "{ PropertyListDecoder.PropertyListFormat.openStep } as @Sendable () -> PropertyListDecoder.PropertyListFormat", { PropertyListDecoder.PropertyListFormat.openStep } as @Sendable () -> PropertyListDecoder.PropertyListFormat, импорт: "Foundation")
         добавить("Foundation.PropertyListDecoder.PropertyListFormat.xml()", "PropertyListDecoder.PropertyListFormat", "{ PropertyListDecoder.PropertyListFormat.xml } as @Sendable () -> PropertyListDecoder.PropertyListFormat", { PropertyListDecoder.PropertyListFormat.xml } as @Sendable () -> PropertyListDecoder.PropertyListFormat, импорт: "Foundation")
@@ -998,11 +1000,11 @@ extension КаталогAPI {
         добавить("Foundation.String.CompareOptions.isStrictSuperset(String.CompareOptions,String.CompareOptions)", "Bool", "{ $0.isStrictSuperset(of: $1) } as @Sendable (String.CompareOptions, String.CompareOptions) -> Bool", { $0.isStrictSuperset(of: $1) } as @Sendable (String.CompareOptions, String.CompareOptions) -> Bool, импорт: "Foundation")
         добавить("Foundation.String.CompareOptions.isSubset(String.CompareOptions,String.CompareOptions)", "Bool", "{ $0.isSubset(of: $1) } as @Sendable (String.CompareOptions, String.CompareOptions) -> Bool", { $0.isSubset(of: $1) } as @Sendable (String.CompareOptions, String.CompareOptions) -> Bool, импорт: "Foundation")
         добавить("Foundation.String.CompareOptions.isSuperset(String.CompareOptions,String.CompareOptions)", "Bool", "{ $0.isSuperset(of: $1) } as @Sendable (String.CompareOptions, String.CompareOptions) -> Bool", { $0.isSuperset(of: $1) } as @Sendable (String.CompareOptions, String.CompareOptions) -> Bool, импорт: "Foundation")
-        добавить("Foundation.String.CompareOptions.literal()", "String.CompareOptions", "{ String.CompareOptions.literal } as @Sendable () -> String.CompareOptions", { String.CompareOptions.literal } as @Sendable () -> String.CompareOptions, импорт: "Foundation")
-        добавить("Foundation.String.CompareOptions.numeric()", "String.CompareOptions", "{ String.CompareOptions.numeric } as @Sendable () -> String.CompareOptions", { String.CompareOptions.numeric } as @Sendable () -> String.CompareOptions, импорт: "Foundation")
     }
 
     private mutating func часть912() {
+        добавить("Foundation.String.CompareOptions.literal()", "String.CompareOptions", "{ String.CompareOptions.literal } as @Sendable () -> String.CompareOptions", { String.CompareOptions.literal } as @Sendable () -> String.CompareOptions, импорт: "Foundation")
+        добавить("Foundation.String.CompareOptions.numeric()", "String.CompareOptions", "{ String.CompareOptions.numeric } as @Sendable () -> String.CompareOptions", { String.CompareOptions.numeric } as @Sendable () -> String.CompareOptions, импорт: "Foundation")
         добавить("Foundation.String.CompareOptions.rawValue(String.CompareOptions)", "UInt", "{ $0.rawValue } as @Sendable (String.CompareOptions) -> UInt", { $0.rawValue } as @Sendable (String.CompareOptions) -> UInt, импорт: "Foundation")
         добавить("Foundation.String.CompareOptions.regularExpression()", "String.CompareOptions", "{ String.CompareOptions.regularExpression } as @Sendable () -> String.CompareOptions", { String.CompareOptions.regularExpression } as @Sendable () -> String.CompareOptions, импорт: "Foundation")
         добавитьИзменение("Foundation.String.CompareOptions.subtract(String.CompareOptions,String.CompareOptions) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout String.CompareOptions, String.CompareOptions) -> Void", { $0.subtract($1) } as @Sendable (inout String.CompareOptions, String.CompareOptions) -> Void, импорт: "Foundation")
@@ -1049,11 +1051,11 @@ extension КаталогAPI {
         добавить("Foundation.URLCache.init(memoryCapacity:Int,diskCapacity:Int,diskPath:String?)", "URLCache", "{ URLCache(memoryCapacity: $0, diskCapacity: $1, diskPath: $2) } as @Sendable (Int, Int, String?) -> URLCache", { URLCache(memoryCapacity: $0, diskCapacity: $1, diskPath: $2) } as @Sendable (Int, Int, String?) -> URLCache, импорт: "FoundationNetworking")
         добавить("Foundation.URLComponents.percentEncodedHost(URLComponents)", "String?", "{ $0.percentEncodedHost } as @Sendable (URLComponents) -> String?", { $0.percentEncodedHost } as @Sendable (URLComponents) -> String?, импорт: "Foundation")
         добавитьИзменение("Foundation.URLComponents.percentEncodedHost(URLComponents,String?) set", "Void", "{ $0.percentEncodedHost = $1 } as @Sendable (inout URLComponents, String?) -> Void", { $0.percentEncodedHost = $1 } as @Sendable (inout URLComponents, String?) -> Void, импорт: "Foundation")
-        добавить("Foundation.URLCredential.encode(URLCredential,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (URLCredential, Foundation.NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (URLCredential, Foundation.NSCoder) -> Void, импорт: "FoundationNetworking", главныйАктор: true)
-        добавить("Foundation.URLCredential.supportsSecureCoding()", "Bool", "{ URLCredential.supportsSecureCoding } as @Sendable () -> Bool", { URLCredential.supportsSecureCoding } as @Sendable () -> Bool, импорт: "FoundationNetworking")
     }
 
     private mutating func часть960() {
+        добавить("Foundation.URLCredential.encode(URLCredential,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (URLCredential, Foundation.NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (URLCredential, Foundation.NSCoder) -> Void, импорт: "FoundationNetworking", главныйАктор: true)
+        добавить("Foundation.URLCredential.supportsSecureCoding()", "Bool", "{ URLCredential.supportsSecureCoding } as @Sendable () -> Bool", { URLCredential.supportsSecureCoding } as @Sendable () -> Bool, импорт: "FoundationNetworking")
         добавить("Foundation.URLCredentialStorage.init()", "URLCredentialStorage", "{ URLCredentialStorage() } as @Sendable () -> URLCredentialStorage", { URLCredentialStorage() } as @Sendable () -> URLCredentialStorage, импорт: "FoundationNetworking")
         добавить("Foundation.URLError.description(URLError)", "String", "{ $0.description } as @Sendable (URLError) -> String", { $0.description } as @Sendable (URLError) -> String, импорт: "Foundation")
         добавить("Foundation.URLFileResourceType.init(String)", "URLFileResourceType", "{ URLFileResourceType($0) } as @Sendable (String) -> URLFileResourceType", { URLFileResourceType($0) } as @Sendable (String) -> URLFileResourceType, импорт: "Foundation")
@@ -1068,7 +1070,10 @@ extension КаталогAPI {
         добавить("Foundation.URLResponse.encode(URLResponse,NSCoder)", "Void", "{ $0.encode(with: $1) } as @MainActor @Sendable (URLResponse, Foundation.NSCoder) -> Void", { $0.encode(with: $1) } as @MainActor @Sendable (URLResponse, Foundation.NSCoder) -> Void, импорт: "FoundationNetworking", главныйАктор: true)
         добавить("Foundation.URLResponse.hash(URLResponse)", "Int", "{ $0.hash } as @Sendable (URLResponse) -> Int", { $0.hash } as @Sendable (URLResponse) -> Int, импорт: "FoundationNetworking")
         добавить("Foundation.URLResponse.supportsSecureCoding()", "Bool", "{ URLResponse.supportsSecureCoding } as @Sendable () -> Bool", { URLResponse.supportsSecureCoding } as @Sendable () -> Bool, импорт: "FoundationNetworking")
+        добавить("Foundation.URLSessionDataTask(URLSessionDataTask)->URLSessionTask", "URLSessionTask", "{ $0 as URLSessionTask } as @Sendable (URLSessionDataTask) -> URLSessionTask", { $0 as URLSessionTask } as @Sendable (URLSessionDataTask) -> URLSessionTask, импорт: "FoundationNetworking")
+        добавить("Foundation.URLSessionDownloadTask(URLSessionDownloadTask)->URLSessionTask", "URLSessionTask", "{ $0 as URLSessionTask } as @Sendable (URLSessionDownloadTask) -> URLSessionTask", { $0 as URLSessionTask } as @Sendable (URLSessionDownloadTask) -> URLSessionTask, импорт: "FoundationNetworking")
         добавить("Foundation.URLSessionDownloadTaskResumeData() get", "String", "{ FoundationNetworking.URLSessionDownloadTaskResumeData } as @Sendable () -> String", { FoundationNetworking.URLSessionDownloadTaskResumeData } as @Sendable () -> String, импорт: "FoundationNetworking")
+        добавить("Foundation.URLSessionStreamTask(URLSessionStreamTask)->URLSessionTask", "URLSessionTask", "{ $0 as URLSessionTask } as @Sendable (URLSessionStreamTask) -> URLSessionTask", { $0 as URLSessionTask } as @Sendable (URLSessionStreamTask) -> URLSessionTask, импорт: "FoundationNetworking")
         добавитьНедоступную("Foundation.URLSessionTask.countOfBytesExpectedToReceive(URLSessionTask,Int64) set")
         добавитьНедоступную("Foundation.URLSessionTask.countOfBytesExpectedToSend(URLSessionTask,Int64) set")
         добавитьНедоступную("Foundation.URLSessionTask.countOfBytesReceived(URLSessionTask,Int64) set")
@@ -1079,6 +1084,8 @@ extension КаталогAPI {
         добавитьНедоступную("Foundation.URLSessionTask.state(URLSessionTask,URLSessionTask.State) set")
         добавить("Foundation.URLSessionTaskTransactionMetrics.negotiatedTLSCipherSuite(URLSessionTaskTransactionMetrics)", "tls_ciphersuite_t?", "{ $0.negotiatedTLSCipherSuite } as @Sendable (URLSessionTaskTransactionMetrics) -> tls_ciphersuite_t?", { $0.negotiatedTLSCipherSuite } as @Sendable (URLSessionTaskTransactionMetrics) -> tls_ciphersuite_t?, импорт: "FoundationNetworking")
         добавить("Foundation.URLSessionTaskTransactionMetrics.negotiatedTLSProtocolVersion(URLSessionTaskTransactionMetrics)", "tls_protocol_version_t?", "{ $0.negotiatedTLSProtocolVersion } as @Sendable (URLSessionTaskTransactionMetrics) -> tls_protocol_version_t?", { $0.negotiatedTLSProtocolVersion } as @Sendable (URLSessionTaskTransactionMetrics) -> tls_protocol_version_t?, импорт: "FoundationNetworking")
+        добавить("Foundation.URLSessionUploadTask(URLSessionUploadTask)->URLSessionDataTask", "URLSessionDataTask", "{ $0 as URLSessionDataTask } as @Sendable (URLSessionUploadTask) -> URLSessionDataTask", { $0 as URLSessionDataTask } as @Sendable (URLSessionUploadTask) -> URLSessionDataTask, импорт: "FoundationNetworking")
+        добавить("Foundation.URLSessionWebSocketTask(URLSessionWebSocketTask)->URLSessionTask", "URLSessionTask", "{ $0 as URLSessionTask } as @Sendable (URLSessionWebSocketTask) -> URLSessionTask", { $0 as URLSessionTask } as @Sendable (URLSessionWebSocketTask) -> URLSessionTask, импорт: "FoundationNetworking")
         добавить("Foundation.URLSessionWebSocketTask.cancel(URLSessionWebSocketTask)", "Void", "{ $0.cancel() } as @Sendable (URLSessionWebSocketTask) -> Void", { $0.cancel() } as @Sendable (URLSessionWebSocketTask) -> Void, импорт: "FoundationNetworking")
         добавить("Foundation.URLSessionWebSocketTask.resume(URLSessionWebSocketTask)", "Void", "{ $0.resume() } as @Sendable (URLSessionWebSocketTask) -> Void", { $0.resume() } as @Sendable (URLSessionWebSocketTask) -> Void, импорт: "FoundationNetworking")
         добавитьОжидание("Foundation.URLSessionWebSocketTask.sendPing(URLSessionWebSocketTask) async throws", "Void", "{ try await $0.sendPing() } as @Sendable (URLSessionWebSocketTask) async throws -> Void", { try await $0.sendPing() } as @Sendable (URLSessionWebSocketTask) async throws -> Void, импорт: "FoundationNetworking")
@@ -1095,6 +1102,9 @@ extension КаталогAPI {
         добавить("Foundation.UnitDispersion.baseUnit()", "UnitDispersion", "{ UnitDispersion.baseUnit() } as @Sendable () -> UnitDispersion", { UnitDispersion.baseUnit() } as @Sendable () -> UnitDispersion, импорт: "Foundation")
         добавить("Foundation.UnitDuration.baseUnit()", "UnitDuration", "{ UnitDuration.baseUnit() } as @Sendable () -> UnitDuration", { UnitDuration.baseUnit() } as @Sendable () -> UnitDuration, импорт: "Foundation")
         добавить("Foundation.UnitElectricCharge.baseUnit()", "UnitElectricCharge", "{ UnitElectricCharge.baseUnit() } as @Sendable () -> UnitElectricCharge", { UnitElectricCharge.baseUnit() } as @Sendable () -> UnitElectricCharge, импорт: "Foundation")
+    }
+
+    private mutating func часть1008() {
         добавить("Foundation.UnitElectricCurrent.baseUnit()", "UnitElectricCurrent", "{ UnitElectricCurrent.baseUnit() } as @Sendable () -> UnitElectricCurrent", { UnitElectricCurrent.baseUnit() } as @Sendable () -> UnitElectricCurrent, импорт: "Foundation")
         добавить("Foundation.UnitElectricPotentialDifference.baseUnit()", "UnitElectricPotentialDifference", "{ UnitElectricPotentialDifference.baseUnit() } as @Sendable () -> UnitElectricPotentialDifference", { UnitElectricPotentialDifference.baseUnit() } as @Sendable () -> UnitElectricPotentialDifference, импорт: "Foundation")
         добавить("Foundation.UnitElectricResistance.baseUnit()", "UnitElectricResistance", "{ UnitElectricResistance.baseUnit() } as @Sendable () -> UnitElectricResistance", { UnitElectricResistance.baseUnit() } as @Sendable () -> UnitElectricResistance, импорт: "Foundation")
@@ -1102,9 +1112,6 @@ extension КаталогAPI {
         добавить("Foundation.UnitFrequency.baseUnit()", "UnitFrequency", "{ UnitFrequency.baseUnit() } as @Sendable () -> UnitFrequency", { UnitFrequency.baseUnit() } as @Sendable () -> UnitFrequency, импорт: "Foundation")
         добавить("Foundation.UnitFuelEfficiency.baseUnit()", "UnitFuelEfficiency", "{ UnitFuelEfficiency.baseUnit() } as @Sendable () -> UnitFuelEfficiency", { UnitFuelEfficiency.baseUnit() } as @Sendable () -> UnitFuelEfficiency, импорт: "Foundation")
         добавить("Foundation.UnitIlluminance.baseUnit()", "UnitIlluminance", "{ UnitIlluminance.baseUnit() } as @Sendable () -> UnitIlluminance", { UnitIlluminance.baseUnit() } as @Sendable () -> UnitIlluminance, импорт: "Foundation")
-    }
-
-    private mutating func часть1008() {
         добавить("Foundation.UnitInformationStorage.baseUnit()", "UnitInformationStorage", "{ UnitInformationStorage.baseUnit() } as @Sendable () -> UnitInformationStorage", { UnitInformationStorage.baseUnit() } as @Sendable () -> UnitInformationStorage, импорт: "Foundation")
         добавить("Foundation.UnitLength.baseUnit()", "UnitLength", "{ UnitLength.baseUnit() } as @Sendable () -> UnitLength", { UnitLength.baseUnit() } as @Sendable () -> UnitLength, импорт: "Foundation")
         добавить("Foundation.UnitMass.baseUnit()", "UnitMass", "{ UnitMass.baseUnit() } as @Sendable () -> UnitMass", { UnitMass.baseUnit() } as @Sendable () -> UnitMass, импорт: "Foundation")
@@ -1146,6 +1153,9 @@ extension КаталогAPI {
         добавить("Foundation.exp2(CGFloat)", "CGFloat", "Foundation.exp2 as @Sendable (CGFloat) -> CGFloat", Foundation.exp2 as @Sendable (CGFloat) -> CGFloat, импорт: "Foundation")
         добавить("Foundation.expm1(CGFloat)", "CGFloat", "Foundation.expm1 as @Sendable (CGFloat) -> CGFloat", Foundation.expm1 as @Sendable (CGFloat) -> CGFloat, импорт: "Foundation")
         добавить("Foundation.fdim(CGFloat,CGFloat)", "CGFloat", "Foundation.fdim as @Sendable (CGFloat, CGFloat) -> CGFloat", Foundation.fdim as @Sendable (CGFloat, CGFloat) -> CGFloat, импорт: "Foundation")
+    }
+
+    private mutating func часть1056() {
         добавить("Foundation.fmax(CGFloat,CGFloat)", "CGFloat", "Foundation.fmax as @Sendable (CGFloat, CGFloat) -> CGFloat", Foundation.fmax as @Sendable (CGFloat, CGFloat) -> CGFloat, импорт: "Foundation")
         добавить("Foundation.fmin(CGFloat,CGFloat)", "CGFloat", "Foundation.fmin as @Sendable (CGFloat, CGFloat) -> CGFloat", Foundation.fmin as @Sendable (CGFloat, CGFloat) -> CGFloat, импорт: "Foundation")
         добавить("Foundation.hypot(CGFloat,CGFloat)", "CGFloat", "Foundation.hypot as @Sendable (CGFloat, CGFloat) -> CGFloat", Foundation.hypot as @Sendable (CGFloat, CGFloat) -> CGFloat, импорт: "Foundation")
@@ -1153,9 +1163,6 @@ extension КаталогAPI {
         добавить("Foundation.j0(CGFloat)", "CGFloat", "Foundation.j0 as @Sendable (CGFloat) -> CGFloat", Foundation.j0 as @Sendable (CGFloat) -> CGFloat, импорт: "Foundation")
         добавить("Foundation.j1(CGFloat)", "CGFloat", "Foundation.j1 as @Sendable (CGFloat) -> CGFloat", Foundation.j1 as @Sendable (CGFloat) -> CGFloat, импорт: "Foundation")
         добавить("Foundation.jn(Int,CGFloat)", "CGFloat", "Foundation.jn as @Sendable (Int, CGFloat) -> CGFloat", Foundation.jn as @Sendable (Int, CGFloat) -> CGFloat, импорт: "Foundation")
-    }
-
-    private mutating func часть1056() {
         добавить("Foundation.ldexp(CGFloat,Int)", "CGFloat", "Foundation.ldexp as @Sendable (CGFloat, Int) -> CGFloat", Foundation.ldexp as @Sendable (CGFloat, Int) -> CGFloat, импорт: "Foundation")
         добавить("Foundation.log(CGFloat)", "CGFloat", "Foundation.log as @Sendable (CGFloat) -> CGFloat", Foundation.log as @Sendable (CGFloat) -> CGFloat, импорт: "Foundation")
         добавить("Foundation.log10(CGFloat)", "CGFloat", "Foundation.log10 as @Sendable (CGFloat) -> CGFloat", Foundation.log10 as @Sendable (CGFloat) -> CGFloat, импорт: "Foundation")
@@ -1197,6 +1204,9 @@ extension КаталогAPI {
         добавить("Foundation.tls_ciphersuite_t.RSA_WITH_AES_128_CBC_SHA()", "tls_ciphersuite_t", "{ tls_ciphersuite_t.RSA_WITH_AES_128_CBC_SHA } as @Sendable () -> tls_ciphersuite_t", { tls_ciphersuite_t.RSA_WITH_AES_128_CBC_SHA } as @Sendable () -> tls_ciphersuite_t, импорт: "FoundationNetworking")
         добавить("Foundation.tls_ciphersuite_t.RSA_WITH_AES_128_CBC_SHA256()", "tls_ciphersuite_t", "{ tls_ciphersuite_t.RSA_WITH_AES_128_CBC_SHA256 } as @Sendable () -> tls_ciphersuite_t", { tls_ciphersuite_t.RSA_WITH_AES_128_CBC_SHA256 } as @Sendable () -> tls_ciphersuite_t, импорт: "FoundationNetworking")
         добавить("Foundation.tls_ciphersuite_t.RSA_WITH_AES_128_GCM_SHA256()", "tls_ciphersuite_t", "{ tls_ciphersuite_t.RSA_WITH_AES_128_GCM_SHA256 } as @Sendable () -> tls_ciphersuite_t", { tls_ciphersuite_t.RSA_WITH_AES_128_GCM_SHA256 } as @Sendable () -> tls_ciphersuite_t, импорт: "FoundationNetworking")
+    }
+
+    private mutating func часть1104() {
         добавить("Foundation.tls_ciphersuite_t.RSA_WITH_AES_256_CBC_SHA()", "tls_ciphersuite_t", "{ tls_ciphersuite_t.RSA_WITH_AES_256_CBC_SHA } as @Sendable () -> tls_ciphersuite_t", { tls_ciphersuite_t.RSA_WITH_AES_256_CBC_SHA } as @Sendable () -> tls_ciphersuite_t, импорт: "FoundationNetworking")
         добавить("Foundation.tls_ciphersuite_t.RSA_WITH_AES_256_CBC_SHA256()", "tls_ciphersuite_t", "{ tls_ciphersuite_t.RSA_WITH_AES_256_CBC_SHA256 } as @Sendable () -> tls_ciphersuite_t", { tls_ciphersuite_t.RSA_WITH_AES_256_CBC_SHA256 } as @Sendable () -> tls_ciphersuite_t, импорт: "FoundationNetworking")
         добавить("Foundation.tls_ciphersuite_t.RSA_WITH_AES_256_GCM_SHA384()", "tls_ciphersuite_t", "{ tls_ciphersuite_t.RSA_WITH_AES_256_GCM_SHA384 } as @Sendable () -> tls_ciphersuite_t", { tls_ciphersuite_t.RSA_WITH_AES_256_GCM_SHA384 } as @Sendable () -> tls_ciphersuite_t, импорт: "FoundationNetworking")
@@ -1204,9 +1214,6 @@ extension КаталогAPI {
         добавить("Foundation.tls_ciphersuite_t.init(rawValue:UInt16)", "tls_ciphersuite_t?", "{ tls_ciphersuite_t(rawValue: $0) } as @Sendable (UInt16) -> tls_ciphersuite_t?", { tls_ciphersuite_t(rawValue: $0) } as @Sendable (UInt16) -> tls_ciphersuite_t?, импорт: "FoundationNetworking")
         добавить("Foundation.tls_protocol_version_t.!=(tls_protocol_version_t,tls_protocol_version_t)", "Bool", "{ $0 != $1 } as @Sendable (tls_protocol_version_t, tls_protocol_version_t) -> Bool", { $0 != $1 } as @Sendable (tls_protocol_version_t, tls_protocol_version_t) -> Bool, импорт: "FoundationNetworking")
         добавить("Foundation.tls_protocol_version_t.DTLSv10()", "tls_protocol_version_t", "{ tls_protocol_version_t.DTLSv10 } as @Sendable () -> tls_protocol_version_t", { tls_protocol_version_t.DTLSv10 } as @Sendable () -> tls_protocol_version_t, импорт: "FoundationNetworking")
-    }
-
-    private mutating func часть1104() {
         добавить("Foundation.tls_protocol_version_t.DTLSv12()", "tls_protocol_version_t", "{ tls_protocol_version_t.DTLSv12 } as @Sendable () -> tls_protocol_version_t", { tls_protocol_version_t.DTLSv12 } as @Sendable () -> tls_protocol_version_t, импорт: "FoundationNetworking")
         добавить("Foundation.tls_protocol_version_t.TLSv10()", "tls_protocol_version_t", "{ tls_protocol_version_t.TLSv10 } as @Sendable () -> tls_protocol_version_t", { tls_protocol_version_t.TLSv10 } as @Sendable () -> tls_protocol_version_t, импорт: "FoundationNetworking")
         добавить("Foundation.tls_protocol_version_t.TLSv11()", "tls_protocol_version_t", "{ tls_protocol_version_t.TLSv11 } as @Sendable () -> tls_protocol_version_t", { tls_protocol_version_t.TLSv11 } as @Sendable () -> tls_protocol_version_t, импорт: "FoundationNetworking")
