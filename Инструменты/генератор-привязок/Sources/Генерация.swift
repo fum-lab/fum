@@ -3230,7 +3230,7 @@ struct СверкаFoundationLinux {
     }
 
     struct Отчёт: Encodable {
-        let схема = "fum.foundation-графы-linux.3"
+        let схема = "fum.foundation-графы-linux.4"
         let цель = СверкаFoundationLinux.цель
         let компилятор = ЦельГрафаLinux.компилятор
         let графы: [Источник]
@@ -3243,26 +3243,32 @@ struct СверкаFoundationLinux {
         let дополнения: [String]
         let несовместимыеПолучатели: [String]
         let недоступнаяЗапись: [String]
+        let пустыеТипы: [String]
+        let невозможныеДополнения: [String]
+        let невозможныеВОбщемВыпуске: [String]
         let неоднозначные: [String]
     }
 
-    private struct ДоступЗаписи: Decodable {
+    private struct СведенияSDK: Decodable {
         let схема: String
         let цель: String
         let компилятор: String
         let закрытыеСеттеры: [String]
+        let пустыеПеречисления: [String]?
 
-        static func закрытые(_ данные: Data) throws -> Set<String> {
+        static func прочитать(_ данные: Data) throws -> Self {
             let сведения = try JSONDecoder().decode(Self.self, from: данные)
-            let ключи = Set(сведения.закрытыеСеттеры)
+            func безПовторов(_ список: [String]) -> Bool {
+                Set(список).count == список.count &&
+                    список.allSatisfy { $0.wholeMatch(of: /s:[A-Za-z0-9_]+/) != nil }
+            }
             guard сведения.схема == "fum.foundation-доступ-записи-linux.1",
                   сведения.цель == СверкаFoundationLinux.цель,
                   сведения.компилятор == ЦельГрафаLinux.компилятор,
-                  ключи.count == сведения.закрытыеСеттеры.count,
-                  ключи.allSatisfy({ $0.wholeMatch(of: /s:[A-Za-z0-9_]+/) != nil }) else {
-                throw Отказ("Недопустимые сведения о сеттерах Foundation Linux")
+                  безПовторов(сведения.закрытыеСеттеры), безПовторов(сведения.пустыеПеречисления ?? []) else {
+                throw Отказ("Недопустимые сведения SDK Foundation Linux")
             }
-            return ключи
+            return сведения
         }
     }
 
@@ -3334,13 +3340,29 @@ struct СверкаFoundationLinux {
         }
     }
 
-    init(_ данные: [String: Data], выпуск: Set<String>) throws {
+    private static func пустыеТипы(_ символы: [Граф.Символ], _ номера: Set<String>) -> Set<String> {
+        guard !номера.isEmpty else { return [] }
+        let варианты = Set(символы.lazy.filter { $0.kind.identifier == "swift.enum.case" }.map { Array($0.pathComponents.dropLast()) })
+        let виды = видыТипов.union(["swift.typealias", "swift.protocol"])
+        let объявления = Dictionary(grouping: символы.filter { виды.contains($0.kind.identifier) }, by: \.pathComponents)
+        return Set(объявления.compactMap { путь, типы in
+            guard !варианты.contains(путь), типы.allSatisfy({ тип in
+                тип.kind.identifier == "swift.enum" &&
+                    тип.identifier.map { номера.contains($0.precise) } == true &&
+                    тип.declarationFragments?.contains { $0.spelling == "@frozen" } == true
+            }) else { return nil }
+            return путь.joined(separator: ".")
+        })
+    }
+
+    init(_ данные: [String: Data], выпуск: Set<String>, результатыВыпуска: [String: String?] = [:]) throws {
         guard !данные.isEmpty, !выпуск.isEmpty, выпуск.allSatisfy({ $0.hasPrefix("Foundation.") })
         else { throw Отказ("Нужны графы и ключи выпуска Foundation") }
         let декодер = JSONDecoder()
         let цель = ЦельГрафаLinux()
         let сведенияОДоступе = данные[Self.файлДоступа]
-        let закрытыеСеттеры = try сведенияОДоступе.map(ДоступЗаписи.закрытые) ?? []
+        let сведения = try сведенияОДоступе.map(СведенияSDK.прочитать)
+        let закрытыеСеттеры = Set(сведения?.закрытыеСеттеры ?? [])
         let именаГрафов = данные.keys.filter { $0 != Self.файлДоступа }.sorted()
         guard !именаГрафов.isEmpty else { throw Отказ("Нужны графы Foundation Linux") }
         let графы = try именаГрафов.map { файл in
@@ -3355,14 +3377,21 @@ struct СверкаFoundationLinux {
             else { throw Отказ("Граф вне выпуска Foundation Linux ARM64: " + файл) }
             return (файл, граф)
         }
-        var типы = Set<String>()
+        let символы = графы.flatMap { $0.1.symbols }
+        let типы = Set(символы.compactMap { Self.видыТипов.contains($0.kind.identifier) ? $0.identifier?.precise : nil })
+        let пустые = Self.пустыеТипы(символы, Set(сведения?.пустыеПеречисления ?? []))
+        var пустыеКвалифицированные = пустые
         for (_, граф) in графы {
-            for символ in граф.symbols where Self.видыТипов.contains(символ.kind.identifier) {
-                if let id = символ.identifier?.precise { типы.insert(id) }
+            let модуль = граф.module.name
+            for символ in граф.symbols where символ.kind.identifier == "swift.enum" {
+                let путь = символ.pathComponents.joined(separator: ".")
+                guard пустые.contains(путь) else { continue }
+                пустыеКвалифицированные.insert(модуль + "." + путь)
+                пустыеКвалифицированные.insert(Self.публичныйИмпорт(модуль) + "." + путь)
             }
         }
         var исходные = Set<String>(), источники = [Источник](), несовместимые = Set<String>()
-        var отказыЗаписи = Set<String>()
+        var отказыЗаписи = Set<String>(), невозможные = Set<String>()
         var варианты = [String: [ПроверкаSDK.Регистрация: Дополнение]]()
         for (файл, граф) in графы {
             let модуль = граф.module.name
@@ -3387,6 +3416,11 @@ struct СверкаFoundationLinux {
                     guard запись.ключ.hasPrefix(модуль + ".") else { throw Отказ("Чужая операция в графе " + файл) }
                     let исходный = "Foundation" + запись.ключ.dropFirst(модуль.count)
                     let ключ = Self.нормализовать(исходный)
+                    if пустыеКвалифицированные.contains(запись.выход) || запись.входы.contains(where: пустыеКвалифицированные.contains) {
+                        пропуски["пустой-тип", default: 0] += 1
+                        невозможные.insert(ключ)
+                        continue
+                    }
                     if запись.доступ == .запись, let id = символ.identifier?.precise, закрытыеСеттеры.contains(id) {
                         пропуски["сеттер-недоступен", default: 0] += 1
                         отказыЗаписи.insert(ключ)
@@ -3407,7 +3441,13 @@ struct СверкаFoundationLinux {
         дополнения = новые.compactMapValues { $0.count == 1 ? $0.values.first : nil }
         let несовместимыеПолучатели = несовместимые.subtracting(известны).subtracting(варианты.keys)
         let недоступнаяЗапись = отказыЗаписи.subtracting(известны).subtracting(варианты.keys)
-        недоступные = несовместимыеПолучатели.union(недоступнаяЗапись)
+        let невозможныеКлючи = невозможные.subtracting(варианты.keys)
+        let невозможныеДополнения = невозможныеКлючи.subtracting(известны)
+        let невозможныеВОбщемВыпуске = выпуск.filter { ключ in
+            guard let тип = результатыВыпуска[ключ] ?? nil else { return false }
+            return невозможныеКлючи.contains(Self.нормализовать(ключ)) && пустыеКвалифицированные.contains(тип)
+        }
+        недоступные = несовместимыеПолучатели.union(недоступнаяЗапись).union(невозможныеДополнения)
         отчёт = Отчёт(графы: источники, доступЗаписиSHA256: сведенияОДоступе.map(ТочкаSIL.хэш),
                       ключейВыпуска: выпуск.count,
                       ключейДоСнятияКвалификаторов: исходные.count,
@@ -3417,6 +3457,9 @@ struct СверкаFoundationLinux {
                       дополнения: дополнения.keys.sorted(),
                       несовместимыеПолучатели: несовместимыеПолучатели.sorted(),
                       недоступнаяЗапись: недоступнаяЗапись.sorted(),
+                      пустыеТипы: пустые.sorted(),
+                      невозможныеДополнения: невозможныеДополнения.sorted(),
+                      невозможныеВОбщемВыпуске: невозможныеВОбщемВыпуске.sorted(),
                       неоднозначные: новые.filter { $0.value.count > 1 }.keys.sorted())
     }
 
@@ -3440,7 +3483,8 @@ struct СверкаFoundationLinux {
     }
 
     static func открыть(_ каталог: String, _ библиотека: URL) throws -> Self {
-        try Self(прочитать(URL(fileURLWithPath: каталог)), выпуск: ПроверкаSDK.Библиотеки.ключиВыпускаFoundation(библиотека))
+        let выпуск = try ПроверкаSDK.Библиотеки.результатыВыпускаFoundation(библиотека)
+        return try Self(прочитать(URL(fileURLWithPath: каталог)), выпуск: Set(выпуск.keys), результатыВыпуска: выпуск)
     }
 
     func выбрать(из файл: String) throws -> [ПроверкаSDK.Регистрация] {
@@ -3756,8 +3800,12 @@ func исходникBase64(_ данные: Data) throws -> String {
                 let библиотека = URL(fileURLWithPath: пути[1])
                 let декодер = JSONDecoder()
                 let импорты = try декодер.decode(Б.ИмпортыЦели.self, from: Data(contentsOf: URL(fileURLWithPath: пути[3])))
-                let отказы = try декодер.decode([String: String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[4])))
-                let новые = дополнить ? try СверкаFoundationLinux.открыть(пути[6], библиотека).выбрать(из: пути[7]) : []
+                var отказы = try декодер.decode([String: String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[4])))
+                let сверка = дополнить ? try СверкаFoundationLinux.открыть(пути[6], библиотека) : nil
+                for ключ in сверка?.отчёт.невозможныеВОбщемВыпуске ?? [] where отказы[ключ] == nil {
+                    отказы[ключ] = "Пустой тип результата Foundation Linux"
+                }
+                let новые = try сверка?.выбрать(из: пути[7]) ?? []
                 let код = try Б.регистрацииВыпускаSDK(библиотека, пути[2], импорты, недоступные: отказы, дополнения: новые)
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return

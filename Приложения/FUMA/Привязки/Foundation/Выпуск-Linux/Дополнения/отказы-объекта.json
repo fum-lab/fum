@@ -1,14 +1,1 @@
-{
-  "Foundation.AttributeScopes.FoundationAttributes.AlternateDescriptionAttribute.description(AttributeScopes.FoundationAttributes.AlternateDescriptionAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.ByteCountAttribute.description(AttributeScopes.FoundationAttributes.ByteCountAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.DateFieldAttribute.description(AttributeScopes.FoundationAttributes.DateFieldAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.DurationFieldAttribute.description(AttributeScopes.FoundationAttributes.DurationFieldAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.ImageURLAttribute.description(AttributeScopes.FoundationAttributes.ImageURLAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.LanguageIdentifierAttribute.description(AttributeScopes.FoundationAttributes.LanguageIdentifierAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.LinkAttribute.description(AttributeScopes.FoundationAttributes.LinkAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.NumberFormatAttributes.NumberPartAttribute.description(AttributeScopes.FoundationAttributes.NumberFormatAttributes.NumberPartAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.NumberFormatAttributes.SymbolAttribute.description(AttributeScopes.FoundationAttributes.NumberFormatAttributes.SymbolAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.PersonNameComponentAttribute.description(AttributeScopes.FoundationAttributes.PersonNameComponentAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.ReplacementIndexAttribute.description(AttributeScopes.FoundationAttributes.ReplacementIndexAttribute)": "will never be executed",
-  "Foundation.AttributeScopes.FoundationAttributes.WritingDirectionAttribute.description(AttributeScopes.FoundationAttributes.WritingDirectionAttribute)": "will never be executed"
-}
+{}

@@ -30,7 +30,8 @@ export LC_ALL=C
             error("Диагностика вне кандидатов Foundation Linux")
         else
             {"ключи":(($keys + ($report[0]."несовместимыеПолучатели" // []) +
-                       ($report[0]."недоступнаяЗапись" // []))|sort),"главныйАктор":([to_entries[] |
+                       ($report[0]."недоступнаяЗапись" // []) + ($report[0]."невозможныеДополнения" // []))|sort),
+             "главныйАктор":([to_entries[] |
                 select((.value|length)>0 and all(.value[];test($sendable))) | .key] | sort)}
         end
     ' "$2"
@@ -44,13 +45,17 @@ export LC_ALL=C
            ([$modules[] as $name | select(any($root.children[]; .moduleName == $name)) | $name] != $modules) then
             error("Нужен полный снимок swift-api-digester для Foundation Linux")
         else
+            [$root | recurse(.children[]?) | select((.usr | type == "string" and startswith("s:")) and
+                (.moduleName as $name | $modules | index($name) != null))] as $decls |
             {"схема":"fum.foundation-доступ-записи-linux.1","цель":"aarch64-unknown-linux-gnu",
              "компилятор":"Swift version 6.2.4 (swift-6.2.4-RELEASE)",
-             "закрытыеСеттеры":([$root | recurse(.children[]?) | select(.kind == "Var" and
-                 (.usr | type == "string" and startswith("s:")) and (.moduleName as $name | $modules | index($name) != null))] |
+             "закрытыеСеттеры":([$decls[] | select(.kind == "Var")] |
                  group_by(.usr) | map(select(
                      any(.[]; (.declAttributes // []) | index("SetterAccess") != null) and
-                     all(.[]; ([.accessors[]?.accessorKind] | index("get") != null and index("set") == null))) | .[0].usr))}
+                     all(.[]; ([.accessors[]?.accessorKind] | index("get") != null and index("set") == null))) | .[0].usr)),
+             "пустыеПеречисления":([$decls[] | select(.declKind == "Enum")] | group_by(.usr) |
+                 map(select(all(.[]; (((.declAttributes // [])|index("Frozen")) != null) and
+                     all(.children[]?; .declKind != "EnumElement"))) | .[0].usr))}
         end
     ' "$1"
 }
@@ -115,6 +120,8 @@ if [[ ${1:-} == --исходники ]]; then
     probe=()
     if [[ $# == 5 ]]; then
         extra="$d/Дополнения"
+        # В совмещённом выпуске отказы с пустым результатом определяет генератор из графов.
+        exclusions="$d/отказы-типизации.json"
         отборДополнений "$extra/сверка.json" "$work/пусто.json" | jq -e '."ключи"' > "$work/ключи-без-изоляции.json"
         отборДополнений "$extra/сверка.json" "$extra/диагностика-без-изоляции.json" > "$work/отбор.json"
         "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" \
@@ -174,7 +181,9 @@ case "$1" in
         rc=0
         diagnostics=$("$swiftc" "${common[@]}" "${mode[@]}" -diagnostic-style llvm -no-color-diagnostics \
             Проба.swift "${runner[@]}" 2>&1) || rc=$?
-        if [[ $1 == --диагностика-дополнений && $rc == 0 && -z $diagnostics ]]; then exit 0; fi
+        if [[ ( $1 == --диагностика-дополнений || $1 == --диагностика-объекта-дополнений ) && $rc == 0 && -z $diagnostics ]]; then
+            exit 0
+        fi
         if [[ $rc != 1 || -z $diagnostics ]]; then
             printf '%s\n' "$diagnostics" >&2
             exit 1

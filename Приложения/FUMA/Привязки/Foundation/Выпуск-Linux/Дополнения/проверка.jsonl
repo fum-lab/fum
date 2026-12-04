@@ -51,3 +51,5 @@
 {"id":"linux-object-equal","операция":"Foundation.NSObject.==(NSObject,NSObject)","аргументы":{"1":"@linuxOriginalObject","2":"@linuxReturnedObject"}}
 {"id":"linux-object-other","операция":"Foundation.NSObject.init()","аргументы":{"сохранить":"linuxOtherObject"}}
 {"id":"linux-object-distinct","операция":"Foundation.NSObject.==(NSObject,NSObject)","аргументы":{"1":"@linuxOriginalObject","2":"@linuxOtherObject"}}
+{"id":"linux-link-attribute-name","операция":"Foundation.AttributeScopes.FoundationAttributes.LinkAttribute.name()","аргументы":{}}
+{"id":"linux-number-part-attribute-name","операция":"Foundation.AttributeScopes.FoundationAttributes.NumberFormatAttributes.NumberPartAttribute.name()","аргументы":{}}

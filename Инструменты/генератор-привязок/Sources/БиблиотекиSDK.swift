@@ -482,8 +482,12 @@ extension ПроверкаSDK.Библиотеки {
         return ПереносимыйНабор(ключи: ключи, sha256: хеш(Data(код.utf8)))
     }
 
-    static func ключиВыпускаFoundation(_ корень: URL) throws -> Set<String> {
-        Set(try foundation(корень, nil).keys)
+    static func результатыВыпускаFoundation(_ корень: URL) throws -> [String: String?] {
+        try foundation(корень, nil).mapValues { строка -> String? in
+            let части = строка.split(separator: "\"", maxSplits: 4, omittingEmptySubsequences: false)
+            guard части.count == 5, части[2] == ", " else { return nil }
+            return String(части[3])
+        }
     }
 
     private static func foundation(_ корень: URL, _ ключи: Set<String>?) throws -> [String: String] {

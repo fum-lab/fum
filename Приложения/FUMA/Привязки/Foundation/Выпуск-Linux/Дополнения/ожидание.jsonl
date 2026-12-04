@@ -51,3 +51,5 @@
 {"id":"linux-object-equal","результат":"true"}
 {"id":"linux-object-other","результат":"\"@linuxOtherObject\""}
 {"id":"linux-object-distinct","результат":"false"}
+{"id":"linux-link-attribute-name","результат":"\"NSLink\""}
+{"id":"linux-number-part-attribute-name","результат":"\"Foundation.NumberFormatPart\""}

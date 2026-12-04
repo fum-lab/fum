@@ -1,40 +1,4 @@
 {
-  "Foundation.AttributeScopes.FoundationAttributes.AlternateDescriptionAttribute.description(AttributeScopes.FoundationAttributes.AlternateDescriptionAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.AlternateDescriptionAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.ByteCountAttribute.description(AttributeScopes.FoundationAttributes.ByteCountAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.ByteCountAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.DateFieldAttribute.description(AttributeScopes.FoundationAttributes.DateFieldAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.DateFieldAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.DurationFieldAttribute.description(AttributeScopes.FoundationAttributes.DurationFieldAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.DurationFieldAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.ImageURLAttribute.description(AttributeScopes.FoundationAttributes.ImageURLAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.ImageURLAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.LanguageIdentifierAttribute.description(AttributeScopes.FoundationAttributes.LanguageIdentifierAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.LanguageIdentifierAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.LinkAttribute.description(AttributeScopes.FoundationAttributes.LinkAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.LinkAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.NumberFormatAttributes.NumberPartAttribute.description(AttributeScopes.FoundationAttributes.NumberFormatAttributes.NumberPartAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.NumberFormatAttributes.NumberPartAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.NumberFormatAttributes.SymbolAttribute.description(AttributeScopes.FoundationAttributes.NumberFormatAttributes.SymbolAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.NumberFormatAttributes.SymbolAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.PersonNameComponentAttribute.description(AttributeScopes.FoundationAttributes.PersonNameComponentAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.PersonNameComponentAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.ReplacementIndexAttribute.description(AttributeScopes.FoundationAttributes.ReplacementIndexAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.ReplacementIndexAttribute' to 'Sendable' is unavailable"
-  ],
-  "Foundation.AttributeScopes.FoundationAttributes.WritingDirectionAttribute.description(AttributeScopes.FoundationAttributes.WritingDirectionAttribute)" : [
-    "conformance of 'AttributeScopes.FoundationAttributes.WritingDirectionAttribute' to 'Sendable' is unavailable"
-  ],
   "Foundation.ByteCountFormatter.encode(ByteCountFormatter,NSCoder)" : [
     "conformance of 'ByteCountFormatter' to 'Sendable' is unavailable",
     "type 'NSCoder' does not conform to the 'Sendable' protocol"

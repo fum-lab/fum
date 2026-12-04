@@ -1137,6 +1137,39 @@ import Testing
         }
     }
 
+    @Test func сверкаFoundationLinuxОтличаетПустойТипОтКлючаАтрибута() throws {
+        let граф = Data(#"""
+        {"metadata":{"generator":"Swift version 6.2.4 (swift-6.2.4-RELEASE)"},
+         "module":{"name":"FoundationEssentials","platform":{"architecture":"aarch64","operatingSystem":{"name":"linux"}}},
+         "symbols":[
+           {"identifier":{"precise":"s:ScopeV"},"kind":{"identifier":"swift.struct"},"pathComponents":["Scope"],"declarationFragments":[{"spelling":"struct Scope"}]},
+           {"identifier":{"precise":"s:TokenO"},"kind":{"identifier":"swift.enum"},"pathComponents":["Token"],"declarationFragments":[{"spelling":"@frozen"},{"spelling":" enum Token"}]},
+           {"identifier":{"precise":"s:ChoiceO"},"kind":{"identifier":"swift.enum"},"pathComponents":["Choice"],"declarationFragments":[{"spelling":"@frozen"},{"spelling":" enum Choice"}]},
+           {"identifier":{"precise":"s:ExtensibleO"},"kind":{"identifier":"swift.enum"},"pathComponents":["Extensible"],"declarationFragments":[{"spelling":"enum Extensible"}]},
+           {"kind":{"identifier":"swift.enum.case"},"pathComponents":["Choice","present"],"declarationFragments":[{"spelling":"case present"}]},
+           {"kind":{"identifier":"swift.property"},"pathComponents":["Scope","token"],"declarationFragments":[{"spelling":"var token: Token { get }"}]},
+           {"kind":{"identifier":"swift.property"},"pathComponents":["Scope","optional"],"declarationFragments":[{"spelling":"var optional: Token? { get }"}]},
+           {"kind":{"identifier":"swift.property"},"pathComponents":["Scope","extensible"],"declarationFragments":[{"spelling":"var extensible: Extensible { get }"}]},
+           {"kind":{"identifier":"swift.property"},"pathComponents":["Token","description"],"declarationFragments":[{"spelling":"var description: String { get }"}]},
+           {"kind":{"identifier":"swift.type.property"},"pathComponents":["Token","name"],"declarationFragments":[{"spelling":"static let name: String"}]}]}
+        """#.utf8)
+        let сведения = Data(#"{"схема":"fum.foundation-доступ-записи-linux.1","цель":"aarch64-unknown-linux-gnu","компилятор":"Swift version 6.2.4 (swift-6.2.4-RELEASE)","закрытыеСеттеры":[],"пустыеПеречисления":["s:TokenO","s:ChoiceO","s:ExtensibleO"]}"#.utf8)
+        let отказ = "Foundation.Token.description(Token)"
+        let общий = "Foundation.Scope.token(Scope)"
+        let имя = "Foundation.Token.name()"
+        let вход = ["FoundationEssentials.symbols.json": граф, "доступ-записи.json": сведения]
+        let сверка = try СверкаFoundationLinux(вход, выпуск: [общий], результатыВыпуска: [общий: "Token"])
+        #expect(!сверка.отчёт.дополнения.contains(отказ))
+        #expect(сверка.отчёт.невозможныеВОбщемВыпуске == [общий])
+        #expect(try СверкаFoundationLinux(вход, выпуск: [общий], результатыВыпуска: [общий: "Token?"])
+            .отчёт.невозможныеВОбщемВыпуске.isEmpty)
+        #expect(try сверка.выбрать([отказ]).map(\.строка) == ["        добавитьНедоступную(\"\(отказ)\")"])
+        #expect(сверка.отчёт.дополнения.contains(имя))
+        #expect(сверка.отчёт.дополнения.contains("Foundation.Choice.present()"))
+        #expect(сверка.отчёт.дополнения.contains("Foundation.Scope.optional(Scope)"))
+        #expect(сверка.отчёт.дополнения.contains("Foundation.Scope.extensible(Scope)"))
+    }
+
     @Test func сверкаFoundationLinuxПроверяетРавенствоSelfВГрафе() throws {
         let данные = Data("""
         {"metadata":{"generator":"Swift version 6.2.4 (swift-6.2.4-RELEASE)"},
