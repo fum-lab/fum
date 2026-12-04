@@ -1,9 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 swiftc=${1:?Укажите абсолютный путь к swiftc}
-runtime=${2:?Укажите каталог исходников рантайма}
+runtime=${2:?Укажите каталог исходников или исполняемый рантайм}
 out=${3:?Укажите новый каталог результата}
 [[ $# == 3 && "$swiftc" == /* && -x "$swiftc" ]]
+[[ -d "$runtime" || ( -f "$runtime" && -x "$runtime" ) ]]
 [[ $("$swiftc" -print-target-info | jq -er '.target.triple') == aarch64-unknown-linux-gnu ]]
 dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
@@ -16,23 +17,27 @@ jq -c '.id = ("base64-" + .id)' "$base64/проверка.jsonl" >> "$out/вхо
     jq -c '.id = ("base64-" + .id)' "$base64/ожидание.jsonl"
 } | jq -csS . > "$out/ожидание.json"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization)
-"$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE \
-   -D FUMA_LINUX_CHECKED_DATA "$runtime/"*.swift "$dir/"*.swift -o "$out/fum"
-"$out/fum" --перевести-вызовы-в-swift < "$out/вход.jsonl" > "$out/трансляция.swift"
+fum=$runtime
+if [[ -d "$runtime" ]]; then
+  fum="$out/fum"
+  "$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE \
+    -D FUMA_LINUX_CHECKED_DATA "$runtime/"*.swift "$dir/"*.swift -o "$fum"
+fi
+"$fum" --перевести-вызовы-в-swift < "$out/вход.jsonl" > "$out/трансляция.swift"
 "$swiftc" "${flags[@]}" "$out/трансляция.swift" -o "$out/программа"
-"$out/fum" --поток-нативных-вызовов < "$out/вход.jsonl" > "$out/рантайм.jsonl"
+"$fum" --поток-нативных-вызовов < "$out/вход.jsonl" > "$out/рантайм.jsonl"
 "$out/программа" < "$out/вход.jsonl" > "$out/программа.jsonl"
 for mode in рантайм программа; do
     jq -csS 'map(del(.["процесс"]))' "$out/$mode.jsonl" | cmp "$out/ожидание.json" -
 done
 printf '%s\n' '{"id":"effects","операция":"каталог-функций","аргументы":{"префикс":"Foundation.Data.","эффекты":"да"}}' |
-  "$out/fum" --поток-нативных-вызовов |
+  "$fum" --поток-нативных-вызовов |
   jq -e '."результат" | fromjson | ."функции" |
     map(select(.["операция"] | test("^Foundation[.]Data[.](base64Encoded(Data|String)[(]|init[(]base64Encoded:)"))) |
     length == 8 and all(.[]; .["эффекты"]["чистота"] == "чистая" and
       .["эффекты"]["основание"] == "структура-байтов-Data" and .["эффекты"]["вводВывод"] == "нет")' >/dev/null
 printf '%s\n' '{"id":"data-effects","операция":"каталог-функций","аргументы":{"префикс":"FoundationEssentials.Data.","эффекты":"да","отказы":"да"}}' |
-  "$out/fum" --поток-нативных-вызовов |
+  "$fum" --поток-нативных-вызовов |
   jq -e '."результат" | fromjson | ."функции" |
     def group($pattern): map(select(."операция" | test("^FoundationEssentials[.]Data[.]" + $pattern + "[(]")));
     def local: ."эффекты"."вводВывод" == "нет";

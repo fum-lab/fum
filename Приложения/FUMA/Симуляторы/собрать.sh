@@ -62,6 +62,12 @@ guest mkdir -p data-linux
 COPYFILE_DISABLE=1 tar cf - -C "$data" Data.swift примеры.jq SHA256SUMS |
   guest tar xf - -C data-linux
 guest bash гость.sh --проверенные-привязки
+guest mkdir "$graph/проверка-данных"
+COPYFILE_DISABLE=1 tar cf - -C "$(dirname "$data")" \
+  Data-Linux-ARM64/примеры.jq Data-Linux-ARM64/проверить.sh Base64/проверка.jsonl Base64/ожидание.jsonl |
+  guest tar xf - -C "$graph/проверка-данных"
+data_count=$(guest bash "$graph/проверка-данных/Data-Linux-ARM64/проверить.sh" "$swiftc" ./fum "$graph/результат-данных")
+printf 'Data и Base64: %s сверенных ответов у каждого исполнителя\n' "$data_count"
 dates=Приложения/FUMA/Привязки/Foundation/Values
 guest mkdir "$graph/проверка-дат"
 COPYFILE_DISABLE=1 tar cf - -C "$dates" даты.jq проверить-даты.sh |
