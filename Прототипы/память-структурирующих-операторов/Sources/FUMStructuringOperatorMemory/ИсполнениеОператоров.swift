@@ -177,7 +177,7 @@ public struct ЗамерИсполнения: Encodable, Sendable {
   }
 }
 
-private struct СчётчикИсполнения {
+struct СчётчикИсполнения {
   let пределы: ПределыИсполнения
   let ограничиватьБайтыТрассы: Bool
   var выполнено = 0
