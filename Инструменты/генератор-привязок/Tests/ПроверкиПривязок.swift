@@ -3293,6 +3293,33 @@ import Testing
         #expect(throws: Отказ.self) { try проверить(новый) }
     }
 
+    @Test func соединениеТребуетСтроковыхЭлементов() throws {
+        let тип = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","depth":0,"index":0}]}}"#
+        let равенство = #"{"kind":"sameType","lhs":"Self.Element","rhs":"String","rhsPrecise":"s:SS"}"#
+        let протокол = #"{"kind":"conformance","lhs":"Self.Element","rhs":"StringProtocol","rhsPrecise":"s:Sy"}"#
+        func метод(_ id: String, _ условие: String) -> String {
+            #"{"kind":{"identifier":"swift.method"},"identifier":{"precise":"\#(id)::SYNTHESIZED::s:Sa"},"pathComponents":["Array","joined(separator:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"separator: String"}]}],"returns":[{"spelling":"String"}]},"swiftExtension":{"extendedModule":"Swift","typeKind":"swift.protocol","constraints":[\#(условие)]},"swiftGenerics":{"constraints":[\#(условие)]}}"#
+        }
+        let методы = [метод("s:SKsSS7ElementRtzrlE6joined9separatorS2S_tF", равенство),
+                      метод("s:STsSy7ElementRpzrlE6joined9separatorS2S_tF", протокол)]
+        func проверить(_ элемент: String, _ методы: [String]) throws -> (ключи: [String], отсев: [ОтсевСпециализации]) {
+            let список = ([тип] + методы).joined(separator: ",")
+            var отсев: [ОтсевСпециализации] = []
+            let ключи = try кандидатыГрафа(Data(#"{"module":{"name":"Swift"},"symbols":[\#(список)]}"#.utf8),
+                количество: методы.count + 1, специализации: [Специализация(тип: "Array", аргументы: [элемент])],
+                исключить: { отсев.append($0) }).map(\.ключ)
+            return (ключи, отсев)
+        }
+        let отказ = try проверить("Bool", методы)
+        #expect(отказ.ключи.isEmpty)
+        #expect(отказ.отсев.count == 2)
+        let строки = try проверить("String", методы)
+        #expect(строки.ключи.contains("Swift.Array<String>.joined(Array<String>,String)"))
+        #expect(строки.отсев.isEmpty)
+        let чужой = try проверить("Bool", [метод("s:Other", протокол)])
+        #expect(чужой.ключи.count == 1 && чужой.отсев.isEmpty)
+    }
+
     @Test func протоколСкаляраУОператоровИЧленовSIMD() throws {
         let тип = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["SIMD2"],"declarationFragments":[{"spelling":"struct SIMD2<Scalar>"}],"swiftGenerics":{"parameters":[{"name":"Scalar","depth":0,"index":0}]}}"#
         let вещественный = #"{"kind":"conformance","lhs":"Self.Scalar","rhs":"FloatingPoint","rhsPrecise":"s:SF"}"#

@@ -31,6 +31,9 @@ if length != 3 then error("Нужны ровно три документа") els
        then (."слева"|test("^U?Int(8|16|32|64|128)?$"))
        elif ."протокол" == "s:s17FixedWidthIntegerP" and ."справа" == "FixedWidthInteger"
        then (."слева"|IN("Float16","Float","Double"))
+       elif ."протокол" == "s:Sy" and ."справа" == "StringProtocol"
+       then (."слева"|IN("Bool","Double","Int","UInt8")) and
+            (."объявление"|startswith("s:STsSy7ElementRpzrlE6joined9separatorS2S_tF::SYNTHESIZED::"))
        else false end
      else ."слева" != ."справа" end)) | not)
   then error("Нет основания для отсева") else . end

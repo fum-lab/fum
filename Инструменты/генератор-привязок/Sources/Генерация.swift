@@ -1253,6 +1253,26 @@ private extension Подстановка {
             let а = заменить(слева), б = заменить(справа)
             if а != б && число(а) && число(б) { return (а, б, nil) }
         }
+        // У строкового joined две перегрузки. У каждой проверяем собственное
+        // ограничение и отсеиваем только конкретные типы, проверенные в SIL.
+        if символ.kind.identifier == "swift.method",
+           символ.pathComponents.last == "joined(separator:)",
+           let расширение = символ.swiftExtension, расширение.extendedModule == "Swift",
+           расширение.typeKind == "swift.protocol",
+           let элемент = значения["Self.Element"], ["Bool", "Double", "Int", "UInt8"].contains(элемент),
+           let id = символ.identifier?.precise {
+            for условие in расширение.constraints ?? [] where условие.lhs == "Self.Element" {
+                switch (условие.kind, условие.rhs, условие.rhsPrecise) {
+                case ("sameType", "String", "s:SS")
+                    where id.hasPrefix("s:SKsSS7ElementRtzrlE6joined9separatorS2S_tF::SYNTHESIZED::"):
+                    return (элемент, "String", nil)
+                case ("conformance", "StringProtocol", "s:Sy")
+                    where id.hasPrefix("s:STsSy7ElementRpzrlE6joined9separatorS2S_tF::SYNTHESIZED::"):
+                    return (элемент, "StringProtocol", "s:Sy")
+                default: continue
+                }
+            }
+        }
         guard let вектор = запрос.тип, вектор.wholeMatch(of: #/SIMD(?:2|3|4|8|16|32|64)/#) != nil,
               let тип = значения["Self.Scalar"] else { return nil }
         let условия: [Граф.Обобщение.Ограничение]
