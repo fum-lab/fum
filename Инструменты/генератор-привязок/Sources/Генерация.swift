@@ -1253,6 +1253,21 @@ private extension Подстановка {
             let а = заменить(слева), б = заменить(справа)
             if а != б && число(а) && число(б) { return (а, б, nil) }
         }
+        if запрос.тип == "Slice", let база = значения["Base"], значения["Base.Element"] != nil,
+           ["Array<", "ArraySlice<", "ContiguousArray<"].contains(where: { база.hasPrefix($0) }) {
+            switch символ.identifier?.precise {
+            case "s:s5SliceV12deinitializeSwySryqd__GRszlF":
+                return (база, "UnsafeMutableBufferPointer<Element>", nil)
+            case "s:s20LazySequenceProtocolPs8ElementsQzRszrlE8elementsxvp::SYNTHESIZED::s:s5SliceV":
+                return (база, "LazySequenceProtocol", "s:s20LazySequenceProtocolP")
+            case "s:Slss5SliceVyxG11SubSequenceRtzrlEyACSny5IndexQzGcip::SYNTHESIZED::s:s5SliceV",
+                 "s:SMss5SliceVyxG11SubSequenceRtzrlEyACSny5IndexQzGcip::SYNTHESIZED::s:s5SliceV":
+                if значения["Self.SubSequence"] == носитель {
+                    return (носитель, "Slice<" + носитель + ">", nil)
+                }
+            default: break
+            }
+        }
         // У строкового joined две перегрузки. У каждой проверяем собственное
         // ограничение и отсеиваем только конкретные типы, проверенные в SIL.
         if символ.kind.identifier == "swift.method",

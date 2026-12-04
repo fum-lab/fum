@@ -2634,6 +2634,27 @@ import Testing
         #expect(try результаты("[String:Int]") == ["Int"])
     }
 
+    @Test func ограниченияБазыИПодпоследовательностиСреза() throws {
+        let граф = Data(#"""
+        {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.struct"},"identifier":{"precise":"s:Sw"},"pathComponents":["UnsafeMutableRawBufferPointer"]},
+          {"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","depth":0,"index":0}]}},
+          {"kind":{"identifier":"swift.struct"},"pathComponents":["Slice"],"swiftGenerics":{"parameters":[{"name":"Base","depth":0,"index":0}]}},
+          {"kind":{"identifier":"swift.typealias"},"pathComponents":["Slice","SubSequence"],"declarationFragments":[{"spelling":"typealias SubSequence = Slice<Base>"}]},
+          {"kind":{"identifier":"swift.method"},"identifier":{"precise":"s:s5SliceV12deinitializeSwySryqd__GRszlF"},"pathComponents":["Slice","deinitialize()"],"declarationFragments":[{"spelling":"@discardableResult func deinitialize<Element>() -> UnsafeMutableRawBufferPointer where Base == UnsafeMutableBufferPointer<Element>"}],"functionSignature":{"returns":[{"spelling":"UnsafeMutableRawBufferPointer","preciseIdentifier":"s:Sw"}]},"swiftGenerics":{"parameters":[{"name":"Base","index":0,"depth":0},{"name":"Element","index":0,"depth":1}],"constraints":[{"kind":"sameType","lhs":"Base","rhs":"UnsafeMutableBufferPointer<Element>","rhsPrecise":"s:Sr"}]}},
+          {"kind":{"identifier":"swift.property"},"identifier":{"precise":"s:s20LazySequenceProtocolPs8ElementsQzRszrlE8elementsxvp::SYNTHESIZED::s:s5SliceV"},"pathComponents":["Slice","elements"],"declarationFragments":[{"spelling":"var elements: Self { get }"}]},
+          {"kind":{"identifier":"swift.subscript"},"identifier":{"precise":"s:Slss5SliceVyxG11SubSequenceRtzrlEyACSny5IndexQzGcip::SYNTHESIZED::s:s5SliceV"},"pathComponents":["Slice","subscript(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"bounds: Range<Int>"}]}],"returns":[{"spelling":"Slice<Self>"}]},"swiftGenerics":{"constraints":[{"kind":"sameType","lhs":"Self.SubSequence","rhs":"Slice<Self>","rhsPrecise":"s:s5SliceV"}]}},
+          {"kind":{"identifier":"swift.subscript"},"identifier":{"precise":"s:s5SliceVyAByxGSny5IndexQzGcip"},"pathComponents":["Slice","subscript(_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"bounds: Range<Int>"}]}],"returns":[{"spelling":"Slice<Base>"}]}}
+        ]}
+        """#.utf8)
+        var отсев: [ОтсевСпециализации] = []
+        let вызовы = try кандидатыГрафа(граф, количество: 8,
+            специализации: [Специализация(тип: "Slice", аргументы: ["Array<String>"])],
+            исключить: { отсев.append($0) })
+        #expect(отсев.count == 3)
+        #expect(вызовы.map(\.выход) == ["Slice<Array<String>>"])
+    }
+
     @Test func псевдонимыКоллекцииИзЕёГрафа() throws {
         let массив = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","depth":0,"index":0}]}}"#
         let метод = #"{"kind":{"identifier":"swift.method"},"pathComponents":["Array","prefix(upTo:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"end: Self.Index"}]}],"returns":[{"spelling":"Self.SubSequence"}]}}"#
