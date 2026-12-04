@@ -88,12 +88,13 @@ public final class ЖурналПредъявленияFUMA {
     }
 
     static func замкнуть<Снимок>(каталог: URL, история: ХранилищеВерсийFUMA<Снимок>,
-        корень: String, связи: [String: [String]], адрес: String?, кадр: ПредъявлениеFUMA?
+        корень: String, связи: [String: [String]], адрес: String?, кадр: ПредъявлениеFUMA?,
+        сохранить: (String, [String]) -> Void = { _, _ in }
     ) throws -> ЗамыканиеЗависимостейFUMA.Результат {
         let адресРазмера = кадр.flatMap { показ in
             показ.поколениеРазмера.map { "размер:\(показ.сеанс.uuidString):\($0)" }
         }
-        return try ЗамыканиеЗависимостейFUMA.вычислить([корень]) { цель in
+        func зависимости(_ цель: String) throws -> [String]? {
             if let причины = связи[цель] { return причины }
             if цель == адрес {
                 guard let кадр else { return nil }
@@ -109,6 +110,11 @@ public final class ЖурналПредъявленияFUMA {
                 return []
             }
             return try история.зависимостиВерсии(цель)
+        }
+        return try ЗамыканиеЗависимостейFUMA.вычислить([корень]) { цель in
+            let причины = try зависимости(цель)
+            if let причины { сохранить(цель, причины) }
+            return причины
         }
     }
 
