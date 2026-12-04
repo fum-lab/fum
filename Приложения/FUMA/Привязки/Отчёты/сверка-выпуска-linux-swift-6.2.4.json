@@ -1,0 +1,86 @@
+{
+  "итог": {
+    "ключ-отсутствует": 7919,
+    "метаданные-различаются": 12,
+    "метаданные-совпали": 496
+  },
+  "кандидатов": 8427,
+  "модули": [
+    {
+      "имя": "Foundation",
+      "итог": {
+        "ключ-отсутствует": 2923,
+        "метаданные-различаются": 1,
+        "метаданные-совпали": 97
+      },
+      "кандидатов": 3021
+    },
+    {
+      "имя": "FoundationEssentials",
+      "итог": {
+        "ключ-отсутствует": 2167,
+        "метаданные-различаются": 5,
+        "метаданные-совпали": 15
+      },
+      "кандидатов": 2187
+    },
+    {
+      "имя": "FoundationInternationalization",
+      "итог": {
+        "ключ-отсутствует": 547
+      },
+      "кандидатов": 547
+    },
+    {
+      "имя": "FoundationNetworking",
+      "итог": {
+        "ключ-отсутствует": 384
+      },
+      "кандидатов": 384
+    },
+    {
+      "имя": "FoundationXML",
+      "итог": {
+        "ключ-отсутствует": 198
+      },
+      "кандидатов": 198
+    },
+    {
+      "имя": "Glibc",
+      "итог": {
+        "ключ-отсутствует": 210,
+        "метаданные-различаются": 6,
+        "метаданные-совпали": 1
+      },
+      "кандидатов": 217
+    },
+    {
+      "имя": "Swift",
+      "итог": {
+        "ключ-отсутствует": 1490,
+        "метаданные-совпали": 383
+      },
+      "кандидатов": 1873
+    }
+  ],
+  "повторённыеШтатныеКлючи": [
+    "Swift.Int128.magnitude(Int128)"
+  ],
+  "различияМетаданных": [
+    "Foundation.URL.init(fileReferenceLiteralResourceName:String)",
+    "FoundationEssentials.Data.index(Data,after:Data.Index)",
+    "FoundationEssentials.Data.index(Data,before:Data.Index)",
+    "FoundationEssentials.Data.removeFirst(Data,Int) mutating",
+    "FoundationEssentials.Data.removeLast(Data,Int) mutating",
+    "FoundationEssentials.Data.subscript(Data,Data.Index)",
+    "Glibc.getegid()",
+    "Glibc.geteuid()",
+    "Glibc.getgid()",
+    "Glibc.getpid()",
+    "Glibc.getppid()",
+    "Glibc.getuid()"
+  ],
+  "схема": "fum.сверка-выпуска-linux.1",
+  "штатныхКлючей": 3838,
+  "штатныхРегистраций": 3839
+}
