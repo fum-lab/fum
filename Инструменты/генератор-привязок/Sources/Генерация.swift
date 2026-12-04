@@ -3117,8 +3117,16 @@ struct СписокПривязок {
     private(set) var общийВладелецSDK = false
 
     init(карточка: String, граф: Data, версия: ПлатформаApple = .исходная, выборка: Set<String>? = nil) throws {
-        let список = try Карточка.прочитать(карточка)
-        let описание = try JSONDecoder().decode(Граф.self, from: граф)
+        try self.init(Карточка.прочитать(карточка), описание: JSONDecoder().decode(Граф.self, from: граф),
+                      версия: версия, выборка: выборка)
+    }
+
+    static func разобратьГраф(_ данные: Data) throws -> (Карточка, ПлатформаApple, Set<String>?) throws -> СписокПривязок {
+        let описание = try JSONDecoder().decode(Граф.self, from: данные)
+        return { try СписокПривязок($0, описание: описание, версия: $1, выборка: $2) }
+    }
+
+    private init(_ список: Карточка, описание: Граф, версия: ПлатформаApple, выборка: Set<String>?) throws {
         guard описание.module.name == список.модуль else { throw Отказ("Модули графа и карточки различаются") }
         модуль = список.модуль
         общийВладелецSDK = список.общийВладелецSDK == true
