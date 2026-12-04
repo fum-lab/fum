@@ -15,7 +15,7 @@ struct КаталогAPI: Sendable {
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, смещениеData, изменениеData, удалениеData, шагИтератораData
-        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов, явныйИнтервалDate, явныйUUID
+        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -62,6 +62,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "явный-интервал-Date")
             case .явныйUUID:
                 признаки = ("чистая", "нет", "нет", "явное-значение-UUID")
+            case .компонентыURL:
+                признаки = ("чистая", "нет", "нет", "явные-компоненты-URL")
             case .часы:
                 признаки = ("нечистая", "чтение-часов", "внешнее", "текущее-время-Date")
             case .байтыData:
@@ -260,6 +262,26 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
+            задать("FoundationEssentials.URLComponents.!=(URLComponents,URLComponents)", "Bool", "{ $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.==(URLComponents,URLComponents)", "Bool", "{ $0 == $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.fragment(URLComponents)", "String?", "{ $0.fragment } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.host(URLComponents)", "String?", "{ $0.host } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.init()", "URLComponents", "{ URLComponents() } as @Sendable () -> URLComponents", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.init(string:String)", "URLComponents?", "{ URLComponents(string: $0) } as @Sendable (String) -> URLComponents?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.init(string:String,encodingInvalidCharacters:Bool)", "URLComponents?", "{ URLComponents(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URLComponents?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.password(URLComponents)", "String?", "{ $0.password } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.path(URLComponents)", "String", "{ $0.path } as @Sendable (URLComponents) -> String", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.percentEncodedFragment(URLComponents)", "String?", "{ $0.percentEncodedFragment } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.percentEncodedPassword(URLComponents)", "String?", "{ $0.percentEncodedPassword } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.percentEncodedPath(URLComponents)", "String", "{ $0.percentEncodedPath } as @Sendable (URLComponents) -> String", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.percentEncodedQuery(URLComponents)", "String?", "{ $0.percentEncodedQuery } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.percentEncodedUser(URLComponents)", "String?", "{ $0.percentEncodedUser } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.port(URLComponents)", "Int?", "{ $0.port } as @Sendable (URLComponents) -> Int?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.query(URLComponents)", "String?", "{ $0.query } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.scheme(URLComponents)", "String?", "{ $0.scheme } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.string(URLComponents)", "String?", "{ $0.string } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.url(URLComponents)", "URL?", "{ $0.url } as @Sendable (URLComponents) -> URL?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.user(URLComponents)", "String?", "{ $0.user } as @Sendable (URLComponents) -> String?", .компонентыURL)
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
             }
@@ -399,6 +421,9 @@ static func обзорКандидатовLinux() throws -> Data {
         #endif
         #if FUMA_LINUX_CHECKED_DATE
         подключитьDateLinux()
+        #endif
+        #if FUMA_LINUX_CHECKED_URL_COMPONENTS
+        подключитьURLComponentsLinux()
         #endif
         #endif
         #if FUMA_MACOS || FUMA_TEXT || FUMA_SELECTION

@@ -78,5 +78,20 @@
       "Foundation/Values/даты.jq",
       "Foundation/Values/проверить-даты.sh"
     ]
+  },
+  {
+    "имя": "url-components",
+    "надпись": "URLComponents FoundationEssentials",
+    "каталог": "Foundation/URLComponents-Linux-ARM64",
+    "определение": "FUMA_LINUX_CHECKED_URL_COMPONENTS",
+    "исходники": [
+      "URLComponents.swift"
+    ],
+    "проверка": "проверить.sh",
+    "файлы": [
+      "SHA256SUMS",
+      "примеры.jq"
+    ],
+    "дополнительно": []
   }
 ]
