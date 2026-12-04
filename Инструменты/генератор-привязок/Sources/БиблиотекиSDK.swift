@@ -82,14 +82,20 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     static func часть(_ имя: String, _ импорты: [String], _ записи: [Запись], выпуск: Bool = false,
-                      библиотека: Bool = false, шаг: Int = 48) -> String {
+                      библиотека: Bool = false, шаг: Int = 48, импортыПеревода: [String] = []) -> String {
         let начала = stride(from: 0, to: записи.count, by: шаг)
         var код = [меткаПривязок, "// Создано генератором фум-привязки из карточек API."] + импорты
         let доступность = выпуск ? ["    @available(macOS 27.3, *)"] : []
         if выпуск { код.insert("#if compiler(>=6.4) && canImport(AccessoryAccess) && arch(arm64)", at: 1) }
         let тип = библиотека ? "ПоставщикSDK" : "КаталогAPI"
         код += ["", "extension \(тип) {"] + доступность + ["    mutating func \(имя)() {"]
-        for i in начала { код.append("        часть\(i)()") }
+        if импортыПеревода.isEmpty {
+            for i in начала { код.append("        часть\(i)()") }
+        } else {
+            код.append("        сИмпортамиПереводаSDK(\(String(reflecting: импортыПеревода))) { каталог in")
+            for i in начала { код.append("            каталог.часть\(i)()") }
+            код.append("        }")
+        }
         код.append("    }")
         for i in начала {
             код += [""] + доступность + ["    private mutating func часть\(i)() {"]
@@ -570,6 +576,37 @@ extension ПроверкаSDK.Библиотеки {
         try проверитьИсключения(недоступные, ключи, [:])
         let профиль = записи.map { применитьНедоступность($0, недоступные) }
         return часть("модуль1", Set(профиль.flatMap(\.импорты)).sorted(), профиль)
+    }
+
+    struct ИмпортыЦели: Decodable {
+        let отсутствуют: [String]
+        let дополняют: [String]
+    }
+
+    static func регистрацииВыпускаSDK(_ корень: URL, _ модуль: String, _ импорты: ИмпортыЦели,
+                                      недоступные: [String: String]) throws -> String {
+        let записи = try выбранные(корень, [модуль], nil)
+        let отсутствуют = Set(импорты.отсутствуют.map { "import " + $0 })
+        let дополняют = Set(импорты.дополняют.map { "import " + $0 })
+        let библиотека = Set(записи.values.flatMap(\.импорты))
+        guard !записи.isEmpty,
+              (импорты.отсутствуют + импорты.дополняют).allSatisfy({
+                  $0.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil
+              }),
+              отсутствуют.count == импорты.отсутствуют.count, дополняют.count == импорты.дополняют.count,
+              отсутствуют.isSubset(of: библиотека), отсутствуют.isDisjoint(with: дополняют)
+        else { throw Отказ("Неверные импорты или пустой выпуск " + модуль) }
+
+        let отказыИмпортов = записи.compactMapValues { запись -> String? in
+            let причины = отсутствуют.intersection(запись.импорты)
+            guard !причины.isEmpty else { return nil }
+            return "Недоступные модули: " + причины.sorted().map { $0.dropFirst("import ".count) }.joined(separator: ", ")
+        }
+        try проверитьИсключения(недоступные, Set(записи.keys), отказыИмпортов)
+        let отказы = отказыИмпортов.merging(недоступные) { прежний, _ in прежний }
+        let профиль = записи.values.sorted { $0.ключ < $1.ключ }.map { применитьНедоступность($0, отказы) }
+        let импортыСборки = дополняют.union(профиль.flatMap(\.импорты)).sorted()
+        return часть("модуль1", импортыСборки, профиль, импортыПеревода: импорты.дополняют.sorted())
     }
 
     private static func применитьНедоступность(_ запись: Запись, _ недоступные: [String: String]) -> Запись {

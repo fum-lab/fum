@@ -1,0 +1,13 @@
+{
+  "отсутствуют": [
+    "CoreServices",
+    "Darwin",
+    "ObjectiveC",
+    "Security",
+    "System"
+  ],
+  "дополняют": [
+    "FoundationNetworking",
+    "FoundationXML"
+  ]
+}

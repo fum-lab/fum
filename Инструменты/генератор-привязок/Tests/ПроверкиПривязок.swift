@@ -805,6 +805,42 @@ import Testing
         }
     }
 
+    @Test func регистрацииВыпускаSDKСИмпортамиЦели() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let библиотека = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let пример = "Foundation.NSCharacterSet.longCharacterIsMember(NSCharacterSet,Darwin.UTF32Char)"
+        let отказ = "Foundation.URLRequest.allowsConstrainedNetworkAccess(URLRequest)"
+        let рабочий = "Foundation.HTTPURLResponse.statusCode(HTTPURLResponse)"
+        let импорты = Б.ИмпортыЦели(
+            отсутствуют: ["Darwin", "ObjectiveC", "CoreServices", "System", "Security"],
+            дополняют: ["FoundationXML", "FoundationNetworking"])
+        let код = try Б.регистрацииВыпускаSDK(библиотека, "Foundation", импорты, недоступные: [отказ: "нет члена"])
+        #expect(код.hasPrefix("// @generated "))
+        #expect(!код.contains("import Darwin\n"))
+        #expect(код.contains("import FoundationNetworking\n"))
+        #expect(код.contains("сИмпортамиПереводаSDK([\"FoundationNetworking\", \"FoundationXML\"])"))
+        #expect(код.contains("добавитьНедоступную(\"\(пример)\")"))
+        #expect(код.contains("добавитьНедоступную(\"\(отказ)\")"))
+        #expect(код.contains("добавить(\"\(рабочий)\","))
+        #expect(throws: Отказ.self) {
+            _ = try Б.регистрацииВыпускаSDK(библиотека, "Unknown", импорты, недоступные: [:])
+        }
+        #expect(throws: Отказ.self) {
+            _ = try Б.регистрацииВыпускаSDK(библиотека, "Foundation", импорты, недоступные: [пример: "повтор причины"])
+        }
+        for неверные in [
+            Б.ИмпортыЦели(отсутствуют: ["NoSuchImport"], дополняют: []),
+            Б.ИмпортыЦели(отсутствуют: ["Darwin"], дополняют: ["Darwin"]),
+            Б.ИмпортыЦели(отсутствуют: [], дополняют: ["import Foundation"])
+        ] {
+            #expect(throws: Отказ.self) {
+                _ = try Б.регистрацииВыпускаSDK(библиотека, "Foundation", неверные, недоступные: [:])
+            }
+        }
+    }
+
     @Test func отказыВыборкиSDK() throws {
         let код = """
         import Swift

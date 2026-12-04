@@ -1,0 +1,15 @@
+{"id":"address","результат":"\"@address\""}
+{"id":"response","результат":"\"@response\""}
+{"id":"status","результат":"201"}
+{"id":"header","результат":"\"sample\""}
+{"id":"missingHeader","результат":"null"}
+{"id":"xml","результат":"\"@xml\""}
+{"id":"xmlDefault","результат":"false"}
+{"id":"xmlParse","результат":"true"}
+{"id":"brokenXML","результат":"\"@broken\""}
+{"id":"brokenParse","результат":"false"}
+{"id":"missingImport","ошибка":"неизвестная-операция"}
+{"id":"missingMember","ошибка":"неизвестная-операция"}
+{"id":"missingSIL","ошибка":"неизвестная-операция"}
+{"id":"date","результат":"\"@date\""}
+{"id":"seconds","результат":"1234"}

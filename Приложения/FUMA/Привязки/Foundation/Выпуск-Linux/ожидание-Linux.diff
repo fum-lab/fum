@@ -1,0 +1,11 @@
+--- ожидание.jsonl
++++ ожидание-Linux.jsonl
+@@ -7,7 +7,7 @@
+ {"id":"xmlDefault","результат":"false"}
+ {"id":"xmlParse","результат":"true"}
+ {"id":"brokenXML","результат":"\"@broken\""}
+-{"id":"brokenParse","результат":"false"}
++{"id":"brokenParse","результат":"true"}
+ {"id":"missingImport","ошибка":"неизвестная-операция"}
+ {"id":"missingMember","ошибка":"неизвестная-операция"}
+ {"id":"missingSIL","ошибка":"неизвестная-операция"}

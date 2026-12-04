@@ -1,0 +1,15 @@
+{"id":"address","операция":"Foundation.URL.init(string:String)","аргументы":{"1":"\"https://example.invalid/a\"","сохранить":"address"}}
+{"id":"response","операция":"Foundation.HTTPURLResponse.init(url:URL,statusCode:Int,httpVersion:String?,headerFields:[String : String]?)","аргументы":{"1":"@!address","2":"201","3":"\"HTTP/1.1\"","4":"{\"X-Fuma\":\"sample\"}","сохранить":"response"}}
+{"id":"status","операция":"Foundation.HTTPURLResponse.statusCode(HTTPURLResponse)","аргументы":{"1":"@!response"}}
+{"id":"header","операция":"Foundation.HTTPURLResponse.value(HTTPURLResponse,String)","аргументы":{"1":"@!response","2":"\"X-Fuma\""}}
+{"id":"missingHeader","операция":"Foundation.HTTPURLResponse.value(HTTPURLResponse,String)","аргументы":{"1":"@!response","2":"\"Absent\""}}
+{"id":"xml","операция":"Foundation.XMLParser.init(data:Data)","аргументы":{"1":"\"PHJvb3QvPg==\"","сохранить":"xml"}}
+{"id":"xmlDefault","операция":"Foundation.XMLParser.shouldResolveExternalEntities(XMLParser)","аргументы":{"1":"@xml"}}
+{"id":"xmlParse","операция":"Foundation.XMLParser.parse(XMLParser)","аргументы":{"1":"@xml"}}
+{"id":"brokenXML","операция":"Foundation.XMLParser.init(data:Data)","аргументы":{"1":"\"PHJvb3Q+\"","сохранить":"broken"}}
+{"id":"brokenParse","операция":"Foundation.XMLParser.parse(XMLParser)","аргументы":{"1":"@broken"}}
+{"id":"missingImport","операция":"Foundation.NSCharacterSet.longCharacterIsMember(NSCharacterSet,Darwin.UTF32Char)","аргументы":{}}
+{"id":"missingMember","операция":"Foundation.URLRequest.allowsConstrainedNetworkAccess(URLRequest)","аргументы":{}}
+{"id":"missingSIL","операция":"Foundation.AttributeScopes.FoundationAttributes.link(AttributeScopes.FoundationAttributes)","аргументы":{}}
+{"id":"date","операция":"Foundation.Date.init(timeIntervalSince1970:TimeInterval)","аргументы":{"1":"1234","сохранить":"date"}}
+{"id":"seconds","операция":"Foundation.Date.timeIntervalSince1970(Date)","аргументы":{"1":"@date"}}

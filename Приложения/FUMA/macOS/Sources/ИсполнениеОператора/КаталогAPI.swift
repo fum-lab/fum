@@ -230,6 +230,7 @@ struct КаталогAPI: Sendable {
         return имя
     }
     private var инструкции: [String: (модули: [String], код: String)] = [:]
+    private var импортыПереводаSDK: [String] = []
     private var ожидания = Set<String>()
     private var версияОбщихМодулей: String?
     private var функции: [String: @MainActor @Sendable (inout ПамятьAPI, [String: String]) async throws -> String] = [:]
@@ -417,6 +418,13 @@ struct КаталогAPI: Sendable {
     }
     #endif
 
+    mutating func сИмпортамиПереводаSDK(_ импорты: [String], _ зарегистрировать: (inout Self) -> Void) {
+        let прежние = импортыПереводаSDK
+        импортыПереводаSDK += импорты
+        defer { импортыПереводаSDK = прежние }
+        зарегистрировать(&self)
+    }
+
     mutating func добавитьНедоступную(_ имя: String) {
         // Перевод сохраняет место отказа в потоке. Каталог вызовов не объявляет этот ключ доступным.
         инструкции[имя] = ([], "    \(Self.отказПеревода(имя))")
@@ -450,7 +458,7 @@ struct КаталогAPI: Sendable {
                 }
             """
         }
-        инструкции[имя] = ([импорт ?? String(имя.prefix { $0 != "." })] + зависимости, вызов)
+        инструкции[имя] = ([импорт ?? String(имя.prefix { $0 != "." })] + зависимости + импортыПереводаSDK, вызов)
     }
 
     /// В исходник попадают только выражения из собранных привязок.

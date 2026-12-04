@@ -3456,6 +3456,18 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
+            if пути.first == "--регистрации-выпуска-sdk" {
+                guard пути.count == 5 else {
+                    throw Отказ("Укажите каталог библиотек, модуль, профиль импортов и файл диагностик SDK")
+                }
+                typealias Б = ПроверкаSDK.Библиотеки
+                let декодер = JSONDecoder()
+                let импорты = try декодер.decode(Б.ИмпортыЦели.self, from: Data(contentsOf: URL(fileURLWithPath: пути[3])))
+                let отказы = try декодер.decode([String: String].self, from: Data(contentsOf: URL(fileURLWithPath: пути[4])))
+                let код = try Б.регистрацииВыпускаSDK(URL(fileURLWithPath: пути[1]), пути[2], импорты, недоступные: отказы)
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
             if пути.first == "--регистрации-выпуска-swift" {
                 guard пути.count == 3 else { throw Отказ("Укажите каталог библиотек и файл отказов Swift") }
                 let данные = try Data(contentsOf: URL(fileURLWithPath: пути[2]))
