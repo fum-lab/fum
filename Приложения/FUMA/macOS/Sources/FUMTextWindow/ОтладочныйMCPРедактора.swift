@@ -133,6 +133,8 @@ struct ОтладочныйMCPРедактора {
                                    обязательные: ["target", "source", "revision"])],
         ]
         if сеанс.изолированнаяПроверкаMCP {
+            схемы.append(["name": "editor_test_attention", "description": "Проверить причины обращения в изолированном окне",
+                "inputSchema": объект(["action": ["type": "string", "enum": ["read", "view"]]], обязательные: ["action"])])
             схемы.append(["name": "editor_test_surface", "description": "Размер поверхности изолированного тестового окна",
                 "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024]])])
         }
@@ -156,6 +158,13 @@ struct ОтладочныйMCPРедактора {
         case "editor_selection", "editor_restore_selection":
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
             catch { return отказИнструмента(id, "Выборка редактора: \(error)") }
+        case "editor_test_attention" where сеанс.изолированнаяПроверкаMCP:
+            guard аргументы.count == 1, let действие = аргументы["action"] as? String,
+                  ["read", "view"].contains(действие) else { return отказИнструмента(id, "Нужно read или view") }
+            do {
+                let строка = try сеанс.проверитьОбращение(добавить: действие == "view")
+                return результатИнструмента(id, строка, ["status": строка])
+            } catch { return отказИнструмента(id, "Ошибка проверки обращения") }
         case "editor_test_surface" where сеанс.изолированнаяПроверкаMCP:
             do {
                 guard Set(аргументы.keys).isSubset(of: ["width"]) else { throw ОтказИстории.неверныйВход }

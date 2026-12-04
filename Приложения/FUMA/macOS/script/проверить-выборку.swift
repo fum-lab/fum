@@ -62,7 +62,7 @@ struct СеансПроверки {
         try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
-        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_test_surface"]
+        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_test_surface", "editor_test_attention"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -121,6 +121,14 @@ func проверитьОкно(_ программа: URL, корень: URL, к
 
     var сеанс = СеансПроверки(вход: вход.fileHandleForWriting, выход: выход.fileHandleForReading)
     try сеанс.начать()
+    func причины(_ действие: String) throws -> String {
+        let ответ = try сеанс.инструмент("editor_test_attention", ["action": действие])
+        guard let строка = ответ["status"] as? String else { throw ОтказПроверки.результат("нет состояния") }
+        return строка
+    }
+    guard try причины("read") == "Обращений пока нет",
+          try причины("view") == "Обращение 0 · достигнуто 3 · недоступно 0"
+    else { throw ОтказПроверки.результат("первое обращение") }
     let раскладка = try сеанс.инструмент("editor_layout", ["layout": "qwerty"])
     let возврат = try сеанс.инструмент("editor_layout", ["layout": "dvorak"])
     guard раскладка["layout"] as? String == "qwerty", возврат["previous"] as? String == "qwerty"
@@ -150,6 +158,8 @@ func проверитьОкно(_ программа: URL, корень: URL, к
     let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: запись))
     _ = try сеанс.инструмент("editor_restore_selection", замена, ожидаетсяОтказ: true)
     if нуженПоказ { try сеанс.ждатьКадр(2) }
+    guard try причины("read") == "Обращение 0 · достигнуто 3 · недоступно 0"
+    else { throw ОтказПроверки.результат("причины после изменения текста") }
     try вход.fileHandleForWriting.close()
     окно.waitUntilExit()
     guard окно.terminationReason == .exit, окно.terminationStatus == 0
