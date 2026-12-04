@@ -85,3 +85,41 @@ row("no-url";"url(URLComponents)";{"1":"@edit"};"null")
   row("url-items-order";"percentEncodedQuery(URLComponents)";{"1":"@!from-url"};
     "\"k&k=&k=a%20b&k&k=&k=a%20b&k=\"")
 )
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials.URL."+$name),"аргументы":$args,"результат":$result};
+  "https://h.example.invalid:8443/dir/" as $base |
+  "a%20b.txt?q=x%2By#f%20g" as $relative |
+  "https://u%20x:p%40s@h.example.invalid:8443/a%20b.txt?q=x%2By#f%20g" as $url |
+  check("address-base";"init(string:String)";{"1":($base|tojson),"сохранить":"address-base"};"\"@address-base\""),
+  check("address-relative";"init(string:String,relativeTo:URL?)";
+    {"1":($relative|tojson),"2":"@address-base","сохранить":"address-relative"};"\"@address-relative\""),
+  check("address-absolute";"init(string:String)";{"1":($url|tojson),"сохранить":"address-absolute"};"\"@address-absolute\""),
+  check("address-reject";"init(string:String,encodingInvalidCharacters:Bool)";
+    {"1":"\"https://h.example.invalid/a b\"","2":"false"};"null"),
+  check("address-encode";"init(string:String,encodingInvalidCharacters:Bool)";
+    {"1":"\"https://h.example.invalid/a b\"","2":"true"};"\"https://h.example.invalid/a%20b\""),
+  (
+    ({name:"absoluteString",value:($base+$relative)},{name:"absoluteURL",value:($base+$relative)},
+     {name:"relativeString",value:$relative},{name:"relativePath",value:"a b.txt"},
+     {name:"baseURL",value:$base},{name:"pathComponents",value:["/","dir","a b.txt"]},
+     {name:"lastPathComponent",value:"a b.txt"},{name:"pathExtension",value:"txt"}) |
+    check(("relative-"+.name);(.name+"(URL)");{"1":"@!address-relative"};(.value|tojson))
+  ),
+  (
+    ({name:"scheme",value:"https"},{name:"port",value:8443},
+     {name:"isFileURL",value:false},{name:"hasDirectoryPath",value:false}) |
+    check(("address-"+.name);(.name+"(URL)");{"1":"@!address-absolute"};(.value|tojson))
+  ),
+  check("address-directory";"hasDirectoryPath(URL)";{"1":"@!address-base"};"true"),
+  (
+    ({name:"host",values:["h.example.invalid","h.example.invalid"]},
+     {name:"user",values:["u x","u%20x"]},{name:"password",values:["p@s","p%40s"]},
+     {name:"path",values:["/a b.txt","/a%20b.txt"]},{name:"query",values:["q=x+y","q=x%2By"]},
+     {name:"fragment",values:["f g","f%20g"]}) as $component |
+    ({id:"decoded",flag:"false",i:0},{id:"encoded",flag:"true",i:1}) |
+    check(("address-"+.id+"-"+$component.name);($component.name+"(URL,Bool)");
+      {"1":"@!address-absolute","2":.flag};($component.values[.i]|tojson))
+  )
+)

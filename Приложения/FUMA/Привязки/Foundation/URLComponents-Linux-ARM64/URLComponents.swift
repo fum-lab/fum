@@ -6,11 +6,33 @@ import FoundationEssentials
 extension КаталогAPI {
     mutating func `подключитьURLComponentsLinux`() {
         часть0()
+        часть48()
     }
 
     private mutating func часть0() {
+        добавить("FoundationEssentials.URL.absoluteString(URL)", "String", "{ $0.absoluteString } as @Sendable (URL) -> String", { $0.absoluteString } as @Sendable (URL) -> String)
+        добавить("FoundationEssentials.URL.absoluteURL(URL)", "URL", "{ $0.absoluteURL } as @Sendable (URL) -> URL", { $0.absoluteURL } as @Sendable (URL) -> URL)
         добавитьИзменение("FoundationEssentials.URL.append(URL,[URLQueryItem]) mutating", "Void", "{ $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void", { $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void)
         добавить("FoundationEssentials.URL.appending(URL,[URLQueryItem])", "URL", "{ $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL", { $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL)
+        добавить("FoundationEssentials.URL.baseURL(URL)", "URL?", "{ $0.baseURL } as @Sendable (URL) -> URL?", { $0.baseURL } as @Sendable (URL) -> URL?)
+        добавить("FoundationEssentials.URL.fragment(URL,Bool)", "String?", "{ $0.fragment(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", { $0.fragment(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?)
+        добавить("FoundationEssentials.URL.hasDirectoryPath(URL)", "Bool", "{ $0.hasDirectoryPath } as @Sendable (URL) -> Bool", { $0.hasDirectoryPath } as @Sendable (URL) -> Bool)
+        добавить("FoundationEssentials.URL.host(URL,Bool)", "String?", "{ $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", { $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?)
+        добавить("FoundationEssentials.URL.init(string:String)", "URL?", "{ URL(string: $0) } as @Sendable (String) -> URL?", { URL(string: $0) } as @Sendable (String) -> URL?)
+        добавить("FoundationEssentials.URL.init(string:String,encodingInvalidCharacters:Bool)", "URL?", "{ URL(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URL?", { URL(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URL?)
+        добавить("FoundationEssentials.URL.init(string:String,relativeTo:URL?)", "URL?", "{ URL(string: $0, relativeTo: $1) } as @Sendable (String, URL?) -> URL?", { URL(string: $0, relativeTo: $1) } as @Sendable (String, URL?) -> URL?)
+        добавить("FoundationEssentials.URL.isFileURL(URL)", "Bool", "{ $0.isFileURL } as @Sendable (URL) -> Bool", { $0.isFileURL } as @Sendable (URL) -> Bool)
+        добавить("FoundationEssentials.URL.lastPathComponent(URL)", "String", "{ $0.lastPathComponent } as @Sendable (URL) -> String", { $0.lastPathComponent } as @Sendable (URL) -> String)
+        добавить("FoundationEssentials.URL.password(URL,Bool)", "String?", "{ $0.password(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", { $0.password(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?)
+        добавить("FoundationEssentials.URL.path(URL,Bool)", "String", "{ $0.path(percentEncoded: $1) } as @Sendable (URL, Bool) -> String", { $0.path(percentEncoded: $1) } as @Sendable (URL, Bool) -> String)
+        добавить("FoundationEssentials.URL.pathComponents(URL)", "[String]", "{ $0.pathComponents } as @Sendable (URL) -> [String]", { $0.pathComponents } as @Sendable (URL) -> [String])
+        добавить("FoundationEssentials.URL.pathExtension(URL)", "String", "{ $0.pathExtension } as @Sendable (URL) -> String", { $0.pathExtension } as @Sendable (URL) -> String)
+        добавить("FoundationEssentials.URL.port(URL)", "Int?", "{ $0.port } as @Sendable (URL) -> Int?", { $0.port } as @Sendable (URL) -> Int?)
+        добавить("FoundationEssentials.URL.query(URL,Bool)", "String?", "{ $0.query(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", { $0.query(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?)
+        добавить("FoundationEssentials.URL.relativePath(URL)", "String", "{ $0.relativePath } as @Sendable (URL) -> String", { $0.relativePath } as @Sendable (URL) -> String)
+        добавить("FoundationEssentials.URL.relativeString(URL)", "String", "{ $0.relativeString } as @Sendable (URL) -> String", { $0.relativeString } as @Sendable (URL) -> String)
+        добавить("FoundationEssentials.URL.scheme(URL)", "String?", "{ $0.scheme } as @Sendable (URL) -> String?", { $0.scheme } as @Sendable (URL) -> String?)
+        добавить("FoundationEssentials.URL.user(URL,Bool)", "String?", "{ $0.user(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", { $0.user(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?)
         добавить("FoundationEssentials.URLComponents.!=(URLComponents,URLComponents)", "Bool", "{ $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool", { $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool)
         добавить("FoundationEssentials.URLComponents.==(URLComponents,URLComponents)", "Bool", "{ $0 == $1 } as @Sendable (URLComponents, URLComponents) -> Bool", { $0 == $1 } as @Sendable (URLComponents, URLComponents) -> Bool)
         добавить("FoundationEssentials.URLComponents.fragment(URLComponents)", "String?", "{ $0.fragment } as @Sendable (URLComponents) -> String?", { $0.fragment } as @Sendable (URLComponents) -> String?)
@@ -36,6 +58,9 @@ extension КаталогAPI {
         добавитьИзменение("FoundationEssentials.URLComponents.query(URLComponents,String?) set", "Void", "{ $0.query = $1 } as @Sendable (inout URLComponents, String?) -> Void", { $0.query = $1 } as @Sendable (inout URLComponents, String?) -> Void)
         добавить("FoundationEssentials.URLComponents.queryItems(URLComponents)", "[URLQueryItem]?", "{ $0.queryItems } as @Sendable (URLComponents) -> [URLQueryItem]?", { $0.queryItems } as @Sendable (URLComponents) -> [URLQueryItem]?)
         добавитьИзменение("FoundationEssentials.URLComponents.queryItems(URLComponents,[URLQueryItem]?) set", "Void", "{ $0.queryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) -> Void", { $0.queryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) -> Void)
+    }
+
+    private mutating func часть48() {
         добавить("FoundationEssentials.URLComponents.scheme(URLComponents)", "String?", "{ $0.scheme } as @Sendable (URLComponents) -> String?", { $0.scheme } as @Sendable (URLComponents) -> String?)
         добавитьИзменение("FoundationEssentials.URLComponents.scheme(URLComponents,String?) set", "Void", "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void", { if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void)
         добавить("FoundationEssentials.URLComponents.string(URLComponents)", "String?", "{ $0.string } as @Sendable (URLComponents) -> String?", { $0.string } as @Sendable (URLComponents) -> String?)
