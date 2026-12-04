@@ -4,6 +4,34 @@ import Testing
 @testable import КонтейнерНаблюдений
 
 struct СегментTests {
+    @Test func ростПоИсточникам() throws {
+        let путь = try корень()
+        defer { try? FileManager.default.removeItem(at: путь) }
+        let файл = путь.appendingPathComponent("сегмент.fumobs")
+        let запись = try Сегмент(кореньДанных: путь, запись: true)
+        var размеры = [Int]()
+        var предыдущий = 0
+        for (номер, источник) in ["а", "б", "а"].enumerated() {
+            let описание = ОписаниеНаблюдения(идентификатор: "шаг-\(номер)", тип: "вход", источник: источник)
+            let данные = Data(repeating: 1, count: номер + 1)
+            _ = try запись.добавить(описание, данные: данные)
+            _ = try запись.добавить(описание, данные: данные)
+            let конец = try Data(contentsOf: файл).count
+            размеры.append(конец - предыдущий)
+            предыдущий = конец
+        }
+        let рост = запись.рост
+        #expect(рост.map(\.байт) == размеры)
+        #expect(рост.map(\.квитанция.описание.источник) == ["а", "б", "а"])
+        запись.закрыть()
+        var байты = try Data(contentsOf: файл)
+        байты.append(0)
+        try байты.write(to: файл)
+        let чтение = try Сегмент(кореньДанных: путь, запись: false)
+        #expect(чтение.естьХвост)
+        #expect(чтение.рост == рост)
+    }
+
     func корень() throws -> URL {
         let путь = FileManager.default.temporaryDirectory.appendingPathComponent("контейнер-тест-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: false)
