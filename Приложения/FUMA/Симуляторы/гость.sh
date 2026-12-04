@@ -128,8 +128,10 @@ case "${1:-}" in
     test "$#" = 1
     (cd целые-linux; sha256sum --strict -c SHA256SUMS)
     (cd data-linux; sha256sum --strict -c SHA256SUMS)
+    (cd uuid-linux; sha256sum --strict -c SHA256SUMS)
     checked=(-D FUMA_LINUX_CHECKED_INTEGERS целые-linux/Модуль0.swift целые-linux/Подключение.swift
-              -D FUMA_LINUX_CHECKED_DATA data-linux/Data.swift)
+              -D FUMA_LINUX_CHECKED_DATA data-linux/Data.swift
+              -D FUMA_LINUX_CHECKED_UUID uuid-linux/UUID.swift)
     ;;
   "") test "$#" = 0 ;;
   *) exit 2 ;;

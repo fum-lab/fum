@@ -15,7 +15,7 @@ struct КаталогAPI: Sendable {
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, смещениеData, изменениеData, удалениеData, шагИтератораData
-        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов, явныйИнтервалDate
+        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов, явныйИнтервалDate, явныйUUID
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -60,6 +60,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-файловой-системы", "внешнее", "запрос-FileManager")
             case .явныйИнтервалDate:
                 признаки = ("чистая", "нет", "нет", "явный-интервал-Date")
+            case .явныйUUID:
+                признаки = ("чистая", "нет", "нет", "явное-значение-UUID")
             case .часы:
                 признаки = ("нечистая", "чтение-часов", "внешнее", "текущее-время-Date")
             case .байтыData:
@@ -232,6 +234,14 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Data.removeLast(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeLast($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
             задать("FoundationEssentials.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", .шагИтератораData, изменяет: true)
             задать("FoundationEssentials.Data.makeIterator(Data)", "Data.Iterator", "{ $0.makeIterator() } as @Sendable (Data) -> Data.Iterator", .байтыData)
+            задать("FoundationEssentials.UUID.!=(UUID,UUID)", "Bool", "{ $0 != $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
+            задать("FoundationEssentials.UUID.<(UUID,UUID)", "Bool", "{ $0 < $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
+            задать("FoundationEssentials.UUID.<=(UUID,UUID)", "Bool", "{ $0 <= $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
+            задать("FoundationEssentials.UUID.==(UUID,UUID)", "Bool", "{ $0 == $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
+            задать("FoundationEssentials.UUID.>(UUID,UUID)", "Bool", "{ $0 > $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
+            задать("FoundationEssentials.UUID.>=(UUID,UUID)", "Bool", "{ $0 >= $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
+            задать("FoundationEssentials.UUID.init(uuidString:String)", "UUID?", "{ UUID(uuidString: $0) } as @Sendable (String) -> UUID?", .явныйUUID)
+            задать("FoundationEssentials.UUID.uuidString(UUID)", "String", "{ $0.uuidString } as @Sendable (UUID) -> String", .явныйUUID)
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
             }
@@ -365,6 +375,9 @@ static func обзорКандидатовLinux() throws -> Data {
         подключитьLinux()
         #if FUMA_LINUX_CHECKED_DATA
         подключитьDataLinux()
+        #endif
+        #if FUMA_LINUX_CHECKED_UUID
+        подключитьUUIDLinux()
         #endif
         #endif
         #if FUMA_MACOS || FUMA_TEXT || FUMA_SELECTION

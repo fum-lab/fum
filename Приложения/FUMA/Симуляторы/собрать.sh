@@ -61,7 +61,13 @@ data=Приложения/FUMA/Привязки/Foundation/Data-Linux-ARM64
 guest mkdir -p data-linux
 COPYFILE_DISABLE=1 tar cf - -C "$data" Data.swift примеры.jq SHA256SUMS |
   guest tar xf - -C data-linux
+uuid=Приложения/FUMA/Привязки/Foundation/UUID-Linux-ARM64
+guest mkdir -p uuid-linux
+COPYFILE_DISABLE=1 tar cf - -C "$uuid" UUID.swift примеры.jq SHA256SUMS проверить.sh |
+  guest tar xf - -C uuid-linux
 guest bash гость.sh --проверенные-привязки
+uuid_count=$(guest bash uuid-linux/проверить.sh "$swiftc" ./fum "$graph/результат-uuid")
+printf 'UUID Foundation: %s сверенных ответов у каждого исполнителя\n' "$uuid_count"
 integers_count=$(guest bash целые-linux/проверить.sh "$swiftc" ./fum "$graph/результат-целых")
 printf 'Целые Swift: %s сверенных ответов у каждого исполнителя\n' "$integers_count"
 guest mkdir "$graph/проверка-данных"
