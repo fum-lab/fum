@@ -11,13 +11,38 @@ public struct СостояниеВниманияFUMA: Codable, Sendable {
     public let выборка: String
     public let связи: [String: [String]]
 
-    private struct Запрос: Encodable {
-        let раздел: String
-        let состояние: СостояниеВниманияFUMA
+    public enum Раздел: String, CaseIterable, Sendable { case обращение, выборка, причины }
+    public enum Отказ: Error, Equatable { case нетПрава }
+
+    private struct Проекция: Encodable {
+        let ревизия: РевизияРедактораFUMA
+        let обращение: ИсторияВниманияFUMA.Событие?
+        let выборка: String?
+        let корень: String?
+        let связи: [String: [String]]?
     }
 
-    public func прочитать(_ раздел: String, программой программа: ОпределениеОператора) throws -> Data {
-        let вход = try каноническиеДанные(Запрос(раздел: раздел, состояние: self))
+    private struct Запрос: Encodable {
+        let раздел: String
+        let доступны: [String]
+        let состояние: Проекция
+    }
+
+    func вход(_ раздел: String, разрешены: Set<Раздел>) throws -> Data {
+        let цель = Раздел(rawValue: раздел)
+        if let цель, !разрешены.contains(цель) { throw Отказ.нетПрава }
+        let данные = Проекция(ревизия: ревизия,
+            обращение: цель == .обращение ? обращение : nil,
+            выборка: цель == .выборка ? выборка : nil,
+            корень: цель == .причины ? корень : nil,
+            связи: цель == .причины ? связи : nil)
+        let доступны = раздел == "разделы" ? Раздел.allCases.filter(разрешены.contains).map(\.rawValue) : []
+        return try каноническиеДанные(Запрос(раздел: раздел, доступны: доступны, состояние: данные))
+    }
+
+    public func прочитать(_ раздел: String, программой программа: ОпределениеОператора,
+                          разрешены: Set<Раздел>) throws -> Data {
+        let вход = try вход(раздел, разрешены: разрешены)
         let ответ = try AutomationExecutor.выполнить(программа, вход: .текст(String(decoding: вход, as: UTF8.self)))
         guard case .текст(let json) = ответ.результат else { throw ОтказИстории.неверныйПлан }
         return Data(json.utf8)
