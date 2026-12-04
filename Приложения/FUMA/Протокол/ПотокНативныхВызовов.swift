@@ -55,8 +55,25 @@ public enum ПотокНативныхВызовов {
             try выход.write(contentsOf: данные)
         }
 
+        func разобрать(_ строка: Data) throws -> СтрокаПотокаAPI? {
+            guard события else {
+                return (try? декодировщик.decode(ЗапросПотокаAPI.self, from: строка)).map(СтрокаПотокаAPI.вызов)
+            }
+            do {
+                return try декодировщик.decode(СтрокаПотокаAPI.self, from: строка)
+            } catch {
+                // Опознанный конверт события сохраняет строгую проверку всего блока.
+                if let объект = try? JSONSerialization.jsonObject(with: строка) as? [String: Any],
+                   объект.keys.contains("событие") {
+                    throw error
+                }
+                return nil
+            }
+        }
+
         func обработать(_ строка: Data) async throws {
-            if события, case .событие(let пакет) = try декодировщик.decode(СтрокаПотокаAPI.self, from: строка) {
+            let разобранная = try разобрать(строка)
+            if case .событие(let пакет) = разобранная {
                 let каталог = КаталогAPI.общий
                 let событие = try СобытиеПотокаAPI(пакет) { ключ in
                     let имя = try каталог.ключВызова(ключ)
@@ -85,8 +102,7 @@ public enum ПотокНативныхВызовов {
                 try отправить(Ответ(id: nil, ошибка: "превышен-размер"))
                 return
             }
-            guard let запрос = try? декодировщик.decode(ЗапросПотокаAPI.self, from: строка),
-                  !запрос.id.isEmpty else {
+            guard case .вызов(let запрос) = разобранная, !запрос.id.isEmpty else {
                 guard !трансляция else { throw КаталогAPI.Отказ.аргументы }
                 try отправить(Ответ(id: nil, ошибка: "неверный-запрос"))
                 return
