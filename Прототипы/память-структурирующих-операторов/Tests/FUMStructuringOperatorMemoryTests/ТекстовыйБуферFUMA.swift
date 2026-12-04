@@ -3,6 +3,7 @@ import Testing
 @testable import FUMStructuringOperatorMemory
 #if canImport(Metal)
 import CoreGraphics
+import Metal
 #endif
 
 private struct ПамятьСтроки: Codable, Equatable {
@@ -153,6 +154,49 @@ private struct ПрограммыСтроки {
     #expect(пиксели[1 * ширина + 3] == 255)
     #expect(пиксели[6 * ширина + 3] == 0)
     #expect(пиксели == Data(маска))
+}
+
+@Test func выводMetalМасштабируетКадрБезПереворота() throws {
+    let программы = try ПрограммыСтроки()
+    func программа(_ пакет: String) throws -> ОпределениеОператора {
+        let url = программы.корень.appendingPathComponent("fuma/packages/\(пакет)/определение.json")
+        return try ОпределениеОператора.разобрать(Data(contentsOf: url))
+    }
+    let растр = try РастрMetal(программа: программа("растр-metal"), сетка: 4)
+    var сцена = РастрMetal.Сцена()
+    try сцена.добавить([[0, 2, 2], [1, 4, 2], [1, 4, 12], [1, 8, 12], [1, 8, 14], [1, 2, 14], [3]],
+        масштаб: 1, x: 0, y: 0)
+    let кадр = try растр.кадр(сцена, ширина: 6, высота: 8)
+    let показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal"),
+        устройство: кадр.устройство)
+    let ширина = 14, высота = 16
+    let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: ширина, height: высота,
+        mipmapped: false)
+    описание.storageMode = .shared
+    описание.usage = .shaderWrite
+    let текстура = try #require(кадр.устройство.makeTexture(descriptor: описание))
+    let очередь = try #require(кадр.устройство.makeCommandQueue())
+    let команда = try #require(очередь.makeCommandBuffer())
+    try показ.записать(кадр, в: текстура, команда: команда)
+    команда.commit()
+    команда.waitUntilCompleted()
+    try #require(команда.status == .completed)
+
+    var пиксели = [UInt8](repeating: 0, count: ширина * высота * 4)
+    пиксели.withUnsafeMutableBytes { байты in
+        текстура.getBytes(байты.baseAddress!, bytesPerRow: ширина * 4,
+            from: MTLRegionMake2D(0, 0, ширина, высота), mipmapLevel: 0)
+    }
+    func пиксель(_ x: Int, _ y: Int) -> [UInt8] {
+        let начало = (y * ширина + x) * 4
+        return Array(пиксели[начало..<(начало + 4)])
+    }
+    #expect(пиксель(7, 2) == [255, 255, 255, 255])
+    #expect(пиксель(8, 3) == [255, 255, 255, 255])
+    #expect(пиксель(7, 12) == [0, 0, 0, 255])
+    #expect(пиксель(3, 12) == [255, 255, 255, 255])
+    #expect(пиксель(2, 12) == [0, 0, 0, 255])
+    #expect(пиксель(13, 2) == [0, 0, 0, 255])
 }
 
 @Test func клавишаМеняетМаскуТекстаНаMetal() throws {

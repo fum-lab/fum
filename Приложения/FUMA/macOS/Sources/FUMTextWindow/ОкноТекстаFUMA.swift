@@ -1,5 +1,4 @@
 import AppKit
-import CoreGraphics
 import Foundation
 import FUMStructuringOperatorMemory
 import SwiftUI
@@ -17,9 +16,19 @@ struct ОкноТекстаFUMA: App {
                         NSApplication.shared.setActivationPolicy(.regular)
                         NSApplication.shared.activate()
                     }
+                    .task {
+                        await сеанс.ограничитьПроверкуПоказа()
+                    }
             case .failure(let ошибка):
                 Text("Редактор FUMA: \(String(describing: ошибка))")
                     .padding(24)
+                    .onAppear {
+                        if CommandLine.arguments.dropFirst().first == "--проверка-предъявления" {
+                            let строка = "Ошибка запуска редактора FUMA: \(ошибка)\n"
+                            try? FileHandle.standardError.write(contentsOf: Data(строка.utf8))
+                            exit(2)
+                        }
+                    }
             }
         }
         .windowResizability(.contentSize)
@@ -37,8 +46,9 @@ final class СеансОкнаТекста: ObservableObject {
         case нуженАбсолютныйКаталогИсторииВнеРепозитория
     }
 
-    @Published private(set) var кадр: CGImage
+    @Published private(set) var кадр: РастрMetal.Кадр
     @Published private(set) var состояние = "Первый кадр"
+    @Published private(set) var состояниеПоказа = ""
     @Published var раскладка = Раскладка.латиница
 
     var поиск: ПоискLEAPFUMA? { память.поиск }
@@ -50,14 +60,19 @@ final class СеансОкнаТекста: ObservableObject {
     private static let ширина = 640
     private static let высота = 110
     private let растр: РендерСтрокиMetal
+    let показ: ПредъявлениеМаскиMetal
     private let таблицы: [Раскладка: ТаблицаКлавишFUMA]
     private let редактор: РедакторСИсториейFUMA
     private var память: ПамятьРедактораFUMA { редактор.память }
-    private var подтверждённыйКадр: CGImage
+    private var подтверждённыйКадр: РастрMetal.Кадр
     private var номерСобытия = 0
-    private var номерКадра = 1
+    private(set) var номерКадра = 1
+    private let проверкаПоказа: Bool
 
     init(аргументы: [String]) throws {
+        проверкаПоказа = аргументы.dropFirst().first == "--проверка-предъявления"
+        let аргументы = проверкаПоказа && аргументы.count == 3
+            ? [аргументы[0], аргументы[2]] : аргументы
         guard [2, 4].contains(аргументы.count), аргументы[1].hasPrefix("/") else { throw Отказ.нуженПутьКРепозиторию }
         let корень = URL(filePath: аргументы[1], directoryHint: .isDirectory)
         var каталог: URL?
@@ -101,9 +116,11 @@ final class СеансОкнаТекста: ObservableObject {
             основание: СнимокТекстовогоРедактораFUMA(начало), профиль: "текстовый-буфер.1", каталог: каталог)
         let редактор = РедакторСИсториейFUMA(ввод: ввод, история: история)
         self.редактор = редактор
-        let первый = try Self.изображение(редактор.память.текст, растр: растр)
+        let первый = try Self.кадр(редактор.память.текст, растр: растр)
         кадр = первый
         подтверждённыйКадр = первый
+        показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
+            устройство: первый.устройство)
         if редактор.неполныйХвост {
             состояние = "Восстановлена версия \(номерВерсии) · неполный хвост истории"
         } else if номерВерсии != 0 {
@@ -123,9 +140,9 @@ final class СеансОкнаТекста: ObservableObject {
             фаза: фаза, модификаторы: модификаторы)
         let былПоиск = поиск != nil
         do {
-            var новыйКадр: CGImage?
+            var новыйКадр: РастрMetal.Кадр?
             let переход = try редактор.принять(событие, раскладка: таблица) { текст in
-                новыйКадр = try Self.изображение(текст, растр: растр)
+                новыйКадр = try Self.кадр(текст, растр: растр)
             }
             if переход.завершённыйШаг {
                 подтверждённыйКадр = новыйКадр ?? кадр
@@ -154,9 +171,9 @@ final class СеансОкнаТекста: ObservableObject {
     func перейти(_ команда: КомандаИсторииFUMA, ветвь: Int? = nil) {
         guard поиск == nil else { return }
         do {
-            var новыйКадр: CGImage?
+            var новыйКадр: РастрMetal.Кадр?
             let итог = try редактор.перейти(команда, ветвь: ветвь) { текст in
-                новыйКадр = try Self.изображение(текст, растр: растр)
+                новыйКадр = try Self.кадр(текст, растр: растр)
             }
             if let новыйКадр {
                 кадр = новыйКадр
@@ -169,9 +186,40 @@ final class СеансОкнаТекста: ObservableObject {
         }
     }
 
-    private static func изображение(_ память: ПамятьТекстаFUMA, растр: РендерСтрокиMetal) throws -> CGImage {
-        let маска = try растр.маска(память.текст, выделение: память.начало..<память.конец,
+    func предъявлено(_ квитанция: КвитанцияПоказаMetal) {
+        guard квитанция.номерКадра == номерКадра else { return }
+        состояниеПоказа = "Metal · \(квитанция.ширина) × \(квитанция.высота) пикселей · показан кадр \(номерКадра)"
+        if проверкаПоказа {
+            do {
+                let данные = try каноническиеДанные(квитанция)
+                try FileHandle.standardOutput.write(contentsOf: данные + Data([10]))
+                NSApplication.shared.terminate(nil)
+            } catch {
+                отказПоказа(String(describing: error))
+            }
+        }
+    }
+
+    func отказПоказа(_ причина: String) {
+        состояниеПоказа = "Metal · отказ предъявления · \(причина)"
+        if проверкаПоказа {
+            try? FileHandle.standardError.write(contentsOf: Data((состояниеПоказа + "\n").utf8))
+            exit(2)
+        }
+    }
+
+    func ограничитьПроверкуПоказа() async {
+        guard проверкаПоказа else { return }
+        do {
+            try await Task.sleep(for: .seconds(5))
+            отказПоказа("За 5 секунд не получена квитанция предъявления")
+        } catch {
+            return
+        }
+    }
+
+    private static func кадр(_ память: ПамятьТекстаFUMA, растр: РендерСтрокиMetal) throws -> РастрMetal.Кадр {
+        try растр.кадр(память.текст, выделение: память.начало..<память.конец,
             ширина: ширина, высота: высота, размер: 36, х: 16, база: 33)
-        return try РастрMetal.изображениеМаски(маска, ширина: ширина, высота: высота)
     }
 }

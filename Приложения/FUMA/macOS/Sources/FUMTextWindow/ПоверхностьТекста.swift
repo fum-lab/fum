@@ -41,7 +41,9 @@ struct ПоверхностьТекста: View {
                 Text("Версия \(сеанс.номерВерсии)").font(.caption.monospacedDigit())
             }
 
-            Image(decorative: сеанс.кадр, scale: 1)
+            ПолотноКадраMetal(кадр: сеанс.кадр, номерКадра: сеанс.номерКадра,
+                показ: сеанс.показ, предъявлено: сеанс.предъявлено, отказ: сеанс.отказПоказа)
+                .frame(minWidth: 640, minHeight: 110)
                 .accessibilityLabel("Строка, отрисованная Metal")
                 .focusable()
                 .focusEffectDisabled()
@@ -49,6 +51,9 @@ struct ПоверхностьТекста: View {
                 .onTapGesture { фокус = true }
 
             Text(сеанс.состояние).font(.caption.monospacedDigit())
+            if !сеанс.состояниеПоказа.isEmpty {
+                Text(сеанс.состояниеПоказа).font(.caption.monospacedDigit())
+            }
             if let поиск = сеанс.поиск {
                 let направление = поиск.направление == 1 ? "вперёд" : "назад"
                 if поиск.шаблон.isEmpty {

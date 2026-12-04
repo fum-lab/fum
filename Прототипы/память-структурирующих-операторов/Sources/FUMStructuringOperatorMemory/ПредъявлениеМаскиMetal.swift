@@ -1,0 +1,47 @@
+#if canImport(Metal)
+import Foundation
+import Metal
+
+/// Записывает кадр с покрытием в текстуру, сохраняя верхнюю строку и пропорции.
+public struct ПредъявлениеМаскиMetal {
+    private struct Выпуск: Decodable {
+        let профиль: String
+        let функция: String
+        let msl: String
+    }
+
+    private let конвейер: any MTLComputePipelineState
+
+    public init(программа: ОпределениеОператора, устройство: any MTLDevice) throws {
+        let наблюдение = try AutomationExecutor.выполнить(программа, вход: .текст(#"{"версия":1}"#))
+        guard case .текст(let json) = наблюдение.результат else { throw РастрMetal.Ошибка.команда }
+        let выпуск = try JSONDecoder().decode(Выпуск.self, from: Data(json.utf8))
+        guard выпуск.профиль == "fum.предъявление-маски-metal.1" else { throw РастрMetal.Ошибка.команда }
+        let библиотека = try устройство.makeLibrary(source: выпуск.msl, options: nil)
+        guard let функция = библиотека.makeFunction(name: выпуск.функция) else { throw РастрMetal.Ошибка.команда }
+        конвейер = try устройство.makeComputePipelineState(function: функция)
+    }
+
+    /// Вызывающий предъявляет drawable и подтверждает командный буфер после успешной записи.
+    public func записать(_ кадр: РастрMetal.Кадр, в текстура: any MTLTexture,
+                        команда: any MTLCommandBuffer) throws {
+        guard текстура.textureType == .type2D, текстура.pixelFormat == .bgra8Unorm,
+              (1...16_384).contains(текстура.width), (1...16_384).contains(текстура.height),
+              кадр.устройство.registryID == конвейер.device.registryID,
+              текстура.device.registryID == конвейер.device.registryID,
+              команда.device.registryID == конвейер.device.registryID
+        else { throw РастрMetal.Ошибка.команда }
+        guard let вычисление = команда.makeComputeCommandEncoder() else { throw РастрMetal.Ошибка.устройство }
+        вычисление.setComputePipelineState(конвейер)
+        вычисление.setBuffer(кадр.покрытие, offset: 0, index: 0)
+        var размер = SIMD2(UInt32(кадр.ширина), UInt32(кадр.высота))
+        вычисление.setBytes(&размер, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 1)
+        вычисление.setTexture(текстура, index: 0)
+        let ширина = конвейер.threadExecutionWidth
+        let высота = конвейер.maxTotalThreadsPerThreadgroup / ширина
+        вычисление.dispatchThreads(MTLSize(width: текстура.width, height: текстура.height, depth: 1),
+            threadsPerThreadgroup: MTLSize(width: ширина, height: высота, depth: 1))
+        вычисление.endEncoding()
+    }
+}
+#endif

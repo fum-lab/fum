@@ -79,7 +79,28 @@ public struct РастрMetal {
         }
     }
 
+    public struct Кадр {
+        let покрытие: any MTLBuffer
+        public let ширина, высота: Int
+        public var устройство: any MTLDevice { покрытие.device }
+
+        public func прочитатьМаску() throws -> [UInt8] {
+            let число = ширина * высота
+            let указатель = покрытие.contents().bindMemory(to: UInt32.self, capacity: число)
+            return try withExtendedLifetime(покрытие) {
+                try UnsafeBufferPointer(start: указатель, count: число).map {
+                    guard let уровень = UInt8(exactly: $0) else { throw Ошибка.выполнение }
+                    return уровень
+                }
+            }
+        }
+    }
+
     public func маска(_ сцена: Сцена, ширина: Int, высота: Int) throws -> [UInt8] {
+        try кадр(сцена, ширина: ширина, высота: высота).прочитатьМаску()
+    }
+
+    public func кадр(_ сцена: Сцена, ширина: Int, высота: Int) throws -> Кадр {
         guard (1...2048).contains(ширина), (1...2048).contains(высота),
               ширина * высота * (сцена.рёбра.count / 2) <= 500_000_000 else { throw Ошибка.предел }
         let n = ширина * высота
@@ -102,12 +123,7 @@ public struct РастрMetal {
         команда.commit()
         команда.waitUntilCompleted()
         guard команда.status == .completed else { throw Ошибка.выполнение }
-        return try withExtendedLifetime(выход) {
-            try UnsafeBufferPointer(start: результат, count: n).map {
-                guard let уровень = UInt8(exactly: $0) else { throw Ошибка.выполнение }
-                return уровень
-            }
-        }
+        return Кадр(покрытие: выход, ширина: ширина, высота: высота)
     }
 }
 #endif

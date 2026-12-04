@@ -1,0 +1,63 @@
+{
+  "схема": "fum.определение-оператора.2",
+  "идентификатор": "предъявление-маски-metal",
+  "версия": 1,
+  "определения": [],
+  "правила": [],
+  "шаги": [
+    {
+      "идентификатор": "породить-шейдер",
+      "оператор": "вычислить-JSON",
+      "аргументы": {
+        "граф": {
+          "схема": "fuma.граф-JSON.2",
+          "числа": "целые64-без-дробей",
+          "переменные": [
+            {
+              "имя": "версия",
+              "значение": [
+                "потребовать-диапазон",
+                [
+                  "путь",
+                  [
+                    "переменная",
+                    "вход"
+                  ],
+                  "версия"
+                ],
+                1,
+                1
+              ]
+            }
+          ],
+          "результат": {
+            "профиль": "fum.предъявление-маски-metal.1",
+            "функция": "presentMask",
+            "msl": [
+              "соединить",
+              "#include <metal_stdlib>\n",
+              "using namespace metal;\n",
+              "kernel void presentMask(device const uint *mask [[buffer(0)]],\n",
+              "                        constant uint2 &source [[buffer(1)]],\n",
+              "                        texture2d<float, access::write> target [[texture(0)]],\n",
+              "                        uint2 p [[thread_position_in_grid]]) {\n",
+              "    const uint2 size(target.get_width(), target.get_height());\n",
+              "    if (any(p >= size)) return;\n",
+              "    const bool fitWidth = size.x * source.y <= size.y * source.x;\n",
+              "    const uint2 content = fitWidth ? uint2(size.x, max(1u, size.x * source.y / source.x))\n",
+              "                                   : uint2(max(1u, size.y * source.x / source.y), size.y);\n",
+              "    const uint2 origin = (size - content) / 2;\n",
+              "    float level = 0;\n",
+              "    if (all(p >= origin) && all(p < origin + content)) {\n",
+              "        const uint2 sample = (p - origin) * source / content;\n",
+              "        level = float(min(mask[sample.y * source.x + sample.x], 255u)) / 255.0f;\n",
+              "    }\n",
+              "    target.write(float4(level, level, level, 1.0f), p);\n",
+              "}\n"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
