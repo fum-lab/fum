@@ -68,6 +68,29 @@ public final class ЖурналРазмеровFUMA {
         return try вычислить(запись, наблюдение: наблюдение)
     }
 
+    /// Копирует подтверждённые записи между переходами на исполнителе сеанса.
+    public func скопировать(из архив: URL, в резерв: URL, сеанс: UUID) throws {
+        guard каталог.standardizedFileURL.path == Self.каталог(в: архив, сеанс: сеанс).standardizedFileURL.path else {
+            throw ОшибкаИсполнения("размер-поверхности", "Журнал относится к другому сеансу")
+        }
+        guard let текущий else { return }
+        let менеджер = FileManager.default
+        let цель = Self.каталог(в: резерв, сеанс: сеанс)
+        try менеджер.createDirectory(at: цель.deletingLastPathComponent(), withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        try менеджер.createDirectory(at: цель, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        for поколение in 1...текущий.поколение {
+            let имя = "размер-\(поколение).json"
+            let копия = цель.appendingPathComponent(имя)
+            let данные = try Data(contentsOf: каталог.appendingPathComponent(имя))
+            try данные.write(to: копия, options: .withoutOverwriting)
+            guard try Self.воспроизвести(копия).поколение == поколение else {
+                throw ОшибкаИсполнения("размер-поверхности", "Поколение копии не совпало")
+            }
+        }
+    }
+
     private static func вычислить(
         _ запись: ВоспроизводимыйГраф.Запись, наблюдение: РазмерПоверхностиFUMA
     ) throws -> РазмерПоверхностиFUMA {
