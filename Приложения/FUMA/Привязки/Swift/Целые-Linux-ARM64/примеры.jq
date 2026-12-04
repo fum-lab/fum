@@ -49,3 +49,23 @@ caseFor($type; ("trailingZeroBitCount("+$type+")"); {"1":"0"}; ($w.width|tostrin
 (caseFor($type; ("trailingZeroBitCount("+$type+")"); {"1":"8"}; "3") | .id += "-eight"),
 caseFor($type; ("nonzeroBitCount("+$type+")"); {"1":"0"}; "0"),
 (caseFor($type; ("nonzeroBitCount("+$type+")"); {"1":"5"}; "2") | .id += "-five")
+,
+(({"8":"1","16":"256","32":"16777216","64":"72057594037927936","128":"1329227995784915872903807060280344576"}[($w.width|tostring)]) as $swapped |
+(
+  ("byteSwapped("+$type+")", "bigEndian("+$type+")", "init(bigEndian:"+$type+")") as $op |
+  caseFor($type; $op; {"1":"1"}; $swapped)
+),
+(
+  ("littleEndian("+$type+")", "init(littleEndian:"+$type+")") as $op |
+  caseFor($type; $op; {"1":"1"}; "1")
+),
+(caseFor($type; ("byteSwapped("+$type+")"); {"1":$swapped}; "1") | .id += "-reverse"),
+((if $signed then "UInt" else "Int" end) +
+  (if $w.native then "" else ($w.width|tostring) end)) as $other |
+caseFor($type; ("init(bitPattern:"+$other+")"); {"1":(if $signed then $w.umax else $w.min end)};
+  (if $signed then "-1" else ($w.min | ltrimstr("-")) end)),
+(if $type == "Int128" then empty else caseFor($type; ("magnitude("+$type+")"); {"1":(if $signed then $w.min else $w.umax end)};
+  (if $signed then ($w.min | ltrimstr("-")) else $w.umax end)) end),
+caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax end)};
+  (if $signed then "-1" else "1" end)),
+(caseFor($type; ("signum("+$type+")"); {"1":"0"}; "0") | .id += "-zero"))
