@@ -1085,7 +1085,7 @@ enum ПроверкаSDK {
 
     static func исходникиLinux(_ пути: [String]) throws {
         guard пути.count >= 4 else {
-            throw Отказ("--исходник-кандидатов-linux отчёт.json новый-каталог граф.symbols.json …")
+            throw Отказ("Укажите отчёт SIL, новый каталог и графы Linux")
         }
         let строки = try JSONDecoder().decode([СтрокаLinux].self,
             from: Data(contentsOf: URL(fileURLWithPath: пути[1])))
@@ -1131,6 +1131,25 @@ enum ПроверкаSDK {
         }
         let выход = URL(fileURLWithPath: пути[2]).standardizedFileURL
         try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
+        if пути[0] == "--пробы-ссылок-linux" {
+            var ключи: [String] = []
+            for (номер, импорты) in порядок.enumerated() {
+                let записи = группы[импорты]!.map(\.запись).sorted { $0.ключ < $1.ключ }
+                var строки = [меткаПривязок]
+                строки += Set(["Foundation", импортSDK(импорты.модуль)] + импорты.зависимости).sorted().map { "import " + $0 }
+                if записи.contains(where: { $0.вызов.contains("ВладелецAPI<") }) { строки.append(исходникВладельца) }
+                строки.append("@MainActor @inline(never) private func observe<T>(_ value: T) {}")
+                for запись in записи {
+                    строки.append("@MainActor public func probe\(ключи.count)() { observe(\(запись.вызов)) }")
+                    ключи.append(запись.ключ)
+                }
+                let код = строки.joined(separator: "\n") + "\n"
+                try Data(код.utf8).write(to: выход.appendingPathComponent("Пробы\(номер).swift"),
+                                       options: .withoutOverwriting)
+            }
+            try документJSON(ключи).write(to: выход.appendingPathComponent("ключи.json"), options: .withoutOverwriting)
+            return
+        }
         for (номер, импорты) in порядок.enumerated() {
             let набор = СписокПривязок(модуль: импорты.модуль,
                                      проверенныеLinux: группы[импорты]!.map(\.запись))
