@@ -594,7 +594,7 @@ extension ПроверкаSDK.Библиотеки {
     static func регистрацииВыпускаSDK(_ корень: URL, _ модуль: String, _ импорты: ИмпортыЦели,
                                       недоступные: [String: String], дополнения: [Запись] = [],
                                       главныйАктор: [String] = [], кодировкиLinux: [String: String] = [:],
-                                      локалиLinux: [String: ПереносЛокали] = [:]) throws -> String {
+                                      локалиLinux: [String: ПереносЛокали] = [:], вызовыLinux: [String] = []) throws -> String {
         let записи = try выбранные(корень, [модуль], nil)
         let новыеКлючи = Set(дополнения.map(\.ключ))
         guard новыеКлючи.count == дополнения.count, новыеКлючи.isDisjoint(with: записи.keys),
@@ -621,19 +621,76 @@ extension ПроверкаSDK.Библиотеки {
         let изоляция = Set(главныйАктор)
         guard изоляция.count == главныйАктор.count, изоляция.isSubset(of: записи.keys),
               изоляция.isDisjoint(with: отказы.keys) else { throw Отказ("Неверные ключи изоляции общего выпуска SDK") }
-        let перенос = Set(кодировкиLinux.keys).union(локалиLinux.keys)
-        guard перенос.count == кодировкиLinux.count + локалиLinux.count,
+        let вызовы = Set(вызовыLinux)
+        let перенос = Set(кодировкиLinux.keys).union(локалиLinux.keys).union(вызовы)
+        guard перенос.count == кодировкиLinux.count + локалиLinux.count + вызовыLinux.count,
               перенос.isSubset(of: записи.keys), перенос.isDisjoint(with: отказы.keys),
               перенос.isDisjoint(with: изоляция) else { throw Отказ("Неверные ключи переносов Foundation Linux") }
         let профиль = try (Array(записи.values) + дополнения).map { запись in
             if изоляция.contains(запись.ключ) { return try изолироватьНаГлавномАкторе(запись) }
             if let свойство = кодировкиLinux[запись.ключ] { return try перенестиКодировкуLinux(запись, свойство) }
             if let локаль = локалиLinux[запись.ключ] { return try перенестиЛокальLinux(запись, локаль) }
+            if вызовы.contains(запись.ключ) { return try перенестиВызовLinux(запись) }
             return применитьНедоступность(запись, отказы)
         }
             .sorted { $0.ключ < $1.ключ }
         let импортыСборки = дополняют.union(профиль.flatMap(\.импорты)).sorted()
         return часть("модуль1", импортыСборки, профиль, импортыПеревода: импорты.дополняют.sorted())
+    }
+
+    private static let публичныеФормыLinux: [String: (исходная: String, доступная: String)] = {
+        var формы = [String: (исходная: String, доступная: String)]()
+        func добавить(_ имя: String, _ входы: [String], _ выход: String, метки: [String] = [],
+                      _ исходная: String, _ доступная: String, проверка: Bool = false) {
+            let исходная = Привязка(имя: "Foundation." + имя, выражение: "{ " + исходная + " }", входы: входы,
+                                    выход: выход, метки: метки)
+            let доступная = Привязка(имя: исходная.имя, выражение: "{ " + доступная + " }", входы: входы,
+                                     выход: выход, метки: метки, адаптерМожетОтказать: проверка)
+            let ключ = исходная.ключ
+            формы[ключ] = (регистрацияSDK(исходная, ключ: ключ), регистрацияSDK(доступная, ключ: ключ))
+        }
+
+        let проверкаПути = "guard !$0.isEmpty else { throw CocoaError(.fileReadInvalidFileName) }; "
+        добавить("NSURL.fileURL", ["String"], "URL", метки: ["withPath"],
+                 "NSURL.fileURL(withPath: $0)", проверкаПути + "return URL(fileURLWithPath: $0)", проверка: true)
+        добавить("NSURL.fileURL", ["String", "Bool"], "URL", метки: ["withPath", "isDirectory"],
+                 "NSURL.fileURL(withPath: $0, isDirectory: $1)",
+                 проверкаПути + "return URL(fileURLWithPath: $0, isDirectory: $1)", проверка: true)
+        добавить("NSURL.fileURL", ["String", "Bool", "URL?"], "URL", метки: ["withPath", "isDirectory", "relativeTo"],
+                 "NSURL.fileURL(withPath: $0, isDirectory: $1, relativeTo: $2)",
+                 проверкаПути + "return URL(fileURLWithPath: $0, isDirectory: $1, relativeTo: $2)", проверка: true)
+        добавить("NSURL.fileURL", ["String", "URL?"], "URL", метки: ["withPath", "relativeTo"],
+                 "NSURL.fileURL(withPath: $0, relativeTo: $1)",
+                 проверкаПути + "let каталог = NSURL(fileURLWithPath: $0, relativeTo: $1).hasDirectoryPath; "
+                     + "return URL(fileURLWithPath: $0, isDirectory: каталог, relativeTo: $1)", проверка: true)
+        добавить("NSURL.absoluteURL", ["Data", "URL?"], "URL", метки: ["withDataRepresentation", "relativeTo"],
+                 "NSURL.absoluteURL(withDataRepresentation: $0, relativeTo: $1)",
+                 "let объект = NSURL(absoluteURLWithDataRepresentation: $0, relativeTo: $1); "
+                     + "guard !объект.absoluteString.isEmpty else { throw CocoaError(.coderInvalidValue) }; "
+                     + "return объект as URL", проверка: true)
+        добавить("NSURL.init", ["String", "Bool"], "NSURL?", метки: ["string", "encodingInvalidCharacters"],
+                 "NSURL(string: $0, encodingInvalidCharacters: $1)",
+                 "$0.isEmpty ? NSURL(string: $0) : URL(string: $0, encodingInvalidCharacters: $1).map { $0 as NSURL }")
+        добавить("NSDate.addingTimeInterval", ["NSDate", "TimeInterval"], "NSDate",
+                 "$0.addingTimeInterval($1)", "$0.addingTimeInterval($1) as NSDate")
+        добавить("NSDate.now", [], "Date", "NSDate.now", "Date.now")
+
+        let вSwiftURL = "?.map { $0 as URL }"
+        let поиск = "$0.urls(forResourcesWithExtension: $1, subdirectory: $2)"
+        добавить("Bundle.urls", ["Bundle", "String?", "String?"], "[URL]?", поиск, поиск + вSwiftURL)
+        let локализованныйПоиск = "$0.urls(forResourcesWithExtension: $1, subdirectory: $2, localization: $3)"
+        добавить("Bundle.urls", ["Bundle", "String?", "String?", "String?"], "[URL]?",
+                 локализованныйПоиск, локализованныйПоиск + вSwiftURL)
+        добавить("Bundle.urls", ["String?", "String?", "URL"], "[URL]?", метки: ["forResourcesWithExtension", "subdirectory", "in"],
+                 "Bundle.urls(forResourcesWithExtension: $0, subdirectory: $1, in: $2)",
+                 "Bundle(url: $2)?.urls(forResourcesWithExtension: $0, subdirectory: $1)" + вSwiftURL)
+        return формы
+    }()
+
+    static func перенестиВызовLinux(_ запись: Запись) throws -> Запись {
+        guard let форма = публичныеФормыLinux[запись.ключ], форма.исходная.utf8.elementsEqual(запись.строка.utf8)
+        else { throw Отказ("Не подтверждена исходная форма вызова " + запись.ключ) }
+        return Запись(ключ: запись.ключ, строка: форма.доступная, импорты: запись.импорты)
     }
 
     struct ПереносЛокали: Decodable {

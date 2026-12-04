@@ -1137,6 +1137,35 @@ import Testing
         }
     }
 
+    @Test func общийВыпускFoundationСохраняетБазуФайловогоURL() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let ключ = "Foundation.NSURL.fileURL(withPath:String,relativeTo:URL?)"
+        let старый = "{ NSURL.fileURL(withPath: $0, relativeTo: $1) } as @Sendable (String, URL?) -> URL"
+        let строка = "        добавить(\"\(ключ)\", \"URL\", \(String(reflecting: старый)), \(старый))"
+        let запись = ПроверкаSDK.Регистрация(ключ: ключ, строка: строка, импорты: ["import Foundation"])
+        let перенос = try Б.перенестиВызовLinux(запись)
+        #expect(перенос.ключ == ключ)
+        #expect(перенос.импорты == запись.импорты)
+        #expect(перенос.строка.contains("guard !$0.isEmpty else { throw CocoaError(.fileReadInvalidFileName) }"))
+        #expect(перенос.строка.contains("NSURL(fileURLWithPath: $0, relativeTo: $1).hasDirectoryPath"))
+        #expect(перенос.строка.contains("return URL(fileURLWithPath: $0, isDirectory: каталог, relativeTo: $1)"))
+        #expect(перенос.строка.contains("as @Sendable (String, URL?) throws -> URL"))
+        #expect(throws: Отказ.self) {
+            try Б.перенестиВызовLinux(.init(ключ: ключ, строка: строка.replacingOccurrences(of: "-> URL", with: "-> URL?"), импорты: запись.импорты))
+        }
+    }
+
+    @Test func общийВыпускFoundationОтказываетДоНепредставимогоПреобразованияURL() throws {
+        let ключ = "Foundation.NSURL.absoluteURL(withDataRepresentation:Data,relativeTo:URL?)"
+        let старый = "{ NSURL.absoluteURL(withDataRepresentation: $0, relativeTo: $1) } as @Sendable (Data, URL?) -> URL"
+        let строка = "        добавить(\"\(ключ)\", \"URL\", \(String(reflecting: старый)), \(старый))"
+        let запись = ПроверкаSDK.Регистрация(ключ: ключ, строка: строка, импорты: ["import Foundation"])
+        let перенос = try ПроверкаSDK.Библиотеки.перенестиВызовLinux(запись)
+        #expect(перенос.ключ == ключ)
+        #expect(перенос.строка.contains("guard !объект.absoluteString.isEmpty else { throw CocoaError(.coderInvalidValue) }; return объект as URL"))
+        #expect(перенос.строка.contains("as @Sendable (Data, URL?) throws -> URL"))
+    }
+
     @Test func общийВыпускFoundationСохраняетТипыNSLocaleЧерезПубличноеЧтение() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         func запись(_ ключ: String, _ тип: String, _ вызов: String) -> ПроверкаSDK.Регистрация {

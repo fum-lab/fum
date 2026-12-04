@@ -119,3 +119,40 @@
 {"id":"locale-englishLocale","операция":"Foundation.NSLocale.init(localeIdentifier:String)","аргументы":{"1":"\"en\"","сохранить":"englishLocale"}}
 {"id":"locale-absent-currency","операция":"Foundation.NSLocale.currencyCode(NSLocale)","аргументы":{"1":"@englishLocale"}}
 {"id":"locale-autoupdating","операция":"Foundation.NSLocale.autoupdatingCurrent()","аргументы":{"сохранить":"autoLocale"}}
+{"id":"url-base","операция":"Foundation.URL.init(string:String)","аргументы":{"1":"\"file:///fum-probe/root/\"","сохранить":"fileBase"}}
+{"id":"url-inferred","операция":"Foundation.NSURL.fileURL(withPath:String,relativeTo:URL?)","аргументы":{"1":"\"missing/\"","2":"@fileBase","сохранить":"fileInferred"}}
+{"id":"url-inferred-relative","операция":"Foundation.URL.relativeString(URL)","аргументы":{"1":"@fileInferred"}}
+{"id":"url-inferred-absolute","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@fileInferred"}}
+{"id":"url-inferred-kind","операция":"Foundation.URL.hasDirectoryPath(URL)","аргументы":{"1":"@fileInferred"}}
+{"id":"url-explicit-directory","операция":"Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool,relativeTo:URL?)","аргументы":{"1":"\"missing\"","2":"true","3":"@fileBase","сохранить":"fileDirectory"}}
+{"id":"url-explicit-relative","операция":"Foundation.URL.relativeString(URL)","аргументы":{"1":"@fileDirectory"}}
+{"id":"url-explicit-kind","операция":"Foundation.URL.hasDirectoryPath(URL)","аргументы":{"1":"@fileDirectory"}}
+{"id":"url-plain","операция":"Foundation.NSURL.fileURL(withPath:String)","аргументы":{"1":"\"/fum-probe/with space\"","сохранить":"filePlain"}}
+{"id":"url-plain-absolute","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@filePlain"}}
+{"id":"url-explicit-file","операция":"Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool)","аргументы":{"1":"\"/fum-probe/dir/\"","2":"false","сохранить":"fileExplicit"}}
+{"id":"url-explicit-file-absolute","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@fileExplicit"}}
+{"id":"url-empty-plain","операция":"Foundation.NSURL.fileURL(withPath:String)","аргументы":{"1":"\"\""}}
+{"id":"url-empty-kind","операция":"Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool)","аргументы":{"1":"\"\"","2":"false"}}
+{"id":"url-empty-relative","операция":"Foundation.NSURL.fileURL(withPath:String,relativeTo:URL?)","аргументы":{"1":"\"\"","2":"@fileBase"}}
+{"id":"url-empty-relative-kind","операция":"Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool,relativeTo:URL?)","аргументы":{"1":"\"\"","2":"true","3":"@fileBase"}}
+{"id":"url-data","операция":"Foundation.NSURL.absoluteURL(withDataRepresentation:Data,relativeTo:URL?)","аргументы":{"1":"\"Y2hpbGQlMjBmaWxl\"","2":"@fileBase","сохранить":"fileData"}}
+{"id":"url-data-absolute","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@fileData"}}
+{"id":"url-empty-data-base","операция":"Foundation.NSURL.absoluteURL(withDataRepresentation:Data,relativeTo:URL?)","аргументы":{"1":"\"\"","2":"@fileBase","сохранить":"fileEmptyBase"}}
+{"id":"url-empty-data-base-result","операция":"Foundation.URL.absoluteString(URL)","аргументы":{"1":"@fileEmptyBase"}}
+{"id":"url-empty-data","операция":"Foundation.NSURL.absoluteURL(withDataRepresentation:Data,relativeTo:URL?)","аргументы":{"1":"\"\"","2":"null"}}
+{"id":"url-parse","операция":"Foundation.NSURL.init(string:String,encodingInvalidCharacters:Bool)","аргументы":{"1":"\"https://example.com/a b\"","2":"true","сохранить":"parsedURL"}}
+{"id":"url-parse-escaped","операция":"Foundation.NSURL.absoluteString(NSURL)","аргументы":{"1":"@!parsedURL"}}
+{"id":"url-parse-strict","операция":"Foundation.NSURL.init(string:String,encodingInvalidCharacters:Bool)","аргументы":{"1":"\"https://example.com/a b\"","2":"false","сохранить":"strictParse"}}
+{"id":"url-parse-strict-read","операция":"Foundation.NSURL.absoluteString(NSURL)","аргументы":{"1":"@!strictParse"}}
+{"id":"url-parse-empty","операция":"Foundation.NSURL.init(string:String,encodingInvalidCharacters:Bool)","аргументы":{"1":"\"\"","2":"true","сохранить":"parsedEmpty"}}
+{"id":"url-parse-empty-read","операция":"Foundation.NSURL.absoluteString(NSURL)","аргументы":{"1":"@!parsedEmpty"}}
+{"id":"date-reference","операция":"Foundation.NSDate.init(timeIntervalSinceReferenceDate:TimeInterval)","аргументы":{"1":"12345","сохранить":"referenceDate"}}
+{"id":"date-add","операция":"Foundation.NSDate.addingTimeInterval(NSDate,TimeInterval)","аргументы":{"1":"@referenceDate","2":"0.25","сохранить":"laterDate"}}
+{"id":"date-later","операция":"Foundation.NSDate.timeIntervalSinceReferenceDate(NSDate)","аргументы":{"1":"@laterDate"}}
+{"id":"date-now","операция":"Foundation.NSDate.now()","аргументы":{"сохранить":"currentDate"}}
+{"id":"bundle-main","операция":"Foundation.Bundle.main()","аргументы":{"сохранить":"mainBundle"}}
+{"id":"bundle-find","операция":"Foundation.Bundle.urls(Bundle,String?,String?)","аргументы":{"1":"@mainBundle","2":"\"fum-probe-absent\"","3":"null"}}
+{"id":"bundle-find-localized","операция":"Foundation.Bundle.urls(Bundle,String?,String?,String?)","аргументы":{"1":"@mainBundle","2":"\"fum-probe-absent\"","3":"null","4":"\"en\""}}
+{"id":"bundle-main-url","операция":"Foundation.Bundle.bundleURL(Bundle)","аргументы":{"1":"@mainBundle","сохранить":"mainBundleURL"}}
+{"id":"bundle-find-in","операция":"Foundation.Bundle.urls(forResourcesWithExtension:String?,subdirectory:String?,in:URL)","аргументы":{"1":"\"fum-probe-absent\"","2":"null","3":"@mainBundleURL"}}
+{"id":"bundle-find-in-missing","операция":"Foundation.Bundle.urls(forResourcesWithExtension:String?,subdirectory:String?,in:URL)","аргументы":{"1":"\"fum-probe-absent\"","2":"null","3":"@!fileBase"}}

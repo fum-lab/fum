@@ -3793,7 +3793,7 @@ func исходникBase64(_ данные: Data) throws -> String {
             }
             if пути.first == "--регистрации-выпуска-sdk" {
                 var основные = пути
-                let флагиLinux = ["--главный-актор-linux", "--коды-кодировок-linux", "--локали-linux"]
+                let флагиLinux = ["--главный-актор-linux", "--коды-кодировок-linux", "--локали-linux", "--вызовы-linux"]
                 var файлыLinux = [String: URL]()
                 while основные.count >= 7 && основные[2] == "Foundation" {
                     let флаг = основные[основные.count - 2]
@@ -3823,9 +3823,10 @@ func исходникBase64(_ данные: Data) throws -> String {
                 let локали = try файлыLinux["--локали-linux"].map {
                     try декодер.decode([String: Б.ПереносЛокали].self, from: Data(contentsOf: $0))
                 } ?? [:]
+                let вызовы = try файлыLinux["--вызовы-linux"].map { try декодер.decode([String].self, from: Data(contentsOf: $0)) } ?? []
                 let код = try Б.регистрацииВыпускаSDK(библиотека, пути[2], импорты, недоступные: отказы,
                                                     дополнения: новые, главныйАктор: актор, кодировкиLinux: кодировки,
-                                                    локалиLinux: локали)
+                                                    локалиLinux: локали, вызовыLinux: вызовы)
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
