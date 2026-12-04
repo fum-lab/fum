@@ -100,20 +100,7 @@ final class СеансОкнаТекста: ObservableObject {
         режим = РежимОкна(аргументы)
         let аргументы = режим != .обычный
             ? [аргументы[0]] + аргументы.dropFirst(2) : аргументы
-        guard [2, 4].contains(аргументы.count), аргументы[1].hasPrefix("/") else { throw Отказ.нуженПутьКРепозиторию }
-        guard режим != .клавиша || аргументы.count == 2 else { throw Отказ.проверкаКлавишиТребуетПустогоСеанса }
-        let корень = URL(filePath: аргументы[1], directoryHint: .isDirectory)
-        var каталог: URL?
-        if аргументы.count == 4 {
-            guard аргументы[2] == "--история", аргументы[3].hasPrefix("/") else {
-                throw Отказ.нуженАбсолютныйКаталогИсторииВнеРепозитория
-            }
-            let адрес = URL(filePath: аргументы[3], directoryHint: .isDirectory)
-            var отношение: FileManager.URLRelationship = .other
-            try FileManager.default.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: адрес)
-            guard отношение == .other else { throw Отказ.нуженАбсолютныйКаталогИсторииВнеРепозитория }
-            каталог = адрес
-        }
+        let (корень, каталог) = try Self.вход(аргументы, режим: режим)
 
         func данные(_ путь: String) throws -> Data {
             try Data(contentsOf: корень.appending(path: путь))
@@ -154,6 +141,33 @@ final class СеансОкнаТекста: ObservableObject {
         } else if номерВерсии != 0 {
             состояние = "Восстановлена версия \(номерВерсии) · выделение \(память.текст.начало)…\(память.текст.конец)"
         }
+    }
+
+    private static func вход(_ аргументы: [String], режим: РежимОкна) throws -> (URL, URL?) {
+        let файлы = FileManager.default
+        if аргументы.count == 1, Bundle.main.bundleIdentifier == "fum.app.text-editor",
+           let ресурсы = Bundle.main.resourceURL {
+            guard режим == .обычный else { return (ресурсы, nil) }
+            let поддержка = try файлы.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                appropriateFor: nil, create: true)
+            let каталог = поддержка.appending(path: "fum.app.text-editor/История", directoryHint: .isDirectory)
+            try файлы.createDirectory(at: каталог, withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700])
+            return (ресурсы, каталог)
+        }
+
+        guard [2, 4].contains(аргументы.count), аргументы[1].hasPrefix("/") else { throw Отказ.нуженПутьКРепозиторию }
+        guard режим != .клавиша || аргументы.count == 2 else { throw Отказ.проверкаКлавишиТребуетПустогоСеанса }
+        let корень = URL(filePath: аргументы[1], directoryHint: .isDirectory)
+        guard аргументы.count == 4 else { return (корень, nil) }
+        guard аргументы[2] == "--история", аргументы[3].hasPrefix("/") else {
+            throw Отказ.нуженАбсолютныйКаталогИсторииВнеРепозитория
+        }
+        let адрес = URL(filePath: аргументы[3], directoryHint: .isDirectory)
+        var отношение: FileManager.URLRelationship = .other
+        try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: адрес)
+        guard отношение == .other else { throw Отказ.нуженАбсолютныйКаталогИсторииВнеРепозитория }
+        return (корень, адрес)
     }
 
     func потерянФокус() {
