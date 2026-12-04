@@ -1,6 +1,7 @@
 import MetalKit
 import SwiftUI
 import FUMStructuringOperatorMemory
+import ИсторияВерсий
 
 struct КвитанцияПоказаMetal: Encodable, Sendable {
     let номерКадра, ширина, высота: Int
@@ -10,8 +11,10 @@ struct КвитанцияПоказаMetal: Encodable, Sendable {
 struct ПолотноКадраMetal: NSViewRepresentable {
     let кадр: РастрMetal.Кадр
     let номерКадра: Int
+    let версия: СсылкаНаВерсиюFUMA?
     let показ: ПредъявлениеМаскиMetal
     let предъявлено: (КвитанцияПоказаMetal) -> Void
+    let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double) -> Void
     let отказ: (String) -> Void
     let наблюдение: ((String) -> Void)?
 
@@ -96,7 +99,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
 
         func draw(in вид: MTKView) {
             guard активен, вид.drawableSize.width > 0, вид.drawableSize.height > 0 else { return }
-            guard вид.window?.occlusionState.contains(.visible) == true else {
+            guard let окно = вид.window, окно.occlusionState.contains(.visible) else {
                 вход.наблюдение?("Ожидается видимое окно")
                 return
             }
@@ -121,10 +124,16 @@ struct ПолотноКадраMetal: NSViewRepresentable {
 
             let квитанция = КвитанцияПоказаMetal(номерКадра: кадр,
                 ширина: полотно.texture.width, высота: полотно.texture.height)
+            let версия = вход.версия
+            let масштаб = Double(окно.backingScaleFactor)
+            let записатьПоказ = вход.записатьПоказ
             полотно.addPresentedHandler { [weak self, weak вид] показанное in
                 let время = показанное.presentedTime
                 Task { @MainActor in
                     guard let self, self.активен else { return }
+                    if let версия, время.isFinite, время > 0 {
+                        записатьПоказ(квитанция, версия, масштаб, время)
+                    }
                     guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
                     guard время > 0 else {
                         self.вход.наблюдение?("Система пропустила кадр \(кадр)")

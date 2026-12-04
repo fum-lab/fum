@@ -12,12 +12,22 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() {
         let аргументы = Array(CommandLine.arguments.dropFirst())
-        guard аргументы.first == "--состояние-истории" else {
+        guard let команда = аргументы.first,
+              ["--состояние-истории", "--предъявления-истории"].contains(команда) else {
             ОкноТекстаFUMA.main()
             return
         }
         do {
-            try прочитать(Array(аргументы.dropFirst()))
+            let вход = Array(аргументы.dropFirst())
+            if команда == "--состояние-истории" {
+                try прочитать(вход)
+            } else {
+                guard вход.count == 2, вход[0].hasPrefix("/"), let сеанс = UUID(uuidString: вход[1]) else {
+                    throw ОтказИстории.неверныйВход
+                }
+                let каталог = URL(filePath: вход[0], directoryHint: .isDirectory)
+                try вывести(ЖурналПредъявленияFUMA.прочитать(каталог: каталог, сеанс: сеанс))
+            }
         } catch {
             let строка = "История редактора FUMA: \(error)\n"
             try? FileHandle.standardError.write(contentsOf: Data(строка.utf8))
@@ -42,8 +52,12 @@ enum ЗапускОкнаТекста {
         let состояние = СостояниеИстории(версия: история.текущая, начало: снимок.начало, конец: снимок.конец,
             графем: снимок.текст.count, естьОтмена: история.отменаДоступна, естьПовтор: история.повторДоступен,
             неполныйХвост: история.неполныйХвост, естьСледКлавиши: след != nil, продолжения: история.продолжения.map(\.номер))
+        try вывести(состояние)
+    }
+
+    private static func вывести(_ значение: some Encodable) throws {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(состояние) + Data([10]))
+        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(значение) + Data([10]))
     }
 }
