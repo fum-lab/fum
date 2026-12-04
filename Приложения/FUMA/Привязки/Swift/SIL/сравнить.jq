@@ -37,6 +37,9 @@ if length != 3 then error("Нужны ровно три документа") els
        elif ."протокол" == "s:s20LazySequenceProtocolP" and ."справа" == "LazySequenceProtocol"
        then (."слева"|test("^(Array|ArraySlice|ContiguousArray)<")) and
             ."объявление" == "s:s20LazySequenceProtocolPs8ElementsQzRszrlE8elementsxvp::SYNTHESIZED::s:s5SliceV"
+       elif ."протокол" == "s:SL" and ."справа" == "Comparable"
+       then ."слева" == "Bool" and
+            (."объявление"|test("^s:(s3(min|max)yxx_xtSLRzlF$|STsSL7ElementRpzrlE(3(min|max)ABSgyF|6sortedSayABGyF)::SYNTHESIZED::|SMsSkRzSL7ElementSTRpzrlE4sortyyF::SYNTHESIZED::)"))
        else false end
      else ."слева" != ."справа" end)) | not)
   then error("Нет основания для отсева") else . end

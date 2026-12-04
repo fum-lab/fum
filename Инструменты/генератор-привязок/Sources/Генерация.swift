@@ -1253,6 +1253,20 @@ private extension Подстановка {
             let а = заменить(слева), б = заменить(справа)
             if а != б && число(а) && число(б) { return (а, б, nil) }
         }
+        // Для Bool доказано отсутствие естественного порядка. Смотрим
+        // ограничение объявления, поэтому перегрузки с компаратором остаются.
+        let условияПорядка = (символ.swiftGenerics?.constraints ?? []) + (символ.swiftExtension?.constraints ?? [])
+        if условияПорядка.contains(where: {
+            $0.kind == "conformance" && $0.rhs == "Comparable" && $0.rhsPrecise == "s:SL"
+                && $0.lhs.map(заменить) == "Bool"
+        }), let id = символ.identifier?.precise {
+            let методы = ["s:STsSL7ElementRpzrlE3minABSgyF", "s:STsSL7ElementRpzrlE3maxABSgyF",
+                          "s:STsSL7ElementRpzrlE6sortedSayABGyF", "s:SMsSkRzSL7ElementSTRpzrlE4sortyyF"]
+            if ["s:s3minyxx_xtSLRzlF", "s:s3maxyxx_xtSLRzlF"].contains(id)
+                || методы.contains(where: { id.hasPrefix($0 + "::SYNTHESIZED::") }) {
+                return ("Bool", "Comparable", "s:SL")
+            }
+        }
         if запрос.тип == "Slice", let база = значения["Base"], значения["Base.Element"] != nil,
            ["Array<", "ArraySlice<", "ContiguousArray<"].contains(where: { база.hasPrefix($0) }) {
             switch символ.identifier?.precise {

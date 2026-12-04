@@ -3314,6 +3314,30 @@ import Testing
         #expect(throws: Отказ.self) { try проверить(новый) }
     }
 
+    @Test func естественныйПорядокТребуетComparable() throws {
+        let граф = Data(#"""
+        {"module":{"name":"Swift"},"symbols":[
+          {"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","depth":0,"index":0}]}},
+          {"kind":{"identifier":"swift.method"},"identifier":{"precise":"s:STsSL7ElementRpzrlE3minABSgyF::SYNTHESIZED::s:Sa"},"pathComponents":["Array","min()"],"functionSignature":{"returns":[{"spelling":"Self.Element?"}]},"swiftExtension":{"extendedModule":"Swift","typeKind":"swift.protocol","constraints":[{"kind":"conformance","lhs":"Self.Element","rhs":"Comparable","rhsPrecise":"s:SL"}]}},
+          {"kind":{"identifier":"swift.func"},"identifier":{"precise":"s:s3minyxx_xtSLRzlF"},"pathComponents":["min(_:_:)"],"functionSignature":{"parameters":[{"declarationFragments":[{"spelling":"_ x: T"}]},{"declarationFragments":[{"spelling":"_ y: T"}]}],"returns":[{"spelling":"T"}]},"swiftGenerics":{"parameters":[{"name":"T","depth":0,"index":0}],"constraints":[{"kind":"conformance","lhs":"T","rhs":"Comparable","rhsPrecise":"s:SL"}]}}
+        ]}
+        """#.utf8)
+        func проверить(_ тип: String) throws -> (ключи: [String], отсев: [ОтсевСпециализации]) {
+            var отсев: [ОтсевСпециализации] = []
+            let ключи = try кандидатыГрафа(граф, количество: 3, специализации: [
+                Специализация(тип: "Array", аргументы: [тип]),
+                Специализация(функция: "min(_:_:)", аргументы: [тип])
+            ], исключить: { отсев.append($0) }).map(\.ключ)
+            return (ключи, отсев)
+        }
+        let логический = try проверить("Bool")
+        #expect(логический.ключи.isEmpty)
+        #expect(логический.отсев.count == 2 && логический.отсев.allSatisfy { $0.протокол == "s:SL" })
+        let целый = try проверить("Int")
+        #expect(целый.ключи.sorted() == ["Swift.Array<Int>.min(Array<Int>)", "Swift.min<Int>(Int,Int)"])
+        #expect(целый.отсев.isEmpty)
+    }
+
     @Test func соединениеТребуетСтроковыхЭлементов() throws {
         let тип = #"{"kind":{"identifier":"swift.struct"},"pathComponents":["Array"],"swiftGenerics":{"parameters":[{"name":"Element","depth":0,"index":0}]}}"#
         let равенство = #"{"kind":"sameType","lhs":"Self.Element","rhs":"String","rhsPrecise":"s:SS"}"#
