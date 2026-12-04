@@ -592,7 +592,8 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     static func регистрацииВыпускаSDK(_ корень: URL, _ модуль: String, _ импорты: ИмпортыЦели,
-                                      недоступные: [String: String], дополнения: [Запись] = []) throws -> String {
+                                      недоступные: [String: String], дополнения: [Запись] = [],
+                                      главныйАктор: [String] = []) throws -> String {
         let записи = try выбранные(корень, [модуль], nil)
         let новыеКлючи = Set(дополнения.map(\.ключ))
         guard новыеКлючи.count == дополнения.count, новыеКлючи.isDisjoint(with: записи.keys),
@@ -616,10 +617,41 @@ extension ПроверкаSDK.Библиотеки {
         }
         try проверитьИсключения(недоступные, Set(записи.keys).union(новыеКлючи), отказыИмпортов)
         let отказы = отказыИмпортов.merging(недоступные) { прежний, _ in прежний }
-        let профиль = (Array(записи.values) + дополнения).map { применитьНедоступность($0, отказы) }
+        let изоляция = Set(главныйАктор)
+        guard изоляция.count == главныйАктор.count, изоляция.isSubset(of: записи.keys),
+              изоляция.isDisjoint(with: отказы.keys) else { throw Отказ("Неверные ключи изоляции общего выпуска SDK") }
+        let профиль = try (Array(записи.values) + дополнения).map { запись in
+            if изоляция.contains(запись.ключ) { return try изолироватьНаГлавномАкторе(запись) }
+            return применитьНедоступность(запись, отказы)
+        }
             .sorted { $0.ключ < $1.ключ }
         let импортыСборки = дополняют.union(профиль.flatMap(\.импорты)).sorted()
         return часть("модуль1", импортыСборки, профиль, импортыПеревода: импорты.дополняют.sorted())
+    }
+
+    static func изолироватьНаГлавномАкторе(_ запись: Запись) throws -> Запись {
+        let отказ = Отказ("Неподдерживаемая форма регистрации для изоляции " + запись.ключ)
+        var строки = запись.строка.components(separatedBy: "\n")
+        let индексы = строки.indices.filter { строки[$0].hasPrefix("        добавить") }
+        guard индексы.count == 1, let индекс = индексы.first else { throw отказ }
+        let строка = строки[индекс]
+        // Регистрация хранит вызов как литерал для перевода и как выражение для рантайма.
+        guard let начало = строка.firstMatch(of: #/^(        добавить(?:Изменение|Ожидание)?\("[^\"]+", "[^\"]+", )("(?:[^"\\]|\\.)*"), /#),
+              let вызов = try? JSONDecoder().decode(String.self, from: Data(начало.2.utf8)),
+              String(reflecting: вызов).utf8.elementsEqual(начало.2.utf8),
+              let преобразование = вызов.range(of: " as @Sendable (", options: .backwards) else { throw отказ }
+        let оставшееся = строка[начало.range.upperBound...]
+        guard оставшееся.utf8.starts(with: вызов.utf8) else { throw отказ }
+        var хвост = String(оставшееся.dropFirst(вызов.count))
+        guard хвост.hasSuffix(")"), хвост == ")" || хвост.hasPrefix(", "),
+              !хвост.contains(", главныйАктор:") else { throw отказ }
+        let метки = [", начинаяСMacOS:", ", условиеApple:"]
+        let вставка = метки.compactMap { хвост.range(of: $0)?.lowerBound }.min() ?? хвост.index(before: хвост.endIndex)
+        хвост.insert(contentsOf: ", главныйАктор: true", at: вставка)
+        var изолированный = вызов
+        изолированный.replaceSubrange(преобразование, with: " as @MainActor @Sendable (")
+        строки[индекс] = "\(начало.1)\(String(reflecting: изолированный)), \(изолированный)\(хвост)"
+        return Запись(ключ: запись.ключ, строка: строки.joined(separator: "\n"), импорты: запись.импорты)
     }
 
     private static func применитьНедоступность(_ запись: Запись, _ недоступные: [String: String]) -> Запись {

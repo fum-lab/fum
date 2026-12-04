@@ -53,3 +53,11 @@
 {"id":"linux-object-distinct","результат":"false"}
 {"id":"linux-link-attribute-name","результат":"\"NSLink\""}
 {"id":"linux-number-part-attribute-name","результат":"\"Foundation.NumberFormatPart\""}
+{"id":"zone-east","результат":"\"@zone-east\""}
+{"id":"zone-east-name","результат":"\"GMT+0530\""}
+{"id":"zone-east-offset","результат":"19800"}
+{"id":"zone-east-dst","результат":"false"}
+{"id":"zone-west","результат":"\"@zone-west\""}
+{"id":"zone-west-name","результат":"\"GMT-0330\""}
+{"id":"zone-west-offset","результат":"-12600"}
+{"id":"zone-west-dst","результат":"false"}

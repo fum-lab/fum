@@ -1137,6 +1137,23 @@ import Testing
         }
     }
 
+    @Test func общийВыпускFoundationИзолируетОбеКопииВызова() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let ключ = "Foundation.NSTimeZone.name(NSTimeZone)"
+        let вызов = "{ $0.name } as @Sendable (NSTimeZone) -> String"
+        let строка = "        добавить(\"\(ключ)\", \"String\", \(String(reflecting: вызов)), \(вызов), импорт: \"Foundation\", начинаяСMacOS: \"14.0\")"
+        let запись = ПроверкаSDK.Регистрация(ключ: ключ, строка: строка, импорты: ["import Foundation"])
+        let изолированная = try Б.изолироватьНаГлавномАкторе(запись)
+        let ожидается = вызов.replacingOccurrences(of: "as @Sendable", with: "as @MainActor @Sendable")
+        #expect(изолированная.строка == "        добавить(\"\(ключ)\", \"String\", \(String(reflecting: ожидается)), \(ожидается), импорт: \"Foundation\", главныйАктор: true, начинаяСMacOS: \"14.0\")")
+        #expect(изолированная.ключ == ключ)
+        #expect(изолированная.импорты == запись.импорты)
+        let другая = строка.replacingOccurrences(of: ", " + вызов, with: ", { $0.description } as @Sendable (NSTimeZone) -> String")
+        #expect(throws: Отказ.self) {
+            try Б.изолироватьНаГлавномАкторе(.init(ключ: ключ, строка: другая, импорты: запись.импорты))
+        }
+    }
+
     @Test func сверкаFoundationLinuxОтличаетПустойТипОтКлючаАтрибута() throws {
         let граф = Data(#"""
         {"metadata":{"generator":"Swift version 6.2.4 (swift-6.2.4-RELEASE)"},

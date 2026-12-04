@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 export LC_ALL=C
+sendable="does not conform to the 'Sendable' protocol|conformance of .+ to 'Sendable' is unavailable|^converting non-Sendable function value to .+ may introduce data races$"
 
 ключиКаталога() {
     awk -F '"' '/^        добавить(Изменение|Ожидание)?\("Foundation[.]/{ print $2 }' "$1" | sort
@@ -24,7 +25,7 @@ export LC_ALL=C
 }
 
 отборДополнений() {
-    jq -e --slurpfile report "$1" --arg sendable "does not conform to the 'Sendable' protocol|conformance of .+ to 'Sendable' is unavailable" '
+    jq -e --slurpfile report "$1" --arg sendable "$sendable" '
         ($report[0]."дополнения") as $keys |
         if ($report|length)!=1 or ($keys|length)==0 or ((keys-$keys)|length)>0 then
             error("Диагностика вне кандидатов Foundation Linux")
@@ -35,6 +36,12 @@ export LC_ALL=C
                 select((.value|length)>0 and all(.value[];test($sendable))) | .key] | sort)}
         end
     ' "$2"
+}
+
+отборИзоляции() {
+    jq -e --arg sendable "$sendable" '
+        [to_entries[] | select((.value|length)>0 and all(.value[]; test($sendable))) | .key] | sort
+    ' "$1"
 }
 
 доступЗаписи() {
@@ -80,6 +87,11 @@ case "${1:-}" in
         отборДополнений "$2" "$3"
         exit
         ;;
+    --отбор-изоляции)
+        [[ $# == 2 && -f $2 ]] || exit 2
+        отборИзоляции "$2"
+        exit
+        ;;
     --запросы-каталога|--сверить-каталог)
         [[ $# == 2 && -f $2 ]] || exit 2
         keys=$(ключиКаталога "$2")
@@ -97,6 +109,7 @@ if [[ ${1:-} == --исходники ]]; then
     work=$3
     d=Приложения/FUMA/Привязки/Foundation/Выпуск-Linux
     additions=()
+    actor=()
     fixtures="$PWD/$d"
     if [[ $# == 5 ]]; then
         (
@@ -121,21 +134,27 @@ if [[ ${1:-} == --исходники ]]; then
     if [[ $# == 5 ]]; then
         extra="$d/Дополнения"
         # В совмещённом выпуске отказы с пустым результатом определяет генератор из графов.
-        exclusions="$d/отказы-типизации.json"
+        exclusions="$work/отказы-общего-выпуска.json"
+        actor=(--главный-актор-linux "$d/главный-актор.json")
+        jq -e --slurpfile actor "$d/главный-актор.json" '
+            if ($actor[0] - keys | length)>0 then error("Ключ изоляции без отказа типизации")
+            else delpaths($actor[0]|map([.])) end
+        ' "$d/отказы-типизации.json" > "$exclusions"
         отборДополнений "$extra/сверка.json" "$work/пусто.json" | jq -e '."ключи"' > "$work/ключи-без-изоляции.json"
         отборДополнений "$extra/сверка.json" "$extra/диагностика-без-изоляции.json" > "$work/отбор.json"
         "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" \
-            --дополнения-linux "$5" "$work/ключи-без-изоляции.json" > "$work/Проба-без-изоляции.swift"
+            --дополнения-linux "$5" "$work/ключи-без-изоляции.json" "${actor[@]}" > "$work/Проба-без-изоляции.swift"
         "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" "${additions[@]}" \
-            > "$work/Проба-дополнения.swift"
+            "${actor[@]}" > "$work/Проба-дополнения.swift"
         свестиОтказы "$exclusions" "$extra/отказы-типизации.json" > "$work/отказы-кандидата.json"
         "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/отказы-кандидата.json" "${additions[@]}" \
-            > "$work/Кандидат-дополнения.swift"
+            "${actor[@]}" > "$work/Кандидат-дополнения.swift"
         свестиОтказы "$work/отказы-кандидата.json" "$extra/отказы-объекта.json" > "$work/все-отказы.json"
         exclusions="$work/все-отказы.json"
         probe=(Проба-без-изоляции.swift Проба-дополнения.swift Кандидат-дополнения.swift)
     fi
-    "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" ${additions[@]+"${additions[@]}"} > "$work/Foundation.swift"
+    "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$exclusions" \
+        ${additions[@]+"${additions[@]}"} ${actor[@]+"${actor[@]}"} > "$work/Foundation.swift"
     work=$(cd "$work" && pwd -P)
     if [[ $# == 5 ]]; then
         for file in проверка.jsonl ожидание.jsonl; do
