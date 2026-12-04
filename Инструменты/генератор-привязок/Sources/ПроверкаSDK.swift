@@ -1087,12 +1087,15 @@ enum ПроверкаSDK {
         guard пути.count >= 4 else {
             throw Отказ("Укажите отчёт SIL, новый каталог и графы Linux")
         }
+        let отбор = пути[0] == "--исходник-отбора-linux"
+        guard !отбор || пути.count >= 5 else { throw Отказ("Укажите файл ключей и графы Linux") }
+        let ключи = try отбор ? прочитатьКлючи(пути[3]) : nil
         let строки = try JSONDecoder().decode([СтрокаLinux].self,
             from: Data(contentsOf: URL(fileURLWithPath: пути[1])))
         let поГрафу = Dictionary(grouping: строки, by: \.sha256)
         var прочитаны = Set<String>()
         var поКлючу: [String: (модуль: String, запись: Привязка)] = [:]
-        for путь in пути.dropFirst(3) {
+        for путь in пути.dropFirst(отбор ? 4 : 3) {
             let адрес = URL(fileURLWithPath: путь)
             let данные = try Data(contentsOf: адрес)
             let sha256 = ТочкаSIL.хэш(данные)
@@ -1117,6 +1120,10 @@ enum ПроверкаSDK {
             }
         }
         guard Set(поГрафу.keys).isSubset(of: прочитаны), !поКлючу.isEmpty else { throw Отказ("Лишний или пустой отчёт SIL") }
+        if let ключи {
+            guard ключи.isSubset(of: Set(поКлючу.keys)) else { throw Отказ("Среди ключей отбора есть непроверенные") }
+            поКлючу = поКлючу.filter { ключи.contains($0.key) }
+        }
         struct Импорты: Hashable {
             let модуль: String
             let зависимости: [String]

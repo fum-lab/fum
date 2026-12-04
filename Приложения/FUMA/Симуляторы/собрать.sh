@@ -53,7 +53,11 @@ guest bash -s -- "$swiftc" / "$graph/unistd" < "$b/граф-glibc.sh"
 guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"
 "$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$glibc/Glibc.symbols.json" > "$glibc/ЯдроAPI.swift"
 cmp "$glibc/ЯдроAPI.swift" "$b/ЯдроAPI.swift"
-guest bash гость.sh
+integers=Приложения/FUMA/Привязки/Swift/Целые-Linux-ARM64
+guest mkdir -p целые-linux
+COPYFILE_DISABLE=1 tar cf - -C "$integers" Модуль0.swift Подключение.swift SHA256SUMS ключи.json примеры.jq |
+  guest tar xf - -C целые-linux
+guest bash гость.sh --проверенные-целые
 for f in linux-перевод.swift ЯдроAPI.swift вызовы.tsv;do guest cat "$f" | cmp "$b/$f" -;done
 for f in fum.cpio.gz перевод.cpio.gz;do guest cat "$f" > "$dir/$f";done
 swift build --product fum-linux

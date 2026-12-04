@@ -4397,7 +4397,7 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать(наборы, номер: номер).utf8))
                 return
             }
-            if let режим = пути.first, ["--исходник-кандидатов-linux", "--пробы-ссылок-linux"].contains(режим) {
+            if let режим = пути.first, ["--исходник-кандидатов-linux", "--исходник-отбора-linux", "--пробы-ссылок-linux"].contains(режим) {
                 try ПроверкаSDK.исходникиLinux(пути)
                 return
             }

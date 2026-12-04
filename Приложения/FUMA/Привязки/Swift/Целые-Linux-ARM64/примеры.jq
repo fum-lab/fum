@@ -1,0 +1,21 @@
+# Границы заданы десятичными строками, включая числа вне точности JSON.
+def widths:
+  [{width:8, umax:"255", max:"127", min:"-128"},
+   {width:16, umax:"65535", max:"32767", min:"-32768"},
+   {width:32, umax:"4294967295", max:"2147483647", min:"-2147483648"},
+   {width:64, umax:"18446744073709551615", max:"9223372036854775807", min:"-9223372036854775808"},
+   {width:128, umax:"340282366920938463463374607431768211455",
+    max:"170141183460469231731687303715884105727", min:"-170141183460469231731687303715884105728"}];
+def caseFor($type; $op; $args; $result):
+  {id:($type+"-"+$op), "операция":("Swift."+$type+"."+$op), "аргументы":$args, "результат":$result};
+widths as $widths |
+["Int","UInt"][] as $base | ($widths + [($widths[3] + {native:true})])[] as $w |
+($base + (if $w.native then "" else ($w.width|tostring) end)) as $type |
+($type + "," + $type) as $pair |
+($base == "Int") as $signed |
+caseFor($type; "bitWidth()"; {}; ($w.width|tostring)),
+caseFor($type; "isSigned()"; {}; ($signed|tostring)),
+caseFor($type; "zero()"; {}; "0"),
+caseFor($type; ("&+("+$pair+")"); {"1":(if $signed then $w.max else $w.umax end),"2":"1"}; (if $signed then $w.min else "0" end)),
+caseFor($type; ("&-("+$pair+")"); {"1":(if $signed then $w.min else "0" end),"2":"1"}; (if $signed then $w.max else $w.umax end)),
+caseFor($type; ("&*("+$pair+")"); {"1":(if $signed then $w.min else $w.umax end),"2":"2"}; (if $signed then "0" else ($w.umax | sub("5$";"4")) end))
