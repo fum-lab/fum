@@ -21,7 +21,7 @@ struct ОкноТекстаFUMA: App {
     private let запуск = Result { try СеансОкнаТекста(аргументы: CommandLine.arguments) }
 
     var body: some Scene {
-        Window("Редактор FUMA", id: "fuma-text-editor") {
+        Window("FUMA", id: "fuma-text-editor") {
             switch запуск {
             case .success(let сеанс):
                 ПоверхностьТекста(сеанс: сеанс)
@@ -33,7 +33,7 @@ struct ОкноТекстаFUMA: App {
                         await сеанс.служебныйРежим()
                     }
             case .failure(let ошибка):
-                Text("Редактор FUMA: \(String(describing: ошибка))")
+                Text("FUMA: \(String(describing: ошибка))")
                     .padding(24)
                     .onAppear {
                         if РежимОкна(CommandLine.arguments) != .обычный {

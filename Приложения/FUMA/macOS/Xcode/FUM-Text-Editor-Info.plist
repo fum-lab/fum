@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDisplayName</key>
-    <string>Редактор FUMA</string>
+    <string>FUMA</string>
     <key>CFBundleName</key>
-    <string>Редактор FUMA</string>
+    <string>FUMA</string>
     <key>CFBundleExecutable</key>
     <string>fum-text-window</string>
     <key>CFBundleIdentifier</key>

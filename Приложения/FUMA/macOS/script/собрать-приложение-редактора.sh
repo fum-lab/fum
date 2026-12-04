@@ -34,7 +34,7 @@ resources=(
 work=$(/usr/bin/mktemp -d "$parent/.fum-editor-build.XXXXXXXX")
 trap '/bin/rm -rf -- "$work"' EXIT
 sources="$work/sources"
-stage="$work/Редактор FUMA.app"
+stage="$work/FUMA.app"
 contents="$stage/Contents"
 mkdir -p "$sources" "$contents/MacOS" "$contents/Resources"
 
