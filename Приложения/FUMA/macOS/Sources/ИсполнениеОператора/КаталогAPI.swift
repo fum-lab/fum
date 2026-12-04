@@ -14,7 +14,7 @@ struct КаталогAPI: Sendable {
     // Классифицируем сам вызов. Чтение аргументов и сохранение ответа в памяти
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
-        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData
+        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, изменениеData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов
 
         var допускаетПересчёт: Bool {
@@ -53,6 +53,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-часов", "внешнее", "текущее-время-Date")
             case .байтыData:
                 признаки = ("чистая", "нет", "нет", "структура-байтов-Data")
+            case .изменениеData:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-байтов-Data")
             case .контекстПроцесса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "внешнее", "контекст-процесса-Glibc")
             case .размерСтраницы:
@@ -187,6 +189,11 @@ struct КаталогAPI: Sendable {
             }
             #endif
             #if FUMA_LINUX
+            задать("FoundationEssentials.Data.append(Data,Data) mutating", "Void", "{ $0.append($1) } as @Sendable (inout Data, Data) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.append(Data,[UInt8]) mutating", "Void", "{ $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.removeAll(Data,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Data, Bool) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.reverse(Data) mutating", "Void", "{ $0.reverse() } as @Sendable (inout Data) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.sort(Data) mutating", "Void", "{ $0.sort() } as @Sendable (inout Data) -> Void", .изменениеData, изменяет: true)
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
             }
