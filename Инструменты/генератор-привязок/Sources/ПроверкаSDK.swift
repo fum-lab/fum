@@ -1075,6 +1075,75 @@ enum ПроверкаSDK {
         }
     }
 
+    private struct СтрокаLinux: Codable {
+        let граф: String
+        let sha256: String
+        let ключ: String
+        let выражение: String
+        let исход: Исход
+    }
+
+    static func исходникиLinux(_ пути: [String]) throws {
+        guard пути.count >= 4 else {
+            throw Отказ("--исходник-кандидатов-linux отчёт.json новый-каталог граф.symbols.json …")
+        }
+        let строки = try JSONDecoder().decode([СтрокаLinux].self,
+            from: Data(contentsOf: URL(fileURLWithPath: пути[1])))
+        let поГрафу = Dictionary(grouping: строки, by: \.sha256)
+        var прочитаны = Set<String>()
+        var поКлючу: [String: (модуль: String, запись: Привязка)] = [:]
+        for путь in пути.dropFirst(3) {
+            let адрес = URL(fileURLWithPath: путь)
+            let данные = try Data(contentsOf: адрес)
+            let sha256 = ТочкаSIL.хэш(данные)
+            let (модуль, записи) = try кандидатыПрофиляLinux(данные)
+            guard прочитаны.insert(sha256).inserted else { throw Отказ("Повтор графа " + адрес.lastPathComponent) }
+            let сверка = поГрафу[sha256] ?? []
+            guard сверка.count == записи.count else { throw Отказ("Неполный SIL-отчёт " + адрес.lastPathComponent) }
+            for (запись, строка) in zip(записи, сверка) {
+                guard строка.граф == адрес.lastPathComponent, строка.ключ == запись.ключ,
+                      строка.выражение == запись.вызов, ["проверено", "отклонено"].contains(строка.исход.статус) else {
+                    throw Отказ("Не совпала сверка SIL для " + запись.ключ)
+                }
+                guard строка.исход.статус == "проверено" else { continue }
+                if let прежняя = поКлючу[запись.ключ] {
+                    guard прежняя.модуль == модуль,
+                          регистрацияSDK(прежняя.запись, ключ: запись.ключ) == регистрацияSDK(запись, ключ: запись.ключ) else {
+                        throw Отказ("Несовместимые регистрации " + запись.ключ)
+                    }
+                } else {
+                    поКлючу[запись.ключ] = (модуль, запись)
+                }
+            }
+        }
+        guard Set(поГрафу.keys).isSubset(of: прочитаны), !поКлючу.isEmpty else { throw Отказ("Лишний или пустой отчёт SIL") }
+        struct Импорты: Hashable {
+            let модуль: String
+            let зависимости: [String]
+        }
+        let группы = Dictionary(grouping: поКлючу.values) {
+            Импорты(модуль: $0.модуль, зависимости: $0.запись.импортыКода)
+        }
+        let порядок = группы.keys.sorted {
+            $0.модуль == $1.модуль
+                ? $0.зависимости.lexicographicallyPrecedes($1.зависимости)
+                : $0.модуль < $1.модуль
+        }
+        let выход = URL(fileURLWithPath: пути[2]).standardizedFileURL
+        try FileManager.default.createDirectory(at: выход, withIntermediateDirectories: false)
+        for (номер, импорты) in порядок.enumerated() {
+            let набор = СписокПривязок(модуль: импорты.модуль,
+                                     проверенныеLinux: группы[импорты]!.map(\.запись))
+            let код = try сгенерировать([набор], точкаПодключения: "кандидатыLinux\(номер)")
+            try Data(код.utf8).write(to: выход.appendingPathComponent("Модуль\(номер).swift"),
+                                    options: .withoutOverwriting)
+        }
+        let подключение = try сгенерировать([], части: Array(порядок.indices),
+                                             точкаПодключения: "подключитьКандидатовLinux", префиксЧастей: "кандидатыLinux")
+        try Data(подключение.utf8).write(to: выход.appendingPathComponent("Подключение.swift"),
+                                        options: .withoutOverwriting)
+    }
+
     static func проверитьLinux(_ пути: [String]) throws {
         guard пути.count >= 4, пути[1].hasPrefix("/"), FileManager.default.isExecutableFile(atPath: пути[1]) else {
             throw Отказ("--проверить-sil-linux /путь/к/swiftc новый-каталог граф.symbols.json …")
@@ -1088,15 +1157,8 @@ enum ПроверкаSDK {
             throw Отказ("Для проверки SIL Linux нужен Swift 6.2.4")
         }
         let компилятор = Компилятор(sdk: nil, цель: "aarch64-unknown-linux-gnu", выход: выход, swiftc: swiftc)
-        struct Строка: Encodable {
-            let граф: String
-            let sha256: String
-            let ключ: String
-            let выражение: String
-            let исход: Исход
-        }
         var номер = 0
-        var отчёт: [Строка] = []
+        var отчёт: [СтрокаLinux] = []
         for путь in пути.dropFirst(3) {
             let данные = try Data(contentsOf: URL(fileURLWithPath: путь))
             let (модуль, записи) = try кандидатыПрофиляLinux(данные)
@@ -1120,7 +1182,7 @@ enum ПроверкаSDK {
             }
             for (индекс, запись) in записи.enumerated() {
                 guard let исход = исходы[String(индекс)] else { throw Отказ("Неполная проверка " + граф) }
-                отчёт.append(Строка(граф: граф, sha256: sha256, ключ: запись.ключ,
+                отчёт.append(СтрокаLinux(граф: граф, sha256: sha256, ключ: запись.ключ,
                                     выражение: запись.вызов, исход: исход))
             }
         }

@@ -3237,7 +3237,15 @@ func исходникПотокаAPI(_ поток: String, типСодержи�
      "let текстАргументовСобытияAPI = " + String(reflecting: аргументыСобытия), ""].joined(separator: "\n")
 }
 
-func сгенерировать(_ наборы: [СписокПривязок], номер: Int? = nil, части: [Int] = [], наследуемыеMacOS: Bool = false, точкаПодключения: String? = nil) throws -> String {
+extension СписокПривязок {
+    init(модуль: String, проверенныеLinux: [Привязка]) {
+        self.модуль = модуль
+        привязки = проверенныеLinux
+        общийВладелецSDK = false
+    }
+}
+
+func сгенерировать(_ наборы: [СписокПривязок], номер: Int? = nil, части: [Int] = [], наследуемыеMacOS: Bool = false, точкаПодключения: String? = nil, префиксЧастей: String = "модуль") throws -> String {
     let записи = наборы.flatMap(\.привязки).sorted { $0.ключ < $1.ключ }
     var ключи = Set<String>()
     for запись in записи where !ключи.insert(запись.ключ).inserted {
@@ -3256,7 +3264,7 @@ func сгенерировать(_ наборы: [СписокПривязок], 
         строки.append("@available(macOS 27.3, *)")
     }
     строки += ["", "extension КаталогAPI {", "    mutating func \(точка)() {"]
-    for индекс in части { строки.append("        модуль\(индекс)()") }
+    for индекс in части { строки.append("        \(префиксЧастей)\(индекс)()") }
     // Короткие функции упрощают проверку типов компилятором Swift.
     let шаг = 48
     let начала = stride(from: 0, to: записи.count, by: шаг)
@@ -4387,6 +4395,10 @@ func исходникBase64(_ данные: Data) throws -> String {
                     наборы.append(try СписокПривязок(разборЦелых: граф, версия: версия))
                 }
                 try FileHandle.standardOutput.write(contentsOf: Data(сгенерировать(наборы, номер: номер).utf8))
+                return
+            }
+            if пути.first == "--исходник-кандидатов-linux" {
+                try ПроверкаSDK.исходникиLinux(пути)
                 return
             }
             if пути.first == "--проверить-sil-linux" {
