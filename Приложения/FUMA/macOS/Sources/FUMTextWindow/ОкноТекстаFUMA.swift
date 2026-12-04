@@ -17,13 +17,14 @@ struct ОкноТекстаFUMA: App {
                         NSApplication.shared.activate()
                     }
                     .task {
-                        await сеанс.ограничитьПроверкуПоказа()
+                        await сеанс.служебныйРежим()
                     }
             case .failure(let ошибка):
                 Text("Редактор FUMA: \(String(describing: ошибка))")
                     .padding(24)
                     .onAppear {
-                        if CommandLine.arguments.dropFirst().first == "--проверка-предъявления" {
+                        if let режим = CommandLine.arguments.dropFirst().first,
+                           ["--проверка-предъявления", "--отладочный-mcp"].contains(режим) {
                             let строка = "Ошибка запуска редактора FUMA: \(ошибка)\n"
                             try? FileHandle.standardError.write(contentsOf: Data(строка.utf8))
                             exit(2)
@@ -38,7 +39,17 @@ struct ОкноТекстаFUMA: App {
 @MainActor
 final class СеансОкнаТекста: ObservableObject {
     enum Раскладка: String, CaseIterable {
-        case латиница, кириллица
+        case дворак = "dvorak"
+        case латиница = "qwerty"
+        case кириллица = "cyrillic"
+
+        var файл: String {
+            switch self {
+            case .дворак: "дворак"
+            case .латиница: "латиница"
+            case .кириллица: "кириллица"
+            }
+        }
     }
 
     private enum Отказ: Error {
@@ -49,7 +60,7 @@ final class СеансОкнаТекста: ObservableObject {
     @Published private(set) var кадр: РастрMetal.Кадр
     @Published private(set) var состояние = "Первый кадр"
     @Published private(set) var состояниеПоказа = ""
-    @Published var раскладка = Раскладка.латиница
+    @Published var раскладка = Раскладка.дворак
 
     var поиск: ПоискLEAPFUMA? { память.поиск }
     var номерВерсии: Int { редактор.номерВерсии }
@@ -68,11 +79,14 @@ final class СеансОкнаТекста: ObservableObject {
     private var номерСобытия = 0
     private(set) var номерКадра = 1
     private let проверкаПоказа: Bool
+    private let отладочныйMCP: Bool
+    private var обслуживаетMCP = false
 
     init(аргументы: [String]) throws {
         проверкаПоказа = аргументы.dropFirst().first == "--проверка-предъявления"
-        let аргументы = проверкаПоказа && аргументы.count == 3
-            ? [аргументы[0], аргументы[2]] : аргументы
+        отладочныйMCP = аргументы.dropFirst().first == "--отладочный-mcp"
+        let аргументы = проверкаПоказа || отладочныйMCP
+            ? [аргументы[0]] + аргументы.dropFirst(2) : аргументы
         guard [2, 4].contains(аргументы.count), аргументы[1].hasPrefix("/") else { throw Отказ.нуженПутьКРепозиторию }
         let корень = URL(filePath: аргументы[1], directoryHint: .isDirectory)
         var каталог: URL?
@@ -96,7 +110,7 @@ final class СеансОкнаТекста: ObservableObject {
         }
 
         таблицы = try Dictionary(uniqueKeysWithValues: Раскладка.allCases.map { раскладка in
-            let таблица = try ТаблицаКлавишFUMA(данные("fuma/packages/раскладка-клавиатуры/\(раскладка.rawValue).json"))
+            let таблица = try ТаблицаКлавишFUMA(данные("fuma/packages/раскладка-клавиатуры/\(раскладка.файл).json"))
             return (раскладка, таблица)
         })
         let ввод = try ВводРедактораFUMA(
@@ -208,7 +222,19 @@ final class СеансОкнаТекста: ObservableObject {
         }
     }
 
-    func ограничитьПроверкуПоказа() async {
+    func служебныйРежим() async {
+        if отладочныйMCP, !обслуживаетMCP {
+            обслуживаетMCP = true
+            var сервер = ОтладочныйMCPРедактора(сеанс: self)
+            do {
+                try await сервер.обслужить()
+                NSApplication.shared.terminate(nil)
+            } catch {
+                let сообщение = "Отладочный MCP редактора: \(error)\n"
+                try? FileHandle.standardError.write(contentsOf: Data(сообщение.utf8))
+                exit(2)
+            }
+        }
         guard проверкаПоказа else { return }
         do {
             try await Task.sleep(for: .seconds(5))

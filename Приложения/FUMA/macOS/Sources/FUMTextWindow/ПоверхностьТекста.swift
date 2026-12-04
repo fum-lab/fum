@@ -12,7 +12,8 @@ struct ПоверхностьТекста: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Picker("Раскладка FUMA", selection: $сеанс.раскладка) {
-                Text("Латиница").tag(СеансОкнаТекста.Раскладка.латиница)
+                Text("Дворак").tag(СеансОкнаТекста.Раскладка.дворак)
+                Text("QWERTY").tag(СеансОкнаТекста.Раскладка.латиница)
                 Text("Кириллица").tag(СеансОкнаТекста.Раскладка.кириллица)
             }
             .pickerStyle(.segmented)
