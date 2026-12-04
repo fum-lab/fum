@@ -50,6 +50,7 @@ package enum ModeljKhoda {
     }
 
     package static func prochitatj(putj: String, zadacha: UUID, khod: UUID,
+                                  сейчас: Date? = Date(),
                                   diagnostika: (String) -> Void = { _ in }) throws -> Atributy? {
         guard putj.hasPrefix("/"), !putj.utf8.contains(0) else { return nil }
         let deskriptor = open(putj, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
@@ -64,6 +65,23 @@ package enum ModeljKhoda {
             return nil
         }
 
+        let метка = nachaljnoye.st_mtimespec
+        let изменение = Double(метка.tv_sec) + Double(метка.tv_nsec) / 1_000_000_000
+        if let сейчас {
+            let возраст = сейчас.timeIntervalSince1970 - изменение
+            guard (0...300).contains(возраст) else {
+                diagnostika(возраст < 0 ? "file-in-future" : "file-stale")
+                return nil
+            }
+        }
+        let u = khod.uuid
+        if u.6 >> 4 == 7, u.8 >> 6 == 2 {
+            let мс = [u.0, u.1, u.2, u.3, u.4, u.5].reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+            guard изменение >= Double(мс) / 1000 else {
+                diagnostika("file-predates-turn")
+                return nil
+            }
+        }
         let dekoder = JSONDecoder()
         let razmer = UInt64(nachaljnoye.st_size)
         let razmerZagolovka = min(Int(clamping: razmer), predelZagolovka)

@@ -41,6 +41,10 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
 
     """
     try Data(zadannyjZhurnal.utf8).write(to: jsonl)
+    let старый = katalog.appendingPathComponent("old.jsonl")
+    try Data(zadannyjZhurnal.utf8).write(to: старый)
+    try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-21 * 86400)],
+                                         ofItemAtPath: старый.path)
     let binarnik = Bundle(for: PaketProverok.self).bundleURL.deletingLastPathComponent()
         .appendingPathComponent("fum-kommit").path
     try #require(FileManager.default.isExecutableFile(atPath: binarnik))
@@ -108,8 +112,9 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     let dannyyeGit = "|author@example.invalid|Committer Fixture|committer@example.invalid"
     let proverki: [(imya: String, parametry: [String])] = [
         ("FUM Codex [live-model; effort=low]", ["live-model", "low"]),
-        ("FUM Codex [test-model; effort=high]", [jsonl.path, zadacha.uuidString, khod.uuidString]),
-        ("FUM Codex [other-model]", [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]),
+        ("FUM Codex", [jsonl.path, zadacha.uuidString, khod.uuidString]),
+        ("FUM Codex", [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]),
+        ("FUM Codex", [старый.path, zadacha.uuidString, khod.uuidString]),
         ("FUM Codex", [jsonl.path, zadacha.uuidString, UUID().uuidString]),
         ("FUM Codex", [jsonl.path, UUID().uuidString, khod.uuidString]),
         ("FUM Codex", [katalog.appendingPathComponent("absent.jsonl").path, zadacha.uuidString, khod.uuidString]),
@@ -131,6 +136,15 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
             + proverka.parametry + [imyaFajla])
         #expect(try git("rev-parse", "HEAD") == oid)
         #expect(try git("show", "-s", "--format=%an|%ae|%cn|%ce") == proverka.imya + dannyyeGit + "\n")
+        let поля = try git("show", "-s", "--format=%(trailers:only,unfold)")
+            .split(separator: "\n").map(String.init)
+        let ожидаемые = [
+            [jsonl.path, zadacha.uuidString, khod.uuidString]:
+                ["Codex-Turn-Context-Model: test-model", "Codex-Turn-Context-Effort: high"],
+            [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]:
+                ["Codex-Turn-Context-Model: other-model"]
+        ]
+        #expect(поля == (ожидаемые[proverka.parametry] ?? []))
         #expect(try git("ls-remote", "--refs", приёмник) == String(oid.dropLast()) + "\t" + ветка + "\n")
     }
 

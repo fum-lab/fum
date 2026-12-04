@@ -16,20 +16,14 @@ i dannyye kommittera iz ozhidayemogo roditelya s avtorom `FUM Codex`.
 Modelj iz roditelya ne perenositsya. Dlya `codex/` imya i pochtu zadaet
 lokaljnaya Git-konfiguraciya. Rezultat — OID kommita.
 
-Dlya zapisi modeli tekuschego khoda v imya avtora na `fum-lab/fum/master`
-ispoljzujte variant s absolyutnyim putyom k JSONL i tochnyimi UUID zadachi i khoda.
+Для записи сведений о контексте передайте абсолютный путь к журналу и оба UUID.
 
 ```sh
 swift run fum-kommit kommit-s-modelju "$REPO" "$REF" "$PARENT" "$TREE" "$MESSAGE" \
   "$JSONL" "$THREAD_UUID" "$TURN_UUID" "$FILE"
 ```
 
-Instrument sam vyizyivayet obschee chteniye [`fum-modelj-khoda`](../fum-modelj-khoda/README.md)
-i zapisyiwayet `FUM Codex [<modelj>; effort=<usiliye>]`, yesli oba znacheniya
-najdenyi v tochnom khode. Bez podtverzhdyonnogo usiliya ostayotsya `FUM Codex [<modelj>]`.
-Pri nedostupnyikh ili protivorechivyikh dannyikh on zapisyiwayet `FUM Codex`.
-Pochta avtora i dannyye kommittera sokhranyayutsya. Komanda `kommit` bez
-konteksta khoda na glavnoj vetke ispoljzuyet `FUM Codex`.
+`kommit-s-modelju` сохраняет обычного автора ветки. При успешной [проверке журнала](../fum-modelj-khoda/README.md) добавляет `Codex-Turn-Context-Model` и, если известно усилие, `Codex-Turn-Context-Effort`. Эти поля описывают запись Codex. Фактическое исполнение моделью отдельно не проверено.
 
 ## Автоматическая отправка
 
@@ -65,9 +59,9 @@ fum-kommit коммит-по-метаданным "$REPO" "$REF" "$PARENT" "$TRE
 
 Передайте все пути плана. Источник значений проверяет вызывающая сторона. Команда отвергает пустые и недопустимые идентификаторы, сохраняет адрес автора и данные коммиттера. Чтение JSONL этому варианту не требуется.
 
-Модель и усилие относятся к конкретному ходу. Перед каждым коммитом получите их из метаданных этого хода или через `коммит-с-моделью` с точными UUID. Значения из предыдущего хода или из повторно используемого помощника не переносите. Если актуальные метаданные недоступны, используйте обычный `коммит` с автором `FUM Codex`. После создания проверьте `%an` у выданного OID. Опубликованные ошибки отмечайте отдельной записью со ссылкой на исходный коммит, сохраняя исходные OID.
+Получите UUID активного хода из `read_thread`. У чата бывает несколько журналов, включая имена со вторым UUID. Проверьте кандидатов через `fum-modelj-khoda --diagnostika`. Передавайте единственное совпадение. При неопределённости используйте `kommit`. Не переносите модель предыдущего хода. Сверьте автора и поля командой `git show -s --format=full`.
 
-При вызове из Codex идентификатор текущего хода можно получить из `read_thread`: берётся запись `inProgress` для точного идентификатора чата. Если для этого чата найден единственный локальный JSONL, передайте оба UUID и путь в `kommit-s-modelju`. Сам Swift-инструмент возвращает авторство только для совпавшего `turn_context`; при `UNKNOWN` создаётся коммит с нейтральным автором. Содержимое чата для этой связки выводить не требуется.
+До исправления интеграционный тест обнаружил подстановку модели журнала в имя автора и отсутствие отдельных полей. Повторите `swift test --filter modeljTochnogoKhodaVAvtoreGit`. Проверка включает журнал трёхнедельной давности с точными UUID.
 
 Урок коммита `39711621d` — предварительный план показывал предупреждения, но отдельное создание объекта средствами Git обходило обязательное решение о росте. Теперь сведения об авторе поступают в общий путь проверки, создания и доставки. Регрессия проверяет неизменность вершины при отказе, имя автора и доставку в тестовый репозиторий.
 
@@ -82,6 +76,6 @@ fum-kommit коммит-по-метаданным "$REPO" "$REF" "$PARENT" "$TRE
 Обычный Git вне этой команды, предупреждения сборки и внешних инструментов пока не охвачены. [План миграции](../../корень/диспетчер/perenesti-proverki-na-swift-testing.json) предусматривает проверку оставшихся импортов.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 20:25:28 MSK -->
-<!-- content-sha256: sha256:2573e85335a441ca03e29e82ff15340f8426ffed696a6d9b88a5fa76854d37d5 -->
+<!-- last-content-edit: 2026-12-04 20:35:30 MSK -->
+<!-- content-sha256: sha256:6255c2154437c0438323e68ec5b5fecf1cfe0624d4bc9c382710a3ff9a3819db -->
 <!-- FUM-MD-RECENCY:END -->

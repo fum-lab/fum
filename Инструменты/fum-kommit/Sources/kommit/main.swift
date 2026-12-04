@@ -243,13 +243,17 @@ func vypolnitj() throws {
         else { throw Oshibka.argumentyi }
         avtorstvo["GIT_AUTHOR_NAME"] = автор.imyaAvtora
     }
+    var сообщение = argumentyi[6]
     if let kontekst,
        let atributy = try? ModeljKhoda.prochitatj(putj: kontekst.putj, zadacha: kontekst.zadacha, khod: kontekst.khod) {
-        avtorstvo["GIT_AUTHOR_NAME"] = atributy.imyaAvtora
+        сообщение += "\n\nCodex-Turn-Context-Model: \(atributy.modelj)"
+        if let усилие = atributy.usiliye {
+            сообщение += "\nCodex-Turn-Context-Effort: \(усилие)"
+        }
     }
     let kommit = try repo.stroka(repo.git(
         "-c", "commit.gpgsign=false", "commit-tree", tekuschij.derevo,
-        "-p", tekuschij.baza, "-m", argumentyi[6], средаВызова: avtorstvo
+        "-p", tekuschij.baza, "-m", сообщение, средаВызова: avtorstvo
     ))
     guard try repo.snimok(puti: puti) == tekuschij else { throw Oshibka.sostoyaniye }
     _ = try repo.git("update-ref", "-m", "fum-kommit", tekuschij.vetka, kommit, tekuschij.baza)

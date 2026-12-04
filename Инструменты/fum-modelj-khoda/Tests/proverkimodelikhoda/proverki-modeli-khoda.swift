@@ -54,3 +54,29 @@ private func prochitatj(_ jsonl: String, ozhidayemayaZadacha: UUID = zadacha) th
     #expect(try prochitatj(zagolovok() + zapisj + kontekst(khod, modelj, usiliye: "low") + zapisj)?.usiliye == nil)
     #expect(try prochitatj(zagolovok() + kontekst(khod, modelj, usiliye: "not valid"))?.imyaAvtora == "FUM Codex [actual-model]")
 }
+
+@Test func свежестьОтносительноХода() throws {
+    let ход = try #require(UUID(uuidString: "00000000-03e8-7000-8000-000000000000"))
+    let файл = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: файл) }
+    try Data((zagolovok() + kontekst(ход, "actual")).utf8).write(to: файл)
+    var причина = ""
+    func читать(_ время: TimeInterval, сейчас: TimeInterval? = nil) throws -> String? {
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: время)],
+                                              ofItemAtPath: файл.path)
+        return try ModeljKhoda.prochitatj(putj: файл.path, zadacha: zadacha, khod: ход,
+                                         сейчас: сейчас.map { Date(timeIntervalSince1970: $0) },
+                                         diagnostika: { причина = $0 })?.modelj
+    }
+    #expect(try читать(0.999) == nil)
+    #expect(причина == "file-predates-turn")
+    #expect(try читать(1) == "actual")
+    #expect(try читать(1, сейчас: 301) == "actual")
+    #expect(try читать(1, сейчас: 302) == nil)
+    #expect(причина == "file-stale")
+    #expect(try читать(2, сейчас: 1) == nil)
+    #expect(причина == "file-in-future")
+    try Data((zagolovok() + kontekst(UUID(), "other")).utf8).write(to: файл)
+    #expect(try читать(2) == nil)
+    #expect(причина == "turn-context-unavailable-in-tail")
+}

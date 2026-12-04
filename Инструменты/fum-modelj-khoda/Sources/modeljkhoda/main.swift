@@ -3,6 +3,8 @@ import Foundation
 import chteniyemodelikhoda
 
 var argumentyi = Array(CommandLine.arguments.dropFirst())
+let архив = argumentyi.first == "--archive"
+if архив { argumentyi.removeFirst() }
 let pokazatjAvtora = argumentyi.first == "--avtor"
 let diagnostika = argumentyi.first == "--diagnostika"
 if pokazatjAvtora || diagnostika { argumentyi.removeFirst() }
@@ -13,7 +15,7 @@ guard argumentyi.count == 3, let zadacha = UUID(uuidString: argumentyi[1]),
 }
 var prichina = "metadata-invalid"
 if let atributy = try? ModeljKhoda.prochitatj(putj: argumentyi[0], zadacha: zadacha, khod: khod,
-                                            diagnostika: { prichina = $0 }) {
+                                            сейчас: архив ? nil : Date(), diagnostika: { prichina = $0 }) {
     print(pokazatjAvtora ? atributy.imyaAvtora : atributy.modelj)
 } else {
     if diagnostika { FileHandle.standardError.write(Data("\(prichina)\n".utf8)) }
