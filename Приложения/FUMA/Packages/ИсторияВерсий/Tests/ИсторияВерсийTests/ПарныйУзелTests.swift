@@ -6,7 +6,7 @@ import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 @testable import ИсторияВерсий
 
-@Test(arguments: [ИсторияПарногоУзлаFUMA.Хранение.снимки, .входы])
+@Test(arguments: [ИсторияПарногоУзлаFUMA.Хранение.снимки, .входы, .каждые(2)])
 func парныйУзелВосстанавливаетОбеВетви(хранение: ИсторияПарногоУзлаFUMA.Хранение) throws {
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<7 { корень.deleteLastPathComponent() }
@@ -108,21 +108,52 @@ func парныйУзелВосстанавливаетОбеВетви(хран
         #expect(try узел.перейти(.повторить, ветвь: ветви.first?.номер) == .повторено)
         #expect(try узел.снимок() == стоОдин)
     }
+    let следующий = Data(String(decoding: вход[2], as: UTF8.self)
+        .replacingOccurrences(of: #""такт":5"#, with: #""такт":6"#)
+        .replacingOccurrences(of: #""от":20"#, with: #""от":30"#)
+        .replacingOccurrences(of: #""до":30"#, with: #""до":40"#).utf8)
     do {
         let операции = ФайловыеОперации(запись: { _, _ in throw ОшибкаКонтейнера.система(ENOSPC) },
             синхронизация: ФайловыеОперации.системные.синхронизация)
         let узел = try ИсторияПарногоУзлаFUMA(открыть: каталог, операции: операции)
-        let следующий = Data(String(decoding: вход[2], as: UTF8.self)
-            .replacingOccurrences(of: #""такт":5"#, with: #""такт":6"#)
-            .replacingOccurrences(of: #""от":20"#, with: #""от":30"#)
-            .replacingOccurrences(of: #""до":30"#, with: #""до":40"#).utf8)
         #expect(throws: ОшибкаКонтейнера.система(ENOSPC)) { try узел.принять(следующий) }
         #expect(try узел.снимок() == стоОдин)
+    }
+    let стоПять = ПамятьПарногоУзла.Снимок(версия: "курс-м/1", такт: 7, момент: 40, значение: 105)
+    do {
+        let узел = try ИсторияПарногоУзлаFUMA(открыть: каталог)
+        #expect(try узел.принять(следующий).память == стоПять)
+    }
+    do {
+        let узел = try ИсторияПарногоУзлаFUMA(открыть: каталог)
+        #expect(try узел.повторитьПуть() == [начало, стоТри, стоОдин, стоПять])
+        var замеры: [Duration] = []
+        for _ in 0..<9 {
+            let старт = часы.now
+            let итог = try узел.снимок()
+            замеры.append(старт.duration(to: часы.now))
+            #expect(итог == стоПять)
+        }
+        let байты = try каталог.appendingPathComponent("сегмент.fumobs")
+            .resourceValues(forKeys: [.fileSizeKey]).fileSize
+        print("Третий шаг \(хранение.rawValue): \(байты ?? -1) байт, медиана \(замеры.sorted()[4])")
     }
     let носитель = try Сегмент(кореньДанных: каталог, запись: false)
     let сохранённые = try носитель.записи.dropFirst().map {
         try носитель.извлечь($0.описание.идентификатор)
     }
     #expect(сохранённые.filter { String(decoding: $0, as: UTF8.self).contains("курс-м/1") }.count
-            == (хранение == .снимки ? 3 : 0))
+            == (хранение == .снимки ? 4 : хранение == .входы ? 0 : 2))
+}
+
+@Test func форматПолитикиСнимков() throws {
+    typealias Режим = ИсторияПарногоУзлаFUMA.Хранение
+    for (режим, имя) in [(Режим.входы, "входы"), (.снимки, "снимки"), (.каждые(3), "каждые-3")] {
+        let данные = Data("\"\(имя)\"".utf8)
+        #expect(try JSONEncoder().encode(режим) == данные)
+        #expect(try JSONDecoder().decode(Режим.self, from: данные) == режим)
+    }
+    #expect(Режим(rawValue: "каждые-0") == nil)
+    #expect(Режим(rawValue: "каждые--1") == nil)
+    #expect(throws: (any Error).self) { try JSONEncoder().encode(Режим.каждые(0)) }
 }
