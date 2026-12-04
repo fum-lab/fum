@@ -47,7 +47,8 @@ echo "776921191685ca4d1cfccde69d5905aad3cd0cec238ef93f7edd199f9ece1125  $dir/Ima
 swift build --product фум-привязки
 generator="$(swift build --show-bin-path)/фум-привязки"
 glibc=$(mktemp -d "$PWD/$dir/glibc.XXXXXX")
-graph=$(guest mktemp -d)
+graph=$(guest mktemp -d /dev/shm/fum-linux-build.XXXXXX)
+guest mkdir "$graph/swift-tmp"
 swiftc="$(guest realpath ./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin)/swiftc"
 guest bash -s -- "$swiftc" / "$graph/unistd" < "$b/граф-glibc.sh"
 guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"
@@ -66,13 +67,13 @@ done < <(printf '%s\n' "$releases" | jq -r '
     ."дополнительно"[]] | unique[]')
 COPYFILE_DISABLE=1 tar cf - -C Приложения/FUMA/Привязки -- "${files[@]}" |
   guest tar xf - -C "$release_root"
-guest bash гость.sh --проверенные-привязки "$release_root"
+guest env TMPDIR="$graph/swift-tmp" bash гость.sh --проверенные-привязки "$release_root"
 verified=0
 while IFS= read -r release; do
   checker=$(jq -r '."каталог" + "/" + ."проверка"' <<< "$release")
   name=$(jq -r '."имя"' <<< "$release")
   title=$(jq -r '."надпись"' <<< "$release")
-  count=$(guest bash "$release_root/$checker" "$swiftc" ./fum "$graph/результат-$name" </dev/null)
+  count=$(guest env TMPDIR="$graph/swift-tmp" bash "$release_root/$checker" "$swiftc" ./fum "$graph/результат-$name" </dev/null)
   verified=$((verified + 1))
   printf '%s: %s сверенных ответов у каждого исполнителя\n' "$title" "$count"
 done < <(printf '%s\n' "$releases" | jq -c '.[]')

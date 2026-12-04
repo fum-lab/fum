@@ -1070,10 +1070,22 @@ private extension Граф {
                   let объявление = символ.declarationFragments?.map(\.spelling).joined(),
                   объявление.hasSuffix(" { get set }"), !объявление.contains("(set)") else { continue }
             // Выражение чтения уже содержит полное имя типа для статического свойства.
-            let выражение = "\(свойство.выражение.dropLast(2)) = $\(свойство.входы.count) }"
-            let запись = Привязка(имя: свойство.имя, выражение: выражение, входы: свойство.входы + [свойство.выход],
+            let входы = свойство.входы + [свойство.выход]
+            var выражение = "\(свойство.выражение.dropLast(2)) = $\(свойство.входы.count) }"
+            let исходноеВыражение = выражение
+            if module.name == "FoundationEssentials", module.platform?.operatingSystem?.name == "linux", экземпляр {
+                switch (свойство.имя, входы, исходноеВыражение) {
+                case ("FoundationEssentials.URLComponents.scheme", ["URLComponents", "String?"], "{ $0.scheme = $1 }"):
+                    выражение = "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 }"
+                case ("FoundationEssentials.URLComponents.port", ["URLComponents", "Int?"], "{ $0.port = $1 }"):
+                    выражение = "{ if let value = $1, value < 0 { throw POSIXError(.ERANGE) }; $0.port = $1 }"
+                default:
+                    break
+                }
+            }
+            let запись = Привязка(имя: свойство.имя, выражение: выражение, входы: входы,
                                   выход: "Void", зависимости: свойство.зависимости, специализация: свойство.специализация,
-                                  изменяет: экземпляр, доступ: .запись)
+                                  изменяет: экземпляр, доступ: .запись, адаптерМожетОтказать: выражение != исходноеВыражение)
             операции.append((символ, .success(запись)))
         }
         return операции

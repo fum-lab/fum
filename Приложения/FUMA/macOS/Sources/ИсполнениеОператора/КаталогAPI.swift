@@ -16,6 +16,7 @@ struct КаталогAPI: Sendable {
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
+        case изменениеКомпонентовURL, схемаURL, портURL
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -36,6 +37,12 @@ struct КаталогAPI: Sendable {
             }
             if self == .удалениеData {
                 return ["состояние": "проверка-числа-байтов", "ERANGE": "число-байтов-вне-границ"]
+            }
+            if self == .схемаURL {
+                return ["состояние": "проверка-схемы-URL", "EINVAL": "неверная-схема-URL"]
+            }
+            if self == .портURL {
+                return ["состояние": "проверка-порта-URL", "ERANGE": "отрицательный-порт-URL"]
             }
             guard case .деление(let диапазон) = self else { return ["состояние": "неизвестно"] }
             var описание = ["состояние": "проверки-деления", "EDOM": "нулевой-делитель"]
@@ -64,6 +71,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "явное-значение-UUID")
             case .компонентыURL:
                 признаки = ("чистая", "нет", "нет", "явные-компоненты-URL")
+            case .изменениеКомпонентовURL, .схемаURL, .портURL:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-компонентов-URL")
             case .часы:
                 признаки = ("нечистая", "чтение-часов", "внешнее", "текущее-время-Date")
             case .байтыData:
@@ -282,6 +291,14 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URLComponents.string(URLComponents)", "String?", "{ $0.string } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.url(URLComponents)", "URL?", "{ $0.url } as @Sendable (URLComponents) -> URL?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.user(URLComponents)", "String?", "{ $0.user } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.fragment(URLComponents,String?) set", "Void", "{ $0.fragment = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            задать("FoundationEssentials.URLComponents.host(URLComponents,String?) set", "Void", "{ $0.host = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            задать("FoundationEssentials.URLComponents.password(URLComponents,String?) set", "Void", "{ $0.password = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            задать("FoundationEssentials.URLComponents.path(URLComponents,String) set", "Void", "{ $0.path = $1 } as @Sendable (inout URLComponents, String) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            задать("FoundationEssentials.URLComponents.port(URLComponents,Int?) set", "Void", "{ if let value = $1, value < 0 { throw POSIXError(.ERANGE) }; $0.port = $1 } as @Sendable (inout URLComponents, Int?) throws -> Void", .портURL, изменяет: true)
+            задать("FoundationEssentials.URLComponents.query(URLComponents,String?) set", "Void", "{ $0.query = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            задать("FoundationEssentials.URLComponents.scheme(URLComponents,String?) set", "Void", "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void", .схемаURL, изменяет: true)
+            задать("FoundationEssentials.URLComponents.user(URLComponents,String?) set", "Void", "{ $0.user = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
             }
@@ -700,7 +717,19 @@ static func обзорКандидатовLinux() throws -> Data {
         }
         if let предыдущая { файлы[предыдущая, default: []].append("}") }
         var результат: [String: String] = [:]
-        var строки = модули.sorted().map { "import " + $0 } + [текстПамятиAPI]
+        var память = текстПамятиAPI
+        #if os(Linux)
+        // У значений FoundationEssentials динамическое приведение к классовому
+        // протоколу может запустить мост Foundation. Сначала проверяем метатип.
+        if операции.contains(where: { $0.hasPrefix("FoundationEssentials.") }) {
+            for имя in ["значение", "вход"] {
+                память = память.replacingOccurrences(
+                    of: "if let владелец = \(имя) as?",
+                    with: "if Swift.type(of: \(имя) as Any) is any СостояниеВладенияAPI.Type, let владелец = \(имя) as?")
+            }
+        }
+        #endif
+        var строки = модули.sorted().map { "import " + $0 } + [память]
         if !сокращения.isEmpty {
             строки += ["private func полноеИмя(_ ключ: String) -> String {", "    switch ключ {"]
             for ключ in сокращения {
