@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import FUMStructuringOperatorMemory
+import MetalKit
 import SwiftUI
 import ИсторияВерсий
 
@@ -10,13 +11,16 @@ private enum РежимОкна: String {
     case клавиша = "--проверка-физической-клавиши"
     case правило = "--проверка-правила-ввода"
     case отладочныйMCP = "--отладочный-mcp"
+    case проверкаMCP = "--проверка-отладочного-mcp"
 
     init(_ аргументы: [String]) {
         self = аргументы.dropFirst().first.flatMap(Self.init(rawValue:)) ?? .обычный
     }
 
-    var синтетическийВвод: Bool { self == .клавиша || self == .правило }
-    var проверяетПоказ: Bool { self == .показ || синтетическийВвод }
+    var проверкаКлавиатуры: Bool { self == .клавиша || self == .правило }
+    var синтетическийВвод: Bool { проверкаКлавиатуры || self == .проверкаMCP }
+    var проверяетПоказ: Bool { self == .показ || проверкаКлавиатуры }
+    var используетMCP: Bool { self == .отладочныйMCP || self == .проверкаMCP }
 }
 
 struct ОкноТекстаFUMA: App {
@@ -27,6 +31,7 @@ struct ОкноТекстаFUMA: App {
             switch запуск {
             case .success(let сеанс):
                 ПоверхностьТекста(сеанс: сеанс)
+                    .allowsHitTesting(!сеанс.изолированнаяПроверкаMCP)
                     .onAppear {
                         NSApplication.shared.setActivationPolicy(.regular)
                         NSApplication.shared.activate()
@@ -77,6 +82,7 @@ final class СеансОкнаТекста: ObservableObject {
     @Published private(set) var состояниеПоказа = ""
     @Published private(set) var отказИсторииПоказа = false
     @Published var раскладка = Раскладка.дворак
+    @Published private(set) var ширинаПолотна = 640
 
     var кадр: РастрMetal.Кадр { строка.растр }
     var поиск: ПоискLEAPFUMA? { память.поиск }
@@ -95,6 +101,7 @@ final class СеансОкнаТекста: ObservableObject {
     private let редактор: РедакторСИсториейFUMA
     private let выборУказателем: ОпределениеОператора
     private let журналПоказа: ЖурналПредъявленияFUMA?
+    private let журналРазмеров: ЖурналРазмеровFUMA?
     private let ревизияСборки: String?
     private var память: ПамятьРедактораFUMA { редактор.память }
     private var подтверждённыйКадр: РендерСтрокиMetal.КадрСтроки
@@ -107,7 +114,30 @@ final class СеансОкнаТекста: ObservableObject {
     private var проверкаКлавиши = ПроверкаФизическойКлавиши()
     private var обслуживаетMCP = false
     private var проверкаПравила: ПроверкаПравилаВвода?
+    private weak var проверочнаяПоверхность: MTKView?
     var синтетическийВвод: Bool { режим.синтетическийВвод }
+    var изолированнаяПроверкаMCP: Bool { режим == .проверкаMCP }
+    var подтверждённыйРазмер: РазмерПоверхностиFUMA? { журналРазмеров?.текущий }
+
+    func установитьПроверочнуюШирину(_ ширина: Int) throws {
+        guard изолированнаяПроверкаMCP, (640...1024).contains(ширина),
+              let вид = проверочнаяПоверхность, let окно = вид.window, let содержимое = окно.contentView,
+              let обработчик = вид.delegate
+        else { throw ОтказИстории.неверныйВход }
+        let размер = NSSize(width: CGFloat(ширина), height: вид.bounds.height)
+        let прирост = размер.width - вид.bounds.width
+        ширинаПолотна = ширина
+        окно.setContentSize(NSSize(width: содержимое.bounds.width + прирост, height: содержимое.bounds.height))
+        let размерТекстуры = вид.convertToBacking(NSRect(origin: .zero, size: размер)).size
+        вид.drawableSize = размерТекстуры
+        let наблюдение = вид.drawableSize
+        guard наблюдение == размерТекстуры else { throw ОтказИстории.неверныйВход }
+        обработчик.mtkView(вид, drawableSizeWillChange: наблюдение)
+    }
+
+    func подключитьПроверочнуюПоверхность(_ вид: MTKView) {
+        if изолированнаяПроверкаMCP { проверочнаяПоверхность = вид }
+    }
 
     init(аргументы: [String]) throws {
         режим = РежимОкна(аргументы)
@@ -150,6 +180,10 @@ final class СеансОкнаТекста: ObservableObject {
         выборУказателем = try программа("текстовый-буфер/выбор-указателем.json")
         ревизияСборки = ревизия
         журналПоказа = каталог.map { ЖурналПредъявленияFUMA(каталог: $0, сеанс: редактор.ревизия.сеанс) }
+        журналРазмеров = try каталог.map {
+            try ЖурналРазмеровFUMA(программа: данные("fuma/packages/граница-записи/размер-поверхности.json"),
+                каталог: ЖурналРазмеровFUMA.каталог(в: $0, сеанс: редактор.ревизия.сеанс))
+        }
         let первый = try Self.кадр(редактор.память.текст, растр: растр)
         строка = первый
         подтверждённыйКадр = первый
@@ -182,7 +216,7 @@ final class СеансОкнаТекста: ObservableObject {
         }
 
         guard [2, 4].contains(аргументы.count), аргументы[1].hasPrefix("/") else { throw Отказ.нуженПутьКРепозиторию }
-        guard !режим.синтетическийВвод || аргументы.count == 2 else {
+        guard !режим.проверкаКлавиатуры || аргументы.count == 2 else {
             throw Отказ.проверкаВводаТребуетПустогоСеанса
         }
         let корень = URL(filePath: аргументы[1], directoryHint: .isDirectory)
@@ -304,13 +338,17 @@ final class СеансОкнаТекста: ObservableObject {
         return итог
     }
 
+    func подтвердитьРазмер(ширина: Int, высота: Int, масштаб: Double) throws -> РазмерПоверхностиFUMA? {
+        try журналРазмеров?.подтвердить(ширина: ширина, высота: высота, масштаб: масштаб)
+    }
+
     func записатьПоказ(_ квитанция: КвитанцияПоказаMetal, версия: СсылкаНаВерсиюFUMA,
-                       масштаб: Double, время: Double) {
+                       масштаб: Double, время: Double, поколениеРазмера: Int?) {
         guard let журналПоказа, !отказИсторииПоказа else { return }
         do {
             try журналПоказа.записать(кадр: квитанция.номерКадра, версия: версия,
                 ширина: квитанция.ширина, высота: квитанция.высота, масштаб: масштаб,
-                времяMetalСекунды: время, сборка: ревизияСборки)
+                времяMetalСекунды: время, сборка: ревизияСборки, поколениеРазмера: поколениеРазмера)
         } catch {
             отказИсторииПоказа = true
         }
@@ -367,14 +405,14 @@ final class СеансОкнаТекста: ObservableObject {
     }
 
     var наблюдениеПоказа: ((String) -> Void)? {
-        guard режим.проверяетПоказ || режим == .отладочныйMCP else { return nil }
+        guard режим.проверяетПоказ || режим.используетMCP else { return nil }
         return { сообщение in
             try? FileHandle.standardError.write(contentsOf: Data(("Metal · " + сообщение + "\n").utf8))
         }
     }
 
     func служебныйРежим() async {
-        if режим == .отладочныйMCP, !обслуживаетMCP {
+        if режим.используетMCP, !обслуживаетMCP {
             обслуживаетMCP = true
             var сервер = ОтладочныйMCPРедактора(сеанс: self)
             do {

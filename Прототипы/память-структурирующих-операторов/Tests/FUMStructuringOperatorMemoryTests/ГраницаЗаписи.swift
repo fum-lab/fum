@@ -44,6 +44,9 @@ import Testing
     отказ(граф(#"["сложить",1,["ложь"]]"#), "тип-графа")
     отказ(граф(#"["путь",["переменная","вход"],"нет"]"#), "тип-графа")
     отказ(граф(#"["в-строку",1]"#), "тип-графа")
+    let скрытыйВызов = #"["вызвать","часы","сейчас",1,{}]"#
+    отказ(граф(скрытыйВызов), "непроверенный-вызов")
+    отказ(граф(#"["если",["истина"],1,\#(скрытыйВызов)]"#), "непроверенный-вызов")
   }
 
   @Test func неподтверждённаяРезервнаяШирина() throws {
@@ -99,5 +102,38 @@ import Testing
     #expect(вывод == ответ + "\n")
     try Data("{}".utf8).write(to: файл)
     #expect(throws: (any Error).self) { try ВоспроизводимыйГраф.открыть(файл) }
+  }
+
+  @Test func реальныйРазмерТребуетЗаписьИВоспроизводится() throws {
+    let данные = try Data(contentsOf: пакет.deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("fuma/packages/граница-записи/размер-поверхности.json"))
+    let каталог = пакет.appendingPathComponent(".build/размеры-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let журнал = try ЖурналРазмеровFUMA(программа: данные, каталог: каталог)
+    let первый = try журнал.подтвердить(ширина: 1280, высота: 220, масштаб: 2)
+    #expect(первый.ширина == 1280 && первый.высота == 220 && первый.поколение == 1)
+    #expect(try журнал.подтвердить(ширина: 1280, высота: 220, масштаб: 2) == первый)
+    let второй = try журнал.подтвердить(ширина: 1601, высота: 221, масштаб: 1.5)
+    #expect(второй.поколение == 2 && второй.масштаб == 1.5)
+    #expect(try ЖурналРазмеровFUMA.воспроизвести(каталог.appendingPathComponent("размер-1.json")) == первый)
+    #expect(try ЖурналРазмеровFUMA.воспроизвести(каталог.appendingPathComponent("размер-2.json")) == второй)
+    let лишний = каталог.appendingPathComponent("незаявленный-вход.json")
+    let профиль = try ВоспроизводимыйГраф(данные)
+    #expect(throws: (any Error).self) {
+      try профиль.записать(
+        #"{"ширина":1601,"высота":221,"масштабБиты":"4609434218613702656","поколение":2,"видимость":true}"#,
+        в: лишний)
+    }
+    #expect(!FileManager.default.fileExists(atPath: лишний.path))
+    try Data().write(to: каталог.appendingPathComponent("размер-3.json"), options: .withoutOverwriting)
+    #expect(throws: (any Error).self) { try журнал.подтвердить(ширина: 1700, высота: 300, масштаб: 2) }
+    #expect(журнал.текущий == второй)
+    #expect(throws: (any Error).self) { try журнал.подтвердить(ширина: 1800, высота: 300, масштаб: 2) }
+
+    var определение = try #require(JSONSerialization.jsonObject(with: данные) as? [String: Any])
+    var граф = try #require(определение["граф"] as? [String: Any])
+    граф["результат"] = ["путь", ["переменная", "вход"], "видимость"]
+    определение["граф"] = граф
+    отказ(try JSONSerialization.data(withJSONObject: определение), "тип-графа")
   }
 }

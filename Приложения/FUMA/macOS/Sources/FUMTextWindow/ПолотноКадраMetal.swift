@@ -15,7 +15,9 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     let показ: ПредъявлениеМаскиMetal
     let предъявлено: (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA?, ГеометрияПредъявленияFUMA) -> Void
     let указать: (СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void
-    let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double) -> Void
+    let подключитьПроверочнуюПоверхность: (MTKView) -> Void
+    let подтвердитьРазмер: (Int, Int, Double) throws -> РазмерПоверхностиFUMA?
+    let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double, Int?) -> Void
     let отказ: (String) -> Void
     let наблюдение: ((String) -> Void)?
 
@@ -30,6 +32,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
         вид.enableSetNeedsDisplay = true
         вид.isPaused = true
         вид.delegate = context.coordinator
+        подключитьПроверочнуюПоверхность(вид)
         вид.указать = { [weak координация = context.coordinator] событие, поверхность in
             координация?.вход.указать(событие, поверхность)
         }
@@ -129,7 +132,14 @@ struct ПолотноКадраMetal: NSViewRepresentable {
         func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
             запрос += 1
             разрешитьПовтор()
-            if size.width > 0, size.height > 0 { view.needsDisplay = true }
+            guard let окно = view.window, let ширина = Int(exactly: size.width), let высота = Int(exactly: size.height),
+                  ширина > 0, высота > 0 else { return }
+            do {
+                _ = try вход.подтвердитьРазмер(ширина, высота, окно.backingScaleFactor)
+                view.needsDisplay = true
+            } catch {
+                сообщитьОтказ(String(describing: error), для: запрос)
+            }
         }
 
         func разрешитьПовтор() {
@@ -155,8 +165,18 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                 return
             }
             let геометрия: ГеометрияПредъявленияFUMA
+            let размер: РазмерПоверхностиFUMA?
+            let масштаб: Double
+            let масштабХоста = Double(окно.backingScaleFactor)
             do {
-                геометрия = try вход.показ.записать(вход.кадр, в: полотно.texture, команда: команда)
+                размер = try вход.подтвердитьРазмер(полотно.texture.width, полотно.texture.height, масштабХоста)
+                if let размер {
+                    guard let подтверждённыйМасштаб = размер.масштаб else { throw РастрMetal.Ошибка.команда }
+                    масштаб = подтверждённыйМасштаб
+                } else {
+                    масштаб = масштабХоста
+                }
+                геометрия = try вход.показ.записать(вход.кадр, в: полотно.texture, команда: команда, размер: размер)
             } catch {
                 сообщитьОтказ(String(describing: error), для: текущийЗапрос)
                 return
@@ -165,14 +185,14 @@ struct ПолотноКадраMetal: NSViewRepresentable {
             let квитанция = КвитанцияПоказаMetal(номерКадра: кадр,
                 ширина: полотно.texture.width, высота: полотно.texture.height)
             let версия = вход.версия
-            let масштаб = Double(окно.backingScaleFactor)
+            let поколениеРазмера = размер?.поколение
             let записатьПоказ = вход.записатьПоказ
             полотно.addPresentedHandler { [weak self, weak вид] показанное in
                 let время = показанное.presentedTime
                 Task { @MainActor in
                     guard let self, self.активен else { return }
                     if let версия, время.isFinite, время > 0 {
-                        записатьПоказ(квитанция, версия, масштаб, время)
+                        записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера)
                     }
                     guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
                     guard время.isFinite, время > 0 else {

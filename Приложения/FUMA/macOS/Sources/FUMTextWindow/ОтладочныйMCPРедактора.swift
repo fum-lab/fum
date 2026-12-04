@@ -34,6 +34,10 @@ struct ОтладочныйMCPРедактора {
         let revision: РевизияРедактораFUMA
     }
 
+    private struct ЗапросПроверочногоРазмера: Decodable {
+        let width: Int?
+    }
+
     private let сеанс: СеансОкнаТекста
     private var стадия = Стадия.ожидание
     private let версия = "2025-06-18"
@@ -119,7 +123,7 @@ struct ОтладочныйMCPРедактора {
         let ревизия = объект(["сеанс": ["type": "string", "format": "uuid"], "номер": целое],
             обязательные: ["сеанс", "номер"])
         let раскладки = СеансОкнаТекста.Раскладка.allCases.map(\.rawValue)
-        return [
+        var схемы: [Объект] = [
             ["name": "editor_layout", "description": "Получить или изменить раскладку работающего редактора FUMA",
              "inputSchema": объект(["layout": ["type": "string", "enum": раскладки]])],
             ["name": "editor_selection", "description": "Получить точный адрес диапазона графем и ревизию редактора",
@@ -128,6 +132,11 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
                                    обязательные: ["target", "source", "revision"])],
         ]
+        if сеанс.изолированнаяПроверкаMCP {
+            схемы.append(["name": "editor_test_surface", "description": "Размер поверхности изолированного тестового окна",
+                "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024]])])
+        }
+        return схемы
     }
 
     private func вызвать(_ id: Any, имя: String, аргументы: Объект) -> Объект {
@@ -147,6 +156,15 @@ struct ОтладочныйMCPРедактора {
         case "editor_selection", "editor_restore_selection":
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
             catch { return отказИнструмента(id, "Выборка редактора: \(error)") }
+        case "editor_test_surface" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard Set(аргументы.keys).isSubset(of: ["width"]) else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let запрос = try JSONDecoder().decode(ЗапросПроверочногоРазмера.self, from: данные)
+                if let ширина = запрос.width { try сеанс.установитьПроверочнуюШирину(ширина) }
+                return try результатИнструмента(id, "Размер тестовой поверхности",
+                    ["size": сериализовать(сеанс.подтверждённыйРазмер)])
+            } catch { return отказИнструмента(id, "Размер тестовой поверхности: \(error)") }
         default:
             return ошибка(id, -32602, "Неизвестный отладочный инструмент")
         }

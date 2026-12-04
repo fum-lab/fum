@@ -1,0 +1,77 @@
+import Foundation
+
+/// Размер фактической поверхности и точный масштаб из подтверждённого наблюдения.
+public struct РазмерПоверхностиFUMA: Codable, Equatable, Sendable {
+    public let ширина, высота, поколение: Int
+    private let масштабБиты: String
+
+    public var масштаб: Double? { UInt64(масштабБиты).map(Double.init(bitPattern:)) }
+
+    fileprivate init(ширина: Int, высота: Int, масштаб: Double, поколение: Int) {
+        self.ширина = ширина
+        self.высота = высота
+        self.поколение = поколение
+        масштабБиты = String(масштаб.bitPattern)
+    }
+
+    fileprivate func проверить() throws {
+        guard (1...16_384).contains(ширина), (1...16_384).contains(высота), поколение > 0,
+              let масштаб, масштаб.isFinite, масштаб > 0 else {
+            throw ОшибкаИсполнения("размер-поверхности", "Недопустимый размер, масштаб или поколение")
+        }
+    }
+}
+
+/// Один писатель и отдельный каталог на сеанс. Повтор того же размера не добавляет запись.
+public final class ЖурналРазмеровFUMA {
+    private let граф: ВоспроизводимыйГраф
+    private let каталог: URL
+    public private(set) var текущий: РазмерПоверхностиFUMA?
+    private var отказЗаписи = false
+
+    public init(программа: Data, каталог: URL) throws {
+        граф = try ВоспроизводимыйГраф(программа)
+        self.каталог = каталог
+    }
+
+    public static func каталог(в архиве: URL, сеанс: UUID) -> URL {
+        архиве.appendingPathComponent("Размеры").appendingPathComponent(сеанс.uuidString)
+    }
+
+    public func подтвердить(ширина: Int, высота: Int, масштаб: Double) throws -> РазмерПоверхностиFUMA {
+        if let текущий, текущий.ширина == ширина, текущий.высота == высота, текущий.масштаб == масштаб {
+            return текущий
+        }
+        let наблюдение = РазмерПоверхностиFUMA(ширина: ширина, высота: высота, масштаб: масштаб,
+            поколение: (текущий?.поколение ?? 0) + 1)
+        try наблюдение.проверить()
+        guard !отказЗаписи else { throw ОшибкаИсполнения("размер-поверхности", "Журнал размеров остановлен после отказа") }
+        let вход = String(decoding: try каноническиеДанные(наблюдение), as: UTF8.self)
+        try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        let файл = каталог.appendingPathComponent("размер-\(наблюдение.поколение).json")
+        do {
+            let запись = try граф.записать(вход, в: файл)
+            let размер = try Self.вычислить(запись)
+            guard размер == наблюдение else {
+                throw ОшибкаИсполнения("размер-поверхности", "Граф вернул другой размер, масштаб или поколение")
+            }
+            текущий = размер
+            return размер
+        } catch {
+            отказЗаписи = true
+            throw error
+        }
+    }
+
+    public static func воспроизвести(_ файл: URL) throws -> РазмерПоверхностиFUMA {
+        try вычислить(ВоспроизводимыйГраф.открыть(файл))
+    }
+
+    private static func вычислить(_ запись: ВоспроизводимыйГраф.Запись) throws -> РазмерПоверхностиFUMA {
+        let ответ = try запись.граф.исполнить(запись)
+        let размер = try JSONDecoder().decode(РазмерПоверхностиFUMA.self, from: Data(ответ.utf8))
+        try размер.проверить()
+        return размер
+    }
+}
