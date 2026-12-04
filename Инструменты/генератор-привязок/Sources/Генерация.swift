@@ -1035,7 +1035,8 @@ private extension Граф.Символ {
                 условие = "$0.startIndex <= $1 && $1 < $0.endIndex"
             case ("FoundationEssentials.Data.index", "{ $0.index(before: $1) }", ["Data", "Data.Index"], "Data.Index", false):
                 условие = "$0.startIndex < $1 && $1 <= $0.endIndex"
-            case ("FoundationEssentials.Data.removeFirst", "{ $0.removeFirst($1) }", ["Data", "Int"], "Void", true),
+            case ("FoundationEssentials.Data.advanced", "{ $0.advanced(by: $1) }", ["Data", "Int"], "Data", false),
+                 ("FoundationEssentials.Data.removeFirst", "{ $0.removeFirst($1) }", ["Data", "Int"], "Void", true),
                  ("FoundationEssentials.Data.removeLast", "{ $0.removeLast($1) }", ["Data", "Int"], "Void", true):
                 условие = "0 <= $1 && $1 <= $0.count"
             default:

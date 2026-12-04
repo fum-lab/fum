@@ -95,3 +95,20 @@
    {id:"iter-empty-end", key:"Iterator.next(Data.Iterator) mutating", args:{"1":"@iter-empty"}, result:"null"}) |
   {id, "операция":("FoundationEssentials.Data."+.key), "аргументы":.args, "результат":.result}
 )
+,
+(
+  ({id:"advance-load", key:"init()", args:{"сохранить":"advance-source"}, result:"\"@advance-source\""},
+   {id:"advance-fill", key:"append(Data,[UInt8]) mutating", args:{"1":"@advance-source","2":"[0,255,128]"}, result:"null"},
+   {id:"advance-remove", key:"removeFirst(Data,Int) mutating", args:{"1":"@advance-source","2":"1"}, result:"null"},
+   {id:"advance-zero", key:"advanced(Data,Int)", args:{"1":"@advance-source","2":"0"}, result:"\"/4A=\""},
+   {id:"advance-one", key:"advanced(Data,Int)", args:{"1":"@advance-source","2":"1"}, result:"\"gA==\""},
+   {id:"advance-end", key:"advanced(Data,Int)", args:{"1":"@advance-source","2":"2"}, result:"\"\""},
+   {id:"advance-negative", key:"advanced(Data,Int)", args:{"1":"@advance-source","2":"-1"}},
+   {id:"advance-too-far", key:"advanced(Data,Int)", args:{"1":"@advance-source","2":"3"}},
+   {id:"advance-overflow", key:"advanced(Data,Int)", args:{"1":"@advance-source","2":"9223372036854775807"}},
+   {id:"advance-empty", key:"advanced(Data,Int)", args:{"1":"\"\"","2":"0"}, result:"\"\""},
+   {id:"advance-source-byte", key:"subscript(Data,Data.Index)", args:{"1":"@advance-source","2":"1"}, result:"255"}) |
+  {id, "операция":("FoundationEssentials.Data."+.key), "аргументы":.args} +
+  (if has("result") then {"результат":.result}
+   else {"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":34}} end)
+)

@@ -12,6 +12,7 @@ extension КаталогAPI {
         добавить("FoundationEssentials.Data.!=(Data,Data)", "Bool", "{ $0 != $1 } as @Sendable (Data, Data) -> Bool", { $0 != $1 } as @Sendable (Data, Data) -> Bool)
         добавить("FoundationEssentials.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", { $0 == $1 } as @Sendable (Data, Data) -> Bool)
         добавитьИзменение("FoundationEssentials.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", { $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?)
+        добавить("FoundationEssentials.Data.advanced(Data,Int)", "Data", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.advanced(by: $1) } as @Sendable (Data, Int) throws -> Data", { guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.advanced(by: $1) } as @Sendable (Data, Int) throws -> Data)
         добавитьИзменение("FoundationEssentials.Data.append(Data,Data) mutating", "Void", "{ $0.append($1) } as @Sendable (inout Data, Data) -> Void", { $0.append($1) } as @Sendable (inout Data, Data) -> Void)
         добавитьИзменение("FoundationEssentials.Data.append(Data,[UInt8]) mutating", "Void", "{ $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void", { $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void)
         добавить("FoundationEssentials.Data.count(Data)", "Int", "{ $0.count } as @Sendable (Data) -> Int", { $0.count } as @Sendable (Data) -> Int)

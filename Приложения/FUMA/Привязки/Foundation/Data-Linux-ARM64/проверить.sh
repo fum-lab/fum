@@ -47,6 +47,9 @@ printf '%s\n' '{"id":"data-effects","операция":"каталог-функ�
        ."эффекты"."основание" == "структура-байтов-Data")) and
     (group("remove(First|Last)") |
      length == 2 and all(.[]; mutates and ."отказы".ERANGE == "число-байтов-вне-границ")) and
+    (group("advanced") |
+     length == 1 and all(.[]; local and ."эффекты"."чистота" == "чистая" and
+       ."отказы".ERANGE == "смещение-вне-границ")) and
     (group("Iterator[.]next") |
      length == 1 and all(.[]; mutates and ."эффекты"."основание" == "шаг-итератора-Data"))' >/dev/null
 wc -l < "$out/вход.jsonl"

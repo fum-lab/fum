@@ -14,7 +14,7 @@ struct КаталогAPI: Sendable {
     // Классифицируем сам вызов. Чтение аргументов и сохранение ответа в памяти
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
-        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеData, удалениеData, шагИтератораData
+        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаDouble, арифметикаИндексов, явныйИнтервалDate
 
         var допускаетПересчёт: Bool {
@@ -30,6 +30,9 @@ struct КаталогAPI: Sendable {
             }
             if self == .индексыData {
                 return ["состояние": "проверки-индекса", "ERANGE": "индекс-вне-границ"]
+            }
+            if self == .смещениеData {
+                return ["состояние": "проверка-смещения", "ERANGE": "смещение-вне-границ"]
             }
             if self == .удалениеData {
                 return ["состояние": "проверка-числа-байтов", "ERANGE": "число-байтов-вне-границ"]
@@ -63,6 +66,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "структура-байтов-Data")
             case .индексыData:
                 признаки = ("чистая", "нет", "нет", "границы-индекса-Data")
+            case .смещениеData:
+                признаки = ("чистая", "нет", "нет", "границы-смещения-Data")
             case .изменениеData:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-байтов-Data")
             case .удалениеData:
@@ -207,6 +212,7 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Data.!=(Data,Data)", "Bool", "{ $0 != $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
             задать("FoundationEssentials.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
             задать("FoundationEssentials.Data.underestimatedCount(Data)", "Int", "{ $0.underestimatedCount } as @Sendable (Data) -> Int", .байтыData)
+            задать("FoundationEssentials.Data.advanced(Data,Int)", "Data", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.advanced(by: $1) } as @Sendable (Data, Int) throws -> Data", .смещениеData)
             задать("FoundationEssentials.Data.init()", "Data", "{ Data() } as @Sendable () -> Data", .байтыData)
             for (поле, тип) in [("count", "Int"), ("isEmpty", "Bool"), ("startIndex", "Data.Index"), ("endIndex", "Data.Index")] {
                 задать("FoundationEssentials.Data.\(поле)(Data)", тип,
