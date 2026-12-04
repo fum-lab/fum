@@ -1,18 +1,28 @@
-[
-  "Foundation.Bundle.urls(Bundle,String?,String?)",
-  "Foundation.Bundle.urls(Bundle,String?,String?,String?)",
-  "Foundation.Bundle.urls(forResourcesWithExtension:String?,subdirectory:String?,in:URL)",
-  "Foundation.NSDate.addingTimeInterval(NSDate,TimeInterval)",
-  "Foundation.NSDate.now()",
-  "Foundation.NSURL.absoluteURL(withDataRepresentation:Data,relativeTo:URL?)",
-  "Foundation.NSURL.fileURL(withPath:String)",
-  "Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool)",
-  "Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool,relativeTo:URL?)",
-  "Foundation.NSURL.fileURL(withPath:String,relativeTo:URL?)",
-  "Foundation.NSURL.init(string:String,encodingInvalidCharacters:Bool)",
-  "Foundation.URLCache.cachedResponse(URLCache,URLSessionDataTask) async",
-  "Foundation.URLCredentialStorage.credentials(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async",
-  "Foundation.URLCredentialStorage.defaultCredential(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async",
-  "Foundation.URLSession.flush(URLSession) async",
-  "Foundation.URLSession.reset(URLSession) async"
-]
+{
+  "восстановить": [
+    "Foundation.Bundle.urls(Bundle,String?,String?)",
+    "Foundation.Bundle.urls(Bundle,String?,String?,String?)",
+    "Foundation.Bundle.urls(forResourcesWithExtension:String?,subdirectory:String?,in:URL)",
+    "Foundation.NSDate.addingTimeInterval(NSDate,TimeInterval)",
+    "Foundation.NSDate.now()",
+    "Foundation.NSURL.absoluteURL(withDataRepresentation:Data,relativeTo:URL?)",
+    "Foundation.NSURL.fileURL(withPath:String)",
+    "Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool)",
+    "Foundation.NSURL.fileURL(withPath:String,isDirectory:Bool,relativeTo:URL?)",
+    "Foundation.NSURL.fileURL(withPath:String,relativeTo:URL?)",
+    "Foundation.NSURL.init(string:String,encodingInvalidCharacters:Bool)",
+    "Foundation.NSURLComponents.encodedHost(NSURLComponents)",
+    "Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set",
+    "Foundation.NSURLComponents.init(string:String,encodingInvalidCharacters:Bool)",
+    "Foundation.URLCache.cachedResponse(URLCache,URLSessionDataTask) async",
+    "Foundation.URLCredentialStorage.credentials(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async",
+    "Foundation.URLCredentialStorage.defaultCredential(URLCredentialStorage,URLProtectionSpace,URLSessionTask) async",
+    "Foundation.URLSession.flush(URLSession) async",
+    "Foundation.URLSession.reset(URLSession) async"
+  ],
+  "проверить": [
+    "Foundation.NSURLComponents.host(NSURLComponents)",
+    "Foundation.URLComponents.encodedHost(URLComponents,String?) set",
+    "Foundation.URLComponents.host(URLComponents)"
+  ]
+}

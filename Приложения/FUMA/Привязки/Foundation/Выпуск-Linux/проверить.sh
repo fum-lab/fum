@@ -157,6 +157,12 @@ if [[ ${1:-} == --исходники ]]; then
     sim=Приложения/FUMA/Симуляторы
     mkdir "$work"
     printf '{}\n' > "$work/пусто.json"
+    jq -e --argjson argc "$#" '
+        if type == "object" and keys == ["восстановить","проверить"] and all(.[];type=="array" and all(.[];type=="string"))
+        then .["проверить"] + (if $argc == 5 then .["восстановить"] else [] end)
+        else error("Неверный профиль вызовов Foundation Linux") end
+    ' "$d/вызовы.json" > "$work/вызовы.json"
+    adjustments=(--вызовы-linux "$work/вызовы.json")
     "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$work/пусто.json" > "$work/Проба.swift"
     "$gen" --регистрации-выпуска-sdk "$b" Foundation "$d/импорты.json" "$d/отказы-типизации.json" > "$work/Кандидат.swift"
     свестиОтказы "$d/отказы-типизации.json" "$d/отказы-сборки.json" > "$work/итог.json"
@@ -166,11 +172,11 @@ if [[ ${1:-} == --исходники ]]; then
         extra="$d/Дополнения"
         # В совмещённом выпуске отказы с пустым результатом определяет генератор из графов.
         exclusions="$work/отказы-общего-выпуска.json"
-        adjustments=(--главный-актор-linux "$d/главный-актор.json" --коды-кодировок-linux "$d/коды-кодировок.json"
-            --локали-linux "$d/локали.json" --вызовы-linux "$d/вызовы.json")
+        adjustments+=(--главный-актор-linux "$d/главный-актор.json" --коды-кодировок-linux "$d/коды-кодировок.json"
+            --локали-linux "$d/локали.json")
         jq -e --slurpfile actor "$d/главный-актор.json" --slurpfile encodings "$d/коды-кодировок.json" \
             --slurpfile locales "$d/локали.json" --slurpfile calls "$d/вызовы.json" '
-            ($actor[0] + ($encodings[0]|keys) + ($locales[0]|keys) + $calls[0]) as $restored |
+            ($actor[0] + ($encodings[0]|keys) + ($locales[0]|keys) + $calls[0]["восстановить"]) as $restored |
             if ($restored - keys | length)>0 then error("Восстановленный ключ без отказа типизации")
             else delpaths($restored|map([.])) end
         ' "$d/отказы-типизации.json" > "$exclusions"

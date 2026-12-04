@@ -262,3 +262,53 @@
 {"id":"calendar-iso8601-year","операция":"Foundation.DateComponents.year(DateComponents)","аргументы":{"1":"@fields-iso8601"}}
 {"id":"calendar-iso8601-month","операция":"Foundation.DateComponents.month(DateComponents)","аргументы":{"1":"@fields-iso8601"}}
 {"id":"calendar-iso8601-day","операция":"Foundation.DateComponents.day(DateComponents)","аргументы":{"1":"@fields-iso8601"}}
+{"id":"components-ref-strict","операция":"Foundation.NSURLComponents.init(string:String,encodingInvalidCharacters:Bool)","аргументы":{"1":"\"https://bücher.example/a b\"","2":"false","сохранить":"partsStrict"}}
+{"id":"components-ref-strict-empty","операция":"Foundation.NSURLComponents.string(NSURLComponents)","аргументы":{"1":"@!partsStrict"}}
+{"id":"components-ref-repair","операция":"Foundation.NSURLComponents.init(string:String,encodingInvalidCharacters:Bool)","аргументы":{"1":"\"https://bücher.example/a b\"","2":"true","сохранить":"partsRepair"}}
+{"id":"components-ref-repair-string","операция":"Foundation.NSURLComponents.string(NSURLComponents)","аргументы":{"1":"@!partsRepair"}}
+{"id":"components-ref-repair-host","операция":"Foundation.NSURLComponents.host(NSURLComponents)","аргументы":{"1":"@!partsRepair"}}
+{"id":"components-ref-repair-encoded","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents)","аргументы":{"1":"@!partsRepair"}}
+{"id":"components-ref-relative","операция":"Foundation.NSURLComponents.init(string:String,encodingInvalidCharacters:Bool)","аргументы":{"1":"\"/a b#x\"","2":"true","сохранить":"partsRelative"}}
+{"id":"components-ref-relative-string","операция":"Foundation.NSURLComponents.string(NSURLComponents)","аргументы":{"1":"@!partsRelative"}}
+{"id":"components-ref-relative-host","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents)","аргументы":{"1":"@!partsRelative"}}
+{"id":"components-ref-empty","операция":"Foundation.NSURLComponents.init(string:String,encodingInvalidCharacters:Bool)","аргументы":{"1":"\"\"","2":"false","сохранить":"partsEmpty"}}
+{"id":"components-ref-empty-string","операция":"Foundation.NSURLComponents.string(NSURLComponents)","аргументы":{"1":"@!partsEmpty"}}
+{"id":"components-ref-v6","операция":"Foundation.NSURLComponents.init(string:String,encodingInvalidCharacters:Bool)","аргументы":{"1":"\"//[2001:db8::1]:8080/path\"","2":"false","сохранить":"partsV6"}}
+{"id":"components-ref-v6-encoded","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents)","аргументы":{"1":"@!partsV6"}}
+{"id":"components-ref-create","операция":"Foundation.NSURLComponents.init()","аргументы":{"сохранить":"objParts"}}
+{"id":"components-ref-scheme","операция":"Foundation.NSURLComponents.scheme(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"https\""}}
+{"id":"components-ref-punycode","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"xn--bcher-kva.example\""}}
+{"id":"components-ref-user","операция":"Foundation.NSURLComponents.user(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"u\""}}
+{"id":"components-ref-path","операция":"Foundation.NSURLComponents.percentEncodedPath(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"/a%2Fb\""}}
+{"id":"components-ref-query","операция":"Foundation.NSURLComponents.percentEncodedQuery(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"x=%2F\""}}
+{"id":"components-ref-fragment","операция":"Foundation.NSURLComponents.fragment(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"done\""}}
+{"id":"components-ref-punycode-string","операция":"Foundation.NSURLComponents.string(NSURLComponents)","аргументы":{"1":"@objParts"}}
+{"id":"components-ref-punycode-host","операция":"Foundation.NSURLComponents.host(NSURLComponents)","аргументы":{"1":"@objParts"}}
+{"id":"components-ref-punycode-encoded","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents)","аргументы":{"1":"@objParts"}}
+{"id":"components-ref-reject-slash","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"not/host\""}}
+{"id":"components-ref-reject-port","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"host:80\""}}
+{"id":"components-ref-reject-user","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"name@host\""}}
+{"id":"components-ref-reject-bad-percent","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"%ZZ.test\""}}
+{"id":"components-ref-reject-unicode","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"bücher.example\""}}
+{"id":"components-ref-unchanged","операция":"Foundation.NSURLComponents.string(NSURLComponents)","аргументы":{"1":"@objParts"}}
+{"id":"components-ref-invalid-decoded","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"%FF.test\""}}
+{"id":"components-ref-undecodable-host","операция":"Foundation.NSURLComponents.host(NSURLComponents)","аргументы":{"1":"@objParts"}}
+{"id":"components-ref-invalid-encoded","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents)","аргументы":{"1":"@objParts"}}
+{"id":"components-ref-nul","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"\"%00.test\""}}
+{"id":"components-ref-nul-host","операция":"Foundation.NSURLComponents.host(NSURLComponents)","аргументы":{"1":"@objParts"}}
+{"id":"components-ref-erase","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set","аргументы":{"1":"@objParts","2":"null"}}
+{"id":"components-ref-erased-string","операция":"Foundation.NSURLComponents.string(NSURLComponents)","аргументы":{"1":"@objParts"}}
+{"id":"components-ref-erased-encoded","операция":"Foundation.NSURLComponents.encodedHost(NSURLComponents)","аргументы":{"1":"@objParts"}}
+{"id":"components-value-create","операция":"Foundation.URLComponents.init()","аргументы":{"сохранить":"valueParts"}}
+{"id":"components-value-scheme","операция":"Foundation.URLComponents.scheme(URLComponents,String?) set","аргументы":{"1":"@valueParts","2":"\"https\""}}
+{"id":"components-value-punycode","операция":"Foundation.URLComponents.encodedHost(URLComponents,String?) set","аргументы":{"1":"@valueParts","2":"\"xn--bcher-kva.example\""}}
+{"id":"components-value-punycode-string","операция":"Foundation.URLComponents.string(URLComponents)","аргументы":{"1":"@valueParts"}}
+{"id":"components-value-reject-delimiter","операция":"Foundation.URLComponents.encodedHost(URLComponents,String?) set","аргументы":{"1":"@valueParts","2":"\"host#here\""}}
+{"id":"components-value-reject-percent","операция":"Foundation.URLComponents.encodedHost(URLComponents,String?) set","аргументы":{"1":"@valueParts","2":"\"%ZZ.test\""}}
+{"id":"components-value-string-preserved","операция":"Foundation.URLComponents.string(URLComponents)","аргументы":{"1":"@valueParts"}}
+{"id":"components-value-punycode-host","операция":"Foundation.URLComponents.host(URLComponents)","аргументы":{"1":"@valueParts"}}
+{"id":"components-value-unchanged","операция":"Foundation.URLComponents.encodedHost(URLComponents)","аргументы":{"1":"@valueParts"}}
+{"id":"components-value-nul","операция":"Foundation.URLComponents.encodedHost(URLComponents,String?) set","аргументы":{"1":"@valueParts","2":"\"%00.test\""}}
+{"id":"components-value-nul-host","операция":"Foundation.URLComponents.host(URLComponents)","аргументы":{"1":"@valueParts"}}
+{"id":"components-value-replace","операция":"Foundation.URLComponents.encodedHost(URLComponents,String?) set","аргументы":{"1":"@valueParts","2":"\"[::1]\""}}
+{"id":"components-value-v6","операция":"Foundation.URLComponents.encodedHost(URLComponents)","аргументы":{"1":"@valueParts"}}

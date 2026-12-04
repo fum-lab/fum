@@ -691,11 +691,14 @@ extension ПроверкаSDK.Библиотеки {
     private static let публичныеФормыLinux: [String: (исходная: String, доступная: String)] = {
         var формы = [String: (исходная: String, доступная: String)]()
         func добавить(_ имя: String, _ входы: [String], _ выход: String, метки: [String] = [],
-                      _ исходная: String, _ доступная: String, проверка: Bool = false, ожидание: Bool = false) {
+                      _ исходная: String, _ доступная: String, проверка: Bool = false, ожидание: Bool = false,
+                      запись: Bool = false, главныйАктор: Bool = false) {
             let исходная = Привязка(имя: "Foundation." + имя, выражение: "{ " + исходная + " }", входы: входы,
-                                    выход: выход, метки: метки, ожидает: ожидание)
+                                    выход: выход, метки: метки, изменяет: запись, доступ: запись ? .запись : nil,
+                                    ожидает: ожидание, главныйАктор: главныйАктор)
             let доступная = Привязка(имя: исходная.имя, выражение: "{ " + доступная + " }", входы: входы,
-                                     выход: выход, метки: метки, ожидает: ожидание, адаптерМожетОтказать: проверка)
+                                     выход: выход, метки: метки, изменяет: запись, доступ: исходная.доступ,
+                                     ожидает: ожидание, главныйАктор: главныйАктор, адаптерМожетОтказать: проверка)
             let ключ = исходная.ключ
             формы[ключ] = (регистрацияSDK(исходная, ключ: ключ), регистрацияSDK(доступная, ключ: ключ))
         }
@@ -721,6 +724,25 @@ extension ПроверкаSDK.Библиотеки {
         добавить("NSURL.init", ["String", "Bool"], "NSURL?", метки: ["string", "encodingInvalidCharacters"],
                  "NSURL(string: $0, encodingInvalidCharacters: $1)",
                  "$0.isEmpty ? NSURL(string: $0) : URL(string: $0, encodingInvalidCharacters: $1).map { $0 as NSURL }")
+        добавить("NSURLComponents.init", ["String", "Bool"], "NSURLComponents?", метки: ["string", "encodingInvalidCharacters"],
+                 "NSURLComponents(string: $0, encodingInvalidCharacters: $1)",
+                 "URLComponents(string: $0, encodingInvalidCharacters: $1).map { $0 as NSURLComponents }", главныйАктор: true)
+        добавить("NSURLComponents.encodedHost", ["NSURLComponents"], "String?", "$0.encodedHost",
+                 "($0 as URLComponents).encodedHost", главныйАктор: true)
+
+        let чтениеХоста = "let имя = части.host; return имя?.utf8.contains(0) == true ? части.encodedHost : имя"
+        добавить("NSURLComponents.host", ["NSURLComponents"], "String?", "$0.host",
+                 "let части = $0 as URLComponents; " + чтениеХоста, главныйАктор: true)
+        добавить("URLComponents.host", ["URLComponents"], "String?", "$0.host", "let части = $0; " + чтениеХоста)
+        let проверкаХоста = "if let имя = $1 { guard let адрес = URLComponents(string: \"//\" + имя, encodingInvalidCharacters: false), "
+            + "адрес.encodedHost == имя, адрес.user == nil, адрес.password == nil, адрес.port == nil, "
+            + "адрес.path.isEmpty, адрес.query == nil, адрес.fragment == nil else { throw CocoaError(.coderInvalidValue) } }; "
+        добавить("NSURLComponents.encodedHost", ["NSURLComponents", "String?"], "Void",
+                 "$0.encodedHost = $1", проверкаХоста + "$0.percentEncodedHost = $1",
+                 проверка: true, запись: true, главныйАктор: true)
+        добавить("URLComponents.encodedHost", ["URLComponents", "String?"], "Void",
+                 "$0.encodedHost = $1", проверкаХоста + "$0.encodedHost = $1", проверка: true, запись: true)
+
         добавить("NSDate.addingTimeInterval", ["NSDate", "TimeInterval"], "NSDate",
                  "$0.addingTimeInterval($1)", "$0.addingTimeInterval($1) as NSDate")
         добавить("NSDate.now", [], "Date", "NSDate.now", "Date.now")

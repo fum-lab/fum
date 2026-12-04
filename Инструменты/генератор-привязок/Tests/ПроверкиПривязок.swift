@@ -1219,6 +1219,37 @@ import Testing
         }
     }
 
+    @Test func выпускFoundationПроверяетХостДоИзмененияИСохраняетТипКомпонентов() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        let пробы = [
+            ("Foundation.NSURLComponents.init(string:String,encodingInvalidCharacters:Bool)", "NSURLComponents?",
+             "добавить", "{ NSURLComponents(string: $0, encodingInvalidCharacters: $1) } as @MainActor @Sendable (String, Bool) -> NSURLComponents?",
+             ", главныйАктор: true", "URLComponents(string: $0, encodingInvalidCharacters: $1).map { $0 as NSURLComponents }"),
+            ("Foundation.NSURLComponents.encodedHost(NSURLComponents,String?) set", "Void",
+             "добавитьИзменение", "{ $0.encodedHost = $1 } as @MainActor @Sendable (inout NSURLComponents, String?) -> Void",
+             ", главныйАктор: true", "$0.percentEncodedHost = $1"),
+            ("Foundation.URLComponents.encodedHost(URLComponents,String?) set", "Void",
+             "добавитьИзменение", "{ $0.encodedHost = $1 } as @Sendable (inout URLComponents, String?) -> Void",
+             "", "$0.encodedHost = $1")
+        ]
+        for (ключ, тип, метод, вызов, изоляция, замена) in пробы {
+            let строка = "        \(метод)(\"\(ключ)\", \"\(тип)\", \(String(reflecting: вызов)), \(вызов)\(изоляция))"
+            let запись = ПроверкаSDK.Регистрация(ключ: ключ, строка: строка, импорты: ["import Foundation"])
+            let перенос = try Б.перенестиВызовLinux(запись)
+            #expect(перенос.ключ == ключ)
+            #expect(перенос.строка.contains(замена))
+            #expect(перенос.строка.hasPrefix("        " + метод + "("))
+            #expect(перенос.строка.hasSuffix(изоляция + ")"))
+            if тип == "Void" {
+                let проверка = try #require(перенос.строка.range(of: "throw CocoaError(.coderInvalidValue)"))
+                let запись = try #require(перенос.строка.range(of: замена))
+                #expect(проверка.lowerBound < запись.lowerBound)
+                #expect(перенос.строка.contains(" throws -> Void"))
+                #expect(перенос.строка.contains(#"URLComponents(string: \"//\" +"#))
+            }
+        }
+    }
+
     @Test func выпускFoundationПроверяетНаблюдаемуюСемантикуКалендаря() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         let профиль = Б.ПроверкаКалендарей(моменты: [1_767_484_800],
