@@ -245,13 +245,8 @@ public final class РедакторСИсториейFUMA {
         else { throw ОтказИстории.неверныйВход }
         try предъявление.скопировать(из: архив, в: каталог, сеанс: сеанс)
         try размеры?.скопировать(из: архив, в: каталог, сеанс: сеанс)
-        if let местноеВнимание = try прочитатьМестноеВнимание(из: архив) {
-            let сеансы = Set(местноеВнимание.события.compactMap { $0.кадр?.сеанс })
-            for прежний in сеансы.subtracting([сеанс]).sorted(by: { $0.uuidString < $1.uuidString }) {
-                try ЖурналПредъявленияFUMA.скопироватьАрхив(из: архив, в: каталог, сеанс: прежний)
-            }
-            try местноеВнимание.скопировать(в: каталог)
-        }
+        try Self.скопироватьЗакрытыеЖурналы(из: архив, в: каталог, кроме: сеанс)
+        try прочитатьМестноеВнимание(из: архив)?.скопировать(в: каталог)
         _ = try скопироватьВерсии(в: каталог)
     }
 
@@ -263,30 +258,36 @@ public final class РедакторСИсториейFUMA {
         guard let архив = история.каталогИстории,
               try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
         else { throw ОтказИстории.неверныйВход }
-        func имена(в папке: URL) throws -> [String] {
-            do {
-                return try файлы.contentsOfDirectory(atPath: папке.path).sorted()
-            } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile || ошибка.code == .fileNoSuchFile {
-                return []
-            }
-        }
-        let кадры = try имена(в: архив.appendingPathComponent("Предъявление")).compactMap(UUID.init(uuidString:))
-        let размеры = try имена(в: архив.appendingPathComponent("Размеры")).compactMap(UUID.init(uuidString:))
-        for сеанс in кадры {
-            try ЖурналПредъявленияFUMA.скопироватьАрхив(из: архив, в: каталог, сеанс: сеанс)
-        }
-        let сеансыСКадрами = Set(кадры)
-        for сеанс in размеры where !сеансыСКадрами.contains(сеанс) {
-            try ЖурналРазмеровFUMA.скопироватьАрхив(из: архив, в: каталог, сеанс: сеанс)
-        }
+        try скопироватьЗакрытыеЖурналы(из: архив, в: каталог)
         let префикс = "внимание-"
-        for имя in try имена(в: архив) where имя.hasPrefix(префикс) {
+        for имя in try именаАрхива(в: архив) where имя.hasPrefix(префикс) {
             guard let субъект = UUID(uuidString: String(имя.dropFirst(префикс.count))),
                   имя == префикс + субъект.uuidString else { continue }
             let внимание = try ИсторияВниманияFUMA(каталог: архив, субъект: субъект, сеанс: UUID(), толькоЧтение: true)
             try внимание.скопировать(в: каталог)
         }
         return try история.скопироватьПодтверждённое(в: каталог)
+    }
+
+    private static func именаАрхива(в каталог: URL) throws -> [String] {
+        do {
+            return try FileManager.default.contentsOfDirectory(atPath: каталог.path).sorted()
+        } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile || ошибка.code == .fileNoSuchFile {
+            return []
+        }
+    }
+
+    private static func скопироватьЗакрытыеЖурналы(из архив: URL, в каталог: URL,
+                                               кроме текущий: UUID? = nil) throws {
+        let кадры = try именаАрхива(в: архив.appendingPathComponent("Предъявление")).compactMap(UUID.init(uuidString:))
+        let размеры = try именаАрхива(в: архив.appendingPathComponent("Размеры")).compactMap(UUID.init(uuidString:))
+        for сеанс in кадры where сеанс != текущий {
+            try ЖурналПредъявленияFUMA.скопироватьАрхив(из: архив, в: каталог, сеанс: сеанс)
+        }
+        let сеансыСКадрами = Set(кадры)
+        for сеанс in размеры where сеанс != текущий && !сеансыСКадрами.contains(сеанс) {
+            try ЖурналРазмеровFUMA.скопироватьАрхив(из: архив, в: каталог, сеанс: сеанс)
+        }
     }
 
     /// Подписку создаёт владелец редактора. Потребитель может читать значения в другой задаче.
