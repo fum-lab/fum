@@ -1057,6 +1057,12 @@ extension ПроверкаSDK.Библиотеки {
         return try описание(отказы(String(decoding: код, as: UTF8.self), текст))
     }
 
+    static func выпускПоКлючамFoundation(_ корень: URL, ключи: [String]) throws -> ПереносимыйНабор {
+        let порядок = ключи.sorted()
+        let код = try ПереносимыйНабор.код(порядок, foundation(корень, Set(порядок)))
+        return ПереносимыйНабор(ключи: порядок, sha256: хеш(Data(код.utf8)))
+    }
+
     static func выборкаТипов(_ корень: URL, _ типы: [String], _ файл: URL?) throws -> Data {
         let причины = try файл.map { try JSONDecoder().decode([String: String].self, from: прочитать($0)) } ?? [:]
         guard причины.values.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
@@ -1707,7 +1713,7 @@ extension ПроверкаSDK.Библиотеки {
         return (поток.вход, поток.ожидание)
     }
 
-    private static func описание<T: Encodable>(_ значение: T) throws -> Data {
+    static func описание<T: Encodable>(_ значение: T) throws -> Data {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try кодировщик.encode(значение) + Data([10])

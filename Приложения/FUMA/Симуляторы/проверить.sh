@@ -4,9 +4,12 @@ cd "$(dirname "$0")/../../.."
 b=Приложения/FUMA/Симуляторы
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 сверитьОхватFoundation(){
-  local d=Приложения/FUMA/Привязки/Foundation/Portable
-  jq -ne --slurpfile manifest "$d/ключи.json" \
-    --argjson exclusions "$(jq -cs '.' "$d"/отказы-{linux,ios}.json "$d/Время/отказы-linux.json" "$d/отложено.json" "$d"/{Ошибки-URL,Наборы-символов,Компоненты-даты}/отложено.json)" \
+  local d=Приложения/FUMA/Привязки/Foundation/Portable exclusions
+  local manifest=(--slurpfile manifest "$d/ключи.json")
+  if [[ ${1:-} == --ключи ]]; then manifest=(--argjson manifest '[]'); fi
+  exclusions=$(jq -cs '.' "$d"/отказы-{linux,ios}.json "$d/Время/отказы-linux.json" "$d/отложено.json" \
+    "$d"/{Ошибки-URL,Наборы-символов,Компоненты-даты}/отложено.json) || return
+  jq -ne "${manifest[@]}" --argjson exclusions "$exclusions" \
     -f "$d/сверить-охват.jq" "$d/проверка.jsonl" \
     "$d"/{Время,Индексы,Ошибки-URL,Наборы-символов,Компоненты-даты,Запись,Ресурс}/проверка.jsonl
 }
@@ -75,6 +78,11 @@ import Glibc/'
 }
 case "${1:-}" in
   --охват-foundation) test "$#" = 1; сверитьОхватFoundation; exit ;;
+  --ключи-foundation)
+    test "$#" = 1
+    сверитьОхватFoundation --ключи | swift run --scratch-path .fum-sdk/dispatch-build фум-привязки \
+      --ключи-выпуска-foundation Приложения/FUMA/Привязки/Библиотеки
+    exit ;;
   --подготовить-foundation) подготовитьFoundation; exit ;;
   --восстановить-значения)
     test "$#" = 2

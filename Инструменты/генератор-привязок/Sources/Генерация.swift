@@ -4253,6 +4253,14 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: пути[2] == "вход" ? пара.вход : пара.ожидание)
                 return
             }
+            if пути.first == "--ключи-выпуска-foundation" {
+                guard пути.count == 2 else { throw Отказ("Нужны каталог библиотек и массив ключей Foundation на stdin") }
+                let данные = try FileHandle.standardInput.readToEnd() ?? Data()
+                let ключи = try JSONDecoder().decode([String].self, from: данные)
+                let выпуск = try ПроверкаSDK.Библиотеки.выпускПоКлючамFoundation(URL(fileURLWithPath: пути[1]), ключи: ключи)
+                try FileHandle.standardOutput.write(contentsOf: ПроверкаSDK.Библиотеки.описание(выпуск))
+                return
+            }
             if пути.first == "--типы-выпуска-foundation" {
                 guard пути.count >= 3 else { throw Отказ("Нужны библиотеки, необязательный список исключений и имена типов") }
                 var типы = Array(пути.dropFirst(2))

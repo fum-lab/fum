@@ -1584,7 +1584,7 @@ import Testing
             база.appendingPathComponent("Библиотеки"), папка.appendingPathComponent("ключи.json"))
         let записи = try ПроверкаSDK.регистрации(String(decoding: код, as: UTF8.self), "Foundation")
         let ключи = Set(записи.map(\.ключ))
-        #expect(записи.count == 820 && ключи.count == 820)
+        #expect(записи.count == ключи.count)
         typealias Б = ПроверкаSDK.Библиотеки
         func причины(_ имя: String) throws -> Set<String> {
             let байты = try Data(contentsOf: папка.appendingPathComponent(имя))
@@ -1623,7 +1623,8 @@ import Testing
             исключения: исключения)
         let сохранённый = try JSONDecoder().decode(Б.ПереносимыйНабор.self,
             from: Data(contentsOf: папка.appendingPathComponent("ключи.json")))
-        #expect(выпуск.ключи == сохранённый.ключи && выпуск.sha256 == сохранённый.sha256)
+        let основныеКлючи = Set(выпуск.ключи)
+        #expect(основныеКлючи.count == 820 && основныеКлючи.isSubset(of: ключи))
         func строки<T: Decodable>(_ имя: String, _: T.Type) throws -> [T] {
             try Data(contentsOf: папка.appendingPathComponent(имя)).split(separator: 10).map {
                 try JSONDecoder().decode(T.self, from: Data($0))
@@ -1700,13 +1701,22 @@ import Testing
             }
         }
         #expect(освобождено == 175 && пик == 201 && живые.count == 165)
-        #expect(Set(вход.map(\.операция)) == ключи.subtracting(даты).subtracting([запись, ресурс]).union(сборки))
+        #expect(Set(вход.map(\.операция)) == основныеКлючи.subtracting(даты).subtracting([запись, ресурс]).union(сборки))
         #expect(выход.allSatisfy { ($0.результат != nil) != ($0.ошибка != nil) })
         let успешные = zip(вход, выход).compactMap { вызов, ответ in
             ответ.результат == nil ? nil : вызов.операция
         }
         let покрытие = Set(успешные).union(изменения.map(\.операция)).union(поиск.dropFirst(3).map(\.операция))
-        #expect(покрытие.union(успешныеДаты.subtracting(["освободить-значение"])) == ключи.union(сборки))
+        let служебные = Set(сборки + ["освободить-значение", "FUMA.URLError.Code.fromKnownRawValue(Int) throws"])
+        var полноеПокрытие = покрытие.union(успешныеДаты)
+        for группа in ["Индексы", "Ошибки-URL", "Наборы-символов", "Компоненты-даты"] {
+            let запросы = try строки(группа + "/проверка.jsonl", Вызов.self)
+            let ответы = try строки(группа + "/ожидание.jsonl", Ответ.self)
+            #expect(запросы.map(\.id) == ответы.map(\.id))
+            полноеПокрытие.formUnion(zip(запросы, ответы).compactMap { $1.результат == nil ? nil : $0.операция })
+        }
+        let изПотоков = try Б.выпускПоКлючамFoundation(библиотека, ключи: Array(полноеПокрытие.subtracting(служебные)))
+        #expect(изПотоков.ключи == сохранённый.ключи && изПотоков.sha256 == сохранённый.sha256)
         #expect(Set(вход.map(\.id)).count == вход.count)
         #expect(вход.map(\.id) == выход.map(\.id))
     }
