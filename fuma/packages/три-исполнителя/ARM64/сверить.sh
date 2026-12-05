@@ -25,7 +25,7 @@ graph() {
     jq -er '."результат"."значение" | strings' <<< "$answer"
   else
     status=$?
-    if [[ $status != 1 ]] || ! jq -e '."код" == "диапазон-JSON"' <<< "$answer" >/dev/null; then
+    if [[ $status != 1 ]] || ! jq -e '."код" == "диапазон-JSON" or ."код" == "деление-JSON"' <<< "$answer" >/dev/null; then
       printf '%s\n' "$answer" >&2
       return 1
     fi
@@ -39,7 +39,7 @@ nodeVersion=$(node --version)
 translator=$(sha < "$p/переводчик.json")
 [[ -n $os && -n $cpu && -n $compiler && -n $nodeVersion && -n $translator ]] || exit 1
 results=[]
-for name in программа произведение перестановка; do
+for name in программа произведение перестановка деление деление-первое; do
   file=$d/$name.json
   case $name in
     программа)
@@ -54,6 +54,8 @@ for name in программа произведение перестановка
     перестановка)
       cases='[{"вход":["2","3","4"],"ответ":"11"},{"вход":["-8","5","3"],"ответ":"-19"},
               {"вход":["0","0","-1000001"],"ответ":"отказ"}]' ;;
+    деление|деление-первое)
+      cases=$(jq -ce 'map({"вход":(."вход"|map(tostring)),"ответ":(."ответ" // "отказ"|tostring)})' "$d/$name-входы.json") ;;
   esac
   # Сохраняем оба потока в памяти, включая время общего перевода.
   timed=$({ /usr/bin/time -p "$run" исполнить --определение "$p/переводчик.json" --вход текст < "$file"; } 2>&1)

@@ -64,26 +64,34 @@ case "${1:-}" in
             printf '%s → %s\n' "${profile%:*}" "$actual"
         done
         ;;
-    --границы)
+    --границы|--деление|--деление-первое)
         [[ $# == 1 ]]
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
             --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
         probe="$build/debug/FUMStructuringOperatorMemoryProbe"
-        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graphs/программа.json" |
+        case "$1" in
+            --границы)
+                source="$graphs/программа.json"
+                fixtures="$graphs/входы.json" ;;
+            *)
+                name=${1#--}
+                source="$graphs/ARM64/$name.json"
+                fixtures="$graphs/ARM64/$name-входы.json" ;;
+        esac
+        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/boundary-graph.s"
-        fixtures="$graphs/входы.json"
-        [[ $(jq length "$fixtures") == 9 ]]
+        jq -e 'length > 0 and .[0]."ответ" != null' "$fixtures" >/dev/null
         rows=$(jq -cr '.[]' "$fixtures")
         while IFS= read -r row; do
             input=$(jq -ce '."вход"' <<< "$row")
             expected=$(jq -r '."ответ"' <<< "$row")
             status=0
-            actual=$(printf '%s' "$input" | "$probe" исполнить --определение "$graphs/программа.json" --вход текст 2>&1) || status=$?
+            actual=$(printf '%s' "$input" | "$probe" исполнить --определение "$source" --вход текст 2>&1) || status=$?
             if [[ "$expected" == null ]]; then
                 [[ "$status" == 1 ]]
-                jq -e '."код" == "диапазон-JSON"' <<< "$actual" >/dev/null
+                jq -e '."код" == "диапазон-JSON" or ."код" == "деление-JSON"' <<< "$actual" >/dev/null
             else
                 [[ "$status" == 0 ]]
                 [[ $(jq -er '."результат"."значение"' <<< "$actual") == "$expected" ]]
@@ -99,7 +107,7 @@ case "${1:-}" in
         }
         run_boundary qemu-boundary "$output/boundary-cases.s" > "$output/qemu-boundary.stdout"
         printf 'FUMA:CASES:OK\n' | cmp - "$output/qemu-boundary.stdout"
-        sed '1s/, 20, 1$/, 21, 1/' "$output/boundary-cases.s" > "$output/boundary-control.s"
+        awk 'NR==1 {sub(/, -?[0-9]+, 1$/, ", 999999, 1")} {print}' "$output/boundary-cases.s" > "$output/boundary-control.s"
         run_boundary qemu-boundary-control "$output/boundary-control.s" > "$output/qemu-boundary-control.stdout"
         printf 'FUMA:ERROR\n' | cmp - "$output/qemu-boundary-control.stdout"
         cat "$output/qemu-boundary.stdout" "$output/qemu-boundary-control.stdout"
