@@ -486,11 +486,11 @@ static func обзорКандидатовLinux() throws -> Data {
         // Сохраняем исходные описания и доступность уже подключённых операций.
         let ужеПодключены = Set(инструкции.keys)
         #endif
-        #if FUMA_LINUX
-        подключитьLinux()
-        #if FUMA_LINUX_CHECKED_DOUBLE
+        #if FUMA_CHECKED_FLOATS
         подключитьDoubleLinux()
         #endif
+        #if FUMA_LINUX
+        подключитьLinux()
         #if FUMA_LINUX_CHECKED_DATA
         подключитьОбщиеDataLinux()
         подключитьDataLinux()

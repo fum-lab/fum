@@ -28,7 +28,7 @@ def release:
     (.["ключи"] as $keys | ($release["файлы"] | index($keys)) != null)
   else true end) and
   (if ."исходники" == [] then ."определение" == null
-   else (."определение" | type == "string" and test("\\AFUMA_LINUX_CHECKED_[A-Z][A-Z_]*\\z"))
+   else (."определение" | type == "string" and test("\\AFUMA_(LINUX_)?CHECKED_[A-Z][A-Z_]*\\z"))
      and (."файлы" | index("SHA256SUMS")) != null
    end);
 if type == "array" and length > 0 and all(.[]; release) and
