@@ -20,7 +20,7 @@ struct КаталогAPI: Sendable {
             ("remove($1)", "set.remove(index)", { _ = $0.remove($1) })
     ]
 
-    #if FUMA_PORTABLE && !FUMA_MACOS
+    #if FUMA_PORTABLE || FUMA_MACOS
     // Индекс Foundation непрозрачен. Для исполнения вместе с ним храним снимок множества.
     private struct КурсорIndexSet: Sendable {
         let снимок: IndexSet
@@ -973,7 +973,7 @@ static func обзорКандидатовLinux() throws -> Data {
             добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
             return
         }
-        #if FUMA_PORTABLE && !FUMA_MACOS
+        #if FUMA_PORTABLE || FUMA_MACOS
         if let сравнение = Self.сравненияКурсоровIndexSet[имя], тип == "Bool",
            выражение == "{ $0 \(сравнение.знак) $1 } as @Sendable (IndexSet.Index, IndexSet.Index) -> Bool" {
             let проверить: @Sendable (КурсорIndexSet, КурсорIndexSet) throws -> Bool = { левый, правый in
@@ -1293,7 +1293,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
         }
         var строки = модули.sorted().map { "import " + $0 } + [память]
-        #if FUMA_PORTABLE && !FUMA_MACOS
+        #if FUMA_PORTABLE || FUMA_MACOS
         if операции.contains(where: {
             Self.границыIndexSet[$0] != nil || Self.переходыКурсораIndexSet[$0] != nil ||
                 Self.сравненияКурсоровIndexSet[$0] != nil ||

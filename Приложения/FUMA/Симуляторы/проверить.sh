@@ -157,12 +157,14 @@ spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$input"; }
 check(){
   local input=$1 expected=$2 code=$3 binary=$4 count=$5
   test "$(wc -l <"$input")" -eq "$count"
+  local normalize_rows=(jq -cS 'del(.["процесс"])')
+  if [[ $code == */переводы.json && $# == 6 ]]; then normalize_rows=(jq -cSe -s -f "$6"); fi
   local rows
   # Метка сохраняет конечные LF при однократном чтении файла или канала.
   rows=$(cat "$expected" && printf '.')
   rows=${rows%.}
   test "$(printf '%s' "$rows" | wc -l)" -eq "$count"
-  spawn "$program" --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp <(printf '%s' "$rows") -
+  spawn "$program" --поток-нативных-вызовов | "${normalize_rows[@]}" | cmp <(printf '%s' "$rows") -
   if [[ $code == */переводы.json ]]; then
     local source="$dir/$binary.swift" sha
     sha=$(jq -er '.Simulator' "$code")
@@ -183,7 +185,7 @@ check(){
     spawn "$program" --перевести-вызовы-в-swift | cmp "$code" -
     xcrun --sdk "$sdk" swiftc "${flags[@]}" "$code" -o "$dir/$binary"
   fi
-  spawn "$binary" | jq -cS 'del(."процесс")' | cmp <(printf '%s' "$rows") -
+  spawn "$binary" | "${normalize_rows[@]}" | cmp <(printf '%s' "$rows") -
   echo "$runtime $v $count OK"
 }
 if [[ ${2:-} == --значения ]]; then
@@ -250,6 +252,11 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 412
   bash "$values/проверить-файл.sh" "$dir/$program" "$dir/перевод-типов" xcrun simctl spawn -s "$id"
   check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 707
+  if [[ $os == ios ]]; then
+    indices="$values/Индексы"
+    check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$indices/сверить-ответы.jq"
+  fi
+
   for pair in Запись:записи Ресурс:ресурса; do
     folder="$values/${pair%:*}"
     label=${pair#*:}

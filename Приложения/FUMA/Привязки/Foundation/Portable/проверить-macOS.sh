@@ -51,4 +51,17 @@ for f in main.swift часть-0.swift; do
 done
 xcrun swiftc "${flags[@]}" "$resource/раздельно/"{main,часть-0}.swift -o "$work/split"
 bash "$resource/проверить.sh" "$fum" "$work/split" "$work/части"
+indices="$d/Индексы"
+index_input="$indices/проверка.jsonl"
+index_expected="$indices/ожидание.jsonl"
+index_source="$work/IndexSet.swift"
+test "$(wc -l < "$index_input")" -eq 138
+test "$(wc -l < "$index_expected")" -eq 138
+"$fum" --поток-нативных-вызовов < "$index_input" |
+  jq -cSe -s -f "$indices/сверить-ответы.jq" | cmp "$index_expected" -
+"$fum" --перевести-вызовы-в-swift < "$index_input" > "$index_source"
+test "$(shasum -a 256 < "$index_source" | cut -d' ' -f1)" = "$(jq -er .macOSFull "$indices/переводы.json")"
+xcrun swiftc "${flags[@]}" "$index_source" -o "$work/indexset"
+"$work/indexset" < "$index_input" | jq -cSe -s -f "$indices/сверить-ответы.jq" | cmp "$index_expected" -
+echo "Foundation/IndexSet macOS 138/138"
 echo "Foundation/Portable macOS OK"
