@@ -21,6 +21,7 @@
   "Foundation.URL.hasDirectoryPath(URL)",
   "Foundation.URL.host(URL,Bool)",
   "Foundation.URL.init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)",
+  "Foundation.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)",
   "Foundation.URL.init(string:String)",
   "Foundation.URL.init(string:String,encodingInvalidCharacters:Bool)",
   "Foundation.URL.init(string:String,relativeTo:URL?)",

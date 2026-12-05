@@ -27,7 +27,7 @@ jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
 "$fum" --поток-нативных-вызовов < "$out/каталог-запросы.jsonl" |
   jq -se '
     def file_path: test("URL[.](resolveSymlinksInPath|resolvingSymlinksInPath|standardizedFileURL)[(]URL[)]");
-    length == 92 and all(.[]; . as $row |
+    length == 93 and all(.[]; . as $row |
       (."результат" | fromjson | ."функции") as $functions |
       ($functions|length)==1 and ($functions[0] |
               ."операция"==$row.id and
@@ -42,7 +42,9 @@ jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
          elif ."операция"|contains(".URL.init(") then
            ."эффекты"."вводВывод"=="условное-чтение-файловой-системы" and
            ."эффекты"."состояние"=="нет" and
-           ."эффекты"."основание"=="разрешение-файловой-ссылки-URL"
+           ."эффекты"."основание"==(if ."операция"|contains(".URL.init(filePath:") then
+             "путь-и-база-файлового-URL"
+           else "разрешение-файловой-ссылки-URL" end)
          else ."эффекты"."вводВывод"=="нет" end) and
       (if ."операция"|test(" (set|mutating)$") then
          ."эффекты"."состояние"=="изменение-первого-аргумента" and

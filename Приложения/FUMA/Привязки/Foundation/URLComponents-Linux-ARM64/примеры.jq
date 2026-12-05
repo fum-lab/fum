@@ -351,3 +351,30 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
     check("web-"+.;.+ "(URL)";{"1":"@!standard-web"};"\"https://h.example.invalid/a/./b/../c?q=../#./\"")
   )
 )
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials.URL."+$name),"аргументы":$args,"результат":$result};
+  ("file://" + ($fixture|split("/")|map(@uri)|join("/")) + "/") as $base |
+  check("file-init-base";"init(string:String)";{"1":($base|tojson),"сохранить":"file-init-base"};
+        "\"@file-init-base\""),
+  (
+    ({id:"explicit-dir",path:"missing",hint:"isDirectory",dir:true,relative:true},
+     {id:"explicit-file",path:"target/",hint:"notDirectory",dir:false,relative:true},
+     {id:"infer-dir",path:"missing/",hint:"inferFromPath",dir:true,relative:true},
+     {id:"check-dir",path:"target",hint:"checkFileSystem",dir:true,relative:true},
+     {id:"check-file",path:"target/value",hint:"checkFileSystem",dir:false,relative:true},
+     {id:"absolute-dir",path:($fixture+"/target"),hint:"checkFileSystem",dir:true,relative:false}) as $case |
+    ("file-init-"+$case.id) as $slot |
+    check($slot;"init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)";
+          {"1":($case.path|tojson),"2":("@"+$case.hint),
+           "3":(if $case.relative then "@file-init-base" else "null" end),"сохранить":$slot};
+          ("@"+$slot|tojson)),
+    check($slot+"-directory";"hasDirectoryPath(URL)";{"1":("@"+$slot)};($case.dir|tojson))
+  ),
+  check("file-init-relative-string";"relativeString(URL)";{"1":"@file-init-explicit-dir"};"\"missing/\""),
+  check("file-init-absolute-string";"absoluteString(URL)";{"1":"@file-init-absolute-dir"};
+        ($base+"target/"|tojson)),
+  check("file-init-checked-file-string";"absoluteString(URL)";{"1":"@file-init-check-file"};
+        ($base+"target/value"|tojson))
+)
