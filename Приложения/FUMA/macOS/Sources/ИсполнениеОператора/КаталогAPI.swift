@@ -17,7 +17,7 @@ struct КаталогAPI: Sendable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
-        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, путьURL, изменениеПутиURL, файловыйURL(изменяет: Bool)
+        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, путьURL, изменениеПутиURL, файловыйURL(изменяет: Bool)
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -90,6 +90,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-компонентов-URL")
             case .разборURL:
                 признаки = ("нечистая", "условное-чтение-файловой-системы", "нет", "разрешение-файловой-ссылки-URL")
+            case .рабочийКаталогURL:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "рабочий-каталог-URL")
             case .созданиеФайловогоURL:
                 признаки = ("нечистая", "условное-чтение-файловой-системы", "нет", "путь-и-база-файлового-URL")
             case .файловыйURL(let изменяет):
@@ -456,6 +458,7 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.host(URL,Bool)", "String?", "{ $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
             задать("FoundationEssentials.URL.dataRepresentation(URL)", "Data", "{ $0.dataRepresentation } as @Sendable (URL) -> Data", .компонентыURL)
             задать("FoundationEssentials.URL.init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)", "URL?", "{ URL(dataRepresentation: $0, relativeTo: $1, isAbsolute: $2) } as @Sendable (Data, URL?, Bool) -> URL?", .разборURL)
+            задать("FoundationEssentials.URL.currentDirectory()", "URL", "{ URL.currentDirectory() } as @Sendable () -> URL", .рабочийКаталогURL)
             задать("FoundationEssentials.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)",
                    "URL", "{ URL(filePath: $0, directoryHint: $1, relativeTo: $2) } as @Sendable (String, URL.DirectoryHint, URL?) -> URL",
                    .созданиеФайловогоURL)

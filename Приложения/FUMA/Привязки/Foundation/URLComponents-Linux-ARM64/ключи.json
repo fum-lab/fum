@@ -12,6 +12,7 @@
   "Foundation.URL.appending(URL,[URLQueryItem])",
   "Foundation.URL.appendingPathExtension(URL,String)",
   "Foundation.URL.baseURL(URL)",
+  "Foundation.URL.currentDirectory()",
   "Foundation.URL.dataRepresentation(URL)",
   "Foundation.URL.deleteLastPathComponent(URL) mutating",
   "Foundation.URL.deletePathExtension(URL) mutating",

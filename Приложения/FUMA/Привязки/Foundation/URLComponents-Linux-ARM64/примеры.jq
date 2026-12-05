@@ -378,3 +378,20 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
   check("file-init-checked-file-string";"absoluteString(URL)";{"1":"@file-init-check-file"};
         ($base+"target/value"|tojson))
 )
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials.URL."+$name),"аргументы":$args,"результат":$result};
+  ("file://" + ($fixture|split("/")|map(@uri)|join("/")) + "/") as $base |
+  check("cwd-value";"currentDirectory()";{"сохранить":"cwd"};"\"@cwd\""),
+  check("cwd-url";"absoluteString(URL)";{"1":"@cwd"};($base|tojson)),
+  check("cwd-directory";"hasDirectoryPath(URL)";{"1":"@cwd"};"true"),
+  check("cwd-as-implicit-base";"init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)";
+        {"1":"\"target/value\"","2":"@checkFileSystem","3":"null","сохранить":"cwd-relative"};
+        "\"@cwd-relative\""),
+  check("cwd-implicit-base";"baseURL(URL)";
+        {"1":"@cwd-relative","сохранить":"cwd-saved-base"};"\"@cwd-saved-base\""),
+  check("cwd-base-matches";"==(URL,URL)";{"1":"@cwd","2":"@!cwd-saved-base"};"true"),
+  check("cwd-relative-resolved";"absoluteString(URL)";{"1":"@cwd-relative"};($base+"target/value"|tojson)),
+  check("cwd-relative-is-file";"hasDirectoryPath(URL)";{"1":"@cwd-relative"};"false")
+)

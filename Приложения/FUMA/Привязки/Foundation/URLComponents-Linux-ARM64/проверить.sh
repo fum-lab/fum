@@ -6,7 +6,9 @@ out=${3:?Укажите новый каталог результата}
 [[ $# == 3 && -x "$swiftc" && -x "$fum" ]]
 dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
-fixture=$(cd "$out" && pwd -P)/fixture
+out=$(cd "$out" && pwd -P)
+fum=$(cd "$(dirname "$fum")" && pwd -P)/$(basename "$fum")
+fixture="$out/fixture"
 mkdir -p "$fixture/target/step"
 : > "$fixture/target/value"
 ln -s target "$fixture/alias"
@@ -16,8 +18,8 @@ jq -csS 'map(del(."операция",."аргументы"))' "$out/пример
 "$fum" --перевести-вызовы-в-swift < "$out/вход.jsonl" > "$out/трансляция.swift"
 "$swiftc" -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
   "$out/трансляция.swift" -o "$out/программа"
-"$fum" --поток-нативных-вызовов < "$out/вход.jsonl" > "$out/рантайм.jsonl"
-"$out/программа" < "$out/вход.jsonl" > "$out/программа.jsonl"
+(cd "$fixture" && "$fum" --поток-нативных-вызовов) < "$out/вход.jsonl" > "$out/рантайм.jsonl"
+(cd "$fixture" && "$out/программа") < "$out/вход.jsonl" > "$out/программа.jsonl"
 for mode in рантайм программа; do
   jq -csS 'map(del(."процесс"))' "$out/$mode.jsonl" | cmp "$out/ожидание.json" -
 done
@@ -27,13 +29,17 @@ jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
 "$fum" --поток-нативных-вызовов < "$out/каталог-запросы.jsonl" |
   jq -se '
     def file_path: test("URL[.](resolveSymlinksInPath|resolvingSymlinksInPath|standardizedFileURL)[(]URL[)]");
-    length == 93 and all(.[]; . as $row |
+    length == 94 and all(.[]; . as $row |
       (."результат" | fromjson | ."функции") as $functions |
       ($functions|length)==1 and ($functions[0] |
               ."операция"==$row.id and
         (if ."операция"|test("URL[.]append(ing)?[(]URL,(path|component):") then
            ."эффекты"."вводВывод"=="условное-чтение-файловой-системы" and
            ."эффекты"."состояние"==(if ."операция"|endswith(" mutating") then "изменение-первого-аргумента" else "нет" end)
+         elif ."операция"=="FoundationEssentials.URL.currentDirectory()" then
+           ."эффекты"."вводВывод"=="чтение-состояния-процесса" and
+           ."эффекты"."состояние"=="нет" and
+           ."эффекты"."основание"=="рабочий-каталог-URL"
          elif ."операция"|file_path then
            ."эффекты"."вводВывод"=="условное-чтение-файловой-системы" and
            ."эффекты"."чистота"=="нечистая" and
@@ -54,7 +60,7 @@ jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
           else true end)
                 elif ."операция"|test("URL[.]appending[(]URL,(path|component):") then
            ."эффекты"."чистота"=="нечистая" and ."эффекты"."основание"=="явная-подсказка-каталога-URL"
-         elif ."операция"| (contains(".URL.init(") or file_path) then ."эффекты"."чистота"=="нечистая"
+         elif ."операция"| (contains(".URL.init(") or file_path or .=="FoundationEssentials.URL.currentDirectory()") then ."эффекты"."чистота"=="нечистая"
          else ."эффекты"."чистота"=="чистая" and ."эффекты"."основание"=="явные-компоненты-URL"
        end)))' >/dev/null
 jq -nS --arg root "$fixture" \
