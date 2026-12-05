@@ -17,7 +17,7 @@ struct КаталогAPI: Sendable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
-        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, файловыйURL(изменяет: Bool)
+        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -48,6 +48,9 @@ struct КаталогAPI: Sendable {
             if self == .парыШаблонаURL {
                 return ["состояние": "проверка-пар-шаблона-URL",
                         "EINVAL": "неверная-длина-пары", "EEXIST": "повтор-ключа-пары"]
+            }
+            if case .списокПутиURL = self {
+                return ["состояние": "проверка-списка-компонентов-URL", "EINVAL": "пустой-список-компонентов-URL"]
             }
             if self == .кодировкаURL {
                 return ["состояние": "проверка-кодировки-URL", "EINVAL": "неверная-кодировка-компонента-URL"]
@@ -100,6 +103,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "рабочий-каталог-URL")
             case .созданиеФайловогоURL:
                 признаки = ("нечистая", "условное-чтение-файловой-системы", "нет", "путь-и-база-файлового-URL")
+            case .списокПутиURL(let изменяет):
+                признаки = ("нечистая", "условное-чтение-файловой-системы",
+                            изменяет ? "изменение-первого-аргумента" : "нет",
+                            "список-компонентов-пути-URL")
             case .файловыйURL(let изменяет):
                 признаки = ("нечистая", "условное-чтение-файловой-системы",
                             изменяет ? "изменение-первого-аргумента" : "нет",
@@ -510,6 +517,14 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.DirectoryHint.isDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.isDirectory } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
             задать("FoundationEssentials.URL.DirectoryHint.notDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.notDirectory } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
             задать("FoundationEssentials.URL.append(URL,component:String,directoryHint:URL.DirectoryHint) mutating", "Void", "{ $0.append(component: $1, directoryHint: $2) } as @Sendable (inout URL, String, URL.DirectoryHint) -> Void", .изменениеПутиURL, изменяет: true)
+            let подготовитьКомпоненты = "guard let last = $1.last else { throw POSIXError(.EINVAL) }; let base = $1.dropLast().reduce($0) { url, component in url.appending(component: component, directoryHint: .isDirectory) };"
+            let добавитьПоследний = "base.appending(component: last, directoryHint: $2)"
+            задать("FoundationEssentials.URL.append(URL,components:[String],directoryHint:URL.DirectoryHint) mutating", "Void",
+                   "{ \(подготовитьКомпоненты) $0 = \(добавитьПоследний) } as @Sendable (inout URL, [String], URL.DirectoryHint) throws -> Void",
+                   .списокПутиURL(изменяет: true), изменяет: true)
+            задать("FoundationEssentials.URL.appending(URL,components:[String],directoryHint:URL.DirectoryHint)", "URL",
+                   "{ \(подготовитьКомпоненты) return \(добавитьПоследний) } as @Sendable (URL, [String], URL.DirectoryHint) throws -> URL",
+                   .списокПутиURL(изменяет: false))
             задать("FoundationEssentials.URL.append(URL,path:String,directoryHint:URL.DirectoryHint) mutating", "Void", "{ $0.append(path: $1, directoryHint: $2) } as @Sendable (inout URL, String, URL.DirectoryHint) -> Void", .изменениеПутиURL, изменяет: true)
             задать("FoundationEssentials.URL.appending(URL,component:String,directoryHint:URL.DirectoryHint)", "URL", "{ $0.appending(component: $1, directoryHint: $2) } as @Sendable (URL, String, URL.DirectoryHint) -> URL", .путьURL)
             задать("FoundationEssentials.URL.appending(URL,path:String,directoryHint:URL.DirectoryHint)", "URL", "{ $0.appending(path: $1, directoryHint: $2) } as @Sendable (URL, String, URL.DirectoryHint) -> URL", .путьURL)

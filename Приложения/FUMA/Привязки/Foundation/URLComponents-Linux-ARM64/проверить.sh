@@ -29,11 +29,18 @@ jq -cs 'map(."операция" | select(startswith("FoundationEssentials."))) |
 "$fum" --поток-нативных-вызовов < "$out/каталог-запросы.jsonl" |
   jq -se '
     def file_path: test("URL[.](resolveSymlinksInPath|resolvingSymlinksInPath|standardizedFileURL)[(]URL[)]");
-    length == 104 and all(.[]; . as $row |
+    def path_list: test("URL[.]append(ing)?[(]URL,components:");
+    length == 106 and all(.[]; . as $row |
       (."результат" | fromjson | ."функции") as $functions |
       ($functions|length)==1 and ($functions[0] |
               ."операция"==$row.id and
-        (if ."операция"|test("URL[.]append(ing)?[(]URL,(path|component):") then
+        (if ."операция"|path_list then
+          ."эффекты"."вводВывод"=="условное-чтение-файловой-системы" and
+          ."эффекты"."чистота"=="нечистая" and
+          ."эффекты"."основание"=="список-компонентов-пути-URL" and
+          ."эффекты"."состояние"==(if ."операция"|endswith(" mutating") then "изменение-первого-аргумента" else "нет" end) and
+          ."отказы".EINVAL=="пустой-список-компонентов-URL"
+         elif ."операция"|test("URL[.]append(ing)?[(]URL,(path|component):") then
            ."эффекты"."вводВывод"=="условное-чтение-файловой-системы" and
            ."эффекты"."состояние"==(if ."операция"|endswith(" mutating") then "изменение-первого-аргумента" else "нет" end)
          elif ."операция"=="FoundationEssentials.URL.currentDirectory()" then
@@ -60,7 +67,7 @@ jq -cs 'map(."операция" | select(startswith("FoundationEssentials."))) |
           else true end)
                 elif ."операция"|test("URL[.]appending[(]URL,(path|component):") then
            ."эффекты"."чистота"=="нечистая" and ."эффекты"."основание"=="явная-подсказка-каталога-URL"
-         elif ."операция"| (contains(".URL.init(") or file_path or .=="FoundationEssentials.URL.currentDirectory()") then ."эффекты"."чистота"=="нечистая"
+         elif ."операция"| (path_list or contains(".URL.init(") or file_path or .=="FoundationEssentials.URL.currentDirectory()") then ."эффекты"."чистота"=="нечистая"
          elif ."операция"|contains(".Value.associativeList(") then ."эффекты"."чистота"=="чистая" and
            ."эффекты"."основание"=="упорядоченные-пары-шаблона-URL" and
            ."отказы".EINVAL=="неверная-длина-пары" and ."отказы".EEXIST=="повтор-ключа-пары"

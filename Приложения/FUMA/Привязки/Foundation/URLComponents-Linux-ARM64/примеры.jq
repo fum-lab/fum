@@ -490,3 +490,38 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
   row("range-change-path";"path(URLComponents,String) set";{"1":"@query-target","2":"\"/a b\""};"null"),
   row("range-updated-path";"rangeOfPath(URLComponents)";{"1":"@query-target"};"[0,6]")
 )
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials.URL."+$name),"аргументы":$args,"результат":$result};
+  "appending(URL,components:[String],directoryHint:URL.DirectoryHint)" as $copy |
+  "append(URL,components:[String],directoryHint:URL.DirectoryHint) mutating" as $edit |
+  check("components-many-copy";$copy;
+        {"1":"@!modern-path-source","2":(["a/b","x y","z"]|tojson),"3":"@isDirectory","сохранить":"components-many-copy"};
+        "\"@components-many-copy\""),
+  check("components-many-result";"absoluteString(URL)";
+        {"1":"@components-many-copy"};"\"https://h.example.invalid/root/a%2Fb/x%20y/z/\""),
+  check("components-many-source";"absoluteString(URL)";
+        {"1":"@!modern-path-source"};"\"https://h.example.invalid/root/\""),
+  check("components-many-edit";$edit;
+        {"1":"@components-many-copy","2":(["d/e","f"]|tojson),"3":"@notDirectory"};
+        "null"),
+  check("components-many-edited";"absoluteString(URL)";
+        {"1":"@components-many-copy"};"\"https://h.example.invalid/root/a%2Fb/x%20y/z/d%2Fe/f\""),
+  (
+    ({id:"copy",name:$copy,source:"@!modern-path-source"},{id:"edit",name:$edit,source:"@components-many-copy"}) |
+    {id:("components-many-empty-"+.id),"операция":("FoundationEssentials.URL."+.name),
+      "аргументы":{"1":.source,"2":"[]","3":"@isDirectory"},
+      "ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":22}}
+  ),
+  check("components-many-kept";"absoluteString(URL)";
+        {"1":"@components-many-copy"};"\"https://h.example.invalid/root/a%2Fb/x%20y/z/d%2Fe/f\""),
+  (
+    ({id:"directory",last:"step",dir:true},{id:"file",last:"value",dir:false}) as $case |
+    ("components-many-checked-"+$case.id) as $slot |
+    check($slot;$copy;
+          {"1":"@!file-init-base","2":(["target",$case.last]|tojson),"3":"@checkFileSystem","сохранить":$slot};
+          ("@"+$slot|tojson)),
+    check($slot+"-flag";"hasDirectoryPath(URL)";{"1":("@"+$slot)};($case.dir|tojson))
+  )
+)

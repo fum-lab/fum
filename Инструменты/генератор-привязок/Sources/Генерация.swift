@@ -880,11 +880,12 @@ private extension Граф.Символ {
         if член && (!доступенТип(носитель) || !pathComponents.dropLast().allSatisfy(идентификатор)) {
             return пропуск("тип-получателя")
         }
-        // Специализируем однопараметрические методы URL с точной связью StringProtocol.
+        // Специализируем строковые методы URL с точной связью StringProtocol.
         let строковыйПараметрURL: String? = {
             guard foundationLinux, экземпляр, pathComponents.count == 2, pathComponents[0] == "URL",
                   ["append(path:directoryHint:)", "append(component:directoryHint:)",
-                   "appending(path:directoryHint:)", "appending(component:directoryHint:)"].contains(запись),
+                   "appending(path:directoryHint:)", "appending(component:directoryHint:)",
+                   "append(components:directoryHint:)", "appending(components:directoryHint:)"].contains(запись),
                   let параметры = swiftGenerics?.parameters, параметры.count == 1,
                   let параметр = параметры.first, параметр.index == 0, параметр.depth == 0,
                   let ограничения = swiftGenerics?.constraints, ограничения.count == 1,
@@ -894,6 +895,8 @@ private extension Граф.Символ {
             else { return nil }
             return параметр.name
         }()
+        let списокКомпонентовURL = строковыйПараметрURL != nil
+            && ["append(components:directoryHint:)", "appending(components:directoryHint:)"].contains(запись)
         // У сдвига правый операнд обобщён. Для встроенных целых выбираем тот же тип,
         // что и у левого операнда, только при явном ограничении BinaryInteger в графе.
         let параметрСдвига: String? = {
@@ -932,6 +935,9 @@ private extension Граф.Символ {
         func уточнить(_ тип: String, вход: Bool = false) -> String {
             if вход, let элементШаблонаURL, тип == "some Sequence<\(элементШаблонаURL)>" {
                 return элементШаблонаURL == "String" ? "[String]" : "[[String]]"
+            }
+            if вход, списокКомпонентовURL, let параметр = строковыйПараметрURL, тип == параметр + "..." {
+                return "[String]"
             }
             if вход, тип == строковыйПараметрURL { return "String" }
             if вход, тип == параметрСдвига { return носитель }
@@ -1104,6 +1110,12 @@ private extension Граф.Символ {
             выражение = "{ guard $0.allSatisfy({ $0.count == 2 }) else { throw POSIXError(.EINVAL) }; let pairs = $0.map { (key: $0[0], value: $0[1]) }; guard Set(pairs.map { $0.key }).count == pairs.count else { throw POSIXError(.EEXIST) }; return URL.Template.Value.associativeList(pairs) }"
             отказАдаптера = true
         }
+        if списокКомпонентовURL, входы == ["URL", "[String]", "URL.DirectoryHint"],
+           выход == (изменяет ? "Void" : "URL") {
+            let завершение = изменяет ? "$0 =" : "return"
+            выражение = "{ guard let last = $1.last else { throw POSIXError(.EINVAL) }; let base = $1.dropLast().reduce($0) { url, component in url.appending(component: component, directoryHint: .isDirectory) }; \(завершение) base.appending(component: last, directoryHint: $2) }"
+            отказАдаптера = true
+        }
         if foundationLinux {
             let условие: String?
             let интервал = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0"
@@ -1154,7 +1166,7 @@ private extension Граф.Символ {
             }
         }
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,
-                                 метки: экземпляр ? [] : меткиКлюча,
+                                 метки: экземпляр && !списокКомпонентовURL ? [] : меткиКлюча,
                                  меткиЭкземпляра: экземпляр ? меткиКлюча : [],
                                  зависимости: зависимости.sorted(),
                                  возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true,
