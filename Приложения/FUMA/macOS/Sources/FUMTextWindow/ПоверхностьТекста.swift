@@ -90,6 +90,13 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         окно.makeKeyAndOrderFront(nil)
         фокусРедактора()
         NSApp.activate()
+        if сеанс.открытьНаВесьЭкран {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, окно.isVisible, !окно.styleMask.contains(.fullScreen) else { return }
+                окно.level = .normal
+                окно.toggleFullScreen(nil)
+            }
+        }
         Task { await сеанс.служебныйРежим() }
         Task { await сеанс.обслужитьЛокальныйРезерв() }
     }
