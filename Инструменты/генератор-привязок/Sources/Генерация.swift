@@ -4285,6 +4285,17 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
+            if пути.first == "--сверить-дубликаты-sdk" {
+                guard пути.count >= 4 else {
+                    throw Отказ("фум-привязки --сверить-дубликаты-sdk библиотеки псевдонимы-json файл.swift …")
+                }
+                let модули = try JSONDecoder().decode([String: String].self, from: Data(пути[2].utf8))
+                let отчёт = try ПроверкаSDK.Библиотеки.сверитьДубликаты(
+                    URL(fileURLWithPath: пути[1]), исходники: пути.dropFirst(3).map { URL(fileURLWithPath: $0) },
+                    модули: модули)
+                try FileHandle.standardOutput.write(contentsOf: документJSON(отчёт))
+                return
+            }
             if пути.first == "--выборка-библиотеки-sdk" {
                 guard (5...6).contains(пути.count) else {
                     throw Отказ("фум-привязки --выборка-библиотеки-sdk библиотеки модуль подключение ключи.json [пространство-ключей]")

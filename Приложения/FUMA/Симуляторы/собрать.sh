@@ -55,6 +55,20 @@ guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"
 "$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$glibc/Glibc.symbols.json" > "$glibc/ЯдроAPI.swift"
 cmp "$glibc/ЯдроAPI.swift" "$b/ЯдроAPI.swift"
 releases=$(jq -ce -f "$b/проверить-выпуски-linux.jq" "$b/выпуски-linux.json")
+platform_files=()
+while IFS= read -r file; do
+  platform_files+=("Приложения/FUMA/Привязки/$file")
+done < <(printf '%s\n' "$releases" | jq -r '.[] | .["каталог"] as $dir |
+  (.["исходники"] - [.["выборка"]["файл"]])[] | $dir + "/" + .')
+if (("${#platform_files[@]}" > 0)); then
+  "$generator" --сверить-дубликаты-sdk Приложения/FUMA/Привязки/Библиотеки \
+    '{"FoundationEssentials":"Foundation"}' "${platform_files[@]}" > "$glibc/сверка-дубликатов.json"
+  if ! jq -e '.["совпадают"] | length == 0' "$glibc/сверка-дубликатов.json" >/dev/null; then
+    jq -r '.["совпадают"][]' "$glibc/сверка-дубликатов.json" >&2
+    echo 'Возьмите совпадающие регистрации из общей библиотеки' >&2
+    exit 1
+  fi
+fi
 release_root="$graph/выпуски"
 guest mkdir "$release_root"
 printf '%s\n' "$releases" | guest tee "$release_root/список.json" >/dev/null

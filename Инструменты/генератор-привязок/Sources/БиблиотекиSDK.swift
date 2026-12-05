@@ -541,6 +541,62 @@ extension ПроверкаSDK.Библиотеки {
         return часть(подключение, Set(вывод.flatMap(\.импорты)).sorted(), вывод)
     }
 
+    struct СверкаДубликатов: Encodable {
+        var совпадают: [String] = []
+        var различаются: [String] = []
+        var нетВБиблиотеке: [String] = []
+    }
+
+    static func сверитьДубликаты(_ корень: URL, исходники: [URL], модули: [String: String]) throws -> СверкаДубликатов {
+        guard !исходники.isEmpty, (Array(модули.keys) + Array(модули.values)).allSatisfy({
+            $0.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil
+        }) else { throw Отказ("Неверные параметры сверки дубликатов") }
+
+        var местные = [Запись]()
+        var ключи = Set<String>()
+        for файл in исходники {
+            let данные = try прочитать(файл)
+            guard let код = String(data: данные, encoding: .utf8), код.hasPrefix(меткаПривязок + "\n")
+            else { throw Отказ("Ожидался сгенерированный исходник " + файл.lastPathComponent) }
+            for запись in try ПроверкаSDK.регистрации(код, файл.lastPathComponent) {
+                guard ключи.insert(запись.ключ).inserted else { throw Отказ("Повтор " + запись.ключ) }
+                местные.append(запись)
+            }
+        }
+        guard !местные.isEmpty else { throw Отказ("Нет регистраций для сверки") }
+
+        func общийМодуль(_ имя: String) -> String { модули[имя] ?? имя }
+        func общийКлюч(_ запись: Запись) -> String {
+            общийМодуль(запись.модуль) + запись.ключ.dropFirst(запись.модуль.count)
+        }
+        func нормальныеИмпорты(_ импорты: [String]) -> Set<String> {
+            Set(импорты.map { строка in
+                let имя = String(строка.dropFirst("import ".count))
+                return "import " + общийМодуль(имя)
+            })
+        }
+
+        let общие = try выбранные(корень, Set(местные.map { общийМодуль($0.модуль) }), Set(местные.map(общийКлюч)))
+        var итог = СверкаДубликатов()
+        for запись in местные.sorted(by: { $0.ключ < $1.ключ }) {
+            let ключ = общийКлюч(запись)
+            guard let общая = общие[ключ] else {
+                итог.нетВБиблиотеке.append(запись.ключ)
+                continue
+            }
+            guard let место = запись.строка.range(of: String(reflecting: запись.ключ))
+            else { throw Отказ("Не найден литерал ключа " + запись.ключ) }
+            let строка = запись.строка.replacingCharacters(in: место, with: String(reflecting: ключ))
+            if строка.utf8.elementsEqual(общая.строка.utf8),
+               нормальныеИмпорты(запись.импорты) == нормальныеИмпорты(общая.импорты) {
+                итог.совпадают.append(запись.ключ)
+            } else {
+                итог.различаются.append(запись.ключ)
+            }
+        }
+        return итог
+    }
+
     // Поток выбирает только ключи. Выражения и импорты берутся из проверенных частей выпуска.
     private static func записиПотока(_ корень: URL, сКодами: Bool, недоступные: [String: String],
                                      читать: () throws -> Data?) throws -> [Запись] {

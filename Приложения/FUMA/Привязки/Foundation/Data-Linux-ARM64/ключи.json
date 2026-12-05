@@ -1,11 +1,16 @@
 [
   "Foundation.Data.!=(Data,Data)",
   "Foundation.Data.==(Data,Data)",
+  "Foundation.Data.Iterator.next(Data.Iterator) mutating",
+  "Foundation.Data.append(Data,Data) mutating",
   "Foundation.Data.count(Data)",
   "Foundation.Data.endIndex(Data)",
   "Foundation.Data.init()",
   "Foundation.Data.isEmpty(Data)",
   "Foundation.Data.makeIterator(Data)",
+  "Foundation.Data.removeAll(Data,Bool) mutating",
+  "Foundation.Data.reverse(Data) mutating",
+  "Foundation.Data.sort(Data) mutating",
   "Foundation.Data.startIndex(Data)",
   "Foundation.Data.underestimatedCount(Data)"
 ]

@@ -786,6 +786,40 @@ import Testing
         }
     }
 
+    @Test func сверкаДубликатовSDKРазличаетКлючИВыражение() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let библиотека = корень.appendingPathComponent("Приложения/FUMA/Привязки/Библиотеки")
+        let общийКлюч = "Foundation.UUID.uuidString(UUID)"
+        let ключ = "FoundationEssentials.UUID.uuidString(UUID)"
+        let код = try Б.выборкаМодуля(библиотека, модуль: "Foundation", подключение: "проба",
+                                     ключи: [общийКлюч], пространствоКлючей: "FoundationEssentials")
+        let файлы = FileManager.default
+        let папка = файлы.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try файлы.createDirectory(at: папка, withIntermediateDirectories: false)
+        defer { try? файлы.removeItem(at: папка) }
+        let исходник = папка.appendingPathComponent("Проба.swift")
+        let псевдонимы = ["FoundationEssentials": "Foundation"]
+        try Data(код.utf8).write(to: исходник)
+        let совпадение = try Б.сверитьДубликаты(библиотека, исходники: [исходник], модули: псевдонимы)
+        #expect(совпадение.совпадают == [ключ])
+        #expect(throws: Отказ.self) {
+            try Б.сверитьДубликаты(библиотека, исходники: [исходник, исходник], модули: псевдонимы)
+        }
+
+        let другое = код.replacingOccurrences(of: "$0.uuidString", with: "$0.description")
+        try Data(другое.utf8).write(to: исходник)
+        let различие = try Б.сверитьДубликаты(библиотека, исходники: [исходник], модули: псевдонимы)
+        #expect(различие.совпадают.isEmpty)
+        #expect(различие.различаются == [ключ])
+
+        let неизвестныйКлюч = "FoundationEssentials.UUID.отсутствует(UUID)"
+        try Data(код.replacingOccurrences(of: ключ, with: неизвестныйКлюч).utf8).write(to: исходник)
+        let отсутствует = try Б.сверитьДубликаты(библиотека, исходники: [исходник], модули: псевдонимы)
+        #expect(отсутствует.нетВБиблиотеке == [неизвестныйКлюч])
+    }
+
     @Test func регистрацииПотокаSDK() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         var корень = URL(fileURLWithPath: #filePath)
