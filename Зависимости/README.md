@@ -1,6 +1,17 @@
 # Зависимости FUM
 
+## AquilaOS
+
+Публичный [форк fum-lab/aquila](https://github.com/fum-lab/aquila) закреплён в `Зависимости/AquilaOS` на коммите `51e238c7fa45eaed19391e5c85e6dde89313eea3` из [thethumbler/aquila](https://github.com/thethumbler/aquila). Собственный код AquilaOS опубликован под [CC0 1.0 Universal](AquilaOS/LICENSE). Сторонние компоненты сохраняют лицензии, перечисленные в [исходном README](AquilaOS/README.md#license).
+
+Исходники подключены для изучения загрузки и устройств ARM64. Сборка FUMA их пока не использует. Для восстановления закреплённой ревизии из корня FUM выполните:
+
+```sh
+python3 -B Инструменты/fum-proverka-git-zavisimostej/scripts/proveritj-git-zavisimostj.py init --repo-root . --path Зависимости/AquilaOS
+```
+
 ## libtorrent
+
 
 Выбран тег v2.0.14 [fum-lab/libtorrent](https://github.com/fum-lab/libtorrent), лицензия [BSD](libtorrent/LICENSE). [Граф исходников](граф-libtorrent.json) фиксирует родительское дерево, все три вложенные ссылки и единственный нужный для профиля OpenSSL лист [fum-lab/try_signal](https://github.com/fum-lab/try_signal). Сценарий дополняет граф свежими ответами GitHub при проверке. GnuTLS и симулятор отключены. Оригинальная .gitmodules библиотеки сохранена. Из корня чистого клона выполните в bash
 
@@ -78,6 +89,6 @@ python3 Инструменты/fum-proverka-git-zavisimostej/scripts/proveritj-g
 - [архивированная выбранная ревизия](../Источники/URL/https/github.com/Roman-Kerimov/LinguisticKit/commit/837e2ce107b97ee7b9d3344c9fe99142281fe393/source-index.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-02 18:23:35 MSK -->
-<!-- content-sha256: sha256:61e83f1e3ffafb23c0bf9ba163d8b72b342feaabb0869e95217738ee953da65a -->
+<!-- last-content-edit: 2026-12-05 22:56:20 MSK -->
+<!-- content-sha256: sha256:19407f6397282ee9c41e7996a415478972280f34fcd692f651b6802765a1d462 -->
 <!-- FUM-MD-RECENCY:END -->

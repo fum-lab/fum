@@ -18,3 +18,7 @@
 	path = Зависимости/libtorrent
 	url = https://github.com/fum-lab/libtorrent.git
 	fumUpstream = https://github.com/arvidn/libtorrent.git
+[submodule "Зависимости/AquilaOS"]
+	path = Зависимости/AquilaOS
+	url = https://github.com/fum-lab/aquila.git
+	fumUpstream = https://github.com/thethumbler/aquila.git
