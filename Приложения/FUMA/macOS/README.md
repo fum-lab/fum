@@ -4,6 +4,20 @@
 
 Для повседневных изменений используйте [повторную сборку привязок](docs/сборка-привязок.md). Для работы с уже собранными операциями откройте [сеанс общего каталога MCP](../Привязки/AppKit/Сцена/MCP/README.md).
 
+## Зрение FUMA и MCP
+
+Сенсор `fum-ax-vision-sense` наблюдает рабочий стол macOS через Accessibility и Core Graphics. Снимок включает рамки доступных окон всех приложений текущего сеанса и геометрию активных дисплеев. Поле `windowsReadable` отличает прочитанный пустой список от недоступного. Недоступность не порождает событие закрытия окна. Размеры дисплея в логических пунктах и пикселях режима передаются отдельно.
+
+Для сквозной проверки укажите свежий приватный абсолютный каталог вне checkout в `FUM_RUNTIME_ROOT` и передайте его обеим собранным программам. Сенсор запускается с `--once --quiet --no-prompt --no-change-log --output "$FUM_RUNTIME_ROOT/senses/ax-vision/latest.json"`. В stdin программы `fum-mcp` подаётся одна строка JSON-RPC.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"ax_snapshot","arguments":{"maxBytes":65536}}}
+```
+
+При успешном чтении `result.structuredContent.snapshot` содержит `displays` и `applications`, а `truncated` имеет значение `false`. С установленным сервисом отдельно проверьте фактический статус разрешения Accessibility и свежесть снимка. Содержимое окон остаётся в приватном каталоге.
+
+Приложения и ОС могут также предоставлять собственные серверы MCP как источники наблюдений и исполнители действий. Их подключение к FUMA требует отдельного клиентского адаптера. На границе истории сохраняется фактический ответ внешнего сервера вместе с адресом операции и её входом, чтобы повтор истории мог использовать записанный ответ.
+
 ## Состав
 
 - `fum` — приложение с экранным присутствием, Accessibility, монитором ввода и видеопамятью; встроенная вкладка Camera временно выключена.
@@ -183,6 +197,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-05 10:14:00 MSK -->
-<!-- content-sha256: sha256:8cf15b8b3763cfa46f4d98704381f8999b151ee0488c2af70845cb6f3811ace2 -->
+<!-- last-content-edit: 2026-12-05 21:16:35 MSK -->
+<!-- content-sha256: sha256:6654ce3069cb48d9782f89b33ef43095b4d29769e0bc9fc13b714ecdba9ba90d -->
 <!-- FUM-MD-RECENCY:END -->
