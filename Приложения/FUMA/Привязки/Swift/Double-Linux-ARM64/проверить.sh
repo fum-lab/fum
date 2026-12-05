@@ -25,10 +25,12 @@ jq -es --slurpfile cases "$out/примеры.jsonl" '
   ($cases | unique_by(.["операция"])) as $operations |
   ($actual | map(.id)) == ($operations | map(.id)) and
   all(range(0; $operations | length); . as $i |
+    ($operations[$i]["операция"] | split(".")[1]) as $type |
+    (if $operations[$i]["результат"] == "true" or $operations[$i]["результат"] == "false" then "Bool" else $type end) as $result |
     $actual[$i].functions | length == 1 and (
     .[0] | .["операция"] == $operations[$i]["операция"] and
-      .["возвращает"] == ($operations[$i]["операция"] | split(".")[1]) and
-      .["эффекты"]["основание"] == ("скалярная-арифметика-" + .["возвращает"]) and
+      .["возвращает"] == $result and
+      .["эффекты"]["основание"] == ("скалярная-арифметика-" + $type) and
       .["эффекты"]["чистота"] == "чистая" and .["эффекты"]["вводВывод"] == "нет"))
 ' "$out/каталог.jsonl" >/dev/null
 wc -l < "$out/вход.jsonl"

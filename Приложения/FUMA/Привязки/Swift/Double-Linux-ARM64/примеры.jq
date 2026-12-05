@@ -15,4 +15,13 @@ sample($type; "underflow"; "/"; $profile.smallest; "2"; "0"),
   sample($type; "nan"; "/"; "0"; "0"; null),
   sample($type; "overflow"; "*"; $profile.large; "2"; null)][] |
   del(.["результат"]) + {"ошибка":"недопустимый-результат"}),
-sample($type; "quotient"; "/"; "1.25"; "-2.5"; "-0.5")
+sample($type; "quotient"; "/"; "1.25"; "-2.5"; "-0.5"),
+([{op:"==", results:["false","true","false"]},
+  {op:"!=", results:["true","false","true"]},
+  {op:"<",  results:["true","false","false"]},
+  {op:"<=", results:["true","true","false"]},
+  {op:">",  results:["false","false","true"]},
+  {op:">=", results:["false","true","true"]}][] as $comparison |
+ sample($type; ($comparison.op + "-less"); $comparison.op; "-1.25"; "2.5"; $comparison.results[0]),
+ sample($type; ($comparison.op + "-zero"); $comparison.op; "-0"; "0"; $comparison.results[1]),
+ sample($type; ($comparison.op + "-greater"); $comparison.op; "2.5"; "-1.25"; $comparison.results[2]))
