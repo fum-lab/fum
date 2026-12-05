@@ -73,17 +73,26 @@
     "каталог": "Foundation/Data-Linux-ARM64",
     "определение": "FUMA_LINUX_CHECKED_DATA",
     "исходники": [
-      "Data.swift"
+      "Data.swift",
+      "ОбщиеData.swift"
     ],
     "проверка": "проверить.sh",
     "файлы": [
       "SHA256SUMS",
-      "примеры.jq"
+      "примеры.jq",
+      "ключи.json"
     ],
     "дополнительно": [
       "Foundation/Base64/проверка.jsonl",
       "Foundation/Base64/ожидание.jsonl"
-    ]
+    ],
+    "выборка": {
+      "модуль": "Foundation",
+      "подключение": "подключитьОбщиеDataLinux",
+      "ключи": "ключи.json",
+      "файл": "ОбщиеData.swift",
+      "пространствоКлючей": "FoundationEssentials"
+    }
   },
   {
     "имя": "даты",

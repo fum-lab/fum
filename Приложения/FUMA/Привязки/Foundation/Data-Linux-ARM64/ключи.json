@@ -1,0 +1,11 @@
+[
+  "Foundation.Data.!=(Data,Data)",
+  "Foundation.Data.==(Data,Data)",
+  "Foundation.Data.count(Data)",
+  "Foundation.Data.endIndex(Data)",
+  "Foundation.Data.init()",
+  "Foundation.Data.isEmpty(Data)",
+  "Foundation.Data.makeIterator(Data)",
+  "Foundation.Data.startIndex(Data)",
+  "Foundation.Data.underestimatedCount(Data)"
+]

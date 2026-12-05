@@ -19,6 +19,9 @@ jq -c '.id = ("base64-" + .id)' "$base64/проверка.jsonl" >> "$out/вхо
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization)
 fum=$runtime
 if [[ -d "$runtime" ]]; then
+  expected=$(awk '$2 == "ОбщиеData.swift" { print $1 }' "$dir/SHA256SUMS")
+  actual=$(sha256sum "$runtime/ОбщиеData.swift")
+  [[ "${actual%% *}" == "$expected" ]]
   fum="$out/fum"
   "$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE \
     -D FUMA_LINUX_CHECKED_DATA "$runtime/"*.swift "$dir/"*.swift -o "$fum"
