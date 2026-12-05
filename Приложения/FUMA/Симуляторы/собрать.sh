@@ -50,17 +50,36 @@ glibc=$(mktemp -d "$PWD/$dir/glibc.XXXXXX")
 graph=$(guest mktemp -d /dev/shm/fum-linux-build.XXXXXX)
 guest mkdir "$graph/swift-tmp"
 swiftc="$(guest realpath ./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin)/swiftc"
-# Сверяем источник общего выпуска с графом Swift именно гостевого комплекта.
-shift_release=Приложения/FUMA/Привязки/Swift/Целые-Linux-ARM64
+# Сверяем общий выпуск с публичными графами гостевого комплекта Swift.
+bindings=Приложения/FUMA/Привязки
 guest mkdir "$graph/swift-symbols"
-guest env TMPDIR="$graph/swift-tmp" "$(dirname "$swiftc")/swift-symbolgraph-extract" \
-  -target aarch64-unknown-linux-gnu -minimum-access-level public -module-name Swift \
-  -module-cache-path "$graph/swift-tmp/cache" -output-dir "$graph/swift-symbols"
-guest cat "$graph/swift-symbols/Swift.symbols.json" > "$glibc/Swift-linux.symbols.json"
-"$generator" --цель arm64-apple-macos27.3 --точка-подключения подключитьОбычныеСдвиги \
-  "$shift_release/Карточка-сдвигов.md" "$glibc/Swift-linux.symbols.json" > "$glibc/Сдвиги-linux.swift"
-cmp "$shift_release/Сдвиги.swift" "$glibc/Сдвиги-linux.swift"
-echo 'Swift: генерация общих сдвигов из графа Linux совпала'
+extract_swift_graph() {
+  local module=$1
+  guest env TMPDIR="$graph/swift-tmp" "$(dirname "$swiftc")/swift-symbolgraph-extract" \
+    -target aarch64-unknown-linux-gnu -minimum-access-level public -module-name "$module" \
+    -module-cache-path "$graph/swift-tmp/cache" -output-dir "$graph/swift-symbols"
+  guest cat "$graph/swift-symbols/$module.symbols.json" > "$glibc/$module-linux.symbols.json"
+  jq -e --arg module "$module" '
+    .module.name == $module and .module.platform.architecture == "aarch64" and
+    .module.platform.operatingSystem.name == "linux" and .module.platform.environment == "gnu"
+  ' "$glibc/$module-linux.symbols.json" >/dev/null
+}
+
+verify_graph_bindings() {
+  local module=$1 release=$2 card=$3 entry=$4 file=$5
+  shift 5
+  "$generator" "$@" --точка-подключения "$entry" \
+    "$bindings/$release/$card" "$glibc/$module-linux.symbols.json" > "$glibc/$file"
+  cmp "$bindings/$release/$file" "$glibc/$file"
+  printf '%s: привязки из графа Linux совпали\n' "$file"
+}
+
+extract_swift_graph Swift
+verify_graph_bindings Swift Swift/Целые-Linux-ARM64 Карточка-сдвигов.md \
+  подключитьОбычныеСдвиги Сдвиги.swift --цель arm64-apple-macos27.3
+extract_swift_graph FoundationEssentials
+verify_graph_bindings FoundationEssentials Foundation/Data-Linux-ARM64 Карточка.md подключитьDataLinux Data.swift
+verify_graph_bindings FoundationEssentials Foundation/URLComponents-Linux-ARM64 Карточка.md подключитьURLComponentsLinux URLComponents.swift
 guest bash -s -- "$swiftc" / "$graph/unistd" < "$b/граф-glibc.sh"
 guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"
 "$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$glibc/Glibc.symbols.json" > "$glibc/ЯдроAPI.swift"
