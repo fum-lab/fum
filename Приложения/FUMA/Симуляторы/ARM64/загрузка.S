@@ -111,6 +111,11 @@
 #ifdef FUMA_VZ
     cmp x20, #FUMA_EXPECTED
     b.ne .Lfailure
+#ifdef FUMA_VZ_WRITE
+    mov x0, x20
+    bl .LwriteResult
+    cbnz w0, .Lfailure
+#endif
 #else
     adr x21, .Lprefix
     bl .LwriteString

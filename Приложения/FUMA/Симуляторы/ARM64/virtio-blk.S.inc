@@ -160,8 +160,55 @@
     str w11, [x9, #0x70]
 #endif
 
+#ifdef FUMA_VZ_WRITE
+    mov x27, x9
+    mov x28, x16
+#endif
+    mov x26, x30
+    mov w12, #1
+    mov w13, #513
+    bl .LsubmitBlock
+    cbz w0, .LreadByte
+    mov w0, #-1
+    b .LreadDone
+.LreadByte:
+    adr x10, .Lsector
+    ldrb w0, [x10]
+    sub w0, w0, #48
+    cmp w0, #9
+    csinv w0, w0, wzr, ls
+.LreadDone:
+    ret x26
+
+#ifdef FUMA_VZ_WRITE
+.LwriteResult:
+    mov x9, x27
+    mov x16, x28
+    adr x10, .Lrequest
+    mov w11, #1
+    str w11, [x10]
+    str x11, [x10, #8]
+    adr x10, .Ldesc
+    strh w11, [x10, #28]
+    adr x10, .Lsector
+    strb w0, [x10]
+    mov x11, #1
+.LclearSector:
+    strb wzr, [x10, x11]
+    add x11, x11, #1
+    cmp x11, #512
+    b.lo .LclearSector
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    mov w12, #2
+    mov w13, #1
+#endif
+
+.LsubmitBlock:
     adr x11, .Lavail
-    strh w10, [x11, #2]
+    dmb sy
+    strh w12, [x11, #2]
     dmb sy
 #ifdef FUMA_VZ_BLOCK
     strh wzr, [x16]
@@ -171,23 +218,19 @@
     adr x11, .Lused
 .LwaitUsed:
     ldrh w10, [x11, #2]
-    cbz w10, .LwaitUsed
-    dmb sy
-    cmp w10, #1
+    cmp w10, w12
+    b.lo .LwaitUsed
     b.ne .LblockError
+    dmb sy
+    sub w10, w12, #1
+    add x11, x11, w10, uxtw #3
     ldr w10, [x11, #4]
     cbnz w10, .LblockError
     ldr w10, [x11, #8]
-    cmp w10, #513
+    cmp w10, w13
     b.ne .LblockError
     adr x10, .LrequestStatus
-    ldrb w10, [x10]
-    cbnz w10, .LblockError
-    adr x10, .Lsector
     ldrb w0, [x10]
-    sub w0, w0, #48
-    cmp w0, #9
-    b.hi .LblockError
     ret
 
 .LblockError:

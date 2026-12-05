@@ -73,7 +73,7 @@ struct Машина {
         }
     }
 
-    @MainActor private static func проверитьARM64(_ путь: String, диск: String?) async throws {
+    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false) async throws {
         guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
@@ -83,7 +83,7 @@ struct Машина {
         конфигурация.memorySize = 256 * 1024 * 1024
         if let диск {
             guard диск.hasPrefix("/"), FileManager.default.isReadableFile(atPath: диск) else { throw Отказ.аргументы }
-            let накопитель = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: диск), readOnly: true)
+            let накопитель = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: диск), readOnly: !запись)
             конфигурация.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: накопитель)]
         }
         try конфигурация.validate()
@@ -108,6 +108,9 @@ struct Машина {
     @MainActor static func выполнить(_ пути: [String]) async throws {
         if (2...3).contains(пути.count), пути[0] == "--проверить-arm64" {
             return try await проверитьARM64(пути[1], диск: пути.count == 3 ? пути[2] : nil)
+        }
+        if пути.count == 4, пути[0] == "--проверить-arm64", пути[3] == "--запись" {
+            return try await проверитьARM64(пути[1], диск: пути[2], запись: true)
         }
         if пути == ["--принять-образ"] { return try принятьОбраз() }
         if пути.count == 2, пути[0] == "--принять-7.3.7",

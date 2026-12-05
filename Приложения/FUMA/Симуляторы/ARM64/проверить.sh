@@ -67,6 +67,24 @@ case "${1:-}" in
         printf 'FUMA:ERROR\n' | cmp - "$output/block-absent.stdout"
         cat "$output/block-absent.stdout"
         ;;
+    --vz-запись)
+        [[ $# == 1 ]]
+        build_vz
+        assemble vz-block-write -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23
+        disk=$(mktemp "$output/vz-write.XXXXXXXX")
+        trap 'rm -f -- "$disk"' EXIT
+        printf 5 > "$disk"
+        truncate -s 4096 "$disk"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-block-write.Image" "$disk" --запись \
+            > "$output/vz-block-write.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-block-write.stdout"
+        printf 5 > "$output/vz-write-expected.raw"
+        truncate -s 4096 "$output/vz-write-expected.raw"
+        printf '\027' | dd of="$output/vz-write-expected.raw" bs=1 seek=512 conv=notrunc 2>/dev/null
+        cmp "$output/vz-write-expected.raw" "$disk"
+        printf 'VirtIO PCI: 5 → 23 → сектор 1\n'
+        ;;
     --vz-блок)
         [[ $# == 1 ]]
         build_vz
