@@ -909,19 +909,30 @@ private extension Граф.Символ {
             else { return nil }
             return параметр.name
         }()
-        let списокШаблонаURL = foundationLinux && вид == "swift.type.method"
-            && pathComponents == ["URL", "Template", "Value", "list(_:)"]
-            && swiftGenerics?.constraints?.count == 2
-            && swiftGenerics?.constraints?.contains(where: {
-                $0.kind == "conformance" && $0.lhs == "some Sequence<String>"
+        let элементШаблонаURL: String? = {
+            guard foundationLinux, вид == "swift.type.method",
+                  pathComponents.dropLast().elementsEqual(["URL", "Template", "Value"]),
+                  let ограничения = swiftGenerics?.constraints, ограничения.count == 2 else { return nil }
+            let элемент: String
+            switch запись {
+            case "list(_:)": элемент = "String"
+            case "associativeList(_:)": элемент = "(key: String, value: String)"
+            default: return nil
+            }
+            let последовательность = "some Sequence<\(элемент)>"
+            guard ограничения.contains(where: {
+                $0.kind == "conformance" && $0.lhs == последовательность
                     && $0.rhs == "Sequence" && $0.rhsPrecise == "s:ST"
-            }) == true
-            && swiftGenerics?.constraints?.contains(where: {
-                $0.kind == "sameType" && $0.lhs == "(some Sequence<String>).Element"
-                    && $0.rhs == "String" && $0.rhsPrecise == "s:SS"
-            }) == true
+            }), ограничения.contains(where: {
+                $0.kind == "sameType" && $0.lhs == "(\(последовательность)).Element"
+                    && $0.rhs == элемент && $0.rhsPrecise == (элемент == "String" ? "s:SS" : nil)
+            }) else { return nil }
+            return элемент
+        }()
         func уточнить(_ тип: String, вход: Bool = false) -> String {
-            if вход, списокШаблонаURL, тип == "some Sequence<String>" { return "[String]" }
+            if вход, let элементШаблонаURL, тип == "some Sequence<\(элементШаблонаURL)>" {
+                return элементШаблонаURL == "String" ? "[String]" : "[[String]]"
+            }
             if вход, тип == строковыйПараметрURL { return "String" }
             if вход, тип == параметрСдвига { return носитель }
             if диапазоныData, тип == "Range<Self.Index>" { return "Range<Data.Index>" }
@@ -1079,6 +1090,12 @@ private extension Граф.Символ {
         guard выход == "Void" || доступенТип(выход) || (кортежи && поляКортежа(выход) != nil)
         else { return пропуск("тип-результата") }
         var отказАдаптера = false
+        if элементШаблонаURL == "(key: String, value: String)",
+           входы == ["[[String]]"], выход == "URL.Template.Value",
+           выражение == "{ URL.Template.Value.associativeList($0) }" {
+            выражение = "{ guard $0.allSatisfy({ $0.count == 2 }) else { throw POSIXError(.EINVAL) }; let pairs = $0.map { (key: $0[0], value: $0[1]) }; guard Set(pairs.map { $0.key }).count == pairs.count else { throw POSIXError(.EEXIST) }; return URL.Template.Value.associativeList(pairs) }"
+            отказАдаптера = true
+        }
         if foundationLinux {
             let условие: String?
             let интервал = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0"

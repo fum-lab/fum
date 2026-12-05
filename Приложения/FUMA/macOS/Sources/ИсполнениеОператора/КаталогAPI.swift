@@ -17,7 +17,7 @@ struct КаталогAPI: Sendable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
-        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, путьURL, изменениеПутиURL, файловыйURL(изменяет: Bool)
+        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, файловыйURL(изменяет: Bool)
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -44,6 +44,10 @@ struct КаталогAPI: Sendable {
             }
             if self == .схемаURL {
                 return ["состояние": "проверка-схемы-URL", "EINVAL": "неверная-схема-URL"]
+            }
+            if self == .парыШаблонаURL {
+                return ["состояние": "проверка-пар-шаблона-URL",
+                        "EINVAL": "неверная-длина-пары", "EEXIST": "повтор-ключа-пары"]
             }
             if self == .кодировкаURL {
                 return ["состояние": "проверка-кодировки-URL", "EINVAL": "неверная-кодировка-компонента-URL"]
@@ -84,6 +88,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "явный-интервал-Date")
             case .явныйUUID:
                 признаки = ("чистая", "нет", "нет", "явное-значение-UUID")
+            case .парыШаблонаURL:
+                признаки = ("чистая", "нет", "нет", "упорядоченные-пары-шаблона-URL")
             case .компонентыURL:
                 признаки = ("чистая", "нет", "нет", "явные-компоненты-URL")
             case .изменениеКомпонентовURL, .схемаURL, .портURL, .кодировкаURL:
@@ -458,6 +464,8 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.host(URL,Bool)", "String?", "{ $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
             задать("FoundationEssentials.URL.dataRepresentation(URL)", "Data", "{ $0.dataRepresentation } as @Sendable (URL) -> Data", .компонентыURL)
             задать("FoundationEssentials.URL.init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)", "URL?", "{ URL(dataRepresentation: $0, relativeTo: $1, isAbsolute: $2) } as @Sendable (Data, URL?, Bool) -> URL?", .разборURL)
+            задать("FoundationEssentials.URL.Template.Value.associativeList([[String]])", "URL.Template.Value",
+                   "{ guard $0.allSatisfy({ $0.count == 2 }) else { throw POSIXError(.EINVAL) }; let pairs = $0.map { (key: $0[0], value: $0[1]) }; guard Set(pairs.map { $0.key }).count == pairs.count else { throw POSIXError(.EEXIST) }; return URL.Template.Value.associativeList(pairs) } as @Sendable ([[String]]) throws -> URL.Template.Value", .парыШаблонаURL)
             задать("FoundationEssentials.URL.Template.Value.list([String])", "URL.Template.Value", "{ URL.Template.Value.list($0) } as @Sendable ([String]) -> URL.Template.Value", .компонентыURL)
             задать("FoundationEssentials.URL.currentDirectory()", "URL", "{ URL.currentDirectory() } as @Sendable () -> URL", .рабочийКаталогURL)
             задать("FoundationEssentials.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)",

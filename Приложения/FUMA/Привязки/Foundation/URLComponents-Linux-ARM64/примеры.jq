@@ -429,3 +429,44 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
           {"1":("@!"+$slot+"-url")};($case.address|tojson))
   )
 )
+,
+(
+  def check($id;$op;$args;$result):
+    {id:$id,"операция":$op,"аргументы":$args,"результат":$result};
+  "FoundationEssentials.URL.Template.Value.associativeList([[String]])" as $list |
+  "Foundation.URL.Template.init(String)" as $template |
+  "Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])" as $expand |
+  "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws" as $dictionary |
+  (
+    ({id:"short",pairs:[["x"]],code:22},{id:"long",pairs:[["x","y","z"]],code:22},
+     {id:"duplicate",pairs:[["x","1"],["x","2"]],code:17},
+     {id:"unicode-duplicate",pairs:[["é","1"],["e\u0301","2"]],code:17}) |
+    {id:("template-pairs-reject-"+.id),"операция":$list,
+     "аргументы":{"1":(.pairs|tojson),"сохранить":"template-pairs-nonempty"},
+     "ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":.code}}
+  ),
+  (
+    ({id:"nonempty",pairs:[["z/b","v &"],["a",""]]}, {id:"empty",pairs:[]}) as $case |
+    ("template-pairs-"+$case.id) as $slot |
+    check($slot;$list;{"1":($case.pairs|tojson),"сохранить":$slot};
+          ("@"+$slot|tojson)),
+    check($slot+"-dictionary";$dictionary;
+          {"1":"@[\"template-list-name\"]","2":("@"+([$slot]|tojson)),
+           "сохранить":($slot+"-dictionary")};("@"+$slot+"-dictionary"|tojson))
+  ),
+  (
+    ({id:"expand",pattern:"https://h.example.invalid/search{?items*}",values:"nonempty",
+      address:"https://h.example.invalid/search?z%2Fb=v%20%26&a="},
+     {id:"join",pattern:"https://h.example.invalid/search{?items}",values:"nonempty",
+      address:"https://h.example.invalid/search?items=z%2Fb,v%20%26,a,"},
+     {id:"omit",pattern:"https://h.example.invalid/search{?items*}",values:"empty",
+      address:"https://h.example.invalid/search"}) as $case |
+    ("template-pairs-"+$case.id) as $slot |
+    check($slot;$template;{"1":($case.pattern|tojson),"сохранить":$slot};("@"+$slot|tojson)),
+    check($slot+"-url";$expand;
+          {"1":("@!"+$slot),"2":("@template-pairs-"+$case.values+"-dictionary"),"сохранить":($slot+"-url")};
+          ("@"+$slot+"-url"|tojson)),
+    check($slot+"-result";"FoundationEssentials.URL.absoluteString(URL)";
+          {"1":("@!"+$slot+"-url")};($case.address|tojson))
+  )
+)

@@ -29,7 +29,7 @@ jq -cs 'map(."операция" | select(startswith("FoundationEssentials."))) |
 "$fum" --поток-нативных-вызовов < "$out/каталог-запросы.jsonl" |
   jq -se '
     def file_path: test("URL[.](resolveSymlinksInPath|resolvingSymlinksInPath|standardizedFileURL)[(]URL[)]");
-    length == 95 and all(.[]; . as $row |
+    length == 96 and all(.[]; . as $row |
       (."результат" | fromjson | ."функции") as $functions |
       ($functions|length)==1 and ($functions[0] |
               ."операция"==$row.id and
@@ -61,6 +61,9 @@ jq -cs 'map(."операция" | select(startswith("FoundationEssentials."))) |
                 elif ."операция"|test("URL[.]appending[(]URL,(path|component):") then
            ."эффекты"."чистота"=="нечистая" and ."эффекты"."основание"=="явная-подсказка-каталога-URL"
          elif ."операция"| (contains(".URL.init(") or file_path or .=="FoundationEssentials.URL.currentDirectory()") then ."эффекты"."чистота"=="нечистая"
+         elif ."операция"|contains(".Value.associativeList(") then ."эффекты"."чистота"=="чистая" and
+           ."эффекты"."основание"=="упорядоченные-пары-шаблона-URL" and
+           ."отказы".EINVAL=="неверная-длина-пары" and ."отказы".EEXIST=="повтор-ключа-пары"
          else ."эффекты"."чистота"=="чистая" and ."эффекты"."основание"=="явные-компоненты-URL"
        end)))' >/dev/null
 jq -nS --arg root "$fixture" \
