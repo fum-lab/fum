@@ -98,6 +98,10 @@ enum ЗапускОкнаТекста {
 
     private static func открытьИсторию(_ аргументы: [String])
         throws -> (URL, ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>) {
+        if аргументы.count == 1, аргументы[0].hasPrefix("/") {
+            let каталог = URL(filePath: аргументы[0], directoryHint: .isDirectory)
+            return (каталог, try ХранилищеВерсийFUMA(архивРедактора: каталог))
+        }
         guard аргументы.count == 2, аргументы.allSatisfy({ $0.hasPrefix("/") }) else {
             throw ОтказИстории.неверныйВход
         }
