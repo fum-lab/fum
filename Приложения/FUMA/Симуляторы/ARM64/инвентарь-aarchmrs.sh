@@ -1,7 +1,7 @@
 #!/bin/bash
 # Печатает сводку AARCHMRS. Входные материалы Arm остаются вне Git.
 set -euo pipefail
-[[ $# -ge 1 && $# -le 2 && -d "$1" && "${2:---сводка}" =~ ^--(сводка|формы|признаки)$ ]] || exit 2
+[[ $# -ge 1 && $# -le 2 && -d "$1" && "${2:---сводка}" =~ ^--(сводка|формы|признаки|регистры)$ ]] || exit 2
 cd "$1"
 shasum -a 256 -c - >&2 <<'HASHES'
 633259000ffd3da32900bd0c0c1beae4a9eea7095c278f74d62a00c846b41187  Features.json
@@ -52,6 +52,33 @@ if [[ "${2:---сводка}" == --признаки ]]; then
         {"признак":$feature,"условие":.right.right}
       ]
     } | select(."правила"|length > 0)' Features.json
+    exit
+fi
+if [[ "${2:---сводка}" == --регистры ]]; then
+    jq -e '
+      [.[] | select(.state == "AArch64")] as $registers |
+      if ($registers|length) == 0 or ($registers|length) != ($registers|unique_by(._type,.name)|length)
+      then error("Пустой или неоднозначный каталог регистров AArch64")
+      else {
+        "схема": "fum.a64-system-register-access.1",
+        "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
+        "регистры": [$registers[] | {
+          "имя": .name,
+          "тип": ._type,
+          "условие": .condition,
+          "экземпляры": .instances,
+          "доступ": [
+            .accessors[]? | {
+              "операция": .name,
+              "тип": ._type,
+              "условие": .condition,
+              "кодировка": .encoding,
+              "правилаДоступа": .access
+            }
+          ]
+        }]
+      } end
+    ' Registers.json
     exit
 fi
 jq -ne --slurpfile features Features.json --slurpfile instructions Instructions.json --slurpfile registers Registers.json '
