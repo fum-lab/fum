@@ -20,6 +20,11 @@ struct КаталогAPI: Sendable {
             ("remove($1)", "set.remove(index)", { _ = $0.remove($1) })
     ]
 
+    private static let переходыПредставленияИндексов: [String: (метка: String, вперёд: Bool)] = [
+        "Foundation.IndexSet.RangeView.index(IndexSet.RangeView,after:IndexSet.RangeView.Index)": ("after", true),
+        "Foundation.IndexSet.RangeView.index(IndexSet.RangeView,before:IndexSet.RangeView.Index)": ("before", false)
+    ]
+
     private static let границыСтрогогоПоискаИндекса: [
         String: (метод: String, граница: String, число: Int, поиск: @Sendable (IndexSet, Int) -> Int?)
     ] = [
@@ -917,6 +922,22 @@ static func обзорКандидатовLinux() throws -> Data {
                 индекс == число ? nil : поиск(набор, индекс)
             }
             let код = "{ $1 == \(граница) ? nil : $0.\(метод)($1) } as @Sendable (IndexSet, IndexSet.Element) -> IndexSet.Element?"
+            добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if let переход = Self.переходыПредставленияИндексов[имя], тип == "IndexSet.RangeView.Index",
+           выражение == "{ $0.index(\(переход.метка): $1) } as @Sendable (IndexSet.RangeView, IndexSet.RangeView.Index) -> IndexSet.RangeView.Index" {
+            let проверенная: @Sendable (IndexSet.RangeView, Int) throws -> Int = { вид, индекс in
+                let допустим = переход.вперёд
+                    ? вид.startIndex <= индекс && индекс < вид.endIndex
+                    : вид.startIndex < индекс && индекс <= вид.endIndex
+                guard допустим else { throw NSError(domain: "FUMA.IndexSet", code: 1) }
+                return переход.вперёд ? вид.index(after: индекс) : вид.index(before: индекс)
+            }
+            let границы = переход.вперёд
+                ? "view.startIndex <= index, index < view.endIndex"
+                : "view.startIndex < index, index <= view.endIndex"
+            let код = #"{ view, index in guard \#(границы) else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return view.index(\#(переход.метка): index) } as @Sendable (IndexSet.RangeView, IndexSet.RangeView.Index) throws -> IndexSet.RangeView.Index"#
             добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
             return
         }

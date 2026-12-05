@@ -67,3 +67,24 @@
 {"id":"67","операция":"Foundation.IndexSet.count(IndexSet)","аргументы":{"1":"@xor"}}
 {"id":"68","операция":"Foundation.IndexSet.shift(IndexSet,IndexSet.Element,Int) mutating","аргументы":{"1":"@xor","2":"9","3":"9223372036854775807"}}
 {"id":"69","операция":"Foundation.IndexSet.last(IndexSet)","аргументы":{"1":"@xor"}}
+{"id":"70","операция":"Foundation.IndexSet.rangeView(IndexSet)","аргументы":{"1":"@xor","сохранить":"oldRanges"}}
+{"id":"71","операция":"Foundation.IndexSet.RangeView.count(IndexSet.RangeView)","аргументы":{"1":"@oldRanges"}}
+{"id":"72","операция":"Foundation.IndexSet.RangeView.startIndex(IndexSet.RangeView)","аргументы":{"1":"@oldRanges"}}
+{"id":"73","операция":"Foundation.IndexSet.RangeView.endIndex(IndexSet.RangeView)","аргументы":{"1":"@oldRanges"}}
+{"id":"74","операция":"Foundation.IndexSet.RangeView.index(IndexSet.RangeView,after:IndexSet.RangeView.Index)","аргументы":{"1":"@oldRanges","2":"0"}}
+{"id":"75","операция":"Foundation.IndexSet.RangeView.index(IndexSet.RangeView,before:IndexSet.RangeView.Index)","аргументы":{"1":"@oldRanges","2":"1"}}
+{"id":"76","операция":"Foundation.IndexSet.RangeView.index(IndexSet.RangeView,after:IndexSet.RangeView.Index)","аргументы":{"1":"@oldRanges","2":"1"}}
+{"id":"77","операция":"Foundation.IndexSet.RangeView.index(IndexSet.RangeView,before:IndexSet.RangeView.Index)","аргументы":{"1":"@oldRanges","2":"0"}}
+{"id":"78","операция":"Foundation.IndexSet.RangeView.index(IndexSet.RangeView,after:IndexSet.RangeView.Index)","аргументы":{"1":"@oldRanges","2":"9223372036854775807"}}
+{"id":"79","операция":"Foundation.IndexSet.RangeView.index(IndexSet.RangeView,before:IndexSet.RangeView.Index)","аргументы":{"1":"@oldRanges","2":"-9223372036854775808"}}
+{"id":"80","операция":"Foundation.IndexSet.formUnion(IndexSet,IndexSet) mutating","аргументы":{"1":"@xor","2":"@left"}}
+{"id":"81","операция":"Foundation.IndexSet.rangeView(IndexSet)","аргументы":{"1":"@xor","сохранить":"newRanges"}}
+{"id":"82","операция":"Foundation.IndexSet.RangeView.count(IndexSet.RangeView)","аргументы":{"1":"@newRanges"}}
+{"id":"83","операция":"Foundation.IndexSet.RangeView.underestimatedCount(IndexSet.RangeView)","аргументы":{"1":"@newRanges"}}
+{"id":"84","операция":"Foundation.IndexSet.RangeView.!=(IndexSet.RangeView,IndexSet.RangeView)","аргументы":{"1":"@newRanges","2":"@oldRanges"}}
+{"id":"85","операция":"Foundation.IndexSet.RangeView.==(IndexSet.RangeView,IndexSet.RangeView)","аргументы":{"1":"@oldRanges","2":"@oldRanges"}}
+{"id":"86","операция":"Foundation.IndexSet.RangeView.count(IndexSet.RangeView)","аргументы":{"1":"@oldRanges"}}
+{"id":"87","операция":"Foundation.IndexSet.rangeView(IndexSet)","аргументы":{"1":"@both","сохранить":"emptyRanges"}}
+{"id":"88","операция":"Foundation.IndexSet.RangeView.isEmpty(IndexSet.RangeView)","аргументы":{"1":"@emptyRanges"}}
+{"id":"89","операция":"Foundation.IndexSet.RangeView.index(IndexSet.RangeView,after:IndexSet.RangeView.Index)","аргументы":{"1":"@emptyRanges","2":"0"}}
+{"id":"90","операция":"Foundation.IndexSet.RangeView.index(IndexSet.RangeView,before:IndexSet.RangeView.Index)","аргументы":{"1":"@emptyRanges","2":"0"}}
