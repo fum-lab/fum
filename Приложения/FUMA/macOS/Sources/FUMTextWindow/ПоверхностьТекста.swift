@@ -42,18 +42,22 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         окно.delegate = self
         окно.contentMinSize = NSSize(width: 680, height: 230)
         окно.isReleasedWhenClosed = false
-        let корень = NSView()
-        окно.contentView = корень
-        полотно.translatesAutoresizingMaskIntoConstraints = false
-        корень.addSubview(полотно)
-        NSLayoutConstraint.activate([
-            полотно.topAnchor.constraint(equalTo: корень.topAnchor),
-            полотно.leadingAnchor.constraint(equalTo: корень.leadingAnchor),
-            сеанс.ширинаПроверкиПереноса.map { полотно.widthAnchor.constraint(equalToConstant: $0) }
-                ?? полотно.trailingAnchor.constraint(equalTo: корень.trailingAnchor),
-            сеанс.высотаПроверкиКлавиши.map { полотно.heightAnchor.constraint(equalToConstant: $0) }
-                ?? полотно.bottomAnchor.constraint(equalTo: корень.bottomAnchor),
-        ])
+        if сеанс.ширинаПроверкиПереноса == nil && сеанс.высотаПроверкиКлавиши == nil {
+            окно.contentView = полотно
+        } else {
+            let корень = NSView()
+            окно.contentView = корень
+            полотно.translatesAutoresizingMaskIntoConstraints = false
+            корень.addSubview(полотно)
+            NSLayoutConstraint.activate([
+                полотно.topAnchor.constraint(equalTo: корень.topAnchor),
+                полотно.leadingAnchor.constraint(equalTo: корень.leadingAnchor),
+                сеанс.ширинаПроверкиПереноса.map { полотно.widthAnchor.constraint(equalToConstant: $0) }
+                    ?? полотно.trailingAnchor.constraint(equalTo: корень.trailingAnchor),
+                сеанс.высотаПроверкиКлавиши.map { полотно.heightAnchor.constraint(equalToConstant: $0) }
+                    ?? полотно.bottomAnchor.constraint(equalTo: корень.bottomAnchor),
+            ])
+        }
         полотно.setAccessibilityElement(true)
         полотно.setAccessibilityRole(.staticText)
         полотно.setAccessibilityLabel("Текст FUMA")
@@ -118,8 +122,23 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         окно.level = .normal
     }
 
+    func windowDidEnterFullScreen(_ уведомление: Notification) {
+        обновитьПоверхностьПослеПерехода()
+    }
+
     func windowDidExitFullScreen(_ уведомление: Notification) {
         окно.level = .floating
+        обновитьПоверхностьПослеПерехода()
+    }
+
+    private func обновитьПоверхностьПослеПерехода() {
+        окно.contentView?.layoutSubtreeIfNeeded()
+        let размер = полотно.convertToBacking(полотно.bounds).size
+        if размер.width > 0, размер.height > 0, полотно.drawableSize != размер {
+            полотно.drawableSize = размер
+        }
+        координация.разрешитьПовтор()
+        полотно.needsDisplay = true
     }
 
     func windowDidFailToEnterFullScreen(_ окно: NSWindow) {
