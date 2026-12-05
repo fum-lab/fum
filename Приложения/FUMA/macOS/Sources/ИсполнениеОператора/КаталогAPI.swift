@@ -282,6 +282,14 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.UUID.uuidString(UUID)", "String", "{ $0.uuidString } as @Sendable (UUID) -> String", .явныйUUID)
             let интервал = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0"
             let параИнтервалов = интервал + " && $1.end.timeIntervalSinceReferenceDate.isFinite && $1.duration.isFinite && $1.duration >= 0"
+            for (свойство, тип) in [("start", "Date"), ("end", "Date"), ("duration", "TimeInterval")] {
+                задать("FoundationEssentials.DateInterval.\(свойство)(DateInterval)", тип,
+                       "{ guard \(интервал) else { throw POSIXError(.ERANGE) }; return $0.\(свойство) } as @Sendable (DateInterval) throws -> \(тип)", .проверенныйИнтервалDate)
+            }
+            for знак in ["==", "!=", "<", "<=", ">", ">="] {
+                задать("FoundationEssentials.DateInterval.\(знак)(DateInterval,DateInterval)", "Bool",
+                       "{ guard \(параИнтервалов) else { throw POSIXError(.ERANGE) }; return $0 \(знак) $1 } as @Sendable (DateInterval, DateInterval) throws -> Bool", .проверенныйИнтервалDate)
+            }
             for (ключ, тип, входы, условие, вызов) in [
                 ("init(start:Date,duration:TimeInterval)", "DateInterval", "Date, TimeInterval",
                  "$1.isFinite && $1 >= 0 && ($0.timeIntervalSinceReferenceDate + $1).isFinite", "DateInterval(start: $0, duration: $1)"),

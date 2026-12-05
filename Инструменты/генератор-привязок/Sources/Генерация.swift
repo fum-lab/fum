@@ -1069,6 +1069,8 @@ private extension Граф.Символ {
         var отказАдаптера = false
         if foundationLinux {
             let условие: String?
+            let интервал = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0"
+            let параИнтервалов = интервал + " && $1.end.timeIntervalSinceReferenceDate.isFinite && $1.duration.isFinite && $1.duration >= 0"
             switch (полноеИмя, выражение, входы, выход, изменяет) {
             case ("FoundationEssentials.Data.subscript", "{ $0[$1] }", ["Data", "Data.Index"], "UInt8", false),
                  ("FoundationEssentials.Data.index", "{ $0.index(after: $1) }", ["Data", "Data.Index"], "Data.Index", false):
@@ -1092,10 +1094,19 @@ private extension Граф.Символ {
             case ("FoundationEssentials.DateInterval.init", "{ DateInterval(start: $0, end: $1) }", ["Date", "Date"], "DateInterval", false):
                 условие = "$0 <= $1 && $1.timeIntervalSince($0).isFinite"
             case ("FoundationEssentials.DateInterval.contains", "{ $0.contains($1) }", ["DateInterval", "Date"], "Bool", false):
-                условие = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0"
+                условие = интервал
             case ("FoundationEssentials.DateInterval.intersects", "{ $0.intersects($1) }", ["DateInterval", "DateInterval"], "Bool", false),
                  ("FoundationEssentials.DateInterval.intersection", "{ $0.intersection(with: $1) }", ["DateInterval", "DateInterval"], "DateInterval?", false):
-                условие = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0 && $1.end.timeIntervalSinceReferenceDate.isFinite && $1.duration.isFinite && $1.duration >= 0"
+                условие = параИнтервалов
+            case ("FoundationEssentials.DateInterval.duration", "{ $0.duration }", ["DateInterval"], "TimeInterval", false),
+                 ("FoundationEssentials.DateInterval.start", "{ $0.start }", ["DateInterval"], "Date", false),
+                 ("FoundationEssentials.DateInterval.end", "{ $0.end }", ["DateInterval"], "Date", false):
+                условие = интервал
+            case (let имя, let код, ["DateInterval", "DateInterval"], "Bool", false)
+                where ["==", "!=", "<", "<=", ">", ">="].contains(where: { знак in
+                    имя == "FoundationEssentials.DateInterval." + знак && код == "{ $0 \(знак) $1 }"
+                }):
+                условие = параИнтервалов
             default:
                 условие = nil
             }

@@ -45,3 +45,29 @@
   {id, key:("DateInterval."+.key), args} +
   (if has("result") then {result} else {error:"ошибка-api", failure:{"домен":"NSPOSIXErrorDomain","код":34}} end)
 )
+,
+(
+  ({id:"start", type:"Date", result:"1"},
+   {id:"end", type:"Date", result:"5"},
+   {id:"duration", type:"TimeInterval", result:"4"}) |
+  {id:("interval-"+.id), key:("DateInterval."+ .id +"(DateInterval)"), args:{"1":"@interval-a"}, result}
+),
+(
+  ({id:"eq", sign:"==", values:[true,false,false]},
+   {id:"ne", sign:"!=", values:[false,true,true]},
+   {id:"lt", sign:"<", values:[false,true,false]},
+   {id:"le", sign:"<=", values:[true,true,false]},
+   {id:"gt", sign:">", values:[false,false,true]},
+   {id:"ge", sign:">=", values:[true,false,true]}) as $op |
+  ("{\"duration\":5,\"start\":1}") as $longer |
+  ({order:"equal",a:"@interval-a",b:"@interval-a",i:0},
+   {order:"shorter",a:"@interval-a",b:$longer,i:1},
+   {order:"longer",a:$longer,b:"@interval-a",i:2}) |
+  {id:("interval-"+$op.id+"-"+.order), key:("DateInterval."+$op.sign+"(DateInterval,DateInterval)"),
+   args:{"1":.a,"2":.b}, result:($op.values[.i]|tostring)}
+),
+(
+  ({id:"interval-property-invalid",key:"DateInterval.duration(DateInterval)",args:{"1":"{\"duration\":-2,\"start\":1}"}},
+   {id:"interval-order-invalid",key:"DateInterval.<(DateInterval,DateInterval)",args:{"1":"@interval-a","2":"{\"duration\":-2,\"start\":1}"}}) |
+  . + {error:"ошибка-api", failure:{"домен":"NSPOSIXErrorDomain","код":34}}
+)

@@ -8,7 +8,7 @@ extra=${4:-}
 expected_keys=8
 if [[ -n "$extra" ]]; then
   [[ -f "$extra" ]]
-  expected_keys=25
+  expected_keys=34
 fi
 dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
