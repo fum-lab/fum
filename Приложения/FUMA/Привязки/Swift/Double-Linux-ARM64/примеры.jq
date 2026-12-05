@@ -4,7 +4,7 @@ def sample($type; $id; $op; $a; $b; $result):
 def unary($type; $id; $op; $value; $result):
   {id:($type + "-" + $id), "операция":("Swift." + $type + "." + $op + "(" + $type + ")"),
    "аргументы":{"1":$value}, "результат":$result};
-[{type:"Double", smallest:"5e-324", large:"1e308"},
+([{type:"Double", smallest:"5e-324", large:"1e308"},
  {type:"Float", smallest:"1e-45", large:"3e38"},
  {type:"Float16", smallest:"5.960464477539063e-8", large:"65504"}][] as $profile |
 $profile.type as $type |
@@ -44,4 +44,20 @@ unary($type; "sqrt-positive"; "squareRoot"; "2.25"; "1.5"),
 unary($type; "sqrt-zero"; "squareRoot"; "0"; "0"),
 unary($type; "rounded-positive-half"; "rounded"; "2.5"; "3"),
 unary($type; "rounded-negative-half"; "rounded"; "-2.5"; "-3"),
-unary($type; "rounded-fraction"; "rounded"; "2.25"; "2")
+unary($type; "rounded-fraction"; "rounded"; "2.25"; "2")),
+([{mode:"awayFromZero",            results:["3","-3","4","-4","3"]},
+  {mode:"down",                    results:["2","-3","3","-4","2"]},
+  {mode:"toNearestOrAwayFromZero", results:["3","-3","4","-4","2"]},
+  {mode:"toNearestOrEven",         results:["2","-2","4","-4","2"]},
+  {mode:"towardZero",              results:["2","-2","3","-3","2"]},
+  {mode:"up",                      results:["3","-2","4","-3","3"]}][] as $rule |
+ {id:("rule-" + $rule.mode),
+  "операция":("Swift.FloatingPointRoundingRule." + $rule.mode + "()"),
+  "аргументы":{"сохранить":$rule.mode},
+  "результат":(("@" + $rule.mode) | tojson)},
+ (["Double","Float","Float16"][] as $type |
+  ["2.5","-2.5","3.5","-3.5","2.25"] | to_entries[] as $input |
+  {id:($type + "-round-" + $rule.mode + "-" + ($input.key | tostring)),
+   "операция":("Swift." + $type + ".rounded(" + $type + ",FloatingPointRoundingRule)"),
+   "аргументы":{"1":$input.value,"2":("@" + $rule.mode)},
+   "результат":$rule.results[$input.key]}))

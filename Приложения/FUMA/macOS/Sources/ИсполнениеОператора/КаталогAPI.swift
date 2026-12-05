@@ -15,12 +15,12 @@ struct КаталогAPI: Sendable {
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, смещениеData, изменениеData, удалениеData, шагИтератораData
-        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
+        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case изменениеКомпонентовURL, схемаURL, портURL, путьURL, изменениеПутиURL
 
         var допускаетПересчёт: Bool {
             switch self {
-            case .арифметика, .деление, .разборЦелого, .арифметикаВещественных: true
+            case .арифметика, .деление, .разборЦелого, .арифметикаВещественных, .правилоОкругления: true
             default: false
             }
         }
@@ -59,6 +59,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "целое-фиксированной-разрядности")
             case .арифметикаВещественных(let тип):
                 признаки = ("чистая", "нет", "нет", "скалярная-арифметика-\(тип)")
+            case .правилоОкругления:
+                признаки = ("чистая", "нет", "нет", "явное-правило-округления")
             case .изменениеЧисла:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "смена-знака-целого")
             case .изменение:
@@ -214,6 +216,12 @@ struct КаталогAPI: Sendable {
                     задать("Swift.\(тип).\(имя)(\(тип))", результат,
                            "{ $0.\(вызов) } as @Sendable (\(тип)) -> \(результат)", .арифметикаВещественных(тип))
                 }
+                задать("Swift.\(тип).rounded(\(тип),FloatingPointRoundingRule)", тип,
+                       "{ $0.rounded($1) } as @Sendable (\(тип), FloatingPointRoundingRule) -> \(тип)", .арифметикаВещественных(тип))
+            }
+            for режим in ["awayFromZero", "down", "toNearestOrAwayFromZero", "toNearestOrEven", "towardZero", "up"] {
+                задать("Swift.FloatingPointRoundingRule.\(режим)()", "FloatingPointRoundingRule",
+                       "{ FloatingPointRoundingRule.\(режим) } as @Sendable () -> FloatingPointRoundingRule", .правилоОкругления)
             }
             задать("Foundation.FileManager.fileExists(FileManager,String)", "Bool",
                    "{ $0.fileExists(atPath: $1) } as @MainActor @Sendable (FileManager, String) -> Bool", .файлы)

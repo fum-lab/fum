@@ -28,10 +28,12 @@ jq -es --slurpfile cases "$out/примеры.jsonl" '
   all(range(0; $operations | length); . as $i |
     ($operations[$i]["операция"] | split(".")[1]) as $type |
     (if $operations[$i]["результат"] == "true" or $operations[$i]["результат"] == "false" then "Bool" else $type end) as $result |
+    (if $type == "FloatingPointRoundingRule" then "явное-правило-округления" else "скалярная-арифметика-" + $type end) as $basis |
     $actual[$i].functions | length == 1 and (
     .[0] | .["операция"] == $operations[$i]["операция"] and
       .["возвращает"] == $result and
-      .["эффекты"]["основание"] == ("скалярная-арифметика-" + $type) and
+      (.["требуетСохранения"] != true) and
+      .["эффекты"]["основание"] == $basis and
       .["эффекты"]["чистота"] == "чистая" and .["эффекты"]["вводВывод"] == "нет"))
 ' "$out/каталог.jsonl" >/dev/null
 wc -l < "$out/вход.jsonl"

@@ -15,6 +15,7 @@
   "Swift.Double.isZero(Double)",
   "Swift.Double.magnitude(Double)",
   "Swift.Double.rounded(Double)",
+  "Swift.Double.rounded(Double,FloatingPointRoundingRule)",
   "Swift.Double.squareRoot(Double)",
   "Swift.Float.!=(Float,Float)",
   "Swift.Float.*(Float,Float)",
@@ -32,6 +33,7 @@
   "Swift.Float.isZero(Float)",
   "Swift.Float.magnitude(Float)",
   "Swift.Float.rounded(Float)",
+  "Swift.Float.rounded(Float,FloatingPointRoundingRule)",
   "Swift.Float.squareRoot(Float)",
   "Swift.Float16.!=(Float16,Float16)",
   "Swift.Float16.*(Float16,Float16)",
@@ -49,5 +51,12 @@
   "Swift.Float16.isZero(Float16)",
   "Swift.Float16.magnitude(Float16)",
   "Swift.Float16.rounded(Float16)",
-  "Swift.Float16.squareRoot(Float16)"
+  "Swift.Float16.rounded(Float16,FloatingPointRoundingRule)",
+  "Swift.Float16.squareRoot(Float16)",
+  "Swift.FloatingPointRoundingRule.awayFromZero()",
+  "Swift.FloatingPointRoundingRule.down()",
+  "Swift.FloatingPointRoundingRule.toNearestOrAwayFromZero()",
+  "Swift.FloatingPointRoundingRule.toNearestOrEven()",
+  "Swift.FloatingPointRoundingRule.towardZero()",
+  "Swift.FloatingPointRoundingRule.up()"
 ]
