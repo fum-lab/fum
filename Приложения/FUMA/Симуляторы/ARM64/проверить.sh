@@ -40,6 +40,39 @@ case "${1:-}" in
         printf 'FUMA:11\n' | cmp - "$output/qemu.stdout"
         cat "$output/qemu.stdout"
         ;;
+    --таймер)
+        [[ $# == 1 ]]
+        graphs="$repo/fuma/packages/три-исполнителя"
+        build="$repo/.fum-sdk/граф-три-исполнителя"
+        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        graph="$graphs/ARM64/перестановка.json"
+        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
+            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/timer-graph.s"
+        run_timer() {
+            timeout -k 2 5 "$qemu" -no-user-config -nodefaults -machine virt,gic-version=2 -cpu cortex-a72 \
+                -accel tcg -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
+                -no-reboot -kernel "$output/$1.Image" </dev/null
+        }
+        for count in 1 2; do
+            expected=$((3 + 4 * count))
+            actual=$(printf '[%s,3,4]' "$count" | "$probe" исполнить --определение "$graph" --вход текст |
+                jq -er '."результат"."значение"')
+            [[ "$actual" == "$expected" ]]
+            assemble qemu-timer -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
+                "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+            run_timer qemu-timer > "$output/qemu-timer.stdout"
+            printf 'FUMA:%02d\n' "$expected" | cmp - "$output/qemu-timer.stdout"
+            cat "$output/qemu-timer.stdout"
+        done
+        assemble qemu-timer-masked -DFUMA_TIMER_IRQ=0 -DFUMA_TIMER_EVENTS=1 \
+            "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+        status=0
+        run_timer qemu-timer-masked > "$output/qemu-timer-masked.stdout" \
+            2> "$output/qemu-timer-masked.stderr" || status=$?
+        [[ "$status" == 124 && ! -s "$output/qemu-timer-masked.stdout" ]]
+        ;;
     --графы)
         [[ $# == 1 ]]
         local_package="$repo/Прототипы/память-структурирующих-операторов"
@@ -138,6 +171,31 @@ case "${1:-}" in
         invoke_block > "$output/block-absent.stdout"
         printf 'FUMA:ERROR\n' | cmp - "$output/block-absent.stdout"
         cat "$output/block-absent.stdout"
+        ;;
+    --vz-привилегии)
+        [[ $# == 1 ]]
+        build_vz
+        disk=$(mktemp "$output/vz-el.XXXXXXXX")
+        trap 'rm -f -- "$disk"' EXIT
+        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23)
+        assemble vz-el0 "${common[@]}" -DFUMA_EL0_TRAP=0
+        printf 5 > "$disk"
+        truncate -s 4096 "$disk"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-el0.Image" "$disk" --запись \
+            > "$output/vz-el0.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-el0.stdout"
+        dd if="$disk" bs=1 skip=512 count=1 2>/dev/null | cmp <(printf '\241') -
+        assemble vz-el0-control "${common[@]}" -DFUMA_EL0_TRAP=24
+        printf 5 > "$disk"
+        truncate -s 4096 "$disk"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-el0-control.Image" "$disk" --запись \
+            > "$output/vz-el0-control.stdout" 2> "$output/vz-el0-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-el0-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-el0-control.stderr"
+        dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
+        printf 'ARM64 CurrentEL: чтение на EL1, исключение из EL0\n'
         ;;
     --vz-crc32)
         [[ $# == 1 ]]

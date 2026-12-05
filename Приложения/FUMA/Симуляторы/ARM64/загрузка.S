@@ -104,7 +104,9 @@
     b.ne .Lfailure
 #endif
 #endif
-#if defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
+#ifdef FUMA_TIMER_IRQ
+    bl .LreadTimerEvents
+#elif defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
     bl .LreadOperand
     tbnz w0, #31, .Lfailure
 #else
@@ -129,6 +131,9 @@
 #ifdef FUMA_VZ
     cmp x20, #FUMA_EXPECTED
     b.ne .Lfailure
+#ifdef FUMA_EL0_TRAP
+    b .LcheckEL0
+#endif
 #ifdef FUMA_VZ_WRITE
     mov x0, x20
     bl .LwriteResult
@@ -205,8 +210,59 @@
 #define FUMA_GRAPH "перестановка.s"
 #endif
     .include FUMA_GRAPH
+#ifdef FUMA_TIMER_IRQ
+#include "timer-irq.S.inc"
+#endif
 #if defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
 #include "virtio-blk.S.inc"
+#endif
+#ifdef FUMA_EL0_TRAP
+    .p2align 2
+.LcheckEL0:
+    mrs x11, CurrentEL
+    cmp x11, #4
+    b.ne .Lfailure
+    adr x11, .Lvectors
+    msr VBAR_EL1, x11
+    adr x11, .LreadCurrentEL
+    msr ELR_EL1, x11
+    mov x11, #0x3c0 // EL0t с маскированными прерываниями.
+    msr SPSR_EL1, x11
+    isb
+    eret
+.LreadCurrentEL:
+    mrs x11, CurrentEL
+    b .Lhalt
+
+.LfromEL0:
+    mrs x11, ELR_EL1
+    adr x12, .LreadCurrentEL
+    cmp x11, x12
+    b.ne .Lfailure
+    mrs x11, SPSR_EL1
+    tst x11, #0xf
+    b.ne .Lfailure
+    mrs x11, ESR_EL1
+    lsr x11, x11, #26
+    cmp x11, #FUMA_EL0_TRAP
+    b.ne .Lfailure
+    mov w0, #0xa1
+    bl .LwriteResult
+    cbnz w0, .Lfailure
+    b .Lstop
+
+    .balign 2048
+.Lvectors:
+    .rept 8
+    b .Lfailure
+    .balign 128
+    .endr
+    b .LfromEL0 // Синхронное исключение из нижнего EL в AArch64.
+    .balign 128
+    .rept 7
+    b .Lfailure
+    .balign 128
+    .endr
 #endif
 #ifdef FUMA_VZ
     .balign 4096, 0
