@@ -767,6 +767,25 @@ import Testing
         }
     }
 
+    @Test func выборкаUUIDСПрежнимиКлючамиLinux() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let база = корень.appendingPathComponent("Приложения/FUMA/Привязки")
+        let каталог = база.appendingPathComponent("Библиотеки")
+        let выпуск = база.appendingPathComponent("Foundation/UUID-Linux-ARM64")
+        let ключи = try ПроверкаSDK.прочитатьКлючи(выпуск.appendingPathComponent("ключи.json").path)
+        let обычный = try Б.выборкаМодуля(каталог, модуль: "Foundation", подключение: "подключитьUUIDLinux", ключи: ключи)
+        let дляLinux = try Б.выборкаМодуля(каталог, модуль: "Foundation", подключение: "подключитьUUIDLinux",
+                                         ключи: ключи, пространствоКлючей: "FoundationEssentials")
+        #expect(дляLinux == обычный.replacingOccurrences(of: #"добавить("Foundation.UUID."#,
+                                                        with: #"добавить("FoundationEssentials.UUID."#))
+        #expect(throws: Отказ.self) {
+            try Б.выборкаМодуля(каталог, модуль: "Foundation", подключение: "подключитьUUIDLinux",
+                                 ключи: ключи, пространствоКлючей: "Foundation.Other")
+        }
+    }
+
     @Test func регистрацииПотокаSDK() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         var корень = URL(fileURLWithPath: #filePath)

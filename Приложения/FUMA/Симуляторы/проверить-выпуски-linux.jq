@@ -19,9 +19,10 @@ def release:
   ((."исходники" + ."файлы" + [."проверка"]) | distinct) and
   (if has("выборка") then
     . as $release | .["выборка"] |
-    type == "object" and keys == ["ключи", "модуль", "подключение", "файл"] and
+    type == "object" and (del(.["пространствоКлючей"]) | keys) == ["ключи", "модуль", "подключение", "файл"] and
     (.["ключи"] | filename and endswith(".json")) and
     (.["модуль"] | type == "string" and test("\\A[A-Za-z_][A-Za-z0-9_]*\\z")) and
+    ((.["пространствоКлючей"] // .["модуль"]) | type == "string" and test("\\A[A-Za-z_][A-Za-z0-9_]*\\z")) and
     (.["подключение"] | filename) and
     (.["файл"] as $file | ($release["исходники"] | index($file)) != null) and
     (.["ключи"] as $keys | ($release["файлы"] | index($keys)) != null)

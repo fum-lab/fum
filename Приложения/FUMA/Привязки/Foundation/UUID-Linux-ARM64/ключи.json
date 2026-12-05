@@ -1,0 +1,10 @@
+[
+  "Foundation.UUID.!=(UUID,UUID)",
+  "Foundation.UUID.<(UUID,UUID)",
+  "Foundation.UUID.<=(UUID,UUID)",
+  "Foundation.UUID.==(UUID,UUID)",
+  "Foundation.UUID.>(UUID,UUID)",
+  "Foundation.UUID.>=(UUID,UUID)",
+  "Foundation.UUID.init(uuidString:String)",
+  "Foundation.UUID.uuidString(UUID)"
+]
