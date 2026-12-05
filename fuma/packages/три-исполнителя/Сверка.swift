@@ -51,7 +51,7 @@ import WebKit
     try Data(contentsOf: Bundle.main.bundleURL.appendingPathComponent(имя))
   }
   private struct Пример: Decodable { let вход: [Int64]; let ответ: Int64? }
-  private struct Код: Decodable { let swift: String; let wasm: [UInt8] }
+  private struct Код: Decodable { let swift: String; let wasm: [UInt8]; let arm64: String }
   private struct Серия: Decodable { let сумма: String; let мс: Double }
   private enum Сбой: Error { case расхождение(String) }
 
@@ -84,7 +84,8 @@ import WebKit
     let код = try json.decode(Код.self, from: Data(выпуск.utf8))
     время["загрузкаИПереводFUMA"] = прошло(старт)
     guard try Data(код.swift.utf8) == файл("исходник.txt"),
-          try код.wasm == json.decode([UInt8].self, from: файл("модуль.json")) else {
+          try код.wasm == json.decode([UInt8].self, from: файл("модуль.json")),
+          try Data(код.arm64.utf8) == файл("ассемблер.txt") else {
       throw Сбой.расхождение("Выпуск")
     }
     старт = DispatchTime.now().uptimeNanoseconds
@@ -107,10 +108,15 @@ import WebKit
       старт = DispatchTime.now().uptimeNanoseconds
       let wasm = try await вызвать(["режим": "один", "вход": вход.map(String.init)])
       if строки.isEmpty { время["первыйWasmСМостом"] = прошло(старт) }
-      guard [граф, swift, wasm].allSatisfy({ $0 == ожидание }) else {
-        throw Сбой.расхождение("Вход \(текст), получено \([граф, swift, wasm])")
+      let нативный = fum_arithmetic(вход[0], вход[1], вход[2])
+      guard нативный.valid == 1 || (нативный.valid == 0 && нативный.value == 0) else {
+        throw Сбой.расхождение("Статус ARM64")
       }
-      строки.append(["вход": вход, "ожидание": ожидание, "граф": граф, "swift": swift, "wasm": wasm])
+      let arm64 = нативный.valid == 1 ? String(нативный.value) : "отказ"
+      guard [граф, swift, wasm, arm64].allSatisfy({ $0 == ожидание }) else {
+        throw Сбой.расхождение("Вход \(текст), получено \([граф, swift, wasm, arm64])")
+      }
+      строки.append(["вход": вход, "ожидание": ожидание, "граф": граф, "swift": swift, "wasm": wasm, "arm64": arm64])
     }
 
     let набор = случаи.filter { $0.ответ != nil }
