@@ -1,0 +1,32 @@
+{
+  "schema": "fum.font-source-provenance.v1",
+  "family": "Novem",
+  "style": "Regular",
+  "author": "GGBotNet",
+  "format": "TrueType sfnt",
+  "source_repository": "https://github.com/ggbotnet/fonts-cc0",
+  "source_commit": "670059749032c2310422b2287c24307b23656080",
+  "source_path": "Novem/TrueType (.ttf)/Novem.ttf",
+  "source_blob_sha1": "22cd53b063165524ba166ef52a9827f3f5d7cc31",
+  "source_sha256": "378a5215e5f35a379ee3a691e0c271d01d27f80feb98a6d023a43ac9a55bb5aa",
+  "source_size_bytes": 174204,
+  "license": "CC0-1.0",
+  "license_url": "https://github.com/ggbotnet/fonts-cc0/blob/670059749032c2310422b2287c24307b23656080/LICENSE",
+  "license_blob_sha1": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+  "coverage": {
+    "verified_tool": "fc-scan",
+    "verified_ranges": [
+      "U+0020-U+007E",
+      "U+0401-U+044F",
+      "U+0451-U+045F",
+      "U+2190-U+2193"
+    ]
+  },
+  "proportional_check": {
+    "verified_tool": "Core Text",
+    "font_size": 1000,
+    "advance_i": 237.3046875,
+    "advance_W": 870.1171875
+  },
+  "integration_status": "Дополнительная фикстура шрифта. Настройка выбора в редакторе пока отсутствует."
+}
