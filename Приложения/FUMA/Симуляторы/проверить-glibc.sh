@@ -5,15 +5,20 @@ b=Приложения/FUMA/Симуляторы
 s=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
 generator=${1:?Укажите путь к собранному фум-привязки}
 swiftc=${2:?Укажите абсолютный путь к swiftc внутри Linux}
+runtime=${3:-}
+[[ $# == 2 || ( $# == 3 && "$runtime" == /* ) ]]
 mkdir -p .fum-sdk
 out=$(mktemp -d "$PWD/.fum-sdk/проверка-glibc.XXXXXX")
 guest(){ limactl shell fuma-kernel "$@"; }
-dir=$(guest mktemp -d)
+dir=$(guest mktemp -d /dev/shm/fum-glibc.XXXXXX)
 
-guest bash -s -- "$swiftc" / "$dir/граф" < "$b/граф-glibc.sh"
-guest cat "$dir/граф/Glibc.symbols.json" > "$out/Glibc.symbols.json"
-"$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$out/Glibc.symbols.json" > "$out/ЯдроAPI.swift"
-cmp "$out/ЯдроAPI.swift" "$b/ЯдроAPI.swift"
+if [[ -z "$runtime" ]]; then
+  guest bash -s -- "$swiftc" / "$dir/граф" < "$b/граф-glibc.sh"
+  guest cat "$dir/граф/Glibc.symbols.json" > "$out/Glibc.symbols.json"
+  "$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$out/Glibc.symbols.json" > "$out/ЯдроAPI.swift"
+  cmp "$out/ЯдроAPI.swift" "$b/ЯдроAPI.swift"
+fi
+
 jq -cn '["getpid","getppid","getuid","geteuid","getgid","getegid","getpagesize"][] | {id:., "операция":("Glibc."+.+"()"), "аргументы":{}}' > "$out/вход"
 cat >> "$out/вход" <<'JSONL'
 {"id":"родитель","операция":"Glibc.getppid()","аргументы":{"сохранить":"родитель"}}
@@ -35,26 +40,35 @@ cat >> "$out/эталон" <<'JSONL'
 {"id":"released","ошибка":"неизвестная-ссылка"}
 JSONL
 printf '%s\n' '{"id":"unknown","операция":"FUMA.probe.missing()","аргументы":{}}' > "$out/неизвестная.jsonl"
-portable=$(bash "$b/проверить.sh" --подготовить-foundation)
-COPYFILE_DISABLE=1 tar cf - \
-  -C "$PWD/$portable" ПереносимыеТипы.swift \
-  -C "$PWD/$b" main.swift ПривязкиAPI.swift Минимум.swift \
-  -C "$PWD/$s" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift \
-  ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
-  ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift МножестваFoundation.swift \
-  -C "$out" ЯдроAPI.swift вход неизвестная.jsonl | guest tar xf - -C "$dir"
-guest bash -s -- "$dir" "$swiftc" <<'GUEST'
+if [[ -z "$runtime" ]]; then
+  portable=$(bash "$b/проверить.sh" --подготовить-foundation)
+  COPYFILE_DISABLE=1 tar cf - \
+    -C "$PWD/$portable" ПереносимыеТипы.swift \
+    -C "$PWD/$b" main.swift ПривязкиAPI.swift Минимум.swift \
+    -C "$PWD/$s" КаталогAPI.swift КортежиSwift.swift Последовательности.swift Правки.swift \
+    ДиапазоныТекста.swift ВыделениеТекста.swift ПотокНативныхВызовов.swift ФайлыAPI.swift \
+    ДанныеBase64.swift КодировкиСтрок.swift СловариFoundation.swift МножестваFoundation.swift \
+    -C "$out" ЯдроAPI.swift | guest tar xf - -C "$dir"
+fi
+
+COPYFILE_DISABLE=1 tar cf - -C "$out" вход неизвестная.jsonl | guest tar xf - -C "$dir"
+guest bash -s -- "$dir" "$swiftc" "$runtime" <<'GUEST'
 set -eu
 cd "$1"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors)
-"$2" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE ./*.swift -o fum
-./fum --перевести-вызовы-в-swift < вход > трансляция.swift
+runtime=$3
+if [[ -z "$runtime" ]]; then
+  "$2" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE ./*.swift -o fum
+  runtime=./fum
+fi
+export TMPDIR=$PWD
+"$runtime" --перевести-вызовы-в-swift < вход > трансляция.swift
 "$2" "${flags[@]}" трансляция.swift -o трансляция
-bash -c 'echo "$$" > рантайм.pid; exec ./fum --поток-нативных-вызовов' < вход > рантайм.jsonl
+bash -c 'echo "$$" > рантайм.pid; exec "$1" --поток-нативных-вызовов' _ "$runtime" < вход > рантайм.jsonl
 bash -c 'echo "$$" > программа.pid; exec ./трансляция' < вход > программа.jsonl
-./fum --поток-нативных-вызовов < неизвестная.jsonl > неизвестная-рантайм.jsonl
+"$runtime" --поток-нативных-вызовов < неизвестная.jsonl > неизвестная-рантайм.jsonl
 code=0
-./fum --перевести-вызовы-в-swift < неизвестная.jsonl > неизвестная.swift 2> неизвестная.log || code=$?
+"$runtime" --перевести-вызовы-в-swift < неизвестная.jsonl > неизвестная.swift 2> неизвестная.log || code=$?
 test "$code" = 2
 test ! -s неизвестная.swift
 grep -Fx 'FUMA: отказ потока нативных вызовов: имя' неизвестная.log

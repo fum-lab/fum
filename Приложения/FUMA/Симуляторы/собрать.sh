@@ -102,6 +102,8 @@ done < <(printf '%s\n' "$releases" | jq -c '.[]')
   echo 'Выполнены не все проверки выпусков Linux' >&2
   exit 1
 }
+bash "$b/проверить-glibc.sh" "$generator" "$swiftc" "$(guest realpath ./fum)"
+
 for f in linux-перевод.swift ЯдроAPI.swift вызовы.tsv;do guest cat "$f" | cmp "$b/$f" -;done
 for f in fum.cpio.gz перевод.cpio.gz;do guest cat "$f" > "$dir/$f";done
 swift build --product fum-linux
