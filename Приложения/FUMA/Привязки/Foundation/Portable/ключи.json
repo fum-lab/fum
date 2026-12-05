@@ -1,5 +1,5 @@
 {
-  "sha256" : "6084087627c6fd165a134a844d8ad84d7ff10da8a569f29c2355693a073d4576",
+  "sha256" : "00b5d1fcb8488f394d43162d3b7164215eb1f0fc33675e2dd63eaff894be270c",
   "ключи" : [
     "Foundation.Date.!=(Date,Date)",
     "Foundation.Date.+(Date,TimeInterval)",
@@ -514,11 +514,13 @@
     "Foundation.IndexSet.isSubset(IndexSet,IndexSet)",
     "Foundation.IndexSet.isSuperset(IndexSet,IndexSet)",
     "Foundation.IndexSet.last(IndexSet)",
+    "Foundation.IndexSet.remove(IndexSet,IndexSet.Element) mutating",
     "Foundation.IndexSet.removeAll(IndexSet) mutating",
     "Foundation.IndexSet.subtract(IndexSet,IndexSet) mutating",
     "Foundation.IndexSet.subtracting(IndexSet,IndexSet)",
     "Foundation.IndexSet.symmetricDifference(IndexSet,IndexSet)",
     "Foundation.IndexSet.union(IndexSet,IndexSet)",
+    "Foundation.IndexSet.update(IndexSet,IndexSet.Element) mutating",
     "Foundation.URL.!=(URL,URL)",
     "Foundation.URL.==(URL,URL)",
     "Foundation.URL.DirectoryHint.!=(URL.DirectoryHint,URL.DirectoryHint)",

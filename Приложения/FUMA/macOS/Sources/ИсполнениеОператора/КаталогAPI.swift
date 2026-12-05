@@ -11,6 +11,15 @@ extension КаталогAPI: ПриёмникSDK {}
 struct КаталогAPI: Sendable {
     typealias Отказ = ПамятьAPI.Отказ
 
+    private static let измененияИндексаМножества: [
+        String: (метод: String, выражение: String, изменить: @Sendable (inout IndexSet, Int) -> Void)
+    ] = [
+        "Foundation.IndexSet.update(IndexSet,IndexSet.Element) mutating":
+            ("update(with: $1)", "set.update(with: index)", { _ = $0.update(with: $1) }),
+        "Foundation.IndexSet.remove(IndexSet,IndexSet.Element) mutating":
+            ("remove($1)", "set.remove(index)", { _ = $0.remove($1) })
+    ]
+
     private static let границыСтрогогоПоискаИндекса: [
         String: (метод: String, граница: String, число: Int, поиск: @Sendable (IndexSet, Int) -> Int?)
     ] = [
@@ -972,6 +981,18 @@ static func обзорКандидатовLinux() throws -> Data {
         _ функция: @escaping @Sendable (inout Первый, repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        if let действие = Self.измененияИндексаМножества[имя], тип == "IndexSet.Element?",
+           выражение == "{ $0.\(действие.метод) } as @Sendable (inout IndexSet, IndexSet.Element) -> IndexSet.Element?" {
+            let проверенная: @Sendable (inout IndexSet, Int) throws -> Int? = { набор, индекс in
+                let индекс = try Self.проверитьИндексМножества(индекс)
+                let прежний = набор.contains(индекс) ? индекс : nil
+                действие.изменить(&набор, индекс)
+                return прежний
+            }
+            let код = #"{ (set: inout IndexSet, index: IndexSet.Element) in guard index >= 0, index < Int.max - 1 else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; let previous = set.contains(index) ? index : nil; _ = \#(действие.выражение); return previous } as @Sendable (inout IndexSet, IndexSet.Element) throws -> IndexSet.Element?"#
+            добавитьИзменение(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
         добавитьИзменение(имя, тип, выражение, функция, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
     }
 

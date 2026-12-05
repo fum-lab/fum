@@ -40,3 +40,14 @@
 {"id":"40","операция":"Foundation.IndexSet.isSubset(IndexSet,IndexSet)","аргументы":{"1":"@right","2":"@xor"}}
 {"id":"41","операция":"Foundation.IndexSet.isSuperset(IndexSet,IndexSet)","аргументы":{"1":"@right","2":"@xor"}}
 {"id":"42","операция":"Foundation.IndexSet.!=(IndexSet,IndexSet)","аргументы":{"1":"@right","2":"@xor"}}
+{"id":"43","операция":"Foundation.IndexSet.update(IndexSet,IndexSet.Element) mutating","аргументы":{"1":"@empty","2":"1"}}
+{"id":"44","операция":"Foundation.IndexSet.update(IndexSet,IndexSet.Element) mutating","аргументы":{"1":"@empty","2":"1"}}
+{"id":"45","операция":"Foundation.IndexSet.remove(IndexSet,IndexSet.Element) mutating","аргументы":{"1":"@empty","2":"1"}}
+{"id":"46","операция":"Foundation.IndexSet.remove(IndexSet,IndexSet.Element) mutating","аргументы":{"1":"@empty","2":"1"}}
+{"id":"47","операция":"Foundation.IndexSet.update(IndexSet,IndexSet.Element) mutating","аргументы":{"1":"@empty","2":"0"}}
+{"id":"48","операция":"Foundation.IndexSet.remove(IndexSet,IndexSet.Element) mutating","аргументы":{"1":"@empty","2":"-1"}}
+{"id":"49","операция":"Foundation.IndexSet.update(IndexSet,IndexSet.Element) mutating","аргументы":{"1":"@empty","2":"9223372036854775807"}}
+{"id":"50","операция":"Foundation.IndexSet.contains(IndexSet,IndexSet.Element)","аргументы":{"1":"@empty","2":"0"}}
+{"id":"51","операция":"Foundation.IndexSet.count(IndexSet)","аргументы":{"1":"@empty"}}
+{"id":"52","операция":"Foundation.IndexSet.remove(IndexSet,IndexSet.Element) mutating","аргументы":{"1":"@empty","2":"9223372036854775806"}}
+{"id":"53","операция":"Foundation.IndexSet.count(IndexSet)","аргументы":{"1":"@empty"}}
