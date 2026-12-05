@@ -67,6 +67,27 @@ case "${1:-}" in
         printf 'FUMA:ERROR\n' | cmp - "$output/block-absent.stdout"
         cat "$output/block-absent.stdout"
         ;;
+    --vz-блок)
+        [[ $# == 1 ]]
+        build_vz
+        for operand in 2 5; do
+            assemble "vz-block-$operand" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+                -DFUMA_VZ_BLOCK -DFUMA_EXPECTED="$((3 + 4 * operand))"
+            printf '%s' "$operand" > "$output/vz-disk.raw"
+            truncate -s 4096 "$output/vz-disk.raw"
+            bounded "$output/vz" --проверить-arm64 "$output/vz-block-$operand.Image" "$output/vz-disk.raw" \
+                > "$output/vz-block-$operand.stdout"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-block-$operand.stdout"
+            printf 'VirtIO PCI: %s → %s\n' "$operand" "$((3 + 4 * operand))"
+        done
+        printf x > "$output/vz-disk.raw"
+        truncate -s 4096 "$output/vz-disk.raw"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-block-2.Image" "$output/vz-disk.raw" \
+            > "$output/vz-block-invalid.stdout" 2> "$output/vz-block-invalid.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-block-invalid.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-block-invalid.stderr"
+        ;;
     --vz-pci)
         [[ $# == 1 ]]
         assemble vz-pci -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_EXPECTED_PCI_CAPS=3

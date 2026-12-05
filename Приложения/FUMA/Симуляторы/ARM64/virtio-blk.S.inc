@@ -1,4 +1,4 @@
-// QEMU virt: один запрос чтения первого сектора через современный VirtIO MMIO.
+// Один запрос VirtIO Block. Транспорт задаёт регистры, формат очереди общий.
 .macro queue_address label, offset
     adr x10, \label
     str w10, [x9, #\offset]
@@ -8,6 +8,88 @@
 
 .p2align 2
 .LreadOperand:
+#ifdef FUMA_VZ_BLOCK
+    // PCI memory aperture in the checked VZ guest profile.
+    mov x19, x9
+    ldrh w10, [x19, #4]
+    bic w10, w10, #7
+    strh w10, [x19, #4]
+    ldrb w10, [x15, #4]
+    ldrb w11, [x16, #4]
+    cmp w10, w11
+    b.ne .LblockError
+    cmp w10, #5
+    b.hi .LblockError
+    add x12, x19, w10, uxtw #2
+    ldr w11, [x12, #0x10]
+    tbnz w11, #0, .LblockError
+    and w11, w11, #6
+    cmp w11, #4
+    b.ne .Lbar32
+    cmp w10, #5
+    b.eq .LblockError
+    mov w11, #1
+    str w11, [x12, #0x14]
+    mov x11, #0x100000000
+    b .LwriteBar
+.Lbar32:
+    mov w11, #0x50000000
+.LwriteBar:
+    str w11, [x12, #0x10]
+    ldr w10, [x12, #0x10]
+    and w10, w10, #0xfffffff0
+    cmp w10, w11
+    b.ne .LblockError
+    ldr w10, [x15, #12]
+    cmp w10, #0x38
+    b.lo .LblockError
+    ldr w10, [x15, #8]
+    add x9, x11, x10
+    ldr w17, [x16, #16]
+    ldr w18, [x16, #12]
+    ldr w10, [x16, #8]
+    add x16, x11, x10
+    ldrh w10, [x19, #4]
+    orr w10, w10, #6
+    strh w10, [x19, #4]
+
+    strb wzr, [x9, #0x14]
+.LwaitResetPCI:
+    ldrb w10, [x9, #0x14]
+    cbnz w10, .LwaitResetPCI
+    mov w10, #3
+    strb w10, [x9, #0x14]
+    mov w10, #1
+    str w10, [x9]
+    ldr w11, [x9, #4]
+    tbz w11, #0, .LblockError
+    str wzr, [x9, #8]
+    str wzr, [x9, #0xc]
+    str w10, [x9, #8]
+    str w10, [x9, #0xc]
+    mov w10, #11
+    strb w10, [x9, #0x14]
+    ldrb w10, [x9, #0x14]
+    tbz w10, #3, .LblockError
+
+    strh wzr, [x9, #0x16]
+    ldrh w10, [x9, #0x18]
+    cmp w10, #4
+    b.lo .LblockError
+    mov w10, #4
+    strh w10, [x9, #0x18]
+    queue_address .Ldesc, 0x20
+    queue_address .Lavail, 0x28
+    queue_address .Lused, 0x30
+    ldrh w10, [x9, #0x1e]
+    mul x10, x10, x17
+    tst x10, #1
+    b.ne .LblockError
+    add x11, x10, #2
+    cmp x11, x18
+    b.hi .LblockError
+    add x16, x16, x10
+#else
     mov x9, #0x0a000000
     mov w10, #32
 .LfindBlock:
@@ -57,6 +139,7 @@
     queue_address .Ldesc, 0x80
     queue_address .Lavail, 0x90
     queue_address .Lused, 0xa0
+#endif
 
     adr x10, .Ldesc
     adr x11, .Lrequest
@@ -67,14 +150,24 @@
     str x11, [x10, #32]
     dmb sy
     mov w10, #1
+#ifdef FUMA_VZ_BLOCK
+    strh w10, [x9, #0x1c]
+    mov w11, #15
+    strb w11, [x9, #0x14]
+#else
     str w10, [x9, #0x44]
     mov w11, #15
     str w11, [x9, #0x70]
+#endif
 
     adr x11, .Lavail
     strh w10, [x11, #2]
     dmb sy
+#ifdef FUMA_VZ_BLOCK
+    strh wzr, [x16]
+#else
     str wzr, [x9, #0x50]
+#endif
     adr x11, .Lused
 .LwaitUsed:
     ldrh w10, [x11, #2]

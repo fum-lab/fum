@@ -37,13 +37,15 @@
     cmp w12, w11
     b.ne .Lfailure
 
-#ifdef FUMA_EXPECTED_PCI_CAPS
+#if defined(FUMA_EXPECTED_PCI_CAPS) || defined(FUMA_VZ_BLOCK)
     // Conventional PCI capabilities. A bounded walk rejects malformed links and cycles.
     ldrh w10, [x9, #6]
     tbz w10, #4, .Lfailure
     ldrb w10, [x9, #0x34]
     mov w11, #48
     mov w13, #0
+    mov x15, #0
+    mov x16, #0
 .LscanCaps:
     cbz w10, .LcheckCaps
     cmp w10, #0x40
@@ -63,23 +65,28 @@
     ldrb w14, [x12, #2]
     cmp w14, #20
     b.lo .Lfailure
+    mov x16, x12
     orr w13, w13, #2
     b .LnextCap
 .LcommonCap:
     ldrb w14, [x12, #2]
     cmp w14, #16
     b.lo .Lfailure
+    mov x15, x12
     orr w13, w13, #1
 .LnextCap:
     subs w11, w11, #1
     b.ne .LscanCaps
     cbnz w10, .Lfailure
 .LcheckCaps:
+#ifndef FUMA_EXPECTED_PCI_CAPS
+#define FUMA_EXPECTED_PCI_CAPS 3
+#endif
     cmp w13, #FUMA_EXPECTED_PCI_CAPS
     b.ne .Lfailure
 #endif
 #endif
-#ifdef FUMA_BLOCK
+#if defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
     bl .LreadOperand
     tbnz w0, #31, .Lfailure
 #else
@@ -164,8 +171,8 @@
     .p2align 2
 .Lcompute:
     .include "перестановка.s"
-#ifdef FUMA_BLOCK
-    .include "virtio-blk.S.inc"
+#if defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
+#include "virtio-blk.S.inc"
 #endif
 #ifdef FUMA_VZ
     .balign 4096, 0
