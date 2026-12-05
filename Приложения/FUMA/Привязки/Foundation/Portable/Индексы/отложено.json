@@ -1,10 +1,4 @@
 {
-  "Foundation.IndexSet.Index.!=(IndexSet.Index,IndexSet.Index)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.Index.<(IndexSet.Index,IndexSet.Index)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.Index.<=(IndexSet.Index,IndexSet.Index)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.Index.==(IndexSet.Index,IndexSet.Index)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.Index.>(IndexSet.Index,IndexSet.Index)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.Index.>=(IndexSet.Index,IndexSet.Index)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.Index.description(IndexSet.Index)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.debugDescription(IndexSet)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.description(IndexSet)": "Вне проверенного потока IndexSet",

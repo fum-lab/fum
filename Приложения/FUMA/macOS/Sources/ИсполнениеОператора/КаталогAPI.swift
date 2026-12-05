@@ -26,6 +26,17 @@ struct КаталогAPI: Sendable {
         let снимок: IndexSet
         let индекс: IndexSet.Index
     }
+    private static let сравненияКурсоровIndexSet: [
+        String: (знак: String, сравнить: @Sendable (IndexSet.Index, IndexSet.Index) -> Bool)
+    ] = {
+        let операции: [(String, @Sendable (IndexSet.Index, IndexSet.Index) -> Bool)] = [
+            ("!=", { $0 != $1 }), ("<", { $0 < $1 }), ("<=", { $0 <= $1 }),
+            ("==", { $0 == $1 }), (">", { $0 > $1 }), (">=", { $0 >= $1 })
+        ]
+        return Dictionary(uniqueKeysWithValues: операции.map { знак, сравнить in
+            ("Foundation.IndexSet.Index.\(знак)(IndexSet.Index,IndexSet.Index)", (знак, сравнить))
+        })
+    }()
     private static let границыIndexSet = [
         "Foundation.IndexSet.startIndex(IndexSet)": "startIndex",
         "Foundation.IndexSet.endIndex(IndexSet)": "endIndex"
@@ -959,6 +970,16 @@ static func обзорКандидатовLinux() throws -> Data {
             return
         }
         #if FUMA_PORTABLE && !FUMA_MACOS
+        if let сравнение = Self.сравненияКурсоровIndexSet[имя], тип == "Bool",
+           выражение == "{ $0 \(сравнение.знак) $1 } as @Sendable (IndexSet.Index, IndexSet.Index) -> Bool" {
+            let проверить: @Sendable (КурсорIndexSet, КурсорIndexSet) throws -> Bool = { левый, правый in
+                guard левый.снимок == правый.снимок else { throw NSError(domain: "FUMA.IndexSet", code: 1) }
+                return сравнение.сравнить(левый.индекс, правый.индекс)
+            }
+            let код = #"{ (left, right) in guard left.снимок == right.снимок else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return left.индекс \#(сравнение.знак) right.индекс } as @Sendable (КурсорIndexSet, КурсорIndexSet) throws -> Bool"#
+            добавить(имя, тип, код, проверить, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
         if let граница = Self.границыIndexSet[имя], тип == "IndexSet.Index",
            выражение == "{ $0.\(граница) } as @Sendable (IndexSet) -> IndexSet.Index" {
             let создать: @Sendable (IndexSet) -> КурсорIndexSet = { набор in
@@ -1264,6 +1285,7 @@ static func обзорКандидатовLinux() throws -> Data {
         #if FUMA_PORTABLE && !FUMA_MACOS
         if операции.contains(where: {
             Self.границыIndexSet[$0] != nil || Self.переходыКурсораIndexSet[$0] != nil ||
+                Self.сравненияКурсоровIndexSet[$0] != nil ||
                 $0 == "Foundation.IndexSet.subscript(IndexSet,IndexSet.Index)"
         }) {
             строки.append("""

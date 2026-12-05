@@ -1,5 +1,5 @@
 {
-  "sha256" : "5eebf5e6db8dd4d608ec3adcb2e8c57cb634004ff22d35f7d12ab2f6db32d739",
+  "sha256" : "fce5e6a3cfe3766179d09f40b8b0346cb01c79bc4559a605dd9d41255a698e57",
   "ключи" : [
     "Foundation.Date.!=(Date,Date)",
     "Foundation.Date.+(Date,TimeInterval)",
@@ -493,6 +493,12 @@
     "Foundation.DateInterval.start(DateInterval)",
     "Foundation.IndexSet.!=(IndexSet,IndexSet)",
     "Foundation.IndexSet.==(IndexSet,IndexSet)",
+    "Foundation.IndexSet.Index.!=(IndexSet.Index,IndexSet.Index)",
+    "Foundation.IndexSet.Index.<(IndexSet.Index,IndexSet.Index)",
+    "Foundation.IndexSet.Index.<=(IndexSet.Index,IndexSet.Index)",
+    "Foundation.IndexSet.Index.==(IndexSet.Index,IndexSet.Index)",
+    "Foundation.IndexSet.Index.>(IndexSet.Index,IndexSet.Index)",
+    "Foundation.IndexSet.Index.>=(IndexSet.Index,IndexSet.Index)",
     "Foundation.IndexSet.RangeView.!=(IndexSet.RangeView,IndexSet.RangeView)",
     "Foundation.IndexSet.RangeView.==(IndexSet.RangeView,IndexSet.RangeView)",
     "Foundation.IndexSet.RangeView.count(IndexSet.RangeView)",
