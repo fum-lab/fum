@@ -1,3 +1,4 @@
+import CryptoKit
 import MetalKit
 import SwiftUI
 import FUMStructuringOperatorMemory
@@ -23,13 +24,13 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     let номерКадра: Int
     let версия: СсылкаНаВерсиюFUMA?
     let показ: ПредъявлениеМаскиMetal
-    let предъявлено: (КвитанцияПоказаMetal, Int?, СсылкаНаВерсиюFUMA?, ГеометрияПредъявленияFUMA,
-                       КопияПоказаMetal?) -> Void
+    let предъявлено: (КвитанцияПоказаMetal, Int?, СсылкаНаВерсиюFUMA?, ГеометрияПредъявленияFUMA) -> Void
     let снятьТекстуру: Bool
     let указать: (СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void
     let подключитьПроверочнуюПоверхность: (MTKView) -> Void
     let подтвердитьРазмер: (Int, Int, Double) throws -> РазмерПоверхностиFUMA?
-    let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double?, Int?, ПредъявлениеFUMA.СценаСтроки, Int?) -> Int?
+    let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double?, Int?,
+        ПредъявлениеFUMA.СценаСтроки, Int?, ПредъявлениеFUMA.СвидетельствоСнимка?) -> Int?
     let отказ: (String) -> Void
     let наблюдение: ((String) -> Void)?
 
@@ -205,7 +206,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
             let записатьПоказ = вход.записатьПоказ
             let сцена = ПредъявлениеFUMA.СценаСтроки(геометрия: геометрия, строка: вход.расположение)
             let подготовка = версия.flatMap {
-                записатьПоказ(квитанция, $0, масштаб, nil, поколениеРазмера, сцена, nil)
+                записатьПоказ(квитанция, $0, масштаб, nil, поколениеРазмера, сцена, nil, nil)
             }
             полотно.addPresentedHandler { [weak self, weak вид] показанное in
                 let время = показанное.presentedTime
@@ -213,7 +214,13 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                     guard let self, self.активен else { return }
                     var запись: Int?
                     if let версия, время.isFinite, время >= 0 {
-                        запись = записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера, сцена, подготовка)
+                        var снимок: ПредъявлениеFUMA.СвидетельствоСнимка?
+                        if время > 0, подготовка != nil, let копия, let данные = try? копия.текстура.прочитать() {
+                            let sha256 = SHA256.hash(data: данные.bgra).map { String(format: "%02x", $0) }.joined()
+                            снимок = .init(источник: .текстураMetal, sha256: sha256,
+                                           первыйПиксельBGRA: Array(данные.bgra.prefix(4)))
+                        }
+                        запись = записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера, сцена, подготовка, снимок)
                     }
                     guard время.isFinite, время > 0 else {
                         guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
@@ -232,7 +239,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                     if self.запрос == текущийЗапрос {
                         self.разрешитьПовтор()
                     }
-                    self.вход.предъявлено(квитанция, запись, версия, геометрия, копия)
+                    self.вход.предъявлено(квитанция, запись, версия, геометрия)
                 }
             }
             команда.addCompletedHandler { [weak self] ответ in
