@@ -18,7 +18,7 @@ case "$name" in
     files+=("$source/"{КортежиSwift,Последовательности}.swift)
     flags+=(-target arm64-apple-macos15.0 -D FUMA_TUPLES -D FUMA_SEQUENCE)
     ;;
-  date-essentials|data|url-components)
+  даты|date-essentials|data|url-components)
     portable=$(bash "$sim/проверить.sh" --подготовить-foundation)
     files+=("$source/"{СловариFoundation,МножестваFoundation}.swift "$portable/ПереносимыеТипы.swift")
     flags+=(-target arm64-apple-macos27.3 -D FUMA_PORTABLE)
@@ -31,13 +31,20 @@ case "$name" in
 esac
 release=$(jq -ce -f "$sim/проверить-выпуски-linux.jq" "$sim/выпуски-linux.json" |
   jq -ce --arg name "$name" '.[] | select(.["имя"] == $name)')
-IFS=$'\t' read -r directory checker definition module entry keys file namespace < <(
-  jq -r '[.["каталог"], .["проверка"], .["определение"],
-    (.["выборка"] | .["модуль"], .["подключение"], .["ключи"], .["файл"], (.["пространствоКлючей"] // .["модуль"]))] | @tsv' <<< "$release")
-[[ -n "$namespace" ]]
+directory=$(jq -r '.["каталог"]' <<< "$release")
+checker=$(jq -r '.["проверка"]' <<< "$release")
+definition=$(jq -r '.["определение"] // empty' <<< "$release")
+[[ -z "$definition" ]] || flags+=(-D "$definition")
 mkdir "$out"
-"$generator" --выборка-библиотеки-sdk "$base/Библиотеки" "$module" "$entry" \
-  "$base/$directory/$keys" "$namespace" > "$out/$file"
+file=
+if jq -e 'has("выборка")' <<< "$release" >/dev/null; then
+  IFS=$'\t' read -r module entry keys file namespace < <(
+    jq -r '.["выборка"] | [.["модуль"], .["подключение"], .["ключи"], .["файл"],
+      (.["пространствоКлючей"] // .["модуль"])] | @tsv' <<< "$release")
+  [[ -n "$namespace" ]]
+  "$generator" --выборка-библиотеки-sdk "$base/Библиотеки" "$module" "$entry" \
+    "$base/$directory/$keys" "$namespace" > "$out/$file"
+fi
 while IFS= read -r artifact; do
   cp "$base/$directory/$artifact" "$out/"
 done < <(jq -r '.["файлы"][]' <<< "$release")
@@ -45,8 +52,10 @@ while IFS= read -r companion; do
   [[ "$companion" == "$file" ]] || cp "$base/$directory/$companion" "$out/"
   files+=("$out/$companion")
 done < <(jq -r '.["исходники"][]' <<< "$release")
-(cd "$out"; shasum -a 256 -c SHA256SUMS)
+if [[ -f "$out/SHA256SUMS" ]]; then
+  (cd "$out"; shasum -a 256 -c SHA256SUMS)
+fi
 export SDKROOT=$(xcrun --sdk macosx --show-sdk-path)
 swiftc=$(xcrun --sdk macosx --find swiftc)
-"$swiftc" "${flags[@]}" -D "$definition" "${files[@]}" -o "$out/fum"
+"$swiftc" "${flags[@]}" "${files[@]}" -o "$out/fum"
 bash "$base/$directory/$checker" "$swiftc" "$out/fum" "$out/ответы"
