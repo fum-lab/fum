@@ -218,3 +218,31 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
   row(("encoded-clear-"+.name);$setter;{"1":"@query-target","2":($case.empty|tojson)};"null"),
   row(("encoded-cleared-"+.name);$getter;{"1":"@query-target"};($case.empty|tojson))
 )
+,
+(
+  "percentEncodedQueryItems(URLComponents,[URLQueryItem]?) set" as $setter |
+  row("write-encoded-items";$setter;{"1":"@query-target","2":"@encoded-query-items"};"null"),
+  row("encoded-items-written";"percentEncodedQuery(URLComponents)";
+      {"1":"@query-target"};"\"k&k=&a%20b=x%2By\""),
+  (
+    ({id:"name",query:"ok=1&a%26b=2"},{id:"value",query:"ok=1&bad=%25GG"}) as $case |
+    ("bad-encoded-"+$case.id) as $id |
+    row($id;"init(string:String)";
+        {"1":("https://example.invalid/?"+$case.query|tojson),"сохранить":$id};("@"+$id|tojson)),
+    row($id+"-items";"queryItems(URLComponents)";
+        {"1":("@!"+$id),"сохранить":($id+"-items")};("@"+$id+"-items"|tojson)),
+    {id:($id+"-rejected"),"операция":key($setter),
+     "аргументы":{"1":"@query-target","2":("@"+$id+"-items")},
+     "ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":22}},
+    row($id+"-kept";"percentEncodedQuery(URLComponents)";
+        {"1":"@query-target"};"\"k&k=&a%20b=x%2By\"")
+  ),
+  row("empty-query-source";"init(string:String)";
+      {"1":"\"https://example.invalid/?\"","сохранить":"empty-query-source"};"\"@empty-query-source\""),
+  row("empty-encoded-items";"percentEncodedQueryItems(URLComponents)";
+      {"1":"@!empty-query-source","сохранить":"empty-encoded-items"};"\"@empty-encoded-items\""),
+  row("write-empty-encoded-items";$setter;{"1":"@query-target","2":"@empty-encoded-items"};"null"),
+  row("explicit-empty-query";"percentEncodedQuery(URLComponents)";{"1":"@query-target"};"\"\""),
+  row("clear-encoded-items";$setter;{"1":"@query-target","2":"null"};"null"),
+  row("encoded-items-cleared";"percentEncodedQuery(URLComponents)";{"1":"@query-target"};"null")
+)

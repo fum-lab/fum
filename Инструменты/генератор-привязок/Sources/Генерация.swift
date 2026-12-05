@@ -1158,6 +1158,13 @@ private extension Граф {
                     let условие = тип == "String?" ? "if let value = $1 { guard \(проверка) else { throw POSIXError(.EINVAL) } }"
                                                    : "guard \(проверка) else { throw POSIXError(.EINVAL) }"
                     выражение = "{ \(условие); $0.\(имя) = $1 }"
+                } else if имя == "percentEncodedQueryItems", входы[1] == "[URLQueryItem]?" {
+                    let шаблонИмени = #"\A(?:[A-Za-z0-9._~!$'()*+,;:@/?-]|%[A-Fa-f0-9]{2})*\z"#
+                    let шаблонЗначения = #"\A(?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[A-Fa-f0-9]{2})*\z"#
+                    let имяДопустимо = "item.name.range(of: \(String(reflecting: шаблонИмени)), options: .regularExpression) != nil"
+                    let значениеДопустимо = "item.value.map { $0.range(of: \(String(reflecting: шаблонЗначения)), options: .regularExpression) != nil } ?? true"
+                    let проверка = "guard $1?.allSatisfy({ item in \(имяДопустимо) && (\(значениеДопустимо)) }) ?? true else { throw POSIXError(.EINVAL) }"
+                    выражение = "{ \(проверка); $0.percentEncodedQueryItems = $1 }"
                 }
             }
             if module.name == "FoundationEssentials", module.platform?.operatingSystem?.name == "linux", экземпляр {

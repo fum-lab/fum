@@ -415,6 +415,14 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URLComponents.init(url:URL,resolvingAgainstBaseURL:Bool)", "URLComponents?", "{ URLComponents(url: $0, resolvingAgainstBaseURL: $1) } as @Sendable (URL, Bool) -> URLComponents?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.queryItems(URLComponents)", "[URLQueryItem]?", "{ $0.queryItems } as @Sendable (URLComponents) -> [URLQueryItem]?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.percentEncodedQueryItems(URLComponents)", "[URLQueryItem]?", "{ $0.percentEncodedQueryItems } as @Sendable (URLComponents) -> [URLQueryItem]?", .компонентыURL)
+            let шаблонИмени = #"\A(?:[A-Za-z0-9._~!$'()*+,;:@/?-]|%[A-Fa-f0-9]{2})*\z"#
+            let шаблонЗначения = #"\A(?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[A-Fa-f0-9]{2})*\z"#
+            let имяДопустимо = "item.name.range(of: \(String(reflecting: шаблонИмени)), options: .regularExpression) != nil"
+            let значениеДопустимо = "item.value.map { $0.range(of: \(String(reflecting: шаблонЗначения)), options: .regularExpression) != nil } ?? true"
+            let проверка = "guard $1?.allSatisfy({ item in \(имяДопустимо) && (\(значениеДопустимо)) }) ?? true else { throw POSIXError(.EINVAL) }"
+            задать("FoundationEssentials.URLComponents.percentEncodedQueryItems(URLComponents,[URLQueryItem]?) set",
+                   "Void", "{ \(проверка); $0.percentEncodedQueryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) throws -> Void",
+                   .кодировкаURL, изменяет: true)
             задать("FoundationEssentials.URLComponents.queryItems(URLComponents,[URLQueryItem]?) set", "Void", "{ $0.queryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URLQueryItem.!=(URLQueryItem,URLQueryItem)", "Bool", "{ $0 != $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URLQueryItem.==(URLQueryItem,URLQueryItem)", "Bool", "{ $0 == $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", .компонентыURL)
