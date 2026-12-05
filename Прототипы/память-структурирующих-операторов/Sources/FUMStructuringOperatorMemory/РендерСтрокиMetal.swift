@@ -30,6 +30,12 @@ public struct РендерСтрокиMetal {
     private let шрифт: КонтурыSFNT
     private let метрики, контур, размещение: ОпределениеОператора
     private let растр: РастрMetal
+    private struct МодельНабора: Sendable {
+        let скаляры: Set<Unicode.Scalar>
+        let модель: МодельРедактированияГлифов
+    }
+
+    private let последняяМодель = OSAllocatedUnfairLock(initialState: Optional<МодельНабора>.none)
     private let командыКонтуров = OSAllocatedUnfairLock(initialState: [[[Int]]: [[Int]]]())
     private let разбиение: (строки: ОпределениеОператора, видимые: ОпределениеОператора)?
 
@@ -67,7 +73,7 @@ public struct РендерСтрокиMetal {
         else { throw РастрMetal.Ошибка.предел }
 
         let видимые = разбиение == nil ? текст : String(символы.filter { !$0.isNewline })
-        let модель = try шрифт.модель(видимые, метрики: метрики)
+        let модель = try модельГлифов(видимые)
         let группы: [[Глиф]] = try символы.map { графема in
             if разбиение != nil, графема.isNewline { return [] }
             return try графема.unicodeScalars.map { символ in
@@ -124,6 +130,17 @@ public struct РендерСтрокиMetal {
             строки: диапазоны.count > 1 ? строки : nil, запрошеннаяПерваяСтрока: запрошеннаяПерваяСтрока)
         return try КадрСтроки(растр: растр.кадр(сцена, ширина: ширина, высота: высота), расположение: расположение, диапазоныСтрок: диапазоны, перваяВидимаяСтрока: видимыеСтроки.lowerBound,
             запросВидимыхСтрок: запросВидимыхСтрок, запросРазбиенияСтрок: запросРазбиенияСтрок)
+    }
+
+    private func модельГлифов(_ текст: String) throws -> МодельРедактированияГлифов {
+        guard текст.unicodeScalars.count <= 4096 else { throw КонтурыSFNT.Ошибка.предел }
+        let скаляры = Set(текст.unicodeScalars)
+        if let запись = последняяМодель.withLock({ $0 }), запись.скаляры == скаляры {
+            return запись.модель
+        }
+        let модель = try шрифт.модель(текст, метрики: метрики)
+        последняяМодель.withLock { $0 = .init(скаляры: скаляры, модель: модель) }
+        return модель
     }
 
     private func добавитьСтроку(_ группы: ArraySlice<[Глиф]>, начало: Int, выделение: Range<Int>,
