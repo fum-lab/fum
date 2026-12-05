@@ -198,6 +198,8 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект(["session": ["type": "string", "format": "uuid"],
                                     "start": ["type": "integer", "minimum": 1], "limit": пределСтраницы],
                                    обязательные: ["session", "start", "limit"])],
+            ["name": "editor_read_board", "description": "Прочитать текущий текст и его ревизию из памяти редактора",
+             "inputSchema": объект([:])],
             ["name": "editor_read_version_feed", "description": "Прочитать сохранённые переходы и навигацию по версиям",
              "inputSchema": объект(["start": ["type": "integer", "minimum": 1],
                                     "limit": ["type": "integer", "minimum": 1, "maximum": Self.пределСтраницыЛенты]],
@@ -432,6 +434,13 @@ struct ОтладочныйMCPРедактора {
                 let страница = try сеанс.лентаРазмеров(сеанс: запрос.session, сПоколения: запрос.start, предел: запрос.limit)
                 return try результатИнструмента(id, "Страница размеров поверхности", ["page": сериализовать(страница)])
             } catch { return отказИнструмента(id, "Лента размеров: \(error)") }
+        case "editor_read_board":
+            guard аргументы.isEmpty else { return отказИнструмента(id, "Снимок доски не принимает аргументов") }
+            do {
+                return try результатИнструмента(id, "Снимок доски", [
+                    "text": сеанс.текстДляДоступности, "revision": сериализовать(сеанс.ревизияРедактора),
+                    "version": сериализовать(сеанс.ссылкаНаВерсию)])
+            } catch { return отказИнструмента(id, "Снимок доски: \(error)") }
         case "editor_read_version_feed":
             do {
                 guard Set(аргументы.keys) == ["start", "limit"] else { throw ОтказИстории.неверныйВход }

@@ -137,7 +137,7 @@ struct СеансПроверки {
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_test_key", "editor_test_history_move", "editor_selection", "editor_restore_selection", "editor_search_history", "editor_preview_selective_undo", "editor_apply_selective_undo",
-            "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
+            "editor_read_board", "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history"]
@@ -650,7 +650,17 @@ func проверитьПакетКлавиш(_ программа: URL, кор�
                 Thread.sleep(forTimeInterval: 0.05)
             }
         }
+        let пустаяДоска = try сеанс.инструмент("editor_read_board", [:])
+        guard пустаяДоска["text"] as? String == ""
+        else { throw ОтказПроверки.результат("начальный снимок доски") }
         let пакет = try сеанс.инструмент("editor_test_key", ["count": 4])
+        let доска = try сеанс.инструмент("editor_read_board", [:])
+        let повторДоски = try сеанс.инструмент("editor_read_board", [:])
+        guard доска["text"] as? String == "pppp",
+              let ревизияДоски = доска["revision"] as? Объект,
+              NSDictionary(dictionary: доска).isEqual(to: повторДоски)
+        else { throw ОтказПроверки.результат("подтверждённый снимок доски") }
+        _ = try сеанс.инструмент("editor_read_board", ["write": true], ожидаетсяОтказ: true)
         guard let кадр = пакет["frame"] as? Int else { throw ОтказПроверки.результат("кадр после пакета клавиш") }
         if нуженПоказ { try сеанс.ждатьКадр(кадр) }
         let область = try сеанс.инструмент("editor_viewport", [:])
@@ -661,6 +671,7 @@ func проверитьПакетКлавиш(_ программа: URL, кор�
         else { throw ОтказПроверки.результат("итоговый кадр пакета клавиш") }
         let до = try сеанс.инструмент("editor_selection", ["start": 0, "end": 0, "version": 3])
         guard let ревизия = до["revision"] as? Объект,
+              NSDictionary(dictionary: ревизияДоски).isEqual(to: ревизия),
               let прежняя = (до["selection"] as? Объект)?["version"]
         else { throw ОтказПроверки.результат("адрес для предпросмотра") }
         let готово = try сеанс.инструмент("editor_preview_selective_undo", ["version": версия, "revision": ревизия])
