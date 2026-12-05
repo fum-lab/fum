@@ -115,7 +115,8 @@
     "каталог": "Foundation/Date-Linux-ARM64",
     "определение": "FUMA_CHECKED_DATE",
     "исходники": [
-      "ОбщиеDate.swift"
+      "ОбщиеDate.swift",
+      "ИнтервалыDate.swift"
     ],
     "проверка": "проверить.sh",
     "файлы": [

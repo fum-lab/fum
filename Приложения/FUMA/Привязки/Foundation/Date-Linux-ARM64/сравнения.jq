@@ -28,3 +28,20 @@
  {id:"mutation-minus", key:"-=(Date,TimeInterval) mutating", args:{"1":"@mutation-date","2":"1.75"}, result:"null"},
  {id:"mutation-minus-value", key:"timeIntervalSince1970(Date)", args:{"1":"@mutation-date"}, result:"-1"}
 )
+,
+(
+  ({id:"interval-a", key:"init(start:Date,duration:TimeInterval)", args:{"1":"1","2":"4","сохранить":"interval-a"}, result:"\"@interval-a\""},
+   {id:"interval-b", key:"init(start:Date,end:Date)", args:{"1":"3","2":"5","сохранить":"interval-b"}, result:"\"@interval-b\""},
+   {id:"interval-negative", key:"init(start:Date,duration:TimeInterval)", args:{"1":"1","2":"-1"}},
+   {id:"interval-reversed", key:"init(start:Date,end:Date)", args:{"1":"3","2":"1"}},
+   {id:"interval-contains-start", key:"contains(DateInterval,Date)", args:{"1":"@interval-a","2":"1"}, result:"true"},
+   {id:"interval-contains-end", key:"contains(DateInterval,Date)", args:{"1":"@interval-a","2":"5"}, result:"true"},
+   {id:"interval-before-start", key:"contains(DateInterval,Date)", args:{"1":"@interval-a","2":"0"}, result:"false"},
+   {id:"interval-intersects", key:"intersects(DateInterval,DateInterval)", args:{"1":"@interval-a","2":"@interval-b"}, result:"true"},
+   {id:"interval-intersection", key:"intersection(DateInterval,DateInterval)", args:{"1":"@interval-a","2":"@interval-b"}, result:"{\"duration\":2,\"start\":3}"},
+   {id:"interval-touch", key:"intersection(DateInterval,DateInterval)", args:{"1":"@interval-a","2":"{\"duration\":2,\"start\":5}"}, result:"{\"duration\":0,\"start\":5}"},
+   {id:"interval-disjoint", key:"intersection(DateInterval,DateInterval)", args:{"1":"@interval-a","2":"{\"duration\":2,\"start\":6}"}, result:"null"},
+   {id:"interval-invalid-value", key:"intersection(DateInterval,DateInterval)", args:{"1":"@interval-a","2":"{\"duration\":-2,\"start\":6}"}}) |
+  {id, key:("DateInterval."+.key), args} +
+  (if has("result") then {result} else {error:"ошибка-api", failure:{"домен":"NSPOSIXErrorDomain","код":34}} end)
+)

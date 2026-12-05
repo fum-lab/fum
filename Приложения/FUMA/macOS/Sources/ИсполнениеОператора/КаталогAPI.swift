@@ -16,7 +16,7 @@ struct КаталогAPI: Sendable {
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
-        case изменениеДаты
+        case изменениеДаты, проверенныйИнтервалDate
         case изменениеКомпонентовURL, схемаURL, портURL, путьURL, изменениеПутиURL
 
         var допускаетПересчёт: Bool {
@@ -27,6 +27,9 @@ struct КаталогAPI: Sendable {
         }
 
         var отказы: [String: String] {
+            if self == .проверенныйИнтервалDate {
+                return ["состояние": "проверка-интервала-Date", "ERANGE": "недопустимый-интервал-Date"]
+            }
             if self == .разборЦелого {
                 return ["состояние": "проверка-основания", "EINVAL": "основание-вне-2…36"]
             }
@@ -72,7 +75,7 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-файловой-системы", "внешнее", "запрос-FileManager")
             case .изменениеДаты:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-Date")
-            case .явныйИнтервалDate:
+            case .явныйИнтервалDate, .проверенныйИнтервалDate:
                 признаки = ("чистая", "нет", "нет", "явный-интервал-Date")
             case .явныйUUID:
                 признаки = ("чистая", "нет", "нет", "явное-значение-UUID")
@@ -277,6 +280,20 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.UUID.>=(UUID,UUID)", "Bool", "{ $0 >= $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
             задать("FoundationEssentials.UUID.init(uuidString:String)", "UUID?", "{ UUID(uuidString: $0) } as @Sendable (String) -> UUID?", .явныйUUID)
             задать("FoundationEssentials.UUID.uuidString(UUID)", "String", "{ $0.uuidString } as @Sendable (UUID) -> String", .явныйUUID)
+            let интервал = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0"
+            let параИнтервалов = интервал + " && $1.end.timeIntervalSinceReferenceDate.isFinite && $1.duration.isFinite && $1.duration >= 0"
+            for (ключ, тип, входы, условие, вызов) in [
+                ("init(start:Date,duration:TimeInterval)", "DateInterval", "Date, TimeInterval",
+                 "$1.isFinite && $1 >= 0 && ($0.timeIntervalSinceReferenceDate + $1).isFinite", "DateInterval(start: $0, duration: $1)"),
+                ("init(start:Date,end:Date)", "DateInterval", "Date, Date",
+                 "$0 <= $1 && $1.timeIntervalSince($0).isFinite", "DateInterval(start: $0, end: $1)"),
+                ("contains(DateInterval,Date)", "Bool", "DateInterval, Date", интервал, "$0.contains($1)"),
+                ("intersects(DateInterval,DateInterval)", "Bool", "DateInterval, DateInterval", параИнтервалов, "$0.intersects($1)"),
+                ("intersection(DateInterval,DateInterval)", "DateInterval?", "DateInterval, DateInterval", параИнтервалов, "$0.intersection(with: $1)")
+            ] {
+                задать("FoundationEssentials.DateInterval.\(ключ)", тип,
+                       "{ guard \(условие) else { throw POSIXError(.ERANGE) }; return \(вызов) } as @Sendable (\(входы)) throws -> \(тип)", .проверенныйИнтервалDate)
+            }
             задать("FoundationEssentials.Date.!=(Date,Date)", "Bool", "{ $0 != $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.+(Date,TimeInterval)", "Date", "{ $0 + $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.-(Date,TimeInterval)", "Date", "{ $0 - $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
@@ -551,6 +568,8 @@ static func обзорКандидатовLinux() throws -> Data {
         #endif
         #if FUMA_CHECKED_DATE
         подключитьОбщиеDateLinux()
+        подключитьИнтервалыDate()
+
         #endif
         #if FUMA_LINUX
         подключитьLinux()
@@ -856,17 +875,21 @@ static func обзорКандидатовLinux() throws -> Data {
         if let предыдущая { файлы[предыдущая, default: []].append("}") }
         var результат: [String: String] = [:]
         var память = текстПамятиAPI
-        #if os(Linux)
-        // У значений FoundationEssentials динамическое приведение к классовому
-        // протоколу может запустить мост Foundation. Сначала проверяем метатип.
-        if операции.contains(where: { $0.hasPrefix("FoundationEssentials.") }) {
+        // Приведение к классовому протоколу может запустить мост Foundation.
+        let проверитьТипВладельца = операции.contains { имя in
+            #if os(Linux)
+            имя.hasPrefix("FoundationEssentials.") || имя.hasPrefix("Foundation.DateInterval.")
+            #else
+            имя.hasPrefix("FoundationEssentials.DateInterval.") || имя.hasPrefix("Foundation.DateInterval.")
+            #endif
+        }
+        if проверитьТипВладельца {
             for имя in ["значение", "вход"] {
                 память = память.replacingOccurrences(
                     of: "if let владелец = \(имя) as?",
                     with: "if Swift.type(of: \(имя) as Any) is any СостояниеВладенияAPI.Type, let владелец = \(имя) as?")
             }
         }
-        #endif
         var строки = модули.sorted().map { "import " + $0 } + [память]
         if !сокращения.isEmpty {
             строки += ["private func полноеИмя(_ ключ: String) -> String {", "    switch ключ {"]

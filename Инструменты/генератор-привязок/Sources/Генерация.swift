@@ -1066,7 +1066,7 @@ private extension Граф.Символ {
         else { return пропуск("тип-входа") }
         guard выход == "Void" || доступенТип(выход) || (кортежи && поляКортежа(выход) != nil)
         else { return пропуск("тип-результата") }
-        var отказГраницData = false
+        var отказАдаптера = false
         if foundationLinux {
             let условие: String?
             switch (полноеИмя, выражение, входы, выход, изменяет) {
@@ -1087,13 +1087,22 @@ private extension Граф.Символ {
                  ("FoundationEssentials.Data.removeFirst", "{ $0.removeFirst($1) }", ["Data", "Int"], "Void", true),
                  ("FoundationEssentials.Data.removeLast", "{ $0.removeLast($1) }", ["Data", "Int"], "Void", true):
                 условие = "0 <= $1 && $1 <= $0.count"
+            case ("FoundationEssentials.DateInterval.init", "{ DateInterval(start: $0, duration: $1) }", ["Date", "TimeInterval"], "DateInterval", false):
+                условие = "$1.isFinite && $1 >= 0 && ($0.timeIntervalSinceReferenceDate + $1).isFinite"
+            case ("FoundationEssentials.DateInterval.init", "{ DateInterval(start: $0, end: $1) }", ["Date", "Date"], "DateInterval", false):
+                условие = "$0 <= $1 && $1.timeIntervalSince($0).isFinite"
+            case ("FoundationEssentials.DateInterval.contains", "{ $0.contains($1) }", ["DateInterval", "Date"], "Bool", false):
+                условие = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0"
+            case ("FoundationEssentials.DateInterval.intersects", "{ $0.intersects($1) }", ["DateInterval", "DateInterval"], "Bool", false),
+                 ("FoundationEssentials.DateInterval.intersection", "{ $0.intersection(with: $1) }", ["DateInterval", "DateInterval"], "DateInterval?", false):
+                условие = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0 && $1.end.timeIntervalSinceReferenceDate.isFinite && $1.duration.isFinite && $1.duration >= 0"
             default:
                 условие = nil
             }
             if let условие {
                 let вызов = выражение.dropFirst(2).dropLast(2)
                 выражение = "{ guard \(условие) else { throw POSIXError(.ERANGE) }; return \(вызов) }"
-                отказГраницData = true
+                отказАдаптера = true
             }
         }
         return .success(Привязка(имя: полноеИмя, выражение: выражение, входы: входы, выход: выход,
@@ -1101,7 +1110,7 @@ private extension Граф.Символ {
                                  меткиЭкземпляра: экземпляр ? меткиКлюча : [],
                                  зависимости: зависимости.sorted(),
                                  возможнаОшибка: declarationFragments?.contains { $0.spelling == "throws" } == true,
-                                 изменяет: изменяет, доступ: глобальное ? .чтение : nil, ожидает: ожидает, адаптерМожетОтказать: отказГраницData))
+                                 изменяет: изменяет, доступ: глобальное ? .чтение : nil, ожидает: ожидает, адаптерМожетОтказать: отказАдаптера))
     }
 }
 

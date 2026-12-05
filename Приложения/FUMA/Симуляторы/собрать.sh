@@ -79,6 +79,8 @@ verify_graph_bindings Swift Swift/Целые-Linux-ARM64 Карточка-сдв
   подключитьОбычныеСдвиги Сдвиги.swift --цель arm64-apple-macos27.3
 extract_swift_graph FoundationEssentials
 verify_graph_bindings FoundationEssentials Foundation/Data-Linux-ARM64 Карточка.md подключитьDataLinux Data.swift
+verify_graph_bindings FoundationEssentials Foundation/Date-Linux-ARM64 Карточка-интервалов.md подключитьИнтервалыDate ИнтервалыDate.swift
+
 verify_graph_bindings FoundationEssentials Foundation/URLComponents-Linux-ARM64 Карточка.md подключитьURLComponentsLinux URLComponents.swift
 guest bash -s -- "$swiftc" / "$graph/unistd" < "$b/граф-glibc.sh"
 guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"

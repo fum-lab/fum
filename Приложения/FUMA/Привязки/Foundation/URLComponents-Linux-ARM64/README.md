@@ -44,9 +44,9 @@ swift build --product фум-привязки
 bash Приложения/FUMA/Симуляторы/проверить-выпуск-macos.sh url-components .build/debug/фум-привязки .build/проверка-url-components
 ```
 
-Перед компиляцией штатная сборка Ubuntu ARM64 извлекает публичный граф `FoundationEssentials` из гостевого Swift 6.2.4. Генератор повторяет выпуск из его карточки, а сборка сверяет результат побайтно с сохранённым файлом Swift. Граф извлекается один раз для обоих профилей Foundation.
+Перед компиляцией штатная сборка Ubuntu ARM64 извлекает публичный граф `FoundationEssentials` из гостевого Swift 6.2.4. Генератор повторяет выпуск из его карточки, а сборка сверяет результат побайтно с сохранённым файлом Swift. Граф извлекается один раз для профилей Foundation в этой сборке.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-05 04:55:06 MSK -->
-<!-- content-sha256: sha256:32626931469c6466e654cb315ee3aec46af8701e3d9408bde761738eb5843caa -->
+<!-- last-content-edit: 2026-12-05 05:00:45 MSK -->
+<!-- content-sha256: sha256:bd7c80fd0885a46882b807ceebb1c2689369333ffe789606adf1d5f95ebf8b09 -->
 <!-- FUM-MD-RECENCY:END -->
