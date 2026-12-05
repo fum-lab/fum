@@ -11,7 +11,7 @@ enum ОтказПроверки: Error {
 func открытьИсторию(_ корень: URL, каталог: URL, толькоЧтение: Bool = false, текст: String = "x") throws
     -> ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA> {
     let данные = try Data(contentsOf: корень.appending(path: "fuma/packages/история-версий/переход.json"))
-    let основа = СнимокТекстовогоРедактораFUMA(.init(текст: .init(номер: 0, текст: текст, начало: 1, конец: 1)))
+    let основа = СнимокТекстовогоРедактораFUMA(.init(текст: .init(номер: 0, текст: текст, начало: min(1, текст.count), конец: min(1, текст.count))))
     return try .init(программа: .разобрать(данные), основание: основа,
         профиль: "текстовый-буфер.1", каталог: каталог, толькоЧтение: толькоЧтение)
 }
@@ -562,6 +562,37 @@ func проверитьВосстановлениеПрокрутки(_ прог
     print("После повторного открытия Metal предъявил сохранённую область от графемы 2 в той же версии.")
 }
 
+func проверитьПакетКлавиш(_ программа: URL, корень: URL, каталог: URL, нуженПоказ: Bool) throws {
+    let архив = каталог.appending(path: "ПакетКлавиш", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: архив, withIntermediateDirectories: false)
+    try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+        if нуженПоказ {
+            _ = try сеанс.ждатьРазмер(после: 0)
+            let предел = ContinuousClock.now.advanced(by: .seconds(5))
+            while true {
+                let состояние = try сеанс.инструмент("editor_selection", ["start": 0, "end": 0])
+                if let кадр = состояние["frame"] as? Int, состояние["presentedFrame"] as? Int == кадр { break }
+                guard ContinuousClock.now < предел else { throw ОтказПроверки.результат("начальный кадр пакета") }
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+        }
+        let пакет = try сеанс.инструмент("editor_test_key", ["count": 4])
+        guard let кадр = пакет["frame"] as? Int else { throw ОтказПроверки.результат("кадр после пакета клавиш") }
+        if нуженПоказ { try сеанс.ждатьКадр(кадр) }
+        let область = try сеанс.инструмент("editor_viewport", [:])
+        let поле = нуженПоказ ? "presented" : "prepared"
+        guard let кадрПакета = область[поле] as? Объект, кадрПакета["frame"] as? Int == кадр,
+              let версия = кадрПакета["version"] as? Объект, версия["номер"] as? Int == 4,
+              кадрПакета["visibleRows"] as? [[Int]] == [[0, 4]]
+        else { throw ОтказПроверки.результат("итоговый кадр пакета клавиш") }
+    }
+    let история = try открытьИсторию(корень, каталог: архив, толькоЧтение: true, текст: "")
+    guard история.текущая == 4, история.снимок.текст == "pppp" else {
+        throw ОтказПроверки.результат("правки пакета клавиш в истории")
+    }
+    print("Четыре клавиши без ожидания кадра дали версию 4 и сохранили текст после закрытия окна.")
+}
+
 func проверитьЗамерВвода(_ программа: URL, корень: URL, каталог: URL) throws {
     let архив = каталог.appending(path: "ЗамерВвода", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: архив, withIntermediateDirectories: false)
@@ -628,6 +659,7 @@ func выполнить() throws {
     try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
     guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
     else { throw ОтказПроверки.каталог }
+    try проверитьПакетКлавиш(программа, корень: корень, каталог: каталог, нуженПоказ: нуженПоказ)
     if нуженПоказ {
         try проверитьВосстановлениеПрокрутки(программа, корень: корень, каталог: каталог)
         try проверитьЗамерВвода(программа, корень: корень, каталог: каталог)
