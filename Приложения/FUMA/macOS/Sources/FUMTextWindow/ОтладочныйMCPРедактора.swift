@@ -76,15 +76,43 @@ struct ОтладочныйMCPРедактора {
     }
 
     private let сеанс: СеансОкнаТекста
+    private let лентаДоски = ЛентаДоски()
     private var стадия = Стадия.ожидание
     private let версия = "2025-06-18"
     private static let пределСтраницыЛенты = 16
+
+    @MainActor private final class ЛентаДоски {
+        private(set) var записи: [НаблюдениеРедактораFUMA] = []
+        private var задача: Task<Void, Never>?
+
+        func начать(_ сеанс: СеансОкнаТекста) throws {
+            guard задача == nil else { return }
+            let поток = try сеанс.наблюдатьДоску()
+            задача = Task { [weak self] in
+                defer { self?.задача = nil }
+                do {
+                    for try await запись in поток {
+                        guard let self, !Task.isCancelled else { return }
+                        записи.append(запись)
+                        if записи.count > ОтладочныйMCPРедактора.пределСтраницыЛенты {
+                            записи.removeFirst()
+                        }
+                    }
+                } catch {
+                    self?.записи.removeAll()
+                }
+            }
+        }
+
+        func остановить() { задача?.cancel() }
+    }
 
     init(сеанс: СеансОкнаТекста) {
         self.сеанс = сеанс
     }
 
     mutating func обслужить() async throws {
+        defer { лентаДоски.остановить() }
         var строка = Data()
         for try await байт in FileHandle.standardInput.bytes {
             if байт == 10 {
@@ -200,6 +228,8 @@ struct ОтладочныйMCPРедактора {
                                    обязательные: ["session", "start", "limit"])],
             ["name": "editor_read_board", "description": "Прочитать текущий текст и его ревизию из памяти редактора",
              "inputSchema": объект([:])],
+            ["name": "editor_read_board_feed", "description": "Получить снимок или следующие подтверждённые ревизии доски",
+             "inputSchema": объект(["after": ревизия])],
             ["name": "editor_read_version_feed", "description": "Прочитать сохранённые переходы и навигацию по версиям",
              "inputSchema": объект(["start": ["type": "integer", "minimum": 1],
                                     "limit": ["type": "integer", "minimum": 1, "maximum": Self.пределСтраницыЛенты]],
@@ -441,6 +471,25 @@ struct ОтладочныйMCPРедактора {
                     "text": сеанс.текстДляДоступности, "revision": сериализовать(сеанс.ревизияРедактора),
                     "version": сериализовать(сеанс.ссылкаНаВерсию)])
             } catch { return отказИнструмента(id, "Снимок доски: \(error)") }
+        case "editor_read_board_feed":
+            do {
+                struct Запрос: Decodable { let after: РевизияРедактораFUMA? }
+                guard Set(аргументы.keys).isSubset(of: ["after"]) else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let после = try JSONDecoder().decode(Запрос.self, from: данные).after
+                try лентаДоски.начать(сеанс)
+                let текущая = сеанс.ревизияРедактора
+                let новые = лентаДоски.записи.filter {
+                    guard let после else { return false }
+                    return $0.ревизия.сеанс == после.сеанс && $0.ревизия.номер > после.номер
+                }
+                if после == текущая || (!новые.isEmpty && после?.номер == новые[0].ревизия.номер - 1) {
+                    return try результатИнструмента(id, "Лента доски", ["events": сериализовать(новые)])
+                }
+                return try результатИнструмента(id, "Начальный снимок доски", ["events": [],
+                    "snapshot": ["text": сеанс.текстДляДоступности, "revision": сериализовать(текущая),
+                                 "version": сериализовать(сеанс.ссылкаНаВерсию)]])
+            } catch { return отказИнструмента(id, "Лента доски: \(error)") }
         case "editor_read_version_feed":
             do {
                 guard Set(аргументы.keys) == ["start", "limit"] else { throw ОтказИстории.неверныйВход }

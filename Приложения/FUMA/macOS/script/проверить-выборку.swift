@@ -137,7 +137,7 @@ struct СеансПроверки {
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_test_key", "editor_test_history_move", "editor_selection", "editor_restore_selection", "editor_search_history", "editor_preview_selective_undo", "editor_apply_selective_undo",
-            "editor_read_board", "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
+            "editor_read_board", "editor_read_board_feed", "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history"]
@@ -651,7 +651,13 @@ func проверитьПакетКлавиш(_ программа: URL, кор�
             }
         }
         let пустаяДоска = try сеанс.инструмент("editor_read_board", [:])
-        guard пустаяДоска["text"] as? String == ""
+        let началоЛенты = try сеанс.инструмент("editor_read_board_feed", [:])
+        guard пустаяДоска["text"] as? String == "",
+              let снимок = началоЛенты["snapshot"] as? Объект,
+              NSDictionary(dictionary: снимок).isEqual(to: пустаяДоска),
+              let началоРевизий = снимок["revision"] as? Объект,
+              let начальныйНомер = началоРевизий["номер"] as? Int,
+              let UUIDСеанса = началоРевизий["сеанс"] as? String
         else { throw ОтказПроверки.результат("начальный снимок доски") }
         let пакет = try сеанс.инструмент("editor_test_key", ["count": 4])
         let доска = try сеанс.инструмент("editor_read_board", [:])
@@ -661,6 +667,17 @@ func проверитьПакетКлавиш(_ программа: URL, кор�
               NSDictionary(dictionary: доска).isEqual(to: повторДоски)
         else { throw ОтказПроверки.результат("подтверждённый снимок доски") }
         _ = try сеанс.инструмент("editor_read_board", ["write": true], ожидаетсяОтказ: true)
+        let ответЛенты = try сеанс.инструмент("editor_read_board_feed", ["after": началоРевизий])
+        guard let события = ответЛенты["events"] as? [Объект], события.count == 4,
+              события.compactMap({ ($0["ревизия"] as? Объект)?["номер"] as? Int }) ==
+                Array((начальныйНомер + 1)...(начальныйНомер + 4)),
+              события.allSatisfy({ ($0["ревизия"] as? Объект)?["сеанс"] as? String == UUIDСеанса })
+        else { throw ОтказПроверки.результат("последовательность ленты доски") }
+        let переподключение = try сеанс.инструмент("editor_read_board_feed",
+            ["after": ["сеанс": UUID().uuidString, "номер": 0]])
+        guard let свежийСнимок = переподключение["snapshot"] as? Объект,
+              NSDictionary(dictionary: свежийСнимок).isEqual(to: доска)
+        else { throw ОтказПроверки.результат("повторная синхронизация доски") }
         guard let кадр = пакет["frame"] as? Int else { throw ОтказПроверки.результат("кадр после пакета клавиш") }
         if нуженПоказ { try сеанс.ждатьКадр(кадр) }
         let область = try сеанс.инструмент("editor_viewport", [:])
