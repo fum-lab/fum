@@ -284,6 +284,9 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   components="$values/Компоненты-даты"
   check "$components/проверка.jsonl" "$components/ожидание.jsonl" "$components/переводы.json" перевод-компонентов-даты 271
   bash "$components/проверить-эффекты.sh" "$dir/$program" xcrun simctl spawn -s "$id"
+  paths="$values/Пути-индексов"
+  check "$paths/проверка.jsonl" "$paths/ожидание.jsonl" "$paths/переводы.json" перевод-путей-индексов 47 "$values/сверить-хеши.jq"
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" IndexPath xcrun simctl spawn -s "$id"
   decimals="$values/Десятичные"
   check "$decimals/проверка.jsonl" "$decimals/ожидание.jsonl" "$decimals/переводы.json" перевод-десятичных 60
   bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" Decimal xcrun simctl spawn -s "$id"

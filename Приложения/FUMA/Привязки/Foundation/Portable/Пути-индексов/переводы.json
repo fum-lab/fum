@@ -1,4 +1,5 @@
 {
   "macOS": "779b019dd2ea608ba77f03bec85d043bf79417e4dd82e72144cc5d37e0517bf8",
-  "Linux": "5f8adfbe5cdc5d361adce68d536fac3b894f0177467e4ec79e072db58eae2abe"
+  "Linux": "5f8adfbe5cdc5d361adce68d536fac3b894f0177467e4ec79e072db58eae2abe",
+  "Simulator": "779b019dd2ea608ba77f03bec85d043bf79417e4dd82e72144cc5d37e0517bf8"
 }
