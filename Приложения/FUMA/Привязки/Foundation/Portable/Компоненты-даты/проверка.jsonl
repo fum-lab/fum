@@ -23,3 +23,66 @@
 {"id":"23","операция":"Foundation.DateComponents.year(DateComponents)","аргументы":{"1":"@leap"}}
 {"id":"24","операция":"Foundation.DateComponents.nanosecond(DateComponents,Int?) set","аргументы":{"1":"@leap","2":"null"}}
 {"id":"25","операция":"Foundation.DateComponents.nanosecond(DateComponents)","аргументы":{"1":"@leap"}}
+{"id":"26","операция":"Foundation.DateComponents.dayOfYear(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"27","операция":"Foundation.DateComponents.dayOfYear(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"60"}}
+{"id":"28","операция":"Foundation.DateComponents.dayOfYear(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"29","операция":"Foundation.DateComponents.dayOfYear(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"30","операция":"Foundation.DateComponents.dayOfYear(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"31","операция":"Foundation.DateComponents.era(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"32","операция":"Foundation.DateComponents.era(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"1"}}
+{"id":"33","операция":"Foundation.DateComponents.era(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"34","операция":"Foundation.DateComponents.era(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"35","операция":"Foundation.DateComponents.era(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"36","операция":"Foundation.DateComponents.hour(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"37","операция":"Foundation.DateComponents.hour(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"23"}}
+{"id":"38","операция":"Foundation.DateComponents.hour(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"39","операция":"Foundation.DateComponents.hour(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"40","операция":"Foundation.DateComponents.hour(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"41","операция":"Foundation.DateComponents.minute(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"42","операция":"Foundation.DateComponents.minute(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"59"}}
+{"id":"43","операция":"Foundation.DateComponents.minute(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"44","операция":"Foundation.DateComponents.minute(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"45","операция":"Foundation.DateComponents.minute(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"46","операция":"Foundation.DateComponents.second(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"47","операция":"Foundation.DateComponents.second(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"58"}}
+{"id":"48","операция":"Foundation.DateComponents.second(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"49","операция":"Foundation.DateComponents.second(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"50","операция":"Foundation.DateComponents.second(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"51","операция":"Foundation.DateComponents.quarter(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"52","операция":"Foundation.DateComponents.quarter(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"1"}}
+{"id":"53","операция":"Foundation.DateComponents.quarter(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"54","операция":"Foundation.DateComponents.quarter(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"55","операция":"Foundation.DateComponents.quarter(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"56","операция":"Foundation.DateComponents.weekOfMonth(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"57","операция":"Foundation.DateComponents.weekOfMonth(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"5"}}
+{"id":"58","операция":"Foundation.DateComponents.weekOfMonth(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"59","операция":"Foundation.DateComponents.weekOfMonth(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"60","операция":"Foundation.DateComponents.weekOfMonth(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"61","операция":"Foundation.DateComponents.weekOfYear(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"62","операция":"Foundation.DateComponents.weekOfYear(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"9"}}
+{"id":"63","операция":"Foundation.DateComponents.weekOfYear(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"64","операция":"Foundation.DateComponents.weekOfYear(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"65","операция":"Foundation.DateComponents.weekOfYear(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"66","операция":"Foundation.DateComponents.weekday(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"67","операция":"Foundation.DateComponents.weekday(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"3"}}
+{"id":"68","операция":"Foundation.DateComponents.weekday(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"69","операция":"Foundation.DateComponents.weekday(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"70","операция":"Foundation.DateComponents.weekday(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"71","операция":"Foundation.DateComponents.weekdayOrdinal(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"72","операция":"Foundation.DateComponents.weekdayOrdinal(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"4"}}
+{"id":"73","операция":"Foundation.DateComponents.weekdayOrdinal(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"74","операция":"Foundation.DateComponents.weekdayOrdinal(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"75","операция":"Foundation.DateComponents.weekdayOrdinal(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"76","операция":"Foundation.DateComponents.yearForWeekOfYear(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"77","операция":"Foundation.DateComponents.yearForWeekOfYear(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"2000"}}
+{"id":"78","операция":"Foundation.DateComponents.yearForWeekOfYear(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"79","операция":"Foundation.DateComponents.yearForWeekOfYear(DateComponents,Int?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"80","операция":"Foundation.DateComponents.yearForWeekOfYear(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"81","операция":"Foundation.DateComponents.isLeapMonth(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"82","операция":"Foundation.DateComponents.isLeapMonth(DateComponents,Bool?) set","аргументы":{"1":"@partial","2":"true"}}
+{"id":"83","операция":"Foundation.DateComponents.isLeapMonth(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"84","операция":"Foundation.DateComponents.isLeapMonth(DateComponents,Bool?) set","аргументы":{"1":"@partial","2":"false"}}
+{"id":"85","операция":"Foundation.DateComponents.isLeapMonth(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"86","операция":"Foundation.DateComponents.isLeapMonth(DateComponents,Bool?) set","аргументы":{"1":"@partial","2":"null"}}
+{"id":"87","операция":"Foundation.DateComponents.isLeapMonth(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"88","операция":"Foundation.DateComponents.date(DateComponents)","аргументы":{"1":"@partial"}}
