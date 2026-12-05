@@ -37,6 +37,7 @@ struct ОтладочныйMCPРедактора {
     private struct ЗапросСрезаЖурналов: Decodable {
         let session: UUID
         let frames, versions: ЗапросЛентыПереходов
+        let sizes: ЗапросЛентыПереходов?
     }
 
     private struct АдресВыборки: Codable {
@@ -188,7 +189,9 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект(["session": ["type": "string", "format": "uuid"],
                                     "frames": объект(["start": целое, "limit": пределСтраницы], обязательные: ["start", "limit"]),
                                     "versions": объект(["start": ["type": "integer", "minimum": 1], "limit": пределСтраницы],
-                                                       обязательные: ["start", "limit"])],
+                                                       обязательные: ["start", "limit"]),
+                                    "sizes": объект(["start": ["type": "integer", "minimum": 1], "limit": пределСтраницы],
+                                                    обязательные: ["start", "limit"])],
                                    обязательные: ["session", "frames", "versions"])],
             ["name": "editor_restore_selection", "description": "Восстановить фрагмент из записанной версии в текущую выборку",
              "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
@@ -302,21 +305,28 @@ struct ОтладочныйMCPРедактора {
             } catch { return отказИнструмента(id, "Повтор ввода: \(error)") }
         case "editor_read_history_slice":
             do {
-                guard Set(аргументы.keys) == ["session", "frames", "versions"],
+                let ключи: Set<String> = ["session", "frames", "versions"]
+                let размеры = аргументы["sizes"] as? Объект
+                guard Set(аргументы.keys) == ключи || Set(аргументы.keys) == ключи.union(["sizes"]),
+                      аргументы["sizes"] == nil || размеры.map({ Set($0.keys) == ["start", "limit"] }) == true,
                       let кадры = аргументы["frames"] as? Объект, Set(кадры.keys) == ["start", "limit"],
                       let версии = аргументы["versions"] as? Объект, Set(версии.keys) == ["start", "limit"]
                 else { throw ОтказИстории.неверныйВход }
                 let данные = try JSONSerialization.data(withJSONObject: аргументы)
                 let запрос = try JSONDecoder().decode(ЗапросСрезаЖурналов.self, from: данные)
                 let пределы = 1...Self.пределСтраницыЛенты
-                guard пределы.contains(запрос.frames.limit), пределы.contains(запрос.versions.limit)
+                guard пределы.contains(запрос.frames.limit), пределы.contains(запрос.versions.limit),
+                      запрос.sizes.map({ $0.start >= 1 && пределы.contains($0.limit) }) ?? true
                 else { throw ОтказИстории.неверныйВход }
                 let срез = try сеанс.срезЖурналов(сеансПоказа: запрос.session,
-                    предъявления: (запрос.frames.start, запрос.frames.limit), версии: (запрос.versions.start, запрос.versions.limit))
-                return try результатИнструмента(id, "Срез журналов редактора", [
+                    предъявления: (запрос.frames.start, запрос.frames.limit), версии: (запрос.versions.start, запрос.versions.limit),
+                    размеры: запрос.sizes.map { ($0.start, $0.limit) })
+                var ответ: Объект = try [
                     "session": срез.сеансПоказа.uuidString, "frames": сериализовать(срез.предъявления),
                     "versions": сериализовать(срез.версии), "links": сериализовать(срез.связи),
-                ])
+                ]
+                if let размеры = срез.размеры { ответ["sizes"] = try сериализовать(размеры) }
+                return результатИнструмента(id, "Срез журналов редактора", ответ)
             } catch { return отказИнструмента(id, "Срез журналов: \(error)") }
         case "editor_test_restore_pointer" where сеанс.изолированнаяПроверкаMCP:
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }

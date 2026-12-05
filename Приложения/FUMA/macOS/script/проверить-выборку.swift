@@ -77,7 +77,7 @@ struct СеансПроверки {
         следующий += 1
         try записать(["jsonrpc": "2.0", "id": номер, "method": метод, "params": параметры])
         var строка = Data()
-        while строка.count < 8192, let байт = try выход.read(upToCount: 1)?.first {
+        while строка.count < 16 * 1024, let байт = try выход.read(upToCount: 1)?.first {
             if байт == 10 {
                 guard let ответ = try JSONSerialization.jsonObject(with: строка) as? Объект,
                       ответ["id"] as? Int == номер, let итог = ответ["result"] as? Объект
@@ -422,6 +422,18 @@ func выполнить() throws {
         }
         let подменаАдреса: Объект = ["номер": 1, "хэшЗаписи": String(repeating: "0", count: 64)]
         _ = try сеанс.инструмент("editor_replay_input", ["version": подменаАдреса], ожидаетсяОтказ: true)
+        guard срез["sizes"] == nil else { throw ОтказПроверки.результат("не запрошены размеры") }
+        var запросСреза: Объект = ["session": архивныйСеанс.uuidString,
+            "frames": ["start": 0, "limit": 1], "versions": ["start": 2, "limit": 1],
+            "sizes": ["start": 2, "limit": 1]]
+        var полныйСрез = try сеанс.инструмент("editor_read_history_slice", запросСреза)
+        guard let размерыСреза = полныйСрез.removeValue(forKey: "sizes") as? Объект,
+              let отдельныеРазмеры = непросмотренныйРазмер["page"] as? Объект,
+              NSDictionary(dictionary: размерыСреза).isEqual(to: отдельныеРазмеры),
+              NSDictionary(dictionary: полныйСрез).isEqual(to: срез)
+        else { throw ОтказПроверки.результат("размер без кадра в общем срезе") }
+        запросСреза["sizes"] = ["start": 1, "limit": 17]
+        _ = try сеанс.инструмент("editor_read_history_slice", запросСреза, ожидаетсяОтказ: true)
         let вход: Объект = ["query": "a", "depth": 3]
         let ответ = try сеанс.инструмент("editor_search_history", вход)
         let толькоТекущая = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 1])
