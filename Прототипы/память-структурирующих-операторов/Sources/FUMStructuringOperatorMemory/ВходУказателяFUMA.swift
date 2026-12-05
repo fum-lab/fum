@@ -79,6 +79,8 @@ public struct ГеометрияПредъявленияFUMA: Codable, Equatable
         return Self(исходник: исходник, текстура: текстура)
     }
 
+    public var размерИсходника: SIMD2<Int> { исходник }
+
     var прямоугольник: SIMD4<UInt32> {
         .init(UInt32(начало.x), UInt32(начало.y), UInt32(размер.x), UInt32(размер.y))
     }
