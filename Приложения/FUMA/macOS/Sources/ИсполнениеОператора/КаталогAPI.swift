@@ -15,7 +15,7 @@ struct КаталогAPI: Sendable {
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, смещениеData, изменениеData, удалениеData, шагИтератораData
-        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
+        case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case изменениеКомпонентовURL, схемаURL, портURL, путьURL, изменениеПутиURL
 
         var допускаетПересчёт: Bool {
@@ -59,6 +59,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "целое-фиксированной-разрядности")
             case .арифметикаВещественных(let тип):
                 признаки = ("чистая", "нет", "нет", "скалярная-арифметика-\(тип)")
+            case .изменениеВещественного:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-вещественного")
             case .правилоОкругления:
                 признаки = ("чистая", "нет", "нет", "явное-правило-округления")
             case .изменениеЧисла:
@@ -210,6 +212,7 @@ struct КаталогAPI: Sendable {
                 for (имя, результат, вызов) in [
                     ("isFinite", "Bool", "isFinite"), ("isNormal", "Bool", "isNormal"),
                     ("isSubnormal", "Bool", "isSubnormal"), ("isZero", "Bool", "isZero"),
+                    ("isNaN", "Bool", "isNaN"),
                     ("magnitude", тип, "magnitude"), ("rounded", тип, "rounded()"),
                     ("squareRoot", тип, "squareRoot()")
                 ] {
@@ -218,6 +221,13 @@ struct КаталогAPI: Sendable {
                 }
                 задать("Swift.\(тип).rounded(\(тип),FloatingPointRoundingRule)", тип,
                        "{ $0.rounded($1) } as @Sendable (\(тип), FloatingPointRoundingRule) -> \(тип)", .арифметикаВещественных(тип))
+        for метод in ["formSquareRoot", "negate", "round"] {
+            задать("Swift.\(тип).\(метод)(\(тип)) mutating", "Void",
+                   "{ $0.\(метод)() } as @Sendable (inout \(тип)) -> Void", .изменениеВещественного, изменяет: true)
+        }
+        задать("Swift.\(тип).round(\(тип),FloatingPointRoundingRule) mutating", "Void",
+               "{ $0.round($1) } as @Sendable (inout \(тип), FloatingPointRoundingRule) -> Void",
+               .изменениеВещественного, изменяет: true)
             }
             for режим in ["awayFromZero", "down", "toNearestOrAwayFromZero", "toNearestOrEven", "towardZero", "up"] {
                 задать("Swift.FloatingPointRoundingRule.\(режим)()", "FloatingPointRoundingRule",

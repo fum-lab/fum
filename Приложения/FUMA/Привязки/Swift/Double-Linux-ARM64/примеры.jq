@@ -61,3 +61,26 @@ unary($type; "rounded-fraction"; "rounded"; "2.25"; "2")),
    "операция":("Swift." + $type + ".rounded(" + $type + ",FloatingPointRoundingRule)"),
    "аргументы":{"1":$input.value,"2":("@" + $rule.mode)},
    "результат":$rule.results[$input.key]}))
+,
+(["Double","Float","Float16"][] as $type |
+ def step($id; $method; $args; $result):
+   {id:($type + "-cell-" + $id), "операция":("Swift." + $type + "." + $method),
+    "аргументы":$args, "результат":$result};
+ def seed($slot; $value):
+   ($type + "-" + $slot) as $name |
+   step($slot + "-seed"; "+(" + $type + "," + $type + ")";
+        {"1":$value,"2":"0","сохранить":$name}; (("@" + $name) | tojson));
+ def ref($slot): "@" + $type + "-" + $slot;
+ def change($slot; $id; $method):
+   step($id; $method + "(" + $type + ") mutating"; {"1":ref($slot)}; "null");
+ def read($slot; $id; $method; $result):
+   step($id; $method + "(" + $type + ")"; {"1":ref($slot)}; $result);
+ seed("default"; "2.5"), change("default"; "default-round"; "round"), read("default"; "default-read"; "magnitude"; "3"),
+ seed("down"; "-2.25"),
+ step("down-round"; "round(" + $type + ",FloatingPointRoundingRule) mutating"; {"1":ref("down"),"2":"@down"}; "null"),
+ read("down"; "down-read"; "rounded"; "-3"),
+ seed("zero"; "0"), change("zero"; "negate"; "negate"), read("zero"; "negative-zero"; "rounded"; "-0"),
+ seed("root"; "2.25"), change("root"; "root"; "formSquareRoot"), read("root"; "root-read"; "magnitude"; "1.5"),
+ seed("nan"; "-1"), change("nan"; "nan-root"; "formSquareRoot"), read("nan"; "nan-read"; "isNaN"; "true"),
+ read("nan"; "nan-finite"; "isFinite"; "false"),
+ (read("nan"; "nan-output"; "magnitude"; null) | del(.["результат"]) + {"ошибка":"недопустимый-результат"}))
