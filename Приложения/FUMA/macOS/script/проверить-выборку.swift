@@ -76,7 +76,7 @@ struct СеансПроверки {
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history",
-            "editor_read_frame_episode", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
+            "editor_read_frame_episode", "editor_read_frame_feed", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
@@ -259,6 +259,15 @@ func выполнить() throws {
         guard let строки = ответЭпизода["rows"] else { throw ОтказПроверки.результат("нет строк эпизода") }
         let эпизод = try JSONDecoder().decode([ЖурналПредъявленияFUMA.СтрокаЭпизода].self,
             from: JSONSerialization.data(withJSONObject: строки))
+        let ответЛенты = try сеанс.инструмент("editor_read_frame_feed", ["session": архивныйСеанс.uuidString, "start": 0, "limit": 1])
+        guard let страница = ответЛенты["page"] else { throw ОтказПроверки.результат("нет страницы ленты") }
+        let лента = try JSONDecoder().decode(ЖурналПредъявленияFUMA.СтраницаЛенты.self,
+            from: JSONSerialization.data(withJSONObject: страница))
+        guard лента.записи == 0..<1, лента.следующаяЗапись == nil,
+              лента.строки == Array(эпизод.prefix(2)) + Array(эпизод.suffix(1))
+        else { throw ОтказПроверки.результат("архивная страница ленты") }
+        _ = try сеанс.инструмент("editor_read_frame_feed",
+            ["session": архивныйСеанс.uuidString, "start": 0, "limit": 17], ожидаетсяОтказ: true)
         let вход: Объект = ["query": "a", "depth": 3]
         let ответ = try сеанс.инструмент("editor_search_history", вход)
         let толькоТекущая = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 1])

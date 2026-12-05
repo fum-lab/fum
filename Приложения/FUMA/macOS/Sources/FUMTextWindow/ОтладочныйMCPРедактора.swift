@@ -25,6 +25,11 @@ struct ОтладочныйMCPРедактора {
         let record: Int
     }
 
+    private struct ЗапросЛенты: Decodable {
+        let session: UUID
+        let start, limit: Int
+    }
+
     private struct АдресВыборки: Codable {
         let start, end: Int
         let version: СсылкаНаВерсиюFUMA
@@ -57,6 +62,7 @@ struct ОтладочныйMCPРедактора {
     private let сеанс: СеансОкнаТекста
     private var стадия = Стадия.ожидание
     private let версия = "2025-06-18"
+    private static let пределСтраницыЛенты = 16
 
     init(сеанс: СеансОкнаТекста) {
         self.сеанс = сеанс
@@ -152,6 +158,10 @@ struct ОтладочныйMCPРедактора {
             ["name": "editor_read_frame_episode", "description": "Прочитать архивный эпизод кадра без вывода на экран",
              "inputSchema": объект(["session": ["type": "string", "format": "uuid"], "record": целое],
                                    обязательные: ["session", "record"])],
+            ["name": "editor_read_frame_feed", "description": "Прочитать страницу ленты предъявлений одного сеанса",
+             "inputSchema": объект(["session": ["type": "string", "format": "uuid"], "start": целое,
+                                    "limit": ["type": "integer", "minimum": 1, "maximum": Self.пределСтраницыЛенты]],
+                                   обязательные: ["session", "start", "limit"])],
             ["name": "editor_restore_selection", "description": "Восстановить фрагмент из записанной версии в текущую выборку",
              "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
                                    обязательные: ["target", "source", "revision"])],
@@ -213,6 +223,15 @@ struct ОтладочныйMCPРедактора {
                 let строки = try сеанс.эпизодПоказа(сеанс: запрос.session, доЗаписи: запрос.record)
                 return try результатИнструмента(id, "Эпизод кадра", ["rows": сериализовать(строки)])
             } catch { return отказИнструмента(id, "Эпизод кадра: \(error)") }
+        case "editor_read_frame_feed":
+            do {
+                guard Set(аргументы.keys) == ["session", "start", "limit"] else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let запрос = try JSONDecoder().decode(ЗапросЛенты.self, from: данные)
+                guard (1...Self.пределСтраницыЛенты).contains(запрос.limit) else { throw ОтказИстории.неверныйВход }
+                let страница = try сеанс.лентаПоказа(сеанс: запрос.session, сЗаписи: запрос.start, предел: запрос.limit)
+                return try результатИнструмента(id, "Страница ленты предъявлений", ["page": сериализовать(страница)])
+            } catch { return отказИнструмента(id, "Лента предъявлений: \(error)") }
         case "editor_test_restore_pointer" where сеанс.изолированнаяПроверкаMCP:
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
             catch { return отказИнструмента(id, "Проверка указания: \(error)") }
