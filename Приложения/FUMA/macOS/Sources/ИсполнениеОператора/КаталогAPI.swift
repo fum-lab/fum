@@ -196,6 +196,7 @@ struct КаталогAPI: Sendable {
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
         case значениеКодаОшибкиURL, хешКодаОшибкиURL
+        case значениеПутиИндексов, изменениеПутиИндексов
         case десятичноеЗначение, изменениеДесятичного
         case данныеЧасовыхПоясов, настройкиКалендаря
         case значениеНабораСимволов, изменениеНабораСимволов
@@ -293,6 +294,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "значение-набора-символов")
             case .изменениеНабораСимволов:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-набора-символов")
+            case .значениеПутиИндексов:
+                признаки = ("чистая", "нет", "нет", "значение-пути-индексов")
+            case .изменениеПутиИндексов:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-пути-индексов")
             case .десятичноеЗначение:
                 признаки = ("чистая", "нет", "нет", "десятичное-значение")
             case .изменениеДесятичного:
@@ -370,6 +375,46 @@ struct КаталогAPI: Sendable {
                 таблица[имя] = Правило(тип: тип, выражение: выражение,
                                        изменяет: изменяет, эффект: эффект)
             }
+            let путь = "Foundation.IndexPath."
+            задать(путь + "init()", "IndexPath",
+                   "{ IndexPath() } as @Sendable () -> IndexPath", .значениеПутиИндексов)
+            for (метка, тип) in [("index", "IndexPath.Element"), ("indexes", "Array<IndexPath.Element>")] {
+                задать(путь + "init(\(метка):\(тип))", "IndexPath",
+                       "{ IndexPath(\(метка): $0) } as @Sendable (\(тип)) -> IndexPath", .значениеПутиИндексов)
+            }
+            for (знаки, тип) in [(["+"], "IndexPath"), (["!=", "==", "<", "<=", ">", ">="], "Bool")] {
+                for знак in знаки {
+                    задать(путь + "\(знак)(IndexPath,IndexPath)", тип,
+                           "{ $0 \(знак) $1 } as @Sendable (IndexPath, IndexPath) -> \(тип)", .значениеПутиИндексов)
+                }
+            }
+            for (поле, тип) in [("count", "Int"), ("underestimatedCount", "Int"), ("isEmpty", "Bool")] {
+                задать(путь + "\(поле)(IndexPath)", тип,
+                       "{ $0.\(поле) } as @Sendable (IndexPath) -> \(тип)", .значениеПутиИндексов)
+            }
+            задать(путь + "dropLast(IndexPath)", "IndexPath",
+                   "{ $0.dropLast() } as @Sendable (IndexPath) -> IndexPath", .значениеПутиИндексов)
+            for тип in ["Array<IndexPath.Element>", "IndexPath", "IndexPath.Element"] {
+                задать(путь + "appending(IndexPath,\(тип))", "IndexPath",
+                       "{ $0.appending($1) } as @Sendable (IndexPath, \(тип)) -> IndexPath", .значениеПутиИндексов)
+                задать(путь + "append(IndexPath,\(тип)) mutating", "Void",
+                       "{ $0.append($1) } as @Sendable (inout IndexPath, \(тип)) -> Void",
+                       .изменениеПутиИндексов, изменяет: true)
+            }
+            задать(путь + "+=(IndexPath,IndexPath) mutating", "Void",
+                   "{ $0 += $1 } as @Sendable (inout IndexPath, IndexPath) -> Void",
+                   .изменениеПутиИндексов, изменяет: true)
+            for метод in ["removeFirst", "removeLast"] {
+                задать(путь + "\(метод)(IndexPath,Int) mutating", "Void",
+                       "{ $0.\(метод)($1) } as @Sendable (inout IndexPath, Int) -> Void",
+                       .изменениеПутиИндексов, изменяет: true)
+            }
+            for метод in ["reverse", "sort"] {
+                задать(путь + "\(метод)(IndexPath) mutating", "Void",
+                       "{ $0.\(метод)() } as @Sendable (inout IndexPath) -> Void",
+                       .изменениеПутиИндексов, изменяет: true)
+            }
+
             let decimal = "Foundation.Decimal."
             задать(decimal + "init()", "Decimal", "{ Decimal() } as @Sendable () -> Decimal", .десятичноеЗначение)
             for тип in ["Int", "Int64", "UInt64"] {

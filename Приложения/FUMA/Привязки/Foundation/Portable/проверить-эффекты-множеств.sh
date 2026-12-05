@@ -2,13 +2,14 @@
 set -euo pipefail
 fum=${1:?Нужен исполняемый файл FUMA}
 shift
-family=${1:?Нужно семейство IndexSet, CharacterSet или Decimal}
+family=${1:?Нужно семейство IndexSet, CharacterSet, Decimal или IndexPath}
 shift
 dir=$(dirname "$0")
 case "$family" in
     IndexSet) fixture="$dir/Индексы"; value=значение-множества-индексов; mutation=изменение-множества-индексов ;;
     CharacterSet) fixture="$dir/Наборы-символов"; value=значение-набора-символов; mutation=изменение-набора-символов ;;
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
+    IndexPath) fixture="$dir/Пути-индексов"; value=значение-пути-индексов; mutation=изменение-пути-индексов ;;
     *) exit 2 ;;
 esac
 prefix="Foundation.$family."
