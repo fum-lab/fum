@@ -200,7 +200,19 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     _ = try сеанс.инструмент("editor_test_surface", ["width": цельШирины])
     let второйРазмер = try сеанс.ждатьРазмер(после: первыйРазмер.поколение)
     guard второйРазмер.ширина != первыйРазмер.ширина else { throw ОтказПроверки.результат("изменение ширины") }
-    if нуженПоказ { try сеанс.ждатьКадр(1) }
+    let ожидаемаяШирина = Int(Double(второйРазмер.ширина) / (второйРазмер.масштаб ?? масштаб))
+    let пределРаскладки = ContinuousClock.now.advanced(by: .seconds(5))
+    var кадрДоПравки: Int?
+    repeat {
+        let состояние = try сеанс.инструмент("editor_selection", ["start": 0, "end": 0])
+        if состояние["layoutWidth"] as? Int == ожидаемаяШирина {
+            кадрДоПравки = состояние["frame"] as? Int
+            break
+        }
+        Thread.sleep(forTimeInterval: 0.05)
+    } while ContinuousClock.now < пределРаскладки
+    guard let кадрДоПравки else { throw ОтказПроверки.результат("перераскладка по изменённой ширине") }
+    if нуженПоказ { try сеанс.ждатьКадр(кадрДоПравки) }
     let источник = try сеанс.инструмент("editor_selection", ["start": 0, "end": 1, "version": 0])
     let цель = try сеанс.инструмент("editor_selection", ["start": 1, "end": 2])
     guard let адресИсточника = источник["selection"] as? Объект, let адресЦели = цель["selection"],
@@ -214,7 +226,7 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     let замена: Объект = ["source": адресИсточника, "target": адресЦели, "revision": ревизия]
     let прежниеПиксели = нуженПоказ ? try сеанс.инструмент("editor_test_pixels", [:]) : nil
     let итог = try сеанс.инструмент(нуженПоказ ? "editor_test_restore_pointer" : "editor_restore_selection", замена)
-    guard итог["outcome"] as? String == "сохранено", итог["frame"] as? Int == 2,
+    guard итог["outcome"] as? String == "сохранено", итог["frame"] as? Int == кадрДоПравки + 1,
           let запись = итог["version"] else { throw ОтказПроверки.результат("восстановление") }
     let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: запись))
     _ = try сеанс.инструмент("editor_restore_selection", замена, ожидаетсяОтказ: true)
@@ -223,7 +235,7 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     if нуженПоказ {
         guard итог["pointerSelection"] as? String == "a",
               let прежнееСвидетельство = итог["pointerSnapshot"] as? Объект,
-              прежнееСвидетельство["кадр"] as? Int == 1,
+              прежнееСвидетельство["кадр"] as? Int == кадрДоПравки,
               прежнееСвидетельство["запись"] as? Int == прежниеПиксели?["record"] as? Int,
               let данные = прежнееСвидетельство["свидетельство"] as? Объект,
               данные["sha256"] as? String == прежниеПиксели?["sha256"] as? String,
@@ -232,12 +244,12 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
         else { throw ОтказПроверки.результат("указание по предыдущему показу") }
         указаниеИзОкна = (try JSONDecoder().decode(РевизияРедактораFUMA.self,
             from: JSONSerialization.data(withJSONObject: ревизияПослеПравки)), прежнееСвидетельство, причины)
-        print("Событие AppKit после правки: FUMA прочитала прежнюю графему и свидетельство кадра 1.")
-        try сеанс.ждатьКадр(2)
+        print("Событие AppKit после правки: FUMA прочитала прежнюю графему и свидетельство кадра \(кадрДоПравки).")
+        try сеанс.ждатьКадр(кадрДоПравки + 1)
         let снимок = try сеанс.инструмент("editor_test_pixels", [:])
-        guard снимок["source"] as? String == "текстураMetal", снимок["frame"] as? Int == 2,
+        guard снимок["source"] as? String == "текстураMetal", снимок["frame"] as? Int == кадрДоПравки + 1,
               let ширина = снимок["width"] as? Int, let высота = снимок["height"] as? Int,
-              снимок["firstPixelBGRA"] as? [Int] == [0, 0, 0, 255],
+              снимок["firstPixelBGRA"] as? [Int] == [255, 255, 255, 255],
               let хэш = снимок["sha256"] as? String, хэш.utf8.count == 64,
               let запись = снимок["record"] as? Int else {
             let поля = ["source", "frame", "width", "height", "firstPixelBGRA", "record"]
@@ -257,7 +269,7 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     var внеКадра = указание
     внеКадра["record"] = 1
     _ = try сеанс.инструмент("editor_test_delayed_pointer", внеКадра, ожидаетсяОтказ: true)
-    return (uuid, 2, версия, [первыйРазмер, второйРазмер], свидетельство, указаниеИзОкна)
+    return (uuid, кадрДоПравки + 1, версия, [первыйРазмер, второйРазмер], свидетельство, указаниеИзОкна)
 }
 
 func записатьАктивныйLEAP(_ корень: URL, каталог: URL) throws {
@@ -578,7 +590,11 @@ func выполнить() throws {
               let адресТекущей = (цель as? Объект)?["version"] as? Объект,
               NSDictionary(dictionary: запрошенная).isEqual(to: адресЗапрошенной),
               NSDictionary(dictionary: текущая).isEqual(to: адресТекущей),
-              NSDictionary(dictionary: послеОтказа).isEqual(to: цельВставки)
+              let ревизияПослеОтказа = послеОтказа["revision"] as? Объект,
+              let цельПослеОтказа = послеОтказа["selection"] as? Объект,
+              let исходнаяЦель = цель as? Объект,
+              NSDictionary(dictionary: ревизияПослеОтказа).isEqual(to: ревизия),
+              NSDictionary(dictionary: цельПослеОтказа).isEqual(to: исходнаяЦель)
         else { throw ОтказПроверки.результат("структурированный конфликт цели восстановления") }
         let восстановление = try сеанс.инструмент("editor_restore_selection", запрос)
         guard восстановление["outcome"] as? String == "сохранено", let новаяСсылка = восстановление["version"]
@@ -634,7 +650,7 @@ func выполнить() throws {
         let показ = показы[свидетельство.запись]
         guard let снимок = показ.снимок, снимок.sha256 == свидетельство.отпечаток,
               (показ.ширина, показ.высота) == (свидетельство.ширина, свидетельство.высота),
-              снимок.первыйПиксельBGRA == [0, 0, 0, 255],
+              снимок.первыйПиксельBGRA == [255, 255, 255, 255],
               снимок.источник == .текстураMetal else { throw ОтказПроверки.результат("архив снимка") }
         guard показ.подтверждено && показ.кадр == итог.кадр && показ.версия == итог.версия,
               показ.сцена != nil, let поколение = показ.поколениеРазмера else { throw ОтказПроверки.квитанцияКадра(итог.кадр) }

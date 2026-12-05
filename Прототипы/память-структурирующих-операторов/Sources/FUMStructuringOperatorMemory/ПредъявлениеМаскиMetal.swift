@@ -65,8 +65,10 @@ public struct ПредъявлениеМаскиMetal {
         return КопияТекстуры(буфер: буфер, команда: команда, ширина: ширина, высота: высота, шаг: шаг)
     }
 
-    public init(программа: ОпределениеОператора, устройство: any MTLDevice) throws {
-        let наблюдение = try AutomationExecutor.выполнить(программа, вход: .текст(#"{"версия":2}"#))
+    public init(программа: ОпределениеОператора, устройство: any MTLDevice, тёмныеГлифы: Bool = false) throws {
+        struct Вход: Encodable { let версия: Int; let тёмныеГлифы: Bool }
+        let вход = try каноническиеДанные(Вход(версия: 2, тёмныеГлифы: тёмныеГлифы))
+        let наблюдение = try AutomationExecutor.выполнить(программа, вход: .текст(String(decoding: вход, as: UTF8.self)))
         guard case .текст(let json) = наблюдение.результат else { throw РастрMetal.Ошибка.команда }
         let выпуск = try JSONDecoder().decode(Выпуск.self, from: Data(json.utf8))
         guard выпуск.профиль == "fum.предъявление-маски-metal.2" else { throw РастрMetal.Ошибка.команда }

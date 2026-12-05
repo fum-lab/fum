@@ -50,6 +50,25 @@
               "        const uint2 sample = (p - origin) * source / content;\n",
               "        level = float(min(mask[sample.y * source.x + sample.x], 255u)) / 255.0f;\n",
               "    }\n",
+              [
+                "если",
+                [
+                  "равно",
+                  [
+                    "путь-или-null",
+                    [
+                      "переменная",
+                      "вход"
+                    ],
+                    "тёмныеГлифы"
+                  ],
+                  [
+                    "истина"
+                  ]
+                ],
+                "    level = 1.0f - level;\n",
+                ""
+              ],
               "    target.write(float4(level, level, level, 1.0f), p);\n",
               "}\n"
             ]
