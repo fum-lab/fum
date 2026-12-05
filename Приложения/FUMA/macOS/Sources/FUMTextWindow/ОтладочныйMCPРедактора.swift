@@ -169,6 +169,9 @@ struct ОтладочныйMCPРедактора {
                                     "depth": ["type": "integer", "minimum": 1, "maximum": СеансОкнаТекста.пределГлубиныПоиска],
                                     "version": версия],
                                    обязательные: ["query", "depth"])],
+            ["name": "editor_replay_layout", "description": "Повторить разбиение строк из архивного кадра",
+             "inputSchema": объект(["session": ["type": "string", "format": "uuid"], "record": целое],
+                                   обязательные: ["session", "record"])],
             ["name": "editor_replay_scroll", "description": "Повторить выбор видимых строк из архивного кадра",
              "inputSchema": объект(["session": ["type": "string", "format": "uuid"], "record": целое],
                                    обязательные: ["session", "record"])],
@@ -280,6 +283,17 @@ struct ОтладочныйMCPРедактора {
                     ["matches": сериализовать(адреса.map(АдресВыборки.init)),
                      "revision": сериализовать(сеанс.ревизияРедактора)])
             } catch { return отказИнструмента(id, "Поиск в истории: \(error)") }
+        case "editor_replay_layout":
+            do {
+                guard Set(аргументы.keys) == ["session", "record"] else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let запрос = try JSONDecoder().decode(ЗапросЭпизода.self, from: данные)
+                guard let повтор = try сеанс.повторитьРазбиение(сеанс: запрос.session, запись: запрос.record)
+                else { return отказИнструмента(id, "У кадра нет подтверждённого разбиения строк") }
+                return try результатИнструмента(id, "Повтор разбиения строк", ["frame": повтор.кадр,
+                    "rows": повтор.строк, "programSha256": повтор.отпечатокПрограммы,
+                    "rangesSha256": повтор.отпечатокДиапазонов, "version": сериализовать(повтор.версия)])
+            } catch { return отказИнструмента(id, "Повтор разбиения: \(error)") }
         case "editor_replay_scroll":
             do {
                 guard Set(аргументы.keys) == ["session", "record"] else { throw ОтказИстории.неверныйВход }

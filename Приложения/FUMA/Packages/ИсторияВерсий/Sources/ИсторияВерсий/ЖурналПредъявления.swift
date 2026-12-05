@@ -369,6 +369,26 @@ public final class ЖурналПредъявленияFUMA {
         }
     }
 
+    public struct ПовторРазбиения: Sendable {
+        public let кадр: Int
+        public let версия: СсылкаНаВерсиюFUMA
+        public let строк: Int
+        public let отпечатокПрограммы, отпечатокДиапазонов: String
+    }
+
+    public static func повторитьРазбиение(каталог: URL, сеанс: UUID, запись: Int,
+                                        открытый: ЖурналПредъявленияFUMA? = nil) throws -> ПовторРазбиения? {
+        guard let кадр = try прочитатьЗапись(запись, каталог: каталог, сеанс: сеанс, открытый: открытый),
+              кадр.подтверждено, let сцена = кадр.сцена, let определение = сцена.определениеРазбиения
+        else { return nil }
+        let диапазоны = try сцена.повторитьРазбиениеСтрок()
+        let байты = try каноническиеДанные(диапазоны.map { [$0.lowerBound, $0.upperBound] })
+        let программа = SHA256.hash(data: определение).map { String(format: "%02x", $0) }.joined()
+        let результат = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
+        return .init(кадр: кадр.кадр, версия: кадр.версия, строк: диапазоны.count,
+                     отпечатокПрограммы: программа, отпечатокДиапазонов: результат)
+    }
+
     public struct ПовторПрокрутки: Sendable {
         public let кадр: Int
         public let версия: СсылкаНаВерсиюFUMA
