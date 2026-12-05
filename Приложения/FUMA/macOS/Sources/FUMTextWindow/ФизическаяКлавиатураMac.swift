@@ -74,6 +74,7 @@ final class ФизическаяКлавиатураMac {
             (kVK_ANSI_Quote, 52), (kVK_ANSI_Grave, 53), (kVK_ANSI_Comma, 54),
             (kVK_ANSI_Period, 55), (kVK_ANSI_Slash, 56),
             (kVK_RightArrow, 79), (kVK_LeftArrow, 80),
+            (kVK_DownArrow, 81), (kVK_UpArrow, 82),
             (kVK_Control, 224), (kVK_Shift, 225), (kVK_Option, 226), (kVK_Command, 227),
             (kVK_RightControl, 228), (kVK_RightShift, 229), (kVK_RightOption, 230), (kVK_RightCommand, 231),
         ]

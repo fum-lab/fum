@@ -32,6 +32,8 @@ struct ПроверкаФизическойКлавиши {
             ("pp\n", [0, 3], (kVK_Return, "\r")),
             ("pp\n\n", [3, 4], (kVK_Return, "\r")),
             ("pp\n\n\n", [4, 5], (kVK_ANSI_R, "r")),
+            ("pp\n\n\np", [4, 5], (kVK_UpArrow, "\u{f700}")),
+            ("pp\n\n\np", [3, 4], (kVK_DownArrow, "\u{f701}")),
             ("pp\n\n\np", [4, 5], nil),
         ]
         let номер = наблюдения.count
