@@ -64,6 +64,46 @@ case "${1:-}" in
             printf '%s → %s\n' "${profile%:*}" "$actual"
         done
         ;;
+    --границы)
+        [[ $# == 1 ]]
+        graphs="$repo/fuma/packages/три-исполнителя"
+        build="$repo/.fum-sdk/граф-три-исполнителя"
+        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graphs/программа.json" |
+            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/boundary-graph.s"
+        fixtures="$graphs/входы.json"
+        [[ $(jq length "$fixtures") == 9 ]]
+        rows=$(jq -cr '.[]' "$fixtures")
+        while IFS= read -r row; do
+            input=$(jq -ce '."вход"' <<< "$row")
+            expected=$(jq -r '."ответ"' <<< "$row")
+            status=0
+            actual=$(printf '%s' "$input" | "$probe" исполнить --определение "$graphs/программа.json" --вход текст 2>&1) || status=$?
+            if [[ "$expected" == null ]]; then
+                [[ "$status" == 1 ]]
+                jq -e '."код" == "диапазон-JSON"' <<< "$actual" >/dev/null
+            else
+                [[ "$status" == 0 ]]
+                [[ $(jq -er '."результат"."значение"' <<< "$actual") == "$expected" ]]
+            fi
+        done <<< "$rows"
+        jq -r '.[] | ".quad " + ((."вход" + [."ответ" // 0, (if ."ответ" == null then 0 else 1 end)]) | map(tostring) | join(", "))' \
+            "$fixtures" > "$output/boundary-cases.s"
+        run_boundary() {
+            assemble "$1" "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$2\""
+            bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
+                -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
+                -no-reboot -kernel "$output/$1.Image" </dev/null
+        }
+        run_boundary qemu-boundary "$output/boundary-cases.s" > "$output/qemu-boundary.stdout"
+        printf 'FUMA:CASES:OK\n' | cmp - "$output/qemu-boundary.stdout"
+        sed '1s/, 20, 1$/, 21, 1/' "$output/boundary-cases.s" > "$output/boundary-control.s"
+        run_boundary qemu-boundary-control "$output/boundary-control.s" > "$output/qemu-boundary-control.stdout"
+        printf 'FUMA:ERROR\n' | cmp - "$output/qemu-boundary-control.stdout"
+        cat "$output/qemu-boundary.stdout" "$output/qemu-boundary-control.stdout"
+        ;;
     --блок)
         [[ $# == 1 ]]
         assemble qemu-block -DFUMA_BLOCK

@@ -17,6 +17,24 @@
     .long 0
 
 .Lstart:
+#ifdef FUMA_CASES
+    adr x19, .Lcases
+    adr x20, .LcasesEnd
+.LnextCase:
+    ldp x0, x1, [x19], #16
+    ldr x2, [x19], #8
+    bl .Lcompute
+    ldp x21, x22, [x19], #16
+    cmp x0, x21
+    b.ne .Lfailure
+    cmp x1, x22
+    b.ne .Lfailure
+    cmp x19, x20
+    b.lo .LnextCase
+    adr x21, .LcasesOK
+    bl .LwriteString
+    b .Lstop
+#endif
 // Ограниченный профиль VZ Generic ARM64: функция 0 каждого устройства на шине 0.
 #ifdef FUMA_VZ_PCI
     mov x9, #0x40000000
@@ -168,6 +186,14 @@
     str w0, [x9]
     ret
 
+#ifdef FUMA_CASES
+.LcasesOK:
+    .asciz "FUMA:CASES:OK\n"
+    .balign 8
+.Lcases:
+    .include FUMA_CASES
+.LcasesEnd:
+#endif
 .Lprefix:
     .asciz "FUMA:"
 .Lerror:
