@@ -8,11 +8,6 @@
   "Foundation.IndexSet.Index.description(IndexSet.Index)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.debugDescription(IndexSet)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.description(IndexSet)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.endIndex(IndexSet)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.hashValue(IndexSet)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.index(IndexSet,after:IndexSet.Index)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.index(IndexSet,before:IndexSet.Index)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.startIndex(IndexSet)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.subscript(IndexSet,IndexSet.Index)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.underestimatedCount(IndexSet)": "Вне проверенного потока IndexSet"
 }

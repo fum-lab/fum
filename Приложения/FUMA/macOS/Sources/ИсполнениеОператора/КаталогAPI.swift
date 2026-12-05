@@ -20,6 +20,23 @@ struct КаталогAPI: Sendable {
             ("remove($1)", "set.remove(index)", { _ = $0.remove($1) })
     ]
 
+    #if FUMA_PORTABLE && !FUMA_MACOS
+    // Индекс Foundation непрозрачен. Для исполнения вместе с ним храним снимок множества.
+    private struct КурсорIndexSet: Sendable {
+        let снимок: IndexSet
+        let индекс: IndexSet.Index
+    }
+    private static let границыIndexSet = [
+        "Foundation.IndexSet.startIndex(IndexSet)": "startIndex",
+        "Foundation.IndexSet.endIndex(IndexSet)": "endIndex"
+    ]
+    private static let переходыКурсораIndexSet: [String: (метка: String, вперёд: Bool)] = [
+        "Foundation.IndexSet.index(IndexSet,after:IndexSet.Index)": ("after", true),
+        "Foundation.IndexSet.index(IndexSet,before:IndexSet.Index)": ("before", false)
+    ]
+
+    #endif
+
     private static let переходыПредставленияИндексов: [String: (метка: String, вперёд: Bool)] = [
         "Foundation.IndexSet.RangeView.index(IndexSet.RangeView,after:IndexSet.RangeView.Index)": ("after", true),
         "Foundation.IndexSet.RangeView.index(IndexSet.RangeView,before:IndexSet.RangeView.Index)": ("before", false)
@@ -941,6 +958,41 @@ static func обзорКандидатовLinux() throws -> Data {
             добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
             return
         }
+        #if FUMA_PORTABLE && !FUMA_MACOS
+        if let граница = Self.границыIndexSet[имя], тип == "IndexSet.Index",
+           выражение == "{ $0.\(граница) } as @Sendable (IndexSet) -> IndexSet.Index" {
+            let создать: @Sendable (IndexSet) -> КурсорIndexSet = { набор in
+                КурсорIndexSet(снимок: набор, индекс: граница == "startIndex" ? набор.startIndex : набор.endIndex)
+            }
+            let код = "{ КурсорIndexSet(снимок: $0, индекс: $0.\(граница)) } as @Sendable (IndexSet) -> КурсорIndexSet"
+            добавить(имя, тип, код, создать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if let переход = Self.переходыКурсораIndexSet[имя], тип == "IndexSet.Index",
+           выражение == "{ $0.index(\(переход.метка): $1) } as @Sendable (IndexSet, IndexSet.Index) -> IndexSet.Index" {
+            let переместить: @Sendable (IndexSet, КурсорIndexSet) throws -> КурсорIndexSet = { набор, курсор in
+                let (снимок, индекс) = (курсор.снимок, курсор.индекс)
+                guard набор == снимок, индекс != (переход.вперёд ? снимок.endIndex : снимок.startIndex)
+                else { throw NSError(domain: "FUMA.IndexSet", code: 1) }
+                return КурсорIndexSet(снимок: снимок, индекс: переход.вперёд ? снимок.index(after: индекс) : снимок.index(before: индекс))
+            }
+            let предел = переход.вперёд ? "endIndex" : "startIndex"
+            let код = #"{ (set, cursor) in guard set == cursor.снимок, cursor.индекс != cursor.снимок.\#(предел) else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return КурсорIndexSet(снимок: cursor.снимок, индекс: cursor.снимок.index(\#(переход.метка): cursor.индекс)) } as @Sendable (IndexSet, КурсорIndexSet) throws -> КурсорIndexSet"#
+            добавить(имя, тип, код, переместить, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if имя == "Foundation.IndexSet.subscript(IndexSet,IndexSet.Index)", тип == "IndexSet.Element",
+           выражение == "{ $0[$1] } as @Sendable (IndexSet, IndexSet.Index) -> IndexSet.Element" {
+            let прочитать: @Sendable (IndexSet, КурсорIndexSet) throws -> Int = { набор, курсор in
+                let (снимок, индекс) = (курсор.снимок, курсор.индекс)
+                guard набор == снимок, индекс != снимок.endIndex else { throw NSError(domain: "FUMA.IndexSet", code: 1) }
+                return снимок[индекс]
+            }
+            let код = #"{ (set, cursor) in guard set == cursor.снимок, cursor.индекс != cursor.снимок.endIndex else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return cursor.снимок[cursor.индекс] } as @Sendable (IndexSet, КурсорIndexSet) throws -> IndexSet.Element"#
+            добавить(имя, тип, код, прочитать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        #endif
         // Foundation принудительно извлекает URL. Проверяем уже декодированное имя,
         // включая ссылки на ячейки. Комплект программы должен оставаться неизменным.
         if имя == Self.имяФайловогоЛитерала {
@@ -1209,6 +1261,19 @@ static func обзорКандидатовLinux() throws -> Data {
             }
         }
         var строки = модули.sorted().map { "import " + $0 } + [память]
+        #if FUMA_PORTABLE && !FUMA_MACOS
+        if операции.contains(where: {
+            Self.границыIndexSet[$0] != nil || Self.переходыКурсораIndexSet[$0] != nil ||
+                $0 == "Foundation.IndexSet.subscript(IndexSet,IndexSet.Index)"
+        }) {
+            строки.append("""
+                struct КурсорIndexSet: Sendable {
+                    let снимок: IndexSet
+                    let индекс: IndexSet.Index
+                }
+                """)
+        }
+        #endif
         if !сокращения.isEmpty {
             строки += ["private func полноеИмя(_ ключ: String) -> String {", "    switch ключ {"]
             for ключ in сокращения {
