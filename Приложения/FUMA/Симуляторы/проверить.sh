@@ -273,7 +273,7 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 412
   bash "$values/проверить-файл.sh" "$dir/$program" "$dir/перевод-типов" xcrun simctl spawn -s "$id"
   check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 707
-  if [[ $os == ios ]]; then
+  if [[ $os == ios || $os == tvos ]]; then
     indices="$values/Индексы"
     check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$values/сверить-хеши.jq"
     symbols="$values/Наборы-символов"
