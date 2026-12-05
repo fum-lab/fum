@@ -246,6 +246,7 @@ public final class РедакторСИсториейFUMA {
         try предъявление.скопировать(из: архив, в: каталог, сеанс: сеанс)
         try размеры?.скопировать(из: архив, в: каталог, сеанс: сеанс)
         try Self.скопироватьЗакрытыеЖурналы(из: архив, в: каталог, кроме: сеанс)
+        try Self.скопироватьПрофильШрифта(из: архив, в: каталог)
         try прочитатьМестноеВнимание(из: архив)?.скопировать(в: каталог)
         _ = try скопироватьВерсии(в: каталог)
     }
@@ -259,6 +260,7 @@ public final class РедакторСИсториейFUMA {
               try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
         else { throw ОтказИстории.неверныйВход }
         try скопироватьЗакрытыеЖурналы(из: архив, в: каталог)
+        try скопироватьПрофильШрифта(из: архив, в: каталог)
         let префикс = "внимание-"
         for имя in try именаАрхива(в: архив) where имя.hasPrefix(префикс) {
             guard let субъект = UUID(uuidString: String(имя.dropFirst(префикс.count))),
@@ -267,6 +269,18 @@ public final class РедакторСИсториейFUMA {
             try внимание.скопировать(в: каталог)
         }
         return try история.скопироватьПодтверждённое(в: каталог)
+    }
+
+    public static let каталогШрифтов = "Шрифты"
+
+    private static func скопироватьПрофильШрифта(из архив: URL, в каталог: URL) throws {
+        guard try именаАрхива(в: архив).contains(каталогШрифтов) else { return }
+        let источник = архив.appendingPathComponent(каталогШрифтов, isDirectory: true)
+        let сегмент = try Сегмент(кореньДанных: источник, запись: false, создать: false)
+        let назначение = каталог.appendingPathComponent(каталогШрифтов, isDirectory: true)
+        try FileManager.default.createDirectory(at: назначение, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        _ = try сегмент.скопироватьПодтверждённое(в: назначение)
     }
 
     private static func именаАрхива(в каталог: URL) throws -> [String] {

@@ -11,7 +11,7 @@ mac=Приложения/FUMA/macOS
 font=Приложения/FUMA/Операторы/Шрифт/Ресурсы
 packages=Приложения/FUMA/Packages
 resources=(
-    "$font"/{Synthax-Regular.ttf,LICENSE-Synthax-CC0-1.0.txt,Происхождение.json}
+    "$font"/{Synthax-Regular.ttf,LICENSE-Synthax-CC0-1.0.txt,Происхождение.json,Novem.ttf,LICENSE-Novem-CC0-1.0.txt,Происхождение-Novem.json}
     fuma/packages/раскладка-клавиатуры/{определение,команды-leap,дворак,латиница,кириллица}.json
     fuma/packages/текстовый-буфер/{переход,маршрут-клавиши,поиск-leap,кадр-строки,разложить-строки,видимые-строки,выбор-указателем,начальное-правило-ввода,изменить-правило-ввода}.json
     fuma/packages/{метрики-ttf,контур-ttf,растр-metal,предъявление-маски-metal}/определение.json
