@@ -13,6 +13,7 @@ public struct РастрMetal {
     public let исходник: String
     public var устройство: String { gpu.name }
     private let gpu: any MTLDevice
+    private let очередь: any MTLCommandQueue
     private let конвейер: any MTLComputePipelineState
 
     /// Шейдер уже располагает строки маски сверху вниз, как требует источник изображения.
@@ -37,12 +38,15 @@ public struct РастрMetal {
     }
 
     init(msl: String) throws {
-        guard let gpu = MTLCreateSystemDefaultDevice() else { throw Ошибка.устройство }
+        guard let gpu = MTLCreateSystemDefaultDevice(), let очередь = gpu.makeCommandQueue() else {
+            throw Ошибка.устройство
+        }
 
         let библиотека = try gpu.makeLibrary(source: msl, options: nil)
         guard let функция = библиотека.makeFunction(name: "coverage") else { throw Ошибка.команда }
         конвейер = try gpu.makeComputePipelineState(function: функция)
         self.gpu = gpu
+        self.очередь = очередь
         исходник = msl
     }
 
@@ -107,7 +111,7 @@ public struct РастрMetal {
         let данные = сцена.рёбра.isEmpty ? [SIMD4<Float>.zero] : сцена.рёбра
         let вход = данные.withUnsafeBytes { gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }
         guard let вход, let выход = gpu.makeBuffer(length: n * 4, options: .storageModeShared),
-              let очередь = gpu.makeCommandQueue(), let команда = очередь.makeCommandBuffer(),
+              let команда = очередь.makeCommandBuffer(),
               let вычисление = команда.makeComputeCommandEncoder() else { throw Ошибка.устройство }
         let результат = выход.contents().bindMemory(to: UInt32.self, capacity: n)
         результат.initialize(repeating: UInt32.max, count: n)
