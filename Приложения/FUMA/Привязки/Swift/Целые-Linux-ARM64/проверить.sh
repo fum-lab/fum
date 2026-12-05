@@ -7,6 +7,12 @@ out=${3:?Укажите новый каталог результата}
 [[ -d "$runtime" || ( -f "$runtime" && -x "$runtime" ) ]]
 [[ $("$swiftc" -print-target-info | jq -er '.target.triple') == aarch64-unknown-linux-gnu ]]
 dir=$(cd "$(dirname "$0")" && pwd)
+jq -sS 'add | sort' "$dir/общие.json" "$dir/особые.json" | cmp "$dir/ключи.json" -
+if [[ -d "$runtime" ]]; then
+  expected=$(awk '$2 == "Общие.swift" { print $1 }' "$dir/SHA256SUMS")
+  actual=$(sha256sum "$runtime/Общие.swift")
+  [[ "${actual%% *}" == "$expected" ]]
+fi
 mkdir "$out"
 jq -cn -f "$dir/примеры.jq" > "$out/примеры.jsonl"
 jq -sS 'map(select(.["штатныйКортеж"] != true) | .["операция"]) | unique' "$out/примеры.jsonl" | cmp "$dir/ключи.json" -
