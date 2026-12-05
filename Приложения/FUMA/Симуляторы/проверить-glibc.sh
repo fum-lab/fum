@@ -10,10 +10,12 @@ runtime=${3:-}
 mkdir -p .fum-sdk
 out=$(mktemp -d "$PWD/.fum-sdk/проверка-glibc.XXXXXX")
 guest(){ limactl shell fuma-kernel "$@"; }
-dir=$(guest mktemp -d /dev/shm/fum-glibc.XXXXXX)
+scratch=${FUMA_GLIBC_SCRATCH:-/dev/shm}
+[[ "$scratch" == /* ]]
+dir=$(guest mktemp -d "${scratch%/}/fum-glibc.XXXXXX")
 
 if [[ -z "$runtime" ]]; then
-  guest bash -s -- "$swiftc" / "$dir/граф" < "$b/граф-glibc.sh"
+  guest env TMPDIR="$dir" bash -s -- "$swiftc" / "$dir/граф" < "$b/граф-glibc.sh"
   guest cat "$dir/граф/Glibc.symbols.json" > "$out/Glibc.symbols.json"
   "$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$out/Glibc.symbols.json" > "$out/ЯдроAPI.swift"
   cmp "$out/ЯдроAPI.swift" "$b/ЯдроAPI.swift"
@@ -55,13 +57,13 @@ COPYFILE_DISABLE=1 tar cf - -C "$out" вход неизвестная.jsonl | gu
 guest bash -s -- "$dir" "$swiftc" "$runtime" <<'GUEST'
 set -eu
 cd "$1"
-flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors)
+export TMPDIR=$PWD
+flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -module-cache-path "$PWD/cache")
 runtime=$3
 if [[ -z "$runtime" ]]; then
   "$2" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE ./*.swift -o fum
   runtime=./fum
 fi
-export TMPDIR=$PWD
 "$runtime" --перевести-вызовы-в-swift < вход > трансляция.swift
 "$2" "${flags[@]}" трансляция.swift -o трансляция
 bash -c 'echo "$$" > рантайм.pid; exec "$1" --поток-нативных-вызовов' _ "$runtime" < вход > рантайм.jsonl
