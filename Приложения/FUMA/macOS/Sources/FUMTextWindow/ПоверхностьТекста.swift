@@ -128,6 +128,10 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         приложение.submenu?.addItem(withTitle: "Завершить FUMA", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         NSApp.mainMenu = меню
         окно.center()
+        if сеанс.изолированнаяПроверкаMCP {
+            окно.level = .floating
+            окно.orderFrontRegardless()
+        }
         окно.makeKeyAndOrderFront(nil)
         фокусРедактора()
         NSApp.activate()
