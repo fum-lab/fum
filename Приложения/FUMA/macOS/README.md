@@ -68,6 +68,19 @@ swift test --package-path Приложения/FUMA/macOS --scratch-path "$FUM_B
 bash Приложения/FUMA/macOS/script/собрать.sh "$FUM_BUILD_ROOT" debug fum --jobs 2
 ```
 
+## История версий вызовов
+
+Команды принимают абсолютный путь к существующему приватному каталогу, отдельному для этого профиля. Создание принимает [план истории](../../../fuma/packages/история-версий/переход.json). Сохранение проверяет определение оператора до записи. Вызов принимает текстовый вход UTF-8 и возвращает JSON-адрес записи. Повтор читает этот адрес из файла, выбирает сохранённую версию и возвращает наблюдение в JSON.
+
+```sh
+fum --история-вызовов начать "$журнал" "$план"
+fum --история-вызовов сохранить "$журнал" "$определение"
+fum --история-вызовов вызвать "$журнал" "$вход" > "$ссылка"
+fum --история-вызовов повторить "$журнал" "$ссылка"
+```
+
+Повтор открывает журнал на чтение. Определение и вход берутся из истории. Несовпадение адреса или хеша наблюдения даёт отказ.
+
 ## Зависимости и сборка
 
 Нужны macOS, Xcode с SDK macOS и Swift 6, а также системные `mpv` и `pkg-config`. SwiftPM получает заголовки и библиотеку через `.systemLibrary`, `pkgConfig: "mpv"` и собственный модуль `CMpvSystem`. Заголовки и исходники mpv в FUM не копируются. При использовании Homebrew зависимости подготавливаются отдельно:
@@ -167,6 +180,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-03 23:23:29 MSK -->
-<!-- content-sha256: sha256:2d8c5168642d4ce9d88e9f09af906c56f1576a75874d35cdfbd5317186e9856c -->
+<!-- last-content-edit: 2026-12-05 09:29:16 MSK -->
+<!-- content-sha256: sha256:12f70df69649e85a3e2d65b406943ed79dd0690c1948a1f68fe01c1b33f7f7e4 -->
 <!-- FUM-MD-RECENCY:END -->

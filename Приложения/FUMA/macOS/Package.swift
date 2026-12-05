@@ -54,6 +54,7 @@ let package = Package(
             "ПутиИсполнения",
             .product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory"),
             .product(name: "КонтейнерНаблюдений", package: "КонтейнерНаблюдений"),
+            .product(name: "ИсторияВерсий", package: "ИсторияВерсий"),
             .product(name: "АрхивныйСнимокЗадачи", package: "АрхивныйСнимокЗадачи")
         ], swiftSettings: [.define("FUMA_MACOS"), .define("FUMA_CTLINE")]),
         .target(name: "FUMObservationJournal"),
