@@ -173,22 +173,7 @@ public final class ЖурналПредъявленияFUMA {
         guard FileManager.default.fileExists(atPath: путь(архив, сеанс: сеанс).path) else { return }
         let носитель = try открытьДляЧтения(архив, сеанс: сеанс)
         try скопировать(носитель, в: каталог, сеанс: сеанс)
-        let кадры = try носитель.записи.enumerated().map { номер, квитанция in
-            try прочитать(носитель, квитанция: квитанция, номер: номер, сеанс: сеанс)
-        }
-        let источник = ЖурналРазмеровFUMA.каталог(в: архив, сеанс: сеанс)
-        let цель = ЖурналРазмеровFUMA.каталог(в: каталог, сеанс: сеанс)
-        for поколение in Set(кадры.compactMap(\.поколениеРазмера)).sorted() {
-            let имя = "размер-\(поколение).json"
-            let файл = источник.appendingPathComponent(имя)
-            guard FileManager.default.fileExists(atPath: файл.path) else { continue }
-            try FileManager.default.createDirectory(at: цель, withIntermediateDirectories: true,
-                attributes: [.posixPermissions: 0o700])
-            let копия = цель.appendingPathComponent(имя)
-            try Data(contentsOf: файл).write(to: копия, options: .withoutOverwriting)
-            guard try ЖурналРазмеровFUMA.воспроизвести(копия).поколение == поколение
-            else { throw ОтказИстории.невернаяЗапись(поколение) }
-        }
+        try ЖурналРазмеровFUMA.скопироватьАрхив(из: архив, в: каталог, сеанс: сеанс)
     }
 
     private static func скопировать(_ носитель: Сегмент, в каталог: URL, сеанс: UUID) throws {

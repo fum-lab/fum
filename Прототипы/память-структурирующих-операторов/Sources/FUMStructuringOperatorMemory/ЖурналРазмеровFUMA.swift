@@ -53,18 +53,7 @@ public final class ЖурналРазмеровFUMA {
             throw ОшибкаИсполнения("размер-поверхности", "Недопустимый диапазон ленты размеров")
         }
         let папка = каталог(в: архиве, сеанс: сеанс)
-        let имена: [String]
-        do {
-            имена = try FileManager.default.contentsOfDirectory(atPath: папка.path)
-        } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile || ошибка.code == .fileNoSuchFile {
-            return .init(записи: [], следующееПоколение: nil)
-        }
-        let последнее = имена.compactMap { имя -> Int? in
-            guard имя.hasPrefix("размер-"), имя.hasSuffix(".json"),
-                  let номер = Int(имя.dropFirst("размер-".count).dropLast(".json".count)), номер > 0,
-                  имя == "размер-\(номер).json" else { return nil }
-            return номер
-        }.max() ?? 0
+        let последнее = try поколения(в: папка).max() ?? 0
         guard начало <= последнее else { return .init(записи: [], следующееПоколение: nil) }
         let конец = начало + min(предел - 1, последнее - начало)
         let записи = (начало...конец).map { номер in
@@ -73,6 +62,38 @@ public final class ЖурналРазмеровFUMA {
             return Страница.Запись(поколение: номер, размер: размер?.поколение == номер ? размер : nil)
         }
         return .init(записи: записи, следующееПоколение: конец < последнее ? конец + 1 : nil)
+    }
+
+    private static func поколения(в папка: URL) throws -> [Int] {
+        let имена: [String]
+        do {
+            имена = try FileManager.default.contentsOfDirectory(atPath: папка.path)
+        } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile || ошибка.code == .fileNoSuchFile {
+            return []
+        }
+        return имена.compactMap { имя -> Int? in
+            guard имя.hasPrefix("размер-"), имя.hasSuffix(".json"),
+                  let номер = Int(имя.dropFirst("размер-".count).dropLast(".json".count)), номер > 0,
+                  имя == "размер-\(номер).json" else { return nil }
+            return номер
+        }
+    }
+
+    public static func скопироватьАрхив(из архив: URL, в резерв: URL, сеанс: UUID) throws {
+        let источник = каталог(в: архив, сеанс: сеанс)
+        let наблюдения = try поколения(в: источник).sorted()
+        guard !наблюдения.isEmpty else { return }
+        let цель = каталог(в: резерв, сеанс: сеанс)
+        try FileManager.default.createDirectory(at: цель, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        for номер in наблюдения {
+            let имя = "размер-\(номер).json"
+            let копия = цель.appendingPathComponent(имя)
+            try Data(contentsOf: источник.appendingPathComponent(имя)).write(to: копия, options: .withoutOverwriting)
+            guard try воспроизвести(копия).поколение == номер else {
+                throw ОшибкаИсполнения("размер-поверхности", "Поколение архивной копии не совпало")
+            }
+        }
     }
 
     public func подтвердить(ширина: Int, высота: Int, масштаб: Double) throws -> РазмерПоверхностиFUMA {
