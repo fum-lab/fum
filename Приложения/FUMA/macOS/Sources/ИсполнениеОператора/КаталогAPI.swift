@@ -397,6 +397,7 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.appending(URL,[URLQueryItem])", "URL", "{ $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL", .компонентыURL)
             задать("FoundationEssentials.URLComponents.init(url:URL,resolvingAgainstBaseURL:Bool)", "URLComponents?", "{ URLComponents(url: $0, resolvingAgainstBaseURL: $1) } as @Sendable (URL, Bool) -> URLComponents?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.queryItems(URLComponents)", "[URLQueryItem]?", "{ $0.queryItems } as @Sendable (URLComponents) -> [URLQueryItem]?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.percentEncodedQueryItems(URLComponents)", "[URLQueryItem]?", "{ $0.percentEncodedQueryItems } as @Sendable (URLComponents) -> [URLQueryItem]?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.queryItems(URLComponents,[URLQueryItem]?) set", "Void", "{ $0.queryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URLQueryItem.!=(URLQueryItem,URLQueryItem)", "Bool", "{ $0 != $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URLQueryItem.==(URLQueryItem,URLQueryItem)", "Bool", "{ $0 == $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", .компонентыURL)

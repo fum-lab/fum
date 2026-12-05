@@ -53,6 +53,7 @@
   "Foundation.URLComponents.percentEncodedPassword(URLComponents)",
   "Foundation.URLComponents.percentEncodedPath(URLComponents)",
   "Foundation.URLComponents.percentEncodedQuery(URLComponents)",
+  "Foundation.URLComponents.percentEncodedQueryItems(URLComponents)",
   "Foundation.URLComponents.percentEncodedUser(URLComponents)",
   "Foundation.URLComponents.port(URLComponents)",
   "Foundation.URLComponents.query(URLComponents)",

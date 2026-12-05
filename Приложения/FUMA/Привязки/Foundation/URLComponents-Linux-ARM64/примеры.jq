@@ -185,3 +185,18 @@ row("components-relative-to-base";"url(URLComponents,URL?)";
   "\"@components-resolved\""),
 {id:"components-resolved-absolute","операция":"FoundationEssentials.URL.absoluteString(URL)",
  "аргументы":{"1":"@!components-resolved"},"результат":"\"https://h.example.invalid/root/a%20b?q=x%2By\""}
+,
+row("encoded-query-source";"init(string:String)";
+  {"1":"\"https://example.invalid/?k&k=&a%20b=x%2By\"","сохранить":"encoded-query-source"};
+  "\"@encoded-query-source\""),
+row("encoded-query-items";"percentEncodedQueryItems(URLComponents)";
+  {"1":"@!encoded-query-source","сохранить":"encoded-query-items"};"\"@encoded-query-items\""),
+row("missing-encoded-query-items";"percentEncodedQueryItems(URLComponents)";
+  {"1":"@empty","сохранить":"missing-encoded-items"};"\"@missing-encoded-items\""),
+row("transfer-encoded-items-as-literal";"queryItems(URLComponents,[URLQueryItem]?) set";
+  {"1":"@query-target","2":"@encoded-query-items"};"null"),
+row("literal-encoded-items";"percentEncodedQuery(URLComponents)";
+  {"1":"@query-target"};"\"k&k=&a%2520b=x%252By\""),
+row("transfer-absent-items";"queryItems(URLComponents,[URLQueryItem]?) set";
+  {"1":"@query-target","2":"@missing-encoded-items"};"null"),
+row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query-target"};"null")
