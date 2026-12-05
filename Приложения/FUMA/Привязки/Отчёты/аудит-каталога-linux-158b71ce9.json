@@ -1,0 +1,201 @@
+{
+  "графы": [
+    {
+      "sha256": "8e95750c07ea52205fb6079a854b3075f4d7cafc70d65ea45d2a88575e91575c",
+      "модуль": "Foundation",
+      "объявления": 5449,
+      "файл": "Foundation.symbols.json"
+    },
+    {
+      "sha256": "8c0f4c0bdee365e416c33a2ce4e9bb98b9b0f0e1f75bd083a2e4140df5cf6c14",
+      "модуль": "Foundation",
+      "объявления": 185,
+      "файл": "Foundation@Dispatch.symbols.json"
+    },
+    {
+      "sha256": "cdfe54964d2788ccfbf028d726192c6993ba87205e8e49003ada310025b363b3",
+      "модуль": "Foundation",
+      "объявления": 412,
+      "файл": "Foundation@FoundationEssentials.symbols.json"
+    },
+    {
+      "sha256": "308a7987db3ccbfd8917aaf90955fb3e96b8cdbc3305550ea3dd3b172312df3a",
+      "модуль": "Foundation",
+      "объявления": 4,
+      "файл": "Foundation@Glibc.symbols.json"
+    },
+    {
+      "sha256": "c6292f6e594e41141231dd090c62f61e0c03b10c18adc79b11c853d1ee3b28de",
+      "модуль": "Foundation",
+      "объявления": 951,
+      "файл": "Foundation@Swift.symbols.json"
+    },
+    {
+      "sha256": "ee668d6190f5d1ac49172df7eefdcedb0c2ef4cbcf524689dfd3846d54f167ff",
+      "модуль": "FoundationEssentials",
+      "объявления": 4444,
+      "файл": "FoundationEssentials-linux.symbols.json"
+    },
+    {
+      "sha256": "39910301d413260bcc3faa33752c5f3b09e80474af32887c5d55d55c61c3fc4c",
+      "модуль": "FoundationEssentials",
+      "объявления": 229,
+      "файл": "FoundationEssentials@Swift.symbols.json"
+    },
+    {
+      "sha256": "f52b439229a3476dfc9d873da4b0f295fefbf8f5b2ca7c125ca98099bf7e1299",
+      "модуль": "FoundationEssentials",
+      "объявления": 8,
+      "файл": "FoundationEssentials@_StringProcessing.symbols.json"
+    },
+    {
+      "sha256": "86a7fa59a7e64c0400762640d21c332070e4a4bebca2e7cc8e455232aee505a5",
+      "модуль": "FoundationInternationalization",
+      "объявления": 452,
+      "файл": "FoundationInternationalization.symbols.json"
+    },
+    {
+      "sha256": "a36805b9dfd5c430b5ee588e2fc76ed84325059f18df0645beaed3f919609963",
+      "модуль": "FoundationInternationalization",
+      "объявления": 667,
+      "файл": "FoundationInternationalization@FoundationEssentials.symbols.json"
+    },
+    {
+      "sha256": "398ee2b43de9df8192a0915d493a0d558b782d4107886c304c17d11e94a990fe",
+      "модуль": "FoundationInternationalization",
+      "объявления": 173,
+      "файл": "FoundationInternationalization@Swift.symbols.json"
+    },
+    {
+      "sha256": "f4cb17f713b4bfc282325c2f672f9f6b542567818cfda1a9a6bd4ac950496216",
+      "модуль": "FoundationInternationalization",
+      "объявления": 12,
+      "файл": "FoundationInternationalization@_StringProcessing.symbols.json"
+    },
+    {
+      "sha256": "431e114fbdb346ce3dc3e1bdef3d855c3565aa86f66a85c7aa6cbd8ea466d87d",
+      "модуль": "FoundationNetworking",
+      "объявления": 628,
+      "файл": "FoundationNetworking.symbols.json"
+    },
+    {
+      "sha256": "e3d19a61446a0ba6f74a08c7ad2cba994fd093ca49ba08cf8bb85b816d38506d",
+      "модуль": "FoundationNetworking",
+      "объявления": 2,
+      "файл": "FoundationNetworking@Foundation.symbols.json"
+    },
+    {
+      "sha256": "3c3b67f58264499b7418b7aa09fd2bbf6f46a8831ab460e211c3da0113333c58",
+      "модуль": "FoundationXML",
+      "объявления": 481,
+      "файл": "FoundationXML.symbols.json"
+    },
+    {
+      "sha256": "5c5fc4e7884e5d7bd3e5e9959d7e0b718c433ef86673b0319acdf10cded28fec",
+      "модуль": "Glibc",
+      "объявления": 259,
+      "файл": "Glibc.symbols.json"
+    },
+    {
+      "sha256": "f5cf1b0d87237881fa733770ed2100d33867bd48e530e16185793c3929942ef7",
+      "модуль": "Glibc",
+      "объявления": 130,
+      "файл": "Glibc.symbols.json"
+    },
+    {
+      "sha256": "779b503ab252935bd3a563c744ff4d9e4ce618e3334782e2c24a0cc9fd8beb3b",
+      "модуль": "Glibc",
+      "объявления": 2,
+      "файл": "Glibc@Swift.symbols.json"
+    },
+    {
+      "sha256": "3d2ed88c7350414f971641501972c96c31001ea6901673627c95464e4e46f478",
+      "модуль": "Glibc",
+      "объявления": 2,
+      "файл": "Glibc@SwiftOverlayShims.symbols.json"
+    },
+    {
+      "sha256": "1acb3355eaf8fccc4ff7dad83c4c90dcd04a4b3d188eaafe24d13f027f93500a",
+      "модуль": "Swift",
+      "объявления": 14099,
+      "файл": "Swift-linux.symbols.json"
+    },
+    {
+      "sha256": "9244345cc4485c695a63c6cf9c3f5ecd3407decd24e7da659532df536ef93ec1",
+      "модуль": "_Concurrency",
+      "объявления": 1082,
+      "файл": "_Concurrency.symbols.json"
+    },
+    {
+      "sha256": "e6e4d113a809f0e67f86b4bd9c6af04ac2439d96933fecb15e7fc637aacec7ae",
+      "модуль": "_StringProcessing",
+      "объявления": 123,
+      "файл": "_StringProcessing.symbols.json"
+    },
+    {
+      "sha256": "3ff6cf2d7deb50ede40ca897e2dfccb1f7e1f86ea1c5cf1c7cc2a2362913f2f0",
+      "модуль": "_StringProcessing",
+      "объявления": 33,
+      "файл": "_StringProcessing@Swift.symbols.json"
+    }
+  ],
+  "записиКаталогаВнеОтбора": 3242,
+  "кандидаты": 9911,
+  "кандидатыВКаталоге": 302,
+  "кандидатыВнеКаталога": 9609,
+  "кандидатыПоМодулям": [
+    {
+      "кандидаты": 3959,
+      "модуль": "Foundation",
+      "совпали": 294
+    },
+    {
+      "кандидаты": 2244,
+      "модуль": "FoundationEssentials",
+      "совпали": 0
+    },
+    {
+      "кандидаты": 566,
+      "модуль": "FoundationInternationalization",
+      "совпали": 0
+    },
+    {
+      "кандидаты": 449,
+      "модуль": "FoundationNetworking",
+      "совпали": 0
+    },
+    {
+      "кандидаты": 341,
+      "модуль": "FoundationXML",
+      "совпали": 0
+    },
+    {
+      "кандидаты": 218,
+      "модуль": "Glibc",
+      "совпали": 7
+    },
+    {
+      "кандидаты": 2134,
+      "модуль": "Swift",
+      "совпали": 1
+    }
+  ],
+  "каталог": 3544,
+  "каталогБезКлассификации": 2199,
+  "причиныПропусков": {
+    "deprecated": 638,
+    "вариант": 8,
+    "вид": 1725,
+    "доступность": 155,
+    "имя": 654,
+    "объявление": 4,
+    "оператор": 281,
+    "тип-входа": 3564,
+    "тип-получателя": 7849,
+    "тип-результата": 1399,
+    "эффект": 3572
+  },
+  "совпалиБезЭффекта": 48,
+  "строкиОтбора": 30108,
+  "схема": "fum.сверка-кандидатов-и-каталога-linux.1"
+}
