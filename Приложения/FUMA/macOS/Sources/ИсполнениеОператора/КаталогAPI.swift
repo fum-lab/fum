@@ -393,7 +393,7 @@ struct КаталогAPI: Sendable {
                 задать(decimal + "\(имя)(Decimal,Decimal)", тип,
                        "{ $0.\(имя)(\(метка)$1) } as @Sendable (Decimal, Decimal) -> \(тип)", .десятичноеЗначение)
             }
-            for (имена, тип) in [(["magnitude"], "Decimal"), (["exponent"], "Int"),
+            for (имена, тип) in [(["magnitude"], "Decimal"), (["exponent"], "Int"), (["description"], "String"),
                                  (["isFinite", "isNaN", "isSignMinus", "isZero"], "Bool")] {
                 for имя in имена {
                     задать(decimal + "\(имя)(Decimal)", тип,
