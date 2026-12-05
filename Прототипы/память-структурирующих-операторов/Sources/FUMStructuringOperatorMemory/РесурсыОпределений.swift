@@ -2,10 +2,11 @@ import Foundation
 
 public enum РесурсыОпределений {
   public static func прочитать(_ имя: String) throws -> Data {
-    guard ["UTF-8-в-UTF-32LE", "нормализация"].contains(имя),
-      let адрес = Bundle.module.url(
-        forResource: имя, withExtension: "json", subdirectory: "Определения")
+    guard ["UTF-8-в-UTF-32LE", "нормализация", "составной-глиф"].contains(имя),
+      let корень = Bundle.module.resourceURL
     else { throw ОшибкаИсполнения("ресурс", "Нет сохранённого определения") }
+    let адрес = корень.appendingPathComponent("Определения", isDirectory: true)
+      .appendingPathComponent(имя + ".json", isDirectory: false)
     return try КонечныйВвод.определение(адрес.path)
   }
 }

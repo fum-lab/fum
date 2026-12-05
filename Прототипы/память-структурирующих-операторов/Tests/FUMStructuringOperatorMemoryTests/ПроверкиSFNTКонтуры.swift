@@ -1,8 +1,22 @@
 import XCTest
+import Testing
 #if canImport(CoreText)
 import CoreText
 #endif
 @testable import FUMStructuringOperatorMemory
+
+@Test func байтыКомпонентаРазбираетИнтерпретаторFUMA() throws {
+    #expect(try КонтурыSFNT.разобратьКомпонент([2, 38, 0, 41, 255, 1][...]) ==
+        [41, -1, 1, 6, 1, 0, 1])
+    #expect(try КонтурыSFNT.разобратьКомпонент([1, 7, 0, 73, 128, 0, 127, 255][...]) ==
+        [73, -32768, 32767, 8, 0, 1, 0])
+    #expect(throws: (any Error).self) {
+        try КонтурыSFNT.разобратьКомпонент([0, 10, 0, 41, 0, 0][...])
+    }
+    #expect(throws: (any Error).self) {
+        try КонтурыSFNT.разобратьКомпонент([1, 7, 0, 73, 128, 0, 127][...])
+    }
+}
 
 final class ПроверкиSFNTКонтуры: XCTestCase {
     func synthax() throws -> [UInt8] {

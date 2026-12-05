@@ -26,6 +26,20 @@ public struct КонтурыSFNT: Sendable {
     private let байты: [UInt8]
     private let hmtx, полных: Int
     private let адреса: [Int]
+    private static let программаКомпонента = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("составной-глиф"))
+    }
+
+    static func разобратьКомпонент(_ байты: ArraySlice<UInt8>) throws -> [Int] {
+        let вход = try каноническиеДанные(Array(байты.prefix(8)))
+        let результат = try AutomationExecutor.выполнить(программаКомпонента.get(),
+            вход: .текст("[\(String(decoding: вход, as: UTF8.self)),0]"))
+        guard case .текст(let текст) = результат.результат else { throw Ошибка.составной }
+        let поля = try JSONDecoder().decode([Int].self, from: Data(текст.utf8))
+        guard поля.count == 7, (6...8).contains(поля[3]), поля[3] <= байты.count
+        else { throw Ошибка.составной }
+        return поля
+    }
 
     public init(_ байты: [UInt8]) throws {
         guard байты.count <= 64 * 1024 * 1024 else { throw Ошибка.предел }
@@ -99,28 +113,24 @@ public struct КонтурыSFNT: Sendable {
                     defer { p += n }
                     return n == 1 ? Int(байты[p]) : Int(байты[p]) << 8 | Int(байты[p+1])
                 }
-                var флаги: Int
+                var ещё: Bool
                 var инструкции = false
                 var компонентМер = false
                 repeat {
-                    флаги = try взять(2)
-                    // Целочисленные XY уже округлены. Хинтинг не исполняется.
-                    guard флаги & 2 != 0, флаги & ~0x0727 == 0 else { throw Ошибка.составной }
-                    инструкции = инструкции || флаги & 0x0100 != 0
-                    let номер = try взять(2)
-                    if флаги & 0x0200 != 0 {
+                    guard p <= область.upperBound else { throw Ошибка.повреждение }
+                    let поля = try Self.разобратьКомпонент(байты[p..<область.upperBound])
+                    let номер = поля[0]
+                    p += поля[3]
+                    ещё = поля[4] == 1
+                    инструкции = инструкции || поля[5] == 1
+                    if поля[6] == 1 {
                         let родительские = try j == i ? метрики : self.метрики(j)
                         guard !компонентМер, try родительские == self.метрики(номер)
                         else { throw Ошибка.составной }
                         компонентМер = true
                     }
-                    func сдвиг() throws -> Int32 {
-                        if флаги & 1 == 0 { return Int32(Int8(bitPattern: UInt8(try взять(1)))) }
-                        return Int32(Int16(bitPattern: UInt16(try взять(2))))
-                    }
-                    let dx = try сдвиг(), dy = try сдвиг()
-                    try собрать(номер, x + dx, y + dy)
-                } while флаги & 32 != 0
+                    try собрать(номер, x + Int32(поля[1]), y + Int32(поля[2]))
+                } while ещё
                 if инструкции {
                     let длина = try взять(2)
                     guard длина <= область.upperBound - p else { throw Ошибка.повреждение }
