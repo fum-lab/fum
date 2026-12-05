@@ -51,7 +51,12 @@ public struct РастрMetal {
     }
 
     public struct Сцена {
+        fileprivate struct Контур {
+            let рёбра: Range<Int>
+            let минимум, максимум: SIMD2<Float>
+        }
         fileprivate var рёбра: [SIMD4<Float>] = []
+        fileprivate var контуры: [Контур] = []
         public init() {}
         public mutating func добавить(_ команды: [[Int]], масштаб: Double, x: Double, y: Double) throws {
             guard (3...258).contains(команды.count), команды[0].first == 0, команды[0].count == 3,
@@ -65,6 +70,8 @@ public struct РастрMetal {
             let начало = try точка(команды[0], 1)
             var p = начало
             var новые: [SIMD4<Float>] = []
+            var минимум = начало
+            var максимум = начало
             for (i, к) in команды.dropFirst().enumerated() {
                 let q, c: SIMD2<Float>
                 switch к.first {
@@ -76,10 +83,16 @@ public struct РастрMetal {
                 if p != q || c != p {
                     новые.append(SIMD4(p.x,p.y,q.x,q.y))
                     новые.append(SIMD4(c.x,c.y,к.first == 2 ? 1 : 0,0))
+                    минимум = SIMD2(min(минимум.x, q.x, c.x), min(минимум.y, q.y, c.y))
+                    максимум = SIMD2(max(максимум.x, q.x, c.x), max(максимум.y, q.y, c.y))
                 }
                 p = q
             }
-            рёбра += новые
+            if !новые.isEmpty {
+                let диапазон = рёбра.count..<(рёбра.count + новые.count)
+                контуры.append(.init(рёбра: диапазон, минимум: минимум, максимум: максимум))
+                рёбра += новые
+            }
         }
     }
 
@@ -117,46 +130,45 @@ public struct РастрMetal {
         // Концы рёбер и контрольные точки ограничивают кривые. За их пределами покрытие равно нулю.
         var минимум = SIMD2<Float>(repeating: .infinity)
         var максимум = SIMD2<Float>(repeating: -.infinity)
-        for индекс in stride(from: 0, to: сцена.рёбра.count, by: 2) {
-            let ребро = сцена.рёбра[индекс]
-            let контроль = сцена.рёбра[индекс + 1]
-            for точка in [SIMD2(ребро.x, ребро.y), SIMD2(ребро.z, ребро.w), SIMD2(контроль.x, контроль.y)] {
-                минимум = SIMD2(min(минимум.x, точка.x), min(минимум.y, точка.y))
-                максимум = SIMD2(max(максимум.x, точка.x), max(максимум.y, точка.y))
-            }
+        for контур in сцена.контуры {
+            минимум = SIMD2(min(минимум.x, контур.минимум.x), min(минимум.y, контур.минимум.y))
+            максимум = SIMD2(max(максимум.x, контур.максимум.x), max(максимум.y, контур.максимум.y))
         }
         let слева = max(0, Int(минимум.x.rounded(.down)))
         let снизу = max(0, Int(минимум.y.rounded(.down)))
         let справа = min(ширина, Int(максимум.x.rounded(.up)))
         let сверху = min(высота, Int(максимум.y.rounded(.up)))
         guard справа > слева, сверху > снизу else { return кадр }
-        let ширинаОбласти = справа - слева
         guard let команда = очередь.makeCommandBuffer() else { throw Ошибка.устройство }
         let рёбра = stride(from: 0, to: сцена.рёбра.count, by: 2).map { индекс in
             let ребро = сцена.рёбра[индекс]
             let контроль = сцена.рёбра[индекс + 1]
             return (ребро, контроль, min(ребро.y, ребро.w, контроль.y), max(ребро.y, ребро.w, контроль.y))
         }
-        let байтовСтроки = ширинаОбласти * байтовПикселя
         let группа = конвейер.threadExecutionWidth
         var бюджет = 500_000_000
-        for низ in stride(from: снизу, to: сверху, by: 16) {
-            let верх = min(низ + 16, сверху)
-            // Луч может пересечь ребро за пределами столбца. Отсеиваем только по вертикали.
-            let пересекают = рёбра.filter { $0.2 < Float(верх) && $0.3 > Float(низ) }
-            guard !пересекают.isEmpty else { continue }
+        func записатьПлитку(лево: Int, право: Int, низ: Int, верх: Int,
+                            контуры: [Сцена.Контур]) throws {
+            // За границей замкнутого контура его вклад в число обходов равен нулю.
+            let пересекают = контуры.lazy.filter { $0.минимум.x < Float(право) && $0.максимум.x > Float(лево) }
+                .flatMap { рёбра[($0.рёбра.lowerBound / 2)..<($0.рёбра.upperBound / 2)] }
+                .filter { $0.2 < Float(верх) && $0.3 > Float(низ) }
+            let рёбраПлитки = Array(пересекают)
+            guard !рёбраПлитки.isEmpty else { return }
+            let ширинаОбласти = право - лево
+            let байтовСтроки = ширинаОбласти * байтовПикселя
             let площадь = ширинаОбласти * (верх - низ)
-            let стоимость = площадь * пересекают.count
-            guard пересекают.count <= 4096, стоимость <= бюджет else { throw Ошибка.предел }
+            let стоимость = площадь * рёбраПлитки.count
+            guard рёбраПлитки.count <= 4096, стоимость <= бюджет else { throw Ошибка.предел }
             бюджет -= стоимость
-            let смещение = SIMD4<Float>(Float(слева), Float(низ), Float(слева), Float(низ))
-            let контрольноеСмещение = SIMD4<Float>(Float(слева), Float(низ), 0, 0)
-            let данные = пересекают.flatMap { [$0.0 - смещение, $0.1 - контрольноеСмещение] }
+            let смещение = SIMD4<Float>(Float(лево), Float(низ), Float(лево), Float(низ))
+            let контрольноеСмещение = SIMD4<Float>(Float(лево), Float(низ), 0, 0)
+            let данные = рёбраПлитки.flatMap { [$0.0 - смещение, $0.1 - контрольноеСмещение] }
             let вход = данные.withUnsafeBytes { gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }
             guard let вход, let область = gpu.makeBuffer(length: площадь * байтовПикселя, options: .storageModeShared),
                   let вычисление = команда.makeComputeCommandEncoder() else { throw Ошибка.устройство }
             область.contents().bindMemory(to: UInt32.self, capacity: площадь).initialize(repeating: UInt32.max, count: площадь)
-            var размер = SIMD4<UInt32>(UInt32(ширинаОбласти), UInt32(верх - низ), UInt32(пересекают.count), 0)
+            var размер = SIMD4<UInt32>(UInt32(ширинаОбласти), UInt32(верх - низ), UInt32(рёбраПлитки.count), 0)
             вычисление.setComputePipelineState(конвейер)
             вычисление.setBuffer(вход, offset: 0, index: 0)
             вычисление.setBytes(&размер, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 1)
@@ -167,11 +179,19 @@ public struct РастрMetal {
 
             guard let копирование = команда.makeBlitCommandEncoder() else { throw Ошибка.устройство }
             for строка in 0..<(верх - низ) {
-                let начало = ((высота - верх + строка) * ширина + слева) * байтовПикселя
+                let начало = ((высота - верх + строка) * ширина + лево) * байтовПикселя
                 копирование.copy(from: область, sourceOffset: строка * байтовСтроки,
                     to: выход, destinationOffset: начало, size: байтовСтроки)
             }
             копирование.endEncoding()
+        }
+        for низ in stride(from: снизу, to: сверху, by: 16) {
+            let верх = min(низ + 16, сверху)
+            let контуры = сцена.контуры.filter { $0.минимум.y < Float(верх) && $0.максимум.y > Float(низ) }
+            for лево in stride(from: слева, to: справа, by: 128) {
+                try записатьПлитку(лево: лево, право: min(лево + 128, справа), низ: низ,
+                    верх: верх, контуры: контуры)
+            }
         }
         команда.commit()
         команда.waitUntilCompleted()
