@@ -48,8 +48,10 @@
     add x0, x0, #1
     b .LreadTimerLog
 .LtimerLogDone:
+#ifndef FUMA_TIMER_REPLAY
     cmp x0, #FUMA_TIMER_EVENTS
     b.ne .Lfailure
+#endif
     ret
 
 .LtimerIRQ:
@@ -81,13 +83,15 @@
 #endif
 
 #ifdef FUMA_TIMER_SAVE
+.if FUMA_TIMER_EVENTS < 1 || FUMA_TIMER_EVENTS > 31
+    .error "Timer journal exceeds the sector capacity"
+.endif
 .LwriteTimerSector:
     adr x9, .LtimerLog
     adr x10, .Lsector
     ldr x11, .LtimerMagic
-    mov x12, #FUMA_TIMER_EVENTS
-    stp x11, x12, [x10], #16
-    mov x13, #FUMA_TIMER_EVENTS
+    stp x11, x25, [x10], #16
+    mov x13, x25
 .LcopyTimerLog:
     ldp x11, x12, [x9], #16
     stp x11, x12, [x10], #16
@@ -96,10 +100,10 @@
     adr x9, .Lsector
     add x9, x9, #512
 .LclearTimerSector:
-    stp xzr, xzr, [x10], #16
     cmp x10, x9
-    b.lo .LclearTimerSector
-    b .LwriteSector
+    b.hs .LwriteSector
+    stp xzr, xzr, [x10], #16
+    b .LclearTimerSector
 #endif
 
 #ifdef FUMA_TIMER_REPLAY
@@ -109,10 +113,20 @@
     ldr x12, .LtimerMagic
     cmp x10, x12
     b.ne .Lfailure
-    cmp x11, #FUMA_TIMER_EVENTS
-    b.ne .Lfailure
+    cbz x11, .Lfailure
+    cmp x11, #31
+    b.hi .Lfailure
     add x13, x9, x11, lsl #4
-    b .LcountTimerLog
+    adr x10, .Lsector
+    add x10, x10, #512
+    mov x11, x13
+.LcheckTimerSectorPadding:
+    cmp x11, x10
+    b.eq .LcountTimerLog
+    ldp x12, x14, [x11], #16
+    orr x12, x12, x14
+    cbnz x12, .Lfailure
+    b .LcheckTimerSectorPadding
 #endif
 
     .balign 16

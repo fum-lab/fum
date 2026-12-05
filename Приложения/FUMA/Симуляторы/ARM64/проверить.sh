@@ -52,12 +52,10 @@ case "${1:-}" in
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/timer-graph.s"
         if [[ "$1" == --журнал-таймера ]]; then
             disk=$(mktemp "$output/timer-journal.XXXXXXXX")
-            trap 'rm -f -- "$disk"' EXIT
+            trap 'rm -f -- "$disk" "$disk.original"' EXIT
             truncate -s 4096 "$disk"
-            for mode in SAVE REPLAY; do
-                assemble "timer-journal-$mode" -DFUMA_BLOCK -DFUMA_TIMER_IRQ=1 -DFUMA_TIMER_EVENTS=2 \
-                    "-DFUMA_TIMER_$mode" "-DFUMA_GRAPH=\"$output/timer-graph.s\""
-            done
+            assemble timer-journal-REPLAY -DFUMA_BLOCK -DFUMA_TIMER_IRQ=0 -DFUMA_TIMER_EVENTS=2 \
+                -DFUMA_TIMER_REPLAY "-DFUMA_GRAPH=\"$output/timer-graph.s\""
             run_journal() {
                 bounded "$qemu" -no-user-config -nodefaults -machine virt,gic-version=2 -cpu cortex-a72 \
                     -accel tcg -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
@@ -66,20 +64,33 @@ case "${1:-}" in
                     -drive "file=$disk,if=none,format=raw,cache=writethrough,id=fuma,readonly=$2" \
                     -device virtio-blk-device,drive=fuma </dev/null
             }
-            expected=$(printf '[2,3,4]' | "$probe" исполнить --определение "$graph" --вход текст |
-                jq -er '."результат"."значение"')
-            [[ "$expected" == 11 ]]
-            run_journal SAVE off > "$output/timer-journal-save.stdout"
-            printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-save.stdout"
-            dd if="$disk" bs=512 count=1 2>/dev/null | cmp -n 512 /dev/zero -
-            before=$(shasum -a 256 "$disk")
-            run_journal REPLAY on > "$output/timer-journal-replay.stdout"
-            cmp "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
-            [[ "$(shasum -a 256 "$disk")" == "$before" ]]
-            printf X | dd of="$disk" bs=1 seek=512 conv=notrunc 2>/dev/null
-            run_journal REPLAY on > "$output/timer-journal-corrupt.stdout"
-            printf 'FUMA:ERROR\n' | cmp - "$output/timer-journal-corrupt.stdout"
-            cat "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout" "$output/timer-journal-corrupt.stdout"
+            for count in 1 2; do
+                assemble timer-journal-SAVE -DFUMA_BLOCK -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
+                    -DFUMA_TIMER_SAVE "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+                expected=$(printf '[%s,3,4]' "$count" | "$probe" исполнить --определение "$graph" --вход текст |
+                    jq -er '."результат"."значение"')
+                [[ "$expected" == "$((3 + 4 * count))" ]]
+                run_journal SAVE off > "$output/timer-journal-save.stdout"
+                printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-save.stdout"
+                dd if="$disk" bs=512 count=1 2>/dev/null | cmp -n 512 /dev/zero -
+                before=$(shasum -a 256 "$disk")
+                run_journal REPLAY on > "$output/timer-journal-replay.stdout"
+                cmp "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
+                [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                cat "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
+            done
+            cp "$disk" "$disk.original"
+            reject_journal() {
+                cp "$disk.original" "$disk"
+                printf '%b' "$2" | dd of="$disk" bs=1 seek="$1" conv=notrunc 2>/dev/null
+                run_journal REPLAY on > "$output/timer-journal-corrupt.stdout"
+                printf 'FUMA:ERROR\n' | cmp - "$output/timer-journal-corrupt.stdout"
+            }
+            reject_journal 512 X
+            reject_journal 520 '\040'
+            reject_journal 528 '\032'
+            reject_journal 560 '\001'
+            cat "$output/timer-journal-corrupt.stdout"
             exit 0
         fi
         run_timer() {
