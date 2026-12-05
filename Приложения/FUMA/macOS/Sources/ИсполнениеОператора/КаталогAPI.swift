@@ -17,7 +17,7 @@ struct КаталогAPI: Sendable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
-        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, путьURL, изменениеПутиURL
+        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, путьURL, изменениеПутиURL
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -88,6 +88,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "явные-компоненты-URL")
             case .изменениеКомпонентовURL, .схемаURL, .портURL, .кодировкаURL:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-компонентов-URL")
+            case .разборURL:
+                признаки = ("нечистая", "условное-чтение-файловой-системы", "нет", "разрешение-файловой-ссылки-URL")
             case .путьURL, .изменениеПутиURL:
                 признаки = ("нечистая", "условное-чтение-файловой-системы",
                             self == .изменениеПутиURL ? "изменение-первого-аргумента" : "нет",
@@ -446,9 +448,11 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.fragment(URL,Bool)", "String?", "{ $0.fragment(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
             задать("FoundationEssentials.URL.hasDirectoryPath(URL)", "Bool", "{ $0.hasDirectoryPath } as @Sendable (URL) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URL.host(URL,Bool)", "String?", "{ $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URL.init(string:String)", "URL?", "{ URL(string: $0) } as @Sendable (String) -> URL?", .компонентыURL)
-            задать("FoundationEssentials.URL.init(string:String,encodingInvalidCharacters:Bool)", "URL?", "{ URL(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URL?", .компонентыURL)
-            задать("FoundationEssentials.URL.init(string:String,relativeTo:URL?)", "URL?", "{ URL(string: $0, relativeTo: $1) } as @Sendable (String, URL?) -> URL?", .компонентыURL)
+            задать("FoundationEssentials.URL.dataRepresentation(URL)", "Data", "{ $0.dataRepresentation } as @Sendable (URL) -> Data", .компонентыURL)
+            задать("FoundationEssentials.URL.init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)", "URL?", "{ URL(dataRepresentation: $0, relativeTo: $1, isAbsolute: $2) } as @Sendable (Data, URL?, Bool) -> URL?", .разборURL)
+            задать("FoundationEssentials.URL.init(string:String)", "URL?", "{ URL(string: $0) } as @Sendable (String) -> URL?", .разборURL)
+            задать("FoundationEssentials.URL.init(string:String,encodingInvalidCharacters:Bool)", "URL?", "{ URL(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URL?", .разборURL)
+            задать("FoundationEssentials.URL.init(string:String,relativeTo:URL?)", "URL?", "{ URL(string: $0, relativeTo: $1) } as @Sendable (String, URL?) -> URL?", .разборURL)
             задать("FoundationEssentials.URL.isFileURL(URL)", "Bool", "{ $0.isFileURL } as @Sendable (URL) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URL.lastPathComponent(URL)", "String", "{ $0.lastPathComponent } as @Sendable (URL) -> String", .компонентыURL)
             задать("FoundationEssentials.URL.password(URL,Bool)", "String?", "{ $0.password(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)

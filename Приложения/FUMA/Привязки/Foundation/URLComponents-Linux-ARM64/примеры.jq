@@ -289,3 +289,37 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
     check($slot+"-same";"==(URL,URL)";{"1":("@"+$slot+"-mutable"),"2":("@"+$slot+"-copy")};"true")
   )
 )
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials.URL."+$name),"аргументы":$args,"результат":$result};
+  "a%20b.txt?q=x%2By#f%20g" as $relative |
+  "https://h.example.invalid:8443/dir/a%20b.txt?q=x%2By#f%20g" as $absolute |
+  "init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)" as $initializer |
+  check("relative-url-bytes";"dataRepresentation(URL)";{"1":"@!address-relative"};($relative|@base64|tojson)),
+  check("relative-bytes-saved";"dataRepresentation(URL)";
+        {"1":"@!address-relative","сохранить":"relative-url-bytes"};"\"@relative-url-bytes\""),
+  check("relative-url-from-bytes";$initializer;
+        {"1":"@relative-url-bytes","2":"@address-base","3":"false","сохранить":"relative-from-bytes"};
+        "\"@relative-from-bytes\""),
+  check("relative-from-bytes-absolute";"absoluteString(URL)";
+        {"1":"@!relative-from-bytes"};($absolute|tojson)),
+  check("relative-bytes-preserved";"dataRepresentation(URL)";
+        {"1":"@!relative-from-bytes"};($relative|@base64|tojson)),
+  check("absolute-url-from-bytes";$initializer;
+        {"1":($absolute|@base64|tojson),"2":"null","3":"true","сохранить":"absolute-from-bytes"};
+        "\"@absolute-from-bytes\""),
+  check("absolute-from-bytes-string";"absoluteString(URL)";
+        {"1":"@!absolute-from-bytes"};($absolute|tojson)),
+  check("absolute-bytes-preserved";"dataRepresentation(URL)";
+        {"1":"@!absolute-from-bytes"};($absolute|@base64|tojson)),
+  check("compatibility-url-from-bytes";$initializer;
+        {"1":("https://[broken"|@base64|tojson),"2":"null","3":"true"};"\"https://%5Bbroken\""),
+  check("empty-url-from-bytes";$initializer;{"1":"\"\"","2":"null","3":"true"};"null"),
+  check("relative-bytes-as-absolute";$initializer;
+        {"1":($relative|@base64|tojson),"2":"@address-base","3":"true","сохранить":"forced-absolute"};
+        "\"@forced-absolute\""),
+  check("forced-absolute-string";"absoluteString(URL)";
+        {"1":"@!forced-absolute"};($absolute|tojson)),
+  check("forced-absolute-base";"baseURL(URL)";{"1":"@!forced-absolute"};"null")
+)
