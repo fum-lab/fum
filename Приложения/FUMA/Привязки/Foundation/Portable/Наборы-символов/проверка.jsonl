@@ -1,0 +1,44 @@
+{"id":"1","операция":"Foundation.CharacterSet.init()","аргументы":{"сохранить":"empty"}}
+{"id":"2","операция":"Foundation.CharacterSet.isEmpty(CharacterSet)","аргументы":{"1":"@empty"}}
+{"id":"3","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"aé🦊\"","сохранить":"left"}}
+{"id":"4","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"é𐐷\"","сохранить":"right"}}
+{"id":"5","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"é\"","сохранить":"overlap"}}
+{"id":"6","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"éa𐐷🦊\"","сохранить":"expectedUnion"}}
+{"id":"7","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"a🦊𐐷\"","сохранить":"expectedXor"}}
+{"id":"8","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"a🦊\"","сохранить":"expectedRest"}}
+{"id":"9","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"é\"","сохранить":"decomposed"}}
+{"id":"10","операция":"Foundation.CharacterSet.!=(CharacterSet,CharacterSet)","аргументы":{"1":"@overlap","2":"@decomposed"}}
+{"id":"11","операция":"Foundation.CharacterSet.union(CharacterSet,CharacterSet)","аргументы":{"1":"@left","2":"@right","сохранить":"union"}}
+{"id":"12","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@union","2":"@expectedUnion"}}
+{"id":"13","операция":"Foundation.CharacterSet.intersection(CharacterSet,CharacterSet)","аргументы":{"1":"@left","2":"@right","сохранить":"intersection"}}
+{"id":"14","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@intersection","2":"@overlap"}}
+{"id":"15","операция":"Foundation.CharacterSet.symmetricDifference(CharacterSet,CharacterSet)","аргументы":{"1":"@left","2":"@right","сохранить":"xor"}}
+{"id":"16","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@xor","2":"@expectedXor"}}
+{"id":"17","операция":"Foundation.CharacterSet.subtracting(CharacterSet,CharacterSet)","аргументы":{"1":"@left","2":"@right","сохранить":"rest"}}
+{"id":"18","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@rest","2":"@expectedRest"}}
+{"id":"19","операция":"Foundation.CharacterSet.isDisjoint(CharacterSet,CharacterSet)","аргументы":{"1":"@rest","2":"@right"}}
+{"id":"20","операция":"Foundation.CharacterSet.isStrictSubset(CharacterSet,CharacterSet)","аргументы":{"1":"@left","2":"@union"}}
+{"id":"21","операция":"Foundation.CharacterSet.isStrictSuperset(CharacterSet,CharacterSet)","аргументы":{"1":"@union","2":"@left"}}
+{"id":"22","операция":"Foundation.CharacterSet.isSubset(CharacterSet,CharacterSet)","аргументы":{"1":"@left","2":"@left"}}
+{"id":"23","операция":"Foundation.CharacterSet.isSuperset(CharacterSet,CharacterSet)","аргументы":{"1":"@right","2":"@union"}}
+{"id":"24","операция":"Foundation.CharacterSet.hasMember(CharacterSet,UInt8)","аргументы":{"1":"@xor","2":"1"}}
+{"id":"25","операция":"Foundation.CharacterSet.hasMember(CharacterSet,UInt8)","аргументы":{"1":"@xor","2":"0"}}
+{"id":"26","операция":"Foundation.CharacterSet.hasMember(CharacterSet,UInt8)","аргументы":{"1":"@overlap","2":"1"}}
+{"id":"27","операция":"Foundation.CharacterSet.hasMember(CharacterSet,UInt8)","аргументы":{"1":"@xor","2":"255"}}
+{"id":"28","операция":"Foundation.CharacterSet.insert(CharacterSet,String) mutating","аргументы":{"1":"@empty","2":"\"éa𐐷🦊\""}}
+{"id":"29","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@union"}}
+{"id":"30","операция":"Foundation.CharacterSet.remove(CharacterSet,String) mutating","аргументы":{"1":"@empty","2":"\"é\""}}
+{"id":"31","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@xor"}}
+{"id":"32","операция":"Foundation.CharacterSet.formIntersection(CharacterSet,CharacterSet) mutating","аргументы":{"1":"@empty","2":"@right"}}
+{"id":"33","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"𐐷\"","сохранить":"expectedRightRest"}}
+{"id":"34","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@expectedRightRest"}}
+{"id":"35","операция":"Foundation.CharacterSet.formUnion(CharacterSet,CharacterSet) mutating","аргументы":{"1":"@empty","2":"@left"}}
+{"id":"36","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@union"}}
+{"id":"37","операция":"Foundation.CharacterSet.formSymmetricDifference(CharacterSet,CharacterSet) mutating","аргументы":{"1":"@empty","2":"@right"}}
+{"id":"38","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@expectedRest"}}
+{"id":"39","операция":"Foundation.CharacterSet.subtract(CharacterSet,CharacterSet) mutating","аргументы":{"1":"@empty","2":"@left"}}
+{"id":"40","операция":"Foundation.CharacterSet.isEmpty(CharacterSet)","аргументы":{"1":"@empty"}}
+{"id":"41","операция":"Foundation.CharacterSet.inverted(CharacterSet)","аргументы":{"1":"@left","сохранить":"inverted"}}
+{"id":"42","операция":"Foundation.CharacterSet.isDisjoint(CharacterSet,CharacterSet)","аргументы":{"1":"@inverted","2":"@left"}}
+{"id":"43","операция":"Foundation.CharacterSet.invert(CharacterSet) mutating","аргументы":{"1":"@inverted"}}
+{"id":"44","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@inverted","2":"@left"}}

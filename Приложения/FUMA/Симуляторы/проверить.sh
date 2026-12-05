@@ -129,6 +129,7 @@ case "${1:-}" in
       Foundation/Encoding/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Portable/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-файл.sh} \
       Foundation/Portable/Запись/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,проверить-возврат.sh} \
+      Foundation/Portable/Наборы-символов/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Ошибки-URL/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/сверить-хеши.jq \
       Foundation/Portable/Индексы/{проверка.jsonl,ожидание.jsonl,переводы.json} \

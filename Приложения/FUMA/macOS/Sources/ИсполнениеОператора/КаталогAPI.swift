@@ -11,6 +11,13 @@ extension КаталогAPI: ПриёмникSDK {}
 struct КаталогAPI: Sendable {
     typealias Отказ = ПамятьAPI.Отказ
 
+    // После алгебры множеств Foundation может сохранить заголовок пустой плоскости.
+    private static func пустойНаборСимволов(_ набор: CharacterSet) -> Bool {
+        набор.bitmapRepresentation.enumerated().allSatisfy { смещение, байт in
+            байт == 0 || (смещение >= 8192 && (смещение - 8192).isMultiple(of: 8193))
+        }
+    }
+
     private static let измененияИндексаМножества: [
         String: (метод: String, выражение: String, изменить: @Sendable (inout IndexSet, Int) -> Void)
     ] = [
@@ -1083,6 +1090,53 @@ static func обзорКандидатовLinux() throws -> Data {
             return
         }
         #endif
+        if имя == "Foundation.CharacterSet.init(charactersIn:String)", тип == "CharacterSet",
+           выражение == "{ CharacterSet(charactersIn: $0) } as @Sendable (String) -> CharacterSet" {
+            // В Ubuntu конструктор из смешанной строки теряет скаляры вне BMP.
+            let создать: @Sendable (String) -> CharacterSet = { строка in
+                var набор = CharacterSet()
+                for скаляр in строка.unicodeScalars { набор.insert(скаляр) }
+                return набор
+            }
+            let код = "{ string in var set = CharacterSet(); for scalar in string.unicodeScalars { set.insert(scalar) }; return set } as @Sendable (String) -> CharacterSet"
+            добавить(имя, тип, код, создать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if имя == "Foundation.CharacterSet.symmetricDifference(CharacterSet,CharacterSet)", тип == "CharacterSet",
+           выражение == "{ $0.symmetricDifference($1) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet" {
+            // На macOS прямой вызов теряет элементы дополнительной плоскости.
+            let разность: @Sendable (CharacterSet, CharacterSet) -> CharacterSet = {
+                $0.subtracting($1).union($1.subtracting($0))
+            }
+            let код = "{ $0.subtracting($1).union($1.subtracting($0)) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet"
+            добавить(имя, тип, код, разность, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if имя == "Foundation.CharacterSet.isEmpty(CharacterSet)", тип == "Bool",
+           выражение == "{ $0.isEmpty } as @Sendable (CharacterSet) -> Bool" {
+            let пусто: @Sendable (CharacterSet) -> Bool = Self.пустойНаборСимволов
+            let код = "{ пустойНаборСимволов($0) } as @Sendable (CharacterSet) -> Bool"
+            добавить(имя, тип, код, пусто, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if имя == "Foundation.CharacterSet.isDisjoint(CharacterSet,CharacterSet)", тип == "Bool",
+           выражение == "{ $0.isDisjoint(with: $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool" {
+            let раздельны: @Sendable (CharacterSet, CharacterSet) -> Bool = {
+                Self.пустойНаборСимволов($0.intersection($1))
+            }
+            let код = "{ пустойНаборСимволов($0.intersection($1)) } as @Sendable (CharacterSet, CharacterSet) -> Bool"
+            добавить(имя, тип, код, раздельны, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if имя == "Foundation.CharacterSet.hasMember(CharacterSet,UInt8)", тип == "Bool",
+           выражение == "{ $0.hasMember(inPlane: $1) } as @Sendable (CharacterSet, UInt8) -> Bool" {
+            let проверитьПлоскость: @Sendable (CharacterSet, UInt8) -> Bool = { набор, плоскость in
+                плоскость <= 16 && набор.hasMember(inPlane: плоскость)
+            }
+            let код = "{ $1 <= 16 && $0.hasMember(inPlane: $1) } as @Sendable (CharacterSet, UInt8) -> Bool"
+            добавить(имя, тип, код, проверитьПлоскость, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
         // Foundation принудительно извлекает URL. Проверяем уже декодированное имя,
         // включая ссылки на ячейки. Комплект программы должен оставаться неизменным.
         if имя == Self.имяФайловогоЛитерала {
@@ -1144,6 +1198,33 @@ static func обзорКандидатовLinux() throws -> Data {
         _ функция: @escaping @Sendable (inout Первый, repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        if имя == "Foundation.CharacterSet.insert(CharacterSet,String) mutating", тип == "Void",
+           выражение == "{ $0.insert(charactersIn: $1) } as @Sendable (inout CharacterSet, String) -> Void" {
+            let вставить: @Sendable (inout CharacterSet, String) -> Void = { набор, строка in
+                for скаляр in строка.unicodeScalars { набор.insert(скаляр) }
+            }
+            let код = "{ set, string in for scalar in string.unicodeScalars { set.insert(scalar) } } as @Sendable (inout CharacterSet, String) -> Void"
+            добавитьИзменение(имя, тип, код, вставить, импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if имя == "Foundation.CharacterSet.remove(CharacterSet,String) mutating", тип == "Void",
+           выражение == "{ $0.remove(charactersIn: $1) } as @Sendable (inout CharacterSet, String) -> Void" {
+            let удалить: @Sendable (inout CharacterSet, String) -> Void = { набор, строка in
+                for скаляр in строка.unicodeScalars { набор.remove(скаляр) }
+            }
+            let код = "{ set, string in for scalar in string.unicodeScalars { set.remove(scalar) } } as @Sendable (inout CharacterSet, String) -> Void"
+            добавитьИзменение(имя, тип, код, удалить, импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if имя == "Foundation.CharacterSet.formSymmetricDifference(CharacterSet,CharacterSet) mutating", тип == "Void",
+           выражение == "{ $0.formSymmetricDifference($1) } as @Sendable (inout CharacterSet, CharacterSet) -> Void" {
+            let изменить: @Sendable (inout CharacterSet, CharacterSet) -> Void = {
+                $0 = $0.subtracting($1).union($1.subtracting($0))
+            }
+            let код = "{ $0 = $0.subtracting($1).union($1.subtracting($0)) } as @Sendable (inout CharacterSet, CharacterSet) -> Void"
+            добавитьИзменение(имя, тип, код, изменить, импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
         if имя == "Foundation.IndexSet.shift(IndexSet,IndexSet.Element,Int) mutating", тип == "Void",
            выражение == "{ $0.shift(startingAt: $1, by: $2) } as @Sendable (inout IndexSet, IndexSet.Element, Int) -> Void" {
             let проверенная: @Sendable (inout IndexSet, Int, Int) throws -> Void = { набор, индекс, сдвиг in
@@ -1351,6 +1432,17 @@ static func обзорКандидатовLinux() throws -> Data {
             }
         }
         var строки = модули.sorted().map { "import " + $0 } + [память]
+        if операции.contains("Foundation.CharacterSet.isEmpty(CharacterSet)") ||
+            операции.contains("Foundation.CharacterSet.isDisjoint(CharacterSet,CharacterSet)") {
+            строки.append("""
+                private func пустойНаборСимволов(_ набор: CharacterSet) -> Bool {
+                    набор.bitmapRepresentation.enumerated().allSatisfy { смещение, байт in
+                        байт == 0 || (смещение >= 8192 && (смещение - 8192).isMultiple(of: 8193))
+                    }
+                }
+                """)
+        }
+
         #if FUMA_PORTABLE || FUMA_MACOS
         if операции.contains(where: {
             Self.границыIndexSet[$0] != nil || Self.переходыКурсораIndexSet[$0] != nil ||
