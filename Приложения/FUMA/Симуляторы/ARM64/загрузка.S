@@ -17,7 +17,12 @@
     .long 0
 
 .Lstart:
+#ifdef FUMA_BLOCK
+    bl .LreadOperand
+    tbnz w0, #31, .Lfailure
+#else
     mov x0, #2
+#endif
     mov x1, #3
     mov x2, #4
     bl .Lcompute
@@ -97,6 +102,9 @@
     .p2align 2
 .Lcompute:
     .include "перестановка.s"
+#ifdef FUMA_BLOCK
+    .include "virtio-blk.S.inc"
+#endif
 #ifdef FUMA_VZ
     .balign 4096, 0
 #endif

@@ -12,7 +12,7 @@ assemble() {
     local name=$1
     shift
     "$llvm_bin/clang" --target=aarch64-none-elf \
-        -I "$repo/fuma/packages/три-исполнителя/ARM64" \
+        -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$source_dir" \
         "$@" -c "$source_dir/загрузка.S" -o "$output/$name.o"
     local relocations
     relocations=$("$llvm_bin/llvm-readelf" --relocations "$output/$name.o")
@@ -33,6 +33,33 @@ case "${1:-}" in
             -no-reboot -kernel "$output/qemu.Image" </dev/null > "$output/qemu.stdout"
         printf 'FUMA:11\n' | cmp - "$output/qemu.stdout"
         cat "$output/qemu.stdout"
+        ;;
+    --блок)
+        [[ $# == 1 ]]
+        assemble qemu-block -DFUMA_BLOCK
+        invoke_block() {
+            bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
+                -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
+                -no-reboot -global virtio-mmio.force-legacy=false \
+                -kernel "$output/qemu-block.Image" "$@" </dev/null
+        }
+        for operand in 2 5; do
+            # Один сектор, первый байт — значение первого аргумента, остальное равно нулю.
+            printf '%s' "$operand" > "$output/сектор"
+            truncate -s 512 "$output/сектор"
+            invoke_block -drive "file=$output/сектор,if=none,format=raw,readonly=on,id=fuma" \
+                -device virtio-blk-device,drive=fuma > "$output/block-$operand.stdout"
+            printf 'FUMA:%02d\n' "$((3 + 4 * operand))" | cmp - "$output/block-$operand.stdout"
+            cat "$output/block-$operand.stdout"
+        done
+        printf x > "$output/сектор"
+        truncate -s 512 "$output/сектор"
+        invoke_block -drive "file=$output/сектор,if=none,format=raw,readonly=on,id=fuma" \
+            -device virtio-blk-device,drive=fuma > "$output/block-invalid.stdout"
+        printf 'FUMA:ERROR\n' | cmp - "$output/block-invalid.stdout"
+        invoke_block > "$output/block-absent.stdout"
+        printf 'FUMA:ERROR\n' | cmp - "$output/block-absent.stdout"
+        cat "$output/block-absent.stdout"
         ;;
     --vz)
         [[ $# == 1 ]]
