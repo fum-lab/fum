@@ -11,12 +11,19 @@ extension КаталогAPI: ПриёмникSDK {}
 struct КаталогAPI: Sendable {
     typealias Отказ = ПамятьAPI.Отказ
 
+    private static let имяФайловогоЛитерала = "Foundation.URL.init(fileReferenceLiteralResourceName:String)"
+
+    private static func кодФайловогоЛитерала(_ выражение: String) -> String {
+        #"{ name in guard !name.isEmpty, !name.utf8.contains(0), Bundle.main.url(forResource: name, withExtension: nil) != nil else { throw NSError(domain: "FUMA.Bundle", code: 1) }; return (\#(выражение))(name) } as @Sendable (String) throws -> URL"#
+    }
+
     // Классифицируем сам вызов. Чтение аргументов и сохранение ответа в памяти
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
+        case значениеКлючаРесурса, ресурсКомплекта
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
@@ -98,6 +105,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "постоянный-ключ-ресурса-URL")
             case .хешКлючаРесурса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
+            case .значениеКлючаРесурса:
+                признаки = ("чистая", "нет", "нет", "значение-ключа-ресурса-URL")
+            case .ресурсКомплекта:
+                признаки = ("нечистая", "чтение-файловой-системы", "нет", "поиск-ресурса-в-комплекте")
             case .сохранённыеСвойстваРесурса:
                 признаки = ("чистая", "нет", "нет", "сохранённые-свойства-ресурса-URL")
             case .компонентыURL:
@@ -200,6 +211,15 @@ struct КаталогAPI: Sendable {
             }
             задать("Foundation.URLResourceKey.hashValue(URLResourceKey)", "Int",
                    "{ $0.hashValue } as @Sendable (URLResourceKey) -> Int", .хешКлючаРесурса)
+            задать("Foundation.URLResourceKey.!=(URLResourceKey,URLResourceKey)", "Bool",
+                   "{ $0 != $1 } as @Sendable (URLResourceKey, URLResourceKey) -> Bool", .значениеКлючаРесурса)
+            задать("Foundation.URLResourceKey.init(String)", "URLResourceKey",
+                   "{ URLResourceKey($0) } as @Sendable (String) -> URLResourceKey", .значениеКлючаРесурса)
+            задать("Foundation.URLResourceKey.init(rawValue:String)", "URLResourceKey",
+                   "{ URLResourceKey(rawValue: $0) } as @Sendable (String) -> URLResourceKey", .значениеКлючаРесурса)
+            задать(КаталогAPI.имяФайловогоЛитерала, "URL",
+                   КаталогAPI.кодФайловогоЛитерала("{ URL(fileReferenceLiteralResourceName: $0) } as @Sendable (String) -> URL"),
+                   .ресурсКомплекта)
             let свойстваРесурса: [(String, [String])] = [
                 ("Bool?", [
                     "hasHiddenExtension", "isAliasFile", "isApplication",
@@ -858,8 +878,8 @@ static func обзорКандидатовLinux() throws -> Data {
     ) {
         // Foundation принудительно извлекает URL. Проверяем уже декодированное имя,
         // включая ссылки на ячейки. Комплект программы должен оставаться неизменным.
-        if имя == "Foundation.URL.init(fileReferenceLiteralResourceName:String)" {
-            let код = #"{ name in guard !name.isEmpty, !name.utf8.contains(0), Bundle.main.url(forResource: name, withExtension: nil) != nil else { throw NSError(domain: "FUMA.Bundle", code: 1) }; return (\#(выражение))(name) } as @Sendable (String) throws -> URL"#
+        if имя == Self.имяФайловогоЛитерала {
+            let код = Self.кодФайловогоЛитерала(выражение)
             let проверенная: @Sendable (repeat each Вход) throws -> Выход = { (значения: repeat each Вход) in
                 try функция(repeat Self.проверитьРесурс(each значения))
             }
