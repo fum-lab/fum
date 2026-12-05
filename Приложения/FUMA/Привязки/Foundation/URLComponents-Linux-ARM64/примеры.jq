@@ -323,3 +323,31 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
         {"1":"@!forced-absolute"};($absolute|tojson)),
   check("forced-absolute-base";"baseURL(URL)";{"1":"@!forced-absolute"};"null")
 )
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials.URL."+$name),"аргументы":$args,"результат":$result};
+  ("file://" + ($fixture|split("/")|map(@uri)|join("/"))) as $root |
+  check("file-fixture-alias";"init(string:String)";
+        {"1":($root+"/alias/value"|tojson),"сохранить":"fixture-alias"};"\"@fixture-alias\""),
+  check("file-fixture-copy";"resolvingSymlinksInPath(URL)";
+        {"1":"@!fixture-alias","сохранить":"fixture-copy"};"\"@fixture-copy\""),
+  check("file-fixture-resolved";"path(URL,Bool)";
+        {"1":"@fixture-copy","2":"false"};($fixture+"/target/value"|tojson)),
+  check("file-fixture-source-intact";"path(URL,Bool)";
+        {"1":"@!fixture-alias","2":"false"};($fixture+"/alias/value"|tojson)),
+  check("file-fixture-mutable";"absoluteURL(URL)";
+        {"1":"@!fixture-alias","сохранить":"fixture-mutable"};"\"@fixture-mutable\""),
+  check("file-fixture-in-place";"resolveSymlinksInPath(URL) mutating";{"1":"@fixture-mutable"};"null"),
+  check("file-fixture-same";"==(URL,URL)";{"1":"@fixture-mutable","2":"@fixture-copy"};"true"),
+  check("file-fixture-dot-source";"init(string:String)";
+        {"1":($root+"/target/step/../value"|tojson),"сохранить":"fixture-dots"};"\"@fixture-dots\""),
+  check("file-fixture-standardize";"standardizedFileURL(URL)";
+        {"1":"@!fixture-dots","сохранить":"fixture-standardized"};"\"@fixture-standardized\""),
+  check("file-fixture-standardized";"path(URL,Bool)";
+        {"1":"@fixture-standardized","2":"false"};($fixture+"/target/value"|tojson)),
+  (
+    ("resolvingSymlinksInPath","standardizedFileURL") |
+    check("web-"+.;.+ "(URL)";{"1":"@!standard-web"};"\"https://h.example.invalid/a/./b/../c?q=../#./\"")
+  )
+)

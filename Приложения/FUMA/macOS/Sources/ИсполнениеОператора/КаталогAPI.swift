@@ -17,7 +17,7 @@ struct КаталогAPI: Sendable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
-        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, путьURL, изменениеПутиURL
+        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, путьURL, изменениеПутиURL, файловыйURL(изменяет: Bool)
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -90,6 +90,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-компонентов-URL")
             case .разборURL:
                 признаки = ("нечистая", "условное-чтение-файловой-системы", "нет", "разрешение-файловой-ссылки-URL")
+            case .файловыйURL(let изменяет):
+                признаки = ("нечистая", "условное-чтение-файловой-системы",
+                            изменяет ? "изменение-первого-аргумента" : "нет",
+                            "файловый-путь-URL")
             case .путьURL, .изменениеПутиURL:
                 признаки = ("нечистая", "условное-чтение-файловой-системы",
                             self == .изменениеПутиURL ? "изменение-первого-аргумента" : "нет",
@@ -464,6 +468,9 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.relativePath(URL)", "String", "{ $0.relativePath } as @Sendable (URL) -> String", .компонентыURL)
             задать("FoundationEssentials.URL.relativeString(URL)", "String", "{ $0.relativeString } as @Sendable (URL) -> String", .компонентыURL)
             задать("FoundationEssentials.URL.scheme(URL)", "String?", "{ $0.scheme } as @Sendable (URL) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URL.resolvingSymlinksInPath(URL)", "URL", "{ $0.resolvingSymlinksInPath() } as @Sendable (URL) -> URL", .файловыйURL(изменяет: false))
+            задать("FoundationEssentials.URL.resolveSymlinksInPath(URL) mutating", "Void", "{ $0.resolveSymlinksInPath() } as @Sendable (inout URL) -> Void", .файловыйURL(изменяет: true), изменяет: true)
+            задать("FoundationEssentials.URL.standardizedFileURL(URL)", "URL", "{ $0.standardizedFileURL } as @Sendable (URL) -> URL", .файловыйURL(изменяет: false))
             задать("FoundationEssentials.URL.standardize(URL) mutating", "Void", "{ $0.standardize() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URL.standardized(URL)", "URL", "{ $0.standardized } as @Sendable (URL) -> URL", .компонентыURL)
             задать("FoundationEssentials.URL.user(URL,Bool)", "String?", "{ $0.user(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
