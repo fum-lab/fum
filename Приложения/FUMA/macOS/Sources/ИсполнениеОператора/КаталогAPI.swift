@@ -491,6 +491,7 @@ static func обзорКандидатовLinux() throws -> Data {
         подключитьUUIDLinux()
         #endif
         #if FUMA_LINUX_CHECKED_DATE
+        подключитьОбщиеDateLinux()
         подключитьDateLinux()
         #endif
         #if FUMA_LINUX_CHECKED_URL_COMPONENTS

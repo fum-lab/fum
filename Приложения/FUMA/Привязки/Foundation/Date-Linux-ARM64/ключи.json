@@ -1,0 +1,19 @@
+[
+  "Foundation.Date.!=(Date,Date)",
+  "Foundation.Date.+(Date,TimeInterval)",
+  "Foundation.Date.-(Date,TimeInterval)",
+  "Foundation.Date.<(Date,Date)",
+  "Foundation.Date.<=(Date,Date)",
+  "Foundation.Date.==(Date,Date)",
+  "Foundation.Date.>(Date,Date)",
+  "Foundation.Date.>=(Date,Date)",
+  "Foundation.Date.addingTimeInterval(Date,TimeInterval)",
+  "Foundation.Date.advanced(Date,TimeInterval)",
+  "Foundation.Date.distance(Date,Date)",
+  "Foundation.Date.init(timeInterval:TimeInterval,since:Date)",
+  "Foundation.Date.init(timeIntervalSince1970:TimeInterval)",
+  "Foundation.Date.init(timeIntervalSinceReferenceDate:TimeInterval)",
+  "Foundation.Date.timeIntervalSince(Date,Date)",
+  "Foundation.Date.timeIntervalSince1970(Date)",
+  "Foundation.Date.timeIntervalSinceReferenceDate(Date)"
+]

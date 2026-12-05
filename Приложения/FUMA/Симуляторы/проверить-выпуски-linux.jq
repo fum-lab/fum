@@ -33,5 +33,6 @@ def release:
    end);
 if type == "array" and length > 0 and all(.[]; release) and
    (map(."имя") | distinct) and (map(."каталог") | distinct) and
+   ([.[] | .["исходники"][]] | distinct) and
    ([.[]."определение" | strings] | distinct)
 then . else error("Некорректный список выпусков Linux") end

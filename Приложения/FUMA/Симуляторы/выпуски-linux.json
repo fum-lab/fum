@@ -103,17 +103,26 @@
     "каталог": "Foundation/Date-Linux-ARM64",
     "определение": "FUMA_LINUX_CHECKED_DATE",
     "исходники": [
-      "Date.swift"
+      "Date.swift",
+      "ОбщиеDate.swift"
     ],
     "проверка": "проверить.sh",
     "файлы": [
       "SHA256SUMS",
-      "сравнения.jq"
+      "сравнения.jq",
+      "ключи.json"
     ],
     "дополнительно": [
       "Foundation/Values/даты.jq",
       "Foundation/Values/проверить-даты.sh"
-    ]
+    ],
+    "выборка": {
+      "модуль": "Foundation",
+      "подключение": "подключитьОбщиеDateLinux",
+      "ключи": "ключи.json",
+      "файл": "ОбщиеDate.swift",
+      "пространствоКлючей": "FoundationEssentials"
+    }
   },
   {
     "имя": "url-components",

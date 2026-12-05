@@ -46,6 +46,8 @@ printf '%s\n' '{"id":"clock","операция":"каталог-функций",
          ."операция" == "Foundation.Date.init()" and ."эффекты"."вводВывод" == "чтение-часов"
        else
          ."операция" == $row.id and ."эффекты"."чистота" == "чистая" and
-         ."эффекты"."вводВывод" == "нет" and ."эффекты"."основание" == "явный-интервал-Date"
+         ."эффекты"."вводВывод" == "нет" and ."эффекты"."основание" == "явный-интервал-Date" and
+         (if $row.id == "FoundationEssentials.Date.timeIntervalBetween1970AndReferenceDate()"
+          then .["возвращает"] == "TimeInterval" else true end)
        end))' >/dev/null
 wc -l < "$out/вход.jsonl"
