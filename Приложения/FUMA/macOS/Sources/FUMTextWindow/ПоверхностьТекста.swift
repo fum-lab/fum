@@ -48,6 +48,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private func настроитьОкно() {
         окно.title = "FUMA"
         окно.level = .floating
+        окно.collectionBehavior.insert(.fullScreenPrimary)
         окно.hidesOnDeactivate = false
         окно.delegate = self
         окно.contentMinSize = NSSize(width: 680, height: 230)
@@ -128,6 +129,14 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         меню.addItem(приложение)
         приложение.submenu = NSMenu()
         приложение.submenu?.addItem(withTitle: "Завершить FUMA", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let вид = NSMenuItem(title: "Вид", action: nil, keyEquivalent: "")
+        вид.submenu = NSMenu(title: вид.title)
+        let полныйЭкран = NSMenuItem(title: "Полноэкранный режим", action: #selector(NSWindow.toggleFullScreen(_:)),
+                                   keyEquivalent: "f")
+        полныйЭкран.keyEquivalentModifierMask = [.control, .command]
+        полныйЭкран.target = окно
+        вид.submenu?.addItem(полныйЭкран)
+        меню.addItem(вид)
         NSApp.mainMenu = меню
         окно.center()
         if сеанс.изолированнаяПроверкаMCP {
@@ -141,6 +150,19 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func windowWillEnterFullScreen(_ уведомление: Notification) {
+        окно.level = .normal
+    }
+
+    func windowDidExitFullScreen(_ уведомление: Notification) {
+        окно.level = .floating
+    }
+
+    func windowDidFailToEnterFullScreen(_ окно: NSWindow) {
+        окно.level = .floating
+    }
+
 
     func windowDidBecomeKey(_ уведомление: Notification) {
         guard !сеанс.синтетическийВвод else { return }
