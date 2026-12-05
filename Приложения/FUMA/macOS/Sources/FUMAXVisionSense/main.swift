@@ -84,7 +84,6 @@ struct AXVision {
 
     private func makeSnapshot() -> [String: Any] {
         let apps = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular || $0.activationPolicy == .accessory }
             .filter { app in
                 if let pid = options.pid, app.processIdentifier != pid {
                     return false
@@ -134,8 +133,11 @@ struct AXVision {
 
     private func readApplication(_ app: NSRunningApplication) -> [String: Any] {
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
-        let windows = attributeValue(appElement, kAXWindowsAttribute)
-            .flatMap { $0 as? [Any] }?
+        _ = AXUIElementSetMessagingTimeout(appElement, 0.25)
+        var rawWindows: CFTypeRef?
+        let windowError = AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &rawWindows)
+        let readableWindows = windowError == .success ? rawWindows as? [Any] : nil
+        let windows = readableWindows?
             .compactMap { value -> AXUIElement? in
                 guard CFGetTypeID(value as CFTypeRef) == AXUIElementGetTypeID() else {
                     return nil
@@ -150,6 +152,8 @@ struct AXVision {
             "bundleIdentifier": app.bundleIdentifier ?? "",
             "isActive": app.isActive,
             "windowCount": windows.count,
+            "windowsReadable": readableWindows != nil,
+            "windowReadError": windowError.rawValue,
             "windows": windows
         ]
 
@@ -161,7 +165,7 @@ struct AXVision {
     }
 
     private func readElement(_ element: AXUIElement, depth: Int, forceCoreWindowAttributes: Bool) -> [String: Any] {
-        let attributeNames = copyAttributeNames(element)
+        let attributeNames = options.includeElements ? copyAttributeNames(element) : []
         var attributes: [String: Any] = [:]
 
         for name in attributeNames.sorted() {
@@ -564,7 +568,9 @@ struct AXVisionStateChange {
         }
 
         for key in previousKeys.subtracting(currentKeys).sorted() {
-            guard let window = previous.windows[key] else { continue }
+            guard let window = previous.windows[key],
+                  current.status == "ok",
+                  current.apps["pid:\(window.appPid)"]?.windowsReadable != false else { continue }
             events.append(current.baseEvent(type: "window_removed").merging(["window": window.payload]) { _, new in new })
         }
 
@@ -635,6 +641,8 @@ struct AXVisionAppState: Equatable {
     let bundleIdentifier: String
     let isActive: Bool
     let windowCount: Int
+    let windowsReadable: Bool
+    let windowReadError: Int
 
     var key: String {
         "pid:\(pid)"
@@ -646,6 +654,8 @@ struct AXVisionAppState: Equatable {
         bundleIdentifier = payload["bundleIdentifier"] as? String ?? ""
         isActive = boolValue(payload["isActive"])
         windowCount = intValue(payload["windowCount"])
+        windowsReadable = payload["windowsReadable"] as? Bool ?? true
+        windowReadError = intValue(payload["windowReadError"])
     }
 
     var identityPayload: [String: Any] {
@@ -659,6 +669,8 @@ struct AXVisionAppState: Equatable {
     var payload: [String: Any] {
         identityPayload.merging([
             "isActive": isActive,
+            "windowsReadable": windowsReadable,
+            "windowReadError": windowReadError,
             "windowCount": windowCount
         ]) { _, new in new }
     }
@@ -668,6 +680,8 @@ struct AXVisionAppState: Equatable {
         addChange(&changes, key: "name", old: old.name, new: name)
         addChange(&changes, key: "bundleIdentifier", old: old.bundleIdentifier, new: bundleIdentifier)
         addChange(&changes, key: "isActive", old: old.isActive, new: isActive)
+        addChange(&changes, key: "windowsReadable", old: old.windowsReadable, new: windowsReadable)
+        addChange(&changes, key: "windowReadError", old: old.windowReadError, new: windowReadError)
         addChange(&changes, key: "windowCount", old: old.windowCount, new: windowCount)
         return changes
     }
