@@ -16,21 +16,24 @@ func открытьИсторию(_ корень: URL, каталог: URL, то
         профиль: "текстовый-буфер.1", каталог: каталог, толькоЧтение: толькоЧтение)
 }
 
-func подготовить(_ корень: URL, каталог: URL) throws -> UUID {
-    let история = try открытьИсторию(корень, каталог: каталог)
+func открытьВвод(_ корень: URL) throws -> ВводРедактораFUMA {
     func данные(_ путь: String) throws -> Data {
         try Data(contentsOf: корень.appending(path: "fuma/packages/" + путь))
     }
     func программа(_ путь: String) throws -> ОпределениеОператора {
         try .разобрать(данные(путь))
     }
-    let ввод = try ВводРедактораFUMA(
+    return try ВводРедактораFUMA(
         ввод: .init(назначение: программа("раскладка-клавиатуры/определение.json"),
                     переход: программа("текстовый-буфер/переход.json")),
         маршрут: программа("текстовый-буфер/маршрут-клавиши.json"),
         поиск: программа("текстовый-буфер/поиск-leap.json"),
         команды: .init(данные("раскладка-клавиатуры/команды-leap.json")))
-    let редактор = РедакторСИсториейFUMA(ввод: ввод, история: история)
+}
+
+func подготовить(_ корень: URL, каталог: URL) throws -> UUID {
+    let история = try открытьИсторию(корень, каталог: каталог)
+    let редактор = try РедакторСИсториейFUMA(ввод: открытьВвод(корень), история: история)
     let таблица = try ТаблицаКлавишFUMA(Data(#"{"вниз":{"0":{"4":{"операция":"вставить","текст":"ab"}}}}"#.utf8))
     try редактор.принять(.init(номер: 1, клавиша: 4, фаза: .вниз, модификаторы: 0), раскладка: таблица)
     guard редактор.номерВерсии == 1, редактор.память.текст.текст == "xab"
@@ -251,8 +254,71 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     return (uuid, 2, версия, [первыйРазмер, второйРазмер], свидетельство, указаниеИзОкна)
 }
 
+func записатьАктивныйLEAP(_ корень: URL, каталог: URL) throws {
+    var отношение: FileManager.URLRelationship = .other
+    let файлы = FileManager.default
+    try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
+    guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
+    else { throw ОтказПроверки.каталог }
+    let история = try открытьИсторию(корень, каталог: каталог)
+    let редактор = try РедакторСИсториейFUMA(ввод: открытьВвод(корень), история: история)
+    let таблица = try ТаблицаКлавишFUMA(Data(#"{"вниз":{"1":{"4":{"операция":"вставить","текст":"x"}}}}"#.utf8))
+    try редактор.принять(.init(номер: 1, клавиша: 227, фаза: .вниз, модификаторы: 8), раскладка: таблица)
+    let номер = редактор.память.текст.номер + 1
+    try редактор.принять(.init(номер: номер, клавиша: 4, фаза: .вниз, модификаторы: 9), раскладка: таблица)
+    guard редактор.память.поиск?.шаблон == "x", редактор.номерВерсии == 0
+    else { throw ОтказПроверки.результат("подготовка активного LEAP") }
+    try Data().write(to: каталог.appending(path: "готово"), options: .withoutOverwriting)
+    withExtendedLifetime(редактор) { _ = try? FileHandle.standardInput.read(upToCount: 1) }
+}
+
+func проверитьАварийныйLEAP(_ корень: URL, каталог: URL) throws {
+    let архив = каталог.appending(path: "аварийный-LEAP", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: архив, withIntermediateDirectories: false)
+    let процесс = Process()
+    let удержание = Pipe()
+    процесс.executableURL = URL(filePath: CommandLine.arguments[0])
+    процесс.arguments = ["--записать-активный-LEAP", корень.path, архив.path]
+    процесс.standardInput = удержание
+    try процесс.run()
+    defer {
+        try? удержание.fileHandleForWriting.close()
+        if процесс.isRunning { kill(процесс.processIdentifier, SIGKILL) }
+        процесс.waitUntilExit()
+    }
+    let предел = ContinuousClock.now + .seconds(5)
+    let готово = архив.appending(path: "готово").path
+    while процесс.isRunning && ContinuousClock.now < предел && !FileManager.default.fileExists(atPath: готово) {
+        Thread.sleep(forTimeInterval: 0.02)
+    }
+    guard процесс.isRunning, FileManager.default.fileExists(atPath: готово),
+          kill(процесс.processIdentifier, SIGKILL) == 0
+    else { throw ОтказПроверки.результат("остановка писателя LEAP") }
+    процесс.waitUntilExit()
+    guard процесс.terminationReason == .uncaughtSignal, процесс.terminationStatus == SIGKILL
+    else { throw ОтказПроверки.результат("сигнал завершения писателя LEAP") }
+
+    let история = try открытьИсторию(корень, каталог: архив, толькоЧтение: true)
+    let страница = try история.лентаПереходов(сЗаписи: 1, предел: 8)
+    guard let ввод = страница.активныйВвод, ввод.map(\.след.событие.клавиша) == [227, 4],
+          история.текущая == 0, !страница.неполныйХвост, страница.прерванныйВвод == nil
+    else { throw ОтказПроверки.результат("архив после остановки писателя LEAP") }
+    var память = история.снимок.открыть(номер: 0)
+    for запись in ввод {
+        память = try запись.след.повторить(после: память, получить: история.профильВвода)
+    }
+    guard память.поиск?.шаблон == "x", память.текст.начало == 0
+    else { throw ОтказПроверки.результат("повтор активного LEAP после остановки писателя") }
+    print("После SIGKILL восстановлены две подтверждённые клавиши активного LEAP.")
+}
+
 func выполнить() throws {
     var аргументы = Array(CommandLine.arguments.dropFirst())
+    if аргументы.count == 3, аргументы[0] == "--записать-активный-LEAP",
+       аргументы.dropFirst().allSatisfy({ $0.hasPrefix("/") }) {
+        try записатьАктивныйLEAP(URL(filePath: аргументы[1]), каталог: URL(filePath: аргументы[2]))
+        return
+    }
     let нуженПоказ = аргументы.last != "--без-предъявления"
     if !нуженПоказ { аргументы.removeLast() }
     guard аргументы.count == 3, аргументы.allSatisfy({ $0.hasPrefix("/") }) else { throw ОтказПроверки.аргументы }
@@ -264,6 +330,7 @@ func выполнить() throws {
     try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
     guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
     else { throw ОтказПроверки.каталог }
+    try проверитьАварийныйLEAP(корень, каталог: каталог)
     let архивныйСеанс = try подготовить(корень, каталог: каталог)
     let итог = try проверитьОкно(программа, корень: корень, каталог: каталог, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ)
     let позднее = try сОкном(программа, корень: корень, каталог: каталог) {
