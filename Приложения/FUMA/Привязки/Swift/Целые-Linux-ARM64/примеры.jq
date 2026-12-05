@@ -149,3 +149,14 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
   caseFor($type; ("+("+$type+")"); {"1":$value}; $value) |
   .id += (if $value == "0" then "-ноль" else "-граница" end)
 )
+,
+(
+  ({op:"+", normal:"10", left:(if $signed then $w.max else $w.umax end), right:"1"},
+   {op:"-", normal:"4", left:(if $signed then $w.min else "0" end), right:"1"},
+   {op:"*", normal:"21", left:(if $signed then $w.min else $w.umax end), right:"2"}) as $checked |
+  ($checked.op+"("+$pair+")") as $key |
+  (caseFor($type; $key; {"1":"7","2":"3"}; $checked.normal) | .id += "-обычный"),
+  (caseFor($type; $key; {"1":$checked.left,"2":$checked.right}; null) |
+    .id += "-переполнение" | del(.["результат"]) |
+    . + {"ошибка":"неверные-аргументы"})
+)
