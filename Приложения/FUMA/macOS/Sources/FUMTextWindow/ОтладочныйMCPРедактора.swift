@@ -20,6 +20,11 @@ struct ОтладочныйMCPРедактора {
         let version: СсылкаНаВерсиюFUMA?
     }
 
+    private struct ЗапросЭпизода: Decodable {
+        let session: UUID
+        let record: Int
+    }
+
     private struct АдресВыборки: Codable {
         let start, end: Int
         let version: СсылкаНаВерсиюFUMA
@@ -144,6 +149,9 @@ struct ОтладочныйMCPРедактора {
                                     "depth": ["type": "integer", "minimum": 1, "maximum": СеансОкнаТекста.пределГлубиныПоиска],
                                     "version": версия],
                                    обязательные: ["query", "depth"])],
+            ["name": "editor_read_frame_episode", "description": "Прочитать архивный эпизод кадра без вывода на экран",
+             "inputSchema": объект(["session": ["type": "string", "format": "uuid"], "record": целое],
+                                   обязательные: ["session", "record"])],
             ["name": "editor_restore_selection", "description": "Восстановить фрагмент из записанной версии в текущую выборку",
              "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
                                    обязательные: ["target", "source", "revision"])],
@@ -197,6 +205,14 @@ struct ОтладочныйMCPРедактора {
                     ["matches": сериализовать(адреса.map(АдресВыборки.init)),
                      "revision": сериализовать(сеанс.ревизияРедактора)])
             } catch { return отказИнструмента(id, "Поиск в истории: \(error)") }
+        case "editor_read_frame_episode":
+            do {
+                guard Set(аргументы.keys) == ["session", "record"] else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let запрос = try JSONDecoder().decode(ЗапросЭпизода.self, from: данные)
+                let строки = try сеанс.эпизодПоказа(сеанс: запрос.session, доЗаписи: запрос.record)
+                return try результатИнструмента(id, "Эпизод кадра", ["rows": сериализовать(строки)])
+            } catch { return отказИнструмента(id, "Эпизод кадра: \(error)") }
         case "editor_test_restore_pointer" where сеанс.изолированнаяПроверкаMCP:
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
             catch { return отказИнструмента(id, "Проверка указания: \(error)") }

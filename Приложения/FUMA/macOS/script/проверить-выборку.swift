@@ -75,7 +75,9 @@ struct СеансПроверки {
         try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
-        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer", "editor_test_pixels", "editor_test_restore_pointer"]
+        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history",
+            "editor_read_frame_episode", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
+            "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -250,7 +252,13 @@ func выполнить() throws {
     let архивныйСеанс = try подготовить(корень, каталог: каталог)
     let итог = try проверитьОкно(программа, корень: корень, каталог: каталог, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ)
     let позднее = try сОкном(программа, корень: корень, каталог: каталог) {
-        сеанс -> (источник: АдресТекстовойВыборкиFUMA, восстановленная: СсылкаНаВерсиюFUMA) in
+        сеанс -> (источник: АдресТекстовойВыборкиFUMA, восстановленная: СсылкаНаВерсиюFUMA,
+                  эпизод: [ЖурналПредъявленияFUMA.СтрокаЭпизода]) in
+        let ответЭпизода = try сеанс.инструмент("editor_read_frame_episode", ["session": архивныйСеанс.uuidString, "record": 0])
+        _ = try сеанс.инструмент("editor_read_frame_episode", ["session": архивныйСеанс.uuidString, "record": 99], ожидаетсяОтказ: true)
+        guard let строки = ответЭпизода["rows"] else { throw ОтказПроверки.результат("нет строк эпизода") }
+        let эпизод = try JSONDecoder().decode([ЖурналПредъявленияFUMA.СтрокаЭпизода].self,
+            from: JSONSerialization.data(withJSONObject: строки))
         let вход: Объект = ["query": "a", "depth": 3]
         let ответ = try сеанс.инструмент("editor_search_history", вход)
         let толькоТекущая = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 1])
@@ -281,7 +289,7 @@ func выполнить() throws {
         else { throw ОтказПроверки.результат("позднее восстановление") }
         _ = try сеанс.инструмент("editor_restore_selection", запрос, ожидаетсяОтказ: true)
         let новая = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: новаяСсылка))
-        return (.init(версия: версия, диапазон: 1..<2), новая)
+        return (.init(версия: версия, диапазон: 1..<2), новая, эпизод)
     }
     let исходныеКадры = try ЖурналПредъявленияFUMA.прочитать(каталог: каталог, сеанс: архивныйСеанс)
     guard исходныеКадры.count == 1 else { throw ОтказПроверки.результат("чтение не создаёт предъявления") }
@@ -297,7 +305,7 @@ func выполнить() throws {
     let прежнийПоказ = исходныеКадры[0]
     let прежнийТекст = try история.прочитатьВерсию(прежнийПоказ.версия)
     let эпизод = try ЖурналПредъявленияFUMA.эпизод(сеанс: архивныйСеанс, доЗаписи: 0, история: история)
-    guard эпизод == [
+    guard позднее.эпизод == эпизод, эпизод == [
         .входКлавиши(nil), .переход(версия: прежнийПоказ.версия, снимок: прежнийТекст.снимок),
         .подготовка(nil), .ответ(.подтверждён(.init(номер: 0, данные: прежнийПоказ))),
     ] else { throw ОтказПроверки.результат("границы раннего эпизода") }
