@@ -75,7 +75,7 @@ struct СеансПроверки {
         try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
-        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer", "editor_test_pixels", "editor_test_restore_pointer"]
+        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer", "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -112,10 +112,8 @@ struct СеансПроверки {
     }
 }
 
-func проверитьОкно(_ программа: URL, корень: URL, каталог: URL, архивныйСеанс: UUID, нуженПоказ: Bool) throws
-    -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA, размеры: [РазмерПоверхностиFUMA],
-        снимок: (запись: Int, отпечаток: String, ширина: Int, высота: Int)?,
-        указание: (ревизия: РевизияРедактораFUMA, свидетельство: Объект, причины: [String: [String]])?) {
+func сОкном<Итог>(_ программа: URL, корень: URL, каталог: URL,
+                  _ проверить: (inout СеансПроверки) throws -> Итог) throws -> Итог {
     let окно = Process()
     let вход = Pipe()
     let выход = Pipe()
@@ -136,6 +134,27 @@ func проверитьОкно(_ программа: URL, корень: URL, к
 
     var сеанс = СеансПроверки(вход: вход.fileHandleForWriting, выход: выход.fileHandleForReading)
     try сеанс.начать()
+    let итог = try проверить(&сеанс)
+    try вход.fileHandleForWriting.close()
+    окно.waitUntilExit()
+    guard окно.terminationReason == .exit, окно.terminationStatus == 0
+    else { throw ОтказПроверки.результат("закрытие окна") }
+    return итог
+}
+
+func проверитьОкно(_ программа: URL, корень: URL, каталог: URL, архивныйСеанс: UUID, нуженПоказ: Bool) throws
+    -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA, размеры: [РазмерПоверхностиFUMA],
+        снимок: (запись: Int, отпечаток: String, ширина: Int, высота: Int)?,
+        указание: (ревизия: РевизияРедактораFUMA, свидетельство: Объект, причины: [String: [String]])?) {
+    try сОкном(программа, корень: корень, каталог: каталог) { сеанс in
+        try проверитьРедактор(&сеанс, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ)
+    }
+}
+
+func проверитьРедактор(_ сеанс: inout СеансПроверки, архивныйСеанс: UUID, нуженПоказ: Bool) throws
+    -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA, размеры: [РазмерПоверхностиFUMA],
+        снимок: (запись: Int, отпечаток: String, ширина: Int, высота: Int)?,
+        указание: (ревизия: РевизияРедактораFUMA, свидетельство: Объект, причины: [String: [String]])?) {
     func причины(_ действие: String) throws -> String {
         let ответ = try сеанс.инструмент("editor_test_attention", ["action": действие])
         guard let строка = ответ["status"] as? String else { throw ОтказПроверки.результат("нет состояния") }
@@ -212,10 +231,6 @@ func проверитьОкно(_ программа: URL, корень: URL, к
     var внеКадра = указание
     внеКадра["record"] = 1
     _ = try сеанс.инструмент("editor_test_delayed_pointer", внеКадра, ожидаетсяОтказ: true)
-    try вход.fileHandleForWriting.close()
-    окно.waitUntilExit()
-    guard окно.terminationReason == .exit, окно.terminationStatus == 0
-    else { throw ОтказПроверки.результат("закрытие окна") }
     return (uuid, 2, версия, [первыйРазмер, второйРазмер], свидетельство, указаниеИзОкна)
 }
 
@@ -234,6 +249,19 @@ func выполнить() throws {
     else { throw ОтказПроверки.каталог }
     let архивныйСеанс = try подготовить(корень, каталог: каталог)
     let итог = try проверитьОкно(программа, корень: корень, каталог: каталог, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ)
+    let адрес = try сОкном(программа, корень: корень, каталог: каталог) { сеанс -> АдресТекстовойВыборкиFUMA in
+        let вход: Объект = ["query": "a", "depth": 3]
+        let ответ = try сеанс.инструмент("editor_search_history", вход)
+        let толькоТекущая = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 1])
+        _ = try сеанс.инструмент("editor_search_history", ["query": "", "depth": 1], ожидаетсяОтказ: true)
+        _ = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 33], ожидаетсяОтказ: true)
+        guard let выборки = ответ["matches"] as? [Объект], выборки.count == 1, let выборка = выборки.first,
+              выборка["start"] as? Int == 1, выборка["end"] as? Int == 2, let ссылка = выборка["version"],
+              (толькоТекущая["matches"] as? [Объект])?.isEmpty == true
+        else { throw ОтказПроверки.результат("поиск удалённой графемы после перезапуска") }
+        let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: ссылка))
+        return .init(версия: версия, диапазон: 1..<2)
+    }
     let исходныеКадры = try ЖурналПредъявленияFUMA.прочитать(каталог: каталог, сеанс: архивныйСеанс)
     guard исходныеКадры.count == 1 else { throw ОтказПроверки.результат("чтение не создаёт предъявления") }
     print("Задержанное указание: прочитан прежний фрагмент, история показа неизменна.")
@@ -245,6 +273,10 @@ func выполнить() throws {
         print("Размер окна из записи: \(размер.ширина) × \(размер.высота), поколение \(размер.поколение).")
     }
     let история = try открытьИсторию(корень, каталог: каталог, толькоЧтение: true)
+    guard try история.текстВыборки(адрес) == "a", адрес.версия.номер == 1 else {
+        throw ОтказПроверки.результат("чтение найденной графемы")
+    }
+    print("Поиск после перезапуска нашёл удалённую графему в версии 1.")
     let часть = try история.происхождениеВыборки(1..<2)
     guard история.снимок.текст == "xxb", история.ссылкаНаВерсию == итог.версия,
           часть.count == 1, часть.first?.исход == .перенос, часть.first?.версия.номер == 0
