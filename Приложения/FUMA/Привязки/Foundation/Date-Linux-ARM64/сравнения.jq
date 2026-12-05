@@ -20,3 +20,11 @@
   {id:($op.id+"-"+.order), key:($op.sign+"(Date,Date)"),
    args:{"1":.a,"2":.b}, result:($op.values[.i]|tostring)}
 )
+,
+(
+ {id:"mutation-date", key:"init(timeIntervalSince1970:TimeInterval)", args:{"1":"-1.5","сохранить":"mutation-date"}, result:"\"@mutation-date\""},
+ {id:"mutation-plus", key:"+=(Date,TimeInterval) mutating", args:{"1":"@mutation-date","2":"2.25"}, result:"null"},
+ {id:"mutation-plus-value", key:"timeIntervalSince1970(Date)", args:{"1":"@mutation-date"}, result:"0.75"},
+ {id:"mutation-minus", key:"-=(Date,TimeInterval) mutating", args:{"1":"@mutation-date","2":"1.75"}, result:"null"},
+ {id:"mutation-minus-value", key:"timeIntervalSince1970(Date)", args:{"1":"@mutation-date"}, result:"-1"}
+)

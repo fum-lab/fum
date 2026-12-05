@@ -16,6 +16,7 @@ struct КаталогAPI: Sendable {
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
+        case изменениеДаты
         case изменениеКомпонентовURL, схемаURL, портURL, путьURL, изменениеПутиURL
 
         var допускаетПересчёт: Bool {
@@ -69,6 +70,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "неизвестно", "изменение-первого-аргумента", "регистрация-inout")
             case .файлы:
                 признаки = ("нечистая", "чтение-файловой-системы", "внешнее", "запрос-FileManager")
+            case .изменениеДаты:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-Date")
             case .явныйИнтервалDate:
                 признаки = ("чистая", "нет", "нет", "явный-интервал-Date")
             case .явныйUUID:
@@ -275,6 +278,10 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Date.!=(Date,Date)", "Bool", "{ $0 != $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.+(Date,TimeInterval)", "Date", "{ $0 + $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.-(Date,TimeInterval)", "Date", "{ $0 - $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
+            for знак in ["+=", "-="] {
+                задать("FoundationEssentials.Date.\(знак)(Date,TimeInterval) mutating", "Void",
+                       "{ $0 \(знак) $1 } as @Sendable (inout Date, TimeInterval) -> Void", .изменениеДаты, изменяет: true)
+            }
             задать("FoundationEssentials.Date.<(Date,Date)", "Bool", "{ $0 < $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.<=(Date,Date)", "Bool", "{ $0 <= $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.==(Date,Date)", "Bool", "{ $0 == $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
@@ -294,6 +301,7 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
             задать("FoundationEssentials.Data.underestimatedCount(Data)", "Int", "{ $0.underestimatedCount } as @Sendable (Data) -> Int", .байтыData)
             задать("FoundationEssentials.Data.advanced(Data,Int)", "Data", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.advanced(by: $1) } as @Sendable (Data, Int) throws -> Data", .смещениеData)
+            задать("FoundationEssentials.Data.init(Data)", "Data", "{ Data($0) } as @Sendable (Data) -> Data", .байтыData)
             задать("FoundationEssentials.Data.init()", "Data", "{ Data() } as @Sendable () -> Data", .байтыData)
             for (поле, тип) in [("count", "Int"), ("isEmpty", "Bool"), ("startIndex", "Data.Index"), ("endIndex", "Data.Index")] {
                 задать("FoundationEssentials.Data.\(поле)(Data)", тип,
@@ -301,6 +309,7 @@ struct КаталогAPI: Sendable {
             }
             #endif
             #if FUMA_LINUX || FUMA_CHECKED_DATA
+            задать("FoundationEssentials.Data.append(Data,UInt8) mutating", "Void", "{ $0.append($1) } as @Sendable (inout Data, UInt8) -> Void", .изменениеData, изменяет: true)
             задать("FoundationEssentials.Data.append(Data,Data) mutating", "Void", "{ $0.append($1) } as @Sendable (inout Data, Data) -> Void", .изменениеData, изменяет: true)
             задать("FoundationEssentials.Data.append(Data,[UInt8]) mutating", "Void", "{ $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void", .изменениеData, изменяет: true)
             задать("FoundationEssentials.Data.removeAll(Data,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Data, Bool) -> Void", .изменениеData, изменяет: true)

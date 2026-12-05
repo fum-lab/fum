@@ -1,7 +1,9 @@
 [
   "Foundation.Date.!=(Date,Date)",
   "Foundation.Date.+(Date,TimeInterval)",
+  "Foundation.Date.+=(Date,TimeInterval) mutating",
   "Foundation.Date.-(Date,TimeInterval)",
+  "Foundation.Date.-=(Date,TimeInterval) mutating",
   "Foundation.Date.<(Date,Date)",
   "Foundation.Date.<=(Date,Date)",
   "Foundation.Date.==(Date,Date)",

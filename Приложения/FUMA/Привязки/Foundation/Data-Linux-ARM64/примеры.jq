@@ -112,3 +112,16 @@
   (if has("result") then {"результат":.result}
    else {"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":34}} end)
 )
+,
+(
+  ({id:"copy-original", key:"init(Data)", args:{"1":"\"/w==\"","сохранить":"copy-original"}, result:"\"@copy-original\""},
+   {id:"copy-clone", key:"init(Data)", args:{"1":"@copy-original","сохранить":"copy-clone"}, result:"\"@copy-clone\""},
+   {id:"copy-append", key:"append(Data,UInt8) mutating", args:{"1":"@copy-clone","2":"0"}, result:"null"},
+   {id:"copy-original-count", key:"count(Data)", args:{"1":"@copy-original"}, result:"1"},
+   {id:"copy-clone-count", key:"count(Data)", args:{"1":"@copy-clone"}, result:"2"},
+   {id:"copy-clone-bad-byte", key:"append(Data,UInt8) mutating", args:{"1":"@copy-clone","2":"256"}, error:"неверные-аргументы"},
+   {id:"copy-clone-byte", key:"subscript(Data,Data.Index)", args:{"1":"@copy-clone","2":"1"}, result:"0"},
+   {id:"copy-clone-final", key:"count(Data)", args:{"1":"@copy-clone"}, result:"2"}) |
+  {id, "операция":("FoundationEssentials.Data."+.key), "аргументы":.args} +
+  (if has("error") then {"ошибка":.error} else {"результат":.result} end)
+)

@@ -65,6 +65,10 @@ printf '%s\n' '{"id":"data-effects","операция":"каталог-функ�
     (group("advanced") |
      length == 1 and all(.[]; local and ."эффекты"."чистота" == "чистая" and
        ."отказы".ERANGE == "смещение-вне-границ")) and
+    (map(select(."операция" == "FoundationEssentials.Data.init(Data)")) |
+     length == 1 and all(.[]; local and ."эффекты"."чистота" == "чистая")) and
+    (map(select(."операция" == "FoundationEssentials.Data.append(Data,UInt8) mutating")) |
+     length == 1 and all(.[]; mutates and ."возвращает" == "Void")) and
     (group("Iterator[.]next") |
      length == 1 and all(.[]; mutates and ."эффекты"."основание" == "шаг-итератора-Data"))' >/dev/null
 wc -l < "$out/вход.jsonl"
