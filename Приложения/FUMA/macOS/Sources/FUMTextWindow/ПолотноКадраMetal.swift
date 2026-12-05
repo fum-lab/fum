@@ -27,7 +27,8 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     let предъявлено: (КвитанцияПоказаMetal, Int?, СсылкаНаВерсиюFUMA?, ПредъявлениеFUMA.СценаСтроки) -> Void
     let снятьТекстуру: Bool
     let указать: (СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void
-    let прокрутить: (Int) -> Void
+    let прокрутить: (СобытиеПрокруткиMacFUMA) -> Void
+    let прокруткаКадра: ПрокруткаКадраFUMA?
     let подключитьПроверочнуюПоверхность: (MTKView) -> Void
     let подтвердитьРазмер: (Int, Int, Double) throws -> РазмерПоверхностиFUMA?
     let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double?, Int?,
@@ -75,23 +76,29 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     final class ВидКадра: MTKView {
         var указать: ((СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void)?
 
-        var прокрутить: ((Int) -> Void)?
+        var прокрутить: ((СобытиеПрокруткиMacFUMA) -> Void)?
         private var остатокПрокрутки = 0.0
 
         override func scrollWheel(with событие: NSEvent) {
-            let дельта = -Double(событие.scrollingDeltaY)
-            guard дельта.isFinite, дельта != 0, let прокрутить else { return }
-            if событие.hasPreciseScrollingDeltas {
-                if событие.phase == .began { остатокПрокрутки = 0 }
-                остатокПрокрутки += min(32, max(-32, дельта / 40))
-                let шаги = Int(остатокПрокрутки)
+            let дельтаX = Double(событие.scrollingDeltaX)
+            let дельтаY = Double(событие.scrollingDeltaY)
+            guard дельтаX.isFinite, дельтаY.isFinite, дельтаY != 0, let прокрутить else { return }
+            let точное = событие.hasPreciseScrollingDeltas
+            if !точное || событие.phase == .began { остатокПрокрутки = 0 }
+            let остатокДо = остатокПрокрутки
+            let шаги: Int
+            if точное {
+                остатокПрокрутки += min(32, max(-32, -дельтаY / 40))
+                шаги = Int(остатокПрокрутки)
                 остатокПрокрутки -= Double(шаги)
-                if шаги != 0 { прокрутить(шаги) }
             } else {
-                остатокПрокрутки = 0
-                let шаги = Int(min(32, max(1, abs(дельта))))
-                прокрутить(дельта > 0 ? шаги : -шаги)
+                let строки = Int(min(32, max(1, abs(дельтаY))))
+                шаги = дельтаY < 0 ? строки : -строки
             }
+            guard шаги != 0 else { return }
+            прокрутить(.init(дельтаX: дельтаX, дельтаY: дельтаY, времяОтЗапуска: событие.timestamp,
+                остатокДо: остатокДо, точное: точное, фаза: событие.phase.rawValue,
+                инерция: событие.momentumPhase.rawValue, сдвигСтрок: шаги))
         }
 
         func проверочнаяПрокрутка(_ шаги: Int) throws {
@@ -251,7 +258,8 @@ struct ПолотноКадраMetal: NSViewRepresentable {
             let версия = вход.версия
             let поколениеРазмера = размер?.поколение
             let записатьПоказ = вход.записатьПоказ
-            let сцена = ПредъявлениеFUMA.СценаСтроки(геометрия: геометрия, строка: вход.расположение)
+            let сцена = ПредъявлениеFUMA.СценаСтроки(геометрия: геометрия, строка: вход.расположение,
+                прокрутка: вход.прокруткаКадра)
             let подготовка = версия.flatMap {
                 записатьПоказ(квитанция, $0, масштаб, nil, поколениеРазмера, сцена, nil, nil)
             }
