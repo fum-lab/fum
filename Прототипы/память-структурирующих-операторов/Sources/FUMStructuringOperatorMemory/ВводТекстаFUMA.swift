@@ -43,8 +43,13 @@ public struct СобытиеКлавишиFUMA: Codable, Equatable, Sendable {
     }
 }
 
-public struct ТаблицаКлавишFUMA: Sendable {
+public struct ТаблицаКлавишFUMA: Sendable, Equatable {
     let узел: УзелОпределения
+    private let исходник: Data
+
+    public static func == (левая: Self, правая: Self) -> Bool {
+        левая.исходник == правая.исходник
+    }
 
     public init(_ данные: Data) throws {
         var разбор = try РазборОпределения(данные)
@@ -52,6 +57,7 @@ public struct ТаблицаКлавишFUMA: Sendable {
         guard case .объект = узел else {
             throw ОшибкаИсполнения("раскладка", "Ожидался объект таблицы клавиш")
         }
+        исходник = данные
         self.узел = узел
     }
 }
