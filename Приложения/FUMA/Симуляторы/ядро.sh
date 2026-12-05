@@ -14,6 +14,14 @@ for option in PRINTK MULTIUSER TTY SERIAL_AMBA_PL011 SERIAL_AMBA_PL011_CONSOLE B
 done
 scripts/config -d SMP -d NET -d MODULES -d BLOCK -d LOCALVERSION_AUTO --set-str LOCALVERSION "-fuma"
 scripts/config -e PCI -e PCI_HOST_GENERIC -e VIRTIO_MENU -e VIRTIO_PCI -e VIRTIO_MMIO -e VIRTIO_CONSOLE
+if test -f /virtio-block; then
+  scripts/config -e BLOCK -e VIRTIO_BLK
+fi
 make olddefconfig
+if test -f /virtio-block; then
+  for option in BLOCK VIRTIO_BLK VIRTIO_PCI VIRTIO_MMIO; do
+    grep -qx "CONFIG_${option}=y" .config
+  done
+fi
 make -j6 Image
 sha256sum .config arch/arm64/boot/Image
