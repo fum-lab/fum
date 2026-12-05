@@ -75,7 +75,7 @@ struct СеансПроверки {
         try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
-        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer"]
+        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer", "editor_test_pixels"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -113,7 +113,7 @@ struct СеансПроверки {
 }
 
 func проверитьОкно(_ программа: URL, корень: URL, каталог: URL, архивныйСеанс: UUID, нуженПоказ: Bool) throws
-    -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA, размеры: [РазмерПоверхностиFUMA]) {
+    -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA, размеры: [РазмерПоверхностиFUMA], записьПикселей: Int?) {
     let окно = Process()
     let вход = Pipe()
     let выход = Pipe()
@@ -170,7 +170,17 @@ func проверитьОкно(_ программа: URL, корень: URL, к
           let запись = итог["version"] else { throw ОтказПроверки.результат("восстановление") }
     let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: запись))
     _ = try сеанс.инструмент("editor_restore_selection", замена, ожидаетсяОтказ: true)
-    if нуженПоказ { try сеанс.ждатьКадр(2) }
+    var записьПикселей: Int?
+    if нуженПоказ {
+        try сеанс.ждатьКадр(2)
+        let снимок = try сеанс.инструмент("editor_test_pixels", [:])
+        guard снимок["source"] as? String == "текстураMetal", снимок["frame"] as? Int == 2,
+              снимок["width"] as? Int == второйРазмер.ширина, снимок["height"] as? Int == второйРазмер.высота,
+              снимок["firstPixelBGRA"] as? [Int] == [0, 0, 0, 255],
+              let хэш = снимок["sha256"] as? String, хэш.utf8.count == 64,
+              let запись = снимок["record"] as? Int else { throw ОтказПроверки.результат("снимок текстуры") }
+        записьПикселей = запись
+    }
     guard try причины("read") == "Обращение 0 · достигнуто 3 · недоступно 0"
     else { throw ОтказПроверки.результат("причины после изменения текста") }
     let указание: Объект = ["session": архивныйСеанс.uuidString, "record": 0, "frame": 1, "x": 30, "y": 25]
@@ -185,7 +195,7 @@ func проверитьОкно(_ программа: URL, корень: URL, к
     окно.waitUntilExit()
     guard окно.terminationReason == .exit, окно.terminationStatus == 0
     else { throw ОтказПроверки.результат("закрытие окна") }
-    return (uuid, 2, версия, [первыйРазмер, второйРазмер])
+    return (uuid, 2, версия, [первыйРазмер, второйРазмер], записьПикселей)
 }
 
 func выполнить() throws {
@@ -220,7 +230,11 @@ func выполнить() throws {
     else { throw ОтказПроверки.результат("повторное открытие архива") }
     if нуженПоказ {
         let показы = try ЖурналПредъявленияFUMA.прочитать(каталог: каталог, сеанс: итог.сеанс)
-        guard let показ = показы.first(where: { $0.подтверждено && $0.кадр == итог.кадр && $0.версия == итог.версия }),
+        guard let запись = итог.записьПикселей, показы.indices.contains(запись) else {
+            throw ОтказПроверки.результат("адрес снимка")
+        }
+        let показ = показы[запись]
+        guard показ.подтверждено && показ.кадр == итог.кадр && показ.версия == итог.версия,
               показ.сцена != nil, let поколение = показ.поколениеРазмера else { throw ОтказПроверки.квитанцияКадра(итог.кадр) }
         guard let подготовка = показ.подготовка, показы.indices.contains(подготовка),
               показы[подготовка].подготовлено == true,
@@ -231,6 +245,7 @@ func выполнить() throws {
         let размер = try ЖурналРазмеровFUMA.воспроизвести(каталогРазмеров.appendingPathComponent("размер-\(поколение).json"))
         guard размер.поколение == поколение, размер.ширина == показ.ширина, размер.высота == показ.высота,
               размер.масштаб == показ.масштаб else { throw ОтказПроверки.результат("размер предъявленного кадра") }
+        print("Снимок текстуры Metal связан с записью \(запись) подтверждённого кадра \(итог.кадр).")
         print("Восстановление выборки: версия \(итог.версия.номер), показан кадр \(итог.кадр).")
     } else {
         print("Восстановление выборки: версия \(итог.версия.номер), подготовлен кадр \(итог.кадр).")

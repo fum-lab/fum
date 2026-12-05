@@ -146,6 +146,8 @@ struct ОтладочныйMCPРедактора {
                                      обязательные: ["session", "record", "frame", "x", "y"])])
             схемы.append(["name": "editor_test_surface", "description": "Размер поверхности изолированного тестового окна",
                 "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024]])])
+            схемы.append(["name": "editor_test_pixels", "description": "Свидетельство снимка текстуры подтверждённого кадра",
+                "inputSchema": объект([:])])
         }
         return схемы
     }
@@ -190,6 +192,11 @@ struct ОтладочныйMCPРедактора {
             } catch {
                 return отказИнструмента(id, "Ошибка архивного указания")
             }
+        case "editor_test_pixels" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard аргументы.isEmpty else { throw ОтказИстории.неверныйВход }
+                return try результатИнструмента(id, "Снимок текстуры", сеанс.проверитьПиксели())
+            } catch { return отказИнструмента(id, "Снимок текстуры: \(error)") }
         case "editor_test_surface" where сеанс.изолированнаяПроверкаMCP:
             do {
                 guard Set(аргументы.keys).isSubset(of: ["width"]) else { throw ОтказИстории.неверныйВход }

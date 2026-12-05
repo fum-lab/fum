@@ -8,13 +8,24 @@ struct КвитанцияПоказаMetal: Encodable, Sendable {
 }
 
 @MainActor
+final class КопияПоказаMetal {
+    let текстура: ПредъявлениеМаскиMetal.КопияТекстуры
+
+    init(_ текстура: ПредъявлениеМаскиMetal.КопияТекстуры) {
+        self.текстура = текстура
+    }
+}
+
+@MainActor
 struct ПолотноКадраMetal: NSViewRepresentable {
     let кадр: РастрMetal.Кадр
     let расположение: РасположениеСтрокиFUMA
     let номерКадра: Int
     let версия: СсылкаНаВерсиюFUMA?
     let показ: ПредъявлениеМаскиMetal
-    let предъявлено: (КвитанцияПоказаMetal, Int?, СсылкаНаВерсиюFUMA?, ГеометрияПредъявленияFUMA) -> Void
+    let предъявлено: (КвитанцияПоказаMetal, Int?, СсылкаНаВерсиюFUMA?, ГеометрияПредъявленияFUMA,
+                       КопияПоказаMetal?) -> Void
+    let снятьТекстуру: Bool
     let указать: (СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void
     let подключитьПроверочнуюПоверхность: (MTKView) -> Void
     let подтвердитьРазмер: (Int, Int, Double) throws -> РазмерПоверхностиFUMA?
@@ -167,6 +178,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                 return
             }
             let геометрия: ГеометрияПредъявленияFUMA
+            let копия: КопияПоказаMetal?
             let размер: РазмерПоверхностиFUMA?
             let масштаб: Double
             let масштабХоста = Double(окно.backingScaleFactor)
@@ -179,6 +191,8 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                     масштаб = масштабХоста
                 }
                 геометрия = try вход.показ.записать(вход.кадр, в: полотно.texture, команда: команда, размер: размер)
+                копия = вход.снятьТекстуру
+                    ? try КопияПоказаMetal(ПредъявлениеМаскиMetal.снятьТекстуру(полотно.texture, команда: команда)) : nil
             } catch {
                 сообщитьОтказ(String(describing: error), для: текущийЗапрос)
                 return
@@ -218,7 +232,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                     if self.запрос == текущийЗапрос {
                         self.разрешитьПовтор()
                     }
-                    self.вход.предъявлено(квитанция, запись, версия, геометрия)
+                    self.вход.предъявлено(квитанция, запись, версия, геометрия, копия)
                 }
             }
             команда.addCompletedHandler { [weak self] ответ in
