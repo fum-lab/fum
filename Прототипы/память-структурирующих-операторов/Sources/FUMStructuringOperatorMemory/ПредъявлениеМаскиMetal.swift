@@ -14,6 +14,57 @@ public struct ПредъявлениеМаскиMetal {
 
     private let конвейер: any MTLComputePipelineState
 
+    public struct СнимокТекстуры: Equatable, Sendable {
+        public enum Источник: String, Sendable {
+            case текстураMetal
+        }
+
+        public var источник: Источник { .текстураMetal }
+        public let ширина, высота: Int
+        public let bgra: Data
+    }
+
+    public struct КопияТекстуры {
+        fileprivate let буфер: any MTLBuffer
+        fileprivate let команда: any MTLCommandBuffer
+        fileprivate let ширина, высота, шаг: Int
+
+        public func прочитать() throws -> СнимокТекстуры {
+            guard команда.status == .completed else { throw РастрMetal.Ошибка.команда }
+            let строка = ширина * 4
+            var данные = Data(count: строка * высота)
+            данные.withUnsafeMutableBytes { приёмник in
+                guard let начало = приёмник.baseAddress else { return }
+                for y in 0..<высота {
+                    начало.advanced(by: y * строка).copyMemory(
+                        from: буфер.contents().advanced(by: y * шаг), byteCount: строка)
+                }
+            }
+            return СнимокТекстуры(ширина: ширина, высота: высота, bgra: данные)
+        }
+    }
+
+    /// Копирование следует за отрисовкой в том же командном буфере, до его commit.
+    public static func снятьТекстуру(_ текстура: any MTLTexture, команда: any MTLCommandBuffer) throws -> КопияТекстуры {
+        let ширина = текстура.width, высота = текстура.height
+        guard команда.status == .notEnqueued, текстура.textureType == .type2D,
+              текстура.pixelFormat == .bgra8Unorm, !текстура.isFramebufferOnly,
+              текстура.device.registryID == команда.device.registryID,
+              (1...16_384).contains(ширина), (1...16_384).contains(высота)
+        else { throw РастрMetal.Ошибка.команда }
+        let шаг = ((ширина * 4 + 255) / 256) * 256
+        let объём = шаг * высота
+        guard объём <= 64 * 1024 * 1024,
+              let буфер = команда.device.makeBuffer(length: объём, options: .storageModeShared),
+              let копирование = команда.makeBlitCommandEncoder()
+        else { throw РастрMetal.Ошибка.устройство }
+        копирование.copy(from: текстура, sourceSlice: 0, sourceLevel: 0,
+            sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0), sourceSize: MTLSize(width: ширина, height: высота, depth: 1),
+            to: буфер, destinationOffset: 0, destinationBytesPerRow: шаг, destinationBytesPerImage: объём)
+        копирование.endEncoding()
+        return КопияТекстуры(буфер: буфер, команда: команда, ширина: ширина, высота: высота, шаг: шаг)
+    }
+
     public init(программа: ОпределениеОператора, устройство: any MTLDevice) throws {
         let наблюдение = try AutomationExecutor.выполнить(программа, вход: .текст(#"{"версия":2}"#))
         guard case .текст(let json) = наблюдение.результат else { throw РастрMetal.Ошибка.команда }
