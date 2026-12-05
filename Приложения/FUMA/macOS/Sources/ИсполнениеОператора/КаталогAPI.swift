@@ -864,6 +864,12 @@ static func обзорКандидатовLinux() throws -> Data {
         #endif
     }
 
+    private static func проверитьИндексМножества<T>(_ значение: T) throws -> T {
+        guard let индекс = значение as? Int, индекс >= 0, индекс < Int.max - 1
+        else { throw NSError(domain: "FUMA.IndexSet", code: 1) }
+        return значение
+    }
+
     private static func проверитьРесурс<T>(_ значение: T) throws -> T {
         guard let имя = значение as? String, !имя.isEmpty, !имя.utf8.contains(0),
               Bundle.main.url(forResource: имя, withExtension: nil) != nil
@@ -876,6 +882,15 @@ static func обзорКандидатовLinux() throws -> Data {
         _ функция: @escaping @Sendable (repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        if имя == "Foundation.IndexSet.init(integer:IndexSet.Element)",
+           тип == "IndexSet", выражение == "{ IndexSet(integer: $0) } as @Sendable (IndexSet.Element) -> IndexSet" {
+            let код = #"{ index in guard index >= 0, index < Int.max - 1 else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return IndexSet(integer: index) } as @Sendable (IndexSet.Element) throws -> IndexSet"#
+            let проверенная: @Sendable (repeat each Вход) throws -> Выход = { (значения: repeat each Вход) in
+                try функция(repeat Self.проверитьИндексМножества(each значения))
+            }
+            добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
         // Foundation принудительно извлекает URL. Проверяем уже декодированное имя,
         // включая ссылки на ячейки. Комплект программы должен оставаться неизменным.
         if имя == Self.имяФайловогоЛитерала {
