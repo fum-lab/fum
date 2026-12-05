@@ -172,6 +172,10 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект(["session": ["type": "string", "format": "uuid"], "start": целое,
                                     "limit": ["type": "integer", "minimum": 1, "maximum": Self.пределСтраницыЛенты]],
                                    обязательные: ["session", "start", "limit"])],
+            ["name": "editor_read_size_feed", "description": "Прочитать размеры поверхности независимо от показанных кадров",
+             "inputSchema": объект(["session": ["type": "string", "format": "uuid"],
+                                    "start": ["type": "integer", "minimum": 1], "limit": пределСтраницы],
+                                   обязательные: ["session", "start", "limit"])],
             ["name": "editor_read_version_feed", "description": "Прочитать сохранённые переходы и навигацию по версиям",
              "inputSchema": объект(["start": ["type": "integer", "minimum": 1],
                                     "limit": ["type": "integer", "minimum": 1, "maximum": Self.пределСтраницыЛенты]],
@@ -256,6 +260,16 @@ struct ОтладочныйMCPРедактора {
                 let страница = try сеанс.лентаПоказа(сеанс: запрос.session, сЗаписи: запрос.start, предел: запрос.limit)
                 return try результатИнструмента(id, "Страница ленты предъявлений", ["page": сериализовать(страница)])
             } catch { return отказИнструмента(id, "Лента предъявлений: \(error)") }
+        case "editor_read_size_feed":
+            do {
+                guard Set(аргументы.keys) == ["session", "start", "limit"] else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let запрос = try JSONDecoder().decode(ЗапросЛенты.self, from: данные)
+                guard запрос.start >= 1, (1...Self.пределСтраницыЛенты).contains(запрос.limit)
+                else { throw ОтказИстории.неверныйВход }
+                let страница = try сеанс.лентаРазмеров(сеанс: запрос.session, сПоколения: запрос.start, предел: запрос.limit)
+                return try результатИнструмента(id, "Страница размеров поверхности", ["page": сериализовать(страница)])
+            } catch { return отказИнструмента(id, "Лента размеров: \(error)") }
         case "editor_read_version_feed":
             do {
                 guard Set(аргументы.keys) == ["start", "limit"] else { throw ОтказИстории.неверныйВход }

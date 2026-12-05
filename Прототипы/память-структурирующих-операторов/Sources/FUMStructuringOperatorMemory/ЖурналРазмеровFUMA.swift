@@ -24,6 +24,16 @@ public struct РазмерПоверхностиFUMA: Codable, Equatable, Sendab
 
 /// Один писатель и отдельный каталог на сеанс. Повтор того же размера не добавляет запись.
 public final class ЖурналРазмеровFUMA {
+    public struct Страница: Codable, Equatable, Sendable {
+        public struct Запись: Codable, Equatable, Sendable {
+            public let поколение: Int
+            public let размер: РазмерПоверхностиFUMA?
+        }
+
+        public let записи: [Запись]
+        public let следующееПоколение: Int?
+    }
+
     private let граф: ВоспроизводимыйГраф
     private let каталог: URL
     public private(set) var текущий: РазмерПоверхностиFUMA?
@@ -36,6 +46,33 @@ public final class ЖурналРазмеровFUMA {
 
     public static func каталог(в архиве: URL, сеанс: UUID) -> URL {
         архиве.appendingPathComponent("Размеры").appendingPathComponent(сеанс.uuidString)
+    }
+
+    public static func лента(в архиве: URL, сеанс: UUID, сПоколения начало: Int, предел: Int) throws -> Страница {
+        guard начало > 0, предел > 0 else {
+            throw ОшибкаИсполнения("размер-поверхности", "Недопустимый диапазон ленты размеров")
+        }
+        let папка = каталог(в: архиве, сеанс: сеанс)
+        let имена: [String]
+        do {
+            имена = try FileManager.default.contentsOfDirectory(atPath: папка.path)
+        } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile || ошибка.code == .fileNoSuchFile {
+            return .init(записи: [], следующееПоколение: nil)
+        }
+        let последнее = имена.compactMap { имя -> Int? in
+            guard имя.hasPrefix("размер-"), имя.hasSuffix(".json"),
+                  let номер = Int(имя.dropFirst("размер-".count).dropLast(".json".count)), номер > 0,
+                  имя == "размер-\(номер).json" else { return nil }
+            return номер
+        }.max() ?? 0
+        guard начало <= последнее else { return .init(записи: [], следующееПоколение: nil) }
+        let конец = начало + min(предел - 1, последнее - начало)
+        let записи = (начало...конец).map { номер in
+            let файл = папка.appendingPathComponent("размер-\(номер).json")
+            let размер = try? воспроизвести(файл)
+            return Страница.Запись(поколение: номер, размер: размер?.поколение == номер ? размер : nil)
+        }
+        return .init(записи: записи, следующееПоколение: конец < последнее ? конец + 1 : nil)
     }
 
     public func подтвердить(ширина: Int, высота: Int, масштаб: Double) throws -> РазмерПоверхностиFUMA {

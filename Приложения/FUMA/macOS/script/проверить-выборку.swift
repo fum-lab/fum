@@ -44,6 +44,7 @@ func подготовить(_ корень: URL, каталог: URL) throws -> 
         программа: Data(contentsOf: корень.appending(path: "fuma/packages/граница-записи/размер-поверхности.json")),
         каталог: ЖурналРазмеровFUMA.каталог(в: каталог, сеанс: сеанс))
     let размер = try размеры.подтвердить(ширина: 100, высота: 100, масштаб: 1)
+    _ = try размеры.подтвердить(ширина: 120, высота: 100, масштаб: 1)
     let определение = try ОпределениеОператора.разобрать(Data(contentsOf:
         корень.appending(path: "fuma/packages/текстовый-буфер/выбор-указателем.json")))
     guard let версия = история.ссылкаНаВерсию,
@@ -98,7 +99,7 @@ struct СеансПроверки {
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history",
             "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
-            "editor_replay_input_record",
+            "editor_replay_input_record", "editor_read_size_feed",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
@@ -355,6 +356,20 @@ func выполнить() throws {
     let позднее = try сОкном(программа, корень: корень, каталог: каталог) {
         сеанс -> (источник: АдресТекстовойВыборкиFUMA, восстановленная: СсылкаНаВерсиюFUMA,
                   эпизод: [ЖурналПредъявленияFUMA.СтрокаЭпизода]) in
+        let страницаРазмеров = try сеанс.инструмент("editor_read_size_feed",
+            ["session": архивныйСеанс.uuidString, "start": 1, "limit": 1])
+        let непросмотренныйРазмер = try сеанс.инструмент("editor_read_size_feed",
+            ["session": архивныйСеанс.uuidString, "start": 2, "limit": 1])
+        guard let первая = страницаРазмеров["page"] as? Объект,
+              первая["следующееПоколение"] as? Int == 2,
+              let вторая = непросмотренныйРазмер["page"] as? Объект,
+              вторая["следующееПоколение"] == nil,
+              let записи = вторая["записи"] as? [Объект], записи.count == 1,
+              записи[0]["поколение"] as? Int == 2,
+              let размер = записи[0]["размер"] as? Объект, размер["ширина"] as? Int == 120
+        else { throw ОтказПроверки.результат("размер без предъявления") }
+        _ = try сеанс.инструмент("editor_read_size_feed",
+            ["session": архивныйСеанс.uuidString, "start": 0, "limit": 1], ожидаетсяОтказ: true)
         let ответЭпизода = try сеанс.инструмент("editor_read_frame_episode", ["session": архивныйСеанс.uuidString, "record": 0])
         _ = try сеанс.инструмент("editor_read_frame_episode", ["session": архивныйСеанс.uuidString, "record": 99], ожидаетсяОтказ: true)
         guard let строки = ответЭпизода["rows"] else { throw ОтказПроверки.результат("нет строк эпизода") }
