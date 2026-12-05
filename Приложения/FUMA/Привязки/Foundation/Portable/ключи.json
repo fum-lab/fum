@@ -1,5 +1,5 @@
 {
-  "sha256" : "572e36c923cf711f2b785de76a707003504943f6a661218c7d80598da8f5a14c",
+  "sha256" : "127becc1737bad58f2a2a5a91f75445b08503f662167bf1603e8d30cd2a13e75",
   "ключи" : [
     "Foundation.Calendar.Component.!=(Calendar.Component,Calendar.Component)",
     "Foundation.Calendar.Component.==(Calendar.Component,Calendar.Component)",
@@ -660,8 +660,12 @@
     "Foundation.IndexPath.appending(IndexPath,Array<IndexPath.Element>)",
     "Foundation.IndexPath.appending(IndexPath,IndexPath)",
     "Foundation.IndexPath.appending(IndexPath,IndexPath.Element)",
+    "Foundation.IndexPath.compare(IndexPath,IndexPath)",
     "Foundation.IndexPath.count(IndexPath)",
+    "Foundation.IndexPath.debugDescription(IndexPath)",
+    "Foundation.IndexPath.description(IndexPath)",
     "Foundation.IndexPath.dropLast(IndexPath)",
+    "Foundation.IndexPath.hashValue(IndexPath)",
     "Foundation.IndexPath.init()",
     "Foundation.IndexPath.init(index:IndexPath.Element)",
     "Foundation.IndexPath.init(indexes:Array<IndexPath.Element>)",
@@ -669,6 +673,7 @@
     "Foundation.IndexPath.removeFirst(IndexPath,Int) mutating",
     "Foundation.IndexPath.removeLast(IndexPath,Int) mutating",
     "Foundation.IndexPath.reverse(IndexPath) mutating",
+    "Foundation.IndexPath.shuffle(IndexPath) mutating",
     "Foundation.IndexPath.sort(IndexPath) mutating",
     "Foundation.IndexPath.underestimatedCount(IndexPath)",
     "Foundation.IndexSet.!=(IndexSet,IndexSet)",
