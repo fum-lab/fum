@@ -144,3 +144,22 @@
    else {"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":34}} end)
 ),
 {id:"indexed-final-bytes","операция":"Foundation.Data.base64EncodedString(Data)","аргументы":{"1":"@indexed-bytes"},"результат":"\"Bv8H\""}
+,
+(
+  ({id:"range-buffer", key:"init()", args:{"сохранить":"range-bytes"}, result:"\"@range-bytes\""},
+   {id:"range-load", key:"append(Data,[UInt8]) mutating", args:{"1":"@range-bytes","2":"[0,10,20,30,40]"}, result:"null"},
+   {id:"range-trim", key:"removeFirst(Data,Int) mutating", args:{"1":"@range-bytes","2":"1"}, result:"null"},
+   {id:"range-read", key:"subdata(Data,Range<Data.Index>)", args:{"1":"@range-bytes","2":"[1,3]"}, result:"\"ChQ=\""},
+   {id:"range-replace", key:"replaceSubrange(Data,Range<Data.Index>,Data) mutating", args:{"1":"@range-bytes","2":"[2,4]","3":"\"Yw==\""}, result:"null"},
+   {id:"range-remove", key:"removeSubrange(Data,Range<Data.Index>) mutating", args:{"1":"@range-bytes","2":"[1,2]"}, result:"null"},
+   {id:"range-empty-at-end", key:"subdata(Data,Range<Data.Index>)", args:{"1":"@range-bytes","2":"[3,3]"}, result:"\"\""},
+   {id:"range-read-below", key:"subdata(Data,Range<Data.Index>)", args:{"1":"@range-bytes","2":"[0,1]"}},
+   {id:"range-replace-above", key:"replaceSubrange(Data,Range<Data.Index>,Data) mutating", args:{"1":"@range-bytes","2":"[2,4]","3":"\"Yw==\""}},
+   {id:"range-remove-below", key:"removeSubrange(Data,Range<Data.Index>) mutating", args:{"1":"@range-bytes","2":"[0,1]"}},
+   {id:"range-remove-reversed", key:"removeSubrange(Data,Range<Data.Index>) mutating", args:{"1":"@range-bytes","2":"[3,1]"}, invalid:true},
+   {id:"range-final", key:"subdata(Data,Range<Data.Index>)", args:{"1":"@range-bytes","2":"[1,3]"}, result:"\"Yyg=\""}) |
+  {id, "операция":("FoundationEssentials.Data."+.key), "аргументы":.args} +
+  (if has("result") then {"результат":.result}
+   elif .invalid then {"ошибка":"неверные-аргументы"}
+   else {"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":34}} end)
+)

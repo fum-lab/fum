@@ -806,8 +806,11 @@ private extension Граф.Символ {
                 return полное
             }.joined()
         }
+        let диапазоныData = foundationLinux && pathComponents.count == 2 && pathComponents.first == "Data"
+            && ["removeSubrange(_:)", "replaceSubrange(_:with:)", "subdata(in:)"].contains(pathComponents[1])
         func доступенТип(_ тип: String) -> Bool {
-            составнойТип(тип, типы: типы, внешние: внешние, коллекции: подстановка?.запрос.тип != nil)
+            if диапазоныData, тип == "Range<Data.Index>" { return true }
+            return составнойТип(тип, типы: типы, внешние: внешние, коллекции: подстановка?.запрос.тип != nil)
         }
         func пропуск(_ причина: String) -> Result<Привязка, Отказ> { .failure(Отказ(причина)) }
         guard availability?.allSatisfy({ $0.доступна(версия) }) != false else { return пропуск("доступность") }
@@ -909,6 +912,7 @@ private extension Граф.Символ {
         func уточнить(_ тип: String, вход: Bool = false) -> String {
             if вход, тип == строковыйПараметрURL { return "String" }
             if вход, тип == параметрСдвига { return носитель }
+            if диапазоныData, тип == "Range<Self.Index>" { return "Range<Data.Index>" }
             if foundationLinux, носитель == "Data", ["insert(_:at:)", "remove(at:)"].contains(запись) {
                 if тип == "Self.Element" { return "UInt8" }
                 if тип == "Self.Index" { return "Data.Index" }
@@ -1069,6 +1073,10 @@ private extension Граф.Символ {
             case ("FoundationEssentials.Data.subscript", "{ $0[$1] }", ["Data", "Data.Index"], "UInt8", false),
                  ("FoundationEssentials.Data.index", "{ $0.index(after: $1) }", ["Data", "Data.Index"], "Data.Index", false):
                 условие = "$0.startIndex <= $1 && $1 < $0.endIndex"
+            case ("FoundationEssentials.Data.removeSubrange", "{ $0.removeSubrange($1) }", ["Data", "Range<Data.Index>"], "Void", true),
+                 ("FoundationEssentials.Data.replaceSubrange", "{ $0.replaceSubrange($1, with: $2) }", ["Data", "Range<Data.Index>", "Data"], "Void", true),
+                 ("FoundationEssentials.Data.subdata", "{ $0.subdata(in: $1) }", ["Data", "Range<Data.Index>"], "Data", false):
+                условие = "$0.startIndex <= $1.lowerBound && $1.upperBound <= $0.endIndex"
             case ("FoundationEssentials.Data.remove", "{ $0.remove(at: $1) }", ["Data", "Data.Index"], "UInt8", true):
                 условие = "$0.startIndex <= $1 && $1 < $0.endIndex"
             case ("FoundationEssentials.Data.insert", "{ $0.insert($1, at: $2) }", ["Data", "UInt8", "Data.Index"], "Void", true):
