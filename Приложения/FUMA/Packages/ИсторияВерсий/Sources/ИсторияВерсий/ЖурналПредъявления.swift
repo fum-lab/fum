@@ -376,6 +376,52 @@ public final class ЖурналПредъявленияFUMA {
         return try замкнуть(каталог: каталог, история: история, корень: адрес, связи: связи, адрес: адрес, кадр: кадр)
     }
 
+    public struct ИтогПроверкиАрхива: Encodable, Sendable {
+        public let сеансов, записей, сПробеламиДоПоиска, сПробеламиПослеПоиска: Int
+        public let недоступныПослеПоиска: [String: Int]
+    }
+
+    /// Проверяет каждый сохранённый вход журнала и возвращает только агрегированные результаты.
+    public static func проверитьАрхив<Снимок>(каталог: URL, история: ХранилищеВерсийFUMA<Снимок>)
+        throws -> ИтогПроверкиАрхива {
+        let сеансы = try архивныеСеансы(каталог)
+        var записей = 0
+        var доПоиска = 0
+        var послеПоиска = 0
+        var недоступны: [String: Int] = [:]
+        for сеанс in сеансы {
+            let диапазон = try открытьДляЧтения(каталог, сеанс: сеанс).записи.indices
+            записей += диапазон.count
+            for номер in диапазон {
+                var итог = try причины(каталог: каталог, сеанс: сеанс, запись: номер, история: история)
+                if !итог.недоступны.isEmpty { доПоиска += 1 }
+                if итог.недоступны.contains(where: { $0.hasPrefix("программа-выбора:") }),
+                   let источник = try найтиИсточникПрограммы(каталог: каталог, сеанс: сеанс, запись: номер) {
+                    итог = try причины(каталог: каталог, сеанс: сеанс, запись: номер, история: история,
+                                      источникПрограммы: (источник.сеанс, источник.запись))
+                }
+                if !итог.недоступны.isEmpty { послеПоиска += 1 }
+                for адрес in итог.недоступны {
+                    let вид = адрес.split(separator: ":", maxSplits: 1).first.map(String.init) ?? "неизвестно"
+                    недоступны[вид, default: 0] += 1
+                }
+            }
+        }
+        return .init(сеансов: сеансы.count, записей: записей, сПробеламиДоПоиска: доПоиска,
+            сПробеламиПослеПоиска: послеПоиска, недоступныПослеПоиска: недоступны)
+    }
+
+    private static func архивныеСеансы(_ каталог: URL) throws -> [UUID] {
+        let папка = каталог.appendingPathComponent("Предъявление", isDirectory: true)
+        do {
+            return try FileManager.default.contentsOfDirectory(atPath: папка.path).sorted().compactMap {
+                UUID(uuidString: $0)
+            }
+        } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile || ошибка.code == .fileNoSuchFile {
+            return []
+        }
+    }
+
     public struct ИсточникПрограммы: Codable, Equatable, Sendable {
         public let сеанс: UUID
         public let запись: Int
@@ -388,10 +434,7 @@ public final class ЖурналПредъявленияFUMA {
         guard кадр.подтверждено, let отпечаток = кадр.сцена?.отпечатокВыбора else { return nil }
         if (try? кадр.прочитатьПрограммуВыбора()) != nil { return .init(сеанс: сеанс, запись: запись) }
 
-        let папка = путь(каталог, сеанс: сеанс).deletingLastPathComponent()
-        let остальные = try FileManager.default.contentsOfDirectory(atPath: папка.path).sorted().compactMap {
-            UUID(uuidString: $0)
-        }.filter { $0 != сеанс }
+        let остальные = try архивныеСеансы(каталог).filter { $0 != сеанс }
         for кандидат in [сеанс] + остальные {
             let носитель = try открытьДляЧтения(каталог, сеанс: кандидат)
             for (номер, квитанция) in носитель.записи.enumerated() {
