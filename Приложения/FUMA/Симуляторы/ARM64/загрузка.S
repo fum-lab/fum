@@ -1,0 +1,85 @@
+// Образ ARM64 с заголовком Image. После заголовка исполняется только код FUMA.
+.text
+.Limage:
+    b .Lstart
+    .long 0
+    .quad 0x80000
+    .quad .Lend - .Limage
+    .quad 0
+    .quad 0
+    .quad 0
+    .quad 0
+    .long 0x644d5241
+    .long 0
+
+.Lstart:
+    mov x0, #2
+    mov x1, #3
+    mov x2, #4
+    bl .Lcompute
+    cmp x1, #1
+    b.ne .Lfailure
+    mov x20, x0
+
+    // Значение за границей профиля FUMA должно вернуть отказ с нулевым результатом.
+    movz x0, #0x4241
+    movk x0, #0xf, lsl #16
+    mov x1, #0
+    mov x2, #0
+    bl .Lcompute
+    orr x0, x0, x1
+    cbnz x0, .Lfailure
+
+    adr x21, .Lprefix
+    bl .LwriteString
+    cmp x20, #99
+    b.hi .Lfailure
+    mov x22, #10
+    udiv x23, x20, x22
+    msub x24, x23, x22, x20
+    add w0, w23, #48
+    bl .LwriteByte
+    add w0, w24, #48
+    bl .LwriteByte
+    mov w0, #10
+    bl .LwriteByte
+    b .Lstop
+
+.Lfailure:
+    adr x21, .Lerror
+    bl .LwriteString
+.Lstop:
+    movz x0, #8
+    movk x0, #0x8400, lsl #16
+    hvc #0
+.Lhalt:
+    wfe
+    b .Lhalt
+
+.LwriteString:
+    mov x25, x30
+.Lnext:
+    ldrb w0, [x21], #1
+    cbz w0, .Lwritten
+    bl .LwriteByte
+    b .Lnext
+.Lwritten:
+    ret x25
+
+.LwriteByte:
+    // PL011 в профиле QEMU virt.
+    mov x9, #0x09000000
+.Lwait:
+    ldr w10, [x9, #0x18]
+    tbnz w10, #5, .Lwait
+    str w0, [x9]
+    ret
+
+.Lprefix:
+    .asciz "FUMA:"
+.Lerror:
+    .asciz "FUMA:ERROR\n"
+    .p2align 2
+.Lcompute:
+    .include "перестановка.s"
+.Lend:
