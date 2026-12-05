@@ -27,6 +27,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     let предъявлено: (КвитанцияПоказаMetal, Int?, СсылкаНаВерсиюFUMA?, ГеометрияПредъявленияFUMA) -> Void
     let снятьТекстуру: Bool
     let указать: (СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void
+    let прокрутить: (Int) -> Void
     let подключитьПроверочнуюПоверхность: (MTKView) -> Void
     let подтвердитьРазмер: (Int, Int, Double) throws -> РазмерПоверхностиFUMA?
     let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double?, Int?,
@@ -49,6 +50,9 @@ struct ПолотноКадраMetal: NSViewRepresentable {
         вид.указать = { [weak координация = context.coordinator] событие, поверхность in
             координация?.вход.указать(событие, поверхность)
         }
+        вид.прокрутить = { [weak координация = context.coordinator] шаги in
+            координация?.вход.прокрутить(шаги)
+        }
         вид.needsDisplay = true
         return вид
     }
@@ -70,6 +74,32 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     @MainActor
     final class ВидКадра: MTKView {
         var указать: ((СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void)?
+
+        var прокрутить: ((Int) -> Void)?
+        private var остатокПрокрутки = 0.0
+
+        override func scrollWheel(with событие: NSEvent) {
+            let дельта = -Double(событие.scrollingDeltaY)
+            guard дельта.isFinite, дельта != 0, let прокрутить else { return }
+            if событие.hasPreciseScrollingDeltas {
+                if событие.phase == .began { остатокПрокрутки = 0 }
+                остатокПрокрутки += min(32, max(-32, дельта / 40))
+                let шаги = Int(остатокПрокрутки)
+                остатокПрокрутки -= Double(шаги)
+                if шаги != 0 { прокрутить(шаги) }
+            } else {
+                остатокПрокрутки = 0
+                let шаги = Int(min(32, max(1, abs(дельта))))
+                прокрутить(дельта > 0 ? шаги : -шаги)
+            }
+        }
+
+        func проверочнаяПрокрутка(_ шаги: Int) throws {
+            guard let исходник = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1,
+                wheel1: Int32(-шаги), wheel2: 0, wheel3: 0),
+                let событие = NSEvent(cgEvent: исходник) else { throw ОтказИстории.неверныйВход }
+            scrollWheel(with: событие)
+        }
 
         override func mouseDown(with событие: NSEvent) {
             указать?(Self.исходноеСобытие(событие), поверхность())

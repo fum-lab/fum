@@ -9,8 +9,10 @@ public struct РасположениеСтрокиFUMA: Codable, Equatable, Send
         public let полоса: Range<Int>
     }
 
-    public init(границыГрафем: [Int], полоса: Range<Int>, строки: [ПолосаСтроки]? = nil) {
+    public init(границыГрафем: [Int], полоса: Range<Int>, строки: [ПолосаСтроки]? = nil,
+                запрошеннаяПерваяСтрока: Int? = nil) {
         self.строки = строки
+        self.запрошеннаяПерваяСтрока = запрошеннаяПерваяСтрока
         self.границыГрафем = границыГрафем
         self.полоса = полоса
     }
@@ -18,6 +20,7 @@ public struct РасположениеСтрокиFUMA: Codable, Equatable, Send
     public let границыГрафем: [Int]
     public let полоса: Range<Int>
     public let строки: [ПолосаСтроки]?
+    public let запрошеннаяПерваяСтрока: Int?
 
     public func выборка(x: Int, y: Int, программа: ОпределениеОператора) throws -> Range<Int>? {
         if let строки {
