@@ -48,9 +48,10 @@ enum ЗапускОкнаТекста {
                 let (каталог, история) = try открытьИсторию(вход)
                 try вывести(ЖурналПредъявленияFUMA.проверитьАрхив(каталог: каталог, история: история))
             case "--скопировать-версии-истории", "--скопировать-архив-редактора":
-                guard вход.count == 3, вход[2].hasPrefix("/") else { throw ОтказИстории.неверныйВход }
-                let (архив, история) = try открытьИсторию(Array(вход.prefix(2)))
-                let назначение = URL(filePath: вход[2], directoryHint: .isDirectory)
+                guard (2...3).contains(вход.count), let путьНазначения = вход.last, путьНазначения.hasPrefix("/")
+                else { throw ОтказИстории.неверныйВход }
+                let (архив, история) = try открытьИсторию(Array(вход.dropLast()))
+                let назначение = URL(filePath: путьНазначения, directoryHint: .isDirectory)
                 let источник = архив.resolvingSymlinksInPath()
                 let цель = назначение.resolvingSymlinksInPath()
                 let файлы = FileManager.default
