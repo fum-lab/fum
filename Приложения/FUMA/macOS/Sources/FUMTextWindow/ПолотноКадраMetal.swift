@@ -18,7 +18,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     let указать: (СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void
     let подключитьПроверочнуюПоверхность: (MTKView) -> Void
     let подтвердитьРазмер: (Int, Int, Double) throws -> РазмерПоверхностиFUMA?
-    let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double, Int?, ПредъявлениеFUMA.СценаСтроки) -> Int?
+    let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double?, Int?, ПредъявлениеFUMA.СценаСтроки, Int?) -> Int?
     let отказ: (String) -> Void
     let наблюдение: ((String) -> Void)?
 
@@ -189,13 +189,16 @@ struct ПолотноКадраMetal: NSViewRepresentable {
             let поколениеРазмера = размер?.поколение
             let записатьПоказ = вход.записатьПоказ
             let сцена = ПредъявлениеFUMA.СценаСтроки(геометрия: геометрия, строка: вход.расположение)
+            let подготовка = версия.flatMap {
+                записатьПоказ(квитанция, $0, масштаб, nil, поколениеРазмера, сцена, nil)
+            }
             полотно.addPresentedHandler { [weak self, weak вид] показанное in
                 let время = показанное.presentedTime
                 Task { @MainActor in
                     guard let self, self.активен else { return }
                     var запись: Int?
                     if let версия, время.isFinite, время >= 0 {
-                        запись = записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера, сцена)
+                        запись = записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера, сцена, подготовка)
                     }
                     guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
                     guard время.isFinite, время > 0 else {
