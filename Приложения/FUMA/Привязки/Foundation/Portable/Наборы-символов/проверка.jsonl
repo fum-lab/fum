@@ -51,3 +51,23 @@
 {"id":"51","операция":"Foundation.CharacterSet.isStrictSubset(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@freshEmpty"}}
 {"id":"52","операция":"Foundation.CharacterSet.isStrictSuperset(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@freshEmpty"}}
 {"id":"53","операция":"Foundation.CharacterSet.isStrictSubset(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@left"}}
+{"id":"54","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"éa𐐷🦊\"","сохранить":"intersectionCopy0"}}
+{"id":"55","операция":"Foundation.CharacterSet.remove(CharacterSet,String) mutating","аргументы":{"1":"@intersectionCopy0","2":"\"é\""}}
+{"id":"56","операция":"Foundation.CharacterSet.formIntersection(CharacterSet,CharacterSet) mutating","аргументы":{"1":"@intersectionCopy0","2":"@right"}}
+{"id":"57","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@intersectionCopy0","2":"@expectedRightRest"}}
+{"id":"58","операция":"Foundation.CharacterSet.init(charactersIn:String)","аргументы":{"1":"\"éa𐐷🦊\"","сохранить":"intersectionCopy1"}}
+{"id":"59","операция":"Foundation.CharacterSet.remove(CharacterSet,String) mutating","аргументы":{"1":"@intersectionCopy1","2":"\"é\""}}
+{"id":"60","операция":"Foundation.CharacterSet.formIntersection(CharacterSet,CharacterSet) mutating","аргументы":{"1":"@intersectionCopy1","2":"@right"}}
+{"id":"61","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@intersectionCopy1","2":"@expectedRightRest"}}
+{"id":"62","операция":"Foundation.CharacterSet.subtracting(CharacterSet,CharacterSet)","аргументы":{"1":"@intersectionCopy0","2":"@expectedRightRest","сохранить":"removedFromIntersection"}}
+{"id":"63","операция":"Foundation.CharacterSet.isEmpty(CharacterSet)","аргументы":{"1":"@removedFromIntersection"}}
+{"id":"64","операция":"Foundation.CharacterSet.subtract(CharacterSet,CharacterSet) mutating","аргументы":{"1":"@intersectionCopy0","2":"@expectedRightRest"}}
+{"id":"65","операция":"Foundation.CharacterSet.isEmpty(CharacterSet)","аргументы":{"1":"@intersectionCopy0"}}
+{"id":"66","операция":"Foundation.CharacterSet.symmetricDifference(CharacterSet,CharacterSet)","аргументы":{"1":"@intersectionCopy1","2":"@expectedRightRest","сохранить":"xorFromIntersection"}}
+{"id":"67","операция":"Foundation.CharacterSet.isEmpty(CharacterSet)","аргументы":{"1":"@xorFromIntersection"}}
+{"id":"68","операция":"Foundation.CharacterSet.formSymmetricDifference(CharacterSet,CharacterSet) mutating","аргументы":{"1":"@intersectionCopy1","2":"@expectedRightRest"}}
+{"id":"69","операция":"Foundation.CharacterSet.isEmpty(CharacterSet)","аргументы":{"1":"@intersectionCopy1"}}
+{"id":"70","операция":"Foundation.CharacterSet.inverted(CharacterSet)","аргументы":{"1":"@right","сохранить":"outsideRight"}}
+{"id":"71","операция":"Foundation.CharacterSet.subtracting(CharacterSet,CharacterSet)","аргументы":{"1":"@outsideRight","2":"@left","сохранить":"outsideUnion"}}
+{"id":"72","операция":"Foundation.CharacterSet.inverted(CharacterSet)","аргументы":{"1":"@union","сохранить":"expectedOutsideUnion"}}
+{"id":"73","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@outsideUnion","2":"@expectedOutsideUnion"}}

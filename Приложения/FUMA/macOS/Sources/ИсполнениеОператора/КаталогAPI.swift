@@ -28,17 +28,38 @@ struct КаталогAPI: Sendable {
         return false
     }
 
+    private static func плоскостиНабораСимволов(_ набор: CharacterSet) -> [UInt8: Data] {
+        let биты = набор.bitmapRepresentation
+        var итог: [UInt8: Data] = [0: биты.prefix(8192)]
+        for заголовок in stride(from: 8192, to: биты.count, by: 8193) {
+            итог[биты[заголовок]] = биты.dropFirst(заголовок + 1).prefix(8192)
+        }
+        return итог
+    }
+
+    private static func разностьНаборовСимволов(
+        _ левый: CharacterSet, _ правый: CharacterSet, симметрическая: Bool
+    ) -> CharacterSet {
+        let слева = плоскостиНабораСимволов(левый)
+        let справа = плоскостиНабораСимволов(правый)
+        let плоскости = симметрическая ? Set(слева.keys).union(справа.keys) : Set(слева.keys)
+        let нули = Data(repeating: 0, count: 8192)
+        var результат = Data()
+        for плоскость in плоскости.sorted() {
+            let а = слева[плоскость] ?? нули
+            let б = справа[плоскость] ?? нули
+            let биты = Data(zip(а, б).map { симметрическая ? $0 ^ $1 : $0 & ~$1 })
+            if плоскость != 0 {
+                guard биты.contains(where: { $0 != 0 }) else { continue }
+                результат.append(плоскость)
+            }
+            результат.append(биты)
+        }
+        return CharacterSet(bitmapRepresentation: результат)
+    }
+
     private enum СравнениеНабораСимволов: String, Sendable {
         case равны, различны, часть, содержащий, строгаяЧасть, строгоСодержащий
-
-        private static func плоскости(_ набор: CharacterSet) -> [UInt8: Data] {
-            let биты = набор.bitmapRepresentation
-            var итог: [UInt8: Data] = [0: биты.prefix(8192)]
-            for заголовок in stride(from: 8192, to: биты.count, by: 8193) {
-                итог[биты[заголовок]] = биты.dropFirst(заголовок + 1).prefix(8192)
-            }
-            return итог
-        }
 
         private static func включено(_ часть: [UInt8: Data], в целое: [UInt8: Data]) -> Bool {
             часть.allSatisfy { плоскость, биты in
@@ -48,8 +69,8 @@ struct КаталогAPI: Sendable {
         }
 
         func проверить(_ левый: CharacterSet, _ правый: CharacterSet) -> Bool {
-            let слева = Self.плоскости(левый)
-            let справа = Self.плоскости(правый)
+            let слева = плоскостиНабораСимволов(левый)
+            let справа = плоскостиНабораСимволов(правый)
             let левоВПравом = Self.включено(слева, в: справа)
             switch self {
             case .часть: return левоВПравом
@@ -61,6 +82,13 @@ struct КаталогAPI: Sendable {
             }
         }
     }
+
+    private static let разностиНаборовСимволов: [String: (выражение: String, симметрическая: Bool)] = [
+        "Foundation.CharacterSet.subtracting(CharacterSet,CharacterSet)": ("subtracting", false),
+        "Foundation.CharacterSet.symmetricDifference(CharacterSet,CharacterSet)": ("symmetricDifference", true),
+        "Foundation.CharacterSet.subtract(CharacterSet,CharacterSet) mutating": ("subtract", false),
+        "Foundation.CharacterSet.formSymmetricDifference(CharacterSet,CharacterSet) mutating": ("formSymmetricDifference", true)
+    ]
 
     private static let сравненияНаборовСимволов: [String: (выражение: String, сравнение: СравнениеНабораСимволов)] = [
         "Foundation.CharacterSet.==(CharacterSet,CharacterSet)": ("$0 == $1", .равны),
@@ -1175,13 +1203,12 @@ static func обзорКандидатовLinux() throws -> Data {
             добавить(имя, тип, код, создать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
             return
         }
-        if имя == "Foundation.CharacterSet.symmetricDifference(CharacterSet,CharacterSet)", тип == "CharacterSet",
-           выражение == "{ $0.symmetricDifference($1) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet" {
-            // На macOS прямой вызов теряет элементы дополнительной плоскости.
+        if let правило = Self.разностиНаборовСимволов[имя], тип == "CharacterSet",
+           выражение == "{ $0.\(правило.выражение)($1) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet" {
             let разность: @Sendable (CharacterSet, CharacterSet) -> CharacterSet = {
-                $0.subtracting($1).union($1.subtracting($0))
+                Self.разностьНаборовСимволов($0, $1, симметрическая: правило.симметрическая)
             }
-            let код = "{ $0.subtracting($1).union($1.subtracting($0)) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet"
+            let код = "{ разностьНаборовСимволов($0, $1, симметрическая: \(правило.симметрическая)) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet"
             добавить(имя, тип, код, разность, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
             return
         }
@@ -1294,12 +1321,12 @@ static func обзорКандидатовLinux() throws -> Data {
             добавитьИзменение(имя, тип, код, удалить, импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
             return
         }
-        if имя == "Foundation.CharacterSet.formSymmetricDifference(CharacterSet,CharacterSet) mutating", тип == "Void",
-           выражение == "{ $0.formSymmetricDifference($1) } as @Sendable (inout CharacterSet, CharacterSet) -> Void" {
+        if let правило = Self.разностиНаборовСимволов[имя], тип == "Void",
+           выражение == "{ $0.\(правило.выражение)($1) } as @Sendable (inout CharacterSet, CharacterSet) -> Void" {
             let изменить: @Sendable (inout CharacterSet, CharacterSet) -> Void = {
-                $0 = $0.subtracting($1).union($1.subtracting($0))
+                $0 = Self.разностьНаборовСимволов($0, $1, симметрическая: правило.симметрическая)
             }
-            let код = "{ $0 = $0.subtracting($1).union($1.subtracting($0)) } as @Sendable (inout CharacterSet, CharacterSet) -> Void"
+            let код = "{ $0 = разностьНаборовСимволов($0, $1, симметрическая: \(правило.симметрическая)) } as @Sendable (inout CharacterSet, CharacterSet) -> Void"
             добавитьИзменение(имя, тип, код, изменить, импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
             return
         }
@@ -1511,8 +1538,7 @@ static func обзорКандидатовLinux() throws -> Data {
         }
         var строки = модули.sorted().map { "import " + $0 } + [память]
         if операции.contains("Foundation.CharacterSet.isEmpty(CharacterSet)") ||
-            операции.contains("Foundation.CharacterSet.isDisjoint(CharacterSet,CharacterSet)") ||
-            операции.contains(where: { Self.сравненияНаборовСимволов[$0] != nil }) {
+            операции.contains("Foundation.CharacterSet.isDisjoint(CharacterSet,CharacterSet)") {
             строки.append("""
                 private func пустойНаборСимволов(_ набор: CharacterSet) -> Bool {
                     набор.bitmapRepresentation.enumerated().allSatisfy { смещение, байт in
@@ -1522,19 +1548,46 @@ static func обзорКандидатовLinux() throws -> Data {
                 """)
         }
 
+        if операции.contains(where: { Self.сравненияНаборовСимволов[$0] != nil || Self.разностиНаборовСимволов[$0] != nil }) {
+            строки.append("""
+                private func плоскостиНабораСимволов(_ набор: CharacterSet) -> [UInt8: Data] {
+                    let биты = набор.bitmapRepresentation
+                    var итог: [UInt8: Data] = [0: биты.prefix(8192)]
+                    for заголовок in stride(from: 8192, to: биты.count, by: 8193) {
+                        итог[биты[заголовок]] = биты.dropFirst(заголовок + 1).prefix(8192)
+                    }
+                    return итог
+                }
+                """)
+        }
+        if операции.contains(where: { Self.разностиНаборовСимволов[$0] != nil }) {
+            строки.append("""
+                private func разностьНаборовСимволов(
+                    _ левый: CharacterSet, _ правый: CharacterSet, симметрическая: Bool
+                ) -> CharacterSet {
+                    let слева = плоскостиНабораСимволов(левый)
+                    let справа = плоскостиНабораСимволов(правый)
+                    let плоскости = симметрическая ? Set(слева.keys).union(справа.keys) : Set(слева.keys)
+                    let нули = Data(repeating: 0, count: 8192)
+                    var результат = Data()
+                    for плоскость in плоскости.sorted() {
+                        let а = слева[плоскость] ?? нули
+                        let б = справа[плоскость] ?? нули
+                        let биты = Data(zip(а, б).map { симметрическая ? $0 ^ $1 : $0 & ~$1 })
+                        if плоскость != 0 {
+                            guard биты.contains(where: { $0 != 0 }) else { continue }
+                            результат.append(плоскость)
+                        }
+                        результат.append(биты)
+                    }
+                    return CharacterSet(bitmapRepresentation: результат)
+                }
+                """)
+        }
         if операции.contains(where: { Self.сравненияНаборовСимволов[$0] != nil }) {
             строки.append("""
                 private enum СравнениеНабораСимволов: Sendable {
                     case равны, различны, часть, содержащий, строгаяЧасть, строгоСодержащий
-
-                    private static func плоскости(_ набор: CharacterSet) -> [UInt8: Data] {
-                        let биты = набор.bitmapRepresentation
-                        var итог: [UInt8: Data] = [0: биты.prefix(8192)]
-                        for заголовок in stride(from: 8192, to: биты.count, by: 8193) {
-                            итог[биты[заголовок]] = биты.dropFirst(заголовок + 1).prefix(8192)
-                        }
-                        return итог
-                    }
 
                     private static func включено(_ часть: [UInt8: Data], в целое: [UInt8: Data]) -> Bool {
                         часть.allSatisfy { плоскость, биты in
@@ -1544,8 +1597,8 @@ static func обзорКандидатовLinux() throws -> Data {
                     }
 
                     func проверить(_ левый: CharacterSet, _ правый: CharacterSet) -> Bool {
-                        let слева = Self.плоскости(левый)
-                        let справа = Self.плоскости(правый)
+                        let слева = плоскостиНабораСимволов(левый)
+                        let справа = плоскостиНабораСимволов(правый)
                         let левоВПравом = Self.включено(слева, в: справа)
                         switch self {
                         case .часть: return левоВПравом
