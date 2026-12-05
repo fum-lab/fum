@@ -24,7 +24,7 @@
   },
   {
     "имя": "double",
-    "надпись": "Double Swift",
+    "надпись": "Double, Float и Float16 Swift",
     "каталог": "Swift/Double-Linux-ARM64",
     "определение": "FUMA_LINUX_CHECKED_DOUBLE",
     "исходники": [

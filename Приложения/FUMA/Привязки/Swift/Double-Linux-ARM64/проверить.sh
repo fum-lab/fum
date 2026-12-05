@@ -27,8 +27,8 @@ jq -es --slurpfile cases "$out/примеры.jsonl" '
   all(range(0; $operations | length); . as $i |
     $actual[$i].functions | length == 1 and (
     .[0] | .["операция"] == $operations[$i]["операция"] and
-      .["возвращает"] == "Double" and
-      .["эффекты"]["основание"] == "скалярная-арифметика-Double" and
+      .["возвращает"] == ($operations[$i]["операция"] | split(".")[1]) and
+      .["эффекты"]["основание"] == ("скалярная-арифметика-" + .["возвращает"]) and
       .["эффекты"]["чистота"] == "чистая" and .["эффекты"]["вводВывод"] == "нет"))
 ' "$out/каталог.jsonl" >/dev/null
 wc -l < "$out/вход.jsonl"
