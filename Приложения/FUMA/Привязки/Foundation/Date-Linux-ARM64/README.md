@@ -23,7 +23,20 @@ bash "$release/проверить.sh" "$(command -v swiftc)" "$fum" "$out/про
 
 Проверка каталога обнаружила, что прежнее правило для `TimeInterval` перекрывало правило для общего вызова с `Double`. Классификатор теперь приводит псевдоним к `Double` для этого ключа и сверяет точное выражение с одним правилом. Чтение часов по-прежнему проверяется отдельно.
 
+
+## Сверка на macOS
+
+На Apple Silicon задайте `out` новым каталогом. Сценарий собирает ограниченный рантайм с общей выборкой `Date` и переносимыми привязками Foundation. Цель macOS 27.3 учитывает доступность типов в переносимом выпуске.
+
+```bash
+swift build --product фум-привязки
+generator="$(swift build --show-bin-path)/фум-привязки"
+bash Приложения/FUMA/Симуляторы/проверить-выпуск-macos.sh date-essentials "$generator" "$out"
+```
+
+У обоих исполнителей ответы на 34 запроса совпали на macOS и Ubuntu ARM64 после исключения идентификатора процесса. Проверка каталога подтвердила имя результата `TimeInterval` у ключа `FoundationEssentials.Date` на обеих системах.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-05 03:26:40 MSK -->
-<!-- content-sha256: sha256:cedf36a0e4004dbad5f3402d7a12376a05de8c322ef4e222a1cd41289f2db761 -->
+<!-- last-content-edit: 2026-12-05 04:01:33 MSK -->
+<!-- content-sha256: sha256:fa083a7f9c74f430e073764f3628a564171e4596acfdaf437d9cea1b10e411a1 -->
 <!-- FUM-MD-RECENCY:END -->

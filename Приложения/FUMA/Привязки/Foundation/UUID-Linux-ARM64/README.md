@@ -21,7 +21,20 @@ bash "$release/проверить.sh" "$(command -v swiftc)" "$fum" "$out/про
 
 После замены источника все восемь строк регистрации совпали с прежним выпуском Linux. Штатная сборка прошла все семь проверок манифеста, включая 22 запроса UUID. Оба образа дали по 12 ожидаемых ответов базового профиля в Virtualization.framework.
 
+
+## Сверка на macOS
+
+На Apple Silicon задайте `out` новым каталогом. Сценарий собирает ограниченный рантайм из того же выпуска. Ключи `FoundationEssentials.UUID` сохраняются. Трансляция выбирает импорт `Foundation`, если отдельный модуль `FoundationEssentials` недоступен.
+
+```bash
+swift build --product фум-привязки
+generator="$(swift build --show-bin-path)/фум-привязки"
+bash Приложения/FUMA/Симуляторы/проверить-выпуск-macos.sh uuid "$generator" "$out"
+```
+
+У обоих исполнителей ответы на 22 запроса совпали на macOS и Ubuntu ARM64 после исключения идентификатора процесса.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-05 03:19:01 MSK -->
-<!-- content-sha256: sha256:7ca485c643b3359ff22b87450709a3fa8a212d5eba66bb17461083dee8c2c0c0 -->
+<!-- last-content-edit: 2026-12-05 04:01:33 MSK -->
+<!-- content-sha256: sha256:8db93a30e9128597146790bad6414db2922fc341987dda64dc7f9a64f98f069b -->
 <!-- FUM-MD-RECENCY:END -->

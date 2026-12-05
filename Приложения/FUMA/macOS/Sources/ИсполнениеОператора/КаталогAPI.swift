@@ -257,30 +257,6 @@ struct КаталогAPI: Sendable {
             задать("Foundation.Data.base64EncodedData(Data,options:Data.Base64EncodingOptions)", "Data", "{ $0.base64EncodedData(options: $1) } as @Sendable (Data, Data.Base64EncodingOptions) -> Data", .байтыData)
             задать("Foundation.Data.init(base64Encoded:Data)", "Data?", "{ Data(base64Encoded: $0) } as @Sendable (Data) -> Data?", .байтыData)
             задать("Foundation.Data.init(base64Encoded:Data,options:Data.Base64DecodingOptions)", "Data?", "{ Data(base64Encoded: $0, options: $1) } as @Sendable (Data, Data.Base64DecodingOptions) -> Data?", .байтыData)
-            #if FUMA_LINUX
-            задать("FoundationEssentials.Data.!=(Data,Data)", "Bool", "{ $0 != $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
-            задать("FoundationEssentials.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
-            задать("FoundationEssentials.Data.underestimatedCount(Data)", "Int", "{ $0.underestimatedCount } as @Sendable (Data) -> Int", .байтыData)
-            задать("FoundationEssentials.Data.advanced(Data,Int)", "Data", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.advanced(by: $1) } as @Sendable (Data, Int) throws -> Data", .смещениеData)
-            задать("FoundationEssentials.Data.init()", "Data", "{ Data() } as @Sendable () -> Data", .байтыData)
-            for (поле, тип) in [("count", "Int"), ("isEmpty", "Bool"), ("startIndex", "Data.Index"), ("endIndex", "Data.Index")] {
-                задать("FoundationEssentials.Data.\(поле)(Data)", тип,
-                       "{ $0.\(поле) } as @Sendable (Data) -> \(тип)", .байтыData)
-            }
-            #endif
-            #if FUMA_LINUX
-            задать("FoundationEssentials.Data.append(Data,Data) mutating", "Void", "{ $0.append($1) } as @Sendable (inout Data, Data) -> Void", .изменениеData, изменяет: true)
-            задать("FoundationEssentials.Data.append(Data,[UInt8]) mutating", "Void", "{ $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void", .изменениеData, изменяет: true)
-            задать("FoundationEssentials.Data.removeAll(Data,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Data, Bool) -> Void", .изменениеData, изменяет: true)
-            задать("FoundationEssentials.Data.reverse(Data) mutating", "Void", "{ $0.reverse() } as @Sendable (inout Data) -> Void", .изменениеData, изменяет: true)
-            задать("FoundationEssentials.Data.sort(Data) mutating", "Void", "{ $0.sort() } as @Sendable (inout Data) -> Void", .изменениеData, изменяет: true)
-            задать("FoundationEssentials.Data.index(Data,after:Data.Index)", "Data.Index", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(after: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", .индексыData)
-            задать("FoundationEssentials.Data.index(Data,before:Data.Index)", "Data.Index", "{ guard $0.startIndex < $1 && $1 <= $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(before: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", .индексыData)
-            задать("FoundationEssentials.Data.subscript(Data,Data.Index)", "UInt8", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0[$1] } as @Sendable (Data, Data.Index) throws -> UInt8", .индексыData)
-            задать("FoundationEssentials.Data.removeFirst(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeFirst($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
-            задать("FoundationEssentials.Data.removeLast(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeLast($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
-            задать("FoundationEssentials.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", .шагИтератораData, изменяет: true)
-            задать("FoundationEssentials.Data.makeIterator(Data)", "Data.Iterator", "{ $0.makeIterator() } as @Sendable (Data) -> Data.Iterator", .байтыData)
             задать("FoundationEssentials.UUID.!=(UUID,UUID)", "Bool", "{ $0 != $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
             задать("FoundationEssentials.UUID.<(UUID,UUID)", "Bool", "{ $0 < $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
             задать("FoundationEssentials.UUID.<=(UUID,UUID)", "Bool", "{ $0 <= $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
@@ -306,6 +282,30 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
+            #if FUMA_LINUX
+            задать("FoundationEssentials.Data.!=(Data,Data)", "Bool", "{ $0 != $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
+            задать("FoundationEssentials.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
+            задать("FoundationEssentials.Data.underestimatedCount(Data)", "Int", "{ $0.underestimatedCount } as @Sendable (Data) -> Int", .байтыData)
+            задать("FoundationEssentials.Data.advanced(Data,Int)", "Data", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.advanced(by: $1) } as @Sendable (Data, Int) throws -> Data", .смещениеData)
+            задать("FoundationEssentials.Data.init()", "Data", "{ Data() } as @Sendable () -> Data", .байтыData)
+            for (поле, тип) in [("count", "Int"), ("isEmpty", "Bool"), ("startIndex", "Data.Index"), ("endIndex", "Data.Index")] {
+                задать("FoundationEssentials.Data.\(поле)(Data)", тип,
+                       "{ $0.\(поле) } as @Sendable (Data) -> \(тип)", .байтыData)
+            }
+            #endif
+            #if FUMA_LINUX
+            задать("FoundationEssentials.Data.append(Data,Data) mutating", "Void", "{ $0.append($1) } as @Sendable (inout Data, Data) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.append(Data,[UInt8]) mutating", "Void", "{ $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.removeAll(Data,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Data, Bool) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.reverse(Data) mutating", "Void", "{ $0.reverse() } as @Sendable (inout Data) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.sort(Data) mutating", "Void", "{ $0.sort() } as @Sendable (inout Data) -> Void", .изменениеData, изменяет: true)
+            задать("FoundationEssentials.Data.index(Data,after:Data.Index)", "Data.Index", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(after: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", .индексыData)
+            задать("FoundationEssentials.Data.index(Data,before:Data.Index)", "Data.Index", "{ guard $0.startIndex < $1 && $1 <= $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(before: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", .индексыData)
+            задать("FoundationEssentials.Data.subscript(Data,Data.Index)", "UInt8", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0[$1] } as @Sendable (Data, Data.Index) throws -> UInt8", .индексыData)
+            задать("FoundationEssentials.Data.removeFirst(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeFirst($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
+            задать("FoundationEssentials.Data.removeLast(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeLast($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
+            задать("FoundationEssentials.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", .шагИтератораData, изменяет: true)
+            задать("FoundationEssentials.Data.makeIterator(Data)", "Data.Iterator", "{ $0.makeIterator() } as @Sendable (Data) -> Data.Iterator", .байтыData)
             задать("FoundationEssentials.URLComponents.!=(URLComponents,URLComponents)", "Bool", "{ $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URLComponents.==(URLComponents,URLComponents)", "Bool", "{ $0 == $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URLComponents.fragment(URLComponents)", "String?", "{ $0.fragment } as @Sendable (URLComponents) -> String?", .компонентыURL)
@@ -518,17 +518,17 @@ static func обзорКандидатовLinux() throws -> Data {
         #if FUMA_CHECKED_FLOATS
         подключитьDoubleLinux()
         #endif
+        #if FUMA_CHECKED_UUID
+        подключитьUUIDLinux()
+        #endif
+        #if FUMA_CHECKED_DATE
+        подключитьОбщиеDateLinux()
+        #endif
         #if FUMA_LINUX
         подключитьLinux()
         #if FUMA_LINUX_CHECKED_DATA
         подключитьОбщиеDataLinux()
         подключитьDataLinux()
-        #endif
-        #if FUMA_LINUX_CHECKED_UUID
-        подключитьUUIDLinux()
-        #endif
-        #if FUMA_LINUX_CHECKED_DATE
-        подключитьОбщиеDateLinux()
         #endif
         #if FUMA_LINUX_CHECKED_URL_COMPONENTS
         подключитьОбщиеURLLinux()
@@ -727,13 +727,13 @@ static func обзорКандидатовLinux() throws -> Data {
         #if FUMA_LINUX
         // Порог Apple относится к переносу сгенерированного Swift, а не к каталогу Linux.
         let порогКаталога: String? = nil
+        #else
+        let порогКаталога = начинаяСMacOS
+        #endif
         // TimeInterval и Double — один тип Swift. Сохраняем имя результата прежнего Linux-контракта.
         let типКаталога = имя == "FoundationEssentials.Date.timeIntervalBetween1970AndReferenceDate()"
             && тип == "Double" && выход == TimeInterval.self ? "TimeInterval" : тип
-        #else
-        let порогКаталога = начинаяСMacOS
-        let типКаталога = тип
-        #endif
+
         let запись = Запись(операция: имя, короткоеИмя: короткое, возвращает: типКаталога,
                            требуетСохранения: выход == Void.self || выход is any Encodable.Type ? nil : true,
                            ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,
@@ -762,7 +762,13 @@ static func обзорКандидатовLinux() throws -> Data {
                 }
             """
         }
-        инструкции[имя] = ([импорт ?? String(имя.prefix { $0 != "." })] + зависимости + импортыПереводаSDK, вызов)
+        let модуль = импорт ?? String(имя.prefix { $0 != "." })
+        #if canImport(FoundationEssentials)
+        let модульПеревода = модуль
+        #else
+        let модульПеревода = модуль == "FoundationEssentials" ? "Foundation" : модуль
+        #endif
+        инструкции[имя] = ([модульПеревода] + зависимости + импортыПереводаSDK, вызов)
     }
 
     /// В исходник попадают только выражения из собранных привязок.

@@ -3,7 +3,7 @@
     "имя": "uuid",
     "надпись": "UUID Foundation",
     "каталог": "Foundation/UUID-Linux-ARM64",
-    "определение": "FUMA_LINUX_CHECKED_UUID",
+    "определение": "FUMA_CHECKED_UUID",
     "исходники": [
       "UUID.swift"
     ],
@@ -110,7 +110,7 @@
     "имя": "date-essentials",
     "надпись": "Date FoundationEssentials",
     "каталог": "Foundation/Date-Linux-ARM64",
-    "определение": "FUMA_LINUX_CHECKED_DATE",
+    "определение": "FUMA_CHECKED_DATE",
     "исходники": [
       "ОбщиеDate.swift"
     ],
