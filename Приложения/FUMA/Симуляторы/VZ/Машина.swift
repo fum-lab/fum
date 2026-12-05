@@ -4,10 +4,14 @@ import Virtualization
 
 @main
 struct Машина {
-    enum Отказ: Error { case аргументы, нетВиртуализации, машина, срок }
+    enum Отказ: Error { case аргументы, нетВиртуализации, машина, срок, срокARM64 }
 
     @MainActor static func main() async {
         do { try await выполнить(Array(CommandLine.arguments.dropFirst())) }
+        catch Отказ.срокARM64 {
+            FileHandle.standardError.write(Data("FUMA:VZ:TIMEOUT\n".utf8))
+            exit(4)
+        }
         catch {
             FileHandle.standardError.write(Data("Linux VM — \(error)\n".utf8))
             exit(1)
@@ -55,7 +59,49 @@ struct Машина {
         try FileHandle.standardOutput.write(contentsOf: образ)
     }
 
+    @MainActor
+    private final class ИсходГостя: NSObject, VZVirtualMachineDelegate {
+        var остановился = false
+        var ошибка: (any Error)?
+
+        nonisolated func guestDidStop(_ virtualMachine: VZVirtualMachine) {
+            Task { @MainActor in остановился = true }
+        }
+
+        nonisolated func virtualMachine(_ virtualMachine: VZVirtualMachine, didStopWithError error: any Error) {
+            Task { @MainActor in ошибка = error }
+        }
+    }
+
+    @MainActor private static func проверитьARM64(_ путь: String) async throws {
+        guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
+        else { throw Отказ.аргументы }
+        guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
+        let конфигурация = VZVirtualMachineConfiguration()
+        конфигурация.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: путь))
+        конфигурация.cpuCount = 1
+        конфигурация.memorySize = 256 * 1024 * 1024
+        try конфигурация.validate()
+
+        let машина = VZVirtualMachine(configuration: конфигурация)
+        let исход = ИсходГостя()
+        машина.delegate = исход
+        try await машина.start()
+        let срок = ContinuousClock.now.advanced(by: .seconds(5))
+        while !исход.остановился {
+            if let ошибка = исход.ошибка { throw ошибка }
+            if машина.state == .error { throw Отказ.машина }
+            if ContinuousClock.now >= срок {
+                if машина.canStop { try await машина.stop() }
+                throw Отказ.срокARM64
+            }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        print("FUMA:VZ:PSCI:OFF")
+    }
+
     @MainActor static func выполнить(_ пути: [String]) async throws {
+        if пути.count == 2, пути[0] == "--проверить-arm64" { return try await проверитьARM64(пути[1]) }
         if пути == ["--принять-образ"] { return try принятьОбраз() }
         if пути.count == 2, пути[0] == "--принять-7.3.7",
            ["6.12.120","7.3.7"].contains(пути[1]) { return try принятьОбраз(пути[1]) }

@@ -3,9 +3,13 @@
 .Limage:
     b .Lstart
     .long 0
-    .quad 0x80000
-    .quad .Lend - .Limage
+#ifdef FUMA_VZ
     .quad 0
+#else
+    .quad 0x80000
+#endif
+    .quad .Lend - .Limage
+    .quad 0xA // 4 КиБ, размещение по выбору загрузчика
     .quad 0
     .quad 0
     .quad 0
@@ -30,6 +34,10 @@
     orr x0, x0, x1
     cbnz x0, .Lfailure
 
+#ifdef FUMA_VZ
+    cmp x20, #FUMA_EXPECTED
+    b.ne .Lfailure
+#else
     adr x21, .Lprefix
     bl .LwriteString
     cmp x20, #99
@@ -43,11 +51,16 @@
     bl .LwriteByte
     mov w0, #10
     bl .LwriteByte
+#endif
     b .Lstop
 
 .Lfailure:
+#ifdef FUMA_VZ
+    b .Lhalt
+#else
     adr x21, .Lerror
     bl .LwriteString
+#endif
 .Lstop:
     movz x0, #8
     movk x0, #0x8400, lsl #16
@@ -56,6 +69,7 @@
     wfe
     b .Lhalt
 
+#ifndef FUMA_VZ
 .LwriteString:
     mov x25, x30
 .Lnext:
@@ -79,7 +93,11 @@
     .asciz "FUMA:"
 .Lerror:
     .asciz "FUMA:ERROR\n"
+#endif
     .p2align 2
 .Lcompute:
     .include "перестановка.s"
+#ifdef FUMA_VZ
+    .balign 4096, 0
+#endif
 .Lend:
