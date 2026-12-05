@@ -14,7 +14,7 @@ enum ЗапускОкнаТекста {
         let аргументы = Array(CommandLine.arguments.dropFirst())
         guard let команда = аргументы.first,
               ["--состояние-истории", "--предъявления-истории", "--причины-предъявления",
-               "--происхождение-выборки"].contains(команда) else {
+               "--происхождение-выборки", "--повтор-архивного-указания"].contains(команда) else {
             ОкноТекстаFUMA.main()
             return
         }
@@ -33,17 +33,17 @@ enum ЗапускОкнаТекста {
             case "--причины-предъявления":
                 guard [4, 6].contains(вход.count), let сеанс = UUID(uuidString: вход[2]),
                       let номер = Int(вход[3]), номер >= 0 else { throw ОтказИстории.неверныйВход }
-                let источник: (UUID, Int)?
-                if вход.count == 6 {
-                    guard let прежнийСеанс = UUID(uuidString: вход[4]), let запись = Int(вход[5]), запись >= 0
-                    else { throw ОтказИстории.неверныйВход }
-                    источник = (прежнийСеанс, запись)
-                } else {
-                    источник = nil
-                }
+                let источник = try источникПрограммы(вход.dropFirst(4))
                 let (каталог, история) = try открытьИсторию(Array(вход.prefix(2)))
                 try вывести(ЖурналПредъявленияFUMA.причины(каталог: каталог, сеанс: сеанс,
                     запись: номер, история: история, источникПрограммы: источник))
+            case "--повтор-архивного-указания":
+                guard [5, 7].contains(вход.count), вход[0].hasPrefix("/"), let сеанс = UUID(uuidString: вход[1]),
+                      let запись = Int(вход[2]), запись >= 0, let x = Int(вход[3]), let y = Int(вход[4])
+                else { throw ОтказИстории.неверныйВход }
+                let каталог = URL(filePath: вход[0], directoryHint: .isDirectory)
+                try вывести(ЖурналПредъявленияFUMA.повторитьУказание(каталог: каталог, сеанс: сеанс,
+                    запись: запись, x: x, y: y, источникПрограммы: источникПрограммы(вход.dropFirst(5))))
             default:
                 guard вход.count == 2, вход[0].hasPrefix("/"), let сеанс = UUID(uuidString: вход[1]) else {
                     throw ОтказИстории.неверныйВход
@@ -56,6 +56,14 @@ enum ЗапускОкнаТекста {
             try? FileHandle.standardError.write(contentsOf: Data(строка.utf8))
             exit(2)
         }
+    }
+
+    private static func источникПрограммы(_ аргументы: ArraySlice<String>) throws -> (UUID, Int)? {
+        if аргументы.isEmpty { return nil }
+        guard аргументы.count == 2, let первый = аргументы.first, let последний = аргументы.last,
+              let сеанс = UUID(uuidString: первый), let запись = Int(последний), запись >= 0
+        else { throw ОтказИстории.неверныйВход }
+        return (сеанс, запись)
     }
 
     private static func открытьИсторию(_ аргументы: [String])
