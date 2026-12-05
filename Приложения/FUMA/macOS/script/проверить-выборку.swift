@@ -97,7 +97,7 @@ struct СеансПроверки {
         try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
-        guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_selection", "editor_restore_selection", "editor_search_history",
+        guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_test_key", "editor_selection", "editor_restore_selection", "editor_search_history",
             "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
@@ -559,6 +559,27 @@ func проверитьВосстановлениеПрокрутки(_ прог
     print("После повторного открытия Metal предъявил сохранённую область от графемы 2 в той же версии.")
 }
 
+func проверитьЗамерВвода(_ программа: URL, корень: URL, каталог: URL) throws {
+    let архив = каталог.appending(path: "ЗамерВвода", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: архив, withIntermediateDirectories: false)
+    let адрес = try сОкном(программа, корень: корень, каталог: архив) { сеанс -> Объект in
+        let ввод = try сеанс.инструмент("editor_test_key", [:])
+        guard let кадр = ввод["frame"] as? Int else { throw ОтказПроверки.результат("кадр клавиши") }
+        try сеанс.ждатьКадр(кадр)
+        let область = try сеанс.инструмент("editor_viewport", [:])
+        guard let показ = область["presented"] as? Объект, let запись = показ["record"] as? Int,
+              let сеансПоказа = область["session"] as? String else { throw ОтказПроверки.результат("адрес замера") }
+        return ["session": сеансПоказа, "record": запись]
+    }
+    let замер = try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+        try сеанс.инструмент("editor_measure_input", адрес)
+    }
+    guard замер["event"] as? Int == 1, let обработка = замер["processingNs"] as? Int,
+          let квитанция = замер["receiptNs"] as? Int, обработка > 0, квитанция >= обработка
+    else { throw ОтказПроверки.результат("замер клавиши по закрытому архиву") }
+    print("Замер из закрытого сеанса: обработка \(обработка) нс, квитанция Metal \(квитанция) нс.")
+}
+
 func выполнить() throws {
     var аргументы = Array(CommandLine.arguments.dropFirst())
     if аргументы.count == 3, аргументы[0] == "--записать-активный-LEAP",
@@ -577,7 +598,10 @@ func выполнить() throws {
     try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
     guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
     else { throw ОтказПроверки.каталог }
-    if нуженПоказ { try проверитьВосстановлениеПрокрутки(программа, корень: корень, каталог: каталог) }
+    if нуженПоказ {
+        try проверитьВосстановлениеПрокрутки(программа, корень: корень, каталог: каталог)
+        try проверитьЗамерВвода(программа, корень: корень, каталог: каталог)
+    }
     try проверитьАварийныйLEAP(программа, корень: корень, каталог: каталог)
     let архивныйСеанс = try подготовить(корень, каталог: каталог)
     let итог = try проверитьОкно(программа, корень: корень, каталог: каталог, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ)

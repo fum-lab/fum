@@ -221,6 +221,8 @@ struct ОтладочныйMCPРедактора {
             схемы.append(["name": "editor_test_surface", "description": "Размер поверхности изолированного тестового окна",
                 "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024],
                                       "height": ["type": "integer", "minimum": 110, "maximum": 440]])])
+            схемы.append(["name": "editor_test_key", "description": "Подать синтетическую клавишу R изолированному окну",
+                "inputSchema": объект([:])])
             схемы.append(["name": "editor_test_scroll", "description": "Подать событие колеса изолированному окну",
                 "inputSchema": объект(["steps": ["type": "integer", "minimum": -32, "maximum": 32, "not": ["const": 0]]], обязательные: ["steps"])])
             схемы.append(["name": "editor_test_pixels", "description": "Свидетельство снимка текстуры подтверждённого кадра",
@@ -255,6 +257,14 @@ struct ОтладочныйMCPРедактора {
                     "presented": сериализовать(сеанс.предъявленнаяОбласть),
                 ])
             } catch { return отказИнструмента(id, "Видимая область текста: \(error)") }
+        case "editor_test_key" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard аргументы.isEmpty else { throw ОтказИстории.неверныйВход }
+                let прежнийКадр = сеанс.номерКадра
+                try ПроверкаФизическойКлавиши.отправить("r", принять: сеанс.принять)
+                guard сеанс.номерКадра > прежнийКадр else { throw ОтказИстории.неверныйВход }
+                return результатИнструмента(id, "Проверочная клавиша принята", ["frame": сеанс.номерКадра])
+            } catch { return отказИнструмента(id, "Ввод тестовой поверхности: \(error)") }
         case "editor_test_scroll" where сеанс.изолированнаяПроверкаMCP:
             do {
                 struct Запрос: Decodable { let steps: Int }
