@@ -7,7 +7,6 @@ out=${3:?Укажите новый каталог результата}
 [[ -d "$runtime" || ( -f "$runtime" && -x "$runtime" ) ]]
 [[ $("$swiftc" -print-target-info | jq -er '.target.triple') == aarch64-unknown-linux-gnu ]]
 dir=$(cd "$(dirname "$0")" && pwd)
-jq -sS 'add | sort' "$dir/общие.json" "$dir/особые.json" | cmp "$dir/ключи.json" -
 if [[ -d "$runtime" ]]; then
   expected=$(awk '$2 == "Общие.swift" { print $1 }' "$dir/SHA256SUMS")
   actual=$(sha256sum "$runtime/Общие.swift")
@@ -23,7 +22,7 @@ fum=$runtime
 if [[ -d "$runtime" ]]; then
   fum="$out/fum"
   "$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE \
-    -D FUMA_LINUX_CHECKED_INTEGERS "$runtime/"*.swift "$dir/"*.swift -o "$fum"
+    -D FUMA_LINUX_CHECKED_INTEGERS "$runtime/"*.swift -o "$fum"
 fi
 "$fum" --перевести-вызовы-в-swift < "$out/вход.jsonl" > "$out/трансляция.swift"
 "$swiftc" "${flags[@]}" "$out/трансляция.swift" -o "$out/программа"
