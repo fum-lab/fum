@@ -160,6 +160,8 @@ struct ОтладочныйMCPРедактора {
         var схемы: [Объект] = [
             ["name": "editor_layout", "description": "Получить или изменить раскладку работающего редактора FUMA",
              "inputSchema": объект(["layout": ["type": "string", "enum": раскладки]])],
+            ["name": "editor_viewport", "description": "Прочитать диапазоны строк подготовленного и предъявленного кадров",
+             "inputSchema": объект([:])],
             ["name": "editor_selection", "description": "Получить точный адрес диапазона графем и ревизию редактора",
              "inputSchema": объект(["start": целое, "end": целое, "version": целое], обязательные: ["start", "end"])],
             ["name": "editor_search_history", "description": "Найти последнее совпадение в предках текущей или указанной версии",
@@ -210,6 +212,8 @@ struct ОтладочныйMCPРедактора {
             схемы.append(["name": "editor_test_surface", "description": "Размер поверхности изолированного тестового окна",
                 "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024],
                                       "height": ["type": "integer", "minimum": 110, "maximum": 440]])])
+            схемы.append(["name": "editor_test_scroll", "description": "Подать событие колеса изолированному окну",
+                "inputSchema": объект(["steps": ["type": "integer", "minimum": -32, "maximum": 32, "not": ["const": 0]]], обязательные: ["steps"])])
             схемы.append(["name": "editor_test_pixels", "description": "Свидетельство снимка текстуры подтверждённого кадра",
                 "inputSchema": объект([:])])
             схемы.append(["name": "editor_test_restore_pointer", "description": "Восстановить текст и проверить указание по прежнему кадру",
@@ -233,6 +237,23 @@ struct ОтладочныйMCPРедактора {
             }
             return результатИнструмента(id, "Раскладка редактора: \(сеанс.раскладка.rawValue)",
                 ["layout": сеанс.раскладка.rawValue, "previous": прежняя.rawValue])
+        case "editor_viewport":
+            do {
+                guard аргументы.isEmpty else { throw ОтказИстории.неверныйВход }
+                return try результатИнструмента(id, "Видимая область текста", [
+                    "session": сеанс.ревизияРедактора.сеанс.uuidString,
+                    "prepared": сериализовать(сеанс.подготовленнаяОбласть),
+                    "presented": сериализовать(сеанс.предъявленнаяОбласть),
+                ])
+            } catch { return отказИнструмента(id, "Видимая область текста: \(error)") }
+        case "editor_test_scroll" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                struct Запрос: Decodable { let steps: Int }
+                guard Set(аргументы.keys) == ["steps"] else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                try сеанс.проверочноПрокрутить(JSONDecoder().decode(Запрос.self, from: данные).steps)
+                return результатИнструмента(id, "Событие колеса принято", ["frame": сеанс.номерКадра])
+            } catch { return отказИнструмента(id, "Прокрутка тестовой поверхности: \(error)") }
         case "editor_selection", "editor_restore_selection":
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
             catch ОтказПотокаРедактораFUMA.устаревшаяЦель(let запрошенная, let текущая) {

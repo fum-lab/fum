@@ -8,10 +8,10 @@ enum ОтказПроверки: Error {
     case аргументы, каталог, ответ(Int), результат(String), ожиданиеКадра(Int), квитанцияКадра(Int)
 }
 
-func открытьИсторию(_ корень: URL, каталог: URL, толькоЧтение: Bool = false) throws
+func открытьИсторию(_ корень: URL, каталог: URL, толькоЧтение: Bool = false, текст: String = "x") throws
     -> ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA> {
     let данные = try Data(contentsOf: корень.appending(path: "fuma/packages/история-версий/переход.json"))
-    let основа = СнимокТекстовогоРедактораFUMA(.init(текст: .init(номер: 0, текст: "x", начало: 1, конец: 1)))
+    let основа = СнимокТекстовогоРедактораFUMA(.init(текст: .init(номер: 0, текст: текст, начало: 1, конец: 1)))
     return try .init(программа: .разобрать(данные), основание: основа,
         профиль: "текстовый-буфер.1", каталог: каталог, толькоЧтение: толькоЧтение)
 }
@@ -97,7 +97,7 @@ struct СеансПроверки {
         try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
-        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history",
+        guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_selection", "editor_restore_selection", "editor_search_history",
             "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
@@ -435,6 +435,48 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
     print("Копия закрытого архива сохранила связный срез. Хвост остался в источнике, перезапись отклонена.")
 }
 
+func проверитьВосстановлениеПрокрутки(_ программа: URL, корень: URL, каталог: URL) throws {
+    let архив = каталог.appending(path: "Прокрутка", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: архив, withIntermediateDirectories: false)
+    let текст = String(repeating: "p\n", count: 70) + "p"
+    func открыть() throws -> ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA> {
+        try открытьИсторию(корень, каталог: архив, текст: текст)
+    }
+    let версия = try открыть().ссылкаНаВерсию
+    func дождаться(_ сеанс: inout СеансПроверки, начало: Int) throws {
+        let предел = ContinuousClock.now.advanced(by: .seconds(5))
+        repeat {
+            let область = try сеанс.инструмент("editor_viewport", [:])
+            if let сеансКадра = область["session"] as? String, UUID(uuidString: сеансКадра) != nil,
+               let подготовка = область["prepared"] as? Объект,
+               let показ = область["presented"] as? Объект,
+               let номер = подготовка["frame"] as? Int, показ["frame"] as? Int == номер,
+               let адрес = показ["version"] as? Объект,
+               адрес["хэшЗаписи"] as? String == версия?.хэшЗаписи,
+               let строки = показ["visibleRows"] as? [[Int]], строки.first == [начало, начало + 1],
+               строки == подготовка["visibleRows"] as? [[Int]], показ["record"] is Int { return }
+            Thread.sleep(forTimeInterval: 0.05)
+        } while ContinuousClock.now < предел
+        throw ОтказПроверки.результат("подтверждённая область от графемы \(начало)")
+    }
+    let доВыхода = try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+        _ = try сеанс.инструмент("editor_viewport", ["start": 0], ожидаетсяОтказ: true)
+        try дождаться(&сеанс, начало: 0)
+        _ = try сеанс.инструмент("editor_test_scroll", ["steps": 1])
+        try дождаться(&сеанс, начало: 2)
+        return try сеанс.инструмент("editor_viewport", [:])
+    }
+    guard let показ = доВыхода["presented"] as? Объект, показ["requestedFirstRow"] as? Int == 1
+    else { throw ОтказПроверки.результат("ручная прокрутка") }
+    guard try открыть().перваяСтрокаПредъявленнойПрокрутки == 1
+    else { throw ОтказПроверки.результат("сохранённая позиция прокрутки") }
+    try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+        try дождаться(&сеанс, начало: 2)
+    }
+    guard try открыть().ссылкаНаВерсию == версия else { throw ОтказПроверки.результат("версия после прокрутки") }
+    print("После повторного открытия Metal предъявил сохранённую область от графемы 2 в той же версии.")
+}
+
 func выполнить() throws {
     var аргументы = Array(CommandLine.arguments.dropFirst())
     if аргументы.count == 3, аргументы[0] == "--записать-активный-LEAP",
@@ -453,6 +495,7 @@ func выполнить() throws {
     try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
     guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
     else { throw ОтказПроверки.каталог }
+    if нуженПоказ { try проверитьВосстановлениеПрокрутки(программа, корень: корень, каталог: каталог) }
     try проверитьАварийныйLEAP(программа, корень: корень, каталог: каталог)
     let архивныйСеанс = try подготовить(корень, каталог: каталог)
     let итог = try проверитьОкно(программа, корень: корень, каталог: каталог, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ)
