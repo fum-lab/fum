@@ -11,7 +11,7 @@ src=Приложения/FUMA/macOS/Sources/ИсполнениеОператор
     "$d"/{Ошибки-URL,Наборы-символов,Компоненты-даты}/отложено.json) || return
   jq -ne "${manifest[@]}" --argjson exclusions "$exclusions" \
     -f "$d/сверить-охват.jq" "$d/проверка.jsonl" \
-    "$d"/{Время,Индексы,Ошибки-URL,Наборы-символов,Компоненты-даты,Десятичные,Запись,Ресурс}/проверка.jsonl
+    "$d"/{Время,Индексы,Ошибки-URL,Наборы-символов,Компоненты-даты,Десятичные,Пути-индексов,Запись,Ресурс}/проверка.jsonl
 }
 подготовитьFoundation(){
   local base=Приложения/FUMA/Привязки
@@ -147,6 +147,7 @@ case "${1:-}" in
       Foundation/Portable/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-файл.sh} \
       Foundation/Portable/Запись/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,проверить-возврат.sh} \
       Foundation/Portable/Наборы-символов/{проверка.jsonl,ожидание.jsonl,переводы.json} \
+      Foundation/Portable/Пути-индексов/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Десятичные/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Компоненты-даты/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-эффекты.sh} \
       Foundation/Portable/Ошибки-URL/{проверка.jsonl,ожидание.jsonl,переводы.json} \
