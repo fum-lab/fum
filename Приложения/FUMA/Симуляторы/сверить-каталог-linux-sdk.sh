@@ -6,14 +6,21 @@ generator=${1:?Укажите путь к фум-привязки}
 work=${2:?Укажите новый каталог отчёта}
 shift 2
 graphs=()
-while [[ $# -gt 0 && $1 != -- ]]; do
-    graphs+=("$1")
-    shift
-done
-[[ ${#graphs[@]} -gt 0 && $# -ge 2 && $1 == -- ]]
+selection=
+if [[ ${1:-} == --сохранённый-отбор ]]; then
+    selection=${2:?Укажите каталог сохранённого отбора}
+    shift 2
+    [[ -s "$selection/отбор.jsonl" && -s "$selection/графы.jsonl" ]]
+else
+    while [[ $# -gt 0 && $1 != -- ]]; do
+        graphs+=("$1")
+        shift
+    done
+    [[ ${#graphs[@]} -gt 0 && -x "$generator" ]]
+fi
+[[ $# -ge 2 && $1 == -- ]]
 shift
 runner=("$@")
-[[ -x "$generator" ]]
 mkdir "$work"
 
 request() {
@@ -45,17 +52,21 @@ jq -seS --argjson total "$total" '
     if length != ([.[]."операция"]|unique|length) or any(.[]; (.["операция"]|type)!="string")
     then error("Дубли или неверные ключи в каталоге") else sort_by(.["операция"]) end
 ' "$work/ответы.jsonl" > "$work/каталог.json"
-: > "$work/графы.jsonl"
-: > "$work/отбор.jsonl"
-for graph in "${graphs[@]}"; do
-    digest=$(shasum -a 256 "$graph" | awk '{print $1}')
-    jq -ce --arg file "${graph##*/}" --arg sha "$digest" '
-       select(.module.platform.architecture=="aarch64" and
-              .module.platform.operatingSystem.name=="linux") |
-       {"файл":$file, "sha256":$sha, "модуль":.module.name, "объявления":(.symbols|length)}
-    ' "$graph" >> "$work/графы.jsonl"
-    "$generator" --охват "$graph" >> "$work/отбор.jsonl"
-done
+if [[ -n $selection ]]; then
+    cp "$selection/отбор.jsonl" "$selection/графы.jsonl" "$work/"
+else
+    : > "$work/графы.jsonl"
+    : > "$work/отбор.jsonl"
+    for graph in "${graphs[@]}"; do
+        digest=$(shasum -a 256 "$graph" | awk '{print $1}')
+        jq -ce --arg file "${graph##*/}" --arg sha "$digest" '
+           select(.module.platform.architecture=="aarch64" and
+                  .module.platform.operatingSystem.name=="linux") |
+           {"файл":$file, "sha256":$sha, "модуль":.module.name, "объявления":(.symbols|length)}
+        ' "$graph" >> "$work/графы.jsonl"
+        "$generator" --охват "$graph" >> "$work/отбор.jsonl"
+    done
+fi
 
 jq -nS --slurpfile selection "$work/отбор.jsonl" --slurpfile graphs "$work/графы.jsonl" \
        --slurpfile catalog "$work/каталог.json" '
