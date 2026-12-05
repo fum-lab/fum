@@ -41,4 +41,17 @@ printf '%s\n' '{"id":"magnitude","операция":"каталог-функци
   jq -e --argjson availability "$availability" '."результат" | fromjson | ."функции" |
     length == 1 and .[0]."возвращает" == "UInt128" and .[0]."начинаяСMacOS" == $availability and
     .[0]."эффекты"."основание" == "целое-фиксированной-разрядности"' >/dev/null
+jq -c '.[] | select(endswith(" mutating")) |
+  {id:., "операция":"каталог-функций","аргументы":{"префикс":.,"эффекты":"да"}}' \
+  "$dir/ключи.json" > "$out/запросы-эффектов.jsonl"
+"$fum" --поток-нативных-вызовов < "$out/запросы-эффектов.jsonl" > "$out/эффекты.jsonl"
+jq -es --slurpfile requests "$out/запросы-эффектов.jsonl" '
+  length == 96 and map(.id) == ($requests | map(.id)) and
+  all(.[]; .id as $key | (."результат" | fromjson | ."функции") |
+    length == 1 and (.[0] |
+      ."операция" == $key and ."возвращает" == "Void" and
+      ."эффекты"."чистота" == "нечистая" and
+      ."эффекты"."вводВывод" == "нет" and
+      ."эффекты"."состояние" == "изменение-первого-аргумента"))
+' "$out/эффекты.jsonl" >/dev/null
 wc -l < "$out/вход.jsonl"
