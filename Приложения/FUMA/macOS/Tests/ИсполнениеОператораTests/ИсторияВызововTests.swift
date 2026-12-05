@@ -21,7 +21,7 @@ import Testing
     func команда(_ действие: String, _ файл: URL) throws -> Data {
         let аргументы = ["--история-вызовов", действие, каталог.path, файл.path]
         #expect(КомандноеИсполнениеОператора.выбран(аргументы: аргументы))
-        return try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы)
+        return try #require(try? КомандноеИсполнениеОператора.выполнить(аргументы: аргументы), "Действие \(действие), вход \(файл.path)")
     }
 
     _ = try команда("начать", план)
@@ -44,7 +44,11 @@ import Testing
     try FileManager.default.removeItem(at: источник)
     try FileManager.default.removeItem(at: вход)
     for (версия, результат) in [(1, "14"), (2, "21")] {
-        let ответ = try команда("повторить", каталог.appendingPathComponent("ссылка-\(версия).json"))
+        let ссылка = каталог.appendingPathComponent("ссылка-\(версия).json")
+        let определение = try команда("определение", ссылка)
+        struct Определение: Decodable { let версия: Int }
+        #expect(try JSONDecoder().decode(Определение.self, from: определение).версия == версия)
+        let ответ = try команда("повторить", ссылка)
         struct Результат: Decodable {
             struct Значение: Decodable { let значение: String }
             let версияОпределения: Int

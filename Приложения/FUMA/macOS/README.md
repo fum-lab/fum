@@ -77,6 +77,7 @@ fum --история-вызовов начать "$журнал" "$план"
 fum --история-вызовов сохранить "$журнал" "$определение"
 fum --история-вызовов вызвать "$журнал" "$вход" > "$ссылка"
 fum --история-вызовов повторить "$журнал" "$ссылка"
+fum --история-вызовов определение "$журнал" "$ссылка"
 ```
 
 Повтор открывает журнал на чтение. Определение и вход берутся из истории. Несовпадение адреса или хеша наблюдения даёт отказ.
@@ -180,6 +181,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-05 09:29:16 MSK -->
-<!-- content-sha256: sha256:12f70df69649e85a3e2d65b406943ed79dd0690c1948a1f68fe01c1b33f7f7e4 -->
+<!-- last-content-edit: 2026-12-05 09:36:43 MSK -->
+<!-- content-sha256: sha256:2a320b0137cdb2cca5b3c2579ac008ecdcbdec78cf4fb3d501390c5025e76cd5 -->
 <!-- FUM-MD-RECENCY:END -->
