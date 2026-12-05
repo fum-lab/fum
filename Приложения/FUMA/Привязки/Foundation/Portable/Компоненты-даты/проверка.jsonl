@@ -86,3 +86,19 @@
 {"id":"86","операция":"Foundation.DateComponents.isLeapMonth(DateComponents,Bool?) set","аргументы":{"1":"@partial","2":"null"}}
 {"id":"87","операция":"Foundation.DateComponents.isLeapMonth(DateComponents)","аргументы":{"1":"@partial"}}
 {"id":"88","операция":"Foundation.DateComponents.date(DateComponents)","аргументы":{"1":"@partial"}}
+{"id":"89","операция":"Foundation.Calendar.Identifier.gregorian()","аргументы":{"сохранить":"gregorian"}}
+{"id":"90","операция":"Foundation.Calendar.init(identifier:Calendar.Identifier)","аргументы":{"1":"@gregorian","сохранить":"calendar"}}
+{"id":"91","операция":"Foundation.TimeZone.init(secondsFromGMT:Int)","аргументы":{"1":"3600","сохранить":"offset"}}
+{"id":"92","операция":"Foundation.Calendar.timeZone(Calendar,TimeZone) set","аргументы":{"1":"@calendar","2":"@!offset"}}
+{"id":"93","операция":"Foundation.DateComponents.init(calendar:Calendar?,timeZone:TimeZone?,era:Int?,year:Int?,month:Int?,day:Int?,hour:Int?,minute:Int?,second:Int?,nanosecond:Int?,weekday:Int?,weekdayOrdinal:Int?,quarter:Int?,weekOfMonth:Int?,weekOfYear:Int?,yearForWeekOfYear:Int?)","аргументы":{"1":"@?calendar","2":"@offset","3":"null","4":"1970","5":"1","6":"1","7":"0","8":"0","9":"0","10":"null","11":"null","12":"null","13":"null","14":"null","15":"null","16":"null","сохранить":"dated"}}
+{"id":"94","операция":"Foundation.DateComponents.isValidDate(DateComponents)","аргументы":{"1":"@dated"}}
+{"id":"95","операция":"Foundation.DateComponents.isValidDate(DateComponents,Calendar)","аргументы":{"1":"@dated","2":"@calendar"}}
+{"id":"96","операция":"Foundation.DateComponents.date(DateComponents)","аргументы":{"1":"@dated","сохранить":"actualDate"}}
+{"id":"97","операция":"Foundation.Date.init(timeIntervalSince1970:TimeInterval)","аргументы":{"1":"-3600","сохранить":"expectedDate"}}
+{"id":"98","операция":"Foundation.Date.==(Date,Date)","аргументы":{"1":"@!actualDate","2":"@expectedDate"}}
+{"id":"99","операция":"Foundation.Calendar.Component.day()","аргументы":{"сохранить":"dayComponent"}}
+{"id":"100","операция":"Foundation.DateComponents.value(DateComponents,Calendar.Component)","аргументы":{"1":"@dated","2":"@dayComponent"}}
+{"id":"101","операция":"Foundation.DateComponents.month(DateComponents,Int?) set","аргументы":{"1":"@dated","2":"2"}}
+{"id":"102","операция":"Foundation.DateComponents.setValue(DateComponents,Int?,Calendar.Component) mutating","аргументы":{"1":"@dated","2":"30","3":"@dayComponent"}}
+{"id":"103","операция":"Foundation.DateComponents.value(DateComponents,Calendar.Component)","аргументы":{"1":"@dated","2":"@dayComponent"}}
+{"id":"104","операция":"Foundation.DateComponents.isValidDate(DateComponents,Calendar)","аргументы":{"1":"@dated","2":"@calendar"}}
