@@ -243,6 +243,40 @@ public final class РедакторСИсториейFUMA {
         _ = try скопироватьВерсии(в: каталог)
     }
 
+    /// Для закрытого редактора. При отказе назначение считается неполной копией.
+    public static func скопироватьАрхив(
+        из история: ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>, в каталог: URL
+    ) throws -> КвитанцияКопииСегмента {
+        let файлы = FileManager.default
+        guard let архив = история.каталогИстории,
+              try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
+        else { throw ОтказИстории.неверныйВход }
+        func имена(в папке: URL) throws -> [String] {
+            do {
+                return try файлы.contentsOfDirectory(atPath: папке.path).sorted()
+            } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile || ошибка.code == .fileNoSuchFile {
+                return []
+            }
+        }
+        let кадры = try имена(в: архив.appendingPathComponent("Предъявление")).compactMap(UUID.init(uuidString:))
+        let размеры = try имена(в: архив.appendingPathComponent("Размеры")).compactMap(UUID.init(uuidString:))
+        for сеанс in кадры {
+            try ЖурналПредъявленияFUMA.скопироватьАрхив(из: архив, в: каталог, сеанс: сеанс)
+        }
+        let сеансыСКадрами = Set(кадры)
+        for сеанс in размеры where !сеансыСКадрами.contains(сеанс) {
+            try ЖурналРазмеровFUMA.скопироватьАрхив(из: архив, в: каталог, сеанс: сеанс)
+        }
+        let префикс = "внимание-"
+        for имя in try имена(в: архив) where имя.hasPrefix(префикс) {
+            guard let субъект = UUID(uuidString: String(имя.dropFirst(префикс.count))),
+                  имя == префикс + субъект.uuidString else { continue }
+            let внимание = try ИсторияВниманияFUMA(каталог: архив, субъект: субъект, сеанс: UUID(), толькоЧтение: true)
+            try внимание.скопировать(в: каталог)
+        }
+        return try история.скопироватьПодтверждённое(в: каталог)
+    }
+
     /// Подписку создаёт владелец редактора. Потребитель может читать значения в другой задаче.
     public func наблюдать(ёмкость: Int = 64) throws -> Поток {
         guard (1...256).contains(ёмкость) else { throw ОтказПотокаРедактораFUMA.невернаяЁмкость }
