@@ -46,7 +46,7 @@ jq -c '.[] | select(endswith(" mutating")) |
   "$dir/ключи.json" > "$out/запросы-эффектов.jsonl"
 "$fum" --поток-нативных-вызовов < "$out/запросы-эффектов.jsonl" > "$out/эффекты.jsonl"
 jq -es --slurpfile requests "$out/запросы-эффектов.jsonl" '
-  length == 96 and map(.id) == ($requests | map(.id)) and
+  length == 120 and map(.id) == ($requests | map(.id)) and
   all(.[]; .id as $key | (."результат" | fromjson | ."функции") |
     length == 1 and (.[0] |
       ."операция" == $key and ."возвращает" == "Void" and

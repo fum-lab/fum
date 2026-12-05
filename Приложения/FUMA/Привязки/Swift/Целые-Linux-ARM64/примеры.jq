@@ -160,3 +160,20 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
     .id += "-переполнение" | del(.["результат"]) |
     . + {"ошибка":"неверные-аргументы"})
 )
+,
+(
+  ({name:"частное", op:"/", normal:"2"}, {name:"остаток", op:"%", normal:"1"}) as $division |
+  ($division.op+"("+$pair+")") as $key |
+  ($type + "-деление-" + $division.name) as $slot |
+  (caseFor($type; $key; {"1":"7","2":"3"}; $division.normal) | .id += "-обычный"),
+  (
+    ({name:"ноль", left:"7", right:"0"},
+     (if $signed then {name:"переполнение", left:$w.min, right:"-1"} else empty end)) as $failure |
+    (caseFor($type; $key; {"1":$failure.left,"2":$failure.right}; null) |
+      .id += ("-"+$failure.name) | del(.["результат"]) | . + {"ошибка":"неверные-аргументы"})
+  ),
+  (assignment($type; $pair; $slot; {op:($division.op+"="), left:"7", right:"3", result:$division.normal})),
+  (caseFor($type; ($division.op+"=("+$pair+") mutating"); {"1":("@"+$slot),"2":"0"}; null) |
+    .id = ($slot+"-отказ") | del(.["результат"]) | . + {"ошибка":"неверные-аргументы"}),
+  (caseFor($type; ("|("+$pair+")"); {"1":("@"+$slot),"2":"0"}; $division.normal) | .id = ($slot+"-после-отказа"))
+)
