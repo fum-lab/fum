@@ -445,8 +445,8 @@ struct КаталогAPI: Sendable {
     static let общий = КаталогAPI()
     private var записи: [Запись] = []
     private var числоОсновныхЗаписей = 0
-    #if FUMA_LINUX_CHECKED_INTEGERS
-    private var подключаютсяЦелыеLinux = false
+    #if FUMA_CHECKED_INTEGERS
+    private var подключаютсяПроверенныеЦелые = false
     #endif
     private var полныеИмена: [String: String] = [:]
 
@@ -553,11 +553,11 @@ static func обзорКандидатовLinux() throws -> Data {
         #if FUMA_MACOS || FUMA_LINUX || FUMA_TUPLES
         модуль10001()
         #endif
-        #if FUMA_LINUX_CHECKED_INTEGERS
+        #if FUMA_CHECKED_INTEGERS
         // Проверенный выпуск задаёт окончательную запись поверх совместимого общего исходника.
-        подключаютсяЦелыеLinux = true
+        подключаютсяПроверенныеЦелые = true
         подключитьОбщиеЦелыеLinux()
-        подключаютсяЦелыеLinux = false
+        подключаютсяПроверенныеЦелые = false
         #endif
         #if FUMA_PORTABLE && !FUMA_MACOS
         подключитьСловариFoundation()
@@ -738,8 +738,8 @@ static func обзорКандидатовLinux() throws -> Data {
                            требуетСохранения: выход == Void.self || выход is any Encodable.Type ? nil : true,
                            ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,
                            начинаяСMacOS: порогКаталога)
-        #if FUMA_LINUX_CHECKED_INTEGERS
-        if подключаютсяЦелыеLinux, инструкции[имя] != nil,
+        #if FUMA_CHECKED_INTEGERS
+        if подключаютсяПроверенныеЦелые, инструкции[имя] != nil,
            let индекс = записи.lastIndex(where: { $0.операция == имя }) {
             записи[индекс] = запись
             ожидания.remove(имя)

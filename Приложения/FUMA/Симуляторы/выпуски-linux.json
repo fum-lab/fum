@@ -48,7 +48,7 @@
     "имя": "целые",
     "надпись": "Целые Swift",
     "каталог": "Swift/Целые-Linux-ARM64",
-    "определение": "FUMA_LINUX_CHECKED_INTEGERS",
+    "определение": "FUMA_CHECKED_INTEGERS",
     "исходники": [
       "Общие.swift"
     ],

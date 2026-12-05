@@ -5,7 +5,12 @@ runtime=${2:?Укажите каталог исходников или испо�
 out=${3:?Укажите новый каталог результата}
 [[ $# == 3 && "$swiftc" == /* && -x "$swiftc" ]]
 [[ -d "$runtime" || ( -f "$runtime" && -x "$runtime" ) ]]
-[[ $("$swiftc" -print-target-info | jq -er '.target.triple') == aarch64-unknown-linux-gnu ]]
+target=$("$swiftc" -print-target-info | jq -er '.target.triple')
+case "$target" in
+  aarch64-unknown-linux-gnu) availability=null ;;
+  arm64-apple-macosx*) [[ -f "$runtime" ]] || exit 2; availability='"15.0"' ;;
+  *) exit 2 ;;
+esac
 dir=$(cd "$(dirname "$0")" && pwd)
 if [[ -d "$runtime" ]]; then
   expected=$(awk '$2 == "Общие.swift" { print $1 }' "$dir/SHA256SUMS")
@@ -22,7 +27,7 @@ fum=$runtime
 if [[ -d "$runtime" ]]; then
   fum="$out/fum"
   "$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE \
-    -D FUMA_LINUX_CHECKED_INTEGERS "$runtime/"*.swift -o "$fum"
+    -D FUMA_CHECKED_INTEGERS "$runtime/"*.swift -o "$fum"
 fi
 "$fum" --перевести-вызовы-в-swift < "$out/вход.jsonl" > "$out/трансляция.swift"
 "$swiftc" "${flags[@]}" "$out/трансляция.swift" -o "$out/программа"
@@ -33,7 +38,7 @@ for mode in рантайм программа; do
 done
 printf '%s\n' '{"id":"magnitude","операция":"каталог-функций","аргументы":{"префикс":"Swift.Int128.magnitude(Int128)","эффекты":"да"}}' |
   "$fum" --поток-нативных-вызовов |
-  jq -e '."результат" | fromjson | ."функции" |
-    length == 1 and .[0]."возвращает" == "UInt128" and .[0]."начинаяСMacOS" == null and
+  jq -e --argjson availability "$availability" '."результат" | fromjson | ."функции" |
+    length == 1 and .[0]."возвращает" == "UInt128" and .[0]."начинаяСMacOS" == $availability and
     .[0]."эффекты"."основание" == "целое-фиксированной-разрядности"' >/dev/null
 wc -l < "$out/вход.jsonl"
