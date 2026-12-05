@@ -9,12 +9,17 @@ final class ФизическаяКлавиатураMac {
     private var монитор: Any?
     private var нажатые: Set<UInt16> = []
 
-    func подключить(_ принять: @escaping (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Bool) {
+    func подключить(_ принять: @escaping (Int, СобытиеКлавишиFUMA.Фаза, Int, UInt64?) -> Bool) {
         guard монитор == nil else { return }
         монитор = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] событие in
             let перехвачено = MainActor.assumeIsolated {
                 guard событие.window?.isKeyWindow == true else { return false }
-                return self?.перехватить(событие, принять: принять) ?? false
+                let возраст = ProcessInfo.processInfo.systemUptime - событие.timestamp
+                let ожидание = событие.timestamp > 0 && возраст >= 0
+                    ? UInt64(exactly: (возраст * 1_000_000_000).rounded()) : nil
+                return self?.перехватить(событие) { код, фаза, модификаторы in
+                    принять(код, фаза, модификаторы, ожидание)
+                } ?? false
             }
             return перехвачено ? nil : событие
         }
