@@ -160,7 +160,7 @@
     str w11, [x9, #0x70]
 #endif
 
-#ifdef FUMA_VZ_WRITE
+#if defined(FUMA_VZ_WRITE) || defined(FUMA_TIMER_SAVE)
     mov x27, x9
     mov x28, x16
 #endif
@@ -172,6 +172,7 @@
     mov w0, #-1
     b .LreadDone
 .LreadByte:
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -179,19 +180,12 @@
     cmp w0, #9
     csinv w0, w0, wzr, ls
 #endif
+#endif
 .LreadDone:
     ret x26
 
 #ifdef FUMA_VZ_WRITE
 .LwriteResult:
-    mov x9, x27
-    mov x16, x28
-    adr x10, .Lrequest
-    mov w11, #1
-    str w11, [x10]
-    str x11, [x10, #8]
-    adr x10, .Ldesc
-    strh w11, [x10, #28]
     adr x10, .Lsector
     strb w0, [x10]
     mov x11, #1
@@ -230,6 +224,17 @@
     str w12, [x10, #56]
 #endif
 #endif
+#endif
+#if defined(FUMA_VZ_WRITE) || defined(FUMA_TIMER_SAVE)
+.LwriteSector:
+    mov x9, x27
+    mov x16, x28
+    adr x10, .Lrequest
+    mov w11, #1
+    str w11, [x10]
+    str x11, [x10, #8]
+    adr x10, .Ldesc
+    strh w11, [x10, #28]
     adr x10, .LrequestStatus
     mov w11, #255
     strb w11, [x10]
@@ -301,7 +306,7 @@
 .balign 8
 .Lrequest:
     .long 0, 0
-#ifdef FUMA_VZ_SAVED_RESULT
+#if defined(FUMA_VZ_SAVED_RESULT) || defined(FUMA_TIMER_REPLAY)
     .quad 1
 #else
     .quad 0

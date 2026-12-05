@@ -33,6 +33,7 @@
 .LtimerDone:
     msr DAIFSet, #2
     adr x9, .LtimerLog
+.LcountTimerLog:
     mov x0, #0
     mov x12, #0
 .LreadTimerLog:
@@ -72,6 +73,47 @@
     str w11, [x10, #0x10] // EOIR
     sev
     eret
+
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_TIMER_REPLAY)
+    .balign 8
+.LtimerMagic:
+    .ascii "FUMIRQ01"
+#endif
+
+#ifdef FUMA_TIMER_SAVE
+.LwriteTimerSector:
+    adr x9, .LtimerLog
+    adr x10, .Lsector
+    ldr x11, .LtimerMagic
+    mov x12, #FUMA_TIMER_EVENTS
+    stp x11, x12, [x10], #16
+    mov x13, #FUMA_TIMER_EVENTS
+.LcopyTimerLog:
+    ldp x11, x12, [x9], #16
+    stp x11, x12, [x10], #16
+    subs x13, x13, #1
+    b.ne .LcopyTimerLog
+    adr x9, .Lsector
+    add x9, x9, #512
+.LclearTimerSector:
+    stp xzr, xzr, [x10], #16
+    cmp x10, x9
+    b.lo .LclearTimerSector
+    b .LwriteSector
+#endif
+
+#ifdef FUMA_TIMER_REPLAY
+.LreadTimerSector:
+    adr x9, .Lsector
+    ldp x10, x11, [x9], #16
+    ldr x12, .LtimerMagic
+    cmp x10, x12
+    b.ne .Lfailure
+    cmp x11, #FUMA_TIMER_EVENTS
+    b.ne .Lfailure
+    add x13, x9, x11, lsl #4
+    b .LcountTimerLog
+#endif
 
     .balign 16
 .LtimerLog:

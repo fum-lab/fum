@@ -104,8 +104,19 @@
     b.ne .Lfailure
 #endif
 #endif
-#ifdef FUMA_TIMER_IRQ
+#ifdef FUMA_TIMER_REPLAY
+    bl .LreadOperand
+    cbnz w0, .Lfailure
+    bl .LreadTimerSector
+#elif defined(FUMA_TIMER_IRQ)
     bl .LreadTimerEvents
+#ifdef FUMA_TIMER_SAVE
+    bl .LreadOperand
+    cbnz w0, .Lfailure
+    bl .LwriteTimerSector
+    cbnz w0, .Lfailure
+    mov x0, #FUMA_TIMER_EVENTS
+#endif
 #elif defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
     bl .LreadOperand
     tbnz w0, #31, .Lfailure

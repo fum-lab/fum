@@ -40,7 +40,7 @@ case "${1:-}" in
         printf 'FUMA:11\n' | cmp - "$output/qemu.stdout"
         cat "$output/qemu.stdout"
         ;;
-    --таймер)
+    --таймер|--журнал-таймера)
         [[ $# == 1 ]]
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
@@ -50,6 +50,38 @@ case "${1:-}" in
         graph="$graphs/ARM64/перестановка.json"
         "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/timer-graph.s"
+        if [[ "$1" == --журнал-таймера ]]; then
+            disk=$(mktemp "$output/timer-journal.XXXXXXXX")
+            trap 'rm -f -- "$disk"' EXIT
+            truncate -s 4096 "$disk"
+            for mode in SAVE REPLAY; do
+                assemble "timer-journal-$mode" -DFUMA_BLOCK -DFUMA_TIMER_IRQ=1 -DFUMA_TIMER_EVENTS=2 \
+                    "-DFUMA_TIMER_$mode" "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+            done
+            run_journal() {
+                bounded "$qemu" -no-user-config -nodefaults -machine virt,gic-version=2 -cpu cortex-a72 \
+                    -accel tcg -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
+                    -no-reboot -global virtio-mmio.force-legacy=false \
+                    -kernel "$output/timer-journal-$1.Image" \
+                    -drive "file=$disk,if=none,format=raw,cache=writethrough,id=fuma,readonly=$2" \
+                    -device virtio-blk-device,drive=fuma </dev/null
+            }
+            expected=$(printf '[2,3,4]' | "$probe" исполнить --определение "$graph" --вход текст |
+                jq -er '."результат"."значение"')
+            [[ "$expected" == 11 ]]
+            run_journal SAVE off > "$output/timer-journal-save.stdout"
+            printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-save.stdout"
+            dd if="$disk" bs=512 count=1 2>/dev/null | cmp -n 512 /dev/zero -
+            before=$(shasum -a 256 "$disk")
+            run_journal REPLAY on > "$output/timer-journal-replay.stdout"
+            cmp "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
+            [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+            printf X | dd of="$disk" bs=1 seek=512 conv=notrunc 2>/dev/null
+            run_journal REPLAY on > "$output/timer-journal-corrupt.stdout"
+            printf 'FUMA:ERROR\n' | cmp - "$output/timer-journal-corrupt.stdout"
+            cat "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout" "$output/timer-journal-corrupt.stdout"
+            exit 0
+        fi
         run_timer() {
             timeout -k 2 5 "$qemu" -no-user-config -nodefaults -machine virt,gic-version=2 -cpu cortex-a72 \
                 -accel tcg -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
