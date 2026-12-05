@@ -1,8 +1,11 @@
 import Darwin
+import Dispatch
 import Foundation
 import Testing
 import FUMStructuringOperatorMemory
 @testable import ИсторияВерсий
+
+private final class МестоСборкиВызовов: NSObject {}
 
 @Test func вызовыПовторяютсяПоСохранённымВерсиям() throws {
     var корень = URL(fileURLWithPath: #filePath)
@@ -39,7 +42,7 @@ import FUMStructuringOperatorMemory
         try история.сохранитьОпределение(определение(2, множитель: 3))
         второй = try история.вызвать("7")
     }
-    let открытая = try ИсторияВызововОператоровFUMA(открыть: каталог)
+    let открытая = try ИсторияВызововОператоровFUMA(открыть: каталог, толькоЧтение: true)
     #expect(try открытая.повторить(первый).результат == .текст("14"))
     #expect(try открытая.повторить(второй).результат == .текст("21"))
     #expect(try открытая.повторить(первый).версияОпределения == 1)
@@ -48,4 +51,33 @@ import FUMStructuringOperatorMemory
     #expect(throws: ОтказИстории.невернаяЗапись(первый.номер)) {
         try открытая.повторить(чужой)
     }
+
+    let сегмент = каталог.appendingPathComponent("сегмент.fumobs")
+    let байтыДоПовтора = try Data(contentsOf: сегмент)
+    let помощник = Bundle(for: МестоСборкиВызовов.self).bundleURL.deletingLastPathComponent()
+        .appendingPathComponent("проверка-повтора-узла")
+    let процесс = Process()
+    процесс.executableURL = помощник
+    процесс.currentDirectoryURL = каталог
+    процесс.arguments = [".", "--вызовы"]
+    процесс.environment = [:]
+    let ввод = Pipe(), вывод = Pipe()
+    процесс.standardInput = ввод
+    процесс.standardOutput = вывод
+    let завершился = DispatchSemaphore(value: 0)
+    процесс.terminationHandler = { _ in завершился.signal() }
+    try процесс.run()
+    try ввод.fileHandleForWriting.write(contentsOf: JSONEncoder().encode([первый, второй]))
+    try ввод.fileHandleForWriting.close()
+    if завершился.wait(timeout: .now() + .seconds(5)) == .timedOut {
+        kill(процесс.processIdentifier, SIGKILL)
+        процесс.waitUntilExit()
+        Issue.record("Повтор вызовов в отдельном процессе превысил 5 секунд")
+        return
+    }
+    try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
+    let ответы = try вывод.fileHandleForReading.readToEnd() ?? Data()
+    #expect(try JSONDecoder().decode([String].self, from: ответы) == ["14", "21"])
+    #expect(try Data(contentsOf: сегмент) == байтыДоПовтора)
+
 }
