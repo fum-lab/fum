@@ -91,6 +91,10 @@ public extension ХранилищеВерсийFUMA where Снимок == Сни
     private func вычислитьПовтор(_ версия: Версия) throws -> СнимокТекстовогоРедактораFUMA? {
         guard let родитель = версия.родитель else { return nil }
         if let данные = версия.происхождение,
+           let след = try? JSONDecoder().decode(СледВыборочнойОтменыFUMA.self, from: данные) {
+            return try повторитьВыборочнуюОтмену(версия, след: след)
+        }
+        if let данные = версия.происхождение,
            let след = try? JSONDecoder().decode(СледУказанияFUMA.self, from: данные) {
             guard let определение = след.определениеПерехода else { return nil }
             let выборка = след.указатель.выборка
