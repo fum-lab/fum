@@ -17,7 +17,7 @@ struct КаталогAPI: Sendable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
-        case изменениеКомпонентовURL, схемаURL, портURL, путьURL, изменениеПутиURL
+        case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, путьURL, изменениеПутиURL
 
         var допускаетПересчёт: Bool {
             switch self {
@@ -44,6 +44,9 @@ struct КаталогAPI: Sendable {
             }
             if self == .схемаURL {
                 return ["состояние": "проверка-схемы-URL", "EINVAL": "неверная-схема-URL"]
+            }
+            if self == .кодировкаURL {
+                return ["состояние": "проверка-кодировки-URL", "EINVAL": "неверная-кодировка-компонента-URL"]
             }
             if self == .портURL {
                 return ["состояние": "проверка-порта-URL", "ERANGE": "отрицательный-порт-URL"]
@@ -83,7 +86,7 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "явное-значение-UUID")
             case .компонентыURL:
                 признаки = ("чистая", "нет", "нет", "явные-компоненты-URL")
-            case .изменениеКомпонентовURL, .схемаURL, .портURL:
+            case .изменениеКомпонентовURL, .схемаURL, .портURL, .кодировкаURL:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-компонентов-URL")
             case .путьURL, .изменениеПутиURL:
                 признаки = ("нечистая", "условное-чтение-файловой-системы",
@@ -391,6 +394,20 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URLComponents.path(URLComponents,String) set", "Void", "{ $0.path = $1 } as @Sendable (inout URLComponents, String) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URLComponents.port(URLComponents,Int?) set", "Void", "{ if let value = $1, value < 0 { throw POSIXError(.ERANGE) }; $0.port = $1 } as @Sendable (inout URLComponents, Int?) throws -> Void", .портURL, изменяет: true)
             задать("FoundationEssentials.URLComponents.query(URLComponents,String?) set", "Void", "{ $0.query = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            for (имя, тип, разделители) in [
+                ("percentEncodedUser", "String?", ""), ("percentEncodedPassword", "String?", ""),
+                ("percentEncodedPath", "String", "@/"),
+                ("percentEncodedQuery", "String?", "@/?"), ("percentEncodedFragment", "String?", "@/?")
+            ] {
+                let значение = тип == "String?" ? "value" : "$1"
+                let шаблон = #"\A(?:[A-Za-z0-9._~!$&'()*+,;=:\#(разделители)-]|%[A-Fa-f0-9]{2})*\z"#
+                let проверка = "\(значение).range(of: \(String(reflecting: шаблон)), options: .regularExpression) != nil"
+                let условие = тип == "String?" ? "if let value = $1 { guard \(проверка) else { throw POSIXError(.EINVAL) } }"
+                                               : "guard \(проверка) else { throw POSIXError(.EINVAL) }"
+                let выражение = "{ \(условие); $0.\(имя) = $1 } as @Sendable (inout URLComponents, \(тип)) throws -> Void"
+                задать("FoundationEssentials.URLComponents.\(имя)(URLComponents,\(тип)) set",
+                       "Void", выражение, .кодировкаURL, изменяет: true)
+            }
             задать("FoundationEssentials.URLComponents.scheme(URLComponents,String?) set", "Void", "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void", .схемаURL, изменяет: true)
             задать("FoundationEssentials.URLComponents.user(URLComponents,String?) set", "Void", "{ $0.user = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URL.append(URL,[URLQueryItem]) mutating", "Void", "{ $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void", .изменениеКомпонентовURL, изменяет: true)

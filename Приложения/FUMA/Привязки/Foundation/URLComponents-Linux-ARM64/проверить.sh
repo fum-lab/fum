@@ -22,7 +22,7 @@ jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
   jq -c '{id:., "операция":"каталог-функций","аргументы":{"префикс":.,"эффекты":"да","отказы":"да"}}' > "$out/каталог-запросы.jsonl"
 "$fum" --поток-нативных-вызовов < "$out/каталог-запросы.jsonl" |
   jq -se '
-    length == 78 and all(.[]; . as $row |
+    length == 83 and all(.[]; . as $row |
       (."результат" | fromjson | ."функции") as $functions |
       ($functions|length)==1 and ($functions[0] |
               ."операция"==$row.id and
@@ -34,6 +34,7 @@ jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
          ."эффекты"."состояние"=="изменение-первого-аргумента" and
          (if ."операция"|contains(".scheme(") then ."отказы".EINVAL == "неверная-схема-URL"
           elif ."операция"|contains(".port(") then ."отказы".ERANGE == "отрицательный-порт-URL"
+          elif ."операция"|contains(".percentEncoded") then ."отказы".EINVAL == "неверная-кодировка-компонента-URL"
           else true end)
                 elif ."операция"|test("URL[.]appending[(]URL,(path|component):") then
            ."эффекты"."чистота"=="нечистая" and ."эффекты"."основание"=="явная-подсказка-каталога-URL"

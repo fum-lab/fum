@@ -1141,6 +1141,25 @@ private extension Граф {
             let входы = свойство.входы + [свойство.выход]
             var выражение = "\(свойство.выражение.dropLast(2)) = $\(свойство.входы.count) }"
             let исходноеВыражение = выражение
+            if module.name == "FoundationEssentials", module.platform?.operatingSystem?.name == "linux",
+               экземпляр, входы.first == "URLComponents", входы.count == 2,
+               let имя = символ.pathComponents.last {
+                let разделители: String? = switch (имя, входы[1]) {
+                case ("percentEncodedUser", "String?"), ("percentEncodedPassword", "String?"): ""
+                case ("percentEncodedPath", "String"): "@/"
+                case ("percentEncodedQuery", "String?"), ("percentEncodedFragment", "String?"): "@/?"
+                default: nil
+                }
+                if let разделители {
+                    let тип = входы[1]
+                    let значение = тип == "String?" ? "value" : "$1"
+                    let шаблон = #"\A(?:[A-Za-z0-9._~!$&'()*+,;=:\#(разделители)-]|%[A-Fa-f0-9]{2})*\z"#
+                    let проверка = "\(значение).range(of: \(String(reflecting: шаблон)), options: .regularExpression) != nil"
+                    let условие = тип == "String?" ? "if let value = $1 { guard \(проверка) else { throw POSIXError(.EINVAL) } }"
+                                                   : "guard \(проверка) else { throw POSIXError(.EINVAL) }"
+                    выражение = "{ \(условие); $0.\(имя) = $1 }"
+                }
+            }
             if module.name == "FoundationEssentials", module.platform?.operatingSystem?.name == "linux", экземпляр {
                 switch (свойство.имя, входы, исходноеВыражение) {
                 case ("FoundationEssentials.DateInterval.end", ["DateInterval", "Date"], _):

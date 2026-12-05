@@ -200,3 +200,21 @@ row("literal-encoded-items";"percentEncodedQuery(URLComponents)";
 row("transfer-absent-items";"queryItems(URLComponents,[URLQueryItem]?) set";
   {"1":"@query-target","2":"@missing-encoded-items"};"null"),
 row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query-target"};"null")
+,
+(
+  ({name:"User",type:"String?",good:"u%2Fx",bad:"u@x",empty:null},
+   {name:"Password",type:"String?",good:"p%3Ax",bad:"p%Q1",empty:null},
+   {name:"Path",type:"String",good:"/a;b%20c",bad:"/a?b",empty:""},
+   {name:"Query",type:"String?",good:"a=%00&b=%fF",bad:"a=%4",empty:null},
+   {name:"Fragment",type:"String?",good:"f/a?b%23",bad:"f#b",empty:null}) |
+  . as $case | ("percentEncoded"+.name) as $property |
+  ($property+"(URLComponents,"+.type+") set") as $setter |
+  ($property+"(URLComponents)") as $getter |
+  row(("encoded-write-"+.name);$setter;{"1":"@query-target","2":(.good|tojson)};"null"),
+  ({id:("encoded-reject-"+.name),"операция":key($setter),
+    "аргументы":{"1":"@query-target","2":(.bad|tojson)},
+    "ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":22}}),
+  row(("encoded-kept-"+.name);$getter;{"1":"@query-target"};($case.good|tojson)),
+  row(("encoded-clear-"+.name);$setter;{"1":"@query-target","2":($case.empty|tojson)};"null"),
+  row(("encoded-cleared-"+.name);$getter;{"1":"@query-target"};($case.empty|tojson))
+)
