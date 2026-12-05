@@ -58,10 +58,10 @@ index_source="$work/IndexSet.swift"
 test "$(wc -l < "$index_input")" -eq 138
 test "$(wc -l < "$index_expected")" -eq 138
 "$fum" --поток-нативных-вызовов < "$index_input" |
-  jq -cSe -s -f "$indices/сверить-ответы.jq" | cmp "$index_expected" -
+  jq -cSe -s -f "$d/сверить-хеши.jq" | cmp "$index_expected" -
 "$fum" --перевести-вызовы-в-swift < "$index_input" > "$index_source"
 test "$(shasum -a 256 < "$index_source" | cut -d' ' -f1)" = "$(jq -er .macOSFull "$indices/переводы.json")"
 xcrun swiftc "${flags[@]}" "$index_source" -o "$work/indexset"
-"$work/indexset" < "$index_input" | jq -cSe -s -f "$indices/сверить-ответы.jq" | cmp "$index_expected" -
+"$work/indexset" < "$index_input" | jq -cSe -s -f "$d/сверить-хеши.jq" | cmp "$index_expected" -
 echo "Foundation/IndexSet macOS 138/138"
 echo "Foundation/Portable macOS OK"

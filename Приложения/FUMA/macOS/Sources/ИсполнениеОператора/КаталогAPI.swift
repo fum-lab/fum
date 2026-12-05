@@ -62,6 +62,38 @@ struct КаталогAPI: Sendable {
             ("integerLessThan", "Int.min", Int.min, { $0.integerLessThan($1) })
     ]
 
+    private static let кодыОшибокURL: [(String, URLError.Code)] = [
+        ("appTransportSecurityRequiresSecureConnection", .appTransportSecurityRequiresSecureConnection),         ("backgroundSessionInUseByAnotherProcess", .backgroundSessionInUseByAnotherProcess),
+        ("backgroundSessionRequiresSharedContainer", .backgroundSessionRequiresSharedContainer),         ("backgroundSessionWasDisconnected", .backgroundSessionWasDisconnected),
+        ("badServerResponse", .badServerResponse),         ("badURL", .badURL),
+        ("callIsActive", .callIsActive),         ("cancelled", .cancelled),
+        ("cannotCloseFile", .cannotCloseFile),         ("cannotConnectToHost", .cannotConnectToHost),
+        ("cannotCreateFile", .cannotCreateFile),         ("cannotDecodeContentData", .cannotDecodeContentData),
+        ("cannotDecodeRawData", .cannotDecodeRawData),         ("cannotFindHost", .cannotFindHost),
+        ("cannotLoadFromNetwork", .cannotLoadFromNetwork),         ("cannotMoveFile", .cannotMoveFile),
+        ("cannotOpenFile", .cannotOpenFile),         ("cannotParseResponse", .cannotParseResponse),
+        ("cannotRemoveFile", .cannotRemoveFile),         ("cannotWriteToFile", .cannotWriteToFile),
+        ("clientCertificateRejected", .clientCertificateRejected),         ("clientCertificateRequired", .clientCertificateRequired),
+        ("dataLengthExceedsMaximum", .dataLengthExceedsMaximum),         ("dataNotAllowed", .dataNotAllowed),
+        ("dnsLookupFailed", .dnsLookupFailed),         ("downloadDecodingFailedMidStream", .downloadDecodingFailedMidStream),
+        ("downloadDecodingFailedToComplete", .downloadDecodingFailedToComplete),         ("fileDoesNotExist", .fileDoesNotExist),
+        ("fileIsDirectory", .fileIsDirectory),         ("httpTooManyRedirects", .httpTooManyRedirects),
+        ("internationalRoamingOff", .internationalRoamingOff),         ("networkConnectionLost", .networkConnectionLost),
+        ("noPermissionsToReadFile", .noPermissionsToReadFile),         ("notConnectedToInternet", .notConnectedToInternet),
+        ("redirectToNonExistentLocation", .redirectToNonExistentLocation),         ("requestBodyStreamExhausted", .requestBodyStreamExhausted),
+        ("resourceUnavailable", .resourceUnavailable),         ("secureConnectionFailed", .secureConnectionFailed),
+        ("serverCertificateHasBadDate", .serverCertificateHasBadDate),         ("serverCertificateHasUnknownRoot", .serverCertificateHasUnknownRoot),
+        ("serverCertificateNotYetValid", .serverCertificateNotYetValid),         ("serverCertificateUntrusted", .serverCertificateUntrusted),
+        ("timedOut", .timedOut),         ("unknown", .unknown),
+        ("unsupportedURL", .unsupportedURL),         ("userAuthenticationRequired", .userAuthenticationRequired),
+        ("userCancelledAuthentication", .userCancelledAuthentication),         ("zeroByteResource", .zeroByteResource)
+    ]
+    private static let имяПроверенногоКодаURL = "FUMA.URLError.Code.fromKnownRawValue(Int) throws"
+    private static let кодПроверенногоКодаURL: String = {
+        let варианты = кодыОшибокURL.map { имя, код in "case \(код.rawValue): return .\(имя)" }.joined(separator: "; ")
+        return #"{ raw in switch raw { \#(варианты); default: throw NSError(domain: "FUMA.URLError.Code", code: 1) } } as @Sendable (Int) throws -> URLError.Code"#
+    }()
+
     private static let имяФайловогоЛитерала = "Foundation.URL.init(fileReferenceLiteralResourceName:String)"
 
     private static func кодФайловогоЛитерала(_ выражение: String) -> String {
@@ -75,7 +107,7 @@ struct КаталогAPI: Sendable {
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
-        case значениеКодаОшибкиURL
+        case значениеКодаОшибкиURL, хешКодаОшибкиURL
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
@@ -159,7 +191,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-множества-индексов")
             case .хешКлючаРесурса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
+            case .хешКодаОшибкиURL:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-кода-ошибки-URL")
             case .значениеКодаОшибкиURL:
+
                 признаки = ("чистая", "нет", "нет", "значение-кода-ошибки-URL")
             case .значениеКлючаРесурса:
                 признаки = ("чистая", "нет", "нет", "значение-ключа-ресурса-URL")
@@ -278,25 +313,11 @@ struct КаталогAPI: Sendable {
             задать(КаталогAPI.имяФайловогоЛитерала, "URL",
                    КаталогAPI.кодФайловогоЛитерала("{ URL(fileReferenceLiteralResourceName: $0) } as @Sendable (String) -> URL"),
                    .ресурсКомплекта)
-            let кодыОшибокURL = [
-                "appTransportSecurityRequiresSecureConnection", "backgroundSessionInUseByAnotherProcess", "backgroundSessionRequiresSharedContainer",
-                "backgroundSessionWasDisconnected", "badServerResponse", "badURL",
-                "callIsActive", "cancelled", "cannotCloseFile",
-                "cannotConnectToHost", "cannotCreateFile", "cannotDecodeContentData",
-                "cannotDecodeRawData", "cannotFindHost", "cannotLoadFromNetwork",
-                "cannotMoveFile", "cannotOpenFile", "cannotParseResponse",
-                "cannotRemoveFile", "cannotWriteToFile", "clientCertificateRejected",
-                "clientCertificateRequired", "dataLengthExceedsMaximum", "dataNotAllowed",
-                "dnsLookupFailed", "downloadDecodingFailedMidStream", "downloadDecodingFailedToComplete",
-                "fileDoesNotExist", "fileIsDirectory", "httpTooManyRedirects",
-                "internationalRoamingOff", "networkConnectionLost", "noPermissionsToReadFile",
-                "notConnectedToInternet", "redirectToNonExistentLocation", "requestBodyStreamExhausted",
-                "resourceUnavailable", "secureConnectionFailed", "serverCertificateHasBadDate",
-                "serverCertificateHasUnknownRoot", "serverCertificateNotYetValid", "serverCertificateUntrusted",
-                "timedOut", "unknown", "unsupportedURL",
-                "userAuthenticationRequired", "userCancelledAuthentication", "zeroByteResource"
-            ]
-            for код in кодыОшибокURL {
+            задать(КаталогAPI.имяПроверенногоКодаURL, "URLError.Code",
+                   КаталогAPI.кодПроверенногоКодаURL, .значениеКодаОшибкиURL)
+            задать("Foundation.URLError.Code.hashValue(URLError.Code)", "Int",
+                   "{ $0.hashValue } as @Sendable (URLError.Code) -> Int", .хешКодаОшибкиURL)
+            for (код, _) in КаталогAPI.кодыОшибокURL {
                 задать("Foundation.URLError.Code.\(код)()", "URLError.Code",
                        "{ URLError.Code.\(код) } as @Sendable () -> URLError.Code", .значениеКодаОшибкиURL)
             }
@@ -916,6 +937,14 @@ static func обзорКандидатовLinux() throws -> Data {
         подключитьОбычныеСдвиги()
 
         подключаютсяПроверенныеЦелые = false
+        #endif
+        #if FUMA_PORTABLE || FUMA_MACOS
+        let известныйКод: @Sendable (Int) throws -> URLError.Code = { число in
+            guard let код = Self.кодыОшибокURL.first(where: { $0.1.rawValue == число })?.1
+            else { throw NSError(domain: "FUMA.URLError.Code", code: 1) }
+            return код
+        }
+        добавить(Self.имяПроверенногоКодаURL, "URLError.Code", Self.кодПроверенногоКодаURL, известныйКод, импорт: "Foundation")
         #endif
         #if FUMA_PORTABLE && !FUMA_MACOS
         подключитьСловариFoundation()

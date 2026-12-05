@@ -96,3 +96,107 @@
 {"id":"96","операция":"Foundation.URLError.Code.rawValue(URLError.Code)","аргументы":{"1":"@zeroByteResource"}}
 {"id":"97","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@badURL","2":"@timedOut"}}
 {"id":"98","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@badURL","2":"@badURL"}}
+{"id":"99","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1001","сохранить":"known"}}
+{"id":"100","операция":"Foundation.URLError.Code.rawValue(URLError.Code)","аргументы":{"1":"@known"}}
+{"id":"101","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@known","2":"@timedOut"}}
+{"id":"102","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"0","сохранить":"invalid"}}
+{"id":"103","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"9223372036854775807","сохранить":"invalid"}}
+{"id":"104","операция":"Foundation.URLError.Code.rawValue(URLError.Code)","аргументы":{"1":"@invalid"}}
+{"id":"hash-first","операция":"Foundation.URLError.Code.hashValue(URLError.Code)","аргументы":{"1":"@timedOut"}}
+{"id":"hash-second","операция":"Foundation.URLError.Code.hashValue(URLError.Code)","аргументы":{"1":"@known"}}
+{"id":"raw-1","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1022","сохранить":"roundtrip1"}}
+{"id":"equal-1","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip1","2":"@appTransportSecurityRequiresSecureConnection"}}
+{"id":"raw-2","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-996","сохранить":"roundtrip2"}}
+{"id":"equal-2","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip2","2":"@backgroundSessionInUseByAnotherProcess"}}
+{"id":"raw-3","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-995","сохранить":"roundtrip3"}}
+{"id":"equal-3","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip3","2":"@backgroundSessionRequiresSharedContainer"}}
+{"id":"raw-4","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-997","сохранить":"roundtrip4"}}
+{"id":"equal-4","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip4","2":"@backgroundSessionWasDisconnected"}}
+{"id":"raw-5","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1011","сохранить":"roundtrip5"}}
+{"id":"equal-5","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip5","2":"@badServerResponse"}}
+{"id":"raw-6","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1000","сохранить":"roundtrip6"}}
+{"id":"equal-6","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip6","2":"@badURL"}}
+{"id":"raw-7","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1019","сохранить":"roundtrip7"}}
+{"id":"equal-7","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip7","2":"@callIsActive"}}
+{"id":"raw-8","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-999","сохранить":"roundtrip8"}}
+{"id":"equal-8","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip8","2":"@cancelled"}}
+{"id":"raw-9","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-3002","сохранить":"roundtrip9"}}
+{"id":"equal-9","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip9","2":"@cannotCloseFile"}}
+{"id":"raw-10","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1004","сохранить":"roundtrip10"}}
+{"id":"equal-10","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip10","2":"@cannotConnectToHost"}}
+{"id":"raw-11","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-3000","сохранить":"roundtrip11"}}
+{"id":"equal-11","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip11","2":"@cannotCreateFile"}}
+{"id":"raw-12","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1016","сохранить":"roundtrip12"}}
+{"id":"equal-12","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip12","2":"@cannotDecodeContentData"}}
+{"id":"raw-13","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1015","сохранить":"roundtrip13"}}
+{"id":"equal-13","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip13","2":"@cannotDecodeRawData"}}
+{"id":"raw-14","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1003","сохранить":"roundtrip14"}}
+{"id":"equal-14","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip14","2":"@cannotFindHost"}}
+{"id":"raw-15","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-2000","сохранить":"roundtrip15"}}
+{"id":"equal-15","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip15","2":"@cannotLoadFromNetwork"}}
+{"id":"raw-16","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-3005","сохранить":"roundtrip16"}}
+{"id":"equal-16","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip16","2":"@cannotMoveFile"}}
+{"id":"raw-17","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-3001","сохранить":"roundtrip17"}}
+{"id":"equal-17","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip17","2":"@cannotOpenFile"}}
+{"id":"raw-18","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1017","сохранить":"roundtrip18"}}
+{"id":"equal-18","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip18","2":"@cannotParseResponse"}}
+{"id":"raw-19","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-3004","сохранить":"roundtrip19"}}
+{"id":"equal-19","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip19","2":"@cannotRemoveFile"}}
+{"id":"raw-20","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-3003","сохранить":"roundtrip20"}}
+{"id":"equal-20","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip20","2":"@cannotWriteToFile"}}
+{"id":"raw-21","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1205","сохранить":"roundtrip21"}}
+{"id":"equal-21","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip21","2":"@clientCertificateRejected"}}
+{"id":"raw-22","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1206","сохранить":"roundtrip22"}}
+{"id":"equal-22","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip22","2":"@clientCertificateRequired"}}
+{"id":"raw-23","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1103","сохранить":"roundtrip23"}}
+{"id":"equal-23","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip23","2":"@dataLengthExceedsMaximum"}}
+{"id":"raw-24","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1020","сохранить":"roundtrip24"}}
+{"id":"equal-24","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip24","2":"@dataNotAllowed"}}
+{"id":"raw-25","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1006","сохранить":"roundtrip25"}}
+{"id":"equal-25","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip25","2":"@dnsLookupFailed"}}
+{"id":"raw-26","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-3006","сохранить":"roundtrip26"}}
+{"id":"equal-26","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip26","2":"@downloadDecodingFailedMidStream"}}
+{"id":"raw-27","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-3007","сохранить":"roundtrip27"}}
+{"id":"equal-27","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip27","2":"@downloadDecodingFailedToComplete"}}
+{"id":"raw-28","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1100","сохранить":"roundtrip28"}}
+{"id":"equal-28","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip28","2":"@fileDoesNotExist"}}
+{"id":"raw-29","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1101","сохранить":"roundtrip29"}}
+{"id":"equal-29","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip29","2":"@fileIsDirectory"}}
+{"id":"raw-30","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1007","сохранить":"roundtrip30"}}
+{"id":"equal-30","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip30","2":"@httpTooManyRedirects"}}
+{"id":"raw-31","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1018","сохранить":"roundtrip31"}}
+{"id":"equal-31","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip31","2":"@internationalRoamingOff"}}
+{"id":"raw-32","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1005","сохранить":"roundtrip32"}}
+{"id":"equal-32","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip32","2":"@networkConnectionLost"}}
+{"id":"raw-33","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1102","сохранить":"roundtrip33"}}
+{"id":"equal-33","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip33","2":"@noPermissionsToReadFile"}}
+{"id":"raw-34","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1009","сохранить":"roundtrip34"}}
+{"id":"equal-34","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip34","2":"@notConnectedToInternet"}}
+{"id":"raw-35","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1010","сохранить":"roundtrip35"}}
+{"id":"equal-35","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip35","2":"@redirectToNonExistentLocation"}}
+{"id":"raw-36","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1021","сохранить":"roundtrip36"}}
+{"id":"equal-36","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip36","2":"@requestBodyStreamExhausted"}}
+{"id":"raw-37","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1008","сохранить":"roundtrip37"}}
+{"id":"equal-37","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip37","2":"@resourceUnavailable"}}
+{"id":"raw-38","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1200","сохранить":"roundtrip38"}}
+{"id":"equal-38","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip38","2":"@secureConnectionFailed"}}
+{"id":"raw-39","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1201","сохранить":"roundtrip39"}}
+{"id":"equal-39","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip39","2":"@serverCertificateHasBadDate"}}
+{"id":"raw-40","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1203","сохранить":"roundtrip40"}}
+{"id":"equal-40","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip40","2":"@serverCertificateHasUnknownRoot"}}
+{"id":"raw-41","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1204","сохранить":"roundtrip41"}}
+{"id":"equal-41","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip41","2":"@serverCertificateNotYetValid"}}
+{"id":"raw-42","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1202","сохранить":"roundtrip42"}}
+{"id":"equal-42","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip42","2":"@serverCertificateUntrusted"}}
+{"id":"raw-43","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1001","сохранить":"roundtrip43"}}
+{"id":"equal-43","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip43","2":"@timedOut"}}
+{"id":"raw-44","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1","сохранить":"roundtrip44"}}
+{"id":"equal-44","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip44","2":"@unknown"}}
+{"id":"raw-45","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1002","сохранить":"roundtrip45"}}
+{"id":"equal-45","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip45","2":"@unsupportedURL"}}
+{"id":"raw-46","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1013","сохранить":"roundtrip46"}}
+{"id":"equal-46","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip46","2":"@userAuthenticationRequired"}}
+{"id":"raw-47","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1012","сохранить":"roundtrip47"}}
+{"id":"equal-47","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip47","2":"@userCancelledAuthentication"}}
+{"id":"raw-48","операция":"FUMA.URLError.Code.fromKnownRawValue(Int) throws","аргументы":{"1":"-1014","сохранить":"roundtrip48"}}
+{"id":"equal-48","операция":"Foundation.URLError.Code.!=(URLError.Code,URLError.Code)","аргументы":{"1":"@roundtrip48","2":"@zeroByteResource"}}

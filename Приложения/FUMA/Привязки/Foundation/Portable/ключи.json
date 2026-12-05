@@ -1,5 +1,5 @@
 {
-  "sha256" : "e0f0a3902513f582571697ad978e1e0ca59009c4553855407aefd1a30f746b54",
+  "sha256" : "d613de7e8cd43839bc983e310370b7f940d4ce160c4b8bd2393dc64d13c12381",
   "ключи" : [
     "Foundation.Date.!=(Date,Date)",
     "Foundation.Date.+(Date,TimeInterval)",
@@ -698,6 +698,7 @@
     "Foundation.URLError.Code.downloadDecodingFailedToComplete()",
     "Foundation.URLError.Code.fileDoesNotExist()",
     "Foundation.URLError.Code.fileIsDirectory()",
+    "Foundation.URLError.Code.hashValue(URLError.Code)",
     "Foundation.URLError.Code.httpTooManyRedirects()",
     "Foundation.URLError.Code.internationalRoamingOff()",
     "Foundation.URLError.Code.networkConnectionLost()",

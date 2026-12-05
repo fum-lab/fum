@@ -130,7 +130,8 @@ case "${1:-}" in
       Foundation/Portable/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-файл.sh} \
       Foundation/Portable/Запись/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,проверить-возврат.sh} \
       Foundation/Portable/Ошибки-URL/{проверка.jsonl,ожидание.jsonl,переводы.json} \
-      Foundation/Portable/Индексы/{проверка.jsonl,ожидание.jsonl,переводы.json,сверить-ответы.jq} \
+      Foundation/Portable/сверить-хеши.jq \
+      Foundation/Portable/Индексы/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Время/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Ресурс/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,FUMA-resource-419c.txt} \
       Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
@@ -255,7 +256,7 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 707
   if [[ $os == ios ]]; then
     indices="$values/Индексы"
-    check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$indices/сверить-ответы.jq"
+    check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$values/сверить-хеши.jq"
   fi
 
   for pair in Запись:записи Ресурс:ресурса; do
