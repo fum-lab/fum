@@ -151,7 +151,7 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
         let части = адрес.split(separator: ":", omittingEmptySubsequences: false)
         guard части.count == 3, части[0] == "версия", let номер = Int(части[1]),
               let ссылка = ссылкаНаВерсию(номер), ссылка.адрес.utf8.elementsEqual(адрес.utf8) else { return nil }
-        let запись = try версия(номер)
+        let запись = try прочитатьВерсию(ссылка)
         guard let родитель = запись.родитель else { return [] }
         guard let причина = ссылкаНаВерсию(родитель) else { throw ОтказИстории.невернаяЗапись(номер) }
         guard let данные = запись.происхождение,
