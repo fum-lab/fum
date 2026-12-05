@@ -34,6 +34,11 @@ struct ОтладочныйMCPРедактора {
         let revision: РевизияРедактораFUMA
     }
 
+    private struct ЗапросЗадержанногоУказания: Decodable {
+        let session: UUID
+        let record, frame, x, y: Int
+    }
+
     private struct ЗапросПроверочногоРазмера: Decodable {
         let width: Int?
     }
@@ -135,6 +140,10 @@ struct ОтладочныйMCPРедактора {
         if сеанс.изолированнаяПроверкаMCP {
             схемы.append(["name": "editor_test_attention", "description": "Проверить причины обращения в изолированном окне",
                 "inputSchema": объект(["action": ["type": "string", "enum": ["read", "view"]]], обязательные: ["action"])])
+            схемы.append(["name": "editor_test_delayed_pointer", "description": "Проверить указание на архивный кадр",
+                "inputSchema": объект(["session": ["type": "string", "format": "uuid"],
+                                      "record": целое, "frame": целое, "x": целое, "y": целое],
+                                     обязательные: ["session", "record", "frame", "x", "y"])])
             схемы.append(["name": "editor_test_surface", "description": "Размер поверхности изолированного тестового окна",
                 "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024]])])
         }
@@ -165,6 +174,22 @@ struct ОтладочныйMCPРедактора {
                 let строка = try сеанс.проверитьОбращение(добавить: действие == "view")
                 return результатИнструмента(id, строка, ["status": строка])
             } catch { return отказИнструмента(id, "Ошибка проверки обращения") }
+        case "editor_test_delayed_pointer" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard Set(аргументы.keys) == ["session", "record", "frame", "x", "y"] else {
+                    throw ОтказИстории.неверныйВход
+                }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let запрос = try JSONDecoder().decode(ЗапросЗадержанногоУказания.self, from: данные)
+                let ответ = try сеанс.проверитьЗадержанноеУказание(сеанс: запрос.session, запись: запрос.record,
+                    кадр: запрос.frame, x: запрос.x, y: запрос.y)
+                guard let результат = try JSONSerialization.jsonObject(with: ответ) as? Объект else {
+                    throw ОтказИстории.неверныйПлан
+                }
+                return результатИнструмента(id, "Указание на архивный кадр", результат)
+            } catch {
+                return отказИнструмента(id, "Ошибка архивного указания")
+            }
         case "editor_test_surface" where сеанс.изолированнаяПроверкаMCP:
             do {
                 guard Set(аргументы.keys).isSubset(of: ["width"]) else { throw ОтказИстории.неверныйВход }

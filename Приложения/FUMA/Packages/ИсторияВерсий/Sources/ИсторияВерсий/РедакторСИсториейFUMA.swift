@@ -66,7 +66,7 @@ public final class ИсторияВниманияFUMA {
             public let x, y: Int
         }
 
-        init(запись: Int?, сеанс: UUID, номер: Int, пиксель: Пиксель? = nil) {
+        public init(запись: Int?, сеанс: UUID, номер: Int, пиксель: Пиксель? = nil) {
             self.запись = запись
             self.сеанс = сеанс
             self.номер = номер
