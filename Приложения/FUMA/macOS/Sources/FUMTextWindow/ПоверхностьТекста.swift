@@ -10,6 +10,9 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private let окно: NSWindow
     private let координация: ПолотноКадраMetal.Координатор
     private let полотно: ПолотноКадраMetal.ВидКадра
+    private let верх = NSStackView()
+    private var обычныеГраницы: [NSLayoutConstraint] = []
+    private var полноэкранныеГраницы: [NSLayoutConstraint] = []
     private var подписка: AnyCancellable?
     private var обновлениеЗапрошено = false
     private let раскладка = NSSegmentedControl(labels: ["Дворак", "QWERTY", "Кириллица"], trackingMode: .selectOne, target: nil, action: nil)
@@ -82,7 +85,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         let панель = NSStackView(views: [отмена, повтор, ветви,
             NSButton(title: "Причины обращения", target: self, action: #selector(причины)),
             NSButton(title: "Поиск в истории", target: self, action: #selector(переключитьПоиск)), версия])
-        let верх = NSStackView(views: [раскладка, панель, панельПоиска])
+        for вид in [раскладка, панель, панельПоиска] as [NSView] { верх.addArrangedSubview(вид) }
         верх.orientation = .vertical
         верх.alignment = .leading
         верх.spacing = 10
@@ -96,22 +99,31 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
             верх.topAnchor.constraint(equalTo: корень.topAnchor, constant: 16),
             верх.leadingAnchor.constraint(equalTo: корень.leadingAnchor, constant: 20),
             верх.trailingAnchor.constraint(lessThanOrEqualTo: корень.trailingAnchor, constant: -20),
-            полотно.topAnchor.constraint(equalTo: верх.bottomAnchor, constant: 12),
-            полотно.leadingAnchor.constraint(equalTo: верх.leadingAnchor),
             состояние.leadingAnchor.constraint(equalTo: верх.leadingAnchor),
             состояние.trailingAnchor.constraint(equalTo: корень.trailingAnchor, constant: -20),
-            состояние.bottomAnchor.constraint(equalTo: корень.bottomAnchor, constant: -16), низ,
+            состояние.bottomAnchor.constraint(equalTo: корень.bottomAnchor, constant: -16),
         ])
+        обычныеГраницы = [
+            полотно.topAnchor.constraint(equalTo: верх.bottomAnchor, constant: 12),
+            полотно.leadingAnchor.constraint(equalTo: верх.leadingAnchor), низ,
+        ]
+        полноэкранныеГраницы = [
+            полотно.topAnchor.constraint(equalTo: корень.topAnchor),
+            полотно.leadingAnchor.constraint(equalTo: корень.leadingAnchor),
+            полотно.trailingAnchor.constraint(equalTo: корень.trailingAnchor),
+            полотно.bottomAnchor.constraint(equalTo: корень.bottomAnchor),
+        ]
         if let ширина = сеанс.ширинаПроверкиПереноса {
-            полотно.widthAnchor.constraint(equalToConstant: ширина).isActive = true
+            обычныеГраницы.append(полотно.widthAnchor.constraint(equalToConstant: ширина))
         } else {
-            полотно.trailingAnchor.constraint(equalTo: состояние.trailingAnchor).isActive = true
+            обычныеГраницы.append(полотно.trailingAnchor.constraint(equalTo: состояние.trailingAnchor))
         }
         if let высота = сеанс.высотаПроверкиКлавиши {
-            полотно.heightAnchor.constraint(equalToConstant: высота).isActive = true
+            обычныеГраницы.append(полотно.heightAnchor.constraint(equalToConstant: высота))
         } else {
-            полотно.heightAnchor.constraint(greaterThanOrEqualToConstant: 110).isActive = true
+            обычныеГраницы.append(полотно.heightAnchor.constraint(greaterThanOrEqualToConstant: 110))
         }
+        NSLayoutConstraint.activate(обычныеГраницы)
         полотно.изолированнаяПроверка = сеанс.изолированнаяПроверкаMCP
         сеанс.запроситьКадр = { [weak self] in
             guard let self else { return }
@@ -153,16 +165,25 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
 
     func windowWillEnterFullScreen(_ уведомление: Notification) {
         окно.level = .normal
+        расположитьПолотно(полныйЭкран: true)
     }
 
     func windowDidExitFullScreen(_ уведомление: Notification) {
+        расположитьПолотно(полныйЭкран: false)
         окно.level = .floating
     }
 
     func windowDidFailToEnterFullScreen(_ окно: NSWindow) {
+        расположитьПолотно(полныйЭкран: false)
         окно.level = .floating
     }
 
+    private func расположитьПолотно(полныйЭкран: Bool) {
+        NSLayoutConstraint.deactivate(полныйЭкран ? обычныеГраницы : полноэкранныеГраницы)
+        верх.isHidden = полныйЭкран
+        состояние.isHidden = полныйЭкран
+        NSLayoutConstraint.activate(полныйЭкран ? полноэкранныеГраницы : обычныеГраницы)
+    }
 
     func windowDidBecomeKey(_ уведомление: Notification) {
         guard !сеанс.синтетическийВвод else { return }
