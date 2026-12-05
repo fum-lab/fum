@@ -94,6 +94,7 @@ struct СеансПроверки {
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history",
             "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
+            "editor_replay_input_record",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
@@ -272,7 +273,7 @@ func записатьАктивныйLEAP(_ корень: URL, каталог: U
     withExtendedLifetime(редактор) { _ = try? FileHandle.standardInput.read(upToCount: 1) }
 }
 
-func проверитьАварийныйLEAP(_ корень: URL, каталог: URL) throws {
+func проверитьАварийныйLEAP(_ программа: URL, корень: URL, каталог: URL) throws {
     let архив = каталог.appending(path: "аварийный-LEAP", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: архив, withIntermediateDirectories: false)
     let процесс = Process()
@@ -298,14 +299,31 @@ func проверитьАварийныйLEAP(_ корень: URL, катало�
     guard процесс.terminationReason == .uncaughtSignal, процесс.terminationStatus == SIGKILL
     else { throw ОтказПроверки.результат("сигнал завершения писателя LEAP") }
 
-    let история = try открытьИсторию(корень, каталог: архив, толькоЧтение: true)
-    let страница = try история.лентаПереходов(сЗаписи: 1, предел: 8)
-    guard let ввод = страница.активныйВвод, ввод.map(\.след.событие.клавиша) == [227, 4],
-          история.текущая == 0, !страница.неполныйХвост, страница.прерванныйВвод == nil
-    else { throw ОтказПроверки.результат("архив после остановки писателя LEAP") }
-    guard let номер = ввод.last?.номер, let память = try история.повторитьВвод(сЗаписи: номер),
-          память.поиск?.шаблон == "x", память.текст.начало == 0
-    else { throw ОтказПроверки.результат("повтор активного LEAP после остановки писателя") }
+    try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+        let ответ = try сеанс.инструмент("editor_read_version_feed", ["start": 1, "limit": 8])
+        let страница = try JSONDecoder().decode(СтраницаПереходовFUMA.self,
+            from: JSONSerialization.data(withJSONObject: ответ["page"] ?? NSNull(), options: [.fragmentsAllowed]))
+        guard let ввод = страница.активныйВвод, ввод.map(\.след.событие.клавиша) == [227, 4],
+              !страница.неполныйХвост, страница.прерванныйВвод == nil, страница.переходы.isEmpty,
+              let номер = ввод.last?.номер else {
+            throw ОтказПроверки.результат("архив после остановки писателя LEAP")
+        }
+        let повтор = try сеанс.инструмент("editor_replay_input_record", ["record": номер])
+        let память = try JSONDecoder().decode(ПамятьРедактораFUMA.self,
+            from: JSONSerialization.data(withJSONObject: повтор["state"] ?? NSNull(), options: [.fragmentsAllowed]))
+        guard память.поиск?.шаблон == "x", память.текст.начало == 0 else {
+            throw ОтказПроверки.результат("повтор активного LEAP после остановки писателя")
+        }
+        _ = try сеанс.инструмент("editor_replay_input_record", ["record": 0], ожидаетсяОтказ: true)
+        let отсутствует = try сеанс.инструмент("editor_replay_input_record", ["record": номер + 1])
+        guard отсутствует["state"] is NSNull else {
+            throw ОтказПроверки.результат("ввод за границей архива")
+        }
+        let после = try сеанс.инструмент("editor_read_version_feed", ["start": 1, "limit": 8])
+        guard NSDictionary(dictionary: ответ).isEqual(to: после) else {
+            throw ОтказПроверки.результат("повтор изменил архив")
+        }
+    }
     print("После SIGKILL восстановлены две подтверждённые клавиши активного LEAP.")
 }
 
@@ -327,7 +345,7 @@ func выполнить() throws {
     try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
     guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
     else { throw ОтказПроверки.каталог }
-    try проверитьАварийныйLEAP(корень, каталог: каталог)
+    try проверитьАварийныйLEAP(программа, корень: корень, каталог: каталог)
     let архивныйСеанс = try подготовить(корень, каталог: каталог)
     let итог = try проверитьОкно(программа, корень: корень, каталог: каталог, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ)
     let позднее = try сОкном(программа, корень: корень, каталог: каталог) {

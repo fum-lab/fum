@@ -176,6 +176,8 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект(["start": ["type": "integer", "minimum": 1],
                                     "limit": ["type": "integer", "minimum": 1, "maximum": Self.пределСтраницыЛенты]],
                                    обязательные: ["start", "limit"])],
+            ["name": "editor_replay_input_record", "description": "Повторить активный или прерванный ввод по номеру записи",
+             "inputSchema": объект(["record": ["type": "integer", "minimum": 1]], обязательные: ["record"])],
             ["name": "editor_replay_input", "description": "Повторить архивный ввод по адресу версии без изменения редактора",
              "inputSchema": объект(["version": версия], обязательные: ["version"])],
             ["name": "editor_read_history_slice", "description": "Связать страницы предъявлений и переходов по адресам версий",
@@ -263,6 +265,17 @@ struct ОтладочныйMCPРедактора {
                 let страница = try сеанс.лентаПереходов(сЗаписи: запрос.start, предел: запрос.limit)
                 return try результатИнструмента(id, "Страница ленты переходов", ["page": сериализовать(страница)])
             } catch { return отказИнструмента(id, "Лента переходов: \(error)") }
+        case "editor_replay_input_record":
+            do {
+                struct ЗапросПовтораЗаписи: Decodable { let record: Int }
+                guard Set(аргументы.keys) == ["record"] else { throw ОтказИстории.неверныйВход }
+                let запрос = try JSONDecoder().decode(ЗапросПовтораЗаписи.self,
+                    from: JSONSerialization.data(withJSONObject: аргументы))
+                guard запрос.record >= 1 else { throw ОтказИстории.неверныйВход }
+                return try результатИнструмента(id, "Повтор записи ввода", [
+                    "state": сериализовать(сеанс.повторитьВвод(сЗаписи: запрос.record)),
+                ])
+            } catch { return отказИнструмента(id, "Повтор записи ввода: \(error)") }
         case "editor_replay_input":
             do {
                 guard Set(аргументы.keys) == ["version"], let адрес = аргументы["version"] as? Объект,
