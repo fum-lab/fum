@@ -225,6 +225,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
         }
 
         func draw(in вид: MTKView) {
+            let началоОтрисовки = DispatchTime.now().uptimeNanoseconds
             guard активен, вид.drawableSize.width > 0, вид.drawableSize.height > 0 else { return }
             guard let окно = вид.window, окно.occlusionState.contains(.visible) else {
                 вход.наблюдение?("Ожидается видимое окно")
@@ -294,6 +295,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                         }
                         var сцена = сцена
                         if время > 0, сцена.времяВвода != nil {
+                            сцена.началоОтрисовки = началоОтрисовки
                             сцена.передОтправкой = передОтправкой
                             сцена.полученаКвитанция = полученаКвитанция
                         }
