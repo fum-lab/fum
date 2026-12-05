@@ -12,6 +12,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private let полотно: ПолотноКадраMetal.ВидКадра
     private var подписка: AnyCancellable?
     private var обновлениеЗапрошено = false
+    private var ожидаетсяПолныйЭкранПриЗапуске = false
 
     init(сеанс: СеансОкнаТекста) {
         self.сеанс = сеанс
@@ -89,16 +90,26 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         }
         окно.makeKeyAndOrderFront(nil)
         фокусРедактора()
+        ожидаетсяПолныйЭкранПриЗапуске = сеанс.открытьНаВесьЭкран
         NSApp.activate()
-        if сеанс.открытьНаВесьЭкран {
-            DispatchQueue.main.async { [weak self] in
-                guard let self, окно.isVisible, !окно.styleMask.contains(.fullScreen) else { return }
-                окно.level = .normal
-                окно.toggleFullScreen(nil)
-            }
-        }
+        открытьНаВесьЭкранПриАктивации()
         Task { await сеанс.служебныйРежим() }
         Task { await сеанс.обслужитьЛокальныйРезерв() }
+    }
+
+    func applicationDidBecomeActive(_ уведомление: Notification) {
+        открытьНаВесьЭкранПриАктивации()
+    }
+
+    private func открытьНаВесьЭкранПриАктивации() {
+        guard ожидаетсяПолныйЭкранПриЗапуске, NSApp.isActive else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, ожидаетсяПолныйЭкранПриЗапуске, NSApp.isActive, окно.isVisible else { return }
+            ожидаетсяПолныйЭкранПриЗапуске = false
+            guard !окно.styleMask.contains(.fullScreen) else { return }
+            окно.level = .normal
+            окно.toggleFullScreen(nil)
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
