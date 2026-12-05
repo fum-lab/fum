@@ -73,7 +73,7 @@ struct ПоверхностьТекста: View {
                 подтвердитьРазмер: сеанс.подтвердитьРазмер,
                 записатьПоказ: сеанс.записатьПоказ, отказ: сеанс.отказПоказа,
                 наблюдение: сеанс.наблюдениеПоказа)
-                .frame(minWidth: CGFloat(сеанс.ширинаПолотна), minHeight: 110)
+                .frame(minWidth: CGFloat(сеанс.ширинаПолотна), minHeight: CGFloat(сеанс.высотаПолотна))
                 .accessibilityLabel("Строка, отрисованная Metal")
                 .focusable()
                 .focusEffectDisabled()

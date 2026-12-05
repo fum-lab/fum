@@ -67,6 +67,7 @@ struct ОтладочныйMCPРедактора {
 
     private struct ЗапросПроверочногоРазмера: Decodable {
         let width: Int?
+        let height: Int?
     }
 
     private let сеанс: СеансОкнаТекста
@@ -207,7 +208,8 @@ struct ОтладочныйMCPРедактора {
                                       "record": целое, "frame": целое, "x": целое, "y": целое],
                                      обязательные: ["session", "record", "frame", "x", "y"])])
             схемы.append(["name": "editor_test_surface", "description": "Размер поверхности изолированного тестового окна",
-                "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024]])])
+                "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024],
+                                      "height": ["type": "integer", "minimum": 110, "maximum": 440]])])
             схемы.append(["name": "editor_test_pixels", "description": "Свидетельство снимка текстуры подтверждённого кадра",
                 "inputSchema": объект([:])])
             схемы.append(["name": "editor_test_restore_pointer", "description": "Восстановить текст и проверить указание по прежнему кадру",
@@ -372,10 +374,12 @@ struct ОтладочныйMCPРедактора {
             } catch { return отказИнструмента(id, "Снимок текстуры: \(error)") }
         case "editor_test_surface" where сеанс.изолированнаяПроверкаMCP:
             do {
-                guard Set(аргументы.keys).isSubset(of: ["width"]) else { throw ОтказИстории.неверныйВход }
+                guard Set(аргументы.keys).isSubset(of: ["width", "height"]) else { throw ОтказИстории.неверныйВход }
                 let данные = try JSONSerialization.data(withJSONObject: аргументы)
                 let запрос = try JSONDecoder().decode(ЗапросПроверочногоРазмера.self, from: данные)
-                if let ширина = запрос.width { try сеанс.установитьПроверочнуюШирину(ширина) }
+                if запрос.width != nil || запрос.height != nil {
+                    try сеанс.установитьПроверочныйРазмер(ширина: запрос.width, высота: запрос.height)
+                }
                 return try результатИнструмента(id, "Размер тестовой поверхности",
                     ["size": сериализовать(сеанс.подтверждённыйРазмер)])
             } catch { return отказИнструмента(id, "Размер тестовой поверхности: \(error)") }
@@ -395,6 +399,7 @@ struct ОтладочныйMCPРедактора {
                 "frame": сеанс.номерКадра, "presentedFrame": сериализовать(сеанс.номерПредъявленногоКадра),
             ]
             результат["layoutWidth"] = сеанс.кадр.ширина
+            результат["layoutHeight"] = сеанс.кадр.высота
             результат["historyWriteFailure"] = сеанс.отказЗаписиИстории
             return результатИнструмента(id, "Выборка редактора", результат)
         }
