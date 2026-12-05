@@ -124,6 +124,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
         private let очередь: (any MTLCommandQueue)?
         private var запрос = 0
         private var былПовтор = false
+        private var времяПоследнегоПоказа: Double?
 
         init(_ вход: ПолотноКадраMetal) {
             self.вход = вход
@@ -200,8 +201,8 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                     if let версия, время.isFinite, время >= 0 {
                         запись = записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера, сцена, подготовка)
                     }
-                    guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
                     guard время.isFinite, время > 0 else {
+                        guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
                         self.вход.наблюдение?("Система пропустила кадр \(кадр)")
                         guard !self.былПовтор else { return }
                         self.былПовтор = true
@@ -211,7 +212,12 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                         вид.needsDisplay = true
                         return
                     }
-                    self.разрешитьПовтор()
+                    guard ПредъявлениеFUMA.новееПоследнего(время: время, последнего: self.времяПоследнегоПоказа)
+                    else { return }
+                    self.времяПоследнегоПоказа = время
+                    if self.запрос == текущийЗапрос {
+                        self.разрешитьПовтор()
+                    }
                     self.вход.предъявлено(квитанция, запись, версия, геометрия)
                 }
             }

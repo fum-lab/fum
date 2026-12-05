@@ -16,6 +16,10 @@ public struct ПредъявлениеFUMA: Codable, Equatable, Sendable {
     public let подготовка: Int?
 
     public var подтверждено: Bool { времяMetalСекунды > 0 && подготовлено != true && пропуск != true }
+
+    public static func новееПоследнего(время: Double, последнего: Double?) -> Bool {
+        время.isFinite && время > (последнего ?? 0)
+    }
     public struct СценаСтроки: Codable, Equatable, Sendable {
         public let геометрия: ГеометрияПредъявленияFUMA
         public let строка: РасположениеСтрокиFUMA
