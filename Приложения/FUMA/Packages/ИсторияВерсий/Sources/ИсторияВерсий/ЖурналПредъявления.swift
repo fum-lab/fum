@@ -399,6 +399,32 @@ public final class ЖурналПредъявленияFUMA {
         }
     }
 
+    public struct ЗамерВвода: Sendable, Equatable {
+        public let кадр, событие: Int
+        public let обработкаНс, доКвитанцииНс: UInt64?
+    }
+
+    public static func измеритьВвод(каталог: URL, сеанс: UUID, запись: Int,
+                                   оператор: ОпределениеОператора, открытый: ЖурналПредъявленияFUMA? = nil) throws -> ЗамерВвода? {
+        guard let кадр = try прочитатьЗапись(запись, каталог: каталог, сеанс: сеанс, открытый: открытый),
+              let ввод = кадр.сцена?.времяВвода else { return nil }
+        struct Вход: Encodable {
+            let начала: UInt64
+            let конца: UInt64
+            let доменНачала, доменКонца: UUID
+        }
+        func интервал(до конца: UInt64?) throws -> UInt64? {
+            guard let конца else { return nil }
+            let вход = Вход(начала: ввод.приём, конца: конца, доменНачала: ввод.домен, доменКонца: сеанс)
+            let json = String(decoding: try каноническиеДанные(вход), as: UTF8.self)
+            let результат = try AutomationExecutor.выполнить(оператор, вход: .текст(json)).результат
+            guard case .текст(let ответ) = результат else { throw ОтказИстории.неверныйВход }
+            return try JSONDecoder().decode(UInt64?.self, from: Data(ответ.utf8))
+        }
+        return try .init(кадр: кадр.кадр, событие: ввод.событие,
+                         обработкаНс: интервал(до: ввод.обработано), доКвитанцииНс: интервал(до: кадр.сцена?.полученаКвитанция))
+    }
+
     public struct ПовторРазбиения: Sendable {
         public let кадр: Int
         public let версия: СсылкаНаВерсиюFUMA

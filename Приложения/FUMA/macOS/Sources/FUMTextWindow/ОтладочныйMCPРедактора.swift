@@ -169,6 +169,9 @@ struct ОтладочныйMCPРедактора {
                                     "depth": ["type": "integer", "minimum": 1, "maximum": СеансОкнаТекста.пределГлубиныПоиска],
                                     "version": версия],
                                    обязательные: ["query", "depth"])],
+            ["name": "editor_measure_input", "description": "Измерить задержку ввода по архивному кадру",
+             "inputSchema": объект(["session": ["type": "string", "format": "uuid"], "record": целое],
+                                   обязательные: ["session", "record"])],
             ["name": "editor_replay_layout", "description": "Повторить разбиение строк из архивного кадра",
              "inputSchema": объект(["session": ["type": "string", "format": "uuid"], "record": целое],
                                    обязательные: ["session", "record"])],
@@ -283,6 +286,17 @@ struct ОтладочныйMCPРедактора {
                     ["matches": сериализовать(адреса.map(АдресВыборки.init)),
                      "revision": сериализовать(сеанс.ревизияРедактора)])
             } catch { return отказИнструмента(id, "Поиск в истории: \(error)") }
+        case "editor_measure_input":
+            do {
+                guard Set(аргументы.keys) == ["session", "record"] else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let запрос = try JSONDecoder().decode(ЗапросЭпизода.self, from: данные)
+                guard let замер = try сеанс.измеритьВвод(сеанс: запрос.session, запись: запрос.record)
+                else { return отказИнструмента(id, "У записи нет отметок ввода") }
+                return try результатИнструмента(id, "Замер по архиву кадра", ["frame": замер.кадр,
+                    "event": замер.событие, "processingNs": сериализовать(замер.обработкаНс),
+                    "receiptNs": сериализовать(замер.доКвитанцииНс)])
+            } catch { return отказИнструмента(id, "Замер ввода: \(error)") }
         case "editor_replay_layout":
             do {
                 guard Set(аргументы.keys) == ["session", "record"] else { throw ОтказИстории.неверныйВход }

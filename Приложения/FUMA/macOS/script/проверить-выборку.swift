@@ -99,7 +99,7 @@ struct СеансПроверки {
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_selection", "editor_restore_selection", "editor_search_history",
             "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
-            "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout",
+            "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
@@ -541,6 +541,8 @@ func проверитьВосстановлениеПрокрутки(_ прог
         let повтор = try сеанс.инструмент("editor_replay_scroll", ["session": прежнийСеанс, "record": прежняяЗапись])
         guard повтор["frame"] as? Int == кадр, (повтор["visibleRows"] as? [Int])?.first == 1
         else { throw ОтказПроверки.результат("повтор из закрытого сеанса") }
+        _ = try сеанс.инструмент("editor_measure_input", ["session": прежнийСеанс, "record": прежняяЗапись],
+            ожидаетсяОтказ: true)
         let раскладка = try сеанс.инструмент("editor_replay_layout", ["session": прежнийСеанс, "record": прежняяЗапись])
         guard раскладка["frame"] as? Int == кадр, раскладка["rows"] as? Int == 71,
               (раскладка["programSha256"] as? String)?.count == 64,
