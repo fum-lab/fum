@@ -37,7 +37,13 @@ jq -e '."полнота" == true' "$observation" >/dev/null
 page_hashes=$(jq -er '."страницы"[].sha256 | if test("^[a-f0-9]{64}$") then . else error("Неверный SHA-256") end' "$observation")
 {
   while IFS= read -r page_hash; do
-    cat "Issues/fum-lab/fum/данные/$page_hash.json"
+    page="Issues/fum-lab/fum/данные/$page_hash.json"
+    digest=$(shasum -a 256 "$page") || exit "$?"
+    [[ ${digest%% *} == "$page_hash" ]] || {
+      printf 'Неверная сумма архивной страницы %s\n' "$page_hash" >&2
+      exit 1
+    }
+    cat "$page"
     printf '\n'
   done <<< "$page_hashes"
 } | jq -csS --argjson include_pr "${include_pr:-false}" '
@@ -54,7 +60,7 @@ page_hashes=$(jq -er '."страницы"[].sha256 | if test("^[a-f0-9]{64}$") t
   content=$(jq -er '.content|fromjson' <<< "$entry" | jq -cS .)
   digest=$(printf '%s' "$content" | shasum -a 256)
   jq -c --arg hash "${digest%% *}" '.meta + {sha256:$hash}' <<< "$entry"
-done | jq -s --argjson decisions "$(cat корень/диспетчер/решения-по-обращениям.json)" \
+done | jq -s --slurpfile register корень/диспетчер/решения-по-обращениям.json \
   -f корень/диспетчер/остаток-обращений.jq
 ```
 
@@ -80,6 +86,6 @@ done | jq -s --argjson decisions "$(cat корень/диспетчер/реше
 [Реализация, тесты и профиль](../Инструменты/fum-materialyi-zaprosov/SKILL.md) · [План расширения](../Планирование/карточки-шагов/🟡-FUM-STEP-0237-автоматизировать-приём-GitHub-Issues.md).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-04 21:24:58 MSK -->
-<!-- content-sha256: sha256:a9d846b730e1b19fbfc5bc5aa3cbc560e7b3f9b11dc02e53363f6ca77f05516b -->
+<!-- last-content-edit: 2026-12-05 10:30:35 MSK -->
+<!-- content-sha256: sha256:a6efbb0b22de2450648c93065aa6b9ae9ae4af1710c1086ee76fd2086d2489d9 -->
 <!-- FUM-MD-RECENCY:END -->

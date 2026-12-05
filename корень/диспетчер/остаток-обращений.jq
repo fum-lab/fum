@@ -1,4 +1,4 @@
-# Вход — массив метаданных снимка. $decisions — массив принятых решений.
+# Вход — массив метаданных снимка. Решения передаются через --slurpfile register или --argjson decisions.
 def key: [."номер", ."комментарий"];
 def first_duplicate:
   group_by(key) | map(select(length > 1) | .[0] | key) | first // null;
@@ -10,6 +10,10 @@ def valid:
      (.sha256 | if type == "string" then test("^[0-9a-f]{64}$") else false end)
    else true end);
 
+(if $ARGS.named | has("register") then
+   if ($ARGS.named.register | length) == 1 then $ARGS.named.register[0]
+   else error("Ожидался один реестр решений") end
+ else $ARGS.named.decisions end) as $decisions |
 if type != "array" or any(.[]; valid | not)
 then error("Неверные метаданные обсуждений") else . end
 | if ($decisions | type != "array") or any($decisions[]; (valid | not) or (."основание" | type != "string" or length == 0))
