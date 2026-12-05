@@ -24,6 +24,7 @@ jq -e --slurpfile registers "$1" '
   . as $snapshot |
   {
     "схема": "fum.arm64-register-profile.1",
+    "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
     "регистры": (
       $snapshot | to_entries | map(
         . as $record |
