@@ -14,7 +14,7 @@ struct КаталогAPI: Sendable {
     // Классифицируем сам вызов. Чтение аргументов и сохранение ответа в памяти
     // FUMA определяются конкретной инструкцией и не входят в эту характеристику.
     enum Эффект: Sendable, Equatable {
-        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, смещениеData, изменениеData, удалениеData, шагИтератораData
+        case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case изменениеДаты
         case изменениеКомпонентовURL, схемаURL, портURL, путьURL, изменениеПутиURL
@@ -30,7 +30,7 @@ struct КаталогAPI: Sendable {
             if self == .разборЦелого {
                 return ["состояние": "проверка-основания", "EINVAL": "основание-вне-2…36"]
             }
-            if self == .индексыData {
+            if self == .индексыData || self == .изменениеПоИндексуData {
                 return ["состояние": "проверки-индекса", "ERANGE": "индекс-вне-границ"]
             }
             if self == .смещениеData {
@@ -90,6 +90,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "структура-байтов-Data")
             case .индексыData:
                 признаки = ("чистая", "нет", "нет", "границы-индекса-Data")
+            case .изменениеПоИндексуData:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-байтов-Data")
             case .смещениеData:
                 признаки = ("чистая", "нет", "нет", "границы-смещения-Data")
             case .изменениеData:
@@ -318,6 +320,8 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Data.index(Data,after:Data.Index)", "Data.Index", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(after: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", .индексыData)
             задать("FoundationEssentials.Data.index(Data,before:Data.Index)", "Data.Index", "{ guard $0.startIndex < $1 && $1 <= $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.index(before: $1) } as @Sendable (Data, Data.Index) throws -> Data.Index", .индексыData)
             задать("FoundationEssentials.Data.subscript(Data,Data.Index)", "UInt8", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0[$1] } as @Sendable (Data, Data.Index) throws -> UInt8", .индексыData)
+            задать("FoundationEssentials.Data.insert(Data,UInt8,Data.Index) mutating", "Void", "{ guard $0.startIndex <= $2 && $2 <= $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.insert($1, at: $2) } as @Sendable (inout Data, UInt8, Data.Index) throws -> Void", .изменениеПоИндексуData, изменяет: true)
+            задать("FoundationEssentials.Data.remove(Data,Data.Index) mutating", "UInt8", "{ guard $0.startIndex <= $1 && $1 < $0.endIndex else { throw POSIXError(.ERANGE) }; return $0.remove(at: $1) } as @Sendable (inout Data, Data.Index) throws -> UInt8", .изменениеПоИндексуData, изменяет: true)
             задать("FoundationEssentials.Data.removeFirst(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeFirst($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
             задать("FoundationEssentials.Data.removeLast(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeLast($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
             задать("FoundationEssentials.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", .шагИтератораData, изменяет: true)

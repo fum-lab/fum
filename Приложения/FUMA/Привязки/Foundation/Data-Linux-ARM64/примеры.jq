@@ -125,3 +125,22 @@
   {id, "операция":("FoundationEssentials.Data."+.key), "аргументы":.args} +
   (if has("error") then {"ошибка":.error} else {"результат":.result} end)
 )
+,
+(
+  ({id:"indexed-buffer", key:"init()", args:{"сохранить":"indexed-bytes"}, result:"\"@indexed-bytes\""},
+   {id:"indexed-load", key:"append(Data,[UInt8]) mutating", args:{"1":"@indexed-bytes","2":"[0,255,128]"}, result:"null"},
+   {id:"indexed-trim", key:"removeFirst(Data,Int) mutating", args:{"1":"@indexed-bytes","2":"1"}, result:"null"},
+   {id:"indexed-insert-end", key:"insert(Data,UInt8,Data.Index) mutating", args:{"1":"@indexed-bytes","2":"7","3":"3"}, result:"null"},
+   {id:"indexed-remove-middle", key:"remove(Data,Data.Index) mutating", args:{"1":"@indexed-bytes","2":"2"}, result:"128"},
+   {id:"indexed-insert-start", key:"insert(Data,UInt8,Data.Index) mutating", args:{"1":"@indexed-bytes","2":"6","3":"1"}, result:"null"},
+   {id:"indexed-insert-below", key:"insert(Data,UInt8,Data.Index) mutating", args:{"1":"@indexed-bytes","2":"3","3":"0"}},
+   {id:"indexed-insert-above", key:"insert(Data,UInt8,Data.Index) mutating", args:{"1":"@indexed-bytes","2":"3","3":"5"}},
+   {id:"indexed-remove-end", key:"remove(Data,Data.Index) mutating", args:{"1":"@indexed-bytes","2":"4"}},
+   {id:"indexed-remove-below", key:"remove(Data,Data.Index) mutating", args:{"1":"@indexed-bytes","2":"0"}},
+   {id:"indexed-final-start", key:"startIndex(Data)", args:{"1":"@indexed-bytes"}, result:"1"},
+   {id:"indexed-final-end", key:"endIndex(Data)", args:{"1":"@indexed-bytes"}, result:"4"}) |
+  {id, "операция":("FoundationEssentials.Data."+.key), "аргументы":.args} +
+  (if has("result") then {"результат":.result}
+   else {"ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":34}} end)
+),
+{id:"indexed-final-bytes","операция":"Foundation.Data.base64EncodedString(Data)","аргументы":{"1":"@indexed-bytes"},"результат":"\"Bv8H\""}

@@ -909,6 +909,10 @@ private extension Граф.Символ {
         func уточнить(_ тип: String, вход: Bool = false) -> String {
             if вход, тип == строковыйПараметрURL { return "String" }
             if вход, тип == параметрСдвига { return носитель }
+            if foundationLinux, носитель == "Data", ["insert(_:at:)", "remove(at:)"].contains(запись) {
+                if тип == "Self.Element" { return "UInt8" }
+                if тип == "Self.Index" { return "Data.Index" }
+            }
 
             if тип.hasSuffix("!"),
                (вид == "swift.func" && identifier?.precise == "c:@F@" + название)
@@ -1065,6 +1069,10 @@ private extension Граф.Символ {
             case ("FoundationEssentials.Data.subscript", "{ $0[$1] }", ["Data", "Data.Index"], "UInt8", false),
                  ("FoundationEssentials.Data.index", "{ $0.index(after: $1) }", ["Data", "Data.Index"], "Data.Index", false):
                 условие = "$0.startIndex <= $1 && $1 < $0.endIndex"
+            case ("FoundationEssentials.Data.remove", "{ $0.remove(at: $1) }", ["Data", "Data.Index"], "UInt8", true):
+                условие = "$0.startIndex <= $1 && $1 < $0.endIndex"
+            case ("FoundationEssentials.Data.insert", "{ $0.insert($1, at: $2) }", ["Data", "UInt8", "Data.Index"], "Void", true):
+                условие = "$0.startIndex <= $2 && $2 <= $0.endIndex"
             case ("FoundationEssentials.Data.index", "{ $0.index(before: $1) }", ["Data", "Data.Index"], "Data.Index", false):
                 условие = "$0.startIndex < $1 && $1 <= $0.endIndex"
             case ("FoundationEssentials.Data.advanced", "{ $0.advanced(by: $1) }", ["Data", "Int"], "Data", false),
