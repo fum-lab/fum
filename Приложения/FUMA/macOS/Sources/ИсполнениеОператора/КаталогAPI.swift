@@ -282,7 +282,7 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
-            #if FUMA_LINUX
+            #if FUMA_LINUX || FUMA_CHECKED_DATA
             задать("FoundationEssentials.Data.!=(Data,Data)", "Bool", "{ $0 != $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
             задать("FoundationEssentials.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
             задать("FoundationEssentials.Data.underestimatedCount(Data)", "Int", "{ $0.underestimatedCount } as @Sendable (Data) -> Int", .байтыData)
@@ -293,7 +293,7 @@ struct КаталогAPI: Sendable {
                        "{ $0.\(поле) } as @Sendable (Data) -> \(тип)", .байтыData)
             }
             #endif
-            #if FUMA_LINUX
+            #if FUMA_LINUX || FUMA_CHECKED_DATA
             задать("FoundationEssentials.Data.append(Data,Data) mutating", "Void", "{ $0.append($1) } as @Sendable (inout Data, Data) -> Void", .изменениеData, изменяет: true)
             задать("FoundationEssentials.Data.append(Data,[UInt8]) mutating", "Void", "{ $0.append(contentsOf: $1) } as @Sendable (inout Data, [UInt8]) -> Void", .изменениеData, изменяет: true)
             задать("FoundationEssentials.Data.removeAll(Data,Bool) mutating", "Void", "{ $0.removeAll(keepingCapacity: $1) } as @Sendable (inout Data, Bool) -> Void", .изменениеData, изменяет: true)
@@ -306,6 +306,8 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Data.removeLast(Data,Int) mutating", "Void", "{ guard 0 <= $1 && $1 <= $0.count else { throw POSIXError(.ERANGE) }; return $0.removeLast($1) } as @Sendable (inout Data, Int) throws -> Void", .удалениеData, изменяет: true)
             задать("FoundationEssentials.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", .шагИтератораData, изменяет: true)
             задать("FoundationEssentials.Data.makeIterator(Data)", "Data.Iterator", "{ $0.makeIterator() } as @Sendable (Data) -> Data.Iterator", .байтыData)
+            #endif
+            #if FUMA_LINUX || FUMA_CHECKED_URL_COMPONENTS
             задать("FoundationEssentials.URLComponents.!=(URLComponents,URLComponents)", "Bool", "{ $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URLComponents.==(URLComponents,URLComponents)", "Bool", "{ $0 == $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URLComponents.fragment(URLComponents)", "String?", "{ $0.fragment } as @Sendable (URLComponents) -> String?", .компонентыURL)
@@ -381,6 +383,8 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.append(URL,path:String,directoryHint:URL.DirectoryHint) mutating", "Void", "{ $0.append(path: $1, directoryHint: $2) } as @Sendable (inout URL, String, URL.DirectoryHint) -> Void", .изменениеПутиURL, изменяет: true)
             задать("FoundationEssentials.URL.appending(URL,component:String,directoryHint:URL.DirectoryHint)", "URL", "{ $0.appending(component: $1, directoryHint: $2) } as @Sendable (URL, String, URL.DirectoryHint) -> URL", .путьURL)
             задать("FoundationEssentials.URL.appending(URL,path:String,directoryHint:URL.DirectoryHint)", "URL", "{ $0.appending(path: $1, directoryHint: $2) } as @Sendable (URL, String, URL.DirectoryHint) -> URL", .путьURL)
+            #endif
+            #if FUMA_LINUX
             for имя in ["getpid", "getppid", "getuid", "geteuid", "getgid", "getegid"] {
                 задать("Glibc.\(имя)()", "Int", "{ Int(Glibc.\(имя)()) } as @Sendable () -> Int", .контекстПроцесса)
             }
@@ -526,14 +530,14 @@ static func обзорКандидатовLinux() throws -> Data {
         #endif
         #if FUMA_LINUX
         подключитьLinux()
-        #if FUMA_LINUX_CHECKED_DATA
+        #endif
+        #if FUMA_CHECKED_DATA
         подключитьОбщиеDataLinux()
         подключитьDataLinux()
         #endif
-        #if FUMA_LINUX_CHECKED_URL_COMPONENTS
+        #if FUMA_CHECKED_URL_COMPONENTS
         подключитьОбщиеURLLinux()
         подключитьURLComponentsLinux()
-        #endif
         #endif
         #if FUMA_MACOS || FUMA_TEXT || FUMA_SELECTION
         подключитьДиапазоныТекста()

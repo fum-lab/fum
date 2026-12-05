@@ -18,10 +18,14 @@ case "$name" in
     files+=("$source/"{КортежиSwift,Последовательности}.swift)
     flags+=(-target arm64-apple-macos15.0 -D FUMA_TUPLES -D FUMA_SEQUENCE)
     ;;
-  date-essentials)
+  date-essentials|data|url-components)
     portable=$(bash "$sim/проверить.sh" --подготовить-foundation)
     files+=("$source/"{СловариFoundation,МножестваFoundation}.swift "$portable/ПереносимыеТипы.swift")
     flags+=(-target arm64-apple-macos27.3 -D FUMA_PORTABLE)
+    if [[ "$name" == data ]]; then
+      files+=("$source/"{ДанныеBase64,КодировкиСтрок}.swift)
+      flags+=(-D FUMA_DATA)
+    fi
     ;;
   *) exit 2 ;;
 esac
@@ -37,8 +41,12 @@ mkdir "$out"
 while IFS= read -r artifact; do
   cp "$base/$directory/$artifact" "$out/"
 done < <(jq -r '.["файлы"][]' <<< "$release")
+while IFS= read -r companion; do
+  [[ "$companion" == "$file" ]] || cp "$base/$directory/$companion" "$out/"
+  files+=("$out/$companion")
+done < <(jq -r '.["исходники"][]' <<< "$release")
 (cd "$out"; shasum -a 256 -c SHA256SUMS)
 export SDKROOT=$(xcrun --sdk macosx --show-sdk-path)
 swiftc=$(xcrun --sdk macosx --find swiftc)
-"$swiftc" "${flags[@]}" -D "$definition" "${files[@]}" "$out/$file" -o "$out/fum"
+"$swiftc" "${flags[@]}" -D "$definition" "${files[@]}" -o "$out/fum"
 bash "$base/$directory/$checker" "$swiftc" "$out/fum" "$out/ответы"

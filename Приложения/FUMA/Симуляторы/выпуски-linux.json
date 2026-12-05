@@ -71,7 +71,7 @@
     "имя": "data",
     "надпись": "Data и Base64",
     "каталог": "Foundation/Data-Linux-ARM64",
-    "определение": "FUMA_LINUX_CHECKED_DATA",
+    "определение": "FUMA_CHECKED_DATA",
     "исходники": [
       "Data.swift",
       "ОбщиеData.swift"
@@ -136,7 +136,7 @@
     "имя": "url-components",
     "надпись": "URLComponents FoundationEssentials",
     "каталог": "Foundation/URLComponents-Linux-ARM64",
-    "определение": "FUMA_LINUX_CHECKED_URL_COMPONENTS",
+    "определение": "FUMA_CHECKED_URL_COMPONENTS",
     "исходники": [
       "URLComponents.swift",
       "ОбщиеURL.swift"

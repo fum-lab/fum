@@ -5,7 +5,9 @@ runtime=${2:?Укажите каталог исходников или испо�
 out=${3:?Укажите новый каталог результата}
 [[ $# == 3 && "$swiftc" == /* && -x "$swiftc" ]]
 [[ -d "$runtime" || ( -f "$runtime" && -x "$runtime" ) ]]
-[[ $("$swiftc" -print-target-info | jq -er '.target.triple') == aarch64-unknown-linux-gnu ]]
+if [[ -d "$runtime" ]]; then
+  [[ $("$swiftc" -print-target-info | jq -er '.target.triple') == aarch64-unknown-linux-gnu ]]
+fi
 dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
 jq -cn -f "$dir/примеры.jq" > "$out/примеры.jsonl"
@@ -24,7 +26,7 @@ if [[ -d "$runtime" ]]; then
   [[ "${actual%% *}" == "$expected" ]]
   fum="$out/fum"
   "$swiftc" "${flags[@]}" -D FUMA_LINUX -D FUMA_EDITS -D FUMA_SEQUENCE -D FUMA_SELECTION -D FUMA_PORTABLE \
-    -D FUMA_LINUX_CHECKED_DATA "$runtime/"*.swift "$dir/"*.swift -o "$fum"
+    -D FUMA_CHECKED_DATA "$runtime/"*.swift "$dir/"*.swift -o "$fum"
 fi
 "$fum" --перевести-вызовы-в-swift < "$out/вход.jsonl" > "$out/трансляция.swift"
 "$swiftc" "${flags[@]}" "$out/трансляция.swift" -o "$out/программа"

@@ -35,7 +35,16 @@ cp "$release/"{ключи.json,примеры.jq,SHA256SUMS} "$out/"
 bash "$release/проверить.sh" "$(command -v swiftc)" "$fum" "$out/проверка"
 ```
 
+## Проверка на macOS 27.3
+
+На Apple Silicon из корня FUM соберите генератор и запустите тот же набор входов и ожидаемых результатов. Общая выборка и дополнительные регистрации собираются из одного выпуска. Имена операций сохраняют пространство `FoundationEssentials`, а сгенерированный Swift импортирует `Foundation`.
+
+```bash
+swift build --product фум-привязки
+bash Приложения/FUMA/Симуляторы/проверить-выпуск-macos.sh url-components .build/debug/фум-привязки .build/проверка-url-components
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-05 03:31:12 MSK -->
-<!-- content-sha256: sha256:8f8acede2f48d9a0dbc65a11a366c5c70d0c1e551625d09660ff839fe63a7baa -->
+<!-- last-content-edit: 2026-12-05 04:07:00 MSK -->
+<!-- content-sha256: sha256:a34032450bf7d55d31fe74ee663570318f1bd4e414d002f6aa203998ddfd7280 -->
 <!-- FUM-MD-RECENCY:END -->
