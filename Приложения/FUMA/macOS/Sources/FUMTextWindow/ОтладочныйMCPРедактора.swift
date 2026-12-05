@@ -111,6 +111,17 @@ struct ОтладочныйMCPРедактора {
         self.сеанс = сеанс
     }
 
+    func прочитатьДоску(_ данные: Data) throws -> Data {
+        guard let запрос = try JSONSerialization.jsonObject(with: данные) as? Объект,
+              let имя = запрос["name"] as? String,
+              ["editor_read_board", "editor_read_board_feed"].contains(имя),
+              let аргументы = запрос["arguments"] as? Объект
+        else { throw ОтказИстории.неверныйВход }
+        return try JSONSerialization.data(withJSONObject: вызвать(1, имя: имя, аргументы: аргументы))
+    }
+
+    func остановитьЛентуДоски() { лентаДоски.остановить() }
+
     mutating func обслужить() async throws {
         defer { лентаДоски.остановить() }
         var строка = Data()

@@ -13,9 +13,12 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private var подписка: AnyCancellable?
     private var обновлениеЗапрошено = false
     private var ожидаетсяПолныйЭкранПриЗапуске = false
+    private let читатьДоску: Bool
+    private var локальноеЧтение: ЛокальноеЧтениеДоски?
 
-    init(сеанс: СеансОкнаТекста) {
+    init(сеанс: СеансОкнаТекста, читатьДоску: Bool = false) {
         self.сеанс = сеанс
+        self.читатьДоску = читатьДоску
         let вход = Self.вход(сеанс)
         координация = ПолотноКадраMetal.Координатор(вход)
         полотно = вход.создать(координатор: координация)
@@ -86,6 +89,13 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         полныйЭкран.keyEquivalentModifierMask = [.control, .command]
         полныйЭкран.target = окно
         вид.submenu?.addItem(полныйЭкран)
+        if сеанс.обычноеОкно {
+            let чтение = NSMenuItem(title: "Разрешить локальное чтение доски",
+                action: #selector(переключитьЧтениеДоски(_:)), keyEquivalent: "")
+            чтение.target = self
+            вид.submenu?.addItem(чтение)
+            if читатьДоску { переключитьЧтениеДоски(чтение) }
+        }
         меню.addItem(вид)
         NSApp.mainMenu = меню
         окно.center()
@@ -100,6 +110,28 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         Task { сеанс.загрузитьШрифтДоски() }
         Task { await сеанс.служебныйРежим() }
         Task { await сеанс.обслужитьЛокальныйРезерв() }
+    }
+
+    @objc private func переключитьЧтениеДоски(_ пункт: NSMenuItem) {
+        if let локальноеЧтение {
+            локальноеЧтение.остановить()
+            self.локальноеЧтение = nil
+            пункт.state = .off
+            пункт.toolTip = nil
+        } else {
+            do {
+                let чтение = try ЛокальноеЧтениеДоски(сеанс: сеанс)
+                локальноеЧтение = чтение
+                пункт.state = .on
+                пункт.toolTip = чтение.путь
+            } catch {
+                NSLog("Локальное чтение доски FUMA: %@", String(describing: error))
+            }
+        }
+    }
+
+    func applicationWillTerminate(_ уведомление: Notification) {
+        локальноеЧтение?.остановить()
     }
 
     func applicationDidBecomeActive(_ уведомление: Notification) {
