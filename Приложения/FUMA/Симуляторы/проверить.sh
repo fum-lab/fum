@@ -276,6 +276,13 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   if [[ $os == ios ]]; then
     indices="$values/Индексы"
     check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$values/сверить-хеши.jq"
+    symbols="$values/Наборы-символов"
+    check "$symbols/проверка.jsonl" "$symbols/ожидание.jsonl" "$symbols/переводы.json" перевод-наборов-символов 73
+    components="$values/Компоненты-даты"
+    check "$components/проверка.jsonl" "$components/ожидание.jsonl" "$components/переводы.json" перевод-компонентов-даты 271
+    bash "$components/проверить-эффекты.sh" "$dir/$program" xcrun simctl spawn -s "$id"
+    urlErrors="$values/Ошибки-URL"
+    check "$urlErrors/проверка.jsonl" "$urlErrors/ожидание.jsonl" "$urlErrors/переводы.json" перевод-ошибок-URL 202 "$values/сверить-хеши.jq"
   fi
 
   for pair in Запись:записи Ресурс:ресурса; do

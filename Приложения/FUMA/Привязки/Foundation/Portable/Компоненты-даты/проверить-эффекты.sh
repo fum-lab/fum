@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 fum=${1:?Нужен исполняемый файл FUMA}
+shift
 rules='{
   "Foundation.TimeZone.init(identifier:String)": "версия-данных-часовых-поясов",
   "Foundation.TimeZone.secondsFromGMT(TimeZone,Date)": "версия-данных-часовых-поясов",
@@ -12,7 +13,7 @@ rules='{
 }'
 jq -cn --argjson rules "$rules" '$rules | keys[] | {id: ., "операция": "каталог-функций",
   "аргументы": {"префикс": ., "эффекты": "да"}}' |
-  "$fum" --поток-нативных-вызовов |
+  "${@}" "$fum" --поток-нативных-вызовов |
   jq -es --argjson rules "$rules" '
     (map(.id) | sort) == ($rules | keys) and
     all(.[]; .id as $key | (.["результат"] | fromjson) |
