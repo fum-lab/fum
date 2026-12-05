@@ -285,6 +285,7 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   bash "$components/проверить-эффекты.sh" "$dir/$program" xcrun simctl spawn -s "$id"
   decimals="$values/Десятичные"
   check "$decimals/проверка.jsonl" "$decimals/ожидание.jsonl" "$decimals/переводы.json" перевод-десятичных 60
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" Decimal xcrun simctl spawn -s "$id"
   urlErrors="$values/Ошибки-URL"
   check "$urlErrors/проверка.jsonl" "$urlErrors/ожидание.jsonl" "$urlErrors/переводы.json" перевод-ошибок-URL 202 "$values/сверить-хеши.jq"
 
