@@ -16,7 +16,7 @@ struct КаталогAPI: Sendable {
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
-        case постоянныйКлючРесурса, хешКлючаРесурса
+        case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
@@ -98,6 +98,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "постоянный-ключ-ресурса-URL")
             case .хешКлючаРесурса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
+            case .сохранённыеСвойстваРесурса:
+                признаки = ("чистая", "нет", "нет", "сохранённые-свойства-ресурса-URL")
             case .компонентыURL:
                 признаки = ("чистая", "нет", "нет", "явные-компоненты-URL")
             case .изменениеКомпонентовURL, .схемаURL, .портURL, .кодировкаURL:
@@ -198,6 +200,59 @@ struct КаталогAPI: Sendable {
             }
             задать("Foundation.URLResourceKey.hashValue(URLResourceKey)", "Int",
                    "{ $0.hashValue } as @Sendable (URLResourceKey) -> Int", .хешКлючаРесурса)
+            let свойстваРесурса: [(String, [String])] = [
+                ("Bool?", [
+                    "hasHiddenExtension", "isAliasFile", "isApplication",
+                    "isDirectory", "isExcludedFromBackup", "isExecutable",
+                    "isHidden", "isMountTrigger", "isPackage",
+                    "isReadable", "isRegularFile", "isSymbolicLink",
+                    "isSystemImmutable", "isUbiquitousItem", "isUserImmutable",
+                    "isVolume", "isWritable", "ubiquitousItemDownloadRequested",
+                    "ubiquitousItemHasUnresolvedConflicts", "ubiquitousItemIsDownloading", "ubiquitousItemIsUploaded",
+                    "ubiquitousItemIsUploading", "volumeIsAutomounted", "volumeIsBrowsable",
+                    "volumeIsEjectable", "volumeIsEncrypted", "volumeIsInternal",
+                    "volumeIsJournaling", "volumeIsLocal", "volumeIsReadOnly",
+                    "volumeIsRemovable", "volumeIsRootFileSystem", "volumeSupportsAdvisoryFileLocking",
+                    "volumeSupportsCasePreservedNames", "volumeSupportsCaseSensitiveNames", "volumeSupportsCompression",
+                    "volumeSupportsExtendedSecurity", "volumeSupportsHardLinks", "volumeSupportsJournaling",
+                    "volumeSupportsPersistentIDs", "volumeSupportsRenaming", "volumeSupportsRootDirectoryDates",
+                    "volumeSupportsSparseFiles", "volumeSupportsSymbolicLinks", "volumeSupportsVolumeSizes",
+                    "volumeSupportsZeroRuns"
+                ]),
+                ("Date?", [
+                    "addedToDirectoryDate", "attributeModificationDate", "contentAccessDate",
+                    "contentModificationDate", "creationDate", "volumeCreationDate"
+                ]),
+                ("Int?", [
+                    "documentIdentifier", "fileAllocatedSize", "fileSize",
+                    "labelNumber", "linkCount", "preferredIOBlockSize",
+                    "totalFileAllocatedSize", "totalFileSize", "volumeAvailableCapacity",
+                    "volumeMaximumFileSize", "volumeResourceCount", "volumeTotalCapacity"
+                ]),
+                ("NSError?", [
+                    "ubiquitousItemDownloadingError", "ubiquitousItemUploadingError"
+                ]),
+                ("String?", [
+                    "canonicalPath", "localizedLabel", "localizedName",
+                    "localizedTypeDescription", "name", "path",
+                    "ubiquitousItemContainerDisplayName", "volumeLocalizedFormatDescription", "volumeLocalizedName",
+                    "volumeName", "volumeUUIDString"
+                ]),
+                ("URL?", [
+                    "parentDirectory", "volume", "volumeURLForRemounting"
+                ]),
+                ("URLFileResourceType?", [
+                    "fileResourceType"
+                ])
+            ]
+            for (тип, поля) in свойстваРесурса {
+                for поле in поля {
+                    задать("Foundation.URLResourceValues.\(поле)(URLResourceValues)", тип,
+                           "{ $0.\(поле) } as @MainActor @Sendable (URLResourceValues) -> \(тип)", .сохранённыеСвойстваРесурса)
+                }
+            }
+            задать("Foundation.URLResourceValues.init()", "URLResourceValues",
+                   "{ URLResourceValues() } as @MainActor @Sendable () -> URLResourceValues", .сохранённыеСвойстваРесурса)
             // Строим точные формы регистрации для встроенных целых. У перегрузки
             // другого типа и даже у одноимённого свойства могут быть свои эффекты.
             func поляПары(_ первое: String, _ типПервого: String, _ второе: String, _ типВторого: String) -> String {
