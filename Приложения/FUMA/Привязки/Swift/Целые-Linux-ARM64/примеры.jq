@@ -143,3 +143,9 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
   ($type + "-переполнение-" + $wrap.name) as $slot |
   assignment($type; $pair; $slot; $wrap)
 )
+,
+(
+  ("0", (if $signed then $w.min else $w.umax end)) as $value |
+  caseFor($type; ("+("+$type+")"); {"1":$value}; $value) |
+  .id += (if $value == "0" then "-ноль" else "-граница" end)
+)
