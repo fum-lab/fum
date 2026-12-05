@@ -60,12 +60,14 @@ public struct ПамятьТекстаFUMA: Codable, Equatable, Sendable {
     public let номер: Int
     public let текст: String
     public let начало, конец: Int
+    public let колонкаКурсора: Int?
 
-    public init(номер: Int, текст: String, начало: Int, конец: Int) {
+    public init(номер: Int, текст: String, начало: Int, конец: Int, колонкаКурсора: Int? = nil) {
         self.номер = номер
         self.текст = текст
         self.начало = начало
         self.конец = конец
+        self.колонкаКурсора = колонкаКурсора
     }
 }
 
