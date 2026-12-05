@@ -240,6 +240,10 @@ public extension ХранилищеВерсийFUMA where Снимок == Сни
                     источник: $0.диапазон.lowerBound) }
                 break
             }
+            if let данные = ветвь.происхождение, (try? JSONDecoder().decode(СледВыборочнойОтменыFUMA.self, from: данные)) != nil {
+                результат += осталось.map { $0.получить($0.диапазон, в: ссылка, как: .неизвестно, источник: nil) }
+                break
+            }
             let раньше = try версия(родитель)
             let перенос = ветвь.происхождение.flatMap { try? JSONDecoder().decode(СледВосстановленияFUMA.self, from: $0) }
             let правка = try перенос?.правка ?? ветвь.происхождение.flatMap {
