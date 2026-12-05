@@ -117,3 +117,16 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
     )
   ) | .["штатныйКортеж"] = true
 )
+,
+(
+  ({op:"&=", left:"10", right:"12", result:"8"},
+   {op:"|=", left:"10", right:"12", result:"14"},
+   {op:"^=", left:"10", right:"12", result:"6"},
+   {op:"&<<=", left:"1", right:(($w.width+1)|tostring), result:"2"},
+   {op:"&>>=", left:(if $signed then "-2" else "32" end), right:(($w.width+1)|tostring),
+    result:(if $signed then "-1" else "16" end)}) as $bit |
+  ($type + "-бит-" + ({"&=":"и","|=":"или","^=":"исключающее","&<<=":"влево","&>>=":"вправо"}[$bit.op])) as $slot |
+  (caseFor($type; ("|("+$pair+")"); {"1":$bit.left,"2":"0","сохранить":$slot}; (("@"+$slot)|tojson)) | .id = ($slot+"-начало")),
+  (caseFor($type; ($bit.op+"("+$pair+") mutating"); {"1":("@"+$slot),"2":$bit.right}; "null") | .id = $slot),
+  (caseFor($type; ("|("+$pair+")"); {"1":("@"+$slot),"2":"0"}; $bit.result) | .id = ($slot+"-итог"))
+)
