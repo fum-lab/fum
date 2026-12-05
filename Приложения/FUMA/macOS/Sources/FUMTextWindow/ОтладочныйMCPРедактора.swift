@@ -234,6 +234,8 @@ struct ОтладочныйMCPРедактора {
                                       "height": ["type": "integer", "minimum": 110, "maximum": 440]])])
             схемы.append(["name": "editor_test_key", "description": "Подать до восьми синтетических нажатий R изолированному окну",
                 "inputSchema": объект(["count": ["type": "integer", "minimum": 1, "maximum": 8]])])
+            схемы.append(["name": "editor_test_history_move", "description": "Проверить отмену или повтор изолированного редактора",
+                "inputSchema": объект(["command": ["type": "string", "enum": ["отменить", "повторить"]]], обязательные: ["command"])])
             схемы.append(["name": "editor_test_scroll", "description": "Подать событие колеса изолированному окну",
                 "inputSchema": объект(["steps": ["type": "integer", "minimum": -32, "maximum": 32, "not": ["const": 0]]], обязательные: ["steps"])])
             схемы.append(["name": "editor_test_pixels", "description": "Свидетельство снимка текстуры подтверждённого кадра",
@@ -290,6 +292,17 @@ struct ОтладочныйMCPРедактора {
                 guard сеанс.номерКадра - прежнийКадр == число else { throw ОтказИстории.неверныйВход }
                 return результатИнструмента(id, "Проверочный ввод принят", ["frame": сеанс.номерКадра])
             } catch { return отказИнструмента(id, "Ввод тестовой поверхности: \(error)") }
+        case "editor_test_history_move" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard Set(аргументы.keys) == ["command"], let имя = аргументы["command"] as? String,
+                      let команда = КомандаИсторииFUMA(rawValue: имя), команда == .отменить || команда == .повторить
+                else { throw ОтказИстории.неверныйВход }
+                let итог = try сеанс.переходИстории(команда)
+                return try результатИнструмента(id, "Переход истории", [
+                    "outcome": итог.rawValue, "version": сериализовать(сеанс.ссылкаНаВерсию),
+                    "frame": сеанс.номерКадра,
+                ])
+            } catch { return отказИнструмента(id, "Переход истории: \(error)") }
         case "editor_test_scroll" where сеанс.изолированнаяПроверкаMCP:
             do {
                 struct Запрос: Decodable { let steps: Int }
