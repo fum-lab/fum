@@ -74,7 +74,7 @@ struct КаталогAPI: Sendable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
-        case значениеКлючаРесурса, ресурсКомплекта
+        case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
@@ -154,6 +154,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "упорядоченные-пары-шаблона-URL")
             case .постоянныйКлючРесурса:
                 признаки = ("чистая", "нет", "нет", "постоянный-ключ-ресурса-URL")
+            case .хешМножестваИндексов:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-множества-индексов")
             case .хешКлючаРесурса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
             case .значениеКлючаРесурса:
@@ -260,6 +262,8 @@ struct КаталогAPI: Sendable {
                 задать("Foundation.URLResourceKey.\(ключ)()", "URLResourceKey",
                        "{ URLResourceKey.\(ключ) } as @Sendable () -> URLResourceKey", .постоянныйКлючРесурса)
             }
+            задать("Foundation.IndexSet.hashValue(IndexSet)", "Int",
+                   "{ $0.hashValue } as @Sendable (IndexSet) -> Int", .хешМножестваИндексов)
             задать("Foundation.URLResourceKey.hashValue(URLResourceKey)", "Int",
                    "{ $0.hashValue } as @Sendable (URLResourceKey) -> Int", .хешКлючаРесурса)
             задать("Foundation.URLResourceKey.!=(URLResourceKey,URLResourceKey)", "Bool",
@@ -980,6 +984,13 @@ static func обзорКандидатовLinux() throws -> Data {
             добавить(имя, тип, код, проверить, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
             return
         }
+        if имя == "Foundation.IndexSet.Index.description(IndexSet.Index)", тип == "String",
+           выражение == "{ $0.description } as @Sendable (IndexSet.Index) -> String" {
+            let описать: @Sendable (КурсорIndexSet) -> String = { $0.индекс.description }
+            let код = "{ $0.индекс.description } as @Sendable (КурсорIndexSet) -> String"
+            добавить(имя, тип, код, описать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
         if let граница = Self.границыIndexSet[имя], тип == "IndexSet.Index",
            выражение == "{ $0.\(граница) } as @Sendable (IndexSet) -> IndexSet.Index" {
             let создать: @Sendable (IndexSet) -> КурсорIndexSet = { набор in
@@ -1286,7 +1297,8 @@ static func обзорКандидатовLinux() throws -> Data {
         if операции.contains(where: {
             Self.границыIndexSet[$0] != nil || Self.переходыКурсораIndexSet[$0] != nil ||
                 Self.сравненияКурсоровIndexSet[$0] != nil ||
-                $0 == "Foundation.IndexSet.subscript(IndexSet,IndexSet.Index)"
+                $0 == "Foundation.IndexSet.subscript(IndexSet,IndexSet.Index)" ||
+                $0 == "Foundation.IndexSet.Index.description(IndexSet.Index)"
         }) {
             строки.append("""
                 struct КурсорIndexSet: Sendable {

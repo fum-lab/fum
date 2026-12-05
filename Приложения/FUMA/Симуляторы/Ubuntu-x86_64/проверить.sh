@@ -83,6 +83,8 @@ fi
 }
 проверитьПереводFoundation() {
     local dir=$1 exe=$2 object=$3 count=$4 sha input source
+    local normalize_rows=(jq -cS 'del(.["процесс"])')
+    if [[ $# == 5 ]]; then normalize_rows=(jq -cSe -s -f "$5"); fi
     source="$exe.swift"
     input="$dir/проверка.jsonl"
     test "$(wc -l <"$input")" -eq "$count"
@@ -91,15 +93,15 @@ fi
     ./fum --перевести-вызовы-в-swift <"$input" > "$source"
     test "$(sha256sum < "$source" | cut -d' ' -f1)" = "$sha"
     собратьПрограмму "$exe" "$object" "$source"
-    ./fum --поток-нативных-вызовов <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
-    "./$exe" <"$input" | jq -cS 'del(."процесс")' | cmp "$dir/ожидание.jsonl" -
+    ./fum --поток-нативных-вызовов <"$input" | "${normalize_rows[@]}" | cmp "$dir/ожидание.jsonl" -
+    "./$exe" <"$input" | "${normalize_rows[@]}" | cmp "$dir/ожидание.jsonl" -
     echo "$dir $count/$count $sha"
 }
 проверитьПереносимыеТипы() {
     local dir=Foundation/Portable
     проверитьПереводFoundation "$dir" перевод-типов portable.o 412
     проверитьПереводFoundation "$dir/Время" перевод-времени время.o 707
-    проверитьПереводFoundation "$dir/Индексы" перевод-индексов индексы.o 129
+    проверитьПереводFoundation "$dir/Индексы" перевод-индексов индексы.o 138 "$dir/Индексы/сверить-ответы.jq"
     bash "$dir/проверить-файл.sh" ./fum ./перевод-типов
     проверитьСФайлом Запись записи запись
     проверитьСФайлом Ресурс ресурса ресурс

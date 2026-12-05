@@ -127,3 +127,12 @@
 {"id":"127","операция":"Foundation.IndexSet.Index.>=(IndexSet.Index,IndexSet.Index)","аргументы":{"1":"@emptyCursor","2":"@lastCursor"}}
 {"id":"128","операция":"Foundation.IndexSet.startIndex(IndexSet)","аргументы":{"1":"@equalSnapshot","сохранить":"equalCursor"}}
 {"id":"129","операция":"Foundation.IndexSet.Index.==(IndexSet.Index,IndexSet.Index)","аргументы":{"1":"@equalCursor","2":"@firstCursor"}}
+{"id":"130","операция":"Foundation.IndexSet.Index.description(IndexSet.Index)","аргументы":{"1":"@firstCursor"}}
+{"id":"131","операция":"Foundation.IndexSet.Index.description(IndexSet.Index)","аргументы":{"1":"@emptyCursor"}}
+{"id":"132","операция":"Foundation.IndexSet.description(IndexSet)","аргументы":{"1":"@equalSnapshot"}}
+{"id":"133","операция":"Foundation.IndexSet.debugDescription(IndexSet)","аргументы":{"1":"@equalSnapshot"}}
+{"id":"134","операция":"Foundation.IndexSet.underestimatedCount(IndexSet)","аргументы":{"1":"@equalSnapshot"}}
+{"id":"135","операция":"Foundation.IndexSet.underestimatedCount(IndexSet)","аргументы":{"1":"@both"}}
+{"id":"136","операция":"Foundation.IndexSet.formIntersection(IndexSet,IndexSet) mutating","аргументы":{"1":"@xor","2":"@equalSnapshot"}}
+{"id":"hash-first","операция":"Foundation.IndexSet.hashValue(IndexSet)","аргументы":{"1":"@equalSnapshot"}}
+{"id":"hash-second","операция":"Foundation.IndexSet.hashValue(IndexSet)","аргументы":{"1":"@xor"}}
