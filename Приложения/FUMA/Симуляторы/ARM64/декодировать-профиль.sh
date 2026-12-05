@@ -39,10 +39,20 @@ jq -e --slurpfile registers "$1" '
           key: $record.key,
           value: {
             "слово": $record.value,
-            "поля": [.fieldsets[0].values[] | select(.name != null) | {
-              "имя": .name,
-              "части": [.rangeset[] | {"смещение":.start,"ширина":.width,"биты":extract($word)}]
-            }]
+            "поля": [.fieldsets[0].values[] | select(.name != null) |
+              . as $field |
+              [.rangeset[] | {"смещение":.start,"ширина":.width,"биты":extract($word)}] as $parts |
+              [$field.value.constraints.values[]? | select(._type == "Values.Value") |
+                .value | strings | sub("^\u0027";"") | sub("\u0027$";"")] as $encodings |
+              {
+                "имя": $field.name,
+                "части": $parts,
+                "допустимоеЗначение": (
+                  if ($parts|length) == 1 and ($encodings|index($parts[0]."биты")) != null
+                  then true else null end
+                )
+              }
+            ]
           }
         }
         end

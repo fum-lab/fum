@@ -9,6 +9,31 @@ def disjunction($a; $b):
   elif $a == false and $b == false then false
   else null end;
 
+def numeric:
+  if ._type == "AST.Integer" and (.value|type) == "number"
+     and .value >= -4294967296 and .value <= 4294967296 then .value
+  elif ._type == "AST.Function" and (.name == "UInt" or .name == "SInt")
+       and .parameters == [] and (.arguments|length) == 1
+       and .arguments[0]._type == "Types.Field" then
+    .name as $interpretation |
+    .arguments[0].value as $field |
+    if $field.state != "AArch64" or $field.instance != null or $field.slices != null then null
+    else
+      [$profile[0]."регистры"[$field.name]."поля"[]? | select(."имя" == $field.field)] as $fields |
+      if ($fields|length) != 1 or $fields[0]."допустимоеЗначение" != true
+         or ($fields[0]."части"|length) != 1 then null
+      else
+        $fields[0]."части"[0]."биты" as $bits |
+        if ($bits | test("^[01]{1,32}$") | not) then null
+        else
+          reduce ($bits | explode[]) as $digit
+            (if $interpretation == "SInt" and $bits[0:1] == "1" then -1 else 0 end;
+             . * 2 + ($digit - 48))
+        end
+      end
+    end
+  else null end;
+
 def evaluate($features):
   if ._type == "AST.Bool" and (.value | type) == "boolean" then .value
   elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
@@ -22,19 +47,29 @@ def evaluate($features):
     (.right | evaluate($features)) as $right |
     if .op == "&&" then conjunction($left; $right)
     else disjunction($left; $right) end
+  elif ._type == "AST.BinaryOp" and (.op == "==" or .op == "<" or .op == ">" or .op == ">=") then
+    (.left | numeric) as $left |
+    (.right | numeric) as $right |
+    if $left == null or $right == null then null
+    elif .op == "==" then $left == $right
+    elif .op == "<" then $left < $right
+    elif .op == ">" then $left > $right
+    else $left >= $right end
   else null end;
 
 if ."схема" != "fum.a64-form-inventory.1" or ($profile | length) != 1
    or $profile[0]."схема" != "fum.arm64-register-profile.1"
-   or ($profile[0]."источник" != ."источник") then
+   or ($profile[0]."источник" != ."источник") or ($rules|length) != 1
+   or $rules[0]."схема" != "fum.a64-el1-feature-rules.1" or $rules[0]."источник" != ."источник" then
   error("Неизвестный каталог форм или профиль регистров")
 else
-  [$profile[0]."регистры".ID_AA64ISAR0_EL1."поля"[]? |
-    select(."имя" == "CRC32") | ."части"] as $crc32 |
-  (if $crc32 == [[{"смещение":16,"ширина":4,"биты":"0001"}]] then true
-   elif $crc32 == [[{"смещение":16,"ширина":4,"биты":"0000"}]] then false
-   else null end) as $crc32Available |
-  {FEAT_CRC32: $crc32Available} as $features |
+  ($profile[0]."регистры".CurrentEL."слово" == "0000000000000004") as $el1 |
+  ($rules[0]."правила" | group_by(."признак") | map(
+    .[0]."признак" as $feature |
+    (if $el1 then map(."условие" | evaluate({})) | map(select(. != null)) | unique else [] end) as $values |
+    if ($values|length) > 1 then error("Противоречивые условия признака: " + $feature)
+    else {key:$feature,value:$values[0]} end
+  ) | from_entries) as $features |
   {
     "схема": "fum.a64-form-conditions.1",
     "источник": ."источник",
