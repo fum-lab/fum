@@ -48,6 +48,13 @@ import Testing
         let определение = try команда("определение", ссылка)
         struct Определение: Decodable { let версия: Int }
         #expect(try JSONDecoder().decode(Определение.self, from: определение).версия == версия)
+        struct Причины: Decodable {
+            let достигнуты: [String]
+            let недоступны: [String]
+        }
+        let причины = try JSONDecoder().decode(Причины.self, from: команда("причины", ссылка))
+        #expect(причины.достигнуты.count == 2 * версия + 1)
+        #expect(причины.недоступны.isEmpty)
         let ответ = try команда("повторить", ссылка)
         struct Результат: Decodable {
             struct Значение: Decodable { let значение: String }
