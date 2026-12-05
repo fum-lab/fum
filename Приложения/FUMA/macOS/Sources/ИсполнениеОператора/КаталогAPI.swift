@@ -481,6 +481,9 @@ static func обзорКандидатовLinux() throws -> Data {
         #endif
         #if FUMA_LINUX
         подключитьLinux()
+        #if FUMA_LINUX_CHECKED_DOUBLE
+        подключитьDoubleLinux()
+        #endif
         #if FUMA_LINUX_CHECKED_DATA
         подключитьDataLinux()
         #endif

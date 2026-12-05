@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+swiftc=${1:?Укажите путь к swiftc}
+fum=${2:?Укажите путь к рантайму Linux}
+out=${3:?Укажите новый каталог результата}
+[[ $# == 3 && -x "$swiftc" && -x "$fum" ]]
+dir=$(cd "$(dirname "$0")" && pwd)
+mkdir "$out"
+jq -cn -f "$dir/примеры.jq" > "$out/примеры.jsonl"
+jq -c 'del(.["результат"])' "$out/примеры.jsonl" > "$out/вход.jsonl"
+jq -csS 'map({id,"результат":.["результат"]})' "$out/примеры.jsonl" > "$out/ожидание.json"
+"$fum" --перевести-вызовы-в-swift < "$out/вход.jsonl" > "$out/трансляция.swift"
+"$swiftc" -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+  "$out/трансляция.swift" -o "$out/программа"
+"$fum" --поток-нативных-вызовов < "$out/вход.jsonl" > "$out/рантайм.jsonl"
+"$out/программа" < "$out/вход.jsonl" > "$out/программа.jsonl"
+for mode in рантайм программа; do
+  jq -csS 'map(del(.["процесс"]))' "$out/$mode.jsonl" | cmp "$out/ожидание.json" -
+done
+jq -c '{id,"операция":"каталог-функций","аргументы":{"префикс":.["операция"],"эффекты":"да"}}' \
+  "$out/примеры.jsonl" |
+  "$fum" --поток-нативных-вызовов > "$out/каталог.jsonl"
+jq -es --slurpfile cases "$out/примеры.jsonl" '
+  map({id,functions:(.["результат"] | fromjson | .["функции"])}) as $actual |
+  ($actual | map(.id)) == ($cases | map(.id)) and
+  all(range(0; $cases | length); . as $i |
+    $actual[$i].functions | length == 1 and (
+    .[0] | .["операция"] == $cases[$i]["операция"] and
+      .["возвращает"] == "Double" and
+      .["эффекты"]["основание"] == "скалярная-арифметика-Double" and
+      .["эффекты"]["чистота"] == "чистая" and .["эффекты"]["вводВывод"] == "нет"))
+' "$out/каталог.jsonl" >/dev/null
+wc -l < "$out/вход.jsonl"
