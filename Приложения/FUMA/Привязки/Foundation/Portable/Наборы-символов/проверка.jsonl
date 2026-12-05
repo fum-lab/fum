@@ -42,3 +42,12 @@
 {"id":"42","операция":"Foundation.CharacterSet.isDisjoint(CharacterSet,CharacterSet)","аргументы":{"1":"@inverted","2":"@left"}}
 {"id":"43","операция":"Foundation.CharacterSet.invert(CharacterSet) mutating","аргументы":{"1":"@inverted"}}
 {"id":"44","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@inverted","2":"@left"}}
+{"id":"45","операция":"Foundation.CharacterSet.init()","аргументы":{"сохранить":"freshEmpty"}}
+{"id":"46","операция":"Foundation.CharacterSet.==(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@freshEmpty"}}
+{"id":"47","операция":"Foundation.CharacterSet.!=(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@freshEmpty"}}
+{"id":"48","операция":"Foundation.CharacterSet.hasMember(CharacterSet,UInt8)","аргументы":{"1":"@empty","2":"1"}}
+{"id":"49","операция":"Foundation.CharacterSet.isSubset(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@freshEmpty"}}
+{"id":"50","операция":"Foundation.CharacterSet.isSuperset(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@freshEmpty"}}
+{"id":"51","операция":"Foundation.CharacterSet.isStrictSubset(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@freshEmpty"}}
+{"id":"52","операция":"Foundation.CharacterSet.isStrictSuperset(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@freshEmpty"}}
+{"id":"53","операция":"Foundation.CharacterSet.isStrictSubset(CharacterSet,CharacterSet)","аргументы":{"1":"@empty","2":"@left"}}
