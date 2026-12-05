@@ -34,6 +34,11 @@ struct ОтладочныйMCPРедактора {
         let start, limit: Int
     }
 
+    private struct ЗапросСрезаЖурналов: Decodable {
+        let session: UUID
+        let frames, versions: ЗапросЛентыПереходов
+    }
+
     private struct АдресВыборки: Codable {
         let start, end: Int
         let version: СсылкаНаВерсиюFUMA
@@ -143,6 +148,7 @@ struct ОтладочныйMCPРедактора {
             return схема
         }
         let целое: Объект = ["type": "integer", "minimum": 0]
+        let пределСтраницы: Объект = ["type": "integer", "minimum": 1, "maximum": Self.пределСтраницыЛенты]
         let версия = объект(["номер": целое, "хэшЗаписи": ["type": "string", "pattern": "^[0-9a-f]{64}$"]],
             обязательные: ["номер", "хэшЗаписи"])
         let адрес = объект(["start": целое, "end": целое, "version": версия], обязательные: ["start", "end", "version"])
@@ -170,6 +176,12 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект(["start": ["type": "integer", "minimum": 1],
                                     "limit": ["type": "integer", "minimum": 1, "maximum": Self.пределСтраницыЛенты]],
                                    обязательные: ["start", "limit"])],
+            ["name": "editor_read_history_slice", "description": "Связать страницы предъявлений и переходов по адресам версий",
+             "inputSchema": объект(["session": ["type": "string", "format": "uuid"],
+                                    "frames": объект(["start": целое, "limit": пределСтраницы], обязательные: ["start", "limit"]),
+                                    "versions": объект(["start": ["type": "integer", "minimum": 1], "limit": пределСтраницы],
+                                                       обязательные: ["start", "limit"])],
+                                   обязательные: ["session", "frames", "versions"])],
             ["name": "editor_restore_selection", "description": "Восстановить фрагмент из записанной версии в текущую выборку",
              "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
                                    обязательные: ["target", "source", "revision"])],
@@ -249,6 +261,24 @@ struct ОтладочныйMCPРедактора {
                 let страница = try сеанс.лентаПереходов(сЗаписи: запрос.start, предел: запрос.limit)
                 return try результатИнструмента(id, "Страница ленты переходов", ["page": сериализовать(страница)])
             } catch { return отказИнструмента(id, "Лента переходов: \(error)") }
+        case "editor_read_history_slice":
+            do {
+                guard Set(аргументы.keys) == ["session", "frames", "versions"],
+                      let кадры = аргументы["frames"] as? Объект, Set(кадры.keys) == ["start", "limit"],
+                      let версии = аргументы["versions"] as? Объект, Set(версии.keys) == ["start", "limit"]
+                else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let запрос = try JSONDecoder().decode(ЗапросСрезаЖурналов.self, from: данные)
+                let пределы = 1...Self.пределСтраницыЛенты
+                guard пределы.contains(запрос.frames.limit), пределы.contains(запрос.versions.limit)
+                else { throw ОтказИстории.неверныйВход }
+                let срез = try сеанс.срезЖурналов(сеансПоказа: запрос.session,
+                    предъявления: (запрос.frames.start, запрос.frames.limit), версии: (запрос.versions.start, запрос.versions.limit))
+                return try результатИнструмента(id, "Срез журналов редактора", [
+                    "session": срез.сеансПоказа.uuidString, "frames": сериализовать(срез.предъявления),
+                    "versions": сериализовать(срез.версии), "links": сериализовать(срез.связи),
+                ])
+            } catch { return отказИнструмента(id, "Срез журналов: \(error)") }
         case "editor_test_restore_pointer" where сеанс.изолированнаяПроверкаMCP:
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
             catch { return отказИнструмента(id, "Проверка указания: \(error)") }

@@ -76,7 +76,7 @@ struct СеансПроверки {
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history",
-            "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed",
+            "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
@@ -277,6 +277,18 @@ func выполнить() throws {
               переходы.переходы.map(\.в.номер) == [1, 2], переходы.следующаяЗапись == nil,
               !переходы.неполныйХвост
         else { throw ОтказПроверки.результат("архивная страница переходов") }
+        let срез = try сеанс.инструмент("editor_read_history_slice", ["session": архивныйСеанс.uuidString,
+            "frames": ["start": 0, "limit": 1], "versions": ["start": 2, "limit": 1]])
+        guard let связи = срез["links"] as? [Объект], связи.count == 1,
+              let связь = связи.first, связь["записьПоказа"] as? Int == 0,
+              связь["записьСоздания"] as? Int == 1,
+              let версияПоказа = связь["версия"] as? Объект,
+              версияПоказа["номер"] as? Int == 1,
+              версияПоказа["хэшЗаписи"] as? String == переходы.переходы[0].в.хэшЗаписи,
+              let страницаВерсий = срез["versions"] as? Объект,
+              let записиВерсий = страницаВерсий["переходы"] as? [Объект],
+              записиВерсий.count == 1, записиВерсий.first?["номер"] as? Int == 2
+        else { throw ОтказПроверки.результат("связь показа с версией вне страницы переходов") }
         let вход: Объект = ["query": "a", "depth": 3]
         let ответ = try сеанс.инструмент("editor_search_history", вход)
         let толькоТекущая = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 1])
