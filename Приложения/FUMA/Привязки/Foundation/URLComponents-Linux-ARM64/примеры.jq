@@ -270,3 +270,22 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
   row("clear-encoded-host";$setter;{"1":"@query-target","2":"null"};"null"),
   row("read-cleared-host";$getter;{"1":"@query-target"};"null")
 )
+,
+(
+  def check($id;$name;$args;$result):
+    {id:$id,"операция":("FoundationEssentials.URL."+$name),"аргументы":$args,"результат":$result};
+  (
+    ({id:"web",source:"https://h.example.invalid/a/./b/../c?q=../#./",target:"https://h.example.invalid/a/c?q=../#./"},
+     {id:"file",source:"file:///fum-fixture/./a/../b/",target:"file:///fum-fixture/b/"}) |
+    . as $case | ("standard-"+.id) as $slot |
+    check($slot+"-source";"init(string:String)";{"1":(.source|tojson),"сохранить":$slot};("@"+$slot|tojson)),
+    check($slot+"-copy";"standardized(URL)";
+          {"1":("@!"+$slot),"сохранить":($slot+"-copy")};("@"+$slot+"-copy"|tojson)),
+    check($slot+"-normalized";"absoluteString(URL)";{"1":("@"+$slot+"-copy")};($case.target|tojson)),
+    check($slot+"-unchanged";"absoluteString(URL)";{"1":("@!"+$slot)};($case.source|tojson)),
+    check($slot+"-mutable";"absoluteURL(URL)";
+          {"1":("@!"+$slot),"сохранить":($slot+"-mutable")};("@"+$slot+"-mutable"|tojson)),
+    check($slot+"-edit";"standardize(URL) mutating";{"1":("@"+$slot+"-mutable")};"null"),
+    check($slot+"-same";"==(URL,URL)";{"1":("@"+$slot+"-mutable"),"2":("@"+$slot+"-copy")};"true")
+  )
+)

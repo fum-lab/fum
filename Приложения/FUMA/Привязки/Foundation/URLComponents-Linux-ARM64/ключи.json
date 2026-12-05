@@ -33,6 +33,8 @@
   "Foundation.URL.relativePath(URL)",
   "Foundation.URL.relativeString(URL)",
   "Foundation.URL.scheme(URL)",
+  "Foundation.URL.standardize(URL) mutating",
+  "Foundation.URL.standardized(URL)",
   "Foundation.URL.user(URL,Bool)",
   "Foundation.URLComponents.!=(URLComponents,URLComponents)",
   "Foundation.URLComponents.==(URLComponents,URLComponents)",

@@ -460,6 +460,8 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.relativePath(URL)", "String", "{ $0.relativePath } as @Sendable (URL) -> String", .компонентыURL)
             задать("FoundationEssentials.URL.relativeString(URL)", "String", "{ $0.relativeString } as @Sendable (URL) -> String", .компонентыURL)
             задать("FoundationEssentials.URL.scheme(URL)", "String?", "{ $0.scheme } as @Sendable (URL) -> String?", .компонентыURL)
+            задать("FoundationEssentials.URL.standardize(URL) mutating", "Void", "{ $0.standardize() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            задать("FoundationEssentials.URL.standardized(URL)", "URL", "{ $0.standardized } as @Sendable (URL) -> URL", .компонентыURL)
             задать("FoundationEssentials.URL.user(URL,Bool)", "String?", "{ $0.user(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
             задать("FoundationEssentials.URL.!=(URL,URL)", "Bool", "{ $0 != $1 } as @Sendable (URL, URL) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URL.==(URL,URL)", "Bool", "{ $0 == $1 } as @Sendable (URL, URL) -> Bool", .компонентыURL)
