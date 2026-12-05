@@ -1,11 +1,11 @@
 import Foundation
 
 /// Вход разбиения в единицах шрифта. Отсутствие продвижения обозначает перевод строки.
-struct ЗапросРазбиенияСтрокFUMA: Codable, Equatable, Sendable {
-    let ширина: Int
-    let продвижения: [Int?]
+public struct ЗапросРазбиенияСтрокFUMA: Codable, Equatable, Sendable {
+    public let ширина: Int
+    public let продвижения: [Int?]
 
-    func выполнить(_ программа: ОпределениеОператора) throws -> [Range<Int>] {
+    public func выполнить(_ программа: ОпределениеОператора) throws -> [Range<Int>] {
         let ответ = try ВводТекстаFUMA.выполнить(программа, self)
         return try JSONDecoder().decode([[Int]].self, from: ответ).map { границы in
             guard границы.count == 2, границы[0] >= 0, границы[0] <= границы[1],
