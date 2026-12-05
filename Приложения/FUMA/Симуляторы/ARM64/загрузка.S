@@ -36,6 +36,48 @@
     mov w11, #FUMA_EXPECTED_PCI
     cmp w12, w11
     b.ne .Lfailure
+
+#ifdef FUMA_EXPECTED_PCI_CAPS
+    // Conventional PCI capabilities. A bounded walk rejects malformed links and cycles.
+    ldrh w10, [x9, #6]
+    tbz w10, #4, .Lfailure
+    ldrb w10, [x9, #0x34]
+    mov w11, #48
+    mov w13, #0
+.LscanCaps:
+    cbz w10, .LcheckCaps
+    cmp w10, #0x40
+    b.lo .Lfailure
+    tst w10, #3
+    b.ne .Lfailure
+    add x12, x9, x10
+    ldrb w10, [x12, #1]
+    ldrb w14, [x12]
+    cmp w14, #9
+    b.ne .LnextCap
+    ldrb w14, [x12, #3]
+    cmp w14, #1
+    b.eq .LcommonCap
+    cmp w14, #2
+    b.ne .LnextCap
+    ldrb w14, [x12, #2]
+    cmp w14, #20
+    b.lo .Lfailure
+    orr w13, w13, #2
+    b .LnextCap
+.LcommonCap:
+    ldrb w14, [x12, #2]
+    cmp w14, #16
+    b.lo .Lfailure
+    orr w13, w13, #1
+.LnextCap:
+    subs w11, w11, #1
+    b.ne .LscanCaps
+    cbnz w10, .Lfailure
+.LcheckCaps:
+    cmp w13, #FUMA_EXPECTED_PCI_CAPS
+    b.ne .Lfailure
+#endif
 #endif
 #ifdef FUMA_BLOCK
     bl .LreadOperand

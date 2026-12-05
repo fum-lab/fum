@@ -69,8 +69,8 @@ case "${1:-}" in
         ;;
     --vz-pci)
         [[ $# == 1 ]]
-        assemble vz-pci -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
-        assemble vz-pci-control -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1043
+        assemble vz-pci -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_EXPECTED_PCI_CAPS=3
+        assemble vz-pci-control -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_EXPECTED_PCI_CAPS=7
         build_vz
         truncate -s 4096 "$output/vz-disk.raw"
         bounded "$output/vz" --проверить-arm64 "$output/vz-pci.Image" "$output/vz-disk.raw" > "$output/vz-pci.stdout"
