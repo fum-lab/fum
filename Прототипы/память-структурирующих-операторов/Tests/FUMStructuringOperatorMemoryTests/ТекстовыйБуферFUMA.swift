@@ -624,6 +624,9 @@ func самособранныйПрофильПовторяетТекстову�
         let ответ = try AutomationExecutor.выполнить(программа, вход: .текст(вход)).результат
         guard case .текст(let json) = ответ else { Issue.record("Ожидался JSON диапазонов строк"); continue }
         #expect(try JSONDecoder().decode([[Int]].self, from: Data(json.utf8)) == ожидание)
+        let запрос = try JSONDecoder().decode(ЗапросРазбиенияСтрокFUMA.self, from: Data(вход.utf8))
+        let восстановлен = try JSONDecoder().decode(ЗапросРазбиенияСтрокFUMA.self, from: каноническиеДанные(запрос))
+        #expect(try восстановлен.выполнить(программа).map { [$0.lowerBound, $0.upperBound] } == ожидание)
     }
     for вход in [#"{"ширина":0,"продвижения":[]}"#, #"{"ширина":10,"продвижения":[-1]}"#] {
         #expect(throws: ОшибкаИсполнения.self) {
