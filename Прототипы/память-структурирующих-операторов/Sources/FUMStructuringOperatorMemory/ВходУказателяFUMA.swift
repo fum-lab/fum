@@ -3,15 +3,33 @@ import Foundation
 public struct РасположениеСтрокиFUMA: Codable, Equatable, Sendable {
     public enum Ошибка: Error { case невернаяВыборка }
 
-    public init(границыГрафем: [Int], полоса: Range<Int>) {
+    public struct ПолосаСтроки: Codable, Equatable, Sendable {
+        public let начало: Int
+        public let границыГрафем: [Int]
+        public let полоса: Range<Int>
+    }
+
+    public init(границыГрафем: [Int], полоса: Range<Int>, строки: [ПолосаСтроки]? = nil) {
+        self.строки = строки
         self.границыГрафем = границыГрафем
         self.полоса = полоса
     }
 
     public let границыГрафем: [Int]
     public let полоса: Range<Int>
+    public let строки: [ПолосаСтроки]?
 
     public func выборка(x: Int, y: Int, программа: ОпределениеОператора) throws -> Range<Int>? {
+        if let строки {
+            guard let строка = строки.first(where: { $0.полоса.contains(y) }) else { return nil }
+            let локальное = Self(границыГрафем: строка.границыГрафем, полоса: строка.полоса)
+            guard let графемы = try локальное.выборка(x: x, y: y, программа: программа) else { return nil }
+            let (начало, переполнениеНачала) = строка.начало.addingReportingOverflow(графемы.lowerBound)
+            let (конец, переполнениеКонца) = строка.начало.addingReportingOverflow(графемы.upperBound)
+            guard строка.начало >= 0, !переполнениеНачала, !переполнениеКонца
+            else { throw Ошибка.невернаяВыборка }
+            return начало..<конец
+        }
         struct Запрос: Encodable {
             let x, y, верх, низ: Int
             let позиции: [Int]
