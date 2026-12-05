@@ -246,3 +246,27 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
   row("clear-encoded-items";$setter;{"1":"@query-target","2":"null"};"null"),
   row("encoded-items-cleared";"percentEncodedQuery(URLComponents)";{"1":"@query-target"};"null")
 )
+,
+(
+  "encodedHost(URLComponents,String?) set" as $setter |
+  "encodedHost(URLComponents)" as $getter |
+  (
+    ({id:"name",value:"%65xample.invalid"},{id:"ipv6",value:"[::1]"},
+     {id:"ipv6-zone",value:"[fe80::1%25en%2D0]"},{id:"ipvfuture",value:"[v1.a:b]"}) |
+    row("write-host-"+.id;$setter;{"1":"@query-target","2":(.value|tojson)};"null"),
+    row("read-host-"+.id;$getter;{"1":"@query-target"};(.value|tojson))
+  ),
+  (
+    ({id:"port",value:"example.invalid:80"},{id:"zone-delimiter",value:"[fe80::1%20en0]"},
+     {id:"zone-char",value:"[fe80::1%25en!0]"},{id:"escape",value:"example%4.invalid"},
+     {id:"bracket",value:"[::1"}) |
+    {id:("reject-host-"+.id),"операция":key($setter),
+     "аргументы":{"1":"@query-target","2":(.value|tojson)},
+     "ошибка":"ошибка-api","сбой":{"домен":"NSPOSIXErrorDomain","код":22}},
+    row("keep-host-"+.id;$getter;{"1":"@query-target"};"\"[v1.a:b]\"")
+  ),
+  row("write-empty-host";$setter;{"1":"@query-target","2":"\"\""};"null"),
+  row("read-empty-host";$getter;{"1":"@query-target"};"\"\""),
+  row("clear-encoded-host";$setter;{"1":"@query-target","2":"null"};"null"),
+  row("read-cleared-host";$getter;{"1":"@query-target"};"null")
+)

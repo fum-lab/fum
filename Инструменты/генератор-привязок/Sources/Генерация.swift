@@ -1173,6 +1173,14 @@ private extension Граф {
                     выражение = "{ guard $0.duration >= 0 && $0.end.timeIntervalSinceReferenceDate.isFinite && $0.start <= $1 && $1.timeIntervalSince($0.start).isFinite else { throw POSIXError(.ERANGE) }; $0.end = $1 }"
                 case ("FoundationEssentials.DateInterval.duration", ["DateInterval", "TimeInterval"], _):
                     выражение = "{ guard $0.duration >= 0 && $0.end.timeIntervalSinceReferenceDate.isFinite && $1.isFinite && $1 >= 0 && ($0.start.timeIntervalSinceReferenceDate + $1).isFinite else { throw POSIXError(.ERANGE) }; $0.duration = $1 }"
+                case ("FoundationEssentials.URLComponents.encodedHost", ["URLComponents", "String?"], "{ $0.encodedHost = $1 }"):
+                    let escape = "%[A-Fa-f0-9]{2}"
+                    let name = "(?:[A-Za-z0-9._~!$&'()*+,;=-]|\(escape))*"
+                    let address = "[A-Za-z0-9._~!$&'()*+,;=:-]*"
+                    let zone = "(?:[A-Za-z0-9._~-]|\(escape))*"
+                    let шаблон = #"\A(?:\#(name)|\[\#(address)(?:%25\#(zone))?\])\z"#
+                    let проверка = "if let value = $1 { guard value.range(of: \(String(reflecting: шаблон)), options: .regularExpression) != nil else { throw POSIXError(.EINVAL) } }"
+                    выражение = "{ \(проверка); $0.encodedHost = $1 }"
                 case ("FoundationEssentials.URLComponents.scheme", ["URLComponents", "String?"], "{ $0.scheme = $1 }"):
                     выражение = "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 }"
                 case ("FoundationEssentials.URLComponents.port", ["URLComponents", "Int?"], "{ $0.port = $1 }"):

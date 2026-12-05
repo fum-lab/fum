@@ -389,6 +389,17 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URLComponents.url(URLComponents,URL?)", "URL?", "{ $0.url(relativeTo: $1) } as @Sendable (URLComponents, URL?) -> URL?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.user(URLComponents)", "String?", "{ $0.user } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.fragment(URLComponents,String?) set", "Void", "{ $0.fragment = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            do {
+                let escape = "%[A-Fa-f0-9]{2}"
+                let name = "(?:[A-Za-z0-9._~!$&'()*+,;=-]|\(escape))*"
+                let address = "[A-Za-z0-9._~!$&'()*+,;=:-]*"
+                let zone = "(?:[A-Za-z0-9._~-]|\(escape))*"
+                let шаблон = #"\A(?:\#(name)|\[\#(address)(?:%25\#(zone))?\])\z"#
+                let проверка = "if let value = $1 { guard value.range(of: \(String(reflecting: шаблон)), options: .regularExpression) != nil else { throw POSIXError(.EINVAL) } }"
+                задать("FoundationEssentials.URLComponents.encodedHost(URLComponents,String?) set",
+                       "Void", "{ \(проверка); $0.encodedHost = $1 } as @Sendable (inout URLComponents, String?) throws -> Void",
+                       .кодировкаURL, изменяет: true)
+            }
             задать("FoundationEssentials.URLComponents.host(URLComponents,String?) set", "Void", "{ $0.host = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URLComponents.password(URLComponents,String?) set", "Void", "{ $0.password = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URLComponents.path(URLComponents,String) set", "Void", "{ $0.path = $1 } as @Sendable (inout URLComponents, String) -> Void", .изменениеКомпонентовURL, изменяет: true)
