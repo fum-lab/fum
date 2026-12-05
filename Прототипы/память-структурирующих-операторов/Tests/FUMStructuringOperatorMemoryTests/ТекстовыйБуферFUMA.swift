@@ -708,3 +708,29 @@ private func проверитьПереходНаПеренесённуюСтр�
         #expect(try сценарий.выполнить(программа, вход) == ответ)
     }
 }
+
+@Test(.timeLimit(.minutes(10)))
+func скомпилированнаяПриёмкаПерераскладкиСовпадаетСИнтерпретатором() throws {
+    struct Случай: Decodable {
+        let имя: String
+        let вход: [String: Int]
+        let ожидание: Int
+    }
+
+    let корень = try ПрограммыСтроки().корень
+    let каталог = корень.appendingPathComponent("fuma/packages/приёмка-перераскладки")
+    let программа = try ОпределениеОператора.разобрать(Data(contentsOf:
+        каталог.appendingPathComponent("определение.json")))
+    let случаи = try JSONDecoder().decode([Случай].self, from: Data(contentsOf:
+        каталог.appendingPathComponent("примеры-проверок.json")))
+    try #require(!случаи.isEmpty)
+    let сборка = try КомпиляцияГрафаДляПроверки(пакет:
+        корень.appendingPathComponent("Прототипы/память-структурирующих-операторов"))
+    for случай in случаи {
+        let вход = String(decoding: try JSONEncoder().encode(случай.вход), as: UTF8.self)
+        let результат = try ПрограммыСтроки.интерпретировать(программа, вход)
+        #expect(результат == String(случай.ожидание), "\(случай.имя)")
+        let скомпилированный = try сборка.выполнить(программа, вход)
+        #expect(скомпилированный == "значение\n\(результат)\n", "\(случай.имя)")
+    }
+}
