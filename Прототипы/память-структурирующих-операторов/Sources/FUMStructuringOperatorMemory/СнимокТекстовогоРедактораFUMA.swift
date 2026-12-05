@@ -2,20 +2,35 @@ import Foundation
 
 /// Наблюдаемый вход завершённого шага. Время приёма измеряется от монотонных часов процесса.
 public struct СледКлавишиFUMA: Codable, Equatable, Sendable {
+    public struct Вход: Codable, Equatable, Sendable {
+        public let событие: СобытиеКлавишиFUMA
+        public let приёмНаносекунды: UInt64
+        public let раскладка: String?
+
+        public init(событие: СобытиеКлавишиFUMA, приёмНаносекунды: UInt64, раскладка: String?) {
+            self.событие = событие
+            self.приёмНаносекунды = приёмНаносекунды
+            self.раскладка = раскладка
+        }
+    }
+
     public let сеанс: UUID
     public let событие: СобытиеКлавишиFUMA
     public let приёмНаносекунды: UInt64
     public let сборка, раскладка: String?
     public let правка: ПравкаТекстаFUMA?
+    public let предшествующие: [Вход]?
 
     public init(сеанс: UUID, событие: СобытиеКлавишиFUMA, приёмНаносекунды: UInt64,
-                сборка: String?, раскладка: String?, правка: ПравкаТекстаFUMA? = nil) {
+                сборка: String?, раскладка: String?, правка: ПравкаТекстаFUMA? = nil,
+                предшествующие: [Вход]? = nil) {
         self.сеанс = сеанс
         self.событие = событие
         self.приёмНаносекунды = приёмНаносекунды
         self.сборка = сборка
         self.раскладка = раскладка
         self.правка = правка
+        self.предшествующие = предшествующие
     }
 }
 
