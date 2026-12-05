@@ -105,29 +105,68 @@ public struct РастрMetal {
     }
 
     public func кадр(_ сцена: Сцена, ширина: Int, высота: Int) throws -> Кадр {
-        guard (1...2048).contains(ширина), (1...2048).contains(высота),
-              ширина * высота * (сцена.рёбра.count / 2) <= 500_000_000 else { throw Ошибка.предел }
-        let n = ширина * высота
-        let данные = сцена.рёбра.isEmpty ? [SIMD4<Float>.zero] : сцена.рёбра
+        guard (1...2048).contains(ширина), (1...2048).contains(высота) else { throw Ошибка.предел }
+        let число = ширина * высота
+        let байтовПикселя = MemoryLayout<UInt32>.stride
+        guard let выход = gpu.makeBuffer(length: число * байтовПикселя, options: .storageModeShared)
+        else { throw Ошибка.устройство }
+        выход.contents().bindMemory(to: UInt32.self, capacity: число).initialize(repeating: 0, count: число)
+        let кадр = Кадр(покрытие: выход, ширина: ширина, высота: высота)
+        guard !сцена.рёбра.isEmpty else { return кадр }
+
+        // Концы рёбер и контрольные точки ограничивают кривые. За их пределами покрытие равно нулю.
+        var минимум = SIMD2<Float>(repeating: .infinity)
+        var максимум = SIMD2<Float>(repeating: -.infinity)
+        for индекс in stride(from: 0, to: сцена.рёбра.count, by: 2) {
+            let ребро = сцена.рёбра[индекс]
+            let контроль = сцена.рёбра[индекс + 1]
+            for точка in [SIMD2(ребро.x, ребро.y), SIMD2(ребро.z, ребро.w), SIMD2(контроль.x, контроль.y)] {
+                минимум = SIMD2(min(минимум.x, точка.x), min(минимум.y, точка.y))
+                максимум = SIMD2(max(максимум.x, точка.x), max(максимум.y, точка.y))
+            }
+        }
+        let слева = max(0, Int(минимум.x.rounded(.down)))
+        let снизу = max(0, Int(минимум.y.rounded(.down)))
+        let справа = min(ширина, Int(максимум.x.rounded(.up)))
+        let сверху = min(высота, Int(максимум.y.rounded(.up)))
+        guard справа > слева, сверху > снизу else { return кадр }
+        let ширинаОбласти = справа - слева
+        let высотаОбласти = сверху - снизу
+        let площадь = ширинаОбласти * высотаОбласти
+        let числоРёбер = сцена.рёбра.count / 2
+        guard площадь * числоРёбер <= 500_000_000 else { throw Ошибка.предел }
+        let смещение = SIMD4<Float>(Float(слева), Float(снизу), Float(слева), Float(снизу))
+        let контрольноеСмещение = SIMD4<Float>(Float(слева), Float(снизу), 0, 0)
+        let данные = сцена.рёбра.enumerated().map { индекс, ребро in
+            ребро - (индекс.isMultiple(of: 2) ? смещение : контрольноеСмещение)
+        }
         let вход = данные.withUnsafeBytes { gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }
-        guard let вход, let выход = gpu.makeBuffer(length: n * 4, options: .storageModeShared),
+        guard let вход, let область = gpu.makeBuffer(length: площадь * байтовПикселя, options: .storageModeShared),
               let команда = очередь.makeCommandBuffer(),
               let вычисление = команда.makeComputeCommandEncoder() else { throw Ошибка.устройство }
-        let результат = выход.contents().bindMemory(to: UInt32.self, capacity: n)
-        результат.initialize(repeating: UInt32.max, count: n)
-        var размер = SIMD4<UInt32>(UInt32(ширина),UInt32(высота),UInt32(сцена.рёбра.count/2),0)
+        область.contents().bindMemory(to: UInt32.self, capacity: площадь).initialize(repeating: UInt32.max, count: площадь)
+        var размер = SIMD4<UInt32>(UInt32(ширинаОбласти), UInt32(высотаОбласти), UInt32(числоРёбер), 0)
         вычисление.setComputePipelineState(конвейер)
         вычисление.setBuffer(вход, offset: 0, index: 0)
-        вычисление.setBytes(&размер, length: 16, index: 1)
-        вычисление.setBuffer(выход, offset: 0, index: 2)
+        вычисление.setBytes(&размер, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 1)
+        вычисление.setBuffer(область, offset: 0, index: 2)
         let группа = конвейер.threadExecutionWidth
-        вычисление.dispatchThreadgroups(MTLSize(width: (n+группа-1)/группа, height: 1, depth: 1),
+        вычисление.dispatchThreadgroups(MTLSize(width: (площадь + группа - 1) / группа, height: 1, depth: 1),
             threadsPerThreadgroup: MTLSize(width: группа, height: 1, depth: 1))
         вычисление.endEncoding()
+
+        guard let копирование = команда.makeBlitCommandEncoder() else { throw Ошибка.устройство }
+        let байтовСтроки = ширинаОбласти * байтовПикселя
+        for строка in 0..<высотаОбласти {
+            let начало = ((высота - сверху + строка) * ширина + слева) * байтовПикселя
+            копирование.copy(from: область, sourceOffset: строка * байтовСтроки,
+                to: выход, destinationOffset: начало, size: байтовСтроки)
+        }
+        копирование.endEncoding()
         команда.commit()
         команда.waitUntilCompleted()
         guard команда.status == .completed else { throw Ошибка.выполнение }
-        return Кадр(покрытие: выход, ширина: ширина, высота: высота)
+        return кадр
     }
 }
 #endif
