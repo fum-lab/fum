@@ -2,6 +2,8 @@
 
 Выпуск содержит 75 привязок FoundationEssentials. Он охватывает разбор URL из строки, сравнение, чтение компонентов, построение значения URL и получение строки с процентным кодированием. Все входы и результаты проходят через рантайм и программу из его Swift-трансляции. Вызовы обрабатывают значения URL. Четыре метода добавления пути имеют условный ввод-вывод при выборе `checkFileSystem`.
 
+Штатная сборка Linux извлекает 69 регистраций из общей библиотеки Foundation и сохраняет действующие ключи `FoundationEssentials`. Профильная карточка задаёт четыре специализации `String` для `append` и `appending` с `DirectoryHint`, а также проверки порта и схемы. Все 75 строк регистрации после переноса побайтно совпали с предыдущим выпуском.
+
 В первых 24 случаях проверяются пустые компоненты, чтение порта, различие кодированной и декодированной форм, сравнение, а также отказ и кодирование пробела при явно заданном режиме разбора. Успешный разбор сохраняет `URLComponents?`. Входы чтения из такой ячейки используют явную ссылку `@!имя`. Каталог проверяется для всех 75 ключей.
 
 Ещё 22 случая проверяют изменение восьми декодированных полей на сохранённом значении. Схема должна начинаться с латинской буквы и содержать только латинские буквы, цифры, плюс, дефис или точку. Неверный ввод даёт `EINVAL`. Отрицательный порт даёт `ERANGE`. Оба отказа сохраняют прежнее значение. Допускаются `null` в необязательных полях и относительный путь в компоненте, который может привести к отсутствию итогового URL. [Исходник Foundation для Swift 6.2.4](https://raw.githubusercontent.com/swiftlang/swift-foundation/swift-6.2.4-RELEASE/Sources/FoundationEssentials/URL/URLComponents.swift)
@@ -23,13 +25,17 @@ set -euo pipefail
 release=Приложения/FUMA/Привязки/Foundation/URLComponents-Linux-ARM64
 swift build --product фум-привязки
 generator="$(swift build --show-bin-path)/фум-привязки"
-"$generator" --точка-подключения подключитьURLComponentsLinux "$release/Карточка.md" "$graph" |
-  cmp "$release/URLComponents.swift" -
-(cd "$release"; sha256sum --strict -c SHA256SUMS)
-bash "$release/проверить.sh" "$(command -v swiftc)" "$fum" "$out"
+mkdir "$out"
+"$generator" --точка-подключения подключитьURLComponentsLinux "$release/Карточка.md" "$graph" > "$out/URLComponents.swift"
+cmp "$out/URLComponents.swift" "$release/URLComponents.swift"
+"$generator" --выборка-библиотеки-sdk Приложения/FUMA/Привязки/Библиотеки Foundation \
+  подключитьОбщиеURLLinux "$release/ключи.json" FoundationEssentials > "$out/ОбщиеURL.swift"
+cp "$release/"{ключи.json,примеры.jq,SHA256SUMS} "$out/"
+(cd "$out"; sha256sum --strict -c SHA256SUMS)
+bash "$release/проверить.sh" "$(command -v swiftc)" "$fum" "$out/проверка"
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-05 02:51:34 MSK -->
-<!-- content-sha256: sha256:70e39e73975fb0a051869faf93d09a7ad6174ebefafbac48ed6bf61485fcf0a7 -->
+<!-- last-content-edit: 2026-12-05 03:31:12 MSK -->
+<!-- content-sha256: sha256:8f8acede2f48d9a0dbc65a11a366c5c70d0c1e551625d09660ff839fe63a7baa -->
 <!-- FUM-MD-RECENCY:END -->

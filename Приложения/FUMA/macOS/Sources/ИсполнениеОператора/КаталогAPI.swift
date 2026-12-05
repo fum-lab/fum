@@ -500,6 +500,7 @@ static func обзорКандидатовLinux() throws -> Data {
         подключитьОбщиеDateLinux()
         #endif
         #if FUMA_LINUX_CHECKED_URL_COMPONENTS
+        подключитьОбщиеURLLinux()
         подключитьURLComponentsLinux()
         #endif
         #endif

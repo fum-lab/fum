@@ -138,13 +138,22 @@
     "каталог": "Foundation/URLComponents-Linux-ARM64",
     "определение": "FUMA_LINUX_CHECKED_URL_COMPONENTS",
     "исходники": [
-      "URLComponents.swift"
+      "URLComponents.swift",
+      "ОбщиеURL.swift"
     ],
     "проверка": "проверить.sh",
     "файлы": [
       "SHA256SUMS",
-      "примеры.jq"
+      "примеры.jq",
+      "ключи.json"
     ],
-    "дополнительно": []
+    "дополнительно": [],
+    "выборка": {
+      "модуль": "Foundation",
+      "подключение": "подключитьОбщиеURLLinux",
+      "ключи": "ключи.json",
+      "файл": "ОбщиеURL.swift",
+      "пространствоКлючей": "FoundationEssentials"
+    }
   }
 ]
