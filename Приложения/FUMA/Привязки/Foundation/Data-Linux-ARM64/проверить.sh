@@ -13,10 +13,20 @@ mkdir "$out"
 jq -cn -f "$dir/примеры.jq" > "$out/примеры.jsonl"
 jq -c 'del(.["результат"], .["ошибка"], .["сбой"])' "$out/примеры.jsonl" > "$out/вход.jsonl"
 base64="$dir/../Base64"
+encoding="$dir/../Encoding"
+utf8_cases='["utf8","save","base64","restore","read","array","bytesData","empty","combining","zero","truncated","invalid","badByte","badType","unknown","after"]'
+select_utf8() {
+  jq -ecs --argjson ids "$utf8_cases" '
+    map(select(.id as $id | $ids | index($id))) |
+    if map(.id) == $ids then .[] | .id = ("utf8-" + .id)
+    else error("Неполная или переупорядоченная выборка UTF-8") end' "$1"
+}
 jq -c '.id = ("base64-" + .id)' "$base64/проверка.jsonl" >> "$out/вход.jsonl"
+select_utf8 "$encoding/проверка.jsonl" >> "$out/вход.jsonl"
 {
     jq -c 'del(.["операция"], .["аргументы"])' "$out/примеры.jsonl"
     jq -c '.id = ("base64-" + .id)' "$base64/ожидание.jsonl"
+    select_utf8 "$encoding/ожидание.jsonl"
 } | jq -csS . > "$out/ожидание.json"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization)
 fum=$runtime

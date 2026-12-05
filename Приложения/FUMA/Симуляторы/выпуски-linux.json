@@ -84,7 +84,9 @@
     ],
     "дополнительно": [
       "Foundation/Base64/проверка.jsonl",
-      "Foundation/Base64/ожидание.jsonl"
+      "Foundation/Base64/ожидание.jsonl",
+      "Foundation/Encoding/проверка.jsonl",
+      "Foundation/Encoding/ожидание.jsonl"
     ],
     "выборка": {
       "модуль": "Foundation",
