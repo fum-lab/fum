@@ -210,3 +210,18 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
     (caseFor($type; ("isMultiple("+$pair+")"); {"1":$w.min,"2":"-1"}; "true") | .id += "-минимум")
    else empty end)
 )
+,
+(
+  ({name:"влево", op:"<<", left:"8", within:"16", outside:"0", negative:"4"},
+   {name:"вправо", op:">>", left:(if $signed then "-8" else "8" end),
+    within:(if $signed then "-4" else "4" end), outside:(if $signed then "-1" else "0" end), negative:"-16"}) as $shift |
+  ($shift.op+"("+$pair+")") as $key |
+  ($type + "-сдвиг-" + $shift.name) as $slot |
+  (caseFor($type; $key; {"1":$shift.left,"2":"1"}; $shift.within) | .id += "-один"),
+  (caseFor($type; $key; {"1":$shift.left,"2":($w.width|tostring)}; $shift.outside) | .id += "-ширина"),
+  (if $signed then
+    (caseFor($type; $key; {"1":$shift.left,"2":"-1"}; $shift.negative) | .id += "-отрицательный")
+   else empty end),
+  assignment($type; $pair; $slot; {op:($shift.op+"="), left:$shift.left, right:($w.width|tostring), result:$shift.outside}),
+  {id:($slot+"-освободить"), "операция":"освободить-значение", "аргументы":{"имя":$slot}, "результат":"true"}
+)

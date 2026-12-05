@@ -891,8 +891,25 @@ private extension Граф.Символ {
             else { return nil }
             return параметр.name
         }()
+        // У сдвига правый операнд обобщён. Для встроенных целых выбираем тот же тип,
+        // что и у левого операнда, только при явном ограничении BinaryInteger в графе.
+        let параметрСдвига: String? = {
+            guard модуль == "Swift", оператор, pathComponents.count == 2,
+                  модульЦелого(носитель) != nil, ["<<", ">>", "<<=", ">>="].contains(название),
+                  let обобщение = swiftGenerics, let параметры = обобщение.parameters,
+                  параметры.count == 1, let параметр = параметры.first,
+                  параметр.index == 0, параметр.depth == 1,
+                  let ограничения = обобщение.constraints, ограничения.count == 1,
+                  let ограничение = ограничения.first, ограничение.kind == "conformance",
+                  ограничение.lhs == параметр.name, ограничение.rhs == "BinaryInteger",
+                  ограничение.rhsPrecise == "s:Sz"
+            else { return nil }
+            return параметр.name
+        }()
         func уточнить(_ тип: String, вход: Bool = false) -> String {
             if вход, тип == строковыйПараметрURL { return "String" }
+            if вход, тип == параметрСдвига { return носитель }
+
             if тип.hasSuffix("!"),
                (вид == "swift.func" && identifier?.precise == "c:@F@" + название)
                 || (глобальное && identifier?.precise == "c:@" + название) {
