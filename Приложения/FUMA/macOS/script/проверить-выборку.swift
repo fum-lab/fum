@@ -107,7 +107,10 @@ struct СеансПроверки {
 
     mutating func инструмент(_ имя: String, _ вход: Объект, ожидаетсяОтказ: Bool = false) throws -> Объект {
         let ответ = try запрос("tools/call", параметры: ["name": имя, "arguments": вход])
-        guard ответ["isError"] as? Bool == ожидаетсяОтказ else { throw ОтказПроверки.результат(имя) }
+        guard ответ["isError"] as? Bool == ожидаетсяОтказ else {
+            let сообщение = (ответ["content"] as? [Объект])?.first?["text"] as? String ?? имя
+            throw ОтказПроверки.результат(сообщение)
+        }
         if ожидаетсяОтказ { return ответ }
         guard let данные = ответ["structuredContent"] as? Объект else { throw ОтказПроверки.результат(имя) }
         return данные
@@ -563,11 +566,20 @@ func проверитьЗамерВвода(_ программа: URL, коре�
     let архив = каталог.appending(path: "ЗамерВвода", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: архив, withIntermediateDirectories: false)
     let адрес = try сОкном(программа, корень: корень, каталог: архив) { сеанс -> Объект in
+        _ = try сеанс.ждатьРазмер(после: 0)
+        let предел = ContinuousClock.now.advanced(by: .seconds(5))
+        while true {
+            let состояние = try сеанс.инструмент("editor_selection", ["start": 0, "end": 0])
+            if let кадр = состояние["frame"] as? Int, состояние["presentedFrame"] as? Int == кадр { break }
+            guard ContinuousClock.now < предел else { throw ОтказПроверки.результат("начальный кадр") }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
         let ввод = try сеанс.инструмент("editor_test_key", [:])
         guard let кадр = ввод["frame"] as? Int else { throw ОтказПроверки.результат("кадр клавиши") }
         try сеанс.ждатьКадр(кадр)
         let область = try сеанс.инструмент("editor_viewport", [:])
         guard let показ = область["presented"] as? Объект, let запись = показ["record"] as? Int,
+              показ["frame"] as? Int == кадр,
               let сеансПоказа = область["session"] as? String else { throw ОтказПроверки.результат("адрес замера") }
         return ["session": сеансПоказа, "record": запись]
     }
@@ -575,9 +587,11 @@ func проверитьЗамерВвода(_ программа: URL, коре�
         try сеанс.инструмент("editor_measure_input", адрес)
     }
     guard замер["event"] as? Int == 1, let обработка = замер["processingNs"] as? Int,
-          let квитанция = замер["receiptNs"] as? Int, обработка > 0, квитанция >= обработка
+          let квитанция = замер["receiptNs"] as? Int, let маска = замер["maskNs"] as? Int,
+          let ожидание = замер["afterProcessingNs"] as? Int,
+          маска > 0, маска <= обработка, квитанция == обработка + ожидание
     else { throw ОтказПроверки.результат("замер клавиши по закрытому архиву") }
-    print("Замер из закрытого сеанса: обработка \(обработка) нс, квитанция Metal \(квитанция) нс.")
+    print("Замер из закрытого сеанса: маска \(маска) нс, обработка \(обработка) нс, квитанция Metal \(квитанция) нс.")
 }
 
 func выполнить() throws {

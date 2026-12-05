@@ -48,12 +48,15 @@ public struct ВремяВводаFUMA: Codable, Equatable, Sendable {
     public let домен: UUID
     public let событие: Int
     public let приём, обработано: UInt64
+    public let построениеМаски: ClosedRange<UInt64>?
 
-    public init(домен: UUID, событие: Int, приём: UInt64, обработано: UInt64) {
+    public init(домен: UUID, событие: Int, приём: UInt64, обработано: UInt64,
+                построениеМаски: ClosedRange<UInt64>? = nil) {
         self.домен = домен
         self.событие = событие
         self.приём = приём
         self.обработано = обработано
+        self.построениеМаски = построениеМаски
     }
 }
 
@@ -188,7 +191,8 @@ public struct ПредъявлениеFUMA: Codable, Equatable, Sendable {
 
     fileprivate func проверить() throws {
         if let ввод = сцена?.времяВвода {
-            guard ввод.домен == сеанс, ввод.событие > 0, ввод.приём <= ввод.обработано else {
+            guard ввод.домен == сеанс, ввод.событие > 0, ввод.приём <= ввод.обработано,
+                  ввод.построениеМаски.map({ ввод.приём <= $0.lowerBound && $0.upperBound <= ввод.обработано }) ?? true else {
                 throw ОтказИстории.неверныйВход
             }
         }
@@ -401,7 +405,7 @@ public final class ЖурналПредъявленияFUMA {
 
     public struct ЗамерВвода: Sendable, Equatable {
         public let кадр, событие: Int
-        public let обработкаНс, доКвитанцииНс: UInt64?
+        public let обработкаНс, маскаНс, послеОбработкиНс, доКвитанцииНс: UInt64?
     }
 
     public static func измеритьВвод(каталог: URL, сеанс: UUID, запись: Int,
@@ -413,16 +417,20 @@ public final class ЖурналПредъявленияFUMA {
             let конца: UInt64
             let доменНачала, доменКонца: UUID
         }
-        func интервал(до конца: UInt64?) throws -> UInt64? {
+        func интервал(от начала: UInt64, до конца: UInt64?) throws -> UInt64? {
             guard let конца else { return nil }
-            let вход = Вход(начала: ввод.приём, конца: конца, доменНачала: ввод.домен, доменКонца: сеанс)
+            let вход = Вход(начала: начала, конца: конца, доменНачала: ввод.домен, доменКонца: сеанс)
             let json = String(decoding: try каноническиеДанные(вход), as: UTF8.self)
             let результат = try AutomationExecutor.выполнить(оператор, вход: .текст(json)).результат
             guard case .текст(let ответ) = результат else { throw ОтказИстории.неверныйВход }
             return try JSONDecoder().decode(UInt64?.self, from: Data(ответ.utf8))
         }
+        let квитанция = кадр.сцена?.полученаКвитанция
         return try .init(кадр: кадр.кадр, событие: ввод.событие,
-                         обработкаНс: интервал(до: ввод.обработано), доКвитанцииНс: интервал(до: кадр.сцена?.полученаКвитанция))
+            обработкаНс: интервал(от: ввод.приём, до: ввод.обработано),
+            маскаНс: ввод.построениеМаски.flatMap { try интервал(от: $0.lowerBound, до: $0.upperBound) },
+            послеОбработкиНс: интервал(от: ввод.обработано, до: квитанция),
+            доКвитанцииНс: интервал(от: ввод.приём, до: квитанция))
     }
 
     public struct ПовторРазбиения: Sendable {
