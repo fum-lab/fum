@@ -198,6 +198,7 @@ struct ПолотноКадраMetal {
         private let очередь: (any MTLCommandQueue)?
         private var запрос = 0
         private var былПовтор = false
+        private var ожидаетКвитанцию: Int?
         private var времяПоследнегоПоказа: Double?
 
         init(_ вход: ПолотноКадраMetal) {
@@ -220,6 +221,13 @@ struct ПолотноКадраMetal {
 
         func разрешитьПовтор() {
             былПовтор = false
+        }
+
+        private func повторитьПриОтсутствииКвитанции(_ вид: MTKView, запрос номер: Int, кадр: Int) {
+            guard активен, запрос == номер, вход.номерКадра == кадр, !былПовтор,
+                  вид.window?.occlusionState.contains(.visible) == true else { return }
+            былПовтор = true
+            вид.needsDisplay = true
         }
 
         func draw(in вид: MTKView) {
@@ -283,6 +291,7 @@ struct ПолотноКадраMetal {
                 let полученаКвитанция = DispatchTime.now().uptimeNanoseconds
                 Task { @MainActor in
                     guard let self, self.активен else { return }
+                    if self.ожидаетКвитанцию == текущийЗапрос { self.ожидаетКвитанцию = nil }
                     var запись: Int?
                     if let версия, время.isFinite, время >= 0 {
                         var снимок: ПредъявлениеFUMA.СвидетельствоСнимка?
@@ -302,12 +311,8 @@ struct ПолотноКадраMetal {
                     guard время.isFinite, время > 0 else {
                         guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
                         self.вход.наблюдение?("Система пропустила кадр \(кадр)")
-                        guard !self.былПовтор else { return }
-                        self.былПовтор = true
                         try? await Task.sleep(for: .milliseconds(150))
-                        guard self.активен, self.запрос == текущийЗапрос, self.вход.номерКадра == кадр,
-                              let вид, вид.window?.occlusionState.contains(.visible) == true else { return }
-                        вид.needsDisplay = true
+                        if let вид { self.повторитьПриОтсутствииКвитанции(вид, запрос: текущийЗапрос, кадр: кадр) }
                         return
                     }
                     guard ПредъявлениеFUMA.новееПоследнего(время: время, последнего: self.времяПоследнегоПоказа)
@@ -324,11 +329,18 @@ struct ПолотноКадраMetal {
                 let сообщение = ответ.error.map { String(describing: $0) } ?? "Ошибка команды Metal"
                 Task { @MainActor in
                     guard let self, self.активен, self.запрос == текущийЗапрос else { return }
+                    if self.ожидаетКвитанцию == текущийЗапрос { self.ожидаетКвитанцию = nil }
                     self.вход.отказ(сообщение)
                 }
             }
+            ожидаетКвитанцию = текущийЗапрос
             команда.present(полотно)
             команда.commit()
+            Task { @MainActor [weak self, weak вид] in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard let self, let вид, self.ожидаетКвитанцию == текущийЗапрос else { return }
+                self.повторитьПриОтсутствииКвитанции(вид, запрос: текущийЗапрос, кадр: кадр)
+            }
         }
 
         private func сообщитьОтказ(_ сообщение: String, для номера: Int) {
