@@ -11,6 +11,15 @@ extension КаталогAPI: ПриёмникSDK {}
 struct КаталогAPI: Sendable {
     typealias Отказ = ПамятьAPI.Отказ
 
+    private static let границыСтрогогоПоискаИндекса: [
+        String: (метод: String, граница: String, число: Int, поиск: @Sendable (IndexSet, Int) -> Int?)
+    ] = [
+        "Foundation.IndexSet.integerGreaterThan(IndexSet,IndexSet.Element)":
+            ("integerGreaterThan", "Int.max", Int.max, { $0.integerGreaterThan($1) }),
+        "Foundation.IndexSet.integerLessThan(IndexSet,IndexSet.Element)":
+            ("integerLessThan", "Int.min", Int.min, { $0.integerLessThan($1) })
+    ]
+
     private static let имяФайловогоЛитерала = "Foundation.URL.init(fileReferenceLiteralResourceName:String)"
 
     private static func кодФайловогоЛитерала(_ выражение: String) -> String {
@@ -888,6 +897,17 @@ static func обзорКандидатовLinux() throws -> Data {
             let проверенная: @Sendable (repeat each Вход) throws -> Выход = { (значения: repeat each Вход) in
                 try функция(repeat Self.проверитьИндексМножества(each значения))
             }
+            добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
+        if let границаПоиска = Self.границыСтрогогоПоискаИндекса[имя],
+           тип == "IndexSet.Element?",
+           выражение == "{ $0.\(границаПоиска.метод)($1) } as @Sendable (IndexSet, IndexSet.Element) -> IndexSet.Element?" {
+            let (метод, граница, число, поиск) = границаПоиска
+            let проверенная: @Sendable (IndexSet, Int) -> Int? = { набор, индекс in
+                индекс == число ? nil : поиск(набор, индекс)
+            }
+            let код = "{ $1 == \(граница) ? nil : $0.\(метод)($1) } as @Sendable (IndexSet, IndexSet.Element) -> IndexSet.Element?"
             добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
             return
         }

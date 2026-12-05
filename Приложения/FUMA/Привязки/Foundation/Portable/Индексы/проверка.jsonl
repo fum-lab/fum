@@ -24,3 +24,19 @@
 {"id":"24","операция":"Foundation.IndexSet.formUnion(IndexSet,IndexSet) mutating","аргументы":{"1":"@common","2":"@left"}}
 {"id":"25","операция":"Foundation.IndexSet.subtract(IndexSet,IndexSet) mutating","аргументы":{"1":"@common","2":"@left"}}
 {"id":"26","операция":"Foundation.IndexSet.==(IndexSet,IndexSet)","аргументы":{"1":"@common","2":"@right"}}
+{"id":"27","операция":"Foundation.IndexSet.contains(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"2"}}
+{"id":"28","операция":"Foundation.IndexSet.contains(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"-1"}}
+{"id":"29","операция":"Foundation.IndexSet.contains(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"9223372036854775807"}}
+{"id":"30","операция":"Foundation.IndexSet.integerGreaterThan(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"2"}}
+{"id":"31","операция":"Foundation.IndexSet.integerGreaterThanOrEqualTo(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"2"}}
+{"id":"32","операция":"Foundation.IndexSet.integerLessThan(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"7"}}
+{"id":"33","операция":"Foundation.IndexSet.integerLessThanOrEqualTo(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"7"}}
+{"id":"34","операция":"Foundation.IndexSet.integerGreaterThan(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"-9223372036854775808"}}
+{"id":"35","операция":"Foundation.IndexSet.integerGreaterThan(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"9223372036854775807"}}
+{"id":"36","операция":"Foundation.IndexSet.integerLessThan(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"-9223372036854775808"}}
+{"id":"37","операция":"Foundation.IndexSet.integerLessThan(IndexSet,IndexSet.Element)","аргументы":{"1":"@xor","2":"9223372036854775807"}}
+{"id":"38","операция":"Foundation.IndexSet.integerGreaterThanOrEqualTo(IndexSet,IndexSet.Element)","аргументы":{"1":"@empty","2":"0"}}
+{"id":"39","операция":"Foundation.IndexSet.integerLessThanOrEqualTo(IndexSet,IndexSet.Element)","аргументы":{"1":"@empty","2":"0"}}
+{"id":"40","операция":"Foundation.IndexSet.isSubset(IndexSet,IndexSet)","аргументы":{"1":"@right","2":"@xor"}}
+{"id":"41","операция":"Foundation.IndexSet.isSuperset(IndexSet,IndexSet)","аргументы":{"1":"@right","2":"@xor"}}
+{"id":"42","операция":"Foundation.IndexSet.!=(IndexSet,IndexSet)","аргументы":{"1":"@right","2":"@xor"}}
