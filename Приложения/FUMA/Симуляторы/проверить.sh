@@ -283,6 +283,8 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   components="$values/Компоненты-даты"
   check "$components/проверка.jsonl" "$components/ожидание.jsonl" "$components/переводы.json" перевод-компонентов-даты 271
   bash "$components/проверить-эффекты.sh" "$dir/$program" xcrun simctl spawn -s "$id"
+  decimals="$values/Десятичные"
+  check "$decimals/проверка.jsonl" "$decimals/ожидание.jsonl" "$decimals/переводы.json" перевод-десятичных 60
   urlErrors="$values/Ошибки-URL"
   check "$urlErrors/проверка.jsonl" "$urlErrors/ожидание.jsonl" "$urlErrors/переводы.json" перевод-ошибок-URL 202 "$values/сверить-хеши.jq"
 
