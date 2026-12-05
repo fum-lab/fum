@@ -470,3 +470,23 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
           {"1":("@!"+$slot+"-url")};($case.address|tojson))
   )
 )
+,
+(
+  "https://u%20x:p%40s@example.invalid:8443/a%20b?q=x%2By#f%20g" as $encoded |
+  row("range-source";"init(string:String)";{"1":($encoded|tojson),"сохранить":"range-source"};"\"@range-source\""),
+  (
+    ({property:"Scheme",part:"https"},{property:"User",part:"u%20x"},
+     {property:"Password",part:"p%40s"},{property:"Host",part:"example.invalid"},
+     {property:"Port",part:"8443"},{property:"Path",part:"/a%20b"},
+     {property:"Query",part:"q=x%2By"},{property:"Fragment",part:"f%20g"}) as $case |
+    ($encoded|index($case.part)) as $lower |
+    row("range-"+$case.property;("rangeOf"+$case.property+"(URLComponents)");
+        {"1":"@!range-source"};([$lower,($lower+($case.part|length))]|tojson))
+  ),
+  row("range-empty-query-source";"init(string:String)";
+      {"1":"\"https://example.invalid/?\"","сохранить":"range-empty-query"};"\"@range-empty-query\""),
+  row("range-empty-query";"rangeOfQuery(URLComponents)";{"1":"@!range-empty-query"};"[25,25]"),
+  row("range-absent-fragment";"rangeOfFragment(URLComponents)";{"1":"@!range-empty-query"};"null"),
+  row("range-change-path";"path(URLComponents,String) set";{"1":"@query-target","2":"\"/a b\""};"null"),
+  row("range-updated-path";"rangeOfPath(URLComponents)";{"1":"@query-target"};"[0,6]")
+)

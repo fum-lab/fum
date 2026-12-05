@@ -1013,7 +1013,12 @@ private extension Граф.Символ {
             let тип = String(текст[начало.upperBound...]).components(separatedBy: " {").first ?? ""
             let ссылка = declarationFragments?.last(where: { $0.kind == "typeIdentifier" })?.preciseIdentifier
             let псевдоним = ссылка.flatMap { псевдонимы[$0] }
-            if let псевдоним, псевдоним.имя == тип { выход = псевдоним.тип }
+            let диапазонФрагментаURL = foundationLinux && экземпляр && носитель == "URLComponents"
+                && тип == "Range<String.Index>?"
+                && ["Scheme", "User", "Password", "Host", "Port", "Path", "Query", "Fragment"]
+                    .contains(where: { название == "rangeOf" + $0 })
+            if диапазонФрагментаURL { выход = "[Int]?" }
+            else if let псевдоним, псевдоним.имя == тип { выход = псевдоним.тип }
             else { выход = уточнить(тип) }
             if глобальное && !(текст.hasPrefix("let " + название + ": ") || текст.hasPrefix("var " + название + ": ")) {
                 return пропуск("объявление")
@@ -1024,6 +1029,9 @@ private extension Граф.Символ {
                 выражение = "{ \(название) }"
             } else {
                 выражение = "{ \(глобальное ? импортSDK(модуль) : получатель).\(название) }"
+            }
+            if диапазонФрагментаURL {
+                выражение = "{ guard let bytes = $0.string?.utf8, let range = $0.\(название), let lower = range.lowerBound.samePosition(in: bytes), let upper = range.upperBound.samePosition(in: bytes) else { return nil }; return [bytes.distance(from: bytes.startIndex, to: lower), bytes.distance(from: bytes.startIndex, to: upper)] }"
             }
         } else {
             guard let сигнатура = functionSignature else { return пропуск("объявление") }

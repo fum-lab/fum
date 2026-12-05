@@ -29,7 +29,7 @@ jq -cs 'map(."операция" | select(startswith("FoundationEssentials."))) |
 "$fum" --поток-нативных-вызовов < "$out/каталог-запросы.jsonl" |
   jq -se '
     def file_path: test("URL[.](resolveSymlinksInPath|resolvingSymlinksInPath|standardizedFileURL)[(]URL[)]");
-    length == 96 and all(.[]; . as $row |
+    length == 104 and all(.[]; . as $row |
       (."результат" | fromjson | ."функции") as $functions |
       ($functions|length)==1 and ($functions[0] |
               ."операция"==$row.id and

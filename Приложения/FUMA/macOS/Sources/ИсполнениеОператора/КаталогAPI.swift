@@ -399,6 +399,12 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URLComponents.percentEncodedUser(URLComponents)", "String?", "{ $0.percentEncodedUser } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.port(URLComponents)", "Int?", "{ $0.port } as @Sendable (URLComponents) -> Int?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.query(URLComponents)", "String?", "{ $0.query } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            for часть in ["Scheme", "User", "Password", "Host", "Port", "Path", "Query", "Fragment"] {
+                let название = "rangeOf" + часть
+                let выражение = "{ guard let bytes = $0.string?.utf8, let range = $0.\(название), let lower = range.lowerBound.samePosition(in: bytes), let upper = range.upperBound.samePosition(in: bytes) else { return nil }; return [bytes.distance(from: bytes.startIndex, to: lower), bytes.distance(from: bytes.startIndex, to: upper)] } as @Sendable (URLComponents) -> [Int]?"
+                задать("FoundationEssentials.URLComponents.\(название)(URLComponents)",
+                       "[Int]?", выражение, .компонентыURL)
+            }
             задать("FoundationEssentials.URLComponents.scheme(URLComponents)", "String?", "{ $0.scheme } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.string(URLComponents)", "String?", "{ $0.string } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.url(URLComponents)", "URL?", "{ $0.url } as @Sendable (URLComponents) -> URL?", .компонентыURL)
