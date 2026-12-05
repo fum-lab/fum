@@ -24,12 +24,12 @@ for mode in рантайм программа; do
   jq -csS 'map(del(."процесс"))' "$out/$mode.jsonl" | cmp "$out/ожидание.json" -
 done
 
-jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
+jq -cs 'map(."операция" | select(startswith("FoundationEssentials."))) | unique[]' "$out/вход.jsonl" |
   jq -c '{id:., "операция":"каталог-функций","аргументы":{"префикс":.,"эффекты":"да","отказы":"да"}}' > "$out/каталог-запросы.jsonl"
 "$fum" --поток-нативных-вызовов < "$out/каталог-запросы.jsonl" |
   jq -se '
     def file_path: test("URL[.](resolveSymlinksInPath|resolvingSymlinksInPath|standardizedFileURL)[(]URL[)]");
-    length == 94 and all(.[]; . as $row |
+    length == 95 and all(.[]; . as $row |
       (."результат" | fromjson | ."функции") as $functions |
       ($functions|length)==1 and ($functions[0] |
               ."операция"==$row.id and

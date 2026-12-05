@@ -395,3 +395,37 @@ row("absent-items-clear-query";"percentEncodedQuery(URLComponents)";{"1":"@query
   check("cwd-relative-resolved";"absoluteString(URL)";{"1":"@cwd-relative"};($base+"target/value"|tojson)),
   check("cwd-relative-is-file";"hasDirectoryPath(URL)";{"1":"@cwd-relative"};"false")
 )
+,
+(
+  def check($id;$op;$args;$result):
+    {id:$id,"операция":$op,"аргументы":$args,"результат":$result};
+  "FoundationEssentials.URL.Template.Value.list([String])" as $list |
+  "Foundation.URL.Template.init(String)" as $template |
+  "Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])" as $expand |
+  "FUMA.Dictionary.fromArrays([URL.Template.VariableName],[URL.Template.Value]) throws" as $dictionary |
+  check("template-list-name";"Foundation.URL.Template.VariableName.init(String)";
+        {"1":"\"items\"","сохранить":"template-list-name"};"\"@template-list-name\""),
+  (
+    ({id:"nonempty",items:["a/b","x y","a/b"]},{id:"empty",items:[]}) as $case |
+    ("template-list-"+$case.id) as $slot |
+    check($slot;$list;{"1":($case.items|tojson),"сохранить":$slot};("@"+$slot|tojson)),
+    check($slot+"-dictionary";$dictionary;
+          {"1":"@[\"template-list-name\"]","2":("@"+([$slot]|tojson)),"сохранить":($slot+"-dictionary")};
+          ("@"+$slot+"-dictionary"|tojson))
+  ),
+  (
+    ({id:"expand",pattern:"https://h.example.invalid/search{?items*}",values:"nonempty",
+      address:"https://h.example.invalid/search?items=a%2Fb&items=x%20y&items=a%2Fb"},
+     {id:"join",pattern:"https://h.example.invalid/search{?items}",values:"nonempty",
+      address:"https://h.example.invalid/search?items=a%2Fb,x%20y,a%2Fb"},
+     {id:"omit",pattern:"https://h.example.invalid/search{?items*}",values:"empty",
+      address:"https://h.example.invalid/search"}) as $case |
+    ("template-list-"+$case.id) as $slot |
+    check($slot;$template;{"1":($case.pattern|tojson),"сохранить":$slot};("@"+$slot|tojson)),
+    check($slot+"-url";$expand;
+          {"1":("@!"+$slot),"2":("@template-list-"+$case.values+"-dictionary"),"сохранить":($slot+"-url")};
+          ("@"+$slot+"-url"|tojson)),
+    check($slot+"-result";"FoundationEssentials.URL.absoluteString(URL)";
+          {"1":("@!"+$slot+"-url")};($case.address|tojson))
+  )
+)

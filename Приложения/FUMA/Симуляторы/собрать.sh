@@ -54,15 +54,20 @@ swiftc="$(guest realpath ./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin)/swif
 bindings=Приложения/FUMA/Привязки
 guest mkdir "$graph/swift-symbols"
 extract_swift_graph() {
-  local module=$1
+  local module=$1 source copy digest
+  source="$graph/swift-symbols/$module.symbols.json"
+  copy="$glibc/$module-linux.symbols.json"
   guest env TMPDIR="$graph/swift-tmp" "$(dirname "$swiftc")/swift-symbolgraph-extract" \
     -target aarch64-unknown-linux-gnu -minimum-access-level public -module-name "$module" \
     -module-cache-path "$graph/swift-tmp/cache" -output-dir "$graph/swift-symbols"
-  guest cat "$graph/swift-symbols/$module.symbols.json" > "$glibc/$module-linux.symbols.json"
+  guest cat "$source" > "$copy"
   jq -e --arg module "$module" '
     .module.name == $module and .module.platform.architecture == "aarch64" and
     .module.platform.operatingSystem.name == "linux" and .module.platform.environment == "gnu"
-  ' "$glibc/$module-linux.symbols.json" >/dev/null
+  ' "$copy" >/dev/null
+  digest=$(shasum -a 256 "$copy" | awk '{print $1}')
+  printf '%s  %s\n' "$digest" "$source" | guest sha256sum --strict -c -
+  guest rm -- "$source"
 }
 
 verify_graph_bindings() {
@@ -82,6 +87,7 @@ verify_graph_bindings FoundationEssentials Foundation/Data-Linux-ARM64 Карт�
 verify_graph_bindings FoundationEssentials Foundation/Date-Linux-ARM64 Карточка-интервалов.md подключитьИнтервалыDate ИнтервалыDate.swift
 
 verify_graph_bindings FoundationEssentials Foundation/URLComponents-Linux-ARM64 Карточка.md подключитьURLComponentsLinux URLComponents.swift
+verify_graph_bindings FoundationEssentials Foundation/URLComponents-Linux-ARM64 Шаблоны.md подключитьСпискиШаблоновURL СпискиШаблонов.swift --цель arm64-apple-macos27.3
 guest bash -s -- "$swiftc" / "$graph/unistd" < "$b/граф-glibc.sh"
 guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"
 "$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$glibc/Glibc.symbols.json" > "$glibc/ЯдроAPI.swift"

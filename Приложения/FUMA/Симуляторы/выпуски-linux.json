@@ -143,6 +143,7 @@
     "определение": "FUMA_CHECKED_URL_COMPONENTS",
     "исходники": [
       "URLComponents.swift",
+      "СпискиШаблонов.swift",
       "ОбщиеURL.swift"
     ],
     "проверка": "проверить.sh",

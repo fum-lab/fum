@@ -909,7 +909,19 @@ private extension Граф.Символ {
             else { return nil }
             return параметр.name
         }()
+        let списокШаблонаURL = foundationLinux && вид == "swift.type.method"
+            && pathComponents == ["URL", "Template", "Value", "list(_:)"]
+            && swiftGenerics?.constraints?.count == 2
+            && swiftGenerics?.constraints?.contains(where: {
+                $0.kind == "conformance" && $0.lhs == "some Sequence<String>"
+                    && $0.rhs == "Sequence" && $0.rhsPrecise == "s:ST"
+            }) == true
+            && swiftGenerics?.constraints?.contains(where: {
+                $0.kind == "sameType" && $0.lhs == "(some Sequence<String>).Element"
+                    && $0.rhs == "String" && $0.rhsPrecise == "s:SS"
+            }) == true
         func уточнить(_ тип: String, вход: Bool = false) -> String {
+            if вход, списокШаблонаURL, тип == "some Sequence<String>" { return "[String]" }
             if вход, тип == строковыйПараметрURL { return "String" }
             if вход, тип == параметрСдвига { return носитель }
             if диапазоныData, тип == "Range<Self.Index>" { return "Range<Data.Index>" }

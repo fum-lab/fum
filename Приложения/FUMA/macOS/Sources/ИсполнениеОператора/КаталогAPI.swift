@@ -458,6 +458,7 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URL.host(URL,Bool)", "String?", "{ $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
             задать("FoundationEssentials.URL.dataRepresentation(URL)", "Data", "{ $0.dataRepresentation } as @Sendable (URL) -> Data", .компонентыURL)
             задать("FoundationEssentials.URL.init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)", "URL?", "{ URL(dataRepresentation: $0, relativeTo: $1, isAbsolute: $2) } as @Sendable (Data, URL?, Bool) -> URL?", .разборURL)
+            задать("FoundationEssentials.URL.Template.Value.list([String])", "URL.Template.Value", "{ URL.Template.Value.list($0) } as @Sendable ([String]) -> URL.Template.Value", .компонентыURL)
             задать("FoundationEssentials.URL.currentDirectory()", "URL", "{ URL.currentDirectory() } as @Sendable () -> URL", .рабочийКаталогURL)
             задать("FoundationEssentials.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)",
                    "URL", "{ URL(filePath: $0, directoryHint: $1, relativeTo: $2) } as @Sendable (String, URL.DirectoryHint, URL?) -> URL",
@@ -655,6 +656,7 @@ static func обзорКандидатовLinux() throws -> Data {
         #if FUMA_CHECKED_URL_COMPONENTS
         подключитьОбщиеURLLinux()
         подключитьURLComponentsLinux()
+        подключитьСпискиШаблоновURL()
         #endif
         #if FUMA_MACOS || FUMA_TEXT || FUMA_SELECTION
         подключитьДиапазоныТекста()
