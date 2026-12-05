@@ -16,6 +16,7 @@ struct КаталогAPI: Sendable {
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
+        case постоянныйКлючРесурса, хешКлючаРесурса
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
@@ -93,6 +94,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "явное-значение-UUID")
             case .парыШаблонаURL:
                 признаки = ("чистая", "нет", "нет", "упорядоченные-пары-шаблона-URL")
+            case .постоянныйКлючРесурса:
+                признаки = ("чистая", "нет", "нет", "постоянный-ключ-ресурса-URL")
+            case .хешКлючаРесурса:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
             case .компонентыURL:
                 признаки = ("чистая", "нет", "нет", "явные-компоненты-URL")
             case .изменениеКомпонентовURL, .схемаURL, .портURL, .кодировкаURL:
@@ -153,6 +158,46 @@ struct КаталогAPI: Sendable {
                 таблица[имя] = Правило(тип: тип, выражение: выражение,
                                        изменяет: изменяет, эффект: эффект)
             }
+            // Проверенные статические константы из общего выпуска Foundation.
+            let постоянныеКлючиРесурса = [
+                "addedToDirectoryDateKey", "attributeModificationDateKey", "canonicalPathKey",
+                "contentAccessDateKey", "contentModificationDateKey", "creationDateKey",
+                "customIconKey", "documentIdentifierKey", "effectiveIconKey",
+                "fileAllocatedSizeKey", "fileResourceIdentifierKey", "fileResourceTypeKey",
+                "fileSecurityKey", "fileSizeKey", "generationIdentifierKey",
+                "hasHiddenExtensionKey", "isAliasFileKey", "isApplicationKey",
+                "isDirectoryKey", "isExcludedFromBackupKey", "isExecutableKey",
+                "isHiddenKey", "isMountTriggerKey", "isPackageKey",
+                "isReadableKey", "isRegularFileKey", "isSymbolicLinkKey",
+                "isSystemImmutableKey", "isUbiquitousItemKey", "isUserImmutableKey",
+                "isVolumeKey", "isWritableKey", "keysOfUnsetValuesKey",
+                "labelColorKey", "labelNumberKey", "linkCountKey",
+                "localizedLabelKey", "localizedNameKey", "localizedTypeDescriptionKey",
+                "nameKey", "parentDirectoryURLKey", "pathKey",
+                "preferredIOBlockSizeKey", "totalFileAllocatedSizeKey", "totalFileSizeKey",
+                "ubiquitousItemContainerDisplayNameKey", "ubiquitousItemDownloadRequestedKey", "ubiquitousItemDownloadingErrorKey",
+                "ubiquitousItemDownloadingStatusKey", "ubiquitousItemHasUnresolvedConflictsKey", "ubiquitousItemIsDownloadingKey",
+                "ubiquitousItemIsUploadedKey", "ubiquitousItemIsUploadingKey", "ubiquitousItemUploadingErrorKey",
+                "volumeAvailableCapacityKey", "volumeCreationDateKey", "volumeIdentifierKey",
+                "volumeIsAutomountedKey", "volumeIsBrowsableKey", "volumeIsEjectableKey",
+                "volumeIsEncryptedKey", "volumeIsInternalKey", "volumeIsJournalingKey",
+                "volumeIsLocalKey", "volumeIsReadOnlyKey", "volumeIsRemovableKey",
+                "volumeIsRootFileSystemKey", "volumeLocalizedFormatDescriptionKey", "volumeLocalizedNameKey",
+                "volumeMaximumFileSizeKey", "volumeNameKey", "volumeResourceCountKey",
+                "volumeSupportsAdvisoryFileLockingKey", "volumeSupportsCasePreservedNamesKey", "volumeSupportsCaseSensitiveNamesKey",
+                "volumeSupportsCompressionKey", "volumeSupportsExclusiveRenamingKey", "volumeSupportsExtendedSecurityKey",
+                "volumeSupportsFileCloningKey", "volumeSupportsHardLinksKey", "volumeSupportsJournalingKey",
+                "volumeSupportsPersistentIDsKey", "volumeSupportsRenamingKey", "volumeSupportsRootDirectoryDatesKey",
+                "volumeSupportsSparseFilesKey", "volumeSupportsSwapRenamingKey", "volumeSupportsSymbolicLinksKey",
+                "volumeSupportsVolumeSizesKey", "volumeSupportsZeroRunsKey", "volumeTotalCapacityKey",
+                "volumeURLForRemountingKey", "volumeURLKey", "volumeUUIDStringKey"
+            ]
+            for ключ in постоянныеКлючиРесурса {
+                задать("Foundation.URLResourceKey.\(ключ)()", "URLResourceKey",
+                       "{ URLResourceKey.\(ключ) } as @Sendable () -> URLResourceKey", .постоянныйКлючРесурса)
+            }
+            задать("Foundation.URLResourceKey.hashValue(URLResourceKey)", "Int",
+                   "{ $0.hashValue } as @Sendable (URLResourceKey) -> Int", .хешКлючаРесурса)
             // Строим точные формы регистрации для встроенных целых. У перегрузки
             // другого типа и даже у одноимённого свойства могут быть свои эффекты.
             func поляПары(_ первое: String, _ типПервого: String, _ второе: String, _ типВторого: String) -> String {
