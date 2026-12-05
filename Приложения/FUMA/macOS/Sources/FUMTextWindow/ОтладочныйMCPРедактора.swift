@@ -390,10 +390,12 @@ struct ОтладочныйMCPРедактора {
             guard Set(аргументы.keys).isSubset(of: ["start", "end", "version"]) else { throw ОтказИстории.неверныйВход }
             let запрос = try JSONDecoder().decode(ЗапросВыборки.self, from: данные)
             let адрес = try сеанс.адресВыборки(Self.диапазон(запрос.start, запрос.end), версия: запрос.version)
-            return try результатИнструмента(id, "Выборка редактора", [
+            var результат: Объект = try [
                 "selection": сериализовать(АдресВыборки(адрес)), "revision": сериализовать(сеанс.ревизияРедактора),
                 "frame": сеанс.номерКадра, "presentedFrame": сериализовать(сеанс.номерПредъявленногоКадра),
-            ])
+            ]
+            результат["historyWriteFailure"] = сеанс.отказЗаписиИстории
+            return результатИнструмента(id, "Выборка редактора", результат)
         }
         guard Set(аргументы.keys) == ["target", "source", "revision"] else { throw ОтказИстории.неверныйВход }
         let запрос = try JSONDecoder().decode(ЗапросВосстановления.self, from: данные)

@@ -359,6 +359,12 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
     let байты = try Data(contentsOf: сегмент)
     let сХвостом = байты + Data([1])
     try сХвостом.write(to: сегмент)
+    let отказЗаписи = try сОкном(программа, корень: корень, каталог: копия) {
+        try $0.инструмент("editor_selection", ["start": 0, "end": 0])["historyWriteFailure"] as? String
+    }
+    guard let отказЗаписи, отказЗаписи.contains("незавершённая запись"),
+          отказЗаписи.contains("--скопировать-архив-редактора")
+    else { throw ОтказПроверки.результат("сообщение окна о неполной истории") }
     let очищенная = каталог.appending(path: "КопияПослеНеполнойЗаписи", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: очищенная, withIntermediateDirectories: false,
         attributes: [.posixPermissions: 0o700])

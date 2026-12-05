@@ -81,6 +81,9 @@ struct ПоверхностьТекста: View {
                 .onTapGesture { фокус = true }
 
             Text(сеанс.состояние).font(.caption.monospacedDigit())
+            if let отказ = сеанс.отказЗаписиИстории {
+                Text(отказ).font(.caption)
+            }
             if !сеанс.состояниеПоказа.isEmpty {
                 Text(сеанс.состояниеПоказа).font(.caption.monospacedDigit())
             }

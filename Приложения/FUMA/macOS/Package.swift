@@ -25,6 +25,7 @@ let package = Package(
         .executableTarget(
             name: "FUMTextWindow",
             dependencies: [
+                .product(name: "КонтейнерНаблюдений", package: "КонтейнерНаблюдений"),
                 .product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory"),
                 .product(name: "ИсторияВерсий", package: "ИсторияВерсий"),
             ],
