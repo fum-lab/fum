@@ -50,6 +50,17 @@ glibc=$(mktemp -d "$PWD/$dir/glibc.XXXXXX")
 graph=$(guest mktemp -d /dev/shm/fum-linux-build.XXXXXX)
 guest mkdir "$graph/swift-tmp"
 swiftc="$(guest realpath ./swift-6.2.4-RELEASE-ubuntu24.04-aarch64/usr/bin)/swiftc"
+# Сверяем источник общего выпуска с графом Swift именно гостевого комплекта.
+shift_release=Приложения/FUMA/Привязки/Swift/Целые-Linux-ARM64
+guest mkdir "$graph/swift-symbols"
+guest env TMPDIR="$graph/swift-tmp" "$(dirname "$swiftc")/swift-symbolgraph-extract" \
+  -target aarch64-unknown-linux-gnu -minimum-access-level public -module-name Swift \
+  -module-cache-path "$graph/swift-tmp/cache" -output-dir "$graph/swift-symbols"
+guest cat "$graph/swift-symbols/Swift.symbols.json" > "$glibc/Swift-linux.symbols.json"
+"$generator" --цель arm64-apple-macos27.3 --точка-подключения подключитьОбычныеСдвиги \
+  "$shift_release/Карточка-сдвигов.md" "$glibc/Swift-linux.symbols.json" > "$glibc/Сдвиги-linux.swift"
+cmp "$shift_release/Сдвиги.swift" "$glibc/Сдвиги-linux.swift"
+echo 'Swift: генерация общих сдвигов из графа Linux совпала'
 guest bash -s -- "$swiftc" / "$graph/unistd" < "$b/граф-glibc.sh"
 guest cat "$graph/unistd/Glibc.symbols.json" > "$glibc/Glibc.symbols.json"
 "$generator" --точка-подключения подключитьLinux "$b/Glibc.md" "$glibc/Glibc.symbols.json" > "$glibc/ЯдроAPI.swift"
