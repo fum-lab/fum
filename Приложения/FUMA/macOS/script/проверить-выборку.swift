@@ -369,18 +369,22 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
     try FileManager.default.createDirectory(at: очищенная, withIntermediateDirectories: false,
         attributes: [.posixPermissions: 0o700])
 
-    func командаКопирования(в назначение: URL, статус: Int32) throws -> Data {
+    func командаАрхива(_ аргументы: [String], статус: Int32) throws -> Data {
         let процесс = Process()
         процесс.executableURL = программа
-        процесс.arguments = ["--скопировать-архив-редактора", корень.path, копия.path, назначение.path]
+        процесс.arguments = аргументы
         let вывод = Pipe()
         процесс.standardOutput = вывод
         try процесс.run()
         let данные = вывод.fileHandleForReading.readDataToEndOfFile()
         процесс.waitUntilExit()
         guard процесс.terminationReason == .exit, процесс.terminationStatus == статус
-        else { throw ОтказПроверки.результат("статус копирования закрытого архива") }
+        else { throw ОтказПроверки.результат("статус команды закрытого архива") }
         return данные
+    }
+
+    func командаКопирования(в назначение: URL, статус: Int32) throws -> Data {
+        try командаАрхива(["--скопировать-архив-редактора", корень.path, копия.path, назначение.path], статус: статус)
     }
 
     let вложенная = копия.appending(path: "ВложенноеНазначение", directoryHint: .isDirectory)
@@ -396,6 +400,14 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
     guard try Data(contentsOf: сегмент) == сХвостом,
           try Data(contentsOf: очищенная.appending(path: "сегмент.fumobs")) == байты
     else { throw ОтказПроверки.результат("граница скопированного сегмента") }
+    let отчётПовторов = try командаАрхива(["--проверить-повторы-версий", корень.path, очищенная.path], статус: 0)
+    guard let повторы = try JSONSerialization.jsonObject(with: отчётПовторов) as? Объект,
+          повторы["версий"] as? Int == 3, повторы["совпало"] as? Int == 3,
+          повторы["безПовтора"] as? Int == 0, повторы["нетПрофиляВвода"] as? Int == 0,
+          повторы["расхождений"] as? Int == 0, повторы["ошибок"] as? Int == 0,
+          повторы["неполныйХвост"] as? Bool == false
+    else { throw ОтказПроверки.результат("полный повтор подтверждённых версий архивной копии") }
+    print("Отдельный процесс побайтно подтвердил повтор трёх версий восстановленной копии.")
     let срезПослеХвоста = try сОкном(программа, корень: корень, каталог: очищенная) {
         try $0.инструмент("editor_read_history_slice", запрос)
     }
