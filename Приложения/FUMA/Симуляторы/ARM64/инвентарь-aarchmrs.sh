@@ -1,13 +1,46 @@
 #!/bin/bash
 # Печатает сводку AARCHMRS. Входные материалы Arm остаются вне Git.
 set -euo pipefail
-[[ $# == 1 && -d "$1" ]] || exit 2
+[[ $# -ge 1 && $# -le 2 && -d "$1" && "${2:---сводка}" =~ ^--(сводка|формы)$ ]] || exit 2
 cd "$1"
 shasum -a 256 -c - >&2 <<'HASHES'
 633259000ffd3da32900bd0c0c1beae4a9eea7095c278f74d62a00c846b41187  Features.json
 a1ad2c6538a47cd97d8762791ac5af88bce1d5f6aff096c9b77aef853e76acfe  Instructions.json
 5bd76c3c3ce90322eb4fd179675dafe82df2fd1cb789beee516e5b29c471b874  Registers.json
 HASHES
+if [[ "${2:---сводка}" == --формы ]]; then
+    jq -e '
+      def walk($ancestors):
+        . as $node |
+        {"имя":.name,"тип":._type,"условие":.condition} as $here |
+        if ._type == "Instruction.Instruction" or ._type == "Instruction.InstructionAlias" then
+          {
+            "путь": (($ancestors | map(."имя")) + [$node.name]),
+            "тип": $node._type,
+            "операция": $node.operation_id,
+            "битКодировки": ($node.encoding.width // null),
+            "условия": ($ancestors + [$here])
+          },
+          ($node.children[]? | walk($ancestors + [$here]))
+        elif ._type == "Instruction.InstructionSet" or ._type == "Instruction.InstructionGroup" then
+          $node.children[]? | walk($ancestors + [$here])
+        else
+          error("Неопознанный узел A64: " + $node._type)
+        end;
+      [.instructions[] | select(.name == "A64")] as $sets |
+      if ($sets | length) != 1 then error("Нужен один набор A64") else
+        [$sets[0] | walk([])] as $forms |
+        if ($forms | length) != ($forms | unique_by([."тип", ."путь"]) | length) then
+          error("Неоднозначный путь формы A64")
+        else {
+          "схема": "fum.a64-form-inventory.1",
+          "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
+          "формы": $forms
+        } end
+      end
+    ' Instructions.json
+    exit
+fi
 jq -ne --slurpfile features Features.json --slurpfile instructions Instructions.json --slurpfile registers Registers.json '
   def counts(key): group_by(key) | map({"категория": (.[0] | key), "записей": length});
   [$features[0].parameters[].name] as $parameters |
