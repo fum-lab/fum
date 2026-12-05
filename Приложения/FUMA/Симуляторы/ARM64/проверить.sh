@@ -40,6 +40,30 @@ case "${1:-}" in
         printf 'FUMA:11\n' | cmp - "$output/qemu.stdout"
         cat "$output/qemu.stdout"
         ;;
+    --графы)
+        [[ $# == 1 ]]
+        local_package="$repo/Прототипы/память-структурирующих-операторов"
+        graphs="$repo/fuma/packages/три-исполнителя"
+        build="$repo/.fum-sdk/граф-три-исполнителя"
+        swift build --package-path "$local_package" --scratch-path "$build" --jobs 3 \
+            --product FUMStructuringOperatorMemoryProbe >&2
+        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        for profile in 'программа.json:20' 'ARM64/произведение.json:24' 'ARM64/перестановка.json:11'; do
+            source="$graphs/${profile%:*}"
+            expected=${profile##*:}
+            actual=$(printf '[2,3,4]' | "$probe" исполнить --определение "$source" --вход текст |
+                jq -er '."результат"."значение"')
+            [[ "$actual" == "$expected" ]]
+            "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+                jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/current-graph.s"
+            assemble qemu-graph "-DFUMA_GRAPH=\"$output/current-graph.s\""
+            bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
+                -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
+                -no-reboot -kernel "$output/qemu-graph.Image" </dev/null > "$output/qemu-graph.stdout"
+            printf 'FUMA:%02d\n' "$expected" | cmp - "$output/qemu-graph.stdout"
+            printf '%s → %s\n' "${profile%:*}" "$actual"
+        done
+        ;;
     --блок)
         [[ $# == 1 ]]
         assemble qemu-block -DFUMA_BLOCK

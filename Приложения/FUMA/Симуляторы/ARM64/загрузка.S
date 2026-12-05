@@ -175,7 +175,10 @@
 #endif
     .p2align 2
 .Lcompute:
-    .include "перестановка.s"
+#ifndef FUMA_GRAPH
+#define FUMA_GRAPH "перестановка.s"
+#endif
+    .include FUMA_GRAPH
 #if defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
 #include "virtio-blk.S.inc"
 #endif
