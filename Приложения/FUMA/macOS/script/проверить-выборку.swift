@@ -402,6 +402,31 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
         return срез
     }
     print("Копия истории в отдельном процессе вернула тот же срез кадра, версии, размера и внимания.")
+    let очередь = каталог.deletingLastPathComponent().appending(
+        path: "Резерв-" + каталог.lastPathComponent, directoryHint: .isDirectory)
+    let запросРезерва = очередь.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: запросРезерва, withIntermediateDirectories: true,
+        attributes: [.posixPermissions: 0o700])
+    defer { try? FileManager.default.removeItem(at: очередь) }
+    try сОкном(программа, корень: корень, каталог: каталог) { _ in
+        let файлы = FileManager.default
+        let готово = запросРезерва.appending(path: "готово")
+        let предел = ContinuousClock.now + .seconds(5)
+        while !файлы.fileExists(atPath: готово.path), ContinuousClock.now < предел {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        guard try Data(contentsOf: готово) == Data("fuma.снимок-истории.1\n".utf8) else {
+            throw ОтказПроверки.результат("квитанция локального запроса снимка")
+        }
+        let снимок = запросРезерва.appending(path: "Снимок", directoryHint: .isDirectory)
+        let срез = try сОкном(программа, корень: корень, каталог: снимок) {
+            try $0.инструмент("editor_read_history_slice", запрос)
+        }
+        guard NSDictionary(dictionary: исходный).isEqual(to: срез) else {
+            throw ОтказПроверки.результат("локальный снимок открытого редактора")
+        }
+    }
+    print("Локальный запрос снимка получил квитанцию, копия прочитана при открытом оригинале.")
     let сегмент = копия.appending(path: "сегмент.fumobs")
     let байты = try Data(contentsOf: сегмент)
     let сХвостом = байты + Data([1])

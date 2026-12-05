@@ -132,6 +132,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         фокусРедактора()
         NSApp.activate()
         Task { await сеанс.служебныйРежим() }
+        Task { await сеанс.обслужитьЛокальныйРезерв() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

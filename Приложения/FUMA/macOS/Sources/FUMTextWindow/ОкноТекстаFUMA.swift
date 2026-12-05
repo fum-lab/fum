@@ -262,11 +262,49 @@ final class СеансОкнаТекста: ObservableObject {
         try файлы.getRelationship(&цельВАрхиве, ofDirectoryAt: источник, toItemAt: цель)
         try файлы.getRelationship(&архивВЦели, ofDirectoryAt: цель, toItemAt: источник)
         guard цельВАрхиве == .other, архивВЦели == .other else { throw ОтказИстории.неверныйВход }
-        let атрибуты = try файлы.attributesOfItem(atPath: назначение.path)
-        guard атрибуты[.type] as? FileAttributeType == .typeDirectory,
-              let права = атрибуты[.posixPermissions] as? Int, права & 0o077 == 0
-        else { throw ОтказИстории.неверныйВход }
+        guard Self.приватныйКаталог(назначение) else { throw ОтказИстории.неверныйВход }
         try редактор.скопироватьСегментыСеанса(в: назначение, предъявление: журналПоказа, размеры: журналРазмеров)
+    }
+
+    private static func приватныйКаталог(_ адрес: URL) -> Bool {
+        guard let атрибуты = try? FileManager.default.attributesOfItem(atPath: адрес.path),
+              атрибуты[.type] as? FileAttributeType == .typeDirectory,
+              атрибуты[.ownerAccountID] as? UInt32 == geteuid(),
+              let права = атрибуты[.posixPermissions] as? Int
+        else { return false }
+        return права & 0o077 == 0
+    }
+
+    func обслужитьЛокальныйРезерв() async {
+        guard режим == .обычный || режим == .проверкаMCP, let каталогАрхива else { return }
+        let очередь = каталогАрхива.deletingLastPathComponent().appending(
+            path: "Резерв-" + каталогАрхива.lastPathComponent, directoryHint: .isDirectory)
+        let файлы = FileManager.default
+        while !Task.isCancelled {
+            if Self.приватныйКаталог(очередь),
+               let имена = try? файлы.contentsOfDirectory(atPath: очередь.path) {
+                for имя in имена.sorted() where UUID(uuidString: имя)?.uuidString == имя {
+                    let запрос = очередь.appending(path: имя, directoryHint: .isDirectory)
+                    guard Self.приватныйКаталог(запрос),
+                          let содержимое = try? файлы.contentsOfDirectory(atPath: запрос.path), содержимое.isEmpty
+                    else { continue }
+                    let снимок = запрос.appending(path: "Снимок", directoryHint: .isDirectory)
+                    do {
+                        try файлы.createDirectory(at: снимок, withIntermediateDirectories: false,
+                            attributes: [.posixPermissions: 0o700])
+                        try снятьИсторию(в: снимок)
+                        try Data("fuma.снимок-истории.1\n".utf8).write(
+                            to: запрос.appending(path: "готово"), options: .atomic)
+                    } catch {
+                        try? Data("fuma.снимок-истории.1 отказ\n".utf8).write(
+                            to: запрос.appending(path: "отказ"), options: .atomic)
+                    }
+                    break
+                }
+            }
+            do { try await Task.sleep(for: .seconds(1)) }
+            catch { return }
+        }
     }
 
     func лентаПоказа(сеанс: UUID, сЗаписи начало: Int, предел: Int) throws -> ЖурналПредъявленияFUMA.СтраницаЛенты {
