@@ -116,8 +116,10 @@ struct Машина {
         if пути.count == 2, пути[0] == "--принять-7.3.7",
            ["6.12.120","7.3.7"].contains(пути[1]) { return try принятьОбраз(пути[1]) }
         let ramfs = пути.count == 4 && пути[3] == "--ramfs" && пути[2] != "--собрать-ядро"
-        guard пути.count == 3 || ramfs,
-              ["", "--поток-нативных-вызовов", "--собрать-ядро"].contains(пути[2]),
+        let проверкаДиска = пути.count == 4 && пути[2] == "--проверить-linux-диск"
+            && FileManager.default.isReadableFile(atPath: пути[3])
+        guard пути.count == 3 || ramfs || проверкаДиска,
+              ["", "--поток-нативных-вызовов", "--собрать-ядро"].contains(пути[2]) || проверкаДиска,
               пути.prefix(2).allSatisfy({ FileManager.default.isReadableFile(atPath: $0) })
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
@@ -132,7 +134,12 @@ struct Машина {
         конфигурация.bootLoader = загрузчик
         let сборка = пути[2] == "--собрать-ядро"
         конфигурация.cpuCount = сборка ? 6 : 1
-        конфигурация.memorySize = (сборка ? 6144 : 256) * 1024 * 1024
+        let памятьМиБ = сборка ? 6144 : (проверкаДиска ? 768 : 256)
+        конфигурация.memorySize = UInt64(памятьМиБ) * 1024 * 1024
+        if проверкаДиска {
+            let диск = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: пути[3]), readOnly: true)
+            конфигурация.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: диск)]
+        }
         конфигурация.serialPorts = [порт]
         try конфигурация.validate()
 

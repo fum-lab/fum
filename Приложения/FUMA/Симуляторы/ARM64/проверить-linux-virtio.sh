@@ -43,12 +43,20 @@ run_linux() {
     -drive "file=$disk,if=none,format=raw,readonly=on,id=fuma" -device virtio-blk-device,drive=fuma </dev/null |
     tr -d '\r'
 }
-run_linux > "$output/test.stdout"
-grep -qx 'FUMA:LINUX:VIRTIO:OK' "$output/test.stdout"
-grep -qx 'FUMA:OK' "$output/test.stdout"
-cmp "$work/expected" "$disk"
+run_vz() {
+  "$subject/vz" "$PWD/$output/Image" "$PWD/$work/test.cpio.gz" --проверить-linux-диск "$disk" |
+    tr -d '\r'
+}
+for runner in run_vz run_linux; do
+  "$runner" > "$output/$runner.stdout"
+  grep -qx 'FUMA:LINUX:VIRTIO:OK' "$output/$runner.stdout"
+  grep -qx 'FUMA:OK' "$output/$runner.stdout"
+  cmp "$work/expected" "$disk"
+done
 printf x | dd of="$disk" bs=1 seek=512 conv=notrunc 2>/dev/null
-run_linux > "$output/control.stdout"
-grep -qx 'FUMA:NO' "$output/control.stdout"
-if grep -qx 'FUMA:LINUX:VIRTIO:OK' "$output/control.stdout"; then exit 1; fi
-printf 'Linux VirtIO Block: сектор гостя FUMA прочитан, изменённый байт отклонён\n'
+for runner in run_vz run_linux; do
+  "$runner" > "$output/$runner-control.stdout"
+  grep -qx 'FUMA:NO' "$output/$runner-control.stdout"
+  if grep -qx 'FUMA:LINUX:VIRTIO:OK' "$output/$runner-control.stdout"; then exit 1; fi
+done
+printf 'Linux VirtIO Block: VZ PCI и QEMU MMIO прочитали диск, изменённый байт отклонён\n'
