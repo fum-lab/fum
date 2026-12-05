@@ -9,6 +9,7 @@ final class ЛокальноеЧтениеДоски {
     private let слушатель: NWListener
     private let чтение: ОтладочныйMCPРедактора
     private var соединение: NWConnection?
+    private var ожидающийЗапрос: Data?
 
     init(сеанс: СеансОкнаТекста) throws {
         let каталог = "/private/tmp/fuma-board-\(geteuid())"
@@ -33,9 +34,18 @@ final class ЛокальноеЧтениеДоски {
                 принять(новое, накоплено: Data())
                 Task { @MainActor [weak self] in
                     try? await Task.sleep(for: .seconds(5))
-                    self?.закрыть(новое)
+                    guard let self, соединение === новое else { return }
+                    if let ожидающийЗапрос {
+                        ответить(новое, запрос: ожидающийЗапрос, завершитьОжидание: true)
+                    } else {
+                        закрыть(новое)
+                    }
                 }
             }
+        }
+        чтение.приИзмененииДоски { [weak self] in
+            guard let self, let канал = соединение, let запрос = ожидающийЗапрос else { return }
+            ответить(канал, запрос: запрос)
         }
         слушатель.start(queue: .main)
     }
@@ -44,6 +54,7 @@ final class ЛокальноеЧтениеДоски {
         слушатель.cancel()
         соединение?.cancel()
         соединение = nil
+        ожидающийЗапрос = nil
         чтение.остановитьЛентуДоски()
     }
 
@@ -54,11 +65,7 @@ final class ЛокальноеЧтениеДоски {
                 let данные = накоплено + (байты ?? Data())
                 guard ошибка == nil, данные.count <= 4096 else { закрыть(канал); return }
                 if данные.last == 10 {
-                    let ответ = (try? чтение.прочитатьДоску(Data(данные.dropLast())))
-                        ?? Data(#"{"error":"invalid-read-request"}"#.utf8)
-                    канал.send(content: ответ + Data([10]), completion: .contentProcessed { [weak self] _ in
-                        Task { @MainActor in self?.закрыть(канал) }
-                    })
+                    ответить(канал, запрос: Data(данные.dropLast()))
                 } else if конец {
                     закрыть(канал)
                 } else {
@@ -68,9 +75,27 @@ final class ЛокальноеЧтениеДоски {
         }
     }
 
+    private func ответить(_ канал: NWConnection, запрос: Data, завершитьОжидание: Bool = false) {
+        let ответ: Data
+        do {
+            guard let результат = try чтение.прочитатьДоску(запрос, завершитьОжидание: завершитьОжидание) else {
+                ожидающийЗапрос = запрос
+                return
+            }
+            ответ = результат
+        } catch {
+            ответ = Data(#"{"error":"invalid-read-request"}"#.utf8)
+        }
+        ожидающийЗапрос = nil
+        канал.send(content: ответ + Data([10]), completion: .contentProcessed { [weak self] _ in
+            Task { @MainActor in self?.закрыть(канал) }
+        })
+    }
+
     private func закрыть(_ канал: NWConnection) {
         guard соединение === канал else { return }
         соединение = nil
+        ожидающийЗапрос = nil
         канал.cancel()
     }
 }

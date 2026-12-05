@@ -84,6 +84,7 @@ struct ОтладочныйMCPРедактора {
     @MainActor private final class ЛентаДоски {
         private(set) var записи: [НаблюдениеРедактораFUMA] = []
         private var задача: Task<Void, Never>?
+        var изменение: (() -> Void)?
 
         func начать(_ сеанс: СеансОкнаТекста) throws {
             guard задача == nil else { return }
@@ -97,6 +98,7 @@ struct ОтладочныйMCPРедактора {
                         if записи.count > ОтладочныйMCPРедактора.пределСтраницыЛенты {
                             записи.removeFirst()
                         }
+                        изменение?()
                     }
                 } catch {
                     self?.записи.removeAll()
@@ -111,13 +113,23 @@ struct ОтладочныйMCPРедактора {
         self.сеанс = сеанс
     }
 
-    func прочитатьДоску(_ данные: Data) throws -> Data {
+    func приИзмененииДоски(_ действие: @escaping () -> Void) { лентаДоски.изменение = действие }
+
+    func прочитатьДоску(_ данные: Data, завершитьОжидание: Bool = false) throws -> Data? {
         guard let запрос = try JSONSerialization.jsonObject(with: данные) as? Объект,
               let имя = запрос["name"] as? String,
               ["editor_read_board", "editor_read_board_feed"].contains(имя),
               let аргументы = запрос["arguments"] as? Объект
         else { throw ОтказИстории.неверныйВход }
-        return try JSONSerialization.data(withJSONObject: вызвать(1, имя: имя, аргументы: аргументы))
+        let результат = вызвать(1, имя: имя, аргументы: аргументы)
+        if имя == "editor_read_board_feed", запрос["wait"] as? Bool == true, !завершитьОжидание,
+           let ответ = результат["result"] as? Объект,
+           ответ["isError"] as? Bool == false,
+           let содержимое = ответ["structuredContent"] as? Объект, содержимое["snapshot"] == nil,
+           let события = содержимое["events"] as? [Any], события.isEmpty {
+            return nil
+        }
+        return try JSONSerialization.data(withJSONObject: результат)
     }
 
     func остановитьЛентуДоски() { лентаДоски.остановить() }
