@@ -175,3 +175,13 @@ row("no-url";"url(URLComponents)";{"1":"@edit"};"null")
   check("modern-filesystem-file";"appending(URL,component:String,directoryHint:URL.DirectoryHint)";
     {"1":"@modern-dev","2":"\"null\"","3":"@checkFileSystem"};"\"file:///dev/null\"")
 )
+,
+row("encoded-host";"encodedHost(URLComponents)";{"1":"@!url"};"\"example.invalid\""),
+row("empty-encoded-host";"encodedHost(URLComponents)";{"1":"@empty"};"null"),
+row("relative-components";"init(string:String)";
+  {"1":"\"a%20b?q=x%2By\"","сохранить":"relative-components"};"\"@relative-components\""),
+row("components-relative-to-base";"url(URLComponents,URL?)";
+  {"1":"@!relative-components","2":"@modern-path-source","сохранить":"components-resolved"};
+  "\"@components-resolved\""),
+{id:"components-resolved-absolute","операция":"FoundationEssentials.URL.absoluteString(URL)",
+ "аргументы":{"1":"@!components-resolved"},"результат":"\"https://h.example.invalid/root/a%20b?q=x%2By\""}

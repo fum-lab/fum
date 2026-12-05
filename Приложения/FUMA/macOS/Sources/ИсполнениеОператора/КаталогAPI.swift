@@ -365,6 +365,7 @@ struct КаталогAPI: Sendable {
             #if FUMA_LINUX || FUMA_CHECKED_URL_COMPONENTS
             задать("FoundationEssentials.URLComponents.!=(URLComponents,URLComponents)", "Bool", "{ $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
             задать("FoundationEssentials.URLComponents.==(URLComponents,URLComponents)", "Bool", "{ $0 == $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.encodedHost(URLComponents)", "String?", "{ $0.encodedHost } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.fragment(URLComponents)", "String?", "{ $0.fragment } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.host(URLComponents)", "String?", "{ $0.host } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.init()", "URLComponents", "{ URLComponents() } as @Sendable () -> URLComponents", .компонентыURL)
@@ -382,6 +383,7 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URLComponents.scheme(URLComponents)", "String?", "{ $0.scheme } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.string(URLComponents)", "String?", "{ $0.string } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.url(URLComponents)", "URL?", "{ $0.url } as @Sendable (URLComponents) -> URL?", .компонентыURL)
+            задать("FoundationEssentials.URLComponents.url(URLComponents,URL?)", "URL?", "{ $0.url(relativeTo: $1) } as @Sendable (URLComponents, URL?) -> URL?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.user(URLComponents)", "String?", "{ $0.user } as @Sendable (URLComponents) -> String?", .компонентыURL)
             задать("FoundationEssentials.URLComponents.fragment(URLComponents,String?) set", "Void", "{ $0.fragment = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URLComponents.host(URLComponents,String?) set", "Void", "{ $0.host = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)

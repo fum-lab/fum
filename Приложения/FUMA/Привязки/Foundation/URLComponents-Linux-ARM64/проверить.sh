@@ -22,7 +22,7 @@ jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
   jq -c '{id:., "операция":"каталог-функций","аргументы":{"префикс":.,"эффекты":"да","отказы":"да"}}' > "$out/каталог-запросы.jsonl"
 "$fum" --поток-нативных-вызовов < "$out/каталог-запросы.jsonl" |
   jq -se '
-    length == 75 and all(.[]; . as $row |
+    length == 77 and all(.[]; . as $row |
       (."результат" | fromjson | ."функции") as $functions |
       ($functions|length)==1 and ($functions[0] |
               ."операция"==$row.id and
