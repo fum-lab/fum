@@ -16,7 +16,7 @@ struct КаталогAPI: Sendable {
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
-        case изменениеДаты, проверенныйИнтервалDate
+        case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, путьURL, изменениеПутиURL
 
         var допускаетПересчёт: Bool {
@@ -27,7 +27,7 @@ struct КаталогAPI: Sendable {
         }
 
         var отказы: [String: String] {
-            if self == .проверенныйИнтервалDate {
+            if self == .проверенныйИнтервалDate || self == .изменениеИнтервалаDate {
                 return ["состояние": "проверка-интервала-Date", "ERANGE": "недопустимый-интервал-Date"]
             }
             if self == .разборЦелого {
@@ -73,6 +73,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "неизвестно", "изменение-первого-аргумента", "регистрация-inout")
             case .файлы:
                 признаки = ("нечистая", "чтение-файловой-системы", "внешнее", "запрос-FileManager")
+            case .изменениеИнтервалаDate:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-интервала-Date")
             case .изменениеДаты:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-Date")
             case .явныйИнтервалDate, .проверенныйИнтервалDate:
@@ -302,6 +304,10 @@ struct КаталогAPI: Sendable {
                 задать("FoundationEssentials.DateInterval.\(ключ)", тип,
                        "{ guard \(условие) else { throw POSIXError(.ERANGE) }; return \(вызов) } as @Sendable (\(входы)) throws -> \(тип)", .проверенныйИнтервалDate)
             }
+            задать("FoundationEssentials.DateInterval.duration(DateInterval,TimeInterval) set", "Void",
+                   "{ guard $0.duration >= 0 && $0.end.timeIntervalSinceReferenceDate.isFinite && $1.isFinite && $1 >= 0 && ($0.start.timeIntervalSinceReferenceDate + $1).isFinite else { throw POSIXError(.ERANGE) }; $0.duration = $1 } as @Sendable (inout DateInterval, TimeInterval) throws -> Void", .изменениеИнтервалаDate, изменяет: true)
+            задать("FoundationEssentials.DateInterval.end(DateInterval,Date) set", "Void",
+                   "{ guard $0.duration >= 0 && $0.end.timeIntervalSinceReferenceDate.isFinite && $0.start <= $1 && $1.timeIntervalSince($0.start).isFinite else { throw POSIXError(.ERANGE) }; $0.end = $1 } as @Sendable (inout DateInterval, Date) throws -> Void", .изменениеИнтервалаDate, изменяет: true)
             задать("FoundationEssentials.Date.!=(Date,Date)", "Bool", "{ $0 != $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.+(Date,TimeInterval)", "Date", "{ $0 + $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.-(Date,TimeInterval)", "Date", "{ $0 - $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)

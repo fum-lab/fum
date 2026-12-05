@@ -8,7 +8,7 @@ extra=${4:-}
 expected_keys=8
 if [[ -n "$extra" ]]; then
   [[ -f "$extra" ]]
-  expected_keys=34
+  expected_keys=36
 fi
 dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
@@ -45,6 +45,10 @@ printf '%s\n' '{"id":"clock","операция":"каталог-функций",
       ($functions|length) == 1 and
       ($functions[0] | if $row.id == "clock" then
          ."операция" == "Foundation.Date.init()" and ."эффекты"."вводВывод" == "чтение-часов"
+       elif ($row.id | startswith("FoundationEssentials.DateInterval.") and endswith(" set")) then
+         ."операция" == $row.id and ."возвращает" == "Void" and ."эффекты"."чистота" == "нечистая" and
+         ."эффекты"."состояние" == "изменение-первого-аргумента" and
+         ."эффекты"."вводВывод" == "нет" and ."отказы".ERANGE == "недопустимый-интервал-Date"
        elif ($row.id | startswith("FoundationEssentials.DateInterval.")) then
          ."операция" == $row.id and ."эффекты"."чистота" == "чистая" and
          ."эффекты"."вводВывод" == "нет" and ."отказы".ERANGE == "недопустимый-интервал-Date"

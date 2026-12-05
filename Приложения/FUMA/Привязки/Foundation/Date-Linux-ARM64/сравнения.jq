@@ -71,3 +71,16 @@
    {id:"interval-order-invalid",key:"DateInterval.<(DateInterval,DateInterval)",args:{"1":"@interval-a","2":"{\"duration\":-2,\"start\":1}"}}) |
   . + {error:"ошибка-api", failure:{"домен":"NSPOSIXErrorDomain","код":34}}
 )
+,
+(
+  ({id:"interval-set-end", key:"DateInterval.end(DateInterval,Date) set", args:{"1":"@interval-a","2":"7"}, result:"null"},
+   {id:"interval-set-end-duration", key:"DateInterval.duration(DateInterval)", args:{"1":"@interval-a"}, result:"6"},
+   {id:"interval-set-end-invalid", key:"DateInterval.end(DateInterval,Date) set", args:{"1":"@interval-a","2":"0"}},
+   {id:"interval-set-end-retained", key:"DateInterval.end(DateInterval)", args:{"1":"@interval-a"}, result:"7"},
+   {id:"interval-set-duration", key:"DateInterval.duration(DateInterval,TimeInterval) set", args:{"1":"@interval-a","2":"0"}, result:"null"},
+   {id:"interval-set-duration-end", key:"DateInterval.end(DateInterval)", args:{"1":"@interval-a"}, result:"1"},
+   {id:"interval-set-duration-invalid", key:"DateInterval.duration(DateInterval,TimeInterval) set", args:{"1":"@interval-a","2":"-1"}},
+   {id:"interval-set-duration-retained", key:"DateInterval.duration(DateInterval)", args:{"1":"@interval-a"}, result:"0"},
+   {id:"interval-set-start-retained", key:"DateInterval.start(DateInterval)", args:{"1":"@interval-a"}, result:"1"}) |
+  if has("result") then . else . + {error:"ошибка-api", failure:{"домен":"NSPOSIXErrorDomain","код":34}} end
+)
