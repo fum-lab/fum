@@ -139,6 +139,31 @@ case "${1:-}" in
         printf 'FUMA:ERROR\n' | cmp - "$output/block-absent.stdout"
         cat "$output/block-absent.stdout"
         ;;
+    --vz-процессор)
+        [[ $# == 1 ]]
+        build_vz
+        assemble vz-cpu -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_CPU -DFUMA_EXPECTED=23
+        disk=$(mktemp "$output/vz-cpu.XXXXXXXX")
+        trap 'rm -f -- "$disk"' EXIT
+        for attempt in 1 2; do
+            printf 5 > "$disk"
+            truncate -s 4096 "$disk"
+            bounded "$output/vz" --проверить-arm64 "$output/vz-cpu.Image" "$disk" --запись \
+                > "$output/vz-cpu-$attempt.stdout"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-cpu-$attempt.stdout"
+            dd if="$disk" bs=512 skip=1 count=1 of="$output/vz-cpu-$attempt.bin" 2>/dev/null
+        done
+        cmp "$output/vz-cpu-1.bin" "$output/vz-cpu-2.bin"
+        printf 'FUMAARM1' | cmp -n 8 - "$output/vz-cpu-1.bin"
+        od -An -v -tx8 -j 8 -N 48 "$output/vz-cpu-1.bin" |
+            jq -Rs '[splits("[[:space:]]+") | select(length > 0)] | if length != 6 or any(.[]; test("^[0-9a-f]{1,16}$") | not) then error("Неверное представление регистров") else map(("0000000000000000" + .)[-16:]) end | if
+              (.[0] != "0000000000000004" and .[0] != "0000000000000008") or
+              .[1] == "0000000000000000"
+              then error("Неверный снимок регистров")
+              else {CurrentEL:.[0],MIDR_EL1:.[1],ID_AA64PFR0_EL1:.[2],
+                ID_AA64ISAR0_EL1:.[3],ID_AA64ISAR1_EL1:.[4],ID_AA64MMFR0_EL1:.[5]} end'
+        ;;
     --vz-запись)
         [[ $# == 1 ]]
         build_vz

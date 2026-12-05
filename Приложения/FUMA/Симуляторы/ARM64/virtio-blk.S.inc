@@ -200,6 +200,19 @@
     add x11, x11, #1
     cmp x11, #512
     b.lo .LclearSector
+#ifdef FUMA_VZ_CPU
+    ldr x11, .LcpuRecordMagic
+    str x11, [x10]
+    mrs x11, CurrentEL
+    mrs x12, MIDR_EL1
+    stp x11, x12, [x10, #8]
+    mrs x11, ID_AA64PFR0_EL1
+    mrs x12, ID_AA64ISAR0_EL1
+    stp x11, x12, [x10, #24]
+    mrs x11, ID_AA64ISAR1_EL1
+    mrs x12, ID_AA64MMFR0_EL1
+    stp x11, x12, [x10, #40]
+#endif
     adr x10, .LrequestStatus
     mov w11, #255
     strb w11, [x10]
@@ -239,6 +252,11 @@
     mov w0, #-1
     ret
 
+#ifdef FUMA_VZ_CPU
+    .balign 8
+.LcpuRecordMagic:
+    .ascii "FUMAARM1"
+#endif
 .LvirtioMagic:
     .long 0x74726976
 .balign 16
