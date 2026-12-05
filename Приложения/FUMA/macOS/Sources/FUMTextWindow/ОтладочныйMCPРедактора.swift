@@ -55,7 +55,7 @@ struct ОтладочныйMCPРедактора {
         }
     }
 
-    private struct ЗапросПредпросмотраОтмены: Decodable {
+    private struct ЗапросВыборочнойОтмены: Decodable {
         let version: СсылкаНаВерсиюFUMA
         let revision: РевизияРедактораFUMA
     }
@@ -169,6 +169,8 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект([:])],
             ["name": "editor_selection", "description": "Получить точный адрес диапазона графем и ревизию редактора",
              "inputSchema": объект(["start": целое, "end": целое, "version": целое], обязательные: ["start", "end"])],
+            ["name": "editor_apply_selective_undo", "description": "Сохранить выборочную отмену отдельной ветвью",
+             "inputSchema": объект(["version": версия, "revision": ревизия], обязательные: ["version", "revision"])],
             ["name": "editor_preview_selective_undo", "description": "Показать текст без выбранной правки или адрес конфликта",
              "inputSchema": объект(["version": версия, "revision": ревизия], обязательные: ["version", "revision"])],
             ["name": "editor_search_history", "description": "Найти последнее совпадение в предках текущей или указанной версии",
@@ -305,11 +307,28 @@ struct ОтладочныйMCPРедактора {
                     "currentVersion": ["номер": текущая.номер, "хэшЗаписи": текущая.хэшЗаписи],
                 ])
             } catch { return отказИнструмента(id, "Выборка редактора: \(error)") }
+        case "editor_apply_selective_undo":
+            do {
+                guard Set(аргументы.keys) == ["version", "revision"] else { throw ОтказИстории.неверныйВход }
+                let данные = try JSONSerialization.data(withJSONObject: аргументы)
+                let запрос = try JSONDecoder().decode(ЗапросВыборочнойОтмены.self, from: данные)
+                let результат = try сеанс.сохранитьВыборочнуюОтмену(запрос.version, по: запрос.revision)
+                switch результат {
+                case .сохранено:
+                    return try результатИнструмента(id, "Выборочная отмена сохранена", [
+                        "outcome": "сохранено", "version": сериализовать(сеанс.ссылкаНаВерсию),
+                        "revision": сериализовать(сеанс.ревизияРедактора), "frame": сеанс.номерКадра,
+                    ])
+                case .конфликт(let версия):
+                    return try результатИнструмента(id, "Конфликт выборочной отмены",
+                        ["outcome": "conflict", "conflictVersion": сериализовать(версия)])
+                }
+            } catch { return отказИнструмента(id, "Сохранение отмены: \(error)") }
         case "editor_preview_selective_undo":
             do {
                 guard Set(аргументы.keys) == ["version", "revision"] else { throw ОтказИстории.неверныйВход }
                 let данные = try JSONSerialization.data(withJSONObject: аргументы)
-                let запрос = try JSONDecoder().decode(ЗапросПредпросмотраОтмены.self, from: данные)
+                let запрос = try JSONDecoder().decode(ЗапросВыборочнойОтмены.self, from: данные)
                 let результат = try сеанс.предпросмотрВыборочнойОтмены(запрос.version, по: запрос.revision)
                 switch результат {
                 case .текст(let текст):

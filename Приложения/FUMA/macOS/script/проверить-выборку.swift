@@ -136,7 +136,7 @@ struct СеансПроверки {
         try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
-        guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_test_key", "editor_selection", "editor_restore_selection", "editor_search_history", "editor_preview_selective_undo",
+        guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_test_key", "editor_selection", "editor_restore_selection", "editor_search_history", "editor_preview_selective_undo", "editor_apply_selective_undo",
             "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
@@ -677,12 +677,26 @@ func проверитьПакетКлавиш(_ программа: URL, кор�
               let ревизияПосле = после["revision"] as? Объект,
               NSDictionary(dictionary: ревизияПосле).isEqual(to: ревизия)
         else { throw ОтказПроверки.результат("предпросмотр выборочной отмены") }
+        let apply = "editor_apply_selective_undo"
+        let отказ = try сеанс.инструмент(apply, ["version": прежняя, "revision": ревизия])
+        guard отказ["outcome"] as? String == "conflict" else { throw ОтказПроверки.результат("сохранён конфликт") }
+        let запрос: Объект = ["version": версия, "revision": ревизия]
+        let сохранено = try сеанс.инструмент(apply, запрос)
+        guard сохранено["outcome"] as? String == "сохранено",
+              (сохранено["version"] as? Объект)?["номер"] as? Int == 5,
+              let кадрВетви = сохранено["frame"] as? Int, кадрВетви > кадр
+        else { throw ОтказПроверки.результат("ветвь выборочной отмены") }
+        _ = try сеанс.инструмент(apply, запрос, ожидаетсяОтказ: true)
+        if нуженПоказ { try сеанс.ждатьКадр(кадрВетви) }
     }
     let история = try открытьИсторию(корень, каталог: архив, толькоЧтение: true, текст: "")
-    guard история.текущая == 4, история.снимок.текст == "pppp" else {
+    guard история.текущая == 5, история.снимок.текст == "ppp",
+          let исходная = try история.лентаПереходов(сЗаписи: 4, предел: 1).переходы.first?.в, let ветвь = история.ссылкаНаВерсию,
+          try история.прочитатьВерсию(исходная).снимок.текст == "pppp",
+          try история.прочитатьВерсию(ветвь).родитель == 3 else {
         throw ОтказПроверки.результат("правки пакета клавиш в истории")
     }
-    print("Четыре клавиши без ожидания кадра дали версию 4 и сохранили текст после закрытия окна.")
+    print("После выборочной отмены обе ветви открылись из архива: ppp и pppp.")
 }
 
 func проверитьЗамерВвода(_ программа: URL, корень: URL, каталог: URL) throws {
