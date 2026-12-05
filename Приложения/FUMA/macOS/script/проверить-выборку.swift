@@ -355,6 +355,41 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
         throw ОтказПроверки.результат("связный срез из копии истории")
     }
     print("Копия истории в отдельном процессе вернула тот же срез кадра, версии, размера и внимания.")
+    let сегмент = копия.appending(path: "сегмент.fumobs")
+    let байты = try Data(contentsOf: сегмент)
+    let сХвостом = байты + Data([1])
+    try сХвостом.write(to: сегмент)
+    let очищенная = каталог.appending(path: "КопияПослеНеполнойЗаписи", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: очищенная, withIntermediateDirectories: false,
+        attributes: [.posixPermissions: 0o700])
+
+    func командаКопирования(статус: Int32) throws -> Data {
+        let процесс = Process()
+        процесс.executableURL = программа
+        процесс.arguments = ["--скопировать-архив-редактора", корень.path, копия.path, очищенная.path]
+        let вывод = Pipe()
+        процесс.standardOutput = вывод
+        try процесс.run()
+        let данные = вывод.fileHandleForReading.readDataToEndOfFile()
+        процесс.waitUntilExit()
+        guard процесс.terminationReason == .exit, процесс.terminationStatus == статус
+        else { throw ОтказПроверки.результат("статус копирования закрытого архива") }
+        return данные
+    }
+
+    let квитанция = try JSONSerialization.jsonObject(with: командаКопирования(статус: 0)) as? Объект
+    guard квитанция?["байтХвоста"] as? Int == 1, квитанция?["байтКопии"] as? Int == байты.count
+    else { throw ОтказПроверки.результат("квитанция копирования закрытого архива") }
+    _ = try командаКопирования(статус: 2)
+    guard try Data(contentsOf: сегмент) == сХвостом,
+          try Data(contentsOf: очищенная.appending(path: "сегмент.fumobs")) == байты
+    else { throw ОтказПроверки.результат("граница скопированного сегмента") }
+    let срезПослеХвоста = try сОкном(программа, корень: корень, каталог: очищенная) {
+        try $0.инструмент("editor_read_history_slice", запрос)
+    }
+    guard NSDictionary(dictionary: исходный).isEqual(to: срезПослеХвоста)
+    else { throw ОтказПроверки.результат("связный срез после неполной записи") }
+    print("Копия закрытого архива сохранила связный срез. Хвост остался в источнике, перезапись отклонена.")
 }
 
 func выполнить() throws {
