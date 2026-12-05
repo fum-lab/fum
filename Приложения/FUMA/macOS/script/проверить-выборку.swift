@@ -126,6 +126,21 @@ struct СеансПроверки {
         throw ОтказПроверки.ожиданиеКадра(номер)
     }
 
+    mutating func ждатьПерераскладку(ширина: Int, высота: Int, нуженПоказ: Bool) throws -> Int {
+        let предел = ContinuousClock.now.advanced(by: .seconds(5))
+        repeat {
+            let состояние = try инструмент("editor_selection", ["start": 0, "end": 0])
+            if состояние["layoutWidth"] as? Int == ширина,
+               состояние["layoutHeight"] as? Int == высота,
+               let кадр = состояние["frame"] as? Int,
+               !нуженПоказ || состояние["presentedFrame"] as? Int == кадр {
+                return кадр
+            }
+            Thread.sleep(forTimeInterval: 0.05)
+        } while ContinuousClock.now < предел
+        throw ОтказПроверки.результат("перераскладка \(ширина) × \(высота)")
+    }
+
     mutating func ждатьРазмер(после поколения: Int) throws -> РазмерПоверхностиFUMA {
         let предел = ContinuousClock.now.advanced(by: .seconds(5))
         repeat {
@@ -208,19 +223,8 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     guard второйРазмер.высота != первыйРазмер.высота else { throw ОтказПроверки.результат("изменение высоты") }
     let ожидаемаяВысота = Int(Double(второйРазмер.высота) / (второйРазмер.масштаб ?? масштаб))
     let ожидаемаяШирина = Int(Double(второйРазмер.ширина) / (второйРазмер.масштаб ?? масштаб))
-    let пределРаскладки = ContinuousClock.now.advanced(by: .seconds(5))
-    var кадрДоПравки: Int?
-    repeat {
-        let состояние = try сеанс.инструмент("editor_selection", ["start": 0, "end": 0])
-        if состояние["layoutWidth"] as? Int == ожидаемаяШирина,
-           состояние["layoutHeight"] as? Int == ожидаемаяВысота {
-            кадрДоПравки = состояние["frame"] as? Int
-            break
-        }
-        Thread.sleep(forTimeInterval: 0.05)
-    } while ContinuousClock.now < пределРаскладки
-    guard let кадрДоПравки else { throw ОтказПроверки.результат("перераскладка по изменённым ширине и высоте") }
-    if нуженПоказ { try сеанс.ждатьКадр(кадрДоПравки) }
+    let кадрДоПравки = try сеанс.ждатьПерераскладку(
+        ширина: ожидаемаяШирина, высота: ожидаемаяВысота, нуженПоказ: нуженПоказ)
     var размеры = [первыйРазмер, второйРазмер]
     if нуженПоказ {
         for ширина in [720, 880, 680] {
@@ -230,18 +234,7 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
             guard новый.ширина != прежний.ширина, новый.высота == прежний.высота else {
                 throw ОтказПроверки.результат("горизонтальное изменение размера")
             }
-            let предел = ContinuousClock.now.advanced(by: .seconds(5))
-            while true {
-                let состояние = try сеанс.инструмент("editor_selection", ["start": 0, "end": 0])
-                if состояние["layoutWidth"] as? Int == ширина, let кадр = состояние["frame"] as? Int {
-                    try сеанс.ждатьКадр(кадр)
-                    break
-                }
-                guard ContinuousClock.now < предел else {
-                    throw ОтказПроверки.результат("перераскладка при ширине \(ширина)")
-                }
-                Thread.sleep(forTimeInterval: 0.05)
-            }
+            _ = try сеанс.ждатьПерераскладку(ширина: ширина, высота: ожидаемаяВысота, нуженПоказ: true)
             размеры.append(новый)
         }
     }
