@@ -63,10 +63,17 @@ while IFS= read -r file; do
   files+=("$file")
 done < <(printf '%s\n' "$releases" | jq -r '
   [.[] | ."каталог" as $dir |
-    ((."исходники" + ."файлы" + [."проверка"])[] | $dir + "/" + .),
+    (((."исходники" - [."выборка"."файл"]) + ."файлы" + [."проверка"])[] | $dir + "/" + .),
     ."дополнительно"[]] | unique[]')
 COPYFILE_DISABLE=1 tar cf - -C Приложения/FUMA/Привязки -- "${files[@]}" |
   guest tar xf - -C "$release_root"
+while IFS=$'\t' read -r selection_dir module entry keys file; do
+  selection="$glibc/$file"
+  "$generator" --выборка-библиотеки-sdk Приложения/FUMA/Привязки/Библиотеки "$module" "$entry" \
+    "Приложения/FUMA/Привязки/$selection_dir/$keys" > "$selection"
+  guest tee "$release_root/$selection_dir/$file" < "$selection" >/dev/null
+done < <(printf '%s\n' "$releases" | jq -r '.[] | select(has("выборка")) |
+  [.["каталог"], (.["выборка"] | .["модуль"], .["подключение"], .["ключи"], .["файл"])] | @tsv')
 guest env TMPDIR="$graph/swift-tmp" bash гость.sh --проверенные-привязки "$release_root"
 verified=0
 while IFS= read -r release; do

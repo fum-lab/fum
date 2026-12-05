@@ -4285,6 +4285,16 @@ func исходникBase64(_ данные: Data) throws -> String {
                 try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
                 return
             }
+            if пути.first == "--выборка-библиотеки-sdk" {
+                guard пути.count == 5 else {
+                    throw Отказ("фум-привязки --выборка-библиотеки-sdk библиотеки модуль подключение ключи.json")
+                }
+                let код = try ПроверкаSDK.Библиотеки.выборкаМодуля(
+                    URL(fileURLWithPath: пути[1]), модуль: пути[2], подключение: пути[3],
+                    ключи: ПроверкаSDK.прочитатьКлючи(пути[4]))
+                try FileHandle.standardOutput.write(contentsOf: Data(код.utf8))
+                return
+            }
             if пути.first == "--из-выпуска-sdk" {
                 guard пути.count == 3 else { throw Отказ("фум-привязки --из-выпуска-sdk выпуск ключи.json") }
                 let код = try ПроверкаSDK.изВыпуска(URL(fileURLWithPath: пути[1]), ключи: ПроверкаSDK.прочитатьКлючи(пути[2]))

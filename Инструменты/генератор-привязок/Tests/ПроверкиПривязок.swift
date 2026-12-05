@@ -748,6 +748,25 @@ import Testing
         }
     }
 
+    @Test func выборкаБиблиотекиSwiftДляLinux() throws {
+        typealias Б = ПроверкаSDK.Библиотеки
+        var корень = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { корень.deleteLastPathComponent() }
+        let база = корень.appendingPathComponent("Приложения/FUMA/Привязки")
+        let каталог = база.appendingPathComponent("Библиотеки")
+        let выпуск = база.appendingPathComponent("Swift/Double-Linux-ARM64")
+        let ключи = try ПроверкаSDK.прочитатьКлючи(выпуск.appendingPathComponent("ключи.json").path)
+        let код = try Б.выборкаМодуля(каталог, модуль: "Swift", подключение: "подключитьDoubleLinux", ключи: ключи)
+        let имя = "Double.swift"
+        let суммы = try String(contentsOf: выпуск.appendingPathComponent("SHA256SUMS"), encoding: .utf8)
+        let хэш = ТочкаSIL.хэш(Data(код.utf8))
+        #expect(суммы.split(separator: "\n").contains(Substring("\(хэш)  \(имя)")))
+        #expect(throws: Отказ.self) {
+            try Б.выборкаМодуля(каталог, модуль: "Swift", подключение: "подключитьDoubleLinux",
+                                 ключи: ключи.union(["Swift.Double.отсутствует()"]))
+        }
+    }
+
     @Test func регистрацииПотокаSDK() throws {
         typealias Б = ПроверкаSDK.Библиотеки
         var корень = URL(fileURLWithPath: #filePath)

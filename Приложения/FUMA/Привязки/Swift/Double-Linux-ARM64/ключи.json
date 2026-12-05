@@ -1,0 +1,6 @@
+[
+  "Swift.Double.*(Double,Double)",
+  "Swift.Double.+(Double,Double)",
+  "Swift.Double.-(Double,Double)",
+  "Swift.Double./(Double,Double)"
+]

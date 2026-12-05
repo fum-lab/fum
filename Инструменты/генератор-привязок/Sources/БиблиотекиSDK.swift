@@ -515,6 +515,17 @@ extension ПроверкаSDK.Библиотеки {
         return итог
     }
 
+    static func выборкаМодуля(_ корень: URL, модуль: String, подключение: String, ключи: Set<String>) throws -> String {
+        guard !ключи.isEmpty, подключение.wholeMatch(of: /[\p{L}_][\p{L}\p{N}_]*/) != nil
+        else { throw Отказ("Неверная выборка библиотеки") }
+        let записи = try выбранные(корень, [модуль], ключи)
+        if let пропущенный = ключи.subtracting(записи.keys).sorted().first {
+            throw Отказ("В библиотеке нет " + пропущенный)
+        }
+        let порядок = записи.values.sorted { $0.ключ < $1.ключ }
+        return часть(подключение, Set(порядок.flatMap(\.импорты)).sorted(), порядок)
+    }
+
     // Поток выбирает только ключи. Выражения и импорты берутся из проверенных частей выпуска.
     private static func записиПотока(_ корень: URL, сКодами: Bool, недоступные: [String: String],
                                      читать: () throws -> Data?) throws -> [Запись] {
