@@ -197,6 +197,7 @@ struct КаталогAPI: Sendable {
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
         case значениеКодаОшибкиURL, хешКодаОшибкиURL
         case данныеЧасовыхПоясов, настройкиКалендаря
+        case значениеНабораСимволов, изменениеНабораСимволов
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
@@ -282,6 +283,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
             case .хешКодаОшибкиURL:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-кода-ошибки-URL")
+            case .значениеНабораСимволов:
+                признаки = ("чистая", "нет", "нет", "значение-набора-символов")
+            case .изменениеНабораСимволов:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-набора-символов")
             case .данныеЧасовыхПоясов:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "версия-данных-часовых-поясов")
             case .настройкиКалендаря:
@@ -418,6 +423,21 @@ struct КаталогAPI: Sendable {
                    "{ $0.rawValue } as @Sendable (URLError.Code) -> Int", .значениеКодаОшибкиURL)
             задать("Foundation.URLError.Code.!=(URLError.Code,URLError.Code)", "Bool",
                    "{ $0 != $1 } as @Sendable (URLError.Code, URLError.Code) -> Bool", .значениеКодаОшибкиURL)
+            задать("Foundation.CharacterSet.init()", "CharacterSet",
+                   "{ CharacterSet() } as @Sendable () -> CharacterSet", .значениеНабораСимволов)
+            задать("Foundation.CharacterSet.inverted(CharacterSet)", "CharacterSet",
+                   "{ $0.inverted } as @Sendable (CharacterSet) -> CharacterSet", .значениеНабораСимволов)
+            задать("Foundation.CharacterSet.invert(CharacterSet) mutating", "Void",
+                   "{ $0.invert() } as @Sendable (inout CharacterSet) -> Void", .изменениеНабораСимволов, изменяет: true)
+            for метод in ["intersection", "union"] {
+                задать("Foundation.CharacterSet.\(метод)(CharacterSet,CharacterSet)", "CharacterSet",
+                       "{ $0.\(метод)($1) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet", .значениеНабораСимволов)
+            }
+            for метод in ["formIntersection", "formUnion"] {
+                задать("Foundation.CharacterSet.\(метод)(CharacterSet,CharacterSet) mutating", "Void",
+                       "{ $0.\(метод)($1) } as @Sendable (inout CharacterSet, CharacterSet) -> Void",
+                       .изменениеНабораСимволов, изменяет: true)
+            }
             задать("Foundation.TimeZone.init(identifier:String)", "TimeZone?",
                    "{ TimeZone(identifier: $0) } as @Sendable (String) -> TimeZone?", .данныеЧасовыхПоясов)
             задать("Foundation.TimeZone.secondsFromGMT(TimeZone,Date)", "Int",
@@ -1201,6 +1221,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = "{ string in var set = CharacterSet(); for scalar in string.unicodeScalars { set.insert(scalar) }; return set } as @Sendable (String) -> CharacterSet"
             добавить(имя, тип, код, создать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеНабораСимволов
             return
         }
         if let правило = Self.разностиНаборовСимволов[имя], тип == "CharacterSet",
@@ -1210,6 +1231,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = "{ разностьНаборовСимволов($0, $1, симметрическая: \(правило.симметрическая)) } as @Sendable (CharacterSet, CharacterSet) -> CharacterSet"
             добавить(имя, тип, код, разность, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеНабораСимволов
             return
         }
         if имя == "Foundation.CharacterSet.isEmpty(CharacterSet)", тип == "Bool",
@@ -1217,6 +1239,7 @@ static func обзорКандидатовLinux() throws -> Data {
             let пусто: @Sendable (CharacterSet) -> Bool = Self.пустойНаборСимволов
             let код = "{ пустойНаборСимволов($0) } as @Sendable (CharacterSet) -> Bool"
             добавить(имя, тип, код, пусто, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеНабораСимволов
             return
         }
         if имя == "Foundation.CharacterSet.isDisjoint(CharacterSet,CharacterSet)", тип == "Bool",
@@ -1226,6 +1249,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = "{ пустойНаборСимволов($0.intersection($1)) } as @Sendable (CharacterSet, CharacterSet) -> Bool"
             добавить(имя, тип, код, раздельны, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеНабораСимволов
             return
         }
         if let правило = Self.сравненияНаборовСимволов[имя], тип == "Bool",
@@ -1233,6 +1257,7 @@ static func обзорКандидатовLinux() throws -> Data {
             let сравнить: @Sendable (CharacterSet, CharacterSet) -> Bool = { правило.сравнение.проверить($0, $1) }
             let код = "{ СравнениеНабораСимволов.\(правило.сравнение.rawValue).проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool"
             добавить(имя, тип, код, сравнить, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеНабораСимволов
             return
         }
         if имя == "Foundation.CharacterSet.hasMember(CharacterSet,UInt8)", тип == "Bool",
@@ -1240,6 +1265,7 @@ static func обзорКандидатовLinux() throws -> Data {
             let проверитьПлоскость: @Sendable (CharacterSet, UInt8) -> Bool = Self.плоскостьНабораСимволов
             let код = "{ плоскостьНабораСимволов($0, $1) } as @Sendable (CharacterSet, UInt8) -> Bool"
             добавить(имя, тип, код, проверитьПлоскость, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеНабораСимволов
             return
         }
         // Foundation принудительно извлекает URL. Проверяем уже декодированное имя,
@@ -1310,6 +1336,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = "{ set, string in for scalar in string.unicodeScalars { set.insert(scalar) } } as @Sendable (inout CharacterSet, String) -> Void"
             добавитьИзменение(имя, тип, код, вставить, импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .изменениеНабораСимволов
             return
         }
         if имя == "Foundation.CharacterSet.remove(CharacterSet,String) mutating", тип == "Void",
@@ -1319,6 +1346,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = "{ set, string in for scalar in string.unicodeScalars { set.remove(scalar) } } as @Sendable (inout CharacterSet, String) -> Void"
             добавитьИзменение(имя, тип, код, удалить, импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .изменениеНабораСимволов
             return
         }
         if let правило = Self.разностиНаборовСимволов[имя], тип == "Void",
@@ -1328,6 +1356,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = "{ $0 = разностьНаборовСимволов($0, $1, симметрическая: \(правило.симметрическая)) } as @Sendable (inout CharacterSet, CharacterSet) -> Void"
             добавитьИзменение(имя, тип, код, изменить, импорт: импорт, зависимости: зависимости, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .изменениеНабораСимволов
             return
         }
         if имя == "Foundation.IndexSet.shift(IndexSet,IndexSet.Element,Int) mutating", тип == "Void",
