@@ -86,7 +86,7 @@ struct СеансПроверки {
             }
             строка.append(байт)
         }
-        throw ОтказПроверки.ответ(номер)
+        throw ОтказПроверки.результат("ответ \(номер) \(параметры["name"] ?? метод), байтов \(строка.count)")
     }
 
     mutating func начать() throws {
@@ -99,7 +99,7 @@ struct СеансПроверки {
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_selection", "editor_restore_selection", "editor_search_history",
             "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
-            "editor_replay_input_record", "editor_read_size_feed",
+            "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
@@ -488,6 +488,10 @@ func проверитьВосстановлениеПрокрутки(_ прог
               событие["сдвигСтрок"] as? Int == 1, (событие["дельтаY"] as? Double ?? 0) < 0,
               переход["перваяДо"] as? Int == 0, переход["перваяПосле"] as? Int == 1
         else { throw ОтказПроверки.результат("вход колеса в эпизоде Metal") }
+        let повтор = try сеанс.инструмент("editor_replay_scroll", ["session": сеансПоказа, "record": записьПоказа])
+        guard let диапазон = повтор["visibleRows"] as? [Int], диапазон.first == 1, диапазон.count == 2,
+              повтор["frame"] as? Int == номерКадра, (повтор["programSha256"] as? String)?.count == 64
+        else { throw ОтказПроверки.результат("повтор расчёта прокрутки") }
         let безПрокрутки = try сеанс.инструмент("editor_read_history_slice", ["session": сеансПоказа,
             "frames": ["start": записьПоказа, "limit": 1], "versions": ["start": 2, "limit": 1]])
         guard let связиБезПрокрутки = безПрокрутки["links"] as? [Объект], связиБезПрокрутки.count == 1,
@@ -501,6 +505,15 @@ func проверитьВосстановлениеПрокрутки(_ прог
     else { throw ОтказПроверки.результат("сохранённая позиция прокрутки") }
     try сОкном(программа, корень: корень, каталог: архив) { сеанс in
         try дождаться(&сеанс, начало: 2)
+        guard let прежнийСеанс = доВыхода["session"] as? String, let прежняяЗапись = показ["record"] as? Int,
+              let кадр = показ["frame"] as? Int else { throw ОтказПроверки.результат("архивный адрес прокрутки") }
+        let областьДо = try сеанс.инструмент("editor_viewport", [:])
+        let повтор = try сеанс.инструмент("editor_replay_scroll", ["session": прежнийСеанс, "record": прежняяЗапись])
+        guard повтор["frame"] as? Int == кадр, (повтор["visibleRows"] as? [Int])?.first == 1
+        else { throw ОтказПроверки.результат("повтор из закрытого сеанса") }
+        let областьПосле = try сеанс.инструмент("editor_viewport", [:])
+        guard NSDictionary(dictionary: областьДо).isEqual(to: областьПосле)
+        else { throw ОтказПроверки.результат("повтор изменил видимую область") }
     }
     guard try открыть().ссылкаНаВерсию == версия else { throw ОтказПроверки.результат("версия после прокрутки") }
     print("После повторного открытия Metal предъявил сохранённую область от графемы 2 в той же версии.")
