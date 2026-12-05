@@ -19,7 +19,7 @@ if [[ -d "$runtime" ]]; then
 fi
 mkdir "$out"
 jq -cn -f "$dir/примеры.jq" > "$out/примеры.jsonl"
-jq -sS 'map(select(.["штатныйКортеж"] != true) | .["операция"]) | unique' "$out/примеры.jsonl" | cmp "$dir/ключи.json" -
+jq -sS 'map(select(.["штатныйКортеж"] != true and .["операция"] != "освободить-значение") | .["операция"]) | unique' "$out/примеры.jsonl" | cmp "$dir/ключи.json" -
 jq -c 'del(.["результат"], .["ошибка"], .["сбой"], .["штатныйКортеж"])' "$out/примеры.jsonl" > "$out/вход.jsonl"
 jq -csS 'map(del(.["операция"], .["аргументы"], .["штатныйКортеж"]))' "$out/примеры.jsonl" > "$out/ожидание.json"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -whole-module-optimization)
@@ -46,7 +46,7 @@ jq -c '.[] | select(endswith(" mutating")) |
   "$dir/ключи.json" > "$out/запросы-эффектов.jsonl"
 "$fum" --поток-нативных-вызовов < "$out/запросы-эффектов.jsonl" > "$out/эффекты.jsonl"
 jq -es --slurpfile requests "$out/запросы-эффектов.jsonl" '
-  length == 120 and map(.id) == ($requests | map(.id)) and
+  length == 156 and map(.id) == ($requests | map(.id)) and
   all(.[]; .id as $key | (."результат" | fromjson | ."функции") |
     length == 1 and (.[0] |
       ."операция" == $key and ."возвращает" == "Void" and

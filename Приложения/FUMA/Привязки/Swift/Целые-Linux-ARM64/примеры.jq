@@ -177,3 +177,18 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
     .id = ($slot+"-отказ") | del(.["результат"]) | . + {"ошибка":"неверные-аргументы"}),
   (caseFor($type; ("|("+$pair+")"); {"1":("@"+$slot),"2":"0"}; $division.normal) | .id = ($slot+"-после-отказа"))
 )
+,
+(
+  ({name:"сложение", op:"+=", normal:"10", left:(if $signed then $w.max else $w.umax end), right:"1"},
+   {name:"вычитание", op:"-=", normal:"4", left:(if $signed then $w.min else "0" end), right:"1"},
+   {name:"умножение", op:"*=", normal:"21", left:(if $signed then $w.min else $w.umax end), right:"2"}) as $checked |
+  ($type + "-присваивание-" + $checked.name) as $slot |
+  ($slot + "-граница") as $edge |
+  assignment($type; $pair; $slot; {op:$checked.op, left:"7", right:"3", result:$checked.normal}),
+  {id:($slot+"-освободить"), "операция":"освободить-значение", "аргументы":{"имя":$slot}, "результат":"true"},
+  (caseFor($type; ("|("+$pair+")"); {"1":$checked.left,"2":"0","сохранить":$edge}; (("@"+$edge)|tojson)) | .id = $edge),
+  (caseFor($type; ($checked.op+"("+$pair+") mutating"); {"1":("@"+$edge),"2":$checked.right}; null) |
+    .id = ($edge+"-отказ") | del(.["результат"]) | . + {"ошибка":"неверные-аргументы"}),
+  (caseFor($type; ("|("+$pair+")"); {"1":("@"+$edge),"2":"0"}; $checked.left) | .id = ($edge+"-после-отказа")),
+  {id:($edge+"-освободить"), "операция":"освободить-значение", "аргументы":{"имя":$edge}, "результат":"true"}
+)
