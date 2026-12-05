@@ -13,6 +13,7 @@
   "Foundation.Date.init(timeInterval:TimeInterval,since:Date)",
   "Foundation.Date.init(timeIntervalSince1970:TimeInterval)",
   "Foundation.Date.init(timeIntervalSinceReferenceDate:TimeInterval)",
+  "Foundation.Date.timeIntervalBetween1970AndReferenceDate()",
   "Foundation.Date.timeIntervalSince(Date,Date)",
   "Foundation.Date.timeIntervalSince1970(Date)",
   "Foundation.Date.timeIntervalSinceReferenceDate(Date)"

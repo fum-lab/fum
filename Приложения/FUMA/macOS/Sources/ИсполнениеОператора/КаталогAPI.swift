@@ -211,6 +211,7 @@ struct КаталогAPI: Sendable {
             задать("Foundation.Date.init(timeIntervalSince1970:TimeInterval)", "Date", "{ Date(timeIntervalSince1970: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
             задать("Foundation.Date.init(timeIntervalSinceReferenceDate:TimeInterval)", "Date", "{ Date(timeIntervalSinceReferenceDate: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
             задать("Foundation.Date.timeIntervalBetween1970AndReferenceDate()", "Double", "{ Date.timeIntervalBetween1970AndReferenceDate } as @Sendable () -> Double", .явныйИнтервалDate)
+            задать("FoundationEssentials.Date.timeIntervalBetween1970AndReferenceDate()", "Double", "{ Date.timeIntervalBetween1970AndReferenceDate } as @Sendable () -> Double", .явныйИнтервалDate)
             задать("Foundation.Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
             задать("Foundation.Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
             задать("Foundation.Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
@@ -271,7 +272,6 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Date.init(timeInterval:TimeInterval,since:Date)", "Date", "{ Date(timeInterval: $0, since: $1) } as @Sendable (TimeInterval, Date) -> Date", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.init(timeIntervalSince1970:TimeInterval)", "Date", "{ Date(timeIntervalSince1970: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.init(timeIntervalSinceReferenceDate:TimeInterval)", "Date", "{ Date(timeIntervalSinceReferenceDate: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.timeIntervalBetween1970AndReferenceDate()", "TimeInterval", "{ Date.timeIntervalBetween1970AndReferenceDate } as @Sendable () -> TimeInterval", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
             задать("FoundationEssentials.Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
@@ -377,6 +377,11 @@ struct КаталогAPI: Sendable {
                 return .контекстПроцесса
             }
             #endif
+            if имя == "FoundationEssentials.Date.timeIntervalBetween1970AndReferenceDate()",
+               тип == "TimeInterval", выражение.hasSuffix(" -> TimeInterval") {
+                let основнойТип = String(выражение.dropLast("TimeInterval".count)) + "Double"
+                return определить(имя, "Double", основнойТип, изменяет: изменяет)
+            }
             guard let правило = правила[имя], правило.тип == тип, правило.изменяет == изменяет,
                   правило.выражение.utf8.elementsEqual(выражение.utf8) else {
                 return изменяет ? .изменение : .неизвестен
@@ -492,7 +497,6 @@ static func обзорКандидатовLinux() throws -> Data {
         #endif
         #if FUMA_LINUX_CHECKED_DATE
         подключитьОбщиеDateLinux()
-        подключитьDateLinux()
         #endif
         #if FUMA_LINUX_CHECKED_URL_COMPONENTS
         подключитьURLComponentsLinux()
@@ -690,10 +694,14 @@ static func обзорКандидатовLinux() throws -> Data {
         #if FUMA_LINUX
         // Порог Apple относится к переносу сгенерированного Swift, а не к каталогу Linux.
         let порогКаталога: String? = nil
+        // TimeInterval и Double — один тип Swift. Сохраняем имя результата прежнего Linux-контракта.
+        let типКаталога = имя == "FoundationEssentials.Date.timeIntervalBetween1970AndReferenceDate()"
+            && тип == "Double" && выход == TimeInterval.self ? "TimeInterval" : тип
         #else
         let порогКаталога = начинаяСMacOS
+        let типКаталога = тип
         #endif
-        let запись = Запись(операция: имя, короткоеИмя: короткое, возвращает: тип,
+        let запись = Запись(операция: имя, короткоеИмя: короткое, возвращает: типКаталога,
                            требуетСохранения: выход == Void.self || выход is any Encodable.Type ? nil : true,
                            ссылки: ссылки.isEmpty ? nil : ссылки, главныйАктор: главныйАктор ? true : nil,
                            начинаяСMacOS: порогКаталога)

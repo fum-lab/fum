@@ -103,7 +103,6 @@
     "каталог": "Foundation/Date-Linux-ARM64",
     "определение": "FUMA_LINUX_CHECKED_DATE",
     "исходники": [
-      "Date.swift",
       "ОбщиеDate.swift"
     ],
     "проверка": "проверить.sh",
