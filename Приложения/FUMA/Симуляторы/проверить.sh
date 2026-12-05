@@ -146,10 +146,10 @@ case "${1:-}" in
       Foundation/Encoding/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Portable/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-файл.sh} \
       Foundation/Portable/Запись/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,проверить-возврат.sh} \
-      Foundation/Portable/Наборы-символов/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-эффекты.sh} \
+      Foundation/Portable/Наборы-символов/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Компоненты-даты/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-эффекты.sh} \
       Foundation/Portable/Ошибки-URL/{проверка.jsonl,ожидание.jsonl,переводы.json} \
-      Foundation/Portable/сверить-хеши.jq \
+      Foundation/Portable/{сверить-хеши.jq,проверить-эффекты-множеств.sh} \
       Foundation/Portable/Индексы/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Время/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Ресурс/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,FUMA-resource-419c.txt} \
@@ -277,7 +277,8 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$values/сверить-хеши.jq"
   symbols="$values/Наборы-символов"
   check "$symbols/проверка.jsonl" "$symbols/ожидание.jsonl" "$symbols/переводы.json" перевод-наборов-символов 73
-  bash "$symbols/проверить-эффекты.sh" "$dir/$program" xcrun simctl spawn -s "$id"
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" CharacterSet xcrun simctl spawn -s "$id"
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" IndexSet xcrun simctl spawn -s "$id"
   components="$values/Компоненты-даты"
   check "$components/проверка.jsonl" "$components/ожидание.jsonl" "$components/переводы.json" перевод-компонентов-даты 271
   bash "$components/проверить-эффекты.sh" "$dir/$program" xcrun simctl spawn -s "$id"

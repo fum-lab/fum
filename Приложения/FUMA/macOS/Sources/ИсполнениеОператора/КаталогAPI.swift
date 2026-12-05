@@ -198,6 +198,7 @@ struct КаталогAPI: Sendable {
         case значениеКодаОшибкиURL, хешКодаОшибкиURL
         case данныеЧасовыхПоясов, настройкиКалендаря
         case значениеНабораСимволов, изменениеНабораСимволов
+        case значениеМножестваИндексов, изменениеМножестваИндексов
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
@@ -277,6 +278,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "упорядоченные-пары-шаблона-URL")
             case .постоянныйКлючРесурса:
                 признаки = ("чистая", "нет", "нет", "постоянный-ключ-ресурса-URL")
+            case .значениеМножестваИндексов:
+                признаки = ("чистая", "нет", "нет", "значение-множества-индексов")
+            case .изменениеМножестваИндексов:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-множества-индексов")
             case .хешМножестваИндексов:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-множества-индексов")
             case .хешКлючаРесурса:
@@ -398,6 +403,51 @@ struct КаталогAPI: Sendable {
                 задать("Foundation.URLResourceKey.\(ключ)()", "URLResourceKey",
                        "{ URLResourceKey.\(ключ) } as @Sendable () -> URLResourceKey", .постоянныйКлючРесурса)
             }
+            задать("Foundation.IndexSet.init()", "IndexSet",
+                   "{ IndexSet() } as @Sendable () -> IndexSet", .значениеМножестваИндексов)
+            let свойстваIndexSet = [
+                ("count", "Int"), ("underestimatedCount", "Int"), ("isEmpty", "Bool"),
+                ("first", "IndexSet.Element?"), ("last", "IndexSet.Element?"),
+                ("description", "String"), ("debugDescription", "String"), ("rangeView", "IndexSet.RangeView")
+            ]
+            let свойстваДиапазонов = [
+                ("count", "Int"), ("underestimatedCount", "Int"), ("isEmpty", "Bool"),
+                ("startIndex", "IndexSet.RangeView.Index"), ("endIndex", "IndexSet.RangeView.Index")
+            ]
+            for (владелец, свойства) in [("IndexSet", свойстваIndexSet), ("IndexSet.RangeView", свойстваДиапазонов)] {
+                for (поле, тип) in свойства {
+                    задать("Foundation.\(владелец).\(поле)(\(владелец))", тип,
+                           "{ $0.\(поле) } as @Sendable (\(владелец)) -> \(тип)", .значениеМножестваИндексов)
+                }
+                for знак in ["==", "!="] {
+                    задать("Foundation.\(владелец).\(знак)(\(владелец),\(владелец))", "Bool",
+                           "{ $0 \(знак) $1 } as @Sendable (\(владелец), \(владелец)) -> Bool", .значениеМножестваИндексов)
+                }
+            }
+            for метод in ["intersection", "union", "subtracting", "symmetricDifference"] {
+                задать("Foundation.IndexSet.\(метод)(IndexSet,IndexSet)", "IndexSet",
+                       "{ $0.\(метод)($1) } as @Sendable (IndexSet, IndexSet) -> IndexSet", .значениеМножестваИндексов)
+            }
+            for метод in ["isDisjoint", "isSubset", "isSuperset", "isStrictSubset", "isStrictSuperset"] {
+                let метка = метод == "isDisjoint" ? "with" : "of"
+                задать("Foundation.IndexSet.\(метод)(IndexSet,IndexSet)", "Bool",
+                       "{ $0.\(метод)(\(метка): $1) } as @Sendable (IndexSet, IndexSet) -> Bool", .значениеМножестваИндексов)
+            }
+            задать("Foundation.IndexSet.contains(IndexSet,IndexSet)", "Bool",
+                   "{ $0.contains(integersIn: $1) } as @Sendable (IndexSet, IndexSet) -> Bool", .значениеМножестваИндексов)
+            задать("Foundation.IndexSet.contains(IndexSet,IndexSet.Element)", "Bool",
+                   "{ $0.contains($1) } as @Sendable (IndexSet, IndexSet.Element) -> Bool", .значениеМножестваИндексов)
+            for метод in ["integerGreaterThanOrEqualTo", "integerLessThanOrEqualTo"] {
+                задать("Foundation.IndexSet.\(метод)(IndexSet,IndexSet.Element)", "IndexSet.Element?",
+                       "{ $0.\(метод)($1) } as @Sendable (IndexSet, IndexSet.Element) -> IndexSet.Element?", .значениеМножестваИндексов)
+            }
+            for метод in ["formIntersection", "formUnion", "formSymmetricDifference", "subtract"] {
+                задать("Foundation.IndexSet.\(метод)(IndexSet,IndexSet) mutating", "Void",
+                       "{ $0.\(метод)($1) } as @Sendable (inout IndexSet, IndexSet) -> Void",
+                       .изменениеМножестваИндексов, изменяет: true)
+            }
+            задать("Foundation.IndexSet.removeAll(IndexSet) mutating", "Void",
+                   "{ $0.removeAll() } as @Sendable (inout IndexSet) -> Void", .изменениеМножестваИндексов, изменяет: true)
             задать("Foundation.IndexSet.hashValue(IndexSet)", "Int",
                    "{ $0.hashValue } as @Sendable (IndexSet) -> Int", .хешМножестваИндексов)
             задать("Foundation.URLResourceKey.hashValue(URLResourceKey)", "Int",
@@ -1130,6 +1180,7 @@ static func обзорКандидатовLinux() throws -> Data {
                 try функция(repeat Self.проверитьИндексМножества(each значения))
             }
             добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеМножестваИндексов
             return
         }
         if let границаПоиска = Self.границыСтрогогоПоискаИндекса[имя],
@@ -1141,6 +1192,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = "{ $1 == \(граница) ? nil : $0.\(метод)($1) } as @Sendable (IndexSet, IndexSet.Element) -> IndexSet.Element?"
             добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеМножестваИндексов
             return
         }
         if let переход = Self.переходыПредставленияИндексов[имя], тип == "IndexSet.RangeView.Index",
@@ -1157,6 +1209,7 @@ static func обзорКандидатовLinux() throws -> Data {
                 : "view.startIndex < index, index <= view.endIndex"
             let код = #"{ view, index in guard \#(границы) else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return view.index(\#(переход.метка): index) } as @Sendable (IndexSet.RangeView, IndexSet.RangeView.Index) throws -> IndexSet.RangeView.Index"#
             добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеМножестваИндексов
             return
         }
         #if FUMA_PORTABLE || FUMA_MACOS
@@ -1168,6 +1221,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = #"{ (left, right) in guard left.снимок == right.снимок else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return left.индекс \#(сравнение.знак) right.индекс } as @Sendable (КурсорIndexSet, КурсорIndexSet) throws -> Bool"#
             добавить(имя, тип, код, проверить, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеМножестваИндексов
             return
         }
         if имя == "Foundation.IndexSet.Index.description(IndexSet.Index)", тип == "String",
@@ -1175,6 +1229,7 @@ static func обзорКандидатовLinux() throws -> Data {
             let описать: @Sendable (КурсорIndexSet) -> String = { $0.индекс.description }
             let код = "{ $0.индекс.description } as @Sendable (КурсорIndexSet) -> String"
             добавить(имя, тип, код, описать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеМножестваИндексов
             return
         }
         if let граница = Self.границыIndexSet[имя], тип == "IndexSet.Index",
@@ -1184,6 +1239,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = "{ КурсорIndexSet(снимок: $0, индекс: $0.\(граница)) } as @Sendable (IndexSet) -> КурсорIndexSet"
             добавить(имя, тип, код, создать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеМножестваИндексов
             return
         }
         if let переход = Self.переходыКурсораIndexSet[имя], тип == "IndexSet.Index",
@@ -1197,6 +1253,7 @@ static func обзорКандидатовLinux() throws -> Data {
             let предел = переход.вперёд ? "endIndex" : "startIndex"
             let код = #"{ (set, cursor) in guard set == cursor.снимок, cursor.индекс != cursor.снимок.\#(предел) else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return КурсорIndexSet(снимок: cursor.снимок, индекс: cursor.снимок.index(\#(переход.метка): cursor.индекс)) } as @Sendable (IndexSet, КурсорIndexSet) throws -> КурсорIndexSet"#
             добавить(имя, тип, код, переместить, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеМножестваИндексов
             return
         }
         if имя == "Foundation.IndexSet.subscript(IndexSet,IndexSet.Index)", тип == "IndexSet.Element",
@@ -1208,6 +1265,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = #"{ (set, cursor) in guard set == cursor.снимок, cursor.индекс != cursor.снимок.endIndex else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return cursor.снимок[cursor.индекс] } as @Sendable (IndexSet, КурсорIndexSet) throws -> IndexSet.Element"#
             добавить(имя, тип, код, прочитать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .значениеМножестваИндексов
             return
         }
         #endif
@@ -1373,6 +1431,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = #"{ (set: inout IndexSet, start: IndexSet.Element, delta: Int) in guard start >= 0, start < Int.max - 1, delta != Int.min else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; guard delta != 0, let last = set.last else { return }; if delta > 0 { guard last >= start else { return }; guard delta < (Int.max - 1) - last else { throw NSError(domain: "FUMA.IndexSet", code: 1) } }; set.shift(startingAt: start, by: delta) } as @Sendable (inout IndexSet, IndexSet.Element, Int) throws -> Void"#
             добавитьИзменение(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .изменениеМножестваИндексов
             return
         }
         if let действие = Self.измененияИндексаМножества[имя], тип == "IndexSet.Element?",
@@ -1385,6 +1444,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = #"{ (set: inout IndexSet, index: IndexSet.Element) in guard index >= 0, index < Int.max - 1 else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; let previous = set.contains(index) ? index : nil; _ = \#(действие.выражение); return previous } as @Sendable (inout IndexSet, IndexSet.Element) throws -> IndexSet.Element?"#
             добавитьИзменение(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            эффекты[имя] = .изменениеМножестваИндексов
             return
         }
         добавитьИзменение(имя, тип, выражение, функция, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
