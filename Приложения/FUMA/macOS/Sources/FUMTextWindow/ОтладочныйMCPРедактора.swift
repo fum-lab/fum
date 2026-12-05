@@ -207,6 +207,8 @@ struct ОтладочныйMCPРедактора {
                                     "attention": объект(["start": целое, "limit": пределСтраницы],
                                                         обязательные: ["start", "limit"])],
                                    обязательные: ["session", "frames", "versions"])],
+            ["name": "editor_snapshot_history", "description": "Сохранить подтверждённую историю в пустой приватный каталог",
+             "inputSchema": объект(["destination": ["type": "string"]], обязательные: ["destination"])],
             ["name": "editor_restore_selection", "description": "Восстановить фрагмент из записанной версии в текущую выборку",
              "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
                                    обязательные: ["target", "source", "revision"])],
@@ -248,6 +250,14 @@ struct ОтладочныйMCPРедактора {
             }
             return результатИнструмента(id, "Раскладка редактора: \(сеанс.раскладка.rawValue)",
                 ["layout": сеанс.раскладка.rawValue, "previous": прежняя.rawValue])
+        case "editor_snapshot_history":
+            do {
+                guard Set(аргументы.keys) == ["destination"],
+                      let путь = аргументы["destination"] as? String, путь.hasPrefix("/")
+                else { throw ОтказИстории.неверныйВход }
+                try сеанс.снятьИсторию(в: URL(filePath: путь, directoryHint: .isDirectory))
+                return результатИнструмента(id, "Снимок истории готов", ["complete": true])
+            } catch { return отказИнструмента(id, "Снимок истории: \(error)") }
         case "editor_viewport":
             do {
                 guard аргументы.isEmpty else { throw ОтказИстории.неверныйВход }

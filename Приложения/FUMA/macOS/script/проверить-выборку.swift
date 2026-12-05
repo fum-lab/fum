@@ -101,7 +101,7 @@ struct СеансПроверки {
             "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
-            "editor_test_pixels", "editor_test_restore_pointer"]
+            "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -381,23 +381,25 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
     let запрос: Объект = ["session": сеанс.uuidString, "frames": ["start": 0, "limit": 1],
         "versions": ["start": 1, "limit": 2], "sizes": ["start": 1, "limit": 1],
         "attention": ["start": 0, "limit": 16]]
-    let исходный = try сОкном(программа, корень: корень, каталог: каталог) {
-        try $0.инструмент("editor_read_history_slice", запрос)
-    }
-    let копия = каталог.appending(path: "КопияИстории", directoryHint: .isDirectory)
+    let копия = каталог.deletingLastPathComponent().appending(path: "КопияИстории-" + UUID().uuidString,
+        directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: копия, withIntermediateDirectories: false,
         attributes: [.posixPermissions: 0o700])
-    do {
-        let история = try открытьИсторию(корень, каталог: каталог)
-        let редактор = try РедакторСИсториейFUMA(ввод: открытьВвод(корень), история: история)
-        let предъявление = ЖурналПредъявленияFUMA(каталог: каталог, сеанс: редактор.ревизия.сеанс)
-        try редактор.скопироватьСегментыСеанса(в: копия, предъявление: предъявление)
-    }
-    let восстановленный = try сОкном(программа, корень: корень, каталог: копия) {
-        try $0.инструмент("editor_read_history_slice", запрос)
-    }
-    guard NSDictionary(dictionary: исходный).isEqual(to: восстановленный) else {
-        throw ОтказПроверки.результат("связный срез из копии истории")
+    defer { try? FileManager.default.removeItem(at: копия) }
+    let исходный = try сОкном(программа, корень: корень, каталог: каталог) {
+        let срез = try $0.инструмент("editor_read_history_slice", запрос)
+        let квитанция = try $0.инструмент("editor_snapshot_history", ["destination": копия.path])
+        guard квитанция["complete"] as? Bool == true else {
+            throw ОтказПроверки.результат("квитанция открытого снимка")
+        }
+        _ = try $0.инструмент("editor_snapshot_history", ["destination": копия.path], ожидаетсяОтказ: true)
+        let восстановленный = try сОкном(программа, корень: корень, каталог: копия) {
+            try $0.инструмент("editor_read_history_slice", запрос)
+        }
+        guard NSDictionary(dictionary: срез).isEqual(to: восстановленный) else {
+            throw ОтказПроверки.результат("связный срез из копии истории")
+        }
+        return срез
     }
     print("Копия истории в отдельном процессе вернула тот же срез кадра, версии, размера и внимания.")
     let сегмент = копия.appending(path: "сегмент.fumobs")

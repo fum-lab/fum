@@ -149,6 +149,7 @@ final class СеансОкнаТекста: ObservableObject {
             состояние = "Не удалось прочитать причины обращения"
         }
     }
+    private let каталогАрхива: URL?
     private let журналПоказа: ЖурналПредъявленияFUMA?
     private let журналРазмеров: ЖурналРазмеровFUMA?
     private let ревизияСборки: String?
@@ -249,6 +250,23 @@ final class СеансОкнаТекста: ObservableObject {
 
     func повторитьПрокрутку(сеанс: UUID, запись: Int) throws -> ЖурналПредъявленияFUMA.ПовторПрокрутки? {
         try редактор.повторитьПрокрутку(сеанс: сеанс, запись: запись, журнал: журналПоказа)
+    }
+
+    func снятьИсторию(в назначение: URL) throws {
+        guard let каталогАрхива, let журналПоказа else { throw ОтказИстории.неверныйВход }
+        let файлы = FileManager.default
+        let источник = каталогАрхива.resolvingSymlinksInPath()
+        let цель = назначение.resolvingSymlinksInPath()
+        var цельВАрхиве: FileManager.URLRelationship = .other
+        var архивВЦели: FileManager.URLRelationship = .other
+        try файлы.getRelationship(&цельВАрхиве, ofDirectoryAt: источник, toItemAt: цель)
+        try файлы.getRelationship(&архивВЦели, ofDirectoryAt: цель, toItemAt: источник)
+        guard цельВАрхиве == .other, архивВЦели == .other else { throw ОтказИстории.неверныйВход }
+        let атрибуты = try файлы.attributesOfItem(atPath: назначение.path)
+        guard атрибуты[.type] as? FileAttributeType == .typeDirectory,
+              let права = атрибуты[.posixPermissions] as? Int, права & 0o077 == 0
+        else { throw ОтказИстории.неверныйВход }
+        try редактор.скопироватьСегментыСеанса(в: назначение, предъявление: журналПоказа, размеры: журналРазмеров)
     }
 
     func лентаПоказа(сеанс: UUID, сЗаписи начало: Int, предел: Int) throws -> ЖурналПредъявленияFUMA.СтраницаЛенты {
@@ -358,6 +376,7 @@ final class СеансОкнаТекста: ObservableObject {
             .map { $0.trimmingCharacters(in: .newlines) }
         let редактор = РедакторСИсториейFUMA(ввод: ввод, история: история, сборка: ревизия)
         self.редактор = редактор
+        каталогАрхива = каталог
         выборУказателем = try программа("текстовый-буфер/выбор-указателем.json")
         чтение = try программа("история-версий/чтение-состояния.json")
         ревизияСборки = ревизия
