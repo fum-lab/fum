@@ -8,6 +8,10 @@ def widths:
     max:"170141183460469231731687303715884105727", min:"-170141183460469231731687303715884105728"}];
 def caseFor($type; $op; $args; $result):
   {id:($type+"-"+$op), "операция":("Swift."+$type+"."+$op), "аргументы":$args, "результат":$result};
+def assignment($type; $pair; $slot; $spec):
+  (caseFor($type; ("|("+$pair+")"); {"1":$spec.left,"2":"0","сохранить":$slot}; (("@"+$slot)|tojson)) | .id = ($slot+"-начало")),
+  (caseFor($type; ($spec.op+"("+$pair+") mutating"); {"1":("@"+$slot),"2":$spec.right}; "null") | .id = $slot),
+  (caseFor($type; ("|("+$pair+")"); {"1":("@"+$slot),"2":"0"}; $spec.result) | .id = ($slot+"-итог"));
 widths as $widths |
 ["Int","UInt"][] as $base | ($widths + [($widths[3] + {native:true})])[] as $w |
 ($base + (if $w.native then "" else ($w.width|tostring) end)) as $type |
@@ -126,7 +130,16 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
    {op:"&>>=", left:(if $signed then "-2" else "32" end), right:(($w.width+1)|tostring),
     result:(if $signed then "-1" else "16" end)}) as $bit |
   ($type + "-бит-" + ({"&=":"и","|=":"или","^=":"исключающее","&<<=":"влево","&>>=":"вправо"}[$bit.op])) as $slot |
-  (caseFor($type; ("|("+$pair+")"); {"1":$bit.left,"2":"0","сохранить":$slot}; (("@"+$slot)|tojson)) | .id = ($slot+"-начало")),
-  (caseFor($type; ($bit.op+"("+$pair+") mutating"); {"1":("@"+$slot),"2":$bit.right}; "null") | .id = $slot),
-  (caseFor($type; ("|("+$pair+")"); {"1":("@"+$slot),"2":"0"}; $bit.result) | .id = ($slot+"-итог"))
+  assignment($type; $pair; $slot; $bit)
+)
+,
+(
+  ({name:"сложение", op:"&+=", left:(if $signed then $w.max else $w.umax end), right:"1",
+    result:(if $signed then $w.min else "0" end)},
+   {name:"вычитание", op:"&-=", left:(if $signed then $w.min else "0" end), right:"1",
+    result:(if $signed then $w.max else $w.umax end)},
+   {name:"умножение", op:"&*=", left:(if $signed then $w.min else $w.umax end), right:"2",
+    result:(if $signed then "0" else ($w.umax | sub("5$";"4")) end)}) as $wrap |
+  ($type + "-переполнение-" + $wrap.name) as $slot |
+  assignment($type; $pair; $slot; $wrap)
 )
