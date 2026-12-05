@@ -363,10 +363,10 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
     try FileManager.default.createDirectory(at: очищенная, withIntermediateDirectories: false,
         attributes: [.posixPermissions: 0o700])
 
-    func командаКопирования(статус: Int32) throws -> Data {
+    func командаКопирования(в назначение: URL, статус: Int32) throws -> Data {
         let процесс = Process()
         процесс.executableURL = программа
-        процесс.arguments = ["--скопировать-архив-редактора", корень.path, копия.path, очищенная.path]
+        процесс.arguments = ["--скопировать-архив-редактора", корень.path, копия.path, назначение.path]
         let вывод = Pipe()
         процесс.standardOutput = вывод
         try процесс.run()
@@ -377,10 +377,16 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
         return данные
     }
 
-    let квитанция = try JSONSerialization.jsonObject(with: командаКопирования(статус: 0)) as? Объект
+    let вложенная = копия.appending(path: "ВложенноеНазначение", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: вложенная, withIntermediateDirectories: false)
+    _ = try командаКопирования(в: вложенная, статус: 2)
+    guard try FileManager.default.contentsOfDirectory(atPath: вложенная.path).isEmpty
+    else { throw ОтказПроверки.результат("копирование изменило вложенное назначение") }
+
+    let квитанция = try JSONSerialization.jsonObject(with: командаКопирования(в: очищенная, статус: 0)) as? Объект
     guard квитанция?["байтХвоста"] as? Int == 1, квитанция?["байтКопии"] as? Int == байты.count
     else { throw ОтказПроверки.результат("квитанция копирования закрытого архива") }
-    _ = try командаКопирования(статус: 2)
+    _ = try командаКопирования(в: очищенная, статус: 2)
     guard try Data(contentsOf: сегмент) == сХвостом,
           try Data(contentsOf: очищенная.appending(path: "сегмент.fumobs")) == байты
     else { throw ОтказПроверки.результат("граница скопированного сегмента") }

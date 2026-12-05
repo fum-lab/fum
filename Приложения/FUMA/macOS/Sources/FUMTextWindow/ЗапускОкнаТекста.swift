@@ -49,11 +49,19 @@ enum ЗапускОкнаТекста {
                 try вывести(ЖурналПредъявленияFUMA.проверитьАрхив(каталог: каталог, история: история))
             case "--скопировать-версии-истории", "--скопировать-архив-редактора":
                 guard вход.count == 3, вход[2].hasPrefix("/") else { throw ОтказИстории.неверныйВход }
-                let (_, история) = try открытьИсторию(Array(вход.prefix(2)))
+                let (архив, история) = try открытьИсторию(Array(вход.prefix(2)))
                 let назначение = URL(filePath: вход[2], directoryHint: .isDirectory)
+                let источник = архив.resolvingSymlinksInPath()
+                let цель = назначение.resolvingSymlinksInPath()
+                let файлы = FileManager.default
+                var цельВАрхиве: FileManager.URLRelationship = .other
+                var архивВЦели: FileManager.URLRelationship = .other
+                try файлы.getRelationship(&цельВАрхиве, ofDirectoryAt: источник, toItemAt: цель)
+                try файлы.getRelationship(&архивВЦели, ofDirectoryAt: цель, toItemAt: источник)
+                guard цельВАрхиве == .other, архивВЦели == .other else { throw ОтказИстории.неверныйВход }
                 let квитанция = команда == "--скопировать-архив-редактора"
-                    ? try РедакторСИсториейFUMA.скопироватьАрхив(из: история, в: назначение)
-                    : try история.скопироватьПодтверждённое(в: назначение)
+                    ? try РедакторСИсториейFUMA.скопироватьАрхив(из: история, в: цель)
+                    : try история.скопироватьПодтверждённое(в: цель)
                 try вывести(квитанция)
             case "--проверить-архив-внимания":
                 let (_, история) = try открытьИсторию(вход)
