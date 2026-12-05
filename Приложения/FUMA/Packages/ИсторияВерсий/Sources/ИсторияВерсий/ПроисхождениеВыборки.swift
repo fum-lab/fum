@@ -74,6 +74,10 @@ private struct ЧастьВыборки {
 }
 
 public extension ХранилищеВерсийFUMA where Снимок == СнимокТекстовогоРедактораFUMA {
+    func следКлавиши(версии ссылка: СсылкаНаВерсиюFUMA) throws -> СледКлавишиFUMA? {
+        try следКлавиши(прочитатьВерсию(ссылка))
+    }
+
     func следКлавишиТекущейВерсии() throws -> СледКлавишиFUMA? {
         guard let данные = происхождение else { return nil }
         let декодировщик = JSONDecoder()

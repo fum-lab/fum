@@ -228,17 +228,33 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
     }
 
     func зависимостиВерсии(_ адрес: String) throws -> [String]? {
+        let префиксВхода = "вход-клавиши:"
+        if адрес.hasPrefix(префиксВхода) {
+            guard let запись = try версия(по: String(адрес.dropFirst(префиксВхода.count))),
+                  try следКлавиши(запись) != nil else { return nil }
+            return []
+        }
         guard let запись = try версия(по: адрес) else { return nil }
         let номер = запись.номер
         guard let родитель = запись.родитель else { return [] }
         guard let причина = ссылкаНаВерсию(родитель) else { throw ОтказИстории.невернаяЗапись(номер) }
         guard let данные = запись.происхождение,
               let перенос = try? JSONDecoder().decode(СледВосстановленияFUMA.self, from: данные)
-        else { return [причина.адрес] }
+        else {
+            if try следКлавиши(запись) != nil { return [причина.адрес, префиксВхода + адрес] }
+            return [причина.адрес]
+        }
         let источник = перенос.источникВосстановления.версия
         guard источник.номер < номер, ссылкаНаВерсию(источник.номер) == источник
         else { throw ОтказИстории.невернаяЗапись(номер) }
         return источник == причина ? [причина.адрес] : [причина.адрес, источник.адрес]
+    }
+
+    func следКлавиши(_ запись: Версия) throws -> СледКлавишиFUMA? {
+        guard Снимок.self == СнимокТекстовогоРедактораFUMA.self, let данные = запись.происхождение,
+              let след = try? JSONDecoder().decode(СледКлавишиFUMA.self, from: данные),
+              try каноническиеДанные(след) == данные else { return nil }
+        return след
     }
 
     public func объём(к номер: Int? = nil) throws -> ОбъёмИсторииFUMA {
