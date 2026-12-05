@@ -1,6 +1,7 @@
 import Darwin
 import Dispatch
 import Foundation
+import КонтейнерНаблюдений
 import Testing
 import FUMStructuringOperatorMemory
 @testable import ИсторияВерсий
@@ -108,5 +109,29 @@ private final class МестоСборкиВызовов: NSObject {}
     let ответы = try вывод.fileHandleForReading.readToEnd() ?? Data()
     #expect(try JSONDecoder().decode([String].self, from: ответы) == ["14", "21"])
     #expect(try Data(contentsOf: сегмент) == байтыДоПовтора)
+
+    let неполная = каталог.appendingPathComponent("нет-определения")
+    try FileManager.default.createDirectory(at: неполная, withIntermediateDirectories: false,
+        attributes: [.posixPermissions: 0o700])
+    do {
+        let история = try ИсторияВызововОператоровFUMA(каталог: неполная, план: план)
+        try история.сохранитьОпределение(определение(1, множитель: 99))
+    }
+    let адресВызоваБезОпределения: СсылкаНаВерсиюFUMA
+    do {
+        let исходныйНоситель = try Сегмент(кореньДанных: каталог, запись: false, создать: false)
+        let новыйНоситель = try Сегмент(кореньДанных: неполная, запись: true, создать: false)
+        let исходнаяЗапись = исходныйНоситель.записи[первый.номер]
+        let данные = try исходныйНоситель.извлечь(исходнаяЗапись.описание.идентификатор)
+        let квитанция = try новыйНоситель.добавить(исходнаяЗапись.описание, данные: данные)
+        адресВызоваБезОпределения = .init(номер: первый.номер, хэшЗаписи: квитанция.хэш)
+    }
+    let неполнаяИстория = try ИсторияВызововОператоровFUMA(открыть: неполная, толькоЧтение: true)
+    let неполныйСегмент = неполная.appendingPathComponent("сегмент.fumobs")
+    let доОтказа = try Data(contentsOf: неполныйСегмент)
+    #expect(throws: ОтказИстории.недоступноеОпределение(общаяВерсия)) {
+        try неполнаяИстория.повторить(адресВызоваБезОпределения)
+    }
+    #expect(try Data(contentsOf: неполныйСегмент) == доОтказа)
 
 }
