@@ -233,7 +233,13 @@ struct ОтладочныйMCPРедактора {
                 ["layout": сеанс.раскладка.rawValue, "previous": прежняя.rawValue])
         case "editor_selection", "editor_restore_selection":
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
-            catch { return отказИнструмента(id, "Выборка редактора: \(error)") }
+            catch ОтказПотокаРедактораFUMA.устаревшаяЦель(let запрошенная, let текущая) {
+                return отказИнструмента(id, "Цель восстановления относится к прежней версии", данные: [
+                    "code": "staleSelectionTarget",
+                    "requestedVersion": ["номер": запрошенная.номер, "хэшЗаписи": запрошенная.хэшЗаписи],
+                    "currentVersion": ["номер": текущая.номер, "хэшЗаписи": текущая.хэшЗаписи],
+                ])
+            } catch { return отказИнструмента(id, "Выборка редактора: \(error)") }
         case "editor_search_history":
             do {
                 guard Set(аргументы.keys).isSubset(of: ["query", "depth", "version"]),
@@ -430,7 +436,9 @@ struct ОтладочныйMCPРедактора {
         ["jsonrpc": "2.0", "id": id ?? NSNull(), "error": ["code": код, "message": сообщение]]
     }
 
-    private func отказИнструмента(_ id: Any, _ сообщение: String) -> Объект {
-        ответ(id, ["content": [["type": "text", "text": сообщение]], "isError": true])
+    private func отказИнструмента(_ id: Any, _ сообщение: String, данные: Объект? = nil) -> Объект {
+        var результат: Объект = ["content": [["type": "text", "text": сообщение]], "isError": true]
+        результат["structuredContent"] = данные
+        return ответ(id, результат)
     }
 }

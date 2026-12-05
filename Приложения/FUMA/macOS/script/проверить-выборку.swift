@@ -506,6 +506,19 @@ func выполнить() throws {
         невернаяВыборка["version"] = ["номер": версия.номер, "хэшЗаписи": String(repeating: "0", count: 64)]
         подмена["source"] = невернаяВыборка
         _ = try сеанс.инструмент("editor_restore_selection", подмена, ожидаетсяОтказ: true)
+        let отказЦели = try сеанс.инструмент("editor_restore_selection",
+            ["source": цель, "target": выборка, "revision": ревизия], ожидаетсяОтказ: true)
+        let послеОтказа = try сеанс.инструмент("editor_selection", ["start": 3, "end": 3])
+        guard let конфликт = отказЦели["structuredContent"] as? Объект,
+              конфликт["code"] as? String == "staleSelectionTarget",
+              let запрошенная = конфликт["requestedVersion"] as? Объект,
+              let текущая = конфликт["currentVersion"] as? Объект,
+              let адресЗапрошенной = выборка["version"] as? Объект,
+              let адресТекущей = (цель as? Объект)?["version"] as? Объект,
+              NSDictionary(dictionary: запрошенная).isEqual(to: адресЗапрошенной),
+              NSDictionary(dictionary: текущая).isEqual(to: адресТекущей),
+              NSDictionary(dictionary: послеОтказа).isEqual(to: цельВставки)
+        else { throw ОтказПроверки.результат("структурированный конфликт цели восстановления") }
         let восстановление = try сеанс.инструмент("editor_restore_selection", запрос)
         guard восстановление["outcome"] as? String == "сохранено", let новаяСсылка = восстановление["version"]
         else { throw ОтказПроверки.результат("позднее восстановление") }
