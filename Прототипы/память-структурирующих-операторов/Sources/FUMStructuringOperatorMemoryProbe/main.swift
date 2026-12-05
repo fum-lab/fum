@@ -156,6 +156,10 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       #endif
+      if arguments == ["операции-json"] {
+        try вывестиОтчёт(ГрафJSON.именаОпераций)
+        return
+      }
       if arguments.first == "исполнить" {
         try исполнить(Array(arguments.dropFirst()))
         return
@@ -209,6 +213,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe --list
             FUMStructuringOperatorMemoryProbe fixture <scenario-id>
             FUMStructuringOperatorMemoryProbe --help
+            FUMStructuringOperatorMemoryProbe операции-json
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
