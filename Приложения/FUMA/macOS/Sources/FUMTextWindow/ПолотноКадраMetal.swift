@@ -278,6 +278,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
             let подготовка = версия.flatMap {
                 записатьПоказ(квитанция, $0, масштаб, nil, поколениеРазмера, сцена, nil, nil)
             }
+            let передОтправкой = DispatchTime.now().uptimeNanoseconds
             полотно.addPresentedHandler { [weak self, weak вид] показанное in
                 let время = показанное.presentedTime
                 let полученаКвитанция = DispatchTime.now().uptimeNanoseconds
@@ -292,7 +293,10 @@ struct ПолотноКадраMetal: NSViewRepresentable {
                                            первыйПиксельBGRA: Array(данные.bgra.prefix(4)))
                         }
                         var сцена = сцена
-                        if время > 0, сцена.времяВвода != nil { сцена.полученаКвитанция = полученаКвитанция }
+                        if время > 0, сцена.времяВвода != nil {
+                            сцена.передОтправкой = передОтправкой
+                            сцена.полученаКвитанция = полученаКвитанция
+                        }
                         запись = записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера, сцена, подготовка, снимок)
                     }
                     guard время.isFinite, время > 0 else {
