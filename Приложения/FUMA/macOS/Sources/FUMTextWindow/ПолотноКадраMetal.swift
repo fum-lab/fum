@@ -1,6 +1,6 @@
 import CryptoKit
 import MetalKit
-import SwiftUI
+import AppKit
 import FUMStructuringOperatorMemory
 import ИсторияВерсий
 
@@ -27,7 +27,7 @@ final class КопияПоказаMetal {
 }
 
 @MainActor
-struct ПолотноКадраMetal: NSViewRepresentable {
+struct ПолотноКадраMetal {
     let кадр: РастрMetal.Кадр
     let номерКадра: Int
     let показ: ПредъявлениеМаскиMetal
@@ -45,45 +45,42 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     let отказ: (String) -> Void
     let наблюдение: ((String) -> Void)?
 
-    func makeCoordinator() -> Координатор {
-        Координатор(self)
-    }
-
-    func makeNSView(context: Context) -> MTKView {
+    func создать(координатор: Координатор) -> ВидКадра {
         let вид = ВидКадра(frame: .zero, device: кадр.устройство)
         вид.colorPixelFormat = .bgra8Unorm
         вид.framebufferOnly = false
         вид.layer?.contentsGravity = .topLeft
         вид.enableSetNeedsDisplay = true
         вид.isPaused = true
-        вид.delegate = context.coordinator
+        вид.delegate = координатор
         подключитьПроверочнуюПоверхность(вид)
-        вид.указать = { [weak координация = context.coordinator] событие, поверхность in
+        вид.указать = { [weak координация = координатор] событие, поверхность in
             координация?.вход.указать(событие, поверхность)
         }
-        вид.прокрутить = { [weak координация = context.coordinator] шаги in
+        вид.прокрутить = { [weak координация = координатор] шаги in
             координация?.вход.прокрутить(шаги)
         }
         вид.needsDisplay = true
         return вид
     }
 
-    func updateNSView(_ вид: MTKView, context: Context) {
-        let прежнийНомер = context.coordinator.вход.номерКадра
-        context.coordinator.вход = self
+    func обновить(_ вид: MTKView, координатор: Координатор) {
+        let прежнийНомер = координатор.вход.номерКадра
+        координатор.вход = self
         if прежнийНомер != номерКадра {
-            context.coordinator.разрешитьПовтор()
+            координатор.разрешитьПовтор()
             вид.needsDisplay = true
         }
     }
 
-    static func dismantleNSView(_ вид: MTKView, coordinator: Координатор) {
-        coordinator.активен = false
-        вид.delegate = nil
-    }
-
     @MainActor
     final class ВидКадра: MTKView {
+        override var acceptsFirstResponder: Bool { true }
+        var изолированнаяПроверка = false
+
+        override func hitTest(_ точка: NSPoint) -> NSView? {
+            изолированнаяПроверка ? nil : super.hitTest(точка)
+        }
         var указать: ((СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void)?
 
         var прокрутить: ((СобытиеПрокруткиMacFUMA) -> Void)?
@@ -119,6 +116,7 @@ struct ПолотноКадраMetal: NSViewRepresentable {
         }
 
         override func mouseDown(with событие: NSEvent) {
+            window?.makeFirstResponder(self)
             указать?(Self.исходноеСобытие(событие), поверхность())
             super.mouseDown(with: событие)
         }

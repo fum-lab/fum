@@ -3,7 +3,7 @@ import Darwin
 import Foundation
 import FUMStructuringOperatorMemory
 import MetalKit
-import SwiftUI
+import Combine
 import ИсторияВерсий
 import КонтейнерНаблюдений
 
@@ -28,35 +28,28 @@ private enum РежимОкна: String {
     var используетMCP: Bool { self == .отладочныйMCP || self == .проверкаMCP }
 }
 
-struct ОкноТекстаFUMA: App {
-    private let запуск = Result { try СеансОкнаТекста(аргументы: CommandLine.arguments) }
-
-    var body: some Scene {
-        Window("FUMA", id: "fuma-text-editor") {
-            switch запуск {
-            case .success(let сеанс):
-                ПоверхностьТекста(сеанс: сеанс)
-                    .allowsHitTesting(!сеанс.изолированнаяПроверкаMCP)
-                    .onAppear {
-                        NSApplication.shared.setActivationPolicy(.regular)
-                        NSApplication.shared.activate()
-                    }
-                    .task {
-                        await сеанс.служебныйРежим()
-                    }
-            case .failure(let ошибка):
-                Text("FUMA: \(String(describing: ошибка))")
-                    .padding(24)
-                    .onAppear {
-                        if РежимОкна(CommandLine.arguments) != .обычный {
-                            let строка = "Ошибка запуска редактора FUMA: \(ошибка)\n"
-                            try? FileHandle.standardError.write(contentsOf: Data(строка.utf8))
-                            exit(2)
-                        }
-                    }
+@MainActor
+enum ОкноТекстаFUMA {
+    static func main() {
+        let приложение = NSApplication.shared
+        приложение.setActivationPolicy(.regular)
+        do {
+            let сеанс = try СеансОкнаТекста(аргументы: CommandLine.arguments)
+            let контроллер = ПоверхностьТекста(сеанс: сеанс)
+            приложение.delegate = контроллер
+            приложение.run()
+            withExtendedLifetime(контроллер) {}
+        } catch {
+            let сообщение = "Ошибка запуска редактора FUMA: \(error)"
+            if РежимОкна(CommandLine.arguments) == .обычный {
+                let окно = NSAlert()
+                окно.messageText = сообщение
+                окно.runModal()
+            } else {
+                try? FileHandle.standardError.write(contentsOf: Data((сообщение + "\n").utf8))
+                exit(2)
             }
         }
-        .windowResizability(.contentSize)
     }
 }
 
@@ -172,6 +165,7 @@ final class СеансОкнаТекста: ObservableObject {
     private var обслуживаетMCP = false
     private var проверкаПравила: ПроверкаПравилаВвода?
     private weak var проверочнаяПоверхность: MTKView?
+    var запроситьКадр: (() -> Void)?
     var синтетическийВвод: Bool { режим.синтетическийВвод }
     var высотаПроверкиКлавиши: CGFloat? { режим.проверкаФизическойКлавиши ? CGFloat(Self.высота) : nil }
     var ширинаПроверкиПереноса: CGFloat? { режим.ширинаПроверкиПереноса.map { CGFloat($0) } }
@@ -466,6 +460,7 @@ final class СеансОкнаТекста: ObservableObject {
             let кадр = "состояние \(память.текст.номер) · кадр \(номерКадра)"
             let курсор = "выделение \(память.текст.начало)…\(память.текст.конец)"
             состояние = "\(ввод) · \(кадр) · \(курсор) · \(переход.исход)"
+            if новыйКадр != nil { запроситьКадр?() }
             return переход.перехвачено || переход.изменилось || переход.завершённыйШаг
         } catch {
             показатьОтказЗаписи(error)
