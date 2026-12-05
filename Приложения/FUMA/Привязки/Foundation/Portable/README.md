@@ -223,7 +223,9 @@ dates=()
 while IFS= read -r name; do dates+=("$name"); done < "$d/Время/типы.txt"
 "$gen" --типы-выпуска-foundation "$lib" --исключения "$work/исключения.json" \
   "${types[@]}" "${dates[@]}" IndexSet точно:URLError.Code CharacterSet DateComponents \
-  точно:Calendar точно:Calendar.Identifier точно:Calendar.Component точно:TimeZone | cmp "$d/ключи.json" -
+  точно:Calendar точно:Calendar.Identifier точно:Calendar.Component точно:TimeZone |
+  jq -e --slurpfile full "$d/ключи.json" '.["ключи"] == ($full[0]["ключи"] | map(select(startswith("Foundation.Decimal.") | not)))'
+bash Приложения/FUMA/Симуляторы/проверить.sh --ключи-foundation | cmp "$d/ключи.json" -
 "$gen" --словари-foundation "$lib" "$d/ключи.json" |
   cmp Приложения/FUMA/macOS/Sources/ИсполнениеОператора/СловариFoundation.swift -
 "$gen" --множества-foundation "$lib" "$d/ключи.json" |
@@ -513,7 +515,11 @@ macOS, симуляторы Apple и Ubuntu собирают переносим�
 
 Из всех 89 найденных регистраций 79 прошли компиляцию до SIL со строгой проверкой конкурентности в Swift 6.2.4 на Ubuntu ARM64. Остальные 10 относятся к недоступному в этом комплекте `HTTPFormatStyle`. [Перечень исключений](Компоненты-даты/отложено.json) также отмечает регистрации, для которых пока нет проверки исполнения. Для повтора на Ubuntu используйте набор `--переносимые-типы` и [снимки трансляции](Компоненты-даты/переводы.json).
 
+## Десятичные числа
+
+[Десятичный поток](Десятичные/проверка.jsonl) покрывает 33 общие регистрации `Foundation.Decimal` за 60 запросов. Проверены точные целочисленные входы, арифметика, сравнение и изменение первого аргумента. На исходной сборке все 60 вызовов вернули неизвестную операцию. После восстановления каталога из общего манифеста [ожидания](Десятичные/ожидание.jsonl) совпали с ответами рантайма и программ из трансляции в Swift 6 на macOS ARM64 и Ubuntu ARM64. Хеши полученного Swift сохранены в [снимке трансляций](Десятичные/переводы.json). Сценарий Ubuntu запускает эту сверку в профиле `--переносимые-типы`. Форматирование с локалью и классификация эффектов `Decimal` требуют отдельной проверки.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-05 08:04:36 MSK -->
-<!-- content-sha256: sha256:5ec48331ab742c3a58c9194c5dddcb6f5238f66161d775742507466cf0cd6b02 -->
+<!-- last-content-edit: 2026-12-05 08:24:05 MSK -->
+<!-- content-sha256: sha256:b93947b12c93bba2cf17114d2c50c479a0001c04e1783ec762965df3f7a9bb09 -->
 <!-- FUM-MD-RECENCY:END -->

@@ -1,0 +1,60 @@
+{"id":"1","операция":"Foundation.Decimal.init()","аргументы":{"сохранить":"zero"}}
+{"id":"2","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@zero"}}
+{"id":"3","операция":"Foundation.Decimal.init(Int64)","аргументы":{"1":"-9223372036854775808","сохранить":"min64"}}
+{"id":"4","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@min64"}}
+{"id":"5","операция":"Foundation.Decimal.init(UInt64)","аргументы":{"1":"18446744073709551615","сохранить":"max64"}}
+{"id":"6","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@max64"}}
+{"id":"7","операция":"Foundation.Decimal.init(Int)","аргументы":{"1":"7","сохранить":"n7"}}
+{"id":"8","операция":"Foundation.Decimal.init(Int)","аргументы":{"1":"8","сохранить":"n8"}}
+{"id":"9","операция":"Foundation.Decimal.init(Int)","аргументы":{"1":"10","сохранить":"n10"}}
+{"id":"10","операция":"Foundation.Decimal.init(Int)","аргументы":{"1":"1","сохранить":"n1"}}
+{"id":"11","операция":"Foundation.Decimal.init(Int)","аргументы":{"1":"-3","сохранить":"negativeThree"}}
+{"id":"12","операция":"Foundation.Decimal.+(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n8","сохранить":"sum"}}
+{"id":"13","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@sum"}}
+{"id":"14","операция":"Foundation.Decimal.-(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n8","сохранить":"difference"}}
+{"id":"15","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@difference"}}
+{"id":"16","операция":"Foundation.Decimal.*(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n8","сохранить":"product"}}
+{"id":"17","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@product"}}
+{"id":"18","операция":"Foundation.Decimal./(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n8","сохранить":"fraction"}}
+{"id":"19","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@fraction"}}
+{"id":"20","операция":"Foundation.Decimal./(Decimal,Decimal)","аргументы":{"1":"@n1","2":"@n10","сохранить":"tenth"}}
+{"id":"21","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@tenth"}}
+{"id":"22","операция":"Foundation.Decimal.+(Decimal,Decimal)","аргументы":{"1":"@tenth","2":"@tenth","сохранить":"twoTenths"}}
+{"id":"23","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@twoTenths"}}
+{"id":"24","операция":"Foundation.Decimal.+(Decimal,Decimal)","аргументы":{"1":"@twoTenths","2":"@tenth","сохранить":"threeTenths"}}
+{"id":"25","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@threeTenths"}}
+{"id":"26","операция":"Foundation.Decimal.advanced(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n8","сохранить":"advance"}}
+{"id":"27","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@advance"}}
+{"id":"28","операция":"Foundation.Decimal.distance(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n8","сохранить":"distance"}}
+{"id":"29","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@distance"}}
+{"id":"30","операция":"Foundation.Decimal.==(Decimal,Decimal)","аргументы":{"1":"@sum","2":"@advance"}}
+{"id":"31","операция":"Foundation.Decimal.!=(Decimal,Decimal)","аргументы":{"1":"@sum","2":"@n7"}}
+{"id":"32","операция":"Foundation.Decimal.<(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n8"}}
+{"id":"33","операция":"Foundation.Decimal.<=(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n7"}}
+{"id":"34","операция":"Foundation.Decimal.>(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n8"}}
+{"id":"35","операция":"Foundation.Decimal.>=(Decimal,Decimal)","аргументы":{"1":"@n8","2":"@n7"}}
+{"id":"36","операция":"Foundation.Decimal.isEqual(Decimal,Decimal)","аргументы":{"1":"@sum","2":"@advance"}}
+{"id":"37","операция":"Foundation.Decimal.isLess(Decimal,Decimal)","аргументы":{"1":"@n7","2":"@n8"}}
+{"id":"38","операция":"Foundation.Decimal.isLessThanOrEqualTo(Decimal,Decimal)","аргументы":{"1":"@n8","2":"@n7"}}
+{"id":"39","операция":"Foundation.Decimal.isZero(Decimal)","аргументы":{"1":"@zero"}}
+{"id":"40","операция":"Foundation.Decimal.isSignMinus(Decimal)","аргументы":{"1":"@difference"}}
+{"id":"41","операция":"Foundation.Decimal.isFinite(Decimal)","аргументы":{"1":"@fraction"}}
+{"id":"42","операция":"Foundation.Decimal.isNaN(Decimal)","аргументы":{"1":"@fraction"}}
+{"id":"43","операция":"Foundation.Decimal.exponent(Decimal)","аргументы":{"1":"@fraction"}}
+{"id":"44","операция":"Foundation.Decimal.magnitude(Decimal)","аргументы":{"1":"@negativeThree","сохранить":"magnitude"}}
+{"id":"45","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@magnitude"}}
+{"id":"46","операция":"Foundation.Decimal.-(Decimal)","аргументы":{"1":"@n7","сохранить":"unaryMinus"}}
+{"id":"47","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@unaryMinus"}}
+{"id":"48","операция":"Foundation.Decimal.+(Decimal)","аргументы":{"1":"@negativeThree","сохранить":"unaryPlus"}}
+{"id":"49","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@unaryPlus"}}
+{"id":"50","операция":"Foundation.Decimal.init(Int)","аргументы":{"1":"6","сохранить":"mutable"}}
+{"id":"51","операция":"Foundation.Decimal.+=(Decimal,Decimal) mutating","аргументы":{"1":"@mutable","2":"@n8"}}
+{"id":"52","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@mutable"}}
+{"id":"53","операция":"Foundation.Decimal.-=(Decimal,Decimal) mutating","аргументы":{"1":"@mutable","2":"@n7"}}
+{"id":"54","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@mutable"}}
+{"id":"55","операция":"Foundation.Decimal.*=(Decimal,Decimal) mutating","аргументы":{"1":"@mutable","2":"@n8"}}
+{"id":"56","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@mutable"}}
+{"id":"57","операция":"Foundation.Decimal./=(Decimal,Decimal) mutating","аргументы":{"1":"@mutable","2":"@n10"}}
+{"id":"58","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@mutable"}}
+{"id":"59","операция":"Foundation.Decimal.negate(Decimal) mutating","аргументы":{"1":"@mutable"}}
+{"id":"60","операция":"Foundation.Decimal.description(Decimal)","аргументы":{"1":"@mutable"}}
