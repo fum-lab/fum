@@ -7,28 +7,42 @@ import IOKit.hidsystem
 @MainActor
 final class ФизическаяКлавиатураMac {
     private var монитор: Any?
+    private var нажатые: Set<UInt16> = []
 
     func подключить(_ принять: @escaping (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Bool) {
         guard монитор == nil else { return }
-        монитор = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { событие in
+        монитор = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] событие in
             let перехвачено = MainActor.assumeIsolated {
                 guard событие.window?.isKeyWindow == true else { return false }
-                return Self.передать(событие, принять: принять)
+                return self?.перехватить(событие, принять: принять) ?? false
             }
-            return перехвачено && событие.type == .keyDown ? nil : событие
+            return перехвачено ? nil : событие
         }
     }
 
-    static func передать(_ событие: NSEvent, принять: (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Bool) -> Bool {
-        guard событие.type != .keyDown || !событие.isARepeat,
-              let код = коды[событие.keyCode] else { return false }
-        return принять(код, фаза(событие), модификаторы(событие.modifierFlags))
+    func перехватить(_ событие: NSEvent, принять: (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Bool) -> Bool {
+        guard let код = Self.коды[событие.keyCode] else { return false }
+        if событие.type == .keyDown, событие.isARepeat {
+            return нажатые.contains(событие.keyCode)
+        }
+        let принято = принять(код, Self.фаза(событие), Self.модификаторы(событие.modifierFlags))
+        switch событие.type {
+        case .keyDown:
+            if принято { нажатые.insert(событие.keyCode) }
+            else { нажатые.remove(событие.keyCode) }
+            return принято
+        case .keyUp:
+            return нажатые.remove(событие.keyCode) != nil
+        default:
+            return false
+        }
     }
 
     func отключить() {
         guard let монитор else { return }
         NSEvent.removeMonitor(монитор)
         self.монитор = nil
+        нажатые.removeAll()
     }
 
     private static func фаза(_ событие: NSEvent) -> СобытиеКлавишиFUMA.Фаза {
