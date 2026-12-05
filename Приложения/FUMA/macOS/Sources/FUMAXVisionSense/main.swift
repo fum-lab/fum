@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import CoreGraphics
 import FUMObservationJournal
 import Foundation
 import ПутиИсполнения
@@ -104,6 +105,7 @@ struct AXVision {
             "timestamp": ISO8601DateFormatter().string(from: Date()),
             "status": "ok",
             "interval": options.interval,
+            "displays": AXVisionDisplay.read()?.map(\.payload) as Any? ?? NSNull(),
             "applications": apps
         ]
     }
@@ -463,11 +465,38 @@ struct AXVisionStateRecorder {
     }
 }
 
+struct AXVisionDisplay {
+    let id: UInt32
+    let bounds: CGRect
+    let pixelWidth: Int
+    let pixelHeight: Int
+
+    static func read() -> [Self]? {
+        var count: UInt32 = 0
+        guard CGGetActiveDisplayList(0, nil, &count) == .success else { return nil }
+        guard count > 0 else { return [] }
+        var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
+        guard CGGetActiveDisplayList(count, &ids, &count) == .success else { return nil }
+        return ids.prefix(Int(count)).sorted().map {
+            let mode = CGDisplayCopyDisplayMode($0)
+            return Self(id: $0, bounds: CGDisplayBounds($0), pixelWidth: mode?.pixelWidth ?? CGDisplayPixelsWide($0),
+                        pixelHeight: mode?.pixelHeight ?? CGDisplayPixelsHigh($0))
+        }
+    }
+
+    var payload: [String: Double] {
+        ["id": Double(id), "x": Double(bounds.minX), "y": Double(bounds.minY),
+         "width": Double(bounds.width), "height": Double(bounds.height),
+         "pixelWidth": Double(pixelWidth), "pixelHeight": Double(pixelHeight)]
+    }
+}
+
 struct AXVisionStateChange {
     static func events(from previous: AXVisionCompactState?, to current: AXVisionCompactState) -> [[String: Any]] {
         guard let previous else {
             return [
                 current.baseEvent(type: "state_initialized").merging([
+                    "displays": current.displays as Any? ?? NSNull(),
                     "applications": current.apps.values.sorted { $0.pid < $1.pid }.map(\.payload),
                     "windows": current.windows.values.sorted { $0.key < $1.key }.map(\.payload)
                 ]) { _, new in new }
@@ -484,6 +513,11 @@ struct AXVisionStateChange {
             ]) { _, new in new })
         }
 
+        if previous.displays != current.displays {
+            events.append(current.baseEvent(type: "displays_changed").merging([
+                "displays": current.displays as Any? ?? NSNull()
+            ]) { _, new in new })
+        }
         events.append(contentsOf: appEvents(from: previous, to: current))
         events.append(contentsOf: windowEvents(from: previous, to: current))
 
@@ -555,11 +589,13 @@ struct AXVisionCompactState {
     let message: String?
     let apps: [String: AXVisionAppState]
     let windows: [String: AXVisionWindowState]
+    let displays: [[String: Double]]?
 
     init(snapshot: [String: Any]) {
         timestamp = snapshot["timestamp"] as? String ?? ISO8601DateFormatter().string(from: Date())
         status = snapshot["status"] as? String ?? "unknown"
         message = snapshot["message"] as? String
+        displays = snapshot["displays"] as? [[String: Double]]
 
         let appPayloads = snapshot["applications"] as? [[String: Any]] ?? []
         var appStates: [String: AXVisionAppState] = [:]
