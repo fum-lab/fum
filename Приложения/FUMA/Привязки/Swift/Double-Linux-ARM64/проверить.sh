@@ -7,6 +7,7 @@ out=${3:?Укажите новый каталог результата}
 dir=$(cd "$(dirname "$0")" && pwd)
 mkdir "$out"
 jq -cn -f "$dir/примеры.jq" > "$out/примеры.jsonl"
+jq -se 'length > 0 and length == (map(.id) | unique | length)' "$out/примеры.jsonl" >/dev/null
 jq -c 'del(.["результат"], .["ошибка"])' "$out/примеры.jsonl" > "$out/вход.jsonl"
 jq -csS 'map(del(.["операция"], .["аргументы"]))' "$out/примеры.jsonl" > "$out/ожидание.json"
 "$fum" --перевести-вызовы-в-swift < "$out/вход.jsonl" > "$out/трансляция.swift"

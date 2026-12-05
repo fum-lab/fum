@@ -205,6 +205,15 @@ struct КаталогAPI: Sendable {
                     задать("Swift.\(тип).\(знак)(\(тип),\(тип))", результат,
                            "{ $0 \(знак) $1 } as @Sendable (\(тип), \(тип)) -> \(результат)", .арифметикаВещественных(тип))
                 }
+                for (имя, результат, вызов) in [
+                    ("isFinite", "Bool", "isFinite"), ("isNormal", "Bool", "isNormal"),
+                    ("isSubnormal", "Bool", "isSubnormal"), ("isZero", "Bool", "isZero"),
+                    ("magnitude", тип, "magnitude"), ("rounded", тип, "rounded()"),
+                    ("squareRoot", тип, "squareRoot()")
+                ] {
+                    задать("Swift.\(тип).\(имя)(\(тип))", результат,
+                           "{ $0.\(вызов) } as @Sendable (\(тип)) -> \(результат)", .арифметикаВещественных(тип))
+                }
             }
             задать("Foundation.FileManager.fileExists(FileManager,String)", "Bool",
                    "{ $0.fileExists(atPath: $1) } as @MainActor @Sendable (FileManager, String) -> Bool", .файлы)

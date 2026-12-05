@@ -1,6 +1,9 @@
 def sample($type; $id; $op; $a; $b; $result):
   {id:($type + "-" + $id), "операция":("Swift." + $type + "." + $op + "(" + $type + "," + $type + ")"),
    "аргументы":{"1":$a,"2":$b}, "результат":$result};
+def unary($type; $id; $op; $value; $result):
+  {id:($type + "-" + $id), "операция":("Swift." + $type + "." + $op + "(" + $type + ")"),
+   "аргументы":{"1":$value}, "результат":$result};
 [{type:"Double", smallest:"5e-324", large:"1e308"},
  {type:"Float", smallest:"1e-45", large:"3e38"},
  {type:"Float16", smallest:"5.960464477539063e-8", large:"65504"}][] as $profile |
@@ -24,4 +27,21 @@ sample($type; "quotient"; "/"; "1.25"; "-2.5"; "-0.5"),
   {op:">=", results:["false","true","true"]}][] as $comparison |
  sample($type; ($comparison.op + "-less"); $comparison.op; "-1.25"; "2.5"; $comparison.results[0]),
  sample($type; ($comparison.op + "-zero"); $comparison.op; "-0"; "0"; $comparison.results[1]),
- sample($type; ($comparison.op + "-greater"); $comparison.op; "2.5"; "-1.25"; $comparison.results[2]))
+ sample($type; ($comparison.op + "-greater"); $comparison.op; "2.5"; "-1.25"; $comparison.results[2])),
+unary($type; "finite"; "isFinite"; "1.25"; "true"),
+unary($type; "normal"; "isNormal"; "1.25"; "true"),
+unary($type; "normal-zero"; "isNormal"; "0"; "false"),
+unary($type; "normal-smallest"; "isNormal"; $profile.smallest; "false"),
+unary($type; "subnormal-smallest"; "isSubnormal"; $profile.smallest; "true"),
+unary($type; "subnormal-zero"; "isSubnormal"; "0"; "false"),
+unary($type; "zero-negative"; "isZero"; "-0"; "true"),
+unary($type; "zero-nonzero"; "isZero"; "1.25"; "false"),
+unary($type; "magnitude-negative"; "magnitude"; "-1.25"; "1.25"),
+unary($type; "magnitude-negative-zero"; "magnitude"; "-0"; "0"),
+unary($type; "sqrt-positive"; "squareRoot"; "2.25"; "1.5"),
+(unary($type; "sqrt-negative"; "squareRoot"; "-1"; null) |
+  del(.["результат"]) + {"ошибка":"недопустимый-результат"}),
+unary($type; "sqrt-zero"; "squareRoot"; "0"; "0"),
+unary($type; "rounded-positive-half"; "rounded"; "2.5"; "3"),
+unary($type; "rounded-negative-half"; "rounded"; "-2.5"; "-3"),
+unary($type; "rounded-fraction"; "rounded"; "2.25"; "2")
