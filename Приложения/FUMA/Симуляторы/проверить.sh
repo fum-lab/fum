@@ -129,6 +129,7 @@ case "${1:-}" in
       Foundation/Encoding/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Portable/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-файл.sh} \
       Foundation/Portable/Запись/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,проверить-возврат.sh} \
+      Foundation/Portable/Ошибки-URL/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Индексы/{проверка.jsonl,ожидание.jsonl,переводы.json,сверить-ответы.jq} \
       Foundation/Portable/Время/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Ресурс/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,FUMA-resource-419c.txt} \

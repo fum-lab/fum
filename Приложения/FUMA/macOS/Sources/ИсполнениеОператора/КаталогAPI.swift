@@ -75,6 +75,7 @@ struct КаталогAPI: Sendable {
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
+        case значениеКодаОшибкиURL
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
@@ -158,6 +159,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-множества-индексов")
             case .хешКлючаРесурса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
+            case .значениеКодаОшибкиURL:
+                признаки = ("чистая", "нет", "нет", "значение-кода-ошибки-URL")
             case .значениеКлючаРесурса:
                 признаки = ("чистая", "нет", "нет", "значение-ключа-ресурса-URL")
             case .ресурсКомплекта:
@@ -275,6 +278,32 @@ struct КаталогAPI: Sendable {
             задать(КаталогAPI.имяФайловогоЛитерала, "URL",
                    КаталогAPI.кодФайловогоЛитерала("{ URL(fileReferenceLiteralResourceName: $0) } as @Sendable (String) -> URL"),
                    .ресурсКомплекта)
+            let кодыОшибокURL = [
+                "appTransportSecurityRequiresSecureConnection", "backgroundSessionInUseByAnotherProcess", "backgroundSessionRequiresSharedContainer",
+                "backgroundSessionWasDisconnected", "badServerResponse", "badURL",
+                "callIsActive", "cancelled", "cannotCloseFile",
+                "cannotConnectToHost", "cannotCreateFile", "cannotDecodeContentData",
+                "cannotDecodeRawData", "cannotFindHost", "cannotLoadFromNetwork",
+                "cannotMoveFile", "cannotOpenFile", "cannotParseResponse",
+                "cannotRemoveFile", "cannotWriteToFile", "clientCertificateRejected",
+                "clientCertificateRequired", "dataLengthExceedsMaximum", "dataNotAllowed",
+                "dnsLookupFailed", "downloadDecodingFailedMidStream", "downloadDecodingFailedToComplete",
+                "fileDoesNotExist", "fileIsDirectory", "httpTooManyRedirects",
+                "internationalRoamingOff", "networkConnectionLost", "noPermissionsToReadFile",
+                "notConnectedToInternet", "redirectToNonExistentLocation", "requestBodyStreamExhausted",
+                "resourceUnavailable", "secureConnectionFailed", "serverCertificateHasBadDate",
+                "serverCertificateHasUnknownRoot", "serverCertificateNotYetValid", "serverCertificateUntrusted",
+                "timedOut", "unknown", "unsupportedURL",
+                "userAuthenticationRequired", "userCancelledAuthentication", "zeroByteResource"
+            ]
+            for код in кодыОшибокURL {
+                задать("Foundation.URLError.Code.\(код)()", "URLError.Code",
+                       "{ URLError.Code.\(код) } as @Sendable () -> URLError.Code", .значениеКодаОшибкиURL)
+            }
+            задать("Foundation.URLError.Code.rawValue(URLError.Code)", "Int",
+                   "{ $0.rawValue } as @Sendable (URLError.Code) -> Int", .значениеКодаОшибкиURL)
+            задать("Foundation.URLError.Code.!=(URLError.Code,URLError.Code)", "Bool",
+                   "{ $0 != $1 } as @Sendable (URLError.Code, URLError.Code) -> Bool", .значениеКодаОшибкиURL)
             let свойстваРесурса: [(String, [String])] = [
                 ("Bool?", [
                     "hasHiddenExtension", "isAliasFile", "isApplication",
