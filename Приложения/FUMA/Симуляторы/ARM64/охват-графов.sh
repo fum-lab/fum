@@ -16,4 +16,4 @@ jq -es --argjson catalog "$catalog" '
     "вЭталонахARM64": ($forms - ["переменная"]),
     "внеЭталоновARM64": ($catalog - $forms)
   } end
-' "$graphs/программа.json" "$graphs/ARM64/произведение.json" "$graphs/ARM64/перестановка.json" "$graphs/ARM64/деление.json" "$graphs/ARM64/деление-первое.json"
+' "$graphs/программа.json" "$graphs/ARM64/произведение.json" "$graphs/ARM64/перестановка.json" "$graphs/ARM64/деление.json" "$graphs/ARM64/деление-первое.json" "$graphs/ARM64/деление-вниз.json" "$graphs/ARM64/деление-вниз-первое.json"
