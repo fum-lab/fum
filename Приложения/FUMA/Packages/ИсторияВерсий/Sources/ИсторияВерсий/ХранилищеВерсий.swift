@@ -219,11 +219,16 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
         хэшиВерсий[номер].map { .init(номер: номер, хэшЗаписи: $0) }
     }
 
-    func зависимостиВерсии(_ адрес: String) throws -> [String]? {
-        let части = адрес.split(separator: ":", omittingEmptySubsequences: false)
+    func версия(по адресу: String) throws -> Версия? {
+        let части = адресу.split(separator: ":", omittingEmptySubsequences: false)
         guard части.count == 3, части[0] == "версия", let номер = Int(части[1]),
-              let ссылка = ссылкаНаВерсию(номер), ссылка.адрес.utf8.elementsEqual(адрес.utf8) else { return nil }
-        let запись = try прочитатьВерсию(ссылка)
+              let ссылка = ссылкаНаВерсию(номер), ссылка.адрес.utf8.elementsEqual(адресу.utf8) else { return nil }
+        return try прочитатьВерсию(ссылка)
+    }
+
+    func зависимостиВерсии(_ адрес: String) throws -> [String]? {
+        guard let запись = try версия(по: адрес) else { return nil }
+        let номер = запись.номер
         guard let родитель = запись.родитель else { return [] }
         guard let причина = ссылкаНаВерсию(родитель) else { throw ОтказИстории.невернаяЗапись(номер) }
         guard let данные = запись.происхождение,
