@@ -35,11 +35,11 @@ public struct УказаниеВыборкиFUMA: Codable, Equatable, Sendable {
     }
 }
 
-struct СледУказанияFUMA: Codable {
-    let указатель: УказаниеВыборкиFUMA
-    let сеанс: UUID
-    let событиеУказания: Int
-    let приёмНаносекунды: UInt64
+public struct СледУказанияFUMA: Codable, Equatable, Sendable {
+    public let указатель: УказаниеВыборкиFUMA
+    public let сеанс: UUID
+    public let событиеУказания: Int
+    public let приёмНаносекунды: UInt64
 }
 
 private struct РезультатЗаменыВыборки: Decodable {
