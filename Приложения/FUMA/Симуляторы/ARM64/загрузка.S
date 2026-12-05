@@ -17,6 +17,26 @@
     .long 0
 
 .Lstart:
+// Ограниченный профиль VZ Generic ARM64: функция 0 каждого устройства на шине 0.
+#ifdef FUMA_VZ_PCI
+    mov x9, #0x40000000
+    mov w10, #32
+    movz w11, #0x1af4
+    movk w11, #0x1042, lsl #16
+.LscanPCI:
+    ldr w12, [x9]
+    cmp w12, w11
+    b.eq .LpciFound
+    add x9, x9, #0x8000
+    subs w10, w10, #1
+    b.ne .LscanPCI
+    b .Lfailure
+.LpciFound:
+    lsr w12, w12, #16
+    mov w11, #FUMA_EXPECTED_PCI
+    cmp w12, w11
+    b.ne .Lfailure
+#endif
 #ifdef FUMA_BLOCK
     bl .LreadOperand
     tbnz w0, #31, .Lfailure

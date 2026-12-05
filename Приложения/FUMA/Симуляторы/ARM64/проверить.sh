@@ -24,6 +24,12 @@ bounded() {
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@"
 }
 
+build_vz() {
+    xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+        "$source_dir/../VZ/Машина.swift" -o "$output/vz"
+    codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
+}
+
 case "${1:-}" in
     "")
         [[ $# == 0 ]]
@@ -61,13 +67,26 @@ case "${1:-}" in
         printf 'FUMA:ERROR\n' | cmp - "$output/block-absent.stdout"
         cat "$output/block-absent.stdout"
         ;;
+    --vz-pci)
+        [[ $# == 1 ]]
+        assemble vz-pci -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
+        assemble vz-pci-control -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1043
+        build_vz
+        truncate -s 4096 "$output/vz-disk.raw"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-pci.Image" "$output/vz-disk.raw" > "$output/vz-pci.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-pci.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-pci-control.Image" "$output/vz-disk.raw" \
+            > "$output/vz-pci-control.stdout" 2> "$output/vz-pci-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-pci-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-pci-control.stderr"
+        cat "$output/vz-pci.stdout" "$output/vz-pci-control.stderr"
+        ;;
     --vz)
         [[ $# == 1 ]]
         assemble vz -DFUMA_VZ -DFUMA_EXPECTED=11
         assemble vz-control -DFUMA_VZ -DFUMA_EXPECTED=12
-        xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-            "$source_dir/../VZ/Машина.swift" -o "$output/vz"
-        codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
+        build_vz
         bounded "$output/vz" --проверить-arm64 "$output/vz.Image" > "$output/vz.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz.stdout"
 
