@@ -176,6 +176,8 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект(["start": ["type": "integer", "minimum": 1],
                                     "limit": ["type": "integer", "minimum": 1, "maximum": Self.пределСтраницыЛенты]],
                                    обязательные: ["start", "limit"])],
+            ["name": "editor_replay_input", "description": "Повторить архивный ввод по адресу версии без изменения редактора",
+             "inputSchema": объект(["version": версия], обязательные: ["version"])],
             ["name": "editor_read_history_slice", "description": "Связать страницы предъявлений и переходов по адресам версий",
              "inputSchema": объект(["session": ["type": "string", "format": "uuid"],
                                     "frames": объект(["start": целое, "limit": пределСтраницы], обязательные: ["start", "limit"]),
@@ -261,6 +263,16 @@ struct ОтладочныйMCPРедактора {
                 let страница = try сеанс.лентаПереходов(сЗаписи: запрос.start, предел: запрос.limit)
                 return try результатИнструмента(id, "Страница ленты переходов", ["page": сериализовать(страница)])
             } catch { return отказИнструмента(id, "Лента переходов: \(error)") }
+        case "editor_replay_input":
+            do {
+                guard Set(аргументы.keys) == ["version"], let адрес = аргументы["version"] as? Объект,
+                      Set(адрес.keys) == ["номер", "хэшЗаписи"] else { throw ОтказИстории.неверныйВход }
+                let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self,
+                    from: JSONSerialization.data(withJSONObject: адрес))
+                return try результатИнструмента(id, "Повтор ввода", [
+                    "snapshot": сериализовать(сеанс.повторитьВвод(версии: версия)),
+                ])
+            } catch { return отказИнструмента(id, "Повтор ввода: \(error)") }
         case "editor_read_history_slice":
             do {
                 guard Set(аргументы.keys) == ["session", "frames", "versions"],

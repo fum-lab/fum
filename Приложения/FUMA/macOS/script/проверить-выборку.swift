@@ -76,7 +76,7 @@ struct СеансПроверки {
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history",
-            "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice",
+            "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
@@ -289,6 +289,13 @@ func выполнить() throws {
               let записиВерсий = страницаВерсий["переходы"] as? [Объект],
               записиВерсий.count == 1, записиВерсий.first?["номер"] as? Int == 2
         else { throw ОтказПроверки.результат("связь показа с версией вне страницы переходов") }
+        let адресПовтора: Объект = ["номер": 1, "хэшЗаписи": переходы.переходы[0].в.хэшЗаписи]
+        let повтор = try сеанс.инструмент("editor_replay_input", ["version": адресПовтора])
+        guard повтор["snapshot"] is NSNull else {
+            throw ОтказПроверки.результат("у версии без клавиши нет снимка повтора")
+        }
+        let подменаАдреса: Объект = ["номер": 1, "хэшЗаписи": String(repeating: "0", count: 64)]
+        _ = try сеанс.инструмент("editor_replay_input", ["version": подменаАдреса], ожидаетсяОтказ: true)
         let вход: Объект = ["query": "a", "depth": 3]
         let ответ = try сеанс.инструмент("editor_search_history", вход)
         let толькоТекущая = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 1])
