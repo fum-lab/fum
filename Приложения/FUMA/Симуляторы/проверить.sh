@@ -3,10 +3,18 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 b=Приложения/FUMA/Симуляторы
 src=Приложения/FUMA/macOS/Sources/ИсполнениеОператора
+сверитьОхватFoundation(){
+  local d=Приложения/FUMA/Привязки/Foundation/Portable
+  jq -ne --slurpfile manifest "$d/ключи.json" \
+    --argjson exclusions "$(jq -cs '.' "$d"/отказы-{linux,ios}.json "$d/Время/отказы-linux.json" "$d/отложено.json" "$d"/{Ошибки-URL,Наборы-символов,Компоненты-даты}/отложено.json)" \
+    -f "$d/сверить-охват.jq" "$d/проверка.jsonl" \
+    "$d"/{Время,Индексы,Ошибки-URL,Наборы-символов,Компоненты-даты,Запись,Ресурс}/проверка.jsonl
+}
 подготовитьFoundation(){
   local base=Приложения/FUMA/Привязки
   local keys="$base/Foundation/Portable/ключи.json"
   local sha out code
+  сверитьОхватFoundation >&2 || return
   sha=$(jq -er '.sha256 | select(test("^[0-9a-f]{64}$"))' "$keys") || return
   # Подстановка команды может отключить errexit. Передаём отказ явно и сохраняем конечные LF.
   code=$(swift run --scratch-path .fum-sdk/dispatch-build фум-привязки \
@@ -66,6 +74,7 @@ import Glibc/'
     fi
 }
 case "${1:-}" in
+  --охват-foundation) test "$#" = 1; сверитьОхватFoundation; exit ;;
   --подготовить-foundation) подготовитьFoundation; exit ;;
   --восстановить-значения)
     test "$#" = 2
