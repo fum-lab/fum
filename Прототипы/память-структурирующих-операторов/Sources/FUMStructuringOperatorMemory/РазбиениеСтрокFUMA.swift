@@ -4,6 +4,7 @@ import Foundation
 public struct ЗапросРазбиенияСтрокFUMA: Codable, Equatable, Sendable {
     public let ширина: Int
     public let продвижения: [Int?]
+    public var пробелы: [Bool]? = nil
 
     public func выполнить(_ программа: ОпределениеОператора) throws -> [Range<Int>] {
         let ответ = try ВводТекстаFUMA.выполнить(программа, self)
