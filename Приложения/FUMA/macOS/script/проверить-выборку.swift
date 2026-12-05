@@ -75,7 +75,7 @@ struct СеансПроверки {
         try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
-        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer", "editor_test_pixels"]
+        guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer", "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -166,13 +166,22 @@ func проверитьОкно(_ программа: URL, корень: URL, к
     _ = try сеанс.инструмент("editor_restore_selection",
         ["source": неверныйИсточник, "target": адресЦели, "revision": ревизия], ожидаетсяОтказ: true)
     let замена: Объект = ["source": адресИсточника, "target": адресЦели, "revision": ревизия]
-    let итог = try сеанс.инструмент("editor_restore_selection", замена)
+    let прежниеПиксели = нуженПоказ ? try сеанс.инструмент("editor_test_pixels", [:]) : nil
+    let итог = try сеанс.инструмент(нуженПоказ ? "editor_test_restore_pointer" : "editor_restore_selection", замена)
     guard итог["outcome"] as? String == "сохранено", итог["frame"] as? Int == 2,
           let запись = итог["version"] else { throw ОтказПроверки.результат("восстановление") }
     let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: запись))
     _ = try сеанс.инструмент("editor_restore_selection", замена, ожидаетсяОтказ: true)
     var свидетельство: (Int, String, Int, Int)?
     if нуженПоказ {
+        guard итог["pointerSelection"] as? String == "a",
+              let прежнееСвидетельство = итог["pointerSnapshot"] as? Объект,
+              прежнееСвидетельство["кадр"] as? Int == 1,
+              прежнееСвидетельство["запись"] as? Int == прежниеПиксели?["record"] as? Int,
+              let данные = прежнееСвидетельство["свидетельство"] as? Объект,
+              данные["sha256"] as? String == прежниеПиксели?["sha256"] as? String
+        else { throw ОтказПроверки.результат("указание по предыдущему показу") }
+        print("Событие AppKit после правки: FUMA прочитала прежнюю графему и свидетельство кадра 1.")
         try сеанс.ждатьКадр(2)
         let снимок = try сеанс.инструмент("editor_test_pixels", [:])
         guard снимок["source"] as? String == "текстураMetal", снимок["frame"] as? Int == 2,
@@ -186,7 +195,8 @@ func проверитьОкно(_ программа: URL, корень: URL, к
         }
         свидетельство = (запись, хэш, ширина, высота)
     }
-    guard try причины("read") == "Обращение 0 · достигнуто 3 · недоступно 0"
+    guard try (нуженПоказ ? причины("read").hasPrefix("Обращение 1 ·") :
+        причины("read") == "Обращение 0 · достигнуто 3 · недоступно 0")
     else { throw ОтказПроверки.результат("причины после изменения текста") }
     let указание: Объект = ["session": архивныйСеанс.uuidString, "record": 0, "frame": 1, "x": 30, "y": 25]
     let задержанное = try сеанс.инструмент("editor_test_delayed_pointer", указание)

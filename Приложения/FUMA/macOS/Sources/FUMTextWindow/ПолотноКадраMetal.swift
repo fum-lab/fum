@@ -68,12 +68,29 @@ struct ПолотноКадраMetal: NSViewRepresentable {
     }
 
     @MainActor
-    private final class ВидКадра: MTKView {
+    final class ВидКадра: MTKView {
         var указать: ((СобытиеУказателяAppKitFUMA, ПоверхностьУказателяFUMA?) -> Void)?
 
         override func mouseDown(with событие: NSEvent) {
             указать?(Self.исходноеСобытие(событие), поверхность())
             super.mouseDown(with: событие)
+        }
+
+        func проверочноеНажатие(x: Int, y: Int) throws {
+            guard let окно = window, let поверхность = поверхность(),
+                  (0..<поверхность.ширина).contains(x), (0..<поверхность.высота).contains(y)
+            else { throw ОтказИстории.неверныйВход }
+            let доляX = (Double(x) + 0.5) / Double(поверхность.ширина)
+            let доляY = (Double(y) + 0.5) / Double(поверхность.высота)
+            let начало = SIMD2(поверхность.начало.x, поверхность.начало.y)
+            let справа = SIMD2(поверхность.справа.x, поверхность.справа.y)
+            let снизу = SIMD2(поверхность.снизу.x, поверхность.снизу.y)
+            let точка = начало + (справа - начало) * доляX + (снизу - начало) * доляY
+            guard let событие = NSEvent.mouseEvent(with: .leftMouseDown, location: .init(x: точка.x, y: точка.y),
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: окно.windowNumber,
+                context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
+            else { throw ОтказИстории.неверныйВход }
+            mouseDown(with: событие)
         }
 
         private static func исходноеСобытие(_ событие: NSEvent) -> СобытиеУказателяAppKitFUMA {

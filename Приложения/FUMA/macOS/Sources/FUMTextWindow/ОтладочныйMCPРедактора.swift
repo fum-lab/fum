@@ -148,6 +148,9 @@ struct ОтладочныйMCPРедактора {
                 "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024]])])
             схемы.append(["name": "editor_test_pixels", "description": "Свидетельство снимка текстуры подтверждённого кадра",
                 "inputSchema": объект([:])])
+            схемы.append(["name": "editor_test_restore_pointer", "description": "Восстановить текст и проверить указание по прежнему кадру",
+                "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
+                                      обязательные: ["target", "source", "revision"])])
         }
         return схемы
     }
@@ -169,6 +172,9 @@ struct ОтладочныйMCPРедактора {
         case "editor_selection", "editor_restore_selection":
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
             catch { return отказИнструмента(id, "Выборка редактора: \(error)") }
+        case "editor_test_restore_pointer" where сеанс.изолированнаяПроверкаMCP:
+            do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
+            catch { return отказИнструмента(id, "Проверка указания: \(error)") }
         case "editor_test_attention" where сеанс.изолированнаяПроверкаMCP:
             guard аргументы.count == 1, let действие = аргументы["action"] as? String,
                   ["read", "view"].contains(действие) else { return отказИнструмента(id, "Нужно read или view") }
@@ -224,11 +230,21 @@ struct ОтладочныйMCPРедактора {
         }
         guard Set(аргументы.keys) == ["target", "source", "revision"] else { throw ОтказИстории.неверныйВход }
         let запрос = try JSONDecoder().decode(ЗапросВосстановления.self, from: данные)
-        let итог = try сеанс.восстановитьВыборку(запрос.target.адрес(), из: запрос.source.адрес(), по: запрос.revision)
+        let цель = try запрос.target.адрес()
+        let итог = try сеанс.восстановитьВыборку(цель, из: запрос.source.адрес(), по: запрос.revision)
+        var указание: Объект = [:]
+        if имя == "editor_test_restore_pointer" {
+            let ответ = try сеанс.проверитьУказаниеПослеПравки(цель.диапазон)
+            for (ключ, данные) in [("pointerSelection", ответ.выборка), ("pointerSnapshot", ответ.снимок)] {
+                guard let результат = try JSONSerialization.jsonObject(with: данные) as? Объект,
+                      let значение = результат["значение"] else { throw ОтказИстории.неверныйПлан }
+                указание[ключ] = значение
+            }
+        }
         return try результатИнструмента(id, итог.rawValue, [
             "outcome": итог.rawValue, "version": сериализовать(сеанс.ссылкаНаВерсию),
             "revision": сериализовать(сеанс.ревизияРедактора), "frame": сеанс.номерКадра,
-        ])
+        ].merging(указание) { исходное, _ in исходное })
     }
 
     nonisolated private static func диапазон(_ начало: Int, _ конец: Int) throws -> Range<Int> {
