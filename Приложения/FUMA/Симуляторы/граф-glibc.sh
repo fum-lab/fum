@@ -6,7 +6,12 @@ sysroot=${2:?Укажите корень заголовков Glibc}
 out=${3:?Укажите новый каталог графа}
 [[ $# == 3 && "$swiftc" == /* && "$sysroot" == /* && -x "$swiftc" ]]
 clang="$(dirname "$swiftc")/clang"
-target=$("$swiftc" -print-target-info | jq -er '.target.triple')
+target_info=$("$swiftc" -print-target-info) || {
+  status=$?
+  printf '%s\n' "$target_info" >&2
+  exit "$status"
+}
+target=$(jq -er '.target.triple' <<< "$target_info")
 test "$target" = aarch64-unknown-linux-gnu
 test -r "$sysroot/usr/include/unistd.h"
 mkdir "$out"

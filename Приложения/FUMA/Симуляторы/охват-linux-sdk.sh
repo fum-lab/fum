@@ -6,9 +6,19 @@ swiftc=${1:?Укажите абсолютный путь к swiftc}
 generator=${2:?Укажите абсолютный путь к фум-привязки}
 work=${3:?Укажите новый рабочий каталог}
 [[ $# == 3 && "$swiftc" == /* && "$generator" == /* && -x "$swiftc" && -x "$generator" ]]
-version=$("$swiftc" --version | sed -n '1p')
-[[ $version == 'Swift version 6.2.4 (swift-6.2.4-RELEASE)' ]]
-target=$("$swiftc" -print-target-info | jq -er '.target.triple')
+swift_info() {
+    local output status
+    output=$("$swiftc" "$1") || {
+        status=$?
+        printf '%s\n' "$output" >&2
+        return "$status"
+    }
+    printf '%s\n' "$output"
+}
+version=$(swift_info --version)
+[[ ${version%%$'\n'*} == 'Swift version 6.2.4 (swift-6.2.4-RELEASE)' ]]
+target_info=$(swift_info -print-target-info)
+target=$(jq -er '.target.triple' <<< "$target_info")
 [[ $target == aarch64-unknown-linux-gnu ]]
 libc=$(getconf GNU_LIBC_VERSION)
 [[ $libc == 'glibc 2.39' ]]
