@@ -174,9 +174,11 @@
 .LreadByte:
     adr x10, .Lsector
     ldrb w0, [x10]
+#ifndef FUMA_VZ_SAVED_RESULT
     sub w0, w0, #48
     cmp w0, #9
     csinv w0, w0, wzr, ls
+#endif
 .LreadDone:
     ret x26
 
@@ -259,7 +261,11 @@
 .balign 8
 .Lrequest:
     .long 0, 0
+#ifdef FUMA_VZ_SAVED_RESULT
+    .quad 1
+#else
     .quad 0
+#endif
 .Lsector:
     .zero 512
 .LrequestStatus:

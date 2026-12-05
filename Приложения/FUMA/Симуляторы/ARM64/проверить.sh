@@ -83,6 +83,13 @@ case "${1:-}" in
         truncate -s 4096 "$output/vz-write-expected.raw"
         printf '\027' | dd of="$output/vz-write-expected.raw" bs=1 seek=512 conv=notrunc 2>/dev/null
         cmp "$output/vz-write-expected.raw" "$disk"
+        assemble vz-block-reopen -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_SAVED_RESULT -DFUMA_EXPECTED=95
+        bounded "$output/vz" --проверить-arm64 "$output/vz-block-reopen.Image" "$disk" \
+            > "$output/vz-block-reopen.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-block-reopen.stdout"
+        cmp "$output/vz-write-expected.raw" "$disk"
+        printf 'VirtIO PCI: повторное открытие сектора 1 → 95\n'
         printf 'VirtIO PCI: 5 → 23 → сектор 1\n'
         ;;
     --vz-блок)
