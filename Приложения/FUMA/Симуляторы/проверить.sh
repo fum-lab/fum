@@ -147,7 +147,7 @@ case "${1:-}" in
       Foundation/Portable/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-файл.sh} \
       Foundation/Portable/Запись/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,проверить-возврат.sh} \
       Foundation/Portable/Наборы-символов/{проверка.jsonl,ожидание.jsonl,переводы.json} \
-      Foundation/Portable/Компоненты-даты/{проверка.jsonl,ожидание.jsonl,переводы.json} \
+      Foundation/Portable/Компоненты-даты/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-эффекты.sh} \
       Foundation/Portable/Ошибки-URL/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/сверить-хеши.jq \
       Foundation/Portable/Индексы/{проверка.jsonl,ожидание.jsonl,переводы.json} \

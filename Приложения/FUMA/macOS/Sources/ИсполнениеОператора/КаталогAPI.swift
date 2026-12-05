@@ -115,6 +115,7 @@ struct КаталогAPI: Sendable {
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
         case значениеКодаОшибкиURL, хешКодаОшибкиURL
+        case данныеЧасовыхПоясов, настройкиКалендаря
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
@@ -200,6 +201,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
             case .хешКодаОшибкиURL:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-кода-ошибки-URL")
+            case .данныеЧасовыхПоясов:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "версия-данных-часовых-поясов")
+            case .настройкиКалендаря:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "настройки-календаря-процесса")
             case .значениеКодаОшибкиURL:
 
                 признаки = ("чистая", "нет", "нет", "значение-кода-ошибки-URL")
@@ -332,6 +337,21 @@ struct КаталогAPI: Sendable {
                    "{ $0.rawValue } as @Sendable (URLError.Code) -> Int", .значениеКодаОшибкиURL)
             задать("Foundation.URLError.Code.!=(URLError.Code,URLError.Code)", "Bool",
                    "{ $0 != $1 } as @Sendable (URLError.Code, URLError.Code) -> Bool", .значениеКодаОшибкиURL)
+            задать("Foundation.TimeZone.init(identifier:String)", "TimeZone?",
+                   "{ TimeZone(identifier: $0) } as @Sendable (String) -> TimeZone?", .данныеЧасовыхПоясов)
+            задать("Foundation.TimeZone.secondsFromGMT(TimeZone,Date)", "Int",
+                   "{ $0.secondsFromGMT(for: $1) } as @Sendable (TimeZone, Date) -> Int", .данныеЧасовыхПоясов)
+            задать("Foundation.TimeZone.isDaylightSavingTime(TimeZone,Date)", "Bool",
+                   "{ $0.isDaylightSavingTime(for: $1) } as @Sendable (TimeZone, Date) -> Bool", .данныеЧасовыхПоясов)
+            задать("Foundation.Calendar.date(Calendar,Calendar.Component,Int,Date,Bool)", "Date?",
+                   "{ $0.date(byAdding: $1, value: $2, to: $3, wrappingComponents: $4) } as @Sendable (Calendar, Calendar.Component, Int, Date, Bool) -> Date?",
+                   .данныеЧасовыхПоясов)
+            задать("Foundation.Calendar.component(Calendar,Calendar.Component,Date)", "Int",
+                   "{ $0.component($1, from: $2) } as @Sendable (Calendar, Calendar.Component, Date) -> Int", .данныеЧасовыхПоясов)
+            задать("Foundation.Calendar.isDate(Calendar,Date,Date)", "Bool",
+                   "{ $0.isDate($1, inSameDayAs: $2) } as @Sendable (Calendar, Date, Date) -> Bool", .данныеЧасовыхПоясов)
+            задать("Foundation.Calendar.init(identifier:Calendar.Identifier)", "Calendar",
+                   "{ Calendar(identifier: $0) } as @Sendable (Calendar.Identifier) -> Calendar", .настройкиКалендаря)
             let свойстваРесурса: [(String, [String])] = [
                 ("Bool?", [
                     "hasHiddenExtension", "isAliasFile", "isApplication",
