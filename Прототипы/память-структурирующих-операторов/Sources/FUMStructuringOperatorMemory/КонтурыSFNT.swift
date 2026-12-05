@@ -100,11 +100,20 @@ public struct КонтурыSFNT: Sendable {
                     return n == 1 ? Int(байты[p]) : Int(байты[p]) << 8 | Int(байты[p+1])
                 }
                 var флаги: Int
+                var инструкции = false
+                var компонентМер = false
                 repeat {
                     флаги = try взять(2)
-                    // Только целочисленные XY, без матриц и замены метрик.
-                    guard флаги & 2 != 0, флаги & ~0x0423 == 0 else { throw Ошибка.составной }
+                    // Целочисленные XY уже округлены. Хинтинг не исполняется.
+                    guard флаги & 2 != 0, флаги & ~0x0727 == 0 else { throw Ошибка.составной }
+                    инструкции = инструкции || флаги & 0x0100 != 0
                     let номер = try взять(2)
+                    if флаги & 0x0200 != 0 {
+                        let родительские = try j == i ? метрики : self.метрики(j)
+                        guard !компонентМер, try родительские == self.метрики(номер)
+                        else { throw Ошибка.составной }
+                        компонентМер = true
+                    }
                     func сдвиг() throws -> Int32 {
                         if флаги & 1 == 0 { return Int32(Int8(bitPattern: UInt8(try взять(1)))) }
                         return Int32(Int16(bitPattern: UInt16(try взять(2))))
@@ -112,6 +121,10 @@ public struct КонтурыSFNT: Sendable {
                     let dx = try сдвиг(), dy = try сдвиг()
                     try собрать(номер, x + dx, y + dy)
                 } while флаги & 32 != 0
+                if инструкции {
+                    let длина = try взять(2)
+                    guard длина <= область.upperBound - p else { throw Ошибка.повреждение }
+                }
                 return
             }
             for контур in try Self.разобрать(данные) {
