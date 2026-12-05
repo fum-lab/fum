@@ -192,3 +192,21 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
   (caseFor($type; ("|("+$pair+")"); {"1":("@"+$edge),"2":"0"}; $checked.left) | .id = ($edge+"-после-отказа")),
   {id:($edge+"-освободить"), "операция":"освободить-значение", "аргументы":{"имя":$edge}, "результат":"true"}
 )
+,
+(
+  (if $signed then $w.min else $w.umax end) as $limit |
+  caseFor($type; ("description("+$type+")"); {"1":$limit}; ($limit|tojson)),
+  (caseFor($type; "init(String)"; {"1":($limit|tojson)}; $limit) | .id += "-граница"),
+  (caseFor($type; "init(String)"; {"1":(($limit+"0")|tojson)}; "null") | .id += "-вне-диапазона"),
+  (caseFor($type; "init(String)"; {"1":(" 1"|tojson)}; "null") | .id += "-пробел"),
+  (caseFor($type; ("isMultiple("+$pair+")"); {"1":"12","2":"3"}; "true") | .id += "-кратно"),
+  (caseFor($type; ("isMultiple("+$pair+")"); {"1":"13","2":"3"}; "false") | .id += "-не-кратно"),
+  (caseFor($type; ("isMultiple("+$pair+")"); {"1":"0","2":"0"}; "true") | .id += "-два-нуля"),
+  (caseFor($type; ("isMultiple("+$pair+")"); {"1":"1","2":"0"}; "false") | .id += "-делитель-ноль"),
+  (if $signed then
+    (caseFor($type; ("-("+$type+")"); {"1":"-1"}; "1") | .id += "-обычный"),
+    (caseFor($type; ("-("+$type+")"); {"1":$w.min}; null) | .id += "-переполнение" |
+      del(.["результат"]) | . + {"ошибка":"неверные-аргументы"}),
+    (caseFor($type; ("isMultiple("+$pair+")"); {"1":$w.min,"2":"-1"}; "true") | .id += "-минимум")
+   else empty end)
+)

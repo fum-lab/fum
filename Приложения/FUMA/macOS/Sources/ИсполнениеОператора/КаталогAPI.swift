@@ -189,6 +189,8 @@ struct КаталогAPI: Sendable {
                     }
                     чистая("magnitude(\(целое))", [целое], модуль, "$0.magnitude")
                     чистая("signum(\(целое))", [целое], целое, "$0.signum()")
+                    чистая("description(\(целое))", [целое], "String", "$0.description")
+                    чистая("init(String)", ["String"], целое + "?", "\(целое)($0)")
                     чистая("isMultiple(\(целое),\(целое))", пара, "Bool", "$0.isMultiple(of: $1)")
                     // У Strideable есть дополнительные предусловия представимости результата.
                     задать("Swift.\(целое).advanced(\(целое),Int)", целое,
