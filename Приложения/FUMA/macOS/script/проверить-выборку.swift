@@ -432,6 +432,22 @@ func выполнить() throws {
               NSDictionary(dictionary: размерыСреза).isEqual(to: отдельныеРазмеры),
               NSDictionary(dictionary: полныйСрез).isEqual(to: срез)
         else { throw ОтказПроверки.результат("размер без кадра в общем срезе") }
+        запросСреза["attention"] = ["start": 0, "limit": 1]
+        let соВниманием = try сеанс.инструмент("editor_read_history_slice", запросСреза)
+        guard let внимание = соВниманием["attention"] as? Объект,
+              внимание["следующаяЗапись"] as? Int == 1,
+              let события = внимание["события"] as? [Объект], события.count == 1,
+              let выборка = события[0]["адрес"] as? Объект,
+              let версияВыборки = выборка["версия"] as? Объект, версияВыборки["номер"] as? Int == 0
+        else { throw ОтказПроверки.результат("архивное обращение в общем срезе") }
+        запросСреза["attention"] = ["start": 1, "limit": 16]
+        let продолжениеВнимания = try сеанс.инструмент("editor_read_history_slice", запросСреза)
+        guard let страница = продолжениеВнимания["attention"] as? Объект,
+              let события = страница["события"] as? [Объект], события.contains(where: {
+                  guard let кадр = $0["кадр"] as? Объект else { return false }
+                  return кадр["сеанс"] as? String == архивныйСеанс.uuidString && кадр["запись"] as? Int == 0
+              })
+        else { throw ОтказПроверки.результат("архивное указание в общем срезе") }
         запросСреза["sizes"] = ["start": 1, "limit": 17]
         _ = try сеанс.инструмент("editor_read_history_slice", запросСреза, ожидаетсяОтказ: true)
         let вход: Объект = ["query": "a", "depth": 3]
