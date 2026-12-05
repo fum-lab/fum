@@ -235,7 +235,8 @@ struct ОтладочныйMCPРедактора {
         var указание: Объект = [:]
         if имя == "editor_test_restore_pointer" {
             let ответ = try сеанс.проверитьУказаниеПослеПравки(цель.диапазон)
-            for (ключ, данные) in [("pointerSelection", ответ.выборка), ("pointerSnapshot", ответ.снимок)] {
+            for (ключ, данные) in [("pointerSelection", ответ.выборка), ("pointerSnapshot", ответ.снимок),
+                                   ("pointerCauses", ответ.причины)] {
                 guard let результат = try JSONSerialization.jsonObject(with: данные) as? Объект,
                       let значение = результат["значение"] else { throw ОтказИстории.неверныйПлан }
                 указание[ключ] = значение
