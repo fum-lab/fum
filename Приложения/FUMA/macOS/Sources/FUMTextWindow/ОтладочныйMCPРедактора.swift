@@ -17,6 +17,7 @@ struct ОтладочныйMCPРедактора {
     private struct ЗапросПоискаИстории: Decodable {
         let query: String
         let depth: Int
+        let version: СсылкаНаВерсиюFUMA?
     }
 
     private struct АдресВыборки: Codable {
@@ -138,9 +139,10 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект(["layout": ["type": "string", "enum": раскладки]])],
             ["name": "editor_selection", "description": "Получить точный адрес диапазона графем и ревизию редактора",
              "inputSchema": объект(["start": целое, "end": целое, "version": целое], обязательные: ["start", "end"])],
-            ["name": "editor_search_history", "description": "Найти последнее совпадение в каждой просмотренной версии выбранной ветви",
+            ["name": "editor_search_history", "description": "Найти последнее совпадение в предках текущей или указанной версии",
              "inputSchema": объект(["query": ["type": "string", "minLength": 1],
-                                    "depth": ["type": "integer", "minimum": 1, "maximum": СеансОкнаТекста.пределГлубиныПоиска]],
+                                    "depth": ["type": "integer", "minimum": 1, "maximum": СеансОкнаТекста.пределГлубиныПоиска],
+                                    "version": версия],
                                    обязательные: ["query", "depth"])],
             ["name": "editor_restore_selection", "description": "Восстановить фрагмент из записанной версии в текущую выборку",
              "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
@@ -183,13 +185,14 @@ struct ОтладочныйMCPРедактора {
             catch { return отказИнструмента(id, "Выборка редактора: \(error)") }
         case "editor_search_history":
             do {
-                guard Set(аргументы.keys) == ["query", "depth"] else { throw ОтказИстории.неверныйВход }
+                guard Set(аргументы.keys).isSubset(of: ["query", "depth", "version"]),
+                      !(аргументы["version"] is NSNull) else { throw ОтказИстории.неверныйВход }
                 let данные = try JSONSerialization.data(withJSONObject: аргументы)
                 let запрос = try JSONDecoder().decode(ЗапросПоискаИстории.self, from: данные)
                 guard (1...СеансОкнаТекста.пределГлубиныПоиска).contains(запрос.depth) else {
                     throw ОтказИстории.неверныйВход
                 }
-                let адреса = try сеанс.найтиВИстории(запрос.query, глубина: запрос.depth)
+                let адреса = try сеанс.найтиВИстории(запрос.query, глубина: запрос.depth, от: запрос.version)
                 return try результатИнструмента(id, "Поиск в истории редактора",
                     ["matches": сериализовать(адреса.map(АдресВыборки.init)),
                      "revision": сериализовать(сеанс.ревизияРедактора)])

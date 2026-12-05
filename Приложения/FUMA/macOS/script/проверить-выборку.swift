@@ -264,6 +264,12 @@ func выполнить() throws {
               (толькоТекущая["matches"] as? [Объект])?.isEmpty == true
         else { throw ОтказПроверки.результат("поиск удалённой графемы после перезапуска") }
         let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: ссылка))
+        let адресныйПоиск = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 1, "version": ссылка])
+        guard let адресныеСовпадения = адресныйПоиск["matches"] as? [Объект], адресныеСовпадения.count == 1,
+              NSDictionary(dictionary: адресныеСовпадения[0]).isEqual(to: выборка)
+        else { throw ОтказПроверки.результат("поиск от точного адреса версии") }
+        _ = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 1,
+            "version": ["номер": версия.номер, "хэшЗаписи": String(repeating: "0", count: 64)]], ожидаетсяОтказ: true)
         let запрос: Объект = ["source": выборка, "target": цель, "revision": ревизия]
         var подмена = запрос
         var невернаяВыборка = выборка
