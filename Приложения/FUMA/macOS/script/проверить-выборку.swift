@@ -76,7 +76,8 @@ struct СеансПроверки {
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
         guard Set(имена) == ["editor_layout", "editor_selection", "editor_restore_selection", "editor_search_history",
-            "editor_read_frame_episode", "editor_read_frame_feed", "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
+            "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed",
+            "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
@@ -268,6 +269,14 @@ func выполнить() throws {
         else { throw ОтказПроверки.результат("архивная страница ленты") }
         _ = try сеанс.инструмент("editor_read_frame_feed",
             ["session": архивныйСеанс.uuidString, "start": 0, "limit": 17], ожидаетсяОтказ: true)
+        let ответПереходов = try сеанс.инструмент("editor_read_version_feed", ["start": 1, "limit": 2])
+        guard let страницаПереходов = ответПереходов["page"] else { throw ОтказПроверки.результат("нет страницы переходов") }
+        let переходы = try JSONDecoder().decode(СтраницаПереходовFUMA.self,
+            from: JSONSerialization.data(withJSONObject: страницаПереходов))
+        guard переходы.записи == 1..<3, переходы.переходы.map(\.из.номер) == [0, 1],
+              переходы.переходы.map(\.в.номер) == [1, 2], переходы.следующаяЗапись == nil,
+              !переходы.неполныйХвост
+        else { throw ОтказПроверки.результат("архивная страница переходов") }
         let вход: Объект = ["query": "a", "depth": 3]
         let ответ = try сеанс.инструмент("editor_search_history", вход)
         let толькоТекущая = try сеанс.инструмент("editor_search_history", ["query": "a", "depth": 1])
