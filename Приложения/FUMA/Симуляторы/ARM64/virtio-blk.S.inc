@@ -212,6 +212,23 @@
     mrs x11, ID_AA64ISAR1_EL1
     mrs x12, ID_AA64MMFR0_EL1
     stp x11, x12, [x10, #40]
+#ifdef FUMA_CRC_FEATURE
+    // ID_AA64ISAR0_EL1.CRC32 занимает биты [19:16].
+    mrs x11, ID_AA64ISAR0_EL1
+    ubfx x11, x11, #16, #4
+    cmp x11, #FUMA_CRC_FEATURE
+    b.ne .LblockError
+    adr x11, .LcrcInput
+    mov w12, #-1
+    mov w13, #9
+.LcrcLoop:
+    ldrb w14, [x11], #1
+    crc32b w12, w12, w14
+    subs w13, w13, #1
+    b.ne .LcrcLoop
+    mvn w12, w12
+    str w12, [x10, #56]
+#endif
 #endif
     adr x10, .LrequestStatus
     mov w11, #255
@@ -256,6 +273,11 @@
     .balign 8
 .LcpuRecordMagic:
     .ascii "FUMAARM1"
+#ifdef FUMA_CRC_FEATURE
+.LcrcInput:
+    .ascii "123456789"
+    .balign 4
+#endif
 #endif
 .LvirtioMagic:
     .long 0x74726976

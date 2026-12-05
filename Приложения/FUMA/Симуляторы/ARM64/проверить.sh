@@ -139,6 +139,32 @@ case "${1:-}" in
         printf 'FUMA:ERROR\n' | cmp - "$output/block-absent.stdout"
         cat "$output/block-absent.stdout"
         ;;
+    --vz-crc32)
+        [[ $# == 1 ]]
+        build_vz
+        disk=$(mktemp "$output/vz-crc32.XXXXXXXX")
+        trap 'rm -f -- "$disk"' EXIT
+        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_CPU -DFUMA_EXPECTED=23)
+        assemble vz-crc32 -march=armv8-a+crc "${common[@]}" -DFUMA_CRC_FEATURE=1
+        printf 5 > "$disk"
+        truncate -s 4096 "$disk"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-crc32.Image" "$disk" --запись \
+            > "$output/vz-crc32.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-crc32.stdout"
+        # CRC-32/ISO-HDLC для ASCII "123456789" в порядке байтов little-endian.
+        dd if="$disk" bs=1 skip=568 count=4 2>/dev/null | cmp <(printf '\046\071\364\313') -
+        assemble vz-crc32-control -march=armv8-a+crc "${common[@]}" -DFUMA_CRC_FEATURE=15
+        printf 5 > "$disk"
+        truncate -s 4096 "$disk"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-crc32-control.Image" "$disk" --запись \
+            > "$output/vz-crc32-control.stdout" 2> "$output/vz-crc32-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-crc32-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-crc32-control.stderr"
+        dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
+        printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
+        ;;
     --vz-процессор)
         [[ $# == 1 ]]
         build_vz
