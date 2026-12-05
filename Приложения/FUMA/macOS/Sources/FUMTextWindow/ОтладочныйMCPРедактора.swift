@@ -51,7 +51,6 @@ struct ОтладочныйMCPРедактора {
     private let сеанс: СеансОкнаТекста
     private var стадия = Стадия.ожидание
     private let версия = "2025-06-18"
-    private static let пределГлубиныПоиска = 32
 
     init(сеанс: СеансОкнаТекста) {
         self.сеанс = сеанс
@@ -141,7 +140,7 @@ struct ОтладочныйMCPРедактора {
              "inputSchema": объект(["start": целое, "end": целое, "version": целое], обязательные: ["start", "end"])],
             ["name": "editor_search_history", "description": "Найти последнее совпадение в каждой просмотренной версии выбранной ветви",
              "inputSchema": объект(["query": ["type": "string", "minLength": 1],
-                                    "depth": ["type": "integer", "minimum": 1, "maximum": Self.пределГлубиныПоиска]],
+                                    "depth": ["type": "integer", "minimum": 1, "maximum": СеансОкнаТекста.пределГлубиныПоиска]],
                                    обязательные: ["query", "depth"])],
             ["name": "editor_restore_selection", "description": "Восстановить фрагмент из записанной версии в текущую выборку",
              "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
@@ -187,7 +186,9 @@ struct ОтладочныйMCPРедактора {
                 guard Set(аргументы.keys) == ["query", "depth"] else { throw ОтказИстории.неверныйВход }
                 let данные = try JSONSerialization.data(withJSONObject: аргументы)
                 let запрос = try JSONDecoder().decode(ЗапросПоискаИстории.self, from: данные)
-                guard (1...Self.пределГлубиныПоиска).contains(запрос.depth) else { throw ОтказИстории.неверныйВход }
+                guard (1...СеансОкнаТекста.пределГлубиныПоиска).contains(запрос.depth) else {
+                    throw ОтказИстории.неверныйВход
+                }
                 let адреса = try сеанс.найтиВИстории(запрос.query, глубина: запрос.depth)
                 return try результатИнструмента(id, "Поиск в истории редактора",
                     ["matches": сериализовать(адреса.map(АдресВыборки.init)),
