@@ -22,7 +22,6 @@
   "Foundation.IndexSet.index(IndexSet,after:IndexSet.Index)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.index(IndexSet,before:IndexSet.Index)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.rangeView(IndexSet)": "Вне проверенного потока IndexSet",
-  "Foundation.IndexSet.shift(IndexSet,IndexSet.Element,Int) mutating": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.startIndex(IndexSet)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.subscript(IndexSet,IndexSet.Index)": "Вне проверенного потока IndexSet",
   "Foundation.IndexSet.underestimatedCount(IndexSet)": "Вне проверенного потока IndexSet"

@@ -1,5 +1,5 @@
 {
-  "sha256" : "00b5d1fcb8488f394d43162d3b7164215eb1f0fc33675e2dd63eaff894be270c",
+  "sha256" : "434280fd4900e41116dc25c01b26d301f7fc1ca86aa79ba5a42b4924a26ab06a",
   "ключи" : [
     "Foundation.Date.!=(Date,Date)",
     "Foundation.Date.+(Date,TimeInterval)",
@@ -516,6 +516,7 @@
     "Foundation.IndexSet.last(IndexSet)",
     "Foundation.IndexSet.remove(IndexSet,IndexSet.Element) mutating",
     "Foundation.IndexSet.removeAll(IndexSet) mutating",
+    "Foundation.IndexSet.shift(IndexSet,IndexSet.Element,Int) mutating",
     "Foundation.IndexSet.subtract(IndexSet,IndexSet) mutating",
     "Foundation.IndexSet.subtracting(IndexSet,IndexSet)",
     "Foundation.IndexSet.symmetricDifference(IndexSet,IndexSet)",

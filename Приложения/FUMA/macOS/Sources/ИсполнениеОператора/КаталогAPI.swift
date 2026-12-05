@@ -981,6 +981,22 @@ static func обзорКандидатовLinux() throws -> Data {
         _ функция: @escaping @Sendable (inout Первый, repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        if имя == "Foundation.IndexSet.shift(IndexSet,IndexSet.Element,Int) mutating", тип == "Void",
+           выражение == "{ $0.shift(startingAt: $1, by: $2) } as @Sendable (inout IndexSet, IndexSet.Element, Int) -> Void" {
+            let проверенная: @Sendable (inout IndexSet, Int, Int) throws -> Void = { набор, индекс, сдвиг in
+                let индекс = try Self.проверитьИндексМножества(индекс)
+                guard сдвиг != Int.min else { throw NSError(domain: "FUMA.IndexSet", code: 1) }
+                guard сдвиг != 0, let последний = набор.last else { return }
+                if сдвиг > 0 {
+                    guard последний >= индекс else { return }
+                    guard сдвиг < (Int.max - 1) - последний else { throw NSError(domain: "FUMA.IndexSet", code: 1) }
+                }
+                набор.shift(startingAt: индекс, by: сдвиг)
+            }
+            let код = #"{ (set: inout IndexSet, start: IndexSet.Element, delta: Int) in guard start >= 0, start < Int.max - 1, delta != Int.min else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; guard delta != 0, let last = set.last else { return }; if delta > 0 { guard last >= start else { return }; guard delta < (Int.max - 1) - last else { throw NSError(domain: "FUMA.IndexSet", code: 1) } }; set.shift(startingAt: start, by: delta) } as @Sendable (inout IndexSet, IndexSet.Element, Int) throws -> Void"#
+            добавитьИзменение(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            return
+        }
         if let действие = Self.измененияИндексаМножества[имя], тип == "IndexSet.Element?",
            выражение == "{ $0.\(действие.метод) } as @Sendable (inout IndexSet, IndexSet.Element) -> IndexSet.Element?" {
             let проверенная: @Sendable (inout IndexSet, Int) throws -> Int? = { набор, индекс in
