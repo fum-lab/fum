@@ -76,6 +76,9 @@ struct ПолотноКадраMetal {
     @MainActor
     final class ВидКадра: MTKView {
         override var acceptsFirstResponder: Bool { true }
+        var прочитатьТекст: (() -> String?)?
+        override func accessibilityValue() -> Any? { прочитатьТекст?() }
+
         var изолированнаяПроверка = false
 
         override func hitTest(_ точка: NSPoint) -> NSView? {
