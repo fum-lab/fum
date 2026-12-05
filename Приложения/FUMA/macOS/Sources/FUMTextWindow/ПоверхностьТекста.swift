@@ -47,6 +47,8 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
 
     private func настроитьОкно() {
         окно.title = "FUMA"
+        окно.level = .floating
+        окно.hidesOnDeactivate = false
         окно.delegate = self
         окно.contentMinSize = NSSize(width: 680, height: 230)
         окно.isReleasedWhenClosed = false
@@ -129,7 +131,6 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         NSApp.mainMenu = меню
         окно.center()
         if сеанс.изолированнаяПроверкаMCP {
-            окно.level = .floating
             окно.orderFrontRegardless()
         }
         окно.makeKeyAndOrderFront(nil)
