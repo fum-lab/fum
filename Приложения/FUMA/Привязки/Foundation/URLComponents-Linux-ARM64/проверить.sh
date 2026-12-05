@@ -57,4 +57,18 @@ jq -cs 'map(."операция") | unique[]' "$out/вход.jsonl" |
          elif ."операция"| (contains(".URL.init(") or file_path) then ."эффекты"."чистота"=="нечистая"
          else ."эффекты"."чистота"=="чистая" and ."эффекты"."основание"=="явные-компоненты-URL"
        end)))' >/dev/null
+jq -nS --arg root "$fixture" \
+  --slurpfile request "$out/вход.jsonl" \
+  --slurpfile runtime "$out/рантайм.jsonl" \
+  --slurpfile program "$out/программа.jsonl" '
+    ($root | split("/") | map(@uri) | join("/")) as $encoded |
+    def fixture_path:
+      if type == "string" then
+        split($encoded + "/") | join("<fixture>/") |
+        split($root + "/") | join("<fixture>/")
+      else . end;
+    def answers: map(del(."процесс") | if has("результат") then ."результат" |= fixture_path else . end);
+    {"вход": ($request | map(."аргументы" |= with_entries(.value |= fixture_path))),
+     "рантайм": ($runtime | answers), "программа": ($program | answers)}
+  ' > "$out/сверка.json"
 wc -l < "$out/вход.jsonl"
