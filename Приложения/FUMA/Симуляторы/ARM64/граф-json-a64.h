@@ -28,6 +28,21 @@ static int truth(Value value) {
     return value.kind == BOOL && value.data != 0;
 }
 
+static inline Value text(const void *bytes, uint32_t length) {
+    return (Value){(intptr_t)bytes, length, TEXT};
+}
+
+static int same_text(Value left, Value right) {
+    if (left.count != right.count)
+        return 0;
+    const unsigned char *a = (const unsigned char *)(intptr_t)left.data;
+    const unsigned char *b = (const unsigned char *)(intptr_t)right.data;
+    for (uint32_t i = 0; i < left.count; ++i)
+        if (a[i] != b[i])
+            return 0;
+    return 1;
+}
+
 static Value path(Value value, Value key, int optional) {
     if (value.kind == ARRAY && key.kind == INT) {
         if (key.data >= 0 && key.data < value.count)
@@ -35,7 +50,7 @@ static Value path(Value value, Value key, int optional) {
     } else if (value.kind == OBJECT && key.kind == TEXT) {
         for (uint32_t i = 0; i < value.count; ++i) {
             uint32_t index = (uint32_t)value.data + 2 * i;
-            if (cells[index].data == key.data)
+            if (same_text(cells[index], key))
                 return cells[index + 1];
         }
     } else {
@@ -51,7 +66,7 @@ static int equal(Value left, Value right) {
         for (uint32_t i = 0; i < left.count; ++i) {
             uint32_t index = (uint32_t)left.data + 2 * i;
             uint32_t j = 0;
-            while (j < right.count && cells[right.data + 2 * j].data != cells[index].data)
+            while (j < right.count && !same_text(cells[right.data + 2 * j], cells[index]))
                 ++j;
             if (j == right.count)
                 return 0;
@@ -63,6 +78,8 @@ static int equal(Value left, Value right) {
         for (uint32_t i = 0; i < left.count; ++i)
             if (!equal(cells[left.data + i], cells[right.data + i]))
                 return 0;
+    } else if (left.kind == TEXT) {
+        return same_text(left, right);
     } else {
         return left.kind != INVALID && left.data == right.data;
     }
@@ -82,6 +99,10 @@ static Value binary(Value left, Value right, char operation) {
     case '&': return (Value){left.data & right.data, 0, INT};
     case '+':
         if (!__builtin_add_overflow(left.data, right.data, &result))
+            return (Value){result, 0, INT};
+        break;
+    case '-':
+        if (!__builtin_sub_overflow(left.data, right.data, &result))
             return (Value){result, 0, INT};
         break;
     case '*':
@@ -114,7 +135,7 @@ static Value scan_sum(Value input, int prefixes) {
     return prefixes ? output : unknown ? (Value){0, 0, NIL} : sum;
 }
 
-static Value concat(const Value *arrays, uint32_t count) {
+static inline Value concat(const Value *arrays, uint32_t count) {
     uint32_t length = 0;
     for (uint32_t i = 0; i < count; ++i) {
         if (arrays[i].kind != ARRAY || arrays[i].count > CELL_LIMIT - length)
@@ -129,4 +150,34 @@ static Value concat(const Value *arrays, uint32_t count) {
         for (uint32_t j = 0; j < arrays[i].count; ++j)
             cells[offset++] = cells[arrays[i].data + j];
     return result;
+}
+
+// Строки живут в той же арене, что и узлы текущего вычисления.
+static inline Value join_text(Value separator, Value items) {
+    if (separator.kind != TEXT || items.kind != ARRAY)
+        return invalid();
+    uint64_t length = items.count ? (uint64_t)(items.count - 1) * separator.count : 0;
+    for (uint32_t i = 0; i < items.count; ++i) {
+        Value item = cells[items.data + i];
+        if (item.kind != TEXT)
+            return invalid();
+        length += item.count;
+    }
+    if (length > (uint64_t)(CELL_LIMIT - cursor) * sizeof(Value))
+        return invalid();
+    const uint32_t slots = (uint32_t)((length + sizeof(Value) - 1) / sizeof(Value));
+    unsigned char *start = (unsigned char *)&cells[cursor];
+    cursor += slots;
+    unsigned char *out = start;
+    for (uint32_t i = 0; i < items.count; ++i) {
+        const unsigned char *glue = (const unsigned char *)(intptr_t)separator.data;
+        if (i)
+            for (uint32_t j = 0; j < separator.count; ++j)
+                *out++ = glue[j];
+        Value item = cells[items.data + i];
+        const unsigned char *bytes = (const unsigned char *)(intptr_t)item.data;
+        for (uint32_t j = 0; j < item.count; ++j)
+            *out++ = bytes[j];
+    }
+    return text(start, (uint32_t)length);
 }

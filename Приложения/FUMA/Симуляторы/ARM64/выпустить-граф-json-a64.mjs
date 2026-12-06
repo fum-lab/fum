@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const program = read(process.argv[2]);
-const cases = read(process.argv[3]);
-const strings = new Map();
+const streaming = process.argv[3] === '--поток-ucd';
+const cases = streaming ? null : read(process.argv[3]);
 const binary = new Map([
-  ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'],
+  ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
 ]);
 const names = new Map();
 let number = 0;
@@ -14,10 +14,11 @@ const require = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
-function symbol(text) {
-  require(typeof text === 'string', 'Имя должно быть строкой');
-  if (!strings.has(text)) strings.set(text, strings.size + 1);
-  return '(Value){' + strings.get(text) + ', 0, TEXT}';
+function symbol(value) {
+  require(typeof value === 'string', 'Имя должно быть строкой');
+  const bytes = Buffer.from(value, 'utf8');
+  const literal = Array.from(bytes, byte => '\\' + byte.toString(8).padStart(3, '0')).join('');
+  return 'text("' + literal + '", ' + bytes.length + ')';
 }
 
 class Emitter {
@@ -104,6 +105,13 @@ class Emitter {
       const [value, key] = args.map(emit);
       return this.value('path(' + value + ', ' + key + ', ' + Number(operation === 'путь-или-null') + ')');
     }
+    case 'потребовать-диапазон': {
+      arity(3);
+      const [value, lower, upper] = args.map(emit);
+      return this.value(value + '.kind == INT && ' + lower + '.kind == INT && ' + upper + '.kind == INT'
+        + ' && ' + lower + '.data <= ' + value + '.data && ' + value + '.data <= ' + upper + '.data'
+        + ' ? ' + value + ' : invalid()');
+    }
     case 'не-null':
       arity(1);
       return this.value('(Value){' + emit(args[0]) + '.kind != NIL, 0, BOOL}');
@@ -131,6 +139,11 @@ class Emitter {
     case 'сумма': case 'префиксные-суммы':
       arity(1);
       return this.value('scan_sum(' + emit(args[0]) + ', ' + Number(operation === 'префиксные-суммы') + ')');
+    case 'соединить-строки': {
+      arity(2);
+      const [separator, items] = args.map(emit);
+      return this.value('join_text(' + separator + ', ' + items + ')');
+    }
     case 'соединить-массивы':
       require(args.length > 0, 'Ожидались массивы для соединения');
       return this.value('concat((Value[]){' + args.map(emit).join(', ') + '}, ' + args.length + ')');
@@ -164,7 +177,7 @@ class Emitter {
 require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
   && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0
   && Array.isArray(program.определения), 'Неподдерживаемая форма определения');
-require(Array.isArray(cases) && cases.length > 0, 'Ожидались независимые входы и ответы');
+require(streaming || (Array.isArray(cases) && cases.length > 0), 'Ожидались независимые входы и ответы');
 
 const source = ['#include "граф-json-a64.h"'];
 for (const definition of program.определения) {
@@ -181,6 +194,12 @@ for (const definition of program.определения) {
 }
 source.push('static __attribute__((noinline)) Value graph_main(Value input) {\n'
   + new Emitter().graph(program.шаги[0].аргументы.граф) + '\n}');
+
+if (streaming) {
+  source.push('#include "поток-ucd-a64.h"');
+  process.stdout.write(source.join('\n\n') + '\n');
+  process.exit(0);
+}
 
 const test = new Emitter();
 cases.forEach((row, index) => {
