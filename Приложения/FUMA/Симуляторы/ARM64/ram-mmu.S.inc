@@ -1,5 +1,6 @@
 // Одно тождественное отображение RAM для минимального гостя VZ.
 // Устройства в этом профиле не отображаются.
+    .p2align 2
 .LmapNormalRAM:
     adrp x0, .LramTable
     add x0, x0, :lo12:.LramTable
@@ -17,7 +18,11 @@
     orr x2, x2, #1
     str x2, [x0, x1, lsl #3]
     msr TTBR0_EL1, x0
-    mov x0, #255 // MAIR[0]: Normal, Write-Back, Read/Write Allocate.
+#ifdef FUMA_VZ_BLOCK_MMU
+    mov x0, #0x44 // Normal Non-cacheable при передаче буферов между режимами.
+#else
+    mov x0, #255 // Normal Write-Back, Read/Write Allocate.
+#endif
     msr MAIR_EL1, x0
     mrs x0, ID_AA64MMFR0_EL1
     and x0, x0, #0xf

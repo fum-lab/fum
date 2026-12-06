@@ -679,7 +679,7 @@ case "${1:-}" in
               then error("Неверный снимок регистров")
               else to_entries | map({key: $names[.key], value}) | from_entries end'
         ;;
-    --vz-запись|--vz-запись64)
+    --vz-запись|--vz-запись64|--vz-запись-mmu)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         graphs="$repo/fuma/packages/три-исполнителя"
@@ -692,6 +692,9 @@ case "${1:-}" in
         disk=$(mktemp "$output/vz-write.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK)
+        if [[ $1 == --vz-запись-mmu ]]; then
+            common+=(-DFUMA_VZ_BLOCK_MMU)
+        fi
         graph_arg="-DFUMA_GRAPH=\"$assembly\""
         if [[ $1 == --vz-запись64 ]]; then
             # Вход: метка и три Int64. Выход: метка, Int64 и восьмибайтовый признак успеха.
@@ -788,12 +791,12 @@ case "${1:-}" in
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             cmp "$output/vz-write-expected.raw" "$disk"
             if [[ ${2:-} == --квитанция ]]; then
-                mode="--vz-запись:$operand:запись"
+                mode="$1:$operand:запись"
                 receipts+=("$(graph_receipt "$source" "$assembly" 1 null vz-block-write |
                     jq -c --arg disk "$disk_hash" --argjson input "$operand" --argjson result "$expected" '
                         . + {"virtioBlock":{"секторВхода":0,"секторРезультата":1,
                                            "операнд":$input,"результат":$result,"дискSHA256":$disk}}')")
-                mode="--vz-запись:$operand:чтение"
+                mode="$1:$operand:чтение"
                 receipts+=("$(graph_receipt "$source" "$assembly" 1 null vz-block-reopen |
                     jq -c --arg disk "$disk_hash" --argjson input "$expected" --argjson result "$replay" '
                         . + {"virtioBlock":{"секторВхода":1,"операнд":$input,

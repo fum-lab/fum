@@ -247,6 +247,13 @@
 #else
     mov x0, #2
 #endif
+#ifdef FUMA_VZ_BLOCK_MMU
+    // Переход через границу эффекта: до и после вычисления работает VirtIO.
+    mov x21, x0
+    mrs x24, SCTLR_EL1
+    bl .LmapNormalRAM
+    mov x0, x21
+#endif
     mov x1, #3
     mov x2, #4
     bl .Lcompute
@@ -262,6 +269,11 @@
     bl .Lcompute
     orr x0, x0, x1
     cbnz x0, .Lfailure
+#ifdef FUMA_VZ_BLOCK_MMU
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+#endif
 
 #ifdef FUMA_VZ
     cmp x20, #FUMA_EXPECTED
@@ -508,9 +520,10 @@ _fum_arithmetic:
     b .Lfailure
     .balign 128
     .endr
-#else
-#include "ram-mmu.S.inc"
 #endif
+#endif
+#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU)
+#include "ram-mmu.S.inc"
 #endif
 #ifdef FUMA_VZ
     .balign 4096, 0
