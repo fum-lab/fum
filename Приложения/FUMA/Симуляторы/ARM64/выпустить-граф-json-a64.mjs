@@ -117,7 +117,7 @@ class Emitter {
       const [value, lower, upper] = args.map(emit);
       return this.value(value + '.kind == INT && ' + lower + '.kind == INT && ' + upper + '.kind == INT'
         + ' && ' + lower + '.data <= ' + value + '.data && ' + value + '.data <= ' + upper + '.data'
-        + ' ? ' + value + ' : invalid()');
+        + ' ? ' + value + ' : graph_error(GRAPH_REQUIRED_RANGE_ERROR)');
     }
     case 'не-null':
       arity(1);

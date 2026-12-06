@@ -9,6 +9,7 @@ scratch=$(mktemp -d "$output/ucd-journal.XXXXXXXX")
 package="$repo/fuma/packages/разбор-ucd"
 source_file="$source_dir/начальные-данные/ucd/UnicodeData.txt"
 jq -n -f "$package/собрать-определение.jq" | cmp - "$package/определение-записи.json"
+jq -cf "$package/свернуть-пакет.jq" "$package/определение-записи.json" | cmp - "$package/определение-свёртки.json"
 perl "$source_dir/собрать-начальный-журнал.pl" "$scratch/journal.bin" "$scratch/queries.inc"
 perl "$package/эталон.pl" rows "$source_file" > "$scratch/rows.jsonl"
 perl "$package/эталон.pl" intervals "$source_file" > "$scratch/intervals.jsonl"
@@ -21,7 +22,7 @@ fi
 perl "$source_dir/эталоны-ucd-a64.pl" "$source_file"     "$scratch/rows.jsonl" "$scratch/intervals.jsonl" "$scratch/rows.bin" "$scratch/intervals.bin" \
     "$scratch/errors.bin" ${addressed[@]+"${addressed[@]}"}
 
-node "$source_dir/выпустить-граф-json-a64.mjs" "$package/определение-записи.json"     --поток-ucd > "$scratch/graph.c"
+node "$source_dir/выпустить-граф-json-a64.mjs" "$package/определение-свёртки.json" --поток-ucd > "$scratch/graph.c"
 flags=(--target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin
     -fno-stack-protector -fpie -O2 -Wall -Wextra -Werror)
 "$llvm_bin/clang" "${flags[@]}" -fno-jump-tables -I "$source_dir"     -c "$scratch/graph.c" -o "$scratch/graph.o"
@@ -61,10 +62,10 @@ for variant in journal changed; do
     [[ "$image_size" =~ ^[0-9]+$ && "$image_size" -ge $(wc -c < "$stem.Image") ]]
     truncate -s "$image_size" "$stem.Image"
 done
-bounded "$output/vz" --проверить-arm64 "$scratch/journal.Image" |
-    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+bounded "$output/vz" --проверить-arm64 "$scratch/journal.Image" > "$scratch/journal.stdout"
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/journal.stdout"
 status=0
 bounded "$output/vz" --проверить-arm64 "$scratch/changed.Image"     > "$scratch/changed.stdout" 2> "$scratch/changed.stderr" || status=$?
 [[ "$status" == 4 && ! -s "$scratch/changed.stdout" ]]
 printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/changed.stderr"
-printf 'Apple VM: ресурс UCD, 40575 записей, 40555 интервалов, 7+%s адресных отказов; подмена байта отклонена — %s\n' "$addressed_count" "$scratch"
+printf 'Apple VM: ресурс UCD, 40575 записей, 40555 интервалов, 20 пар через границы порций, 7+%s адресных отказов; подмена байта отклонена — %s\n' "$addressed_count" "$scratch"
