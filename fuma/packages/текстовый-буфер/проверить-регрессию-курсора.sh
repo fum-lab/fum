@@ -11,7 +11,7 @@ historical=${3:-}
 mkdir -- "$scratch"
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 root=$(cd -- "$here/../../.." && pwd -P)
-compare="$root/fuma/packages/сверка-результата-теста/определение.json"
+compare="$root/fuma/packages/сверка-результата-теста/проверить.sh"
 compile="$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh"
 
 jq 'map(tojson)' "$here/регрессия-курсора-входы.json" > "$scratch/входы.json"
@@ -24,19 +24,11 @@ bash "$compile" "$(dirname "$runner")" "$scratch/swift" "$here/переход.js
     jq -S 'map(fromjson)' > "$scratch/скомпилировано.json"
 
 compare_result() {
-    local actual=$1 expected=$2
-    jq -n --slurpfile expected "$scratch/ожидание.json" --slurpfile actual "$actual"         '[{"ожидание":$expected[0], "наблюдение":$actual[0]} | tojson]' > "$scratch/сверка.json"
-    "$runner" FUMA "$compare" "$scratch/сверка.json" 1 |
-        jq -e --argjson expected "$expected" '
-            (.["результаты"][0]["наблюдение"]["результат"]["значение"] | fromjson) == $expected
-        ' > /dev/null
+    bash "$compare" "$runner" "$scratch/ожидание.json" "$1" "$2" "$scratch/сверка.json"
 }
 
 for actual in "$scratch/интерпретатор.json" "$scratch/скомпилировано.json"; do
-    if ! compare_result "$actual" 1; then
-        diff -u "$scratch/ожидание.json" "$actual" || true
-        exit 1
-    fi
+    compare_result "$actual" 1
 done
 if [[ -n "$historical" ]]; then
     digest=$(shasum -a 256 < "$historical")

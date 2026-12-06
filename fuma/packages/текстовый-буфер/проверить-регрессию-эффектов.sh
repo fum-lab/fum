@@ -10,17 +10,12 @@ recording=$2
 scratch=$3
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 root=$(cd -- "$here/../../.." && pwd -P)
-compare="$root/fuma/packages/сверка-результата-теста/определение.json"
+compare="$root/fuma/packages/сверка-результата-теста/проверить.sh"
 expected="$here/регрессия-эффектов-ожидание.json"
 mkdir -- "$scratch"
 
 compare_recording() {
-    local actual=$1 accepted=$2
-    jq -n --slurpfile expected "$expected" --slurpfile actual "$actual"         '[{"ожидание":$expected[0], "наблюдение":$actual[0]} | tojson]' > "$scratch/сверка.json"
-    "$runner" FUMA "$compare" "$scratch/сверка.json" 1 |
-        jq -e --argjson accepted "$accepted" '
-            (.["результаты"][0]["наблюдение"]["результат"]["значение"] | fromjson) == $accepted
-        ' >/dev/null
+    bash "$compare" "$runner" "$expected" "$1" "$2" "$scratch/сверка.json"
 }
 
 compare_recording "$recording" 1
