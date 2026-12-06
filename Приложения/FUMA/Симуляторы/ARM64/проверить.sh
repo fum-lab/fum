@@ -1383,6 +1383,9 @@ case "${1:-}" in
             ' -- "$@"
         }
         original='Первый лист · 🌱'
+        if [[ $1 == --vz-кадры-листов ]]; then
+            original=$'Первый лист\nSecond line'
+        fi
         sheet_snapshot 0 1 "$original" > "$scratch/seed"
         if [[ $1 == --vz-кадры-листов ]]; then
             disk="$scratch/frames.raw"
