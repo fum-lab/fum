@@ -37,6 +37,7 @@ def liveLevels($forms):
 def profileStatus:
     if ."условиеПрофиля" == true then "условие-подтверждено"
     elif ."условиеПрофиля" == false then "условие-исключено"
+    elif has("областьОперандов") then "условие-зависит-от-операндов"
     else "условие-не-определено"
     end;
 

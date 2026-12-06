@@ -88,19 +88,57 @@ def encodingOperands:
     [."поляКодировки"[] | select(."имя" != null) | {key: ."имя", value: ."шаблон"}] | from_entries
   else {} end;
 
+def evaluateConditions($features; $operands):
+  reduce ."условия"[]."условие" as $condition
+    (true; conjunction(.; ($condition | evaluate($features; $operands))));
+
+def expandPattern:
+  reduce (split("")[]) as $bit ([""];
+    if $bit == "x" then [.[] | (. + "0", . + "1")]
+    else map(. + $bit) end);
+
+# Проверяем только переменные биты операндов, влияющих на условие.
+def operandDomain($features; $patterns; $unknown):
+  [."условия"[] | select((."условие" | evaluate($features; $patterns)) == null)] as $remaining
+  | [$unknown[]."имя"] | unique as $names
+  | if ($names | length) == 0
+       or any($unknown[]; ."вид" != "полеОперанда")
+       or any($names[]; $patterns[.] == null)
+       or ([$names[] | $patterns[.] | gsub("[01]"; "") | length] | add) > 14
+    then null
+    else [
+      reduce $names[] as $name ([$patterns];
+        [ .[] as $operands | ($patterns[$name] | expandPattern)[] as $value
+          | $operands | .[$name] = $value ])
+      | .[] as $operands | {"условия": $remaining} | evaluateConditions($features; $operands)
+    ]
+    | if any(.[]; . == null) then null
+      else { "поля": $names, "выполнено": (map(select(. == true)) | length),
+             "отклонено": (map(select(. == false)) | length) }
+      end
+    end;
+
 def formVerdict($features; $instruction; $patterns):
   ($instruction."поля" // $patterns) as $operands
-  | (reduce ."условия"[]."условие" as $condition
-           (true; conjunction(.; ($condition | evaluate($features; $operands))))) as $verdict
-      | {"путь": ."путь", "тип": ."тип", "условие": $verdict}
-        + (if $instruction != null then {"словоПроверки": $instruction."слово"} else {} end)
-        + (if $instruction != null and ."тип" == "Instruction.InstructionAlias"
-           then {"основнаяФорма": $instruction."основнаяФорма",
-                 "предпочтениеАлиаса": (."предпочтение" | evaluate($features; $operands))}
-           else {} end)
-        + (if $verdict == null then
-             {"неизвестныеУсловия": [."условия"[]."условие" | unresolved($features; $operands)] | unique}
-           else {} end);
+  | evaluateConditions($features; $operands) as $initial
+  | (if $initial == null then
+        [."условия"[]."условие" | unresolved($features; $operands)] | unique
+     else [] end) as $unknown
+  | (if $initial == null and $instruction == null
+     then operandDomain($features; $patterns; $unknown) else null end) as $domain
+  | (if $domain == null then $initial
+     elif $domain."выполнено" == 0 then false
+     elif $domain."отклонено" == 0 then true
+     else null end) as $verdict
+  | {"путь": ."путь", "тип": ."тип", "условие": $verdict}
+    + (if $instruction != null then {"словоПроверки": $instruction."слово"} else {} end)
+    + (if $instruction != null and ."тип" == "Instruction.InstructionAlias"
+       then {"основнаяФорма": $instruction."основнаяФорма",
+             "предпочтениеАлиаса": (."предпочтение" | evaluate($features; $operands))}
+       else {} end)
+    + (if $domain != null then {"областьОперандов": $domain}
+       elif $verdict == null then {"неизвестныеУсловия": $unknown}
+       else {} end);
 
 def inferredFeature($feature; $value):
   if .[$feature] == null then .[$feature] = $value

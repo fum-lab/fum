@@ -228,7 +228,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
           "тип": ."тип", "путь": ."путь", "условиеПрофиля": $conditions[$key]."условие",
           "свидетельства": ($byForm[$key] // []),
           "свидетельстваОтказа": ($rejectedByForm[$key] // [])
-        } + ($conditions[$key] | with_entries(select(.key == "неизвестныеУсловия" or .key == "словоПроверки" or .key == "основнаяФорма" or .key == "предпочтениеАлиаса")))],
+        } + ($conditions[$key] | with_entries(select(.key == "областьОперандов" or .key == "неизвестныеУсловия" or .key == "словоПроверки" or .key == "основнаяФорма" or .key == "предпочтениеАлиаса")))],
         "деталиСистемныхДоступов": [$catalog."регистры"[] | . as $register
           | ."имя" as $name | ."доступ" | to_entries[]
           | ($register."условие" | guardValue($accessContext)) as $registerCondition
