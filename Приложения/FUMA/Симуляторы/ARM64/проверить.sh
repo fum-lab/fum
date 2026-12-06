@@ -534,7 +534,7 @@ case "${1:-}" in
             printf '%s\n' "$message"
         fi
         ;;
-    --vz-интерпретатор|--vz-интерпретатор-эталоны)
+    --vz-интерпретатор|--vz-интерпретатор-эталоны|--vz-память-листов)
         [[ $# == 1 ]]
         swiftc=${FUMA_SWIFTC:?Укажите путь к swiftc из проверенного комплекта Embedded Swift}
         swift_bin=$(cd "$(dirname "$swiftc")" && pwd -P)
@@ -562,6 +562,11 @@ case "${1:-}" in
             guest_args+=(-DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$case_count"
                 "-DFUMA_GUEST_CASES=\"$output/эталоны.S\"")
         fi
+        if [[ $1 == --vz-память-листов ]]; then
+            graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
+            jq -ce '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-памяти.json"
+            guest_args+=("-DFUMA_VZ_STATE_PROGRAM=\"$output/граф-памяти.json\"")
+        fi
         "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
             "${guest_args[@]}" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
         elf="$output/vz-evaluator.elf"
@@ -584,6 +589,78 @@ case "${1:-}" in
         if [[ $1 == --vz-интерпретатор-эталоны ]]; then
             bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             printf 'Apple VM: общий интерпретатор сверил %s графов на %s входах\n' "$graph_count" "$case_count"
+            exit 0
+        fi
+
+        if [[ $1 == --vz-память-листов ]]; then
+            disk=$(mktemp "$output/vz-state.XXXXXXXX")
+            trap 'rm -f -- "$disk"' EXIT
+            initial='{"лист":0,"листы":["Первый лист"],"текст":true}'
+            write_sector() {
+                /usr/bin/perl -e '
+                    my $payload = $ARGV[0];
+                    die "Сектор не вмещает запись" unless length($payload) <= 504;
+                    print pack("V2", length($payload), 0), $payload, "\0" x (504 - length($payload));
+                ' -- "$1"
+            }
+            apply_event() {
+                local event=$1 previous=$2 expected=$3 input host
+                input=$(jq -ce --argjson event "$event" '. + {"событие":$event}' <<< "$previous")
+                host=$(printf '%s' "$input" | "$probe" исполнить --определение "$graph" --вход текст |
+                    jq -er '."результат"."значение" | strings')
+                [[ "$host" == "$expected" ]]
+
+                write_sector "$event" > "$output/vz-state-event.raw"
+                dd if="$output/vz-state-event.raw" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$disk" "$output/vz-state-expected.raw"
+                write_sector "$expected" > "$output/vz-state-next.raw"
+                dd if="$output/vz-state-next.raw" of="$output/vz-state-expected.raw" \
+                    bs=512 count=1 seek="$next_sector" conv=notrunc 2>/dev/null
+                bounded "$output/vz" --проверить-arm64 "$image" "$disk" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$output/vz-state-expected.raw" "$disk"
+                next_sector=$((next_sector + 1))
+            }
+            for run in 1 2; do
+                next_sector=2
+                truncate -s 0 "$disk"
+                truncate -s 4096 "$disk"
+                write_sector "$initial" > "$output/vz-state-seed.raw"
+                dd if="$output/vz-state-seed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
+                created='{"лист":1,"листы":["Первый лист",""],"текст":true}'
+                hidden='{"лист":1,"листы":["Первый лист",""],"текст":false}'
+                reopened='{"лист":2,"листы":["Первый лист","",""],"текст":true}'
+                apply_event '{"клавиша":40,"фаза":"вниз"}' "$initial" "$created"
+                apply_event '{"клавиша":41,"фаза":"вниз"}' "$created" "$hidden"
+                apply_event '{"клавиша":41,"фаза":"повтор"}' "$hidden" "$hidden"
+                apply_event '{"клавиша":40,"фаза":"вниз"}' "$hidden" "$reopened"
+                if [[ $run == 1 ]]; then
+                    cp "$disk" "$output/vz-state-first.raw"
+                else
+                    cmp "$output/vz-state-first.raw" "$disk"
+                fi
+            done
+            reject_event() {
+                local event=$1 rc=0
+                write_sector "$event" > "$output/vz-state-invalid.raw"
+                dd if="$output/vz-state-invalid.raw" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$disk" "$output/vz-state-expected.raw"
+                bounded "$output/vz" --проверить-arm64 "$image" "$disk" --запись \
+                    > "$output/vz-state-invalid.stdout" 2> "$output/vz-state-invalid.stderr" || rc=$?
+                [[ "$rc" == 4 && ! -s "$output/vz-state-invalid.stdout" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-state-invalid.stderr"
+                cmp "$output/vz-state-expected.raw" "$disk"
+            }
+            reject_event '{'
+            # Проверка хвоста: частично занятый сектор с нулевым заголовком не считается свободным.
+            cp "$disk" "$output/vz-state-before-tail.raw"
+            printf X | dd of="$disk" bs=1 seek=$((next_sector * 512 + 8)) conv=notrunc 2>/dev/null
+            reject_event '{"клавиша":41,"фаза":"повтор"}'
+            cp "$output/vz-state-before-tail.raw" "$disk"
+            apply_event '{"клавиша":41,"фаза":"повтор"}' "$reopened" "$reopened"
+            apply_event '{"клавиша":41,"фаза":"повтор"}' "$reopened" "$reopened"
+            reject_event '{"клавиша":40,"фаза":"вниз"}'
+            printf 'Apple VM: версии листов дописаны, повтор совпал, плохое событие, занятый хвост и заполнение отклонены\n'
             exit 0
         fi
 

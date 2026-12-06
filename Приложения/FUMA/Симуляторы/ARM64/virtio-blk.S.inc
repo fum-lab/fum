@@ -215,7 +215,9 @@
 #endif
     mov x26, x30
     mov w12, #1
-#ifdef FUMA_VZ_EVALUATOR
+#ifdef FUMA_VZ_STATE_PROGRAM
+    mov w13, #4097
+#elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
 #else
     mov w13, #513
@@ -352,7 +354,11 @@
 #if defined(FUMA_VZ_WRITE) || defined(FUMA_TIMER_SAVE)
 .LwriteSector:
 #ifdef FUMA_VZ_EVALUATOR
+#ifdef FUMA_VZ_STATE_PROGRAM
+    mov x0, x21
+#else
     mov x0, #2
+#endif
     adr x10, .Ldesc
     mov w11, #512
     str w11, [x10, #24]
@@ -481,7 +487,9 @@
     .long 16
     .short 1, 1
     .quad 0
-#ifdef FUMA_VZ_EVALUATOR
+#ifdef FUMA_VZ_STATE_PROGRAM
+    .long 4096
+#elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
 #else
     .long 512
@@ -509,6 +517,8 @@
 .Lsector:
 #ifdef FUMA_VZ_FDT
     .zero 16384
+#elif defined(FUMA_VZ_STATE_PROGRAM)
+    .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024
 #else

@@ -3,13 +3,50 @@
     bl .LreadOperand
     cbnz w0, .Lfailure
     adr x20, .Lsector
+#ifndef FUMA_VZ_STATE_PROGRAM
     ldp w21, w22, [x20]
     cbz w21, .Lfailure
     add x0, x21, x22
     cmp x0, #1016
     b.hi .Lfailure
+#endif
     mrs x24, SCTLR_EL1
     bl .LprepareEvaluator
+#ifdef FUMA_VZ_STATE_PROGRAM
+    // Сектор 0 — почтовый ящик событий, сектор 1 — исходный снимок.
+    // Первый пустой сектор после снимка принимает новую версию.
+    mov x21, #2
+    add x6, x20, #1024
+.LfindStateSlot:
+    ldr x0, [x6]
+    cbz x0, .LstateSlotReady
+    add x21, x21, #1
+    cmp x21, #8
+    b.hs .Lfailure
+    add x6, x6, #512
+    b .LfindStateSlot
+.LstateSlotReady:
+    mov x0, x6
+    add x1, x20, #4096
+.LverifyFreeTail:
+    ldr x2, [x0], #8
+    cbnz x2, .Lfailure
+    cmp x0, x1
+    b.lo .LverifyFreeTail
+    sub x6, x6, #512
+    adrp x0, .LstateProgram
+    add x0, x0, :lo12:.LstateProgram
+    mov x1, #(.LstateProgramEnd - .LstateProgram)
+    mov x2, x20
+    adrp x3, workspace
+    add x3, x3, :lo12:workspace
+    mov x4, #(1 << 20)
+    adrp x5, eval_buffer
+    add x5, x5, :lo12:eval_buffer
+    bl fuma_guest_transition
+    lsr x1, x0, #32
+    cbnz x1, .Lfailure
+#else
     add x0, x20, #8
     mov x1, x21
     add x2, x0, x21
@@ -21,6 +58,7 @@
     add x6, x6, :lo12:eval_buffer
     mov x7, #504
     bl fuma_guest_evaluate
+#endif
     mov x23, x0
     mov x0, x20
     mov x1, #0
@@ -51,6 +89,13 @@
     cbnz w0, .Lfailure
     b .Lstop
 
+#ifdef FUMA_VZ_STATE_PROGRAM
+    .section .rodata.cases, "a"
+.LstateProgram:
+    .incbin FUMA_VZ_STATE_PROGRAM
+.LstateProgramEnd:
+    .text
+#endif
 #ifdef FUMA_VZ_EVALUATOR_SUITE
 .LevaluateSuite:
     bl .LprepareEvaluator
