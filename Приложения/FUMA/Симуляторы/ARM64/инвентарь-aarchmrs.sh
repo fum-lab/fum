@@ -19,6 +19,16 @@ if [[ "${2:---сводка}" == --формы ]]; then
             "тип": $node._type,
             "операция": $node.operation_id,
             "битКодировки": ($node.encoding.width // null),
+            "поляКодировки": [
+              $node.encoding.values[]? | {
+                "имя": (.name // null),
+                "смещение": .range.start,
+                "ширина": .range.width,
+                "шаблон": (if .value._type == "Values.Value" and (.value.value | type) == "string"
+                             then .value.value | sub("^\u0027";"") | sub("\u0027$";"")
+                             else null end)
+              }
+            ],
             "условия": ($ancestors + [$here])
           },
           ($node.children[]? | walk($ancestors + [$here]))
