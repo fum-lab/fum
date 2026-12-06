@@ -45,9 +45,9 @@ record() {
     printf '    .quad %s, %s, %s\n' "$operands" "${result/null/0}" "$success"
 }
 
-verify_table() {
+verify_image() {
     /usr/bin/perl -e '
-        my ($image, $table) = @ARGV;
+        my ($image, $table, $function) = @ARGV;
         open my $assembly, "<", $table or die "$table: $!";
         my @rows = <$assembly>;
         my $count = shift @rows;
@@ -65,7 +65,8 @@ verify_table() {
         # RV64I: PC + 1024, счётчик, адрес строки, три аргумента, JAL, пара ожиданий.
         read($binary, my $entry, 40) == 40 or die "RV64: incomplete guest entry\n";
         my @entry = unpack("V*", $entry);
-        $entry[7] &= 0xfff; # Проверяем JAL ra, смещение зависит от размещения функции.
+        my $jal = $entry[7];
+        $entry[7] &= 0xfff;
         my @expected_entry = (
             0x00000417, 0x40040413, 0x00043483, 0x00840413,
             0x00043503, 0x00843583, 0x01043603, 0x000000ef,
@@ -76,11 +77,19 @@ verify_table() {
                 or die sprintf "RV64: guest entry word at byte %d: %08x, expected %08x\n",
                     4 * $i, $entry[$i], $expected_entry[$i];
         }
+        # J-type: imm[20|10:1|11|19:12], смещение относительно PC команды.
+        my $offset = (($jal >> 31) << 20) | ((($jal >> 21) & 0x3ff) << 1)
+            | ((($jal >> 20) & 1) << 11) | ($jal & 0xff000);
+        $offset -= 1 << 21 if $offset & (1 << 20);
+        my $target = 28 + $offset;
+        $function =~ /\A[0-9a-fA-F]+\z/ && $target >= 40 && $target < 1024
+            && $target % 4 == 0 && $target == hex($function)
+            or die "RV64: guest JAL does not target fum_arithmetic (byte $target)\n";
         seek $binary, 1024, 0 or die "$image: $!";
         local $/;
         my $actual = <$binary>;
         defined $actual && $actual eq $expected or die "RV64: binary table mismatch at byte 1024\n";
-    ' "$1" "$2"
+    ' "$1" "$2" "$3"
 }
 
 catalog="$graphs/ARM64/эталоны.json"
@@ -158,7 +167,9 @@ while IFS= read -r name; do
     relocations=$("$llvm/llvm-readelf" --relocations "$output/гость.o")
     [[ "$relocations" == *"There are no relocations in this file."* ]]
     "$llvm/llvm-objcopy" -O binary --only-section=.text "$output/гость.o" "$output/гость.bin"
-    verify_table "$output/гость.bin" "$output/входы.S"
+    function_address=$("$llvm/llvm-nm" --defined-only --format=posix "$output/гость.o" |
+        awk '$1 == "fum_arithmetic" && $2 == "T" { print $3 }')
+    verify_image "$output/гость.bin" "$output/входы.S" "$function_address"
     if $run_guest; then
         /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
             -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \

@@ -11,7 +11,7 @@
     ld a0, 0(s0)
     ld a1, 8(s0)
     ld a2, 16(s0)
-    jal ra, fum_arithmetic
+    jal ra, .Lgraph
     ld t0, 24(s0)
     ld t1, 32(s0)
     bne a0, t0, .Lfail
@@ -40,6 +40,8 @@
     wfi
     j .Lhalt
 
+.p2align 2
+.Lgraph:
 #include FUMA_RV64_GRAPH
 .org table_offset
 #include FUMA_RV64_CASES
