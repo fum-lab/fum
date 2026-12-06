@@ -7,8 +7,13 @@
     adr x9, .LtimerVectors
     msr VBAR_EL1, x9
 #if defined(FUMA_GIC_VERSION) && FUMA_GIC_VERSION == 3
+#ifdef FUMA_VZ
+    mov x9, #0x10000000 // Apple VM GICD
+    mov x10, #0x10010000 // Apple VM GICR
+#else
     mov x9, #0x08000000 // QEMU virt GICD
     mov x10, #0x080a0000 // QEMU virt GICR
+#endif
     ldr w11, [x10, #0x14] // GICR_WAKER
     bic w11, w11, #2
     str w11, [x10, #0x14]

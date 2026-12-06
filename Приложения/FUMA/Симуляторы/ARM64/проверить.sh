@@ -41,7 +41,7 @@ case "${1:-}" in
         cat "$output/qemu.stdout"
         ;;
     --таймер|--таймер-gicv3|--журнал-таймера)
-        [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && "$2" == --vz ) ]]
+        [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && ( "$2" == --vz || "$2" == --захват-vz ) ) ]]
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
@@ -95,6 +95,25 @@ case "${1:-}" in
             }
             if [[ $# == 2 ]]; then
                 build_vz
+            fi
+            if [[ ${2:-} == --захват-vz ]]; then
+                for count in 1 2 31; do
+                    expected=$(printf '[%s,3,4]' "$count" | "$probe" исполнить --определение "$graph" --вход текст |
+                        jq -er '."результат"."значение"')
+                    [[ "$expected" == "$((3 + 4 * count))" ]]
+                    assemble timer-journal-vz-save -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+                        -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
+                        -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+                    bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-save.Image" "$disk" --запись |
+                        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                    interpret_journal | jq -e --argjson count "$count" \
+                        '."статус" == "принят" and ."число" == $count' >/dev/null
+                    dd if="$disk" bs=512 count=1 2>/dev/null | cmp "$disk.first" -
+                    before=$(shasum -a 256 "$disk")
+                    replay_vz "$expected"
+                    [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                done
+                exit 0
             fi
             for count in 31 1 2; do
                 assemble timer-journal-SAVE -DFUMA_BLOCK -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
