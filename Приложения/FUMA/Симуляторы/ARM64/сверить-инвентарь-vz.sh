@@ -57,6 +57,7 @@ fi
 jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" --slurpfile live "$build/снимок.json" \
     --slurpfile conditions "$build/условия.json" --slurpfile timer "$build/таймер.json" \
     --slurpfile translation "$build/графы.json" \
+    --slurpfile formResources "$p/ресурсы-форм-a64.json" \
     --slurpfile registers "$build/регистры.json" --slurpfile evidence "$p/свидетельства-a64.json" \
     -f "$p/сверить-свидетельства-a64.jq" "$build/формы.json" |
     jq -e --arg sveCheck "$sve_check" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \

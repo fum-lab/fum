@@ -298,6 +298,47 @@ def attachTranslationDetails($forms; $report):
         if ."тип" == "Instruction.Instruction"
         then . + {"машинныеСловаГрафов": ($byPath[."путь" | tojson] // [] | map(del(."путь")))}
         else . end);
+def attachFormResources($forms; $manifest; $conditions):
+    if $manifest."схема" != "fum.a64-form-resources.1" or $manifest."источник" != $forms."источник"
+    then error("Ресурсы форм ARM64 относятся к другому выпуску") else . end
+    | [$manifest."группы"[] | . as $group | ."формы"[]
+        | {"имя": ., "ресурсы": ($group | del(."формы"))}] as $entries
+    | if ($entries | length == 0 or length != (unique_by(."имя") | length))
+      then error("Ресурсы формы ARM64 должны объявляться один раз") else . end
+    | ($forms."формы" | map(select(."тип" == "Instruction.Instruction")) | group_by(."путь"[-1])
+       | INDEX(.[]; .[0]."путь"[-1])) as $base
+    | reduce $entries[] as $entry (.;
+        ($base[$entry."имя"] // []) as $matches
+        | [$matches[0]."поляКодировки"[]? | select(."ширина" == 5) | ."имя" | strings] as $fields
+        | $entry."ресурсы" as $resources
+        | if ($matches | one)
+             and all(["поляЧтения", "поляЗаписи"][]; . as $key
+                 | ($resources[$key] | type == "array" and length == (unique | length)
+                   and (. - $fields) == []))
+             and all(["состояниеЧтения", "состояниеЗаписи"][]; . as $key
+                 | ($resources[$key] | type == "array" and length == (unique | length)
+                   and (. - ["NZCV", "PC", "BTypeNext"]) == []))
+             and ($resources."источники" | type == "array" and length > 0
+                  and all(.[]; type == "string" and startswith("https://")))
+             and ($resources."условныйЭффект" == null or $resources."условныйЭффект" == "GCS")
+          then .
+          else error("Неверные ресурсы формы ARM64 " + $entry."имя")
+          end)
+    | INDEX($entries[]; ."имя") as $byName
+    | ."деталиФорм" |= map(
+        if (."машинныеСловаГрафов" // [] | length) == 0 then .
+        else ($byName[."путь"[-1]]."ресурсы") as $resources
+          | if $resources == null
+            then error("Нет объявления ресурсов для выданной формы ARM64 " + (."путь" | join("/")))
+            else . + {"ресурсыИнструкции": ($resources
+                  + (if $resources."условныйЭффект" == "GCS"
+                     then {"применимостьGCS": (if $conditions."признаки".FEAT_GCS == false
+                           then "исключена-профилем" else "зависит-от-режима" end)}
+                     else {} end))}
+            end
+        end)
+    | ."формы"."сРесурсамиИнструкции" =
+        ([."деталиФорм"[] | select(has("ресурсыИнструкции"))] | length);
 def coverage($total; $observed):
     {"всего": $total, "соСвидетельством": $observed, "безСвидетельства": ($total - $observed)};
 . as $forms
@@ -366,6 +407,11 @@ then
       elif ($ARGS.named.translation | one) and has("деталиФорм")
       then attachTranslationDetails($forms; $ARGS.named.translation[0])
       else error("Ожидался один отчёт трансляции вместе с отчётом условий")
+      end
+    | if ($ARGS.named | has("formResources") | not) then .
+      elif ($ARGS.named.formResources | one) and ($ARGS.named | has("translation"))
+      then attachFormResources($forms; $ARGS.named.formResources[0]; $ARGS.named.conditions[0])
+      else error("Нужно одно описание ресурсов ARM64 вместе с отчётом трансляции")
       end
     | if ($ARGS.named | has("live") | not) then .
       elif ($live | one) and ($profileRegisters | length == (6 * $snapshotGroups - 1)) and
