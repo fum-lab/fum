@@ -522,6 +522,18 @@ case "${1:-}" in
         [[ "$status" == 4 && ! -s "$output/vz-block-invalid.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-block-invalid.stderr"
         ;;
+    --vz-metal)
+        [[ $# == 1 ]]
+        build_vz
+        for input in 1 4; do
+            expected=$((3 + 4 * (input + 1)))
+            assemble vz-metal -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
+                -DFUMA_VZ_BLOCK "-DFUMA_METAL_PROBE_INPUT=$input" "-DFUMA_EXPECTED=$expected"
+            bounded "$output/vz" --проверить-arm64 "$output/vz-metal.Image" --metal |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            printf 'Custom VirtIO: %s → Metal → %s → FUMA → %s\n' "$input" "$((input + 1))" "$expected"
+        done
+        ;;
     --vz-графика)
         [[ $# == 1 ]]
         build_vz

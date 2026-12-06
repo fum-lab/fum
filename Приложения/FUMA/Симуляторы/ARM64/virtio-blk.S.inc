@@ -425,7 +425,9 @@
 .balign 8
 .Lrequest:
     .long 0, 0
-#if defined(FUMA_VZ_SAVED_RESULT) || defined(FUMA_TIMER_REPLAY) || defined(FUMA_TIMER_SAVE)
+#ifdef FUMA_METAL_PROBE_INPUT
+    .quad FUMA_METAL_PROBE_INPUT
+#elif defined(FUMA_VZ_SAVED_RESULT) || defined(FUMA_TIMER_REPLAY) || defined(FUMA_TIMER_SAVE)
     .quad 1
 #else
     .quad 0
