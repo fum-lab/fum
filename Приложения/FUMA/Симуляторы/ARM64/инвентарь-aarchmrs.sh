@@ -55,6 +55,12 @@ if [[ "${2:---сводка}" == --признаки ]]; then
     jq -e '{
       "схема": "fum.a64-el1-feature-rules.1",
       "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
+      "следствия": ([
+        .parameters[].constraints[] |
+        select(.op == "==>" and .left._type == "AST.Identifier" and .right._type == "AST.Identifier"
+          and (.left.value | startswith("FEAT_")) and (.right.value | startswith("FEAT_"))) |
+        {"признак": .left.value, "требует": .right.value}
+      ] | unique),
       "правила": [
         .parameters[] | .name as $feature | .constraints[] |
         select(.op == "==>" and .left == {"_type":"AST.Identifier","value":"FEAT_AA64EL1"}

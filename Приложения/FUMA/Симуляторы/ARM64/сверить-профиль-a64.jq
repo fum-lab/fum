@@ -113,6 +113,19 @@ def formVerdict($features; $instruction):
              {"неизвестныеУсловия": [."условия"[]."условие" | unresolved($features; $operands)] | unique}
            else {} end);
 
+def inferredFeature($feature; $value):
+  if .[$feature] == null then .[$feature] = $value
+  elif .[$feature] != $value then error("Противоречивое следствие для признака: " + $feature)
+  else . end;
+
+def closeFeatureImplications($edges):
+  . as $previous
+  | reduce $edges[] as $edge (.;
+      if .[$edge."признак"] == true then inferredFeature($edge."требует"; true)
+      elif .[$edge."требует"] == false then inferredFeature($edge."признак"; false)
+      else . end)
+  | if . == $previous then . else closeFeatureImplications($edges) end;
+
 if ."схема" != "fum.a64-form-inventory.1" or ($profile | length) != 1
    or $profile[0]."схема" != "fum.arm64-register-profile.1"
    or ($profile[0]."источник" != ."источник") or ($rules|length) != 1
@@ -139,7 +152,7 @@ else
     (if $el1 then map(."условие" | evaluate({}; {})) | map(select(. != null)) | unique else [] end) as $values |
     if ($values|length) > 1 then error("Противоречивые условия признака: " + $feature)
     else {key:$feature,value:$values[0]} end
-  ) | from_entries) as $features |
+  ) | from_entries | closeFeatureImplications($rules[0]."следствия" // [])) as $features |
   if ($ARGS.named | has("instructionWords")) then
     $ARGS.named.instructionWords as $batch
     | if ($batch | length) != 1 or ($ARGS.named | has("instruction") or has("instructionWord"))
