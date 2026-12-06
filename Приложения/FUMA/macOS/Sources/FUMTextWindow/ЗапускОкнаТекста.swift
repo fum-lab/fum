@@ -12,6 +12,16 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if let имя = аргументы.first, let команда = ОграниченныйЛистUnicode.Команда(rawValue: имя) {
+            do {
+                try FileHandle.standardOutput.write(contentsOf:
+                    ОграниченныйЛистUnicode.выполнить(команда, аргументы: Array(аргументы.dropFirst())))
+            } catch {
+                FileHandle.standardError.write(Data("Ограниченный лист Unicode: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
         guard let команда = аргументы.first,
               ["--состояние-истории", "--предъявления-истории", "--причины-предъявления",
                "--происхождение-выборки", "--повтор-архивного-указания", "--проверить-архив-предъявлений", "--проверить-архив-внимания", "--скопировать-версии-истории", "--скопировать-архив-редактора", "--проверить-повторы-версий", "--сводка-ввода"].contains(команда) else {
