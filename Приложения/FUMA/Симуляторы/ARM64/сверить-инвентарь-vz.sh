@@ -35,8 +35,9 @@ if [[ ${2:-} == --исполнение ]]; then
         sve_check=подтверждена
     fi
     if jq -e '."признаки".FEAT_GICv3 == true' "$build/условия.json" >/dev/null; then
-        bash "$p/проверить.sh" --журнал-таймера --захват-только-vz --квитанция > "$build/таймер.json"
-        [[ -s "$build/таймер.json" ]]
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" \
+            bash "$p/проверить.sh" --журнал-таймера --захват-только-vz --квитанция > "$build/таймер.json"
+        jq -e '."прямаяКодировка" == true' "$build/таймер.json" >/dev/null
     fi
     modes=$(jq -er '.[]."режим" | strings' fuma/packages/три-исполнителя/ARM64/эталоны.json)
     {

@@ -90,8 +90,9 @@ case "${1:-}" in
             --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
         probe="$build/debug/FUMStructuringOperatorMemoryProbe"
         graph="$graphs/ARM64/перестановка.json"
-        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
-            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/timer-graph.s"
+        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
+            jq -ce '."результат"."значение" | fromjson')
+        jq -ej '.arm64 | strings' <<< "$translation" > "$output/timer-graph.s"
         if [[ "$1" == --журнал-таймера ]]; then
             disk=$(mktemp "$output/timer-journal.XXXXXXXX")
             trap 'rm -f -- "$disk" "$disk.original" "$disk.v1" "$disk.first" "$disk.previous"' EXIT
@@ -126,11 +127,29 @@ case "${1:-}" in
                     "$probe" исполнить --определение "$repo/fuma/packages/zhurnal-preryivanij-arm64/определение.json" --вход текст |
                     jq -ce '."результат"."значение" | fromjson'
             }
+            timer_direct=false
+            if [[ -n ${FUMA_A64_GRAPH_FORMS:-} &&
+                  ( ${2:-} == --захват-vz || ${2:-} == --захват-только-vz ) ]]; then
+                encode_graph_binary "$translation" "$output/timer-graph"
+                timer_direct=true
+            fi
+            assemble_timer_vz() {
+                local image=$1
+                shift
+                local graph_arg="-DFUMA_GRAPH=\"$output/timer-graph.s\""
+                if [[ $timer_direct == true ]]; then
+                    assemble "$image-clang" "$@" "$graph_arg"
+                    assemble "$image" "$@" "-DFUMA_GRAPH_MACHINE=\"$output/timer-graph.bin\""
+                    cmp "$output/$image-clang.Image" "$output/$image.Image"
+                else
+                    assemble "$image" "$@" "$graph_arg"
+                fi
+            }
             replay_vz() {
                 local result=$1
-                assemble "timer-journal-vz-$result" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+                assemble_timer_vz "timer-journal-vz-$result" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
                     -DFUMA_VZ_BLOCK -DFUMA_TIMER_IRQ=0 -DFUMA_TIMER_EVENTS=2 -DFUMA_TIMER_REPLAY \
-                    "-DFUMA_EXPECTED=$result" "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+                    "-DFUMA_EXPECTED=$result"
                 bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-$result.Image" "$disk" |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 printf 'VirtIO PCI: журнал → %s\n' "$result"
@@ -142,9 +161,9 @@ case "${1:-}" in
                 assemble_vz_capture() {
                     local image=$1 irq=$2 count=$3 expected=$4
                     shift 4
-                    assemble "$image" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+                    assemble_timer_vz "$image" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
                         -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 "-DFUMA_TIMER_IRQ=$irq" "-DFUMA_TIMER_EVENTS=$count" \
-                        -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/timer-graph.s\"" "$@"
+                        -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "$@"
                 }
                 capture_vz() {
                     assemble_vz_capture timer-journal-vz-save 1 "$@"
@@ -224,11 +243,12 @@ case "${1:-}" in
                 printf 'Apple VM: SRE=1 подтверждено чтением после записи, подмена ожидания отклонена\n'
                 printf 'Apple VM: таймер сработал, маска IRQ сохранила журнал\n'
                 if [[ ${3:-} == --квитанция ]]; then
-                    jq -cn --arg image "$(shasum -a 256 < "$output/timer-journal-vz-save.Image" | cut -d' ' -f1)" \
+                    jq -cn --argjson direct "$timer_direct" --arg image "$(shasum -a 256 < "$output/timer-journal-vz-save.Image" | cut -d' ' -f1)" \
                         '{"схема":"fum.arm64-vz-timer.1","сценарий":"--журнал-таймера --захват-только-vz",
                           "уровень":1,"послеНастройки":{"ICC_SRE_EL1":{"SRE":"1"}},
                           "подменаОтклонена":true,"компараторПодтверждён":true,
-                          "маскаIRQ":{"послеDAIFClr":"0","послеDAIFSet":"1"},"образSHA256":$image}' >&3
+                          "маскаIRQ":{"послеDAIFClr":"0","послеDAIFSet":"1"},"образSHA256":$image}
+                          | if $direct then . + {"прямаяКодировка":true} else . end' >&3
                 fi
                 exit 0
             fi
