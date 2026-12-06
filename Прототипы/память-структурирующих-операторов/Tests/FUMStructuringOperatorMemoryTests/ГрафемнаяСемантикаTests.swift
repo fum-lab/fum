@@ -88,6 +88,32 @@ import Testing
         try ПеренесённаяГрафемнаяПрограмма(
             источник: источник + Data([10]), результатПерехода: результат, преобразование: преобразование)
     }
+    let пакет = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    let компиляция = try КомпиляцияГрафаДляПроверки(пакет: пакет)
+    let ответ = try компиляция.выполнить(исходник: перенесённая.исходникSwift(), запуск: """
+        import Foundation
+        import FUMStructuringOperatorMemory
+
+        let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
+        func профиль(_ файл: String, поток: Bool) throws -> ПрофильГрафемFUMA {
+            try ПрофильГрафемFUMA(ресурсы: .init(
+                граф: Data(contentsOf: каталог.appendingPathComponent(файл)),
+                таблицы: Data(contentsOf: каталог.appendingPathComponent("таблицы.json")), поискUnicode: nil),
+                поток: поток)
+        }
+        let вход = String(decoding: Data(base64Encoded: CommandLine.arguments[2])!, as: UTF8.self)
+        print(try выполнитьГраф(вход, графемы: профиль("графемы.json", поток: false)))
+        for другой in [nil, try профиль("поток-графем.json", поток: true)] {
+            do {
+                print(try выполнитьГраф("не JSON", графемы: другой))
+            } catch let ошибка as ОшибкаИсполнения {
+                print(ошибка.код)
+            }
+        }
+        """, аргументы: [ресурсы.path, вход.base64EncodedString()])
+    #expect(ответ == "2\nпрофиль-графем\nпрофиль-графем\n")
+
     определение["версия"] = .целое(9)
     программа["определение"] = .объект(определение)
     let подмена = try каноническиеДанные(УзелОпределения.объект(["программа": .объект(программа)]))
