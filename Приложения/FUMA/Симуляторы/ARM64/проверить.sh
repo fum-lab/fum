@@ -1527,6 +1527,48 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
+    --vz-строки-fumos)
+        [[ $# == 3 && $2 == /* && $3 == /* && -r $2 && -r $3 ]]
+        lld=${FUMA_LLD:?Укажите абсолютный путь к ELF-линковщику lld}
+        [[ "$lld" == /* && -x "$lld" ]]
+        linker=("$lld")
+        [[ ${lld##*/} != lld ]] || linker+=(-flavor gnu)
+        build_vz
+        scratch=$(mktemp -d "$output/utf8-graph.XXXXXXXX")
+        jq -e 'if type == "array" and length == 23 then . + [
+            {"вход":{"длина":64,"байты":[range(64)]},
+             "ожидание":{"длина":64,"байты":[range(64)],"скаляры":[range(64)|[.,.,1]]}},
+            {"вход":{"длина":65,"байты":[range(65)]},
+             "ожидание":{"отказ":"предел","смещение":null}}
+        ] else error("Ожидались 23 исходных эталона UTF-8") end' "$3" > "$scratch/эталоны.json"
+        jq 'first(.[] | select((."ожидание"."скаляры"? // []) | length > 0))
+            ."ожидание"."скаляры"[0][0] |= . + 1' "$scratch/эталоны.json" > "$scratch/контроль.json"
+        "$llvm_bin/clang" --target=aarch64-none-elf -c "$source_dir/загрузка-графа-json-a64.S" -o "$scratch/boot.o"
+        for variant in эталоны контроль; do
+            stem="$scratch/$variant"
+            node "$source_dir/выпустить-граф-json-a64.mjs" "$2" "$stem.json" > "$stem.c"
+            "$llvm_bin/clang" --target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin \
+                -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror \
+                -I "$source_dir" -c "$stem.c" -o "$stem.o"
+            "${linker[@]}" -m aarch64elf -T "$source_dir/размещение-интерпретатора-vz.ld" \
+                "$scratch/boot.o" "$stem.o" -o "$stem.elf"
+            [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$stem.elf") ]]
+            relocations=$("$llvm_bin/llvm-readelf" --relocations "$stem.elf")
+            [[ "$relocations" != *R_AARCH64_* ]]
+            "$llvm_bin/llvm-objcopy" -O binary "$stem.elf" "$stem.Image"
+            image_size=$(od -An -tu8 -j16 -N8 "$stem.Image" | tr -d '[:space:]')
+            [[ "$image_size" =~ ^[0-9]+$ && "$image_size" -ge $(wc -c < "$stem.Image") ]]
+            truncate -s "$image_size" "$stem.Image"
+        done
+        bounded "$output/vz" --проверить-arm64 "$scratch/эталоны.Image" |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$scratch/контроль.Image" \
+            > "$scratch/контроль.stdout" 2> "$scratch/контроль.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$scratch/контроль.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/контроль.stderr"
+        printf 'Apple VM: UTF-8-граф прошёл 25 эталонов, подмена скаляра отклонена — %s\n' "$scratch"
+        ;;
     --vz-префиксы)
         [[ $# == 2 && $2 == /* && -r $2 ]]
         build_vz

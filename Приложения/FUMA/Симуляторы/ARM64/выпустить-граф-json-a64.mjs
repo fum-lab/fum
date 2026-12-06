@@ -1,0 +1,198 @@
+import { readFileSync } from 'node:fs';
+
+const read = path => JSON.parse(readFileSync(path, 'utf8'));
+const program = read(process.argv[2]);
+const cases = read(process.argv[3]);
+const strings = new Map();
+const binary = new Map([
+  ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'],
+]);
+const names = new Map();
+let number = 0;
+const fresh = () => 'v' + number++;
+const require = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+function symbol(text) {
+  require(typeof text === 'string', 'Имя должно быть строкой');
+  if (!strings.has(text)) strings.set(text, strings.size + 1);
+  return '(Value){' + strings.get(text) + ', 0, TEXT}';
+}
+
+class Emitter {
+  lines = [];
+  depth = 1;
+
+  line(text) { this.lines.push('    '.repeat(this.depth) + text); }
+
+  value(code) {
+    const name = fresh();
+    this.line('Value ' + name + ' = ' + code + ';');
+    return name;
+  }
+
+  block(header, body) {
+    this.line(header + ' {');
+    ++this.depth;
+    body();
+    --this.depth;
+    this.line('}');
+  }
+
+  collection(kind, items, count) {
+    const value = this.value('reserve(' + kind + ', ' + count + ')');
+    if (items.length) {
+      this.block('if (' + value + '.kind != INVALID)', () =>
+        items.forEach((item, index) => this.line('cells[' + value + '.data + ' + index + '] = ' + item + ';')));
+    }
+    return value;
+  }
+
+  atom(node) {
+    if (node === null) return this.value('(Value){0, 0, NIL}');
+    if (typeof node === 'boolean') return this.value('(Value){' + Number(node) + ', 0, BOOL}');
+    if (typeof node === 'string') return this.value(symbol(node));
+    require(Number.isSafeInteger(node), 'Ожидалось целое в точном диапазоне генератора');
+    return this.value('(Value){INT64_C(' + node + '), 0, INT}');
+  }
+
+  object(node, child) {
+    const fields = Object.entries(node);
+    const values = fields.flatMap(([key, item]) => [this.value(symbol(key)), child(item)]);
+    return this.collection('OBJECT', values, fields.length);
+  }
+
+  data(node) {
+    if (Array.isArray(node)) return this.collection('ARRAY', node.map(item => this.data(item)), node.length);
+    if (node !== null && typeof node === 'object') return this.object(node, item => this.data(item));
+    return this.atom(node);
+  }
+
+  expression(node, scope) {
+    const emit = item => this.expression(item, scope);
+    if (!Array.isArray(node)) {
+      if (node !== null && typeof node === 'object') return this.object(node, emit);
+      return this.atom(node);
+    }
+    const [operation, ...args] = node;
+    const arity = count => require(args.length === count, 'Арность ' + operation);
+    if (binary.has(operation)) {
+      arity(2);
+      const [left, right] = args.map(emit);
+      return this.value('binary(' + left + ', ' + right + ", '" + binary.get(operation) + "')");
+    }
+    switch (operation) {
+    case 'переменная':
+      arity(1);
+      require(scope.has(args[0]), 'Неизвестная переменная: ' + args[0]);
+      return scope.get(args[0]);
+    case 'истина': case 'ложь': case 'null':
+      arity(0);
+      return this.atom(operation === 'null' ? null : operation === 'истина');
+    case 'если': {
+      arity(3);
+      const condition = emit(args[0]);
+      const result = fresh();
+      this.line('Value ' + result + ';');
+      this.block('if (truth(' + condition + '))', () => this.line(result + ' = ' + emit(args[1]) + ';'));
+      this.block('else', () => this.line(result + ' = ' + emit(args[2]) + ';'));
+      return result;
+    }
+    case 'путь': case 'путь-или-null': {
+      arity(2);
+      const [value, key] = args.map(emit);
+      return this.value('path(' + value + ', ' + key + ', ' + Number(operation === 'путь-или-null') + ')');
+    }
+    case 'не-null':
+      arity(1);
+      return this.value('(Value){' + emit(args[0]) + '.kind != NIL, 0, BOOL}');
+    case 'длина': {
+      arity(1);
+      const value = emit(args[0]);
+      return this.value(value + '.kind == ARRAY ? (Value){' + value + '.count, 0, INT} : invalid()');
+    }
+    case 'массив':
+      return this.collection('ARRAY', args.map(emit), args.length);
+    case 'отобразить': {
+      arity(3);
+      const source = emit(args[0]);
+      require(typeof args[1] === 'string', 'Связка отображения должна быть именем');
+      const output = this.value(source + '.kind == ARRAY ? reserve(ARRAY, ' + source + '.count) : invalid()');
+      const index = fresh();
+      this.block('for (uint32_t ' + index + ' = 0; ' + index + ' < ' + output + '.count; ++' + index + ')', () => {
+        const element = this.value('cells[' + source + '.data + ' + index + ']');
+        this.line('(void)' + element + ';');
+        const result = this.expression(args[2], new Map([...scope, [args[1], element]]));
+        this.line('cells[' + output + '.data + ' + index + '] = ' + result + ';');
+      });
+      return output;
+    }
+    case 'сумма': case 'префиксные-суммы':
+      arity(1);
+      return this.value('scan_sum(' + emit(args[0]) + ', ' + Number(operation === 'префиксные-суммы') + ')');
+    case 'соединить-массивы':
+      require(args.length > 0, 'Ожидались массивы для соединения');
+      return this.value('concat((Value[]){' + args.map(emit).join(', ') + '}, ' + args.length + ')');
+    case 'вызвать': {
+      arity(4);
+      require(typeof args[0] === 'string' && args[0].length > 0, 'Нет имени места вызова');
+      const functionName = names.get(JSON.stringify([args[1], args[2]]));
+      require(functionName, 'Неподдерживаемая ссылка вызова: ' + args.slice(0, 3).join('/'));
+      return this.value(functionName + '(' + emit(args[3]) + ')');
+    }
+    default:
+      throw new Error('ARM64 не поддерживает узел ' + operation);
+    }
+  }
+
+  graph(graph) {
+    require(graph?.схема === 'fuma.граф-JSON.2' && graph.числа === 'целые64-без-дробей'
+      && Array.isArray(graph.переменные) && Object.hasOwn(graph, 'результат'), 'Неподдерживаемая форма графа');
+    const scope = new Map([['вход', 'input']]);
+    for (const binding of graph.переменные) {
+      require(typeof binding.имя === 'string' && !scope.has(binding.имя), 'Повтор или отсутствие имени');
+      const value = this.expression(binding.значение, scope);
+      this.line('(void)' + value + ';');
+      scope.set(binding.имя, value);
+    }
+    this.line('return ' + this.expression(graph.результат, scope) + ';');
+    return this.lines.join('\n');
+  }
+}
+
+require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
+  && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0
+  && Array.isArray(program.определения), 'Неподдерживаемая форма определения');
+require(Array.isArray(cases) && cases.length > 0, 'Ожидались независимые входы и ответы');
+
+const source = ['#include "граф-json-a64.h"'];
+for (const definition of program.определения) {
+  require(definition.вход === 'объект' && definition.выход === 'объект', 'Ожидалось вложенное определение объект → объект');
+  require(typeof definition.идентификатор === 'string' && Number.isSafeInteger(definition.версия)
+    && definition.версия > 0, 'Нет имени или версии вложенного определения');
+  const key = JSON.stringify([definition.идентификатор, definition.версия]);
+  require(!names.has(key), 'Повтор вложенного определения');
+  const name = 'graph_local_' + names.size;
+  source.push('static __attribute__((noinline)) Value ' + name + '(Value input) {\n'
+    + '    if (input.kind != OBJECT) return invalid();\n'
+    + new Emitter().graph(definition.граф) + '\n}');
+  names.set(key, name);
+}
+source.push('static __attribute__((noinline)) Value graph_main(Value input) {\n'
+  + new Emitter().graph(program.шаги[0].аргументы.граф) + '\n}');
+
+const test = new Emitter();
+cases.forEach((row, index) => {
+  require(Object.hasOwn(row, 'вход') && Object.hasOwn(row, 'ожидание'), 'Неполный эталон');
+  test.block('', () => {
+    test.line('cursor = 0;');
+    test.line('failed = 0;');
+    const input = test.data(row.вход);
+    const result = test.value('graph_main(' + input + ')');
+    const expected = test.data(row.ожидание);
+    test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (index + 1) + ';');
+  });
+});
+source.push('int fuma_check_graph(void) {\n' + test.lines.join('\n') + '\n    return 0;\n}');
+process.stdout.write(source.join('\n\n') + '\n');
