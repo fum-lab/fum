@@ -278,6 +278,22 @@
     mrs x11, ID_AA64ISAR1_EL1
     mrs x12, ID_AA64MMFR0_EL1
     stp x11, x12, [x10, #40]
+#ifdef FUMA_VZ_CPU_EXTENDED
+#ifdef FUMA_CRC_FEATURE
+#error Расширенный профиль и результат CRC32 используют одну область сектора
+#endif
+    .set .LcpuRegisterOffset, 56
+    .macro FUMA_CPU_REGISTER reg
+    mrs x11, \reg
+    str x11, [x10, #.LcpuRegisterOffset]
+    .set .LcpuRegisterOffset, .LcpuRegisterOffset + 8
+    .endm
+#include "cpu-profile-extended.S.inc"
+    .if .LcpuRegisterOffset > 512
+    .error "CPU profile exceeds one sector"
+    .endif
+    .purgem FUMA_CPU_REGISTER
+#endif
 #ifdef FUMA_CRC_FEATURE
     // ID_AA64ISAR0_EL1.CRC32 занимает биты [19:16].
     mrs x11, ID_AA64ISAR0_EL1
@@ -396,7 +412,11 @@
 #ifdef FUMA_VZ_CPU
     .balign 8
 .LcpuRecordMagic:
+#ifdef FUMA_VZ_CPU_EXTENDED
+    .ascii "FUMAARM2"
+#else
     .ascii "FUMAARM1"
+#endif
 #ifdef FUMA_CRC_FEATURE
 .LcrcInput:
     .ascii "123456789"
