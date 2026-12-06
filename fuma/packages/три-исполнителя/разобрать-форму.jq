@@ -16,3 +16,25 @@ def graph_shape:
         and ."схема" == "fuma.граф-JSON.2" then
         {"граф": $graph, "вид": "граф-JSON.2"}
       else empty end;
+
+def needs_grapheme_profile:
+    def profile_envelope:
+        objects | ."схема" | strings | startswith("fum.программа-графемной-семантики.");
+    def graph_expressions:
+        objects
+        | (
+            (."шаги" | arrays | .[] | objects
+                | select(."оператор" == "вычислить-JSON") | ."аргументы" | objects | ."граф"),
+            (."определения" | arrays | .[] | objects | ."граф")
+        )
+        | objects | (."результат", (."переменные" | arrays | .[] | objects | ."значение"));
+    any((., (objects | ."программа")) | profile_envelope; .)
+    or any(graph_expressions | .. | arrays | .[0] | strings;
+        . == "число-графем" or . == "найти-графемы"
+        or . == "заменить-графемы" or . == "заменить-графемы-с-правкой");
+
+def require_native_profile($target):
+    if needs_grapheme_profile then
+        {"код":"неподдерживаемая-форма-\($target)","причина":"графемный-профиль"}
+        | tojson + "\n" | halt_error(1)
+    else . end;

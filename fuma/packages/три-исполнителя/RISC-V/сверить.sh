@@ -17,6 +17,10 @@ case "${1:-}" in
     *) exit 2 ;;
 esac
 
+if $direct; then
+    jq -e -L "$graphs" -f "$own/проверить-форму.jq" "$2" >/dev/null
+fi
+
 swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
     --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
 probe="$build/debug/FUMStructuringOperatorMemoryProbe"
@@ -208,7 +212,9 @@ while IFS= read -r name; do
                 ;;
         esac
     fi
-    jq -e -L "$graphs" -f "$own/проверить-форму.jq" "$graph" > /dev/null
+    if ! $direct; then
+        jq -e -L "$graphs" -f "$own/проверить-форму.jq" "$graph" >/dev/null
+    fi
     "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
         jq -ce '
             ."результат"."значение" | fromjson

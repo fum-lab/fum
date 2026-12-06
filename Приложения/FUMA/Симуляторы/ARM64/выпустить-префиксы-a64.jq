@@ -25,7 +25,8 @@ def map_instruction:
         "    mov w9, #\(.)"
       else error("Неподдерживаемое тело отобразить для префиксов ARM64") end;
 
-([graph_shape | select(."вид" == "граф-JSON.2") | ."граф"
+require_native_profile("ARM64")
+| ([graph_shape | select(."вид" == "граф-JSON.2") | ."граф"
   | select(."переменные" | length == 2) | number_prefix_map] | first
   // error("Неподдерживаемая форма префиксов ARM64"))
 | map_instruction as $load

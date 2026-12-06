@@ -19,6 +19,7 @@ def supported_result($ops; $names):
 
 ["сложить","вычесть","умножить","побитовое-и","побитовое-или","побитовое-исключающее-или",
  "разделить-точно","разделить-неотрицательные-вниз"] as $binary
+| require_native_profile("RV64")
 | [graph_shape] | first
 | if . == null then refuse("оболочка-определения")
   elif ."вид" != "граф-JSON.1" then refuse(."вид")

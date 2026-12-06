@@ -38,8 +38,7 @@ encode_graph_binary() {
 translate_arithmetic() {
     local source=$1
     local graphs="$repo/fuma/packages/три-исполнителя"
-    jq -e -L "$graphs" 'include "разобрать-форму"; graph_shape | ."вид" == "граф-JSON.1"' \
-        "$source" >/dev/null
+    jq -e -L "$graphs" -f "$graphs/ARM64/проверить-форму.jq" "$source" >/dev/null
     "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source"
 }
 
@@ -817,7 +816,7 @@ case "${1:-}" in
         build_probe
         graph="$repo/fuma/packages/три-исполнителя/ARM64/перестановка.json"
         assembly="$output/vz-page-graph.s"
-        "$probe" исполнить --определение "$repo/fuma/packages/три-исполнителя/переводчик.json" --вход текст < "$graph" |
+        translate_arithmetic "$graph" |
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$assembly"
         page_args=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK
             -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0 -DFUMA_VZ_PAGE_PROBE "-DFUMA_GRAPH=\"$assembly\"")
