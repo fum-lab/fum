@@ -12,9 +12,17 @@ cat > "$scratch/перевод.swift" <<'SWIFT'
 import Foundation
 import FUMStructuringOperatorMemory
 
-let bytes = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
-let definition = try ОпределениеОператора.разобрать(bytes)
-print(try ПереводГрафаВSwift.исходник(definition))
+do {
+    let bytes = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
+    let definition = try ОпределениеОператора.разобрать(bytes)
+    print(try ПереводГрафаВSwift.исходник(definition))
+} catch let error as ОшибкаИсполнения {
+    FileHandle.standardError.write(Data("\(error.код): \(error.пояснение)\n".utf8))
+    exit(2)
+} catch {
+    FileHandle.standardError.write(Data("перевод-Swift: \(error)\n".utf8))
+    exit(2)
+}
 SWIFT
 swiftc -swift-version 6 -I "$modules" "$scratch/перевод.swift" "${link[@]}" -o "$scratch/перевод"
 "$scratch/перевод" "$definition" > "$scratch/Граф.swift"
