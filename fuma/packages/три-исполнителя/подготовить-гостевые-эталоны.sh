@@ -71,17 +71,22 @@ while IFS= read -r name; do
     graph_index=$((graph_index + 1))
 done <<< "$names" > "$output/эталоны.S"
 
-graph="$own/../текстовый-буфер/листы-и-холст.json"
-jq -cj '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-$graph_index"
-graph_size=$(wc -c < "$output/граф-$graph_index")
-jq -ce '.[] | {"вход": .["вход"], "ожидание": .["ожидание"]}' \
-    "$own/../текстовый-буфер/эталоны-листов.json" > "$output/листы.jsonl"
-while IFS= read -r row; do
-    input=$(jq -ce '."вход"' <<< "$row")
-    expected_output=$(jq -cSe '."ожидание"' <<< "$row")
-    record "$input" "$expected_output"
-done < "$output/листы.jsonl" >> "$output/эталоны.S"
-graph_index=$((graph_index + 1))
+while IFS=: read -r definition examples; do
+    graph="$own/../текстовый-буфер/$definition.json"
+    jq -cj '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-$graph_index"
+    graph_size=$(wc -c < "$output/граф-$graph_index")
+    jq -ce '.[] | {"вход": .["вход"], "ожидание": .["ожидание"]}' \
+        "$own/../текстовый-буфер/$examples.json" > "$output/клавиши.jsonl"
+    while IFS= read -r row; do
+        input=$(jq -ce '."вход"' <<< "$row")
+        expected_output=$(jq -cSe '."ожидание"' <<< "$row")
+        record "$input" "$expected_output"
+    done < "$output/клавиши.jsonl"
+    graph_index=$((graph_index + 1))
+done >> "$output/эталоны.S" <<'FIXTURES'
+листы-и-холст:эталоны-листов
+аккорд-переноса-строки:эталоны-аккорда-переноса
+FIXTURES
 [[ $index -gt 0 ]]
 for ((i = 0; i < graph_index; i++)); do
     printf '.Lgraph_fixture_%d:\n    .incbin "%s"\n' "$i" "$output/граф-$i"
