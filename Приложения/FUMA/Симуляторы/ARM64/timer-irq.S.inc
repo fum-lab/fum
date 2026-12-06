@@ -91,16 +91,10 @@
     .error "Timer journal exceeds the sector capacity"
 .endif
 .LwriteTimerSector:
-    adr x9, .LtimerLog
     adr x10, .Lsector
     ldr x11, .LtimerMagic
-    stp x11, x25, [x10], #16
-    mov x13, x25
-.LcopyTimerLog:
-    ldp x11, x12, [x9], #16
-    stp x11, x12, [x10], #16
-    subs x13, x13, #1
-    b.ne .LcopyTimerLog
+    stp x11, x25, [x10]
+    mov x10, x13
     adr x9, .Lsector
     add x9, x9, #512
 .LclearTimerSector:
@@ -183,9 +177,13 @@
     ret
 #endif
 
+#ifdef FUMA_TIMER_SAVE
+    .set .LtimerLog, .Lsector + 16
+#else
     .balign 16
 .LtimerLog:
     .space (16 * FUMA_TIMER_EVENTS)
+#endif
 
     .balign 2048
 .LtimerVectors:

@@ -109,11 +109,13 @@
     cbnz w0, .Lfailure
     bl .LreadTimerSector
 #elif defined(FUMA_TIMER_IRQ)
+#ifdef FUMA_TIMER_SAVE
+    bl .LreadOperand
+    cbnz w0, .Lfailure
+#endif
     bl .LreadTimerEvents
 #ifdef FUMA_TIMER_SAVE
     mov x25, x0
-    bl .LreadOperand
-    cbnz w0, .Lfailure
     bl .LwriteTimerSector
     cbnz w0, .Lfailure
     mov x0, x25
