@@ -33,6 +33,7 @@ for source in main/root.xml main/ru.xml supplemental/plurals.xml; do
 done
 
 node "$here/выбор.mjs" | cmp - "$here/выбор.json"
+node "$here/лексика.mjs" | cmp - "$here/лексика.json"
 node "$here/разрешить.mjs" | cmp - "$here/разрешить.json"
 
 scan() {
@@ -65,38 +66,43 @@ jq -e --slurpfile paths "$scratch/пути.json" '
 ' "$scratch/структура.json" >/dev/null
 jq 'map(del(."адрес"))' "$scratch/структура.json" > "$scratch/поля.json"
 
-# Полная ru.xml с изменённой нумерацией строк, отступами и порядком двух соседних полей.
-mkdir -p "$scratch/вариант/main"
-perl -0777 -pe 's{^([ \t]*<decimal>,</decimal>)\n([ \t]*<group>[^<]+</group>)$}{$2\n$1}m or die "Не переставлены разделители";
-    s/^[ \t]+/  /mg; s/\n/  \r\n\r\n/g' "$scratch/main/ru.xml" > "$scratch/вариант/main/ru.xml"
-scan "$scratch/вариант" "$scratch/вариант-события.json" main/ru.xml
-jq -s '[.[0][] | select(."файл" != "main/ru.xml")] + .[1]' \
-    "$scratch/события.json" "$scratch/вариант-события.json" > "$scratch/объединённые-события.json"
-resolve "$scratch/объединённые-события.json" "$scratch/пути.json" "$scratch/вариант-структура.json"
+# В копиях полных документов соединяем соседние метки и переносим
+# атрибуты на новые строки, в том числе по обе стороны от «=».
+mkdir -p "$scratch/вариант/main" "$scratch/вариант/supplemental"
+for file in main/root.xml main/ru.xml supplemental/plurals.xml; do
+    perl -0777 -pe 's/>[ \t\r\n]+</></g;
+      s{<(symbols|decimalFormats|unitLength|unit|pluralRules|pluralRule|unitPattern|alias) ([^<>]*)>}
+       {my ($tag, $attrs) = ($1, $2);
+        $attrs =~ s/(numberSystem|type|locales|count|source|path)=(?=")/$1 \t=\r\n /g;
+        "<$tag\r\n $attrs>"}ge' "$scratch/$file" > "$scratch/вариант/$file"
+done
+scan "$scratch/вариант" "$scratch/вариант-события.json" main/root.xml main/ru.xml supplemental/plurals.xml
+resolve "$scratch/вариант-события.json" "$scratch/пути.json" "$scratch/вариант-структура.json"
 jq -e --slurpfile original "$scratch/структура.json" '
-  map(del(."адрес")) == ($original[0]|map(del(."адрес"))) and
-  ([.[] | select(."адрес"."файл" == "main/ru.xml")|."адрес"."строка"] !=
-   [$original[0][] | select(."адрес"."файл" == "main/ru.xml")|."адрес"."строка"])
+    map(del(."адрес")) == ($original[0]|map(del(."адрес"))) and
+    (map(."адрес"."смещение") != ($original[0]|map(."адрес"."смещение")))
 ' "$scratch/вариант-структура.json" >/dev/null
 
 # Одноимённое поле с невредимым телом перемещено под другого непосредственного родителя.
-cat > "$scratch/вариант/main/ru.xml" <<'XML'
-<ldml>
-  <numbers>
-    <symbols numberSystem="latn">
-      <defaultNumberingSystem>↑↑↑</defaultNumberingSystem>
-    </symbols>
-  </numbers>
-</ldml>
-XML
+printf '%s' '<ldml><numbers><symbols
+ numberSystem="latn"><defaultNumberingSystem>↑↑↑</defaultNumberingSystem></symbols></numbers></ldml>' > "$scratch/вариант/main/ru.xml"
 jq 'map(select(."файл" == "main/ru.xml" and ."вид" == "система"))' "$scratch/пути.json" > "$scratch/один-путь.json"
 scan "$scratch/вариант" "$scratch/смещённое-событие.json" main/ru.xml
 resolve "$scratch/смещённое-событие.json" "$scratch/один-путь.json" "$scratch/смещённое-поле.json"
 jq -e '. == [{"отказ":"неверный-родитель","файл":"main/ru.xml","вид":"система",
     "ожидается":["<ldml>","<numbers>"],
-    "фактически":[{"строка":4,"путь":"\n<ldml>\n<numbers>\n<symbols numberSystem=\"latn\">"}]}]' \
+    "фактически":[{"смещение":45,"путь":"\n<ldml>\n<numbers>\n<symbols numberSystem=\"latn\">"}]}]' \
     "$scratch/смещённое-поле.json" >/dev/null
-printf 'Проверены структурные пути, перестановка с пробелами и адресный отказ.\n'
+
+jq -c '.[]' "$here/вложение.json" | while IFS= read -r probe; do
+    jq -jr '(" " * (."байтов-префикса" // 0)) + .xml' <<< "$probe" > "$scratch/вариант/main/ru.xml"
+    status=0
+    scan "$scratch/вариант" "$scratch/отказ.stdout" main/ru.xml 2> "$scratch/отказ.stderr" || status=$?
+    [[ $status == 1 && ! -s "$scratch/отказ.stdout" ]]
+    jq -cS 'del(.xml,."байтов-префикса") + {"файл":"main/ru.xml"}' <<< "$probe" > "$scratch/ожидаемый-отказ.json"
+    jq -cS . "$scratch/отказ.stderr" | cmp - "$scratch/ожидаемый-отказ.json"
+done
+printf 'Проверены структурные пути, разметка без границ строк и байтовые адреса отказов.\n'
 jq -s '.[0] + (.[1]|map(del(."ожидание"))) | map(tojson)' "$scratch/поля.json" "$here/пробы.json" > "$scratch/входы.json"
 "$runner" FUMA "$here/определение.json" "$scratch/входы.json" 1 |
     jq -e '[."результаты"[] | ."наблюдение"."результат"."значение" | fromjson]' > "$scratch/ответы.json"

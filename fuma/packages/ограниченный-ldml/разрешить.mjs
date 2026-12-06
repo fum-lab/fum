@@ -14,7 +14,7 @@ const error = (code, addresses) => ({
   ожидается: at(input, 'родители'),
   фактически: addresses,
 });
-const addresses = map(events, 'событие', {путь: at(entry, 'путь'), строка: at(entry, 'строка')});
+const addresses = map(events, 'событие', {путь: at(entry, 'путь'), смещение: at(entry, 'смещение')});
 const bindings = {
   события: at(input, 'события'),
   номера: ['префиксные-суммы', map(events, 'событие', 1)],
@@ -27,7 +27,7 @@ const bindings = {
 const matched = at(events, v('первый'));
 const result = choose(eq(v('совпадения'), 1), {
   вид: at(input, 'вид'), строка: at(matched, 'текст'),
-  адрес: {файл: at(input, 'файл'), строка: at(matched, 'строка'), путь: at(matched, 'путь')},
+  адрес: {файл: at(input, 'файл'), смещение: at(matched, 'смещение'), путь: at(matched, 'путь')},
 }, choose(eq(v('совпадения'), 0),
   choose(eq(size, 0), error('нет-поля', addresses), error('неверный-родитель', addresses)),
   error('повтор-поля', addresses)));

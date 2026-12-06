@@ -1,0 +1,27 @@
+[
+  {
+    "xml": "<ldml><numbers><decimal>я</group></numbers></ldml>",
+    "отказ": "закрытие-тега",
+    "смещение": 26,
+    "путь": "\n<ldml>\n<numbers>"
+  },
+  {
+    "xml": "<ldml><numbers><decimal>я</decimal></ldml>",
+    "отказ": "закрытие-тега",
+    "смещение": 36,
+    "путь": "\n<ldml>\n<numbers>"
+  },
+  {
+    "xml": "<ldml><numbers><decimal>я</group></numbers></ldml>",
+    "байтов-префикса": 2047,
+    "отказ": "закрытие-тега",
+    "смещение": 2073,
+    "путь": "\n<ldml>\n<numbers>"
+  },
+  {
+    "xml": "<!DOCTYPE ldml SYSTEM \"https://example.invalid/evil.dtd\"><ldml/>",
+    "отказ": "декларация",
+    "смещение": 0,
+    "путь": ""
+  }
+]
