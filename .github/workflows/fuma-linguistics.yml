@@ -1,0 +1,85 @@
+name: FUMA linguistics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linguistics:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+
+      - name: Record source and toolchain
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -m)" = arm64
+          mkdir -p "$RUNNER_TEMP/fuma-receipts"
+          {
+            git rev-parse HEAD
+            shasum -a 256 .github/workflows/fuma-linguistics.yml
+            sw_vers
+            xcodebuild -version
+            swift --version
+            python3 --version
+          } > "$RUNNER_TEMP/fuma-receipts/environment.txt"
+
+      - name: Build and verify the 74 context fixtures
+        shell: bash
+        run: |
+          ling=Приложения/FUMA/Операторы/Лингвистика/проверки
+          scratch="$RUNNER_TEMP/fuma-fixtures"
+          build="$RUNNER_TEMP/fuma-linguistics-build"
+          receipts="$RUNNER_TEMP/fuma-receipts"
+          mkdir "$scratch"
+          python3 -B "$ling/собрать-определение.py" --проверить
+          swift build --jobs 3 --package-path "$ling" --scratch-path "$build" --product ПроверкаТранслитерации
+          runner="$(swift build --package-path "$ling" --scratch-path "$build" --show-bin-path)/ПроверкаТранслитерации"
+          printf '%s\n' "$runner" > "$RUNNER_TEMP/fuma-linguistics-runner"
+          python3 -B "$ling/проверить-и-измерить.py" фикстуры --исполняемый "$runner" --каталог-работы "$scratch" |
+            tee "$receipts/fixtures.json"
+          jq -e '.["входов"] == 74 and .["состояние"] == "успешно" and
+            .["sha256-набора"] == "04ced7cc84fa3894d469d1c573d737d84136219ccd462f0c5c9149724250d9b5" and
+            .["sha256-определения"] == "1f3670730eb82a4c0602f27f76b44150de32ef4f97d8d7005e1431b25cece1fb"' \
+            "$receipts/fixtures.json" >/dev/null
+          jq -e '[.["результаты"][] | select(has("ошибка")) | .["ошибка"]] |
+            select(length == 16)' "$scratch/фикстуры-0-FUMA.stdout" > "$receipts/rejections.json"
+
+      - name: Build fum and replay from a new process
+        shell: bash
+        run: |
+          brew install mpv pkgconf libarchive
+          prefix=$(brew --prefix)
+          export PKG_CONFIG_PATH="$(brew --prefix mpv)/lib/pkgconfig:$(brew --prefix libarchive)/lib/pkgconfig"
+          receipts="$RUNNER_TEMP/fuma-receipts"
+          brew list --versions mpv pkgconf libarchive >> "$receipts/environment.txt"
+          args=(--package-path Приложения/FUMA/macOS --scratch-path "$RUNNER_TEMP/fuma-cli-build"
+            --jobs 3 -Xcc "-I$prefix/include" -Xlinker "-L$prefix/lib")
+          swift build "${args[@]}" --product fum
+          fum="$(swift build "${args[@]}" --show-bin-path)/fum"
+          runner=$(cat "$RUNNER_TEMP/fuma-linguistics-runner")
+          scratch="$RUNNER_TEMP/fuma-replay"
+          mkdir "$scratch"
+          python3 -B Приложения/FUMA/Операторы/Лингвистика/проверки/проверить-и-измерить.py CLI-replay \
+            --исполняемый "$runner" --fum "$fum" --каталог-работы "$scratch" | tee "$receipts/replay.json"
+          jq -e '.["состояние"] == "успешно" and .["префикс-сохранён"] and
+            .["источники-удалены-до-повтора"]' "$receipts/replay.json" >/dev/null
+          git diff --exit-code HEAD
+
+      - name: Upload verification receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fuma-linguistics-${{ github.sha }}
+          path: ${{ runner.temp }}/fuma-receipts/
+          if-no-files-found: warn
+          retention-days: 14
