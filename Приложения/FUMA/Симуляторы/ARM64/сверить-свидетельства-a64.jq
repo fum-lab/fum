@@ -25,7 +25,21 @@ def permissionBranches($guards):
         | if type == "array" then .[] | permissionBranches($next)
           else permissionBranches($next) end
     end;
-def attach($forms; $catalog; $witnesses; $profile):
+def validatedRejections($forms; $records):
+    if ($records | type) != "array" then error("Нужен массив свидетельств отказа ARM64") else . end
+    | if (length != (unique_by([formKey, ."профиль", ."уровень", ."слово"]) | length))
+      then error("Повтор свидетельства отказа ARM64") else . end
+    | map(. as $entry
+        | if ."тип" != "Instruction.Instruction" or (."профиль" | type != "string" or length == 0)
+             or (."уровень" | type != "number" or . < 0 or . > 3 or floor != .)
+             or (."классИсключения" | type != "number" or . < 0 or . > 63 or floor != .)
+             or (."слово" | type != "string" or (test("^[0-9a-f]{8}$") | not))
+             or (."сценарий" | type != "string" or length == 0)
+             or (."коммит" | type != "string" or (test("^[0-9a-f]{40}$") | not))
+          then error("Неверное свидетельство отказа ARM64")
+          else ($forms | decodeA64Word($entry."путь"; $entry."слово")) as $decoded
+          | $entry end);
+def attach($forms; $catalog; $witnesses; $rejections; $profile):
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
         or any($profile."формы"[]; has("условие") | not)
         or any($profile."формы"[]."условие"; . != null and type != "boolean")
@@ -37,6 +51,7 @@ def attach($forms; $catalog; $witnesses; $profile):
       then error("Отчёт условий не совпадает с перечнем форм ARM64") else . end
     | INDEX($forms."формы"[]; formKey) as $catalogByForm
     | INDEX($witnesses | group_by(formKey)[]; .[0] | formKey) as $byForm
+    | INDEX($rejections | group_by(formKey)[]; .[0] | formKey) as $rejectedByForm
     | ([$witnesses[] | select(has("регистр")) | . as $entry
         | [$entry, accesses($catalog; $entry; $catalogByForm[$entry | formKey])]]
        | group_by(accessKey(.[0]."регистр"; .[1]))
@@ -44,7 +59,8 @@ def attach($forms; $catalog; $witnesses; $profile):
     | . + {
         "деталиФорм": [$forms."формы"[] | formKey as $key | {
           "тип": ."тип", "путь": ."путь", "условиеПрофиля": $conditions[$key]."условие",
-          "свидетельства": ($byForm[$key] // [])
+          "свидетельства": ($byForm[$key] // []),
+          "свидетельстваОтказа": ($rejectedByForm[$key] // [])
         } + ($conditions[$key] | with_entries(select(.key == "неизвестныеУсловия" or .key == "словоПроверки" or .key == "основнаяФорма" or .key == "предпочтениеАлиаса")))],
         "деталиСистемныхДоступов": [$catalog."регистры"[] | ."имя" as $name
           | ."доступ" | to_entries[]
@@ -111,7 +127,8 @@ def coverage($total; $observed):
              [accesses($registerCatalog; $entry; $matches[0])] | one
          else true end)))
 then
-    ($snapshot."проверки" | unique_by([."тип", ."путь"]) | length) as $observedForms
+    (($snapshot."проверкиОтказа" // []) | validatedRejections($forms; .)) as $rejections
+    | ($snapshot."проверки" | unique_by([."тип", ."путь"]) | length) as $observedForms
     | ($snapshot."проверки" | map(select(has("регистр")))
        | map(. as $entry
            | ($forms."формы"[] | select(."тип" == $entry."тип" and ."путь" == $entry."путь")) as $form
@@ -119,14 +136,15 @@ then
        | unique | length) as $observedAccesses
     | {
         "источник": $snapshot."источник",
-        "формы": coverage(($forms."формы" | length); $observedForms),
+        "формы": (coverage(($forms."формы" | length); $observedForms)
+          + {"сПодтверждённымОтказом": ($rejections | unique_by(formKey) | length)}),
         "системныеДоступы": coverage(
             ([$registerCatalog."регистры"[]."доступ"[]] | length);
             $observedAccesses)
       }
     | if ($ARGS.named | has("conditions") | not) then .
       elif ($ARGS.named.conditions | one)
-      then attach($forms; $registerCatalog; $snapshot."проверки"; $ARGS.named.conditions[0])
+      then attach($forms; $registerCatalog; $snapshot."проверки"; $rejections; $ARGS.named.conditions[0])
       else error("Ожидался один отчёт условий форм ARM64")
       end
     | if ($ARGS.named | has("translation") | not) then .
