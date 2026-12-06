@@ -5,7 +5,7 @@ import Virtualization
 private enum ProbeError: Error { case arguments, guest, timeout, event }
 
 @available(macOS 27.0, *)
-private final class KeyboardDevice: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
+private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
     private struct Input {
         var requested = false
         var packets: [[UInt8]] = []
@@ -13,7 +13,7 @@ private final class KeyboardDevice: NSObject, VZCustomVirtioDeviceConfigurationD
     }
     private let input = OSAllocatedUnfairLock(initialState: Input())
     private let ready = DispatchSemaphore(value: 0)
-    private let queue = DispatchQueue(label: "fum.vz.keyboard-probe")
+    private let queue = DispatchQueue(label: "fum.vz.input-probe")
     private let reportCount: Int
     private let inputTimeout: Int
     private let waitForRelease: Bool
@@ -81,10 +81,12 @@ private final class KeyboardDevice: NSObject, VZCustomVirtioDeviceConfigurationD
 }
 
 @available(macOS 27.0, *)
-private final class KeyboardView: NSView {
-    let device: KeyboardDevice
-    init(_ device: KeyboardDevice) {
+private final class InputView: NSView {
+    let device: WindowInputDevice
+    private let pointer: Bool
+    init(_ device: WindowInputDevice, pointer: Bool) {
         self.device = device
+        self.pointer = pointer
         super.init(frame: .zero)
     }
 
@@ -97,6 +99,15 @@ private final class KeyboardView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        guard pointer else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        guard bounds.contains(point) else { return }
+        let x = UInt32(point.x)
+        let y = UInt32(bounds.height) - 1 - UInt32(point.y)
+        let packet = [x, y].flatMap { axis in
+            (0..<4).map { UInt8(truncatingIfNeeded: axis >> ($0 * 8)) }
+        }
+        device.append(packet)
     }
     private var keys: Set<UInt8> = []
     private var command = false
@@ -105,7 +116,7 @@ private final class KeyboardView: NSView {
     override func keyUp(with event: NSEvent) { handle(event, pressed: false) }
 
     override func flagsChanged(with event: NSEvent) {
-        guard event.keyCode == 55 else { return }
+        guard !pointer, event.keyCode == 55 else { return }
         let pressed = event.modifierFlags.contains(.command)
         guard command != pressed else { return }
         command = pressed
@@ -113,6 +124,7 @@ private final class KeyboardView: NSView {
     }
 
     private func handle(_ event: NSEvent, pressed: Bool) {
+        guard !pointer else { return }
         let usage: UInt8
         switch event.keyCode {
         case 36: usage = 40
@@ -166,14 +178,16 @@ struct KeyboardProbe {
         let arguments = CommandLine.arguments
         let modeArgument = arguments.count == 4 ? arguments[3] : nil
         let manual = modeArgument == "--ручной-аккорд"
-        let showDisplay = modeArgument == "--аккорд-и-экран" || manual
-        let chord = modeArgument == "--аккорд" || showDisplay
-        let mode = arguments.count == 3 || chord ? arguments[2] : nil
+        let pointer = modeArgument == "--указатель-и-экран"
+        let chord = modeArgument == "--аккорд" || modeArgument == "--аккорд-и-экран" || manual
+        let showDisplay = modeArgument == "--аккорд-и-экран" || manual || pointer
+        let mode = arguments.count == 3 || chord || pointer ? arguments[2] : nil
         let control = mode == "--контроль"
         let disk = mode.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
         guard arguments.count == 2 || (control && !chord) || disk != nil else { throw ProbeError.arguments }
         if manual { NSApplication.shared.setActivationPolicy(.regular) }
-        let device = KeyboardDevice(reportCount: chord ? 6 : 4,
+        let reportCount = chord ? 6 : pointer ? 3 : 4
+        let device = WindowInputDevice(reportCount: reportCount,
                                     inputTimeout: manual ? 90 : 3, waitForRelease: manual)
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
@@ -197,8 +211,12 @@ struct KeyboardProbe {
         machine.delegate = outcome
         let bounds = NSRect(x: 0, y: 0, width: showDisplay ? 640 : 320, height: showDisplay ? 480 : 100)
         let window = NSWindow(contentRect: bounds, styleMask: [.titled], backing: .buffered, defer: false)
-        window.title = manual ? "FUMA ARM64 — Пробел → левый Command → J" : "FUMA — проверка клавиатуры"
-        let view = KeyboardView(device)
+        if manual {
+            window.title = "FUMA ARM64 — Пробел → левый Command → J"
+        } else {
+            window.title = pointer ? "FUMA — проверка указателя" : "FUMA — проверка клавиатуры"
+        }
+        let view = InputView(device, pointer: pointer)
         window.contentView = view
         if showDisplay {
             let display = VZVirtualMachineView(frame: bounds)
@@ -222,6 +240,15 @@ struct KeyboardProbe {
             FileHandle.standardError.write(Data(
                 "Окно FUMA ARM64 готово. Нажмите Пробел, левый Command и J, затем отпустите J, Command и Пробел.\n".utf8
             ))
+        } else if pointer {
+            for (x, y) in [(320, 95), (200, 440), (620, 95)] {
+                let location = NSPoint(x: x, y: 479 - y)
+                guard let event = NSEvent.mouseEvent(with: .leftMouseDown, location: location, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+                else { throw ProbeError.event }
+                view.mouseDown(with: event)
+            }
         } else {
             let lastKey: UInt16 = control ? 36 : 53
             let lastText = control ? "\r" : "\u{1b}"

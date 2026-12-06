@@ -27,7 +27,7 @@ struct FrameProbe {
         let arguments = CommandLine.arguments
         guard arguments.count == 3 || arguments.count == 5 else { throw ProbeFailure.usage }
         let expected = arguments.count == 5 ? arguments[4] : nil
-        let modes = ["лист-текст", "лист-пусто", "холст-2", "холст-выбор-1", "холст-выбор-2",
+        let modes = ["лист-текст", "лист-пусто", "холст-2", "холст-выбор-1", "холст-выбор-2", "холст-выбор-3",
                      "сеанс-строка", "сеанс-холст", "сеанс-выбор", "перенос-из-отчёта"]
         if let expected, !modes.contains(expected) {
             throw ProbeFailure.usage
@@ -143,12 +143,16 @@ struct FrameProbe {
                 && card.redComponent > 0.5 && selected == (expected == "сеанс-выбор")
                 && hasText(top: 32) && button.greenComponent > button.redComponent + 0.2
                 && glyphMask(cell: 0, top: 432).contains(true)
-        case "холст-выбор-1", "холст-выбор-2":
-            guard let first = color(320, 40), let second = color(320, 95), let button = color(200, 440)
+        case "холст-выбор-1", "холст-выбор-2", "холст-выбор-3":
+            guard let selected = expected.last?.wholeNumberValue, let button = color(200, 440)
             else { return false }
-            let (selected, other) = expected == "холст-выбор-1" ? (first, second) : (second, first)
-            return background < 0.3 && selected.redComponent < 0.72 && selected.blueComponent > 0.85
-                && other.redComponent > 0.8 && button.greenComponent > button.redComponent + 0.2
+            let cardCount = max(2, selected)
+            let cardsMatch = (1...cardCount).allSatisfy { row in
+                guard let card = color(320, 40 + (row - 1) * 55) else { return false }
+                if row == selected { return card.redComponent < 0.72 && card.blueComponent > 0.85 }
+                return card.redComponent > 0.8
+            }
+            return background < 0.3 && cardsMatch && button.greenComponent > button.redComponent + 0.2
                 && button.greenComponent > button.blueComponent + 0.04
                 && glyphMask(cell: 0, top: 432).contains(true)
         default:

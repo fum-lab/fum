@@ -1225,15 +1225,17 @@ case "${1:-}" in
             done
         done
         ;;
-    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов|--vz-ручной-аккорд)
+    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов|--vz-ручной-аккорд|--vz-журнал-указателя)
         [[ $# == 1 ]]
         report_chord=false
         report_frame=false
         report_manual=false
+        report_pointer=false
         case "$1" in
             --vz-журнал-аккорда-из-отчётов) report_chord=true ;;
             --vz-кадр-аккорда-из-отчётов) report_chord=true; report_frame=true ;;
             --vz-ручной-аккорд) report_chord=true; report_frame=true; report_manual=true ;;
+            --vz-журнал-указателя) report_frame=true; report_pointer=true ;;
         esac
         if [[ $1 != --vz-канал-ввода ]]; then
             build_vz
@@ -1241,22 +1243,27 @@ case "${1:-}" in
             stem="${scratch##*/}/hid-journal"
             jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" \
                 "$repo/fuma/packages/текстовый-буфер/листы-и-холст.json" > "$scratch/transition.s"
-            chord_flags=()
+            input_flags=()
             if [[ $report_chord == true ]]; then
                 build_native_graph "$scratch" "$source_dir/выпустить-аккорд-a64.jq" \
                     "$repo/fuma/packages/текстовый-буфер/аккорд-переноса-строки.json"
-                chord_flags=(-DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD
+                input_flags=(-DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD
+                    "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"")
+            fi
+            if [[ $report_pointer == true ]]; then
+                build_native_graph "$scratch" "$source_dir/выпустить-выбор-холста-a64.jq" "$source_dir/выбор-холста.json"
+                input_flags=(-DFUMA_A64_POINTER_JOURNAL -DFUMA_A64_CANVAS_JOURNAL
                     "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"")
             fi
             if [[ $report_frame == true ]]; then
                 build_sheet_frame_probe "$scratch"
-                chord_flags+=(-DFUMA_VZ_GPU -DFUMA_A64_SHEET_DISPLAY -DFUMA_A64_SHEET_PIXELS -DFUMA_GPU_HOLD_FRAME
+                input_flags+=(-DFUMA_VZ_GPU -DFUMA_A64_SHEET_DISPLAY -DFUMA_A64_SHEET_PIXELS -DFUMA_GPU_HOLD_FRAME
                     -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2
                     "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\"")
             fi
             assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
                 -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
-                "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" ${chord_flags[@]+"${chord_flags[@]}"}
+                "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" ${input_flags[@]+"${input_flags[@]}"}
         else
             stem=vz-hid-channel
             assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
@@ -1268,13 +1275,29 @@ case "${1:-}" in
         codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-hid-window"
         if [[ $1 != --vz-канал-ввода ]]; then
             original='Первый лист'
-            /usr/bin/perl -e '
-                my $text=$ARGV[0];
-                my $record=pack("Ca60", length($text), $text);
-                print "\0" x 512, pack("Q<3", 0, 1, 1), $record, "\0" x (61 * 7 + 512 * 6);
-            ' "$original" > "$scratch/seed.raw"
+            if [[ $report_pointer == true ]]; then
+                /usr/bin/perl -e '
+                    print "\0" x 512, pack("Q<3", 2, 3, 0);
+                    print pack("Ca60", length($_), $_) for @ARGV;
+                    print "\0" x (61 * 5 + 512 * 6);
+                ' "$original" 'Второй лист' 'Третий лист' > "$scratch/seed.raw"
+            else
+                /usr/bin/perl -e '
+                    my $text=$ARGV[0];
+                    my $record=pack("Ca60", length($text), $text);
+                    print "\0" x 512, pack("Q<3", 0, 1, 1), $record, "\0" x (61 * 7 + 512 * 6);
+                ' "$original" > "$scratch/seed.raw"
+            fi
             input_mode=()
-            if [[ $report_chord == true ]]; then
+            expected_frame=перенос-из-отчёта
+            frame_filename=перенос.png
+            if [[ $report_pointer == true ]]; then
+                input_mode=(--указатель-и-экран)
+                expected_frame=холст-выбор-3
+                frame_filename=выбор.png
+                /usr/bin/perl -e 'print "FUMAPTR1", pack("Q<V6", 3, 320, 95, 200, 440, 620, 95), "\0" x 472' \
+                    > "$scratch/expected-log"
+            elif [[ $report_chord == true ]]; then
                 printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
                 input_mode=(--аккорд)
                 if [[ $report_frame == true ]]; then
@@ -1293,7 +1316,10 @@ case "${1:-}" in
             cp "$scratch/seed.raw" "$scratch/live.raw"
             cp "$scratch/seed.raw" "$scratch/expected.raw"
             dd if="$scratch/expected-log" of="$scratch/expected.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-            if [[ $report_chord == true ]]; then
+            if [[ $report_pointer == true ]]; then
+                dd if="$scratch/seed.raw" of="$scratch/snapshot" bs=512 skip=1 count=1 2>/dev/null
+                printf '\003' | dd of="$scratch/snapshot" bs=1 seek=456 conv=notrunc 2>/dev/null
+            elif [[ $report_chord == true ]]; then
                 /usr/bin/perl -e '
                     my $text=$ARGV[0];
                     print pack("Q<3", 0, 1, 1), pack("Ca60", length($text), $text), "\0" x (61 * 7);
@@ -1329,7 +1355,7 @@ case "${1:-}" in
             cp "$scratch/seed.raw" "$scratch/replay.raw"
             dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
             if [[ $report_frame == true ]]; then
-                bounded "$scratch/frame" "$output/$stem.Image" "$scratch/перенос.png" "$scratch/replay.raw" перенос-из-отчёта
+                bounded "$scratch/frame" "$output/$stem.Image" "$scratch/$frame_filename" "$scratch/replay.raw" "$expected_frame"
             else
                 bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/replay.raw" --запись |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
@@ -1338,7 +1364,12 @@ case "${1:-}" in
 
             cp "$scratch/seed.raw" "$scratch/invalid.raw"
             dd if="$scratch/live.raw" of="$scratch/invalid.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-            printf '\001' | dd of="$scratch/invalid.raw" bs=1 seek=16 conv=notrunc 2>/dev/null
+            if [[ $report_pointer == true ]]; then
+                /usr/bin/perl -e 'print pack("V", 640)' |
+                    dd of="$scratch/invalid.raw" bs=1 seek=16 conv=notrunc 2>/dev/null
+            else
+                printf '\001' | dd of="$scratch/invalid.raw" bs=1 seek=16 conv=notrunc 2>/dev/null
+            fi
             cp "$scratch/invalid.raw" "$scratch/invalid-expected.raw"
             status=0
             bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/invalid.raw" --запись \

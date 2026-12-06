@@ -1,6 +1,8 @@
 #ifdef FUMA_A64_HID_CHORD_JOURNAL
 #define HID_JOURNAL_COUNT 6
 #define HID_JOURNAL_LIMIT 32
+#elif defined(FUMA_A64_POINTER_JOURNAL)
+#define HID_JOURNAL_COUNT 3
 #else
 #define HID_JOURNAL_COUNT 4
 #endif
@@ -18,6 +20,10 @@
     adr x11, .LhidJournal
     str x9, [x11, #8]
     lsl w12, w9, #3
+#elif defined(FUMA_A64_POINTER_JOURNAL)
+    cmp w9, #HID_JOURNAL_COUNT
+    b.ne .Lfailure
+    mov w12, #(HID_JOURNAL_COUNT * 8)
 #else
     cmp w9, #(48 + HID_JOURNAL_COUNT)
     b.ne .Lfailure
@@ -94,6 +100,8 @@
 
 #ifdef FUMA_A64_HID_CHORD_JOURNAL
 #include "аккорд-отчётов-vz.S.inc"
+#elif defined(FUMA_A64_POINTER_JOURNAL)
+#include "указатель-журнала-vz.S.inc"
 #else
 // Профиль проверяет отчёты без модификаторов, с Enter или Esc.
 // Новое нажатие и отпускание проходят через граф перехода листов.
@@ -152,7 +160,11 @@
 
     .balign 8
 .LhidJournal:
+#ifdef FUMA_A64_POINTER_JOURNAL
+    .ascii "FUMAPTR1"
+#else
     .ascii "FUMAHID1"
+#endif
     .quad HID_JOURNAL_COUNT
 .LhidJournalPayload:
     .zero 496
