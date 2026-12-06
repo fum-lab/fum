@@ -761,6 +761,114 @@ case "${1:-}" in
         cmp "$output/vz-evaluator-expected.raw" "$disk"
         printf 'Apple VM: числовые и текстовые ответы совпали, проверены отказ и переполнение ответа\n'
         ;;
+    --vz-перенос-страниц)
+        [[ $# == 1 ]]
+        build_vz
+        build_probe
+        graph="$repo/fuma/packages/три-исполнителя/ARM64/перестановка.json"
+        assembly="$output/vz-page-graph.s"
+        "$probe" исполнить --определение "$repo/fuma/packages/три-исполнителя/переводчик.json" --вход текст < "$graph" |
+            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$assembly"
+        assemble vz-pages -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
+            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0 -DFUMA_VZ_PAGE_PROBE "-DFUMA_GRAPH=\"$assembly\""
+        temp=$(mktemp -d "$output/vz-pages.XXXXXXXX")
+        trap 'rm -rf -- "$temp"' EXIT
+        disk="$temp/disk.raw"
+        expected="$temp/expected.raw"
+        values=()
+        for input in 2 3 4; do
+            value=$(printf '[%s,3,4]' "$input" | "$probe" исполнить --определение "$graph" --вход текст |
+                jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
+            values+=("$value")
+        done
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+            my ($dir, @values) = @ARGV;
+            sub save {
+                my ($name, $bytes) = @_;
+                open(my $file, ">:raw", "$dir/$name") or die $!;
+                print {$file} $bytes or die $!;
+                close($file) or die $!;
+            }
+            my @pages = map { pack("q<", $_) . ("\0" x 504) } @values;
+            my @hashes = map { crc32($_) } @pages;
+            sub catalog {
+                my ($generation, @hashes) = @_;
+                my $body = pack("V5", $generation, $generation + 4, @hashes) . ("\0" x 488);
+                return $body . pack("V", crc32($body));
+            }
+            my @catalogs = map { catalog($_, @hashes) } (1, 2);
+            sub seed {
+                my ($old, @data) = @_;
+                return ("\0" x 512) . $old . ("\0" x 512) .
+                    join("", @data) . ("\0" x 512) . $catalogs[1];
+            }
+            save("seed", seed($catalogs[0], @pages));
+            my @wrong = @pages;
+            substr($wrong[0], 0, 8) = pack("q<", $values[0] + 1);
+            save("wrong-value", seed(catalog(1, map { crc32($_) } @wrong), @wrong));
+            substr($pages[2], 511, 1) = "\x01";
+            save("wrong-crc", seed($catalogs[0], @pages));
+            substr($pages[2], 511, 1) = "\0";
+            save("catalog", $catalogs[1]);
+            save("torn", substr($catalogs[1], 0, 16) . ("\0" x 496));
+            save("shared", $pages[2]);
+            save("reused", "\x44" x 512);
+        ' -- "$temp" "${values[@]}"
+        command_sector() {
+            /usr/bin/perl -e 'print pack("V3", @ARGV), "\0" x 500' -- "$1" "$2" "$3" > "$temp/command"
+            dd if="$temp/command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+        }
+        expected_sector() {
+            dd if="$temp/$1" of="$expected" bs=512 count=1 seek="$2" conv=notrunc 2>/dev/null
+        }
+        guest_pages() {
+            bounded "$output/vz" --проверить-arm64 "$output/vz-pages.Image" "$disk" --запись
+        }
+        recover_pages() {
+            local rc=0
+            command_sector 0 "$1" "$2"
+            cp "$disk" "$expected"
+            guest_pages > "$temp/stdout" 2> "$temp/stderr" || rc=$?
+            if [[ "${3:-успех}" == отказ ]]; then
+                [[ "$rc" == 4 && ! -s "$temp/stdout" ]]
+                cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/stderr"
+            else
+                [[ "$rc" == 0 && ! -s "$temp/stderr" ]]
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/stdout"
+            fi
+            cmp "$expected" "$disk"
+        }
+        for stage in 1 2 3 4 5 6; do
+            cp "$temp/seed" "$disk"
+            command_sector "$stage" 0 0
+            cp "$disk" "$expected"
+            if [[ "$stage" != 6 ]]; then expected_sector shared 6; fi
+            case "$stage" in
+                2) expected_sector torn 2 ;;
+                3|4|5) expected_sector catalog 2 ;;
+            esac
+            case "$stage" in
+                4) expected_sector torn 1 ;;
+                5) expected_sector catalog 1; expected_sector reused 5 ;;
+                6) expected_sector reused 5 ;;
+            esac
+            guest_pages | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$expected" "$disk"
+            case "$stage" in
+                1|2) recover_pages 3 1 ;;
+                3) recover_pages 3 2; recover_pages 1 1; recover_pages 2 2 ;;
+                4) recover_pages 3 2; recover_pages 1 2 отказ ;;
+                5) recover_pages 3 2; recover_pages 1 2; recover_pages 2 2 ;;
+                6) recover_pages 3 1 отказ ;;
+            esac
+            printf 'Apple VM: точка переноса %s проверена\n' "$stage"
+        done
+        for control in wrong-value wrong-crc; do
+            cp "$temp/$control" "$disk"
+            recover_pages 1 1 отказ
+        done
+        printf 'Apple VM: обе версии по 0x0000123456789000, результат FUMA %s, %s, общая страница %s\n' "${values[@]}"
+        ;;
     --vz-атомики-ram)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
         build_vz
