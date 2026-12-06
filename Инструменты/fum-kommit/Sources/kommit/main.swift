@@ -242,6 +242,10 @@ struct ОшибкаДоставки: Error {
 @MainActor
 func vypolnitj() throws {
     let argumentyi = CommandLine.arguments
+    if argumentyi.count == 4, argumentyi[1] == "показать-время" {
+        try показатьВремяКоммита(каталог: argumentyi[2], oid: argumentyi[3])
+        return
+    }
     guard argumentyi.count >= 3, argumentyi[2].hasPrefix("/") else { throw Oshibka.argumentyi }
     let repo = Repozitorij(korenj: argumentyi[2])
     if argumentyi[1] == "obnovitj-redaktor" {
@@ -260,8 +264,15 @@ func vypolnitj() throws {
 
     guard argumentyi.count >= 4 else { throw Oshibka.argumentyi }
     if argumentyi[1] == "plan" {
+        let замеры = КаталогЗамеровКоммита(корень: repo.korenj)
+        let часы = замеры.map { _ in ЧасыКоммита() }
+        let начало = часы?.сейчас
         let plan = try repo.snimok(puti: Array(argumentyi.dropFirst(3)))
         try repo.проверитьРост(plan, пути: Array(argumentyi.dropFirst(3)), сообщение: nil)
+        if let начало, let часы, let замеры {
+            let подготовка = ПодготовкаЗамераКоммита(снимок: plan, интервал: часы.интервал(с: начало))
+            замеры.сохранить(подготовка, имя: подготовка.имя)
+        }
         print(plan.vetka)
         print(plan.baza)
         print(plan.derevo)
@@ -287,6 +298,9 @@ func vypolnitj() throws {
     let безУстановки = argumentyi[nachaloPutej] == "--без-установки"
     let puti = Array(argumentyi.dropFirst(nachaloPutej + (безУстановки ? 1 : 0)))
     guard !puti.isEmpty else { throw Oshibka.argumentyi }
+    let замеры = КаталогЗамеровКоммита(корень: repo.korenj)
+    let часы = замеры.map { _ in ЧасыКоммита() }
+    let началоПроверок = часы?.сейчас
     let tekuschij = try repo.snimok(puti: puti)
     guard tekuschij.vetka == argumentyi[3], tekuschij.baza == argumentyi[4], tekuschij.derevo == argumentyi[5],
           let адрес = tekuschij.назначение.адресОтправки,
@@ -320,9 +334,13 @@ func vypolnitj() throws {
     var запись = ["-c", "commit.gpgsign=false", "commit-tree", tekuschij.derevo, "-p", tekuschij.baza]
     if let кандидат { запись += ["-p", кандидат] }
     запись += ["-m", сообщение]
+    let проверки = началоПроверок.flatMap { часы?.интервал(с: $0) }
+    let подготовка = замеры?.прочитатьПодготовку(tekuschij)
+    let началоGit = часы?.сейчас
     let kommit = try repo.stroka(repo.git(параметры: запись, средаВызова: avtorstvo))
     guard try repo.snimok(puti: puti) == tekuschij else { throw Oshibka.sostoyaniye }
     _ = try repo.git("update-ref", "-m", "fum-kommit", tekuschij.vetka, kommit, tekuschij.baza)
+    let git = началоGit.flatMap { часы?.интервал(с: $0) }
     print(kommit)
     if tekuschij.основная, !безУстановки {
         do {
@@ -333,7 +351,15 @@ func vypolnitj() throws {
             FileHandle.standardError.write(Data("Коммит сохранён. Запуск обновления редактора: \(error).\n".utf8))
         }
     }
+    let началоДоставки = часы?.сейчас
+    var подтверждена = false
+    defer {
+        let доставка = началоДоставки.flatMap { часы?.интервал(с: $0) }
+        замеры?.сохранить(КвитанцияВремениКоммита(коммит: kommit, подготовка: подготовка, проверки: проверки,
+            git: git, доставка: доставка, сборка: nil, доставкаПодтверждена: подтверждена), имя: "коммит-\(kommit).json")
+    }
     try repo.отправить(kommit, в: tekuschij.vetka, по: адрес)
+    подтверждена = true
 }
 
 do {
@@ -354,6 +380,7 @@ do {
     Otkaz fum-kommit.
     коммит-по-метаданным <корень> <ветка> <родитель> <дерево> <сообщение> <модель> <усилие> [--без-установки] <пути...>
     plan <korenj> <puti...>
+    показать-время <каталог-квитанций> <OID>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> [--без-установки] <puti...>
     kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> [--без-установки] <puti...>
     слияние-с-моделью <корень> <ветка> <основа> <дерево> <сообщение> <JSONL> <UUID-задачи> <UUID-хода> <OID-кандидата> [--без-установки] <пути...>
