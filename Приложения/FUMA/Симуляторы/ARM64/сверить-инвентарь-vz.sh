@@ -27,6 +27,7 @@ jq -e '."слова" | length > 0 and
 
 : > "$build/таймер.json"
 sve_check=не-запрошена
+require_block=false
 if [[ ${2:-} == --исполнение ]]; then
     sve_check=неприменима
     if jq -e '."признаки".FEAT_SVE == false' "$build/условия.json" >/dev/null; then
@@ -43,8 +44,10 @@ if [[ ${2:-} == --исполнение ]]; then
         while IFS= read -r mode; do
             bash "$p/проверить.sh" "$mode" --vz --квитанция
         done <<< "$modes"
+        bash "$p/проверить.sh" --vz-запись --квитанция
     } > "$build/квитанции.jsonl"
     [[ -s "$build/квитанции.jsonl" ]]
+    require_block=true
 else
     : > "$build/квитанции.jsonl"
 fi
@@ -60,5 +63,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     --slurpfile formResources "$p/ресурсы-форм-a64.json" \
     --slurpfile registers "$build/регистры.json" --slurpfile evidence "$p/свидетельства-a64.json" \
     -f "$p/сверить-свидетельства-a64.jq" "$build/формы.json" |
-    jq -e --arg sveCheck "$sve_check" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
+    jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
       -f "$p/сверить-квитанции-графов-vz.jq"

@@ -575,29 +575,74 @@ case "${1:-}" in
               else to_entries | map({key: $names[.key], value}) | from_entries end'
         ;;
     --vz-запись)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
-        assemble vz-block-write -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23
+        graphs="$repo/fuma/packages/три-исполнителя"
+        build="$repo/.fum-sdk/граф-три-исполнителя"
+        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        source="$graphs/ARM64/перестановка.json"
+        assembly="$output/vz-write-graph.s"
+        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$assembly"
         disk=$(mktemp "$output/vz-write.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
-        printf 5 > "$disk"
+        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
+            -DFUMA_VZ_BLOCK "-DFUMA_GRAPH=\"$assembly\"")
+        receipts=()
+        for case_row in '2:11:47' '5:23:95'; do
+            IFS=: read -r operand expected replay <<< "$case_row"
+            for pair in "$operand:$expected" "$expected:$replay"; do
+                IFS=: read -r input result <<< "$pair"
+                actual=$(printf '[%s,3,4]' "$input" | "$probe" исполнить --определение "$source" --вход текст |
+                    jq -er '."результат"."значение"')
+                [[ "$actual" == "$result" ]]
+            done
+            assemble vz-block-write "${common[@]}" -DFUMA_VZ_WRITE "-DFUMA_EXPECTED=$expected"
+            printf '%s' "$operand" > "$disk"
+            truncate -s 4096 "$disk"
+            bounded "$output/vz" --проверить-arm64 "$output/vz-block-write.Image" "$disk" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            printf '%s' "$operand" > "$output/vz-write-expected.raw"
+            truncate -s 4096 "$output/vz-write-expected.raw"
+            printf '%b' "\\$(printf '%03o' "$expected")" |
+                dd of="$output/vz-write-expected.raw" bs=1 seek=512 conv=notrunc 2>/dev/null
+            cmp "$output/vz-write-expected.raw" "$disk"
+            disk_hash=$(shasum -a 256 < "$disk" | cut -d' ' -f1)
+            assemble vz-block-reopen "${common[@]}" -DFUMA_VZ_SAVED_RESULT "-DFUMA_EXPECTED=$replay"
+            bounded "$output/vz" --проверить-arm64 "$output/vz-block-reopen.Image" "$disk" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$output/vz-write-expected.raw" "$disk"
+            if [[ ${2:-} == --квитанция ]]; then
+                mode="--vz-запись:$operand:запись"
+                receipts+=("$(graph_receipt "$source" "$assembly" 1 null vz-block-write |
+                    jq -c --arg disk "$disk_hash" --argjson input "$operand" --argjson result "$expected" '
+                        . + {"virtioBlock":{"секторВхода":0,"секторРезультата":1,
+                                           "операнд":$input,"результат":$result,"дискSHA256":$disk}}')")
+                mode="--vz-запись:$operand:чтение"
+                receipts+=("$(graph_receipt "$source" "$assembly" 1 null vz-block-reopen |
+                    jq -c --arg disk "$disk_hash" --argjson input "$expected" --argjson result "$replay" '
+                        . + {"virtioBlock":{"секторВхода":1,"операнд":$input,
+                                           "результат":$result,"дискSHA256":$disk}}')")
+            else
+                printf 'VirtIO PCI: %s → %s → сектор 1 → %s\n' "$operand" "$expected" "$replay"
+            fi
+        done
+        printf x > "$disk"
         truncate -s 4096 "$disk"
+        cp "$disk" "$output/vz-write-invalid.raw"
+        status=0
         bounded "$output/vz" --проверить-arm64 "$output/vz-block-write.Image" "$disk" --запись \
-            > "$output/vz-block-write.stdout"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-block-write.stdout"
-        printf 5 > "$output/vz-write-expected.raw"
-        truncate -s 4096 "$output/vz-write-expected.raw"
-        printf '\027' | dd of="$output/vz-write-expected.raw" bs=1 seek=512 conv=notrunc 2>/dev/null
-        cmp "$output/vz-write-expected.raw" "$disk"
-        assemble vz-block-reopen -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-            -DFUMA_VZ_BLOCK -DFUMA_VZ_SAVED_RESULT -DFUMA_EXPECTED=95
-        bounded "$output/vz" --проверить-arm64 "$output/vz-block-reopen.Image" "$disk" \
-            > "$output/vz-block-reopen.stdout"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-block-reopen.stdout"
-        cmp "$output/vz-write-expected.raw" "$disk"
-        printf 'VirtIO PCI: повторное открытие сектора 1 → 95\n'
-        printf 'VirtIO PCI: 5 → 23 → сектор 1\n'
+            > "$output/vz-write-invalid.stdout" 2> "$output/vz-write-invalid.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-write-invalid.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-write-invalid.stderr"
+        cmp "$output/vz-write-invalid.raw" "$disk"
+        if [[ ${2:-} == --квитанция ]]; then
+            printf '%s\n' "${receipts[@]}"
+        else
+            printf 'VirtIO PCI: неверный вход отклонён, диск совпал побайтно\n'
+        fi
         ;;
     --vz-блок)
         [[ $# == 1 ]]

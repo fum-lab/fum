@@ -20,6 +20,24 @@ else
           else . end)
     | . + {"исполнениеГрафовVZ": $receipts}
 end
+| [$receipts[] | select(has("virtioBlock") or (."сценарий" | startswith("--vz-запись:")))] as $block
+| if ($ARGS.named.requireBlock == true and ($block | length) == 0)
+     or any($block[]; ."граф" != "перестановка" or ."входов" != 1
+            or (.virtioBlock."дискSHA256" | type != "string" or (test("^[0-9a-f]{64}$") | not)))
+  then error("Неверная квитанция VirtIO Block")
+  elif any($block | group_by(.virtioBlock."дискSHA256")[];
+       sort_by(.virtioBlock."секторВхода") as $pair
+       | $pair[0].virtioBlock as $write | $pair[1].virtioBlock as $read
+       | ("--vz-запись:" + ($write."операнд" | tostring) + ":") as $prefix
+       | ($pair | length) != 2 or $write."секторВхода" != 0 or $write."секторРезультата" != 1
+         or $read."секторВхода" != 1 or ($read | has("секторРезультата"))
+         or $write."результат" != $read."операнд"
+         or any([$write."операнд", $write."результат", $read."результат"][];
+                type != "number" or floor != . or . < 0 or . > 255)
+         or $write."операнд" > 9
+         or $pair[0]."сценарий" != ($prefix + "запись")
+         or $pair[1]."сценарий" != ($prefix + "чтение"))
+  then error("Повторное открытие VirtIO Block не соответствует записи") else . end
 | ($ARGS.named.sveCheck // "не-запрошена") as $sveCheck
 | if $sveCheck == "не-запрошена" then .
   elif $sveCheck == "неприменима" then . + {"проверкаОтказаSVE": {"статус": $sveCheck}}
