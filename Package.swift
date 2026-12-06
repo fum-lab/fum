@@ -12,6 +12,7 @@ let package = Package(
         .executable(name: "fum-kommit", targets: ["kommit"]),
         .executable(name: "fum-modelj-khoda", targets: ["modeljkhoda"]),
         .executable(name: "fum-dispetcher-processov", targets: ["ДиспетчерПроцессов"]),
+        .executable(name: "fum-podgotovitj-agenta", targets: ["ПодготовкаАгента"]),
         .executable(name: "fum-vremya-testov", targets: ["ВремяТестовFUMA"]),
         .library(name: "FUMProcessProtocol", targets: ["FUMProcessProtocol"]),
         .executable(name: "fum-process-supervisor", targets: ["FUMProcessSupervisor"]),
@@ -48,6 +49,11 @@ let package = Package(
             name: "ДиспетчерПроцессов",
             dependencies: ["ПланировщикПроцессов"],
             path: "Инструменты/fum-dispetcher-processov/Sources/ДиспетчерПроцессов",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+        ),
+        .executableTarget(
+            name: "ПодготовкаАгента",
+            path: "Инструменты/fum-podgotovitj-agenta/Sources",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .testTarget(

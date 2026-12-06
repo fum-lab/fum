@@ -43,7 +43,10 @@ private func prochitatj(_ jsonl: String, ozhidayemayaZadacha: UUID = zadacha) th
 @Test func khvostNeIspoljzuyetStaryijKhod() throws {
     let zapolnitelj = "{\"type\":\"event_msg\",\"payload\":\"" + String(repeating: "x", count: 8192) + "\"}\n"
     let promezhutok = String(repeating: zapolnitelj, count: 145)
-    #expect(try prochitatj(zagolovok() + kontekst(khod, "outside-budget") + promezhutok) == nil)
+    #expect(try prochitatj(zagolovok() + kontekst(khod, "long-turn", usiliye: "low") + promezhutok)?.imyaAvtora
+            == "FUM Codex [long-turn; effort=low]")
+    let sverkhPredela = String(repeating: zapolnitelj, count: 520)
+    #expect(try prochitatj(zagolovok() + kontekst(khod, "outside-budget") + sverkhPredela) == nil)
     #expect(try prochitatj(zagolovok() + promezhutok + kontekst(khod, "within-budget"))?.modelj == "within-budget")
 }
 

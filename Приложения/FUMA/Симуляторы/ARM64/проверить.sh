@@ -5,7 +5,8 @@ source_dir=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$source_dir/../../../.." && pwd -P)
 llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 qemu=${FUMA_QEMU_ARM64:-/opt/homebrew/bin/qemu-system-aarch64}
-output="$repo/.fum-sdk/голая-машина-arm64"
+output=${FUMA_A64_OUTPUT:-"$repo/.fum-sdk/голая-машина-arm64"}
+[[ "$output" == /* ]] || exit 2
 mkdir -p "$output"
 
 assemble() {
@@ -34,9 +35,25 @@ bounded() {
 }
 
 build_vz() {
+    if [[ -n ${FUMA_A64_GRAPH_PROBE:-} ]]; then
+        [[ -x "$output/vz" ]]
+        return
+    fi
     xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
         "$source_dir/../VZ/Машина.swift" -o "$output/vz"
     codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
+}
+
+build_probe() {
+    if [[ -n ${FUMA_A64_GRAPH_PROBE:-} ]]; then
+        probe=$FUMA_A64_GRAPH_PROBE
+        [[ "$probe" == /* && -x "$probe" ]]
+        return
+    fi
+    local build="$repo/.fum-sdk/граф-три-исполнителя"
+    swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+        --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+    probe="$build/debug/FUMStructuringOperatorMemoryProbe"
 }
 
 check_system_accesses() {
@@ -80,15 +97,19 @@ case "${1:-}" in
         printf 'FUMA:11\n' | cmp - "$output/qemu.stdout"
         cat "$output/qemu.stdout"
         ;;
+    --подготовить-vz)
+        [[ $# == 1 && -n ${FUMA_A64_OUTPUT:-} && -z ${FUMA_A64_GRAPH_PROBE:-} ]] || exit 2
+        [[ ! -e "$output/vz" && ! -e "$output/FUMStructuringOperatorMemoryProbe" ]] || exit 2
+        build_vz
+        build_probe
+        cp "$probe" "$output/FUMStructuringOperatorMemoryProbe"
+        ;;
     --таймер|--таймер-gicv3|--журнал-таймера)
         [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && ( "$2" == --vz || "$2" == --захват-vz || "$2" == --захват-только-vz ) ) ||
            ( $# == 3 && "$1" == --журнал-таймера && "$2" == --захват-только-vz && "$3" == --квитанция ) ]] || exit 2
         if [[ ${3:-} == --квитанция ]]; then exec 3>&1 1>&2; fi
         graphs="$repo/fuma/packages/три-исполнителя"
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         graph="$graphs/ARM64/перестановка.json"
         translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
             jq -ce '."результат"."значение" | fromjson')
@@ -389,12 +410,8 @@ case "${1:-}" in
            ( $# == 3 && "$2" == --vz && "$3" == --квитанция ) ]] || exit 2
         mode=$1
         if [[ ${2:-} == --vz ]]; then build_vz; fi
-        local_package="$repo/Прототипы/память-структурирующих-операторов"
         graphs="$repo/fuma/packages/три-исполнителя"
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$local_package" --scratch-path "$build" --jobs 3 \
-            --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         quick=$(jq -er '.[] | select(has("быстрыйОтвет")) |
             [."граф", ."быстрыйОтвет"] | @tsv' "$graphs/ARM64/эталоны.json")
         while IFS=$'\t' read -r name expected; do
@@ -469,6 +486,20 @@ case "${1:-}" in
             word=2518e3e0
             message='ARM64 SVE: поле признака равно нулю, PTRUE вызвала исключение из EL0'
         fi
+        direct=false
+        if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+            current_word=$(jq -er -L "$source_dir" --arg scenario --vz-привилегии \
+                -f "$source_dir/сверить-привилегии-vz.jq" "$FUMA_A64_GRAPH_FORMS")
+            [[ "$current_word" == d538424b ]]
+            common+=("-DFUMA_CURRENTEL_WORD=0x$current_word")
+            if [[ $1 == --vz-sve-недоступен ]]; then
+                sve_word=$(jq -er -L "$source_dir" --arg scenario "$1" \
+                    -f "$source_dir/сверить-привилегии-vz.jq" "$FUMA_A64_GRAPH_FORMS")
+                [[ "$sve_word" == "$word" ]]
+                common+=("-DFUMA_PTRUE_WORD=0x$sve_word")
+            fi
+            direct=true
+        fi
         assemble vz-el0 "${common[@]}" -DFUMA_EL0_TRAP=0
         if [[ $1 == --vz-sve-недоступен ]]; then
             "$llvm_bin/llvm-objdump" -d --mattr=+sve "$output/vz-el0.o" |
@@ -493,23 +524,46 @@ case "${1:-}" in
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-el0-control.stderr"
         cmp "$disk" <(printf 5; head -c 4095 /dev/zero)
         if [[ ${2:-} == --квитанция ]]; then
-            jq -cn --arg scenario "$1" --arg word "$word" \
+            jq -cn --arg scenario "$1" --arg word "$word" --argjson direct "$direct" \
                 --arg image "$(shasum -a 256 < "$output/vz-el0.Image" | cut -d' ' -f1)" \
                 --arg control "$(shasum -a 256 < "$output/vz-el0-control.Image" | cut -d' ' -f1)" \
                 '{"сценарий":$scenario,"слово":$word,"образSHA256":$image,"контрольSHA256":$control,
-                  "уровеньЧтенияCurrentEL":1,"уровеньОтказа":0,"классИсключения":0,"подменаОтклонена":true}'
+                  "уровеньЧтенияCurrentEL":1,"уровеньОтказа":0,"классИсключения":0,"подменаОтклонена":true}
+                  | if $direct then . + {"прямаяКодировка":true} else . end'
         else
             printf '%s\n' "$message"
         fi
         ;;
-    --vz-crc32)
+    --vz-атомики-ram)
         [[ $# == 1 ]]
+        build_vz
+        common=(-DFUMA_VZ -DFUMA_VZ_RAM_ATOMICS -DFUMA_EXPECTED=42)
+        assemble vz-ram-atomics "${common[@]}"
+        assemble vz-ram-atomics-control "${common[@]}" -DFUMA_RAM_NO_MMU
+        for image in vz-ram-atomics vz-ram-atomics-control; do
+            bounded "$output/vz" --проверить-arm64 "$output/$image.Image" > "$output/$image.stdout"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$image.stdout"
+        done
+        printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
+        ;;
+    --vz-crc32)
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         disk=$(mktemp "$output/vz-crc32.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
             -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_CPU -DFUMA_EXPECTED=23)
+        direct=false
+        if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+            generated_word=$(jq -er -L "$source_dir" --argjson encode true \
+                -f "$source_dir/сверить-crc32-vz.jq" "$FUMA_A64_GRAPH_FORMS")
+            [[ "$generated_word" == 1ace418c ]]
+            common+=("-DFUMA_CRC32B_WORD=0x$generated_word")
+            direct=true
+        fi
         assemble vz-crc32 -march=armv8-a+crc "${common[@]}" -DFUMA_CRC_FEATURE=1
+        word=$("$llvm_bin/llvm-objdump" -d "$output/vz-crc32.o" | awk '$3 == "crc32b" {print $2}')
+        [[ "$word" == 1ace418c ]]
         printf 5 > "$disk"
         truncate -s 4096 "$disk"
         bounded "$output/vz" --проверить-arm64 "$output/vz-crc32.Image" "$disk" --запись \
@@ -525,8 +579,17 @@ case "${1:-}" in
             > "$output/vz-crc32-control.stdout" 2> "$output/vz-crc32-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-crc32-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-crc32-control.stderr"
-        dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
-        printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
+        cmp "$disk" <(printf 5; head -c 4095 /dev/zero)
+        if [[ ${2:-} == --квитанция ]]; then
+            jq -cn --arg word "$word" --argjson direct "$direct" \
+                --arg image "$(shasum -a 256 < "$output/vz-crc32.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/vz-crc32-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-crc32","слово":$word,"образSHA256":$image,"контрольSHA256":$control,
+                  "уровень":1,"вход":"123456789","результат":"cbf43926","подменаОтклонена":true}
+                  | if $direct then . + {"прямаяКодировка":true} else . end'
+        else
+            printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
+        fi
         ;;
     --vz-shl)
         [[ $# == 1 ]] || exit 2
@@ -616,14 +679,11 @@ case "${1:-}" in
               then error("Неверный снимок регистров")
               else to_entries | map({key: $names[.key], value}) | from_entries end'
         ;;
-    --vz-запись|--vz-запись64)
+    --vz-запись|--vz-запись64|--vz-запись-mmu)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         graphs="$repo/fuma/packages/три-исполнителя"
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         source="$graphs/ARM64/перестановка.json"
         assembly="$output/vz-write-graph.s"
         translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
@@ -632,6 +692,9 @@ case "${1:-}" in
         disk=$(mktemp "$output/vz-write.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK)
+        if [[ $1 == --vz-запись-mmu ]]; then
+            common+=(-DFUMA_VZ_BLOCK_MMU)
+        fi
         graph_arg="-DFUMA_GRAPH=\"$assembly\""
         if [[ $1 == --vz-запись64 ]]; then
             # Вход: метка и три Int64. Выход: метка, Int64 и восьмибайтовый признак успеха.
@@ -728,12 +791,12 @@ case "${1:-}" in
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             cmp "$output/vz-write-expected.raw" "$disk"
             if [[ ${2:-} == --квитанция ]]; then
-                mode="--vz-запись:$operand:запись"
+                mode="$1:$operand:запись"
                 receipts+=("$(graph_receipt "$source" "$assembly" 1 null vz-block-write |
                     jq -c --arg disk "$disk_hash" --argjson input "$operand" --argjson result "$expected" '
                         . + {"virtioBlock":{"секторВхода":0,"секторРезультата":1,
                                            "операнд":$input,"результат":$result,"дискSHA256":$disk}}')")
-                mode="--vz-запись:$operand:чтение"
+                mode="$1:$operand:чтение"
                 receipts+=("$(graph_receipt "$source" "$assembly" 1 null vz-block-reopen |
                     jq -c --arg disk "$disk_hash" --argjson input "$expected" --argjson result "$replay" '
                         . + {"virtioBlock":{"секторВхода":1,"операнд":$input,
@@ -802,10 +865,7 @@ case "${1:-}" in
                 export_name=Vulkan
                 ;;
         esac
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         graph="$repo/fuma/packages/три-исполнителя/ARM64/перестановка.json"
         for step in 1 2; do
             for input in 1 4; do
@@ -891,10 +951,7 @@ case "${1:-}" in
         name=$(jq -er --arg mode "$mode" '.[] | select(."режим" == $mode) | ."граф"' \
             "$graphs/ARM64/эталоны.json") || exit 2
         if [[ -n ${2:-} ]]; then build_vz; fi
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         if [[ $name == программа ]]; then
             source="$graphs/программа.json"
             fixtures="$graphs/входы.json"

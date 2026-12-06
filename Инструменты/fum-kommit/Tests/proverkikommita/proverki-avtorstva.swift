@@ -186,3 +186,56 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     #expect(try git("ls-remote", "--refs", второйПриёмник).isEmpty)
     #expect(try git("-C", второйПриёмник, "rev-parse", ветка) == git("rev-parse", "HEAD"))
 }
+
+@Test func слияниеТочногоПроверенногоДерева() throws {
+    let каталог = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+        .appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    func git(_ аргументы: String...) throws -> String {
+        try zapustitj("/usr/bin/git", ["-C", каталог.path, "-c", "core.hooksPath=/dev/null",
+            "-c", "user.name=FUM Codex", "-c", "user.email=fixture@example.invalid"] + аргументы)
+            .trimmingCharacters(in: .newlines)
+    }
+    let ветка = "refs/heads/fum-lab/fum/master"
+    let приёмник = каталог.appendingPathComponent("origin.git").path
+    _ = try git("init", "-q", "-b", "fum-lab/fum/master")
+    let корень = try git("rev-parse", "--show-toplevel")
+    _ = try git("init", "--bare", "-q", приёмник)
+    _ = try git("remote", "add", "origin", приёмник)
+    let путь = "fixture.txt"
+    let файл = каталог.appendingPathComponent(путь)
+    try Data("основа\n".utf8).write(to: файл)
+    _ = try git("add", "--", путь)
+    _ = try git("commit", "-qm", "base")
+    let основа = try git("rev-parse", "HEAD")
+    try Data("проверенный кандидат\n".utf8).write(to: файл)
+    _ = try git("add", "--", путь)
+    let дерево = try git("write-tree")
+    let кандидат = try git("commit-tree", дерево, "-p", основа, "-m", "candidate")
+    let чужой = try git("commit-tree", дерево, "-m", "foreign")
+    let другоеДерево = try git("commit-tree", "HEAD^{tree}", "-p", основа, "-m", "different tree")
+    let журнал = каталог.appendingPathComponent("fixture.jsonl")
+    let задача = UUID(), ход = UUID()
+    try Data("""
+    {"type":"session_meta","payload":{"id":"\(задача)"}}
+    {"type":"turn_context","payload":{"turn_id":"\(ход)","model":"test-model","effort":"low"}}
+
+    """.utf8).write(to: журнал)
+    let инструмент = Bundle(for: PaketProverok.self).bundleURL.deletingLastPathComponent()
+        .appendingPathComponent("fum-kommit").path
+    let команда = ["слияние-с-моделью", корень, ветка, основа, дерево, "merge candidate",
+                   журнал.path, задача.uuidString, ход.uuidString]
+    for отказ in [основа, чужой, другоеДерево, String(кандидат.prefix(12))] {
+        _ = try zapustitj(инструмент, команда + [отказ, путь], код: 1)
+        #expect(try git("rev-parse", "HEAD") == основа)
+        #expect(try git("ls-remote", "--refs", приёмник).isEmpty)
+    }
+    let слияние = try zapustitj(инструмент, команда + [кандидат, путь])
+        .trimmingCharacters(in: .newlines)
+    #expect(try git("rev-parse", "HEAD") == слияние)
+    #expect(try git("show", "-s", "--format=%P", "HEAD") == "\(основа) \(кандидат)")
+    #expect(try git("rev-parse", "HEAD^{tree}") == дерево)
+    #expect(try git("show", "-s", "--format=%an", "HEAD") == "FUM Codex [test-model; effort=low]")
+    #expect(try git("ls-remote", "--refs", приёмник) == "\(слияние)\t\(ветка)")
+}

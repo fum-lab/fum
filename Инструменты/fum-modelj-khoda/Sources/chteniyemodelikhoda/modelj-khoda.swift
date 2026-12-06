@@ -4,6 +4,7 @@ import Foundation
 package enum ModeljKhoda {
     static let predelZagolovka = 64 * 1024
     static let predelKhvosta = 1024 * 1024
+    static let предельныйХвостДлинногоХода = 4 * predelKhvosta
 
     package struct Atributy {
         package let modelj: String
@@ -97,33 +98,45 @@ package enum ModeljKhoda {
             return nil
         }
 
-        let dlina = min(Int(clamping: razmer), predelKhvosta)
-        let nachalo = razmer - UInt64(dlina)
-        try fajl.seek(toOffset: nachalo)
-        guard let khvost = try fajl.read(upToCount: dlina), khvost.count == dlina,
-              khvost.last == 10 else { diagnostika("tail-incomplete"); return nil }
+        func прочитатьХвост(предел: Int) throws -> (сформирован: Bool, атрибуты: Atributy?) {
+            let dlina = min(Int(clamping: razmer), предел)
+            let nachalo = razmer - UInt64(dlina)
+            try fajl.seek(toOffset: nachalo)
+            guard let khvost = try fajl.read(upToCount: dlina), khvost.count == dlina,
+                  khvost.last == 10 else { diagnostika("tail-incomplete"); return (false, nil) }
 
-        // Pri nenulevom smeschenii nachalo pervoj stroki mozhet byitj za predelom chteniya.
-        let stroki = khvost.split(separator: 10, omittingEmptySubsequences: false)
-        var atributy: Atributy?
-        for stroka in (nachalo == 0 ? stroki[...] : stroki.dropFirst()).dropLast() {
-            if stroka.isEmpty { continue }
-            let bajtyi = Data(stroka)
-            let zapisj = try dekoder.decode(Zapisj.self, from: bajtyi)
-            if zapisj.tip == "session_meta" && (nachalo != 0 || stroka.startIndex != khvost.startIndex) {
-                return nil
+            // Pri nenulevom smeschenii nachalo pervoj stroki mozhet byitj za predelom chteniya.
+            let stroki = khvost.split(separator: 10, omittingEmptySubsequences: false)
+            var atributy: Atributy?
+            for stroka in (nachalo == 0 ? stroki[...] : stroki.dropFirst()).dropLast() {
+                if stroka.isEmpty { continue }
+                let bajtyi = Data(stroka)
+                let zapisj = try dekoder.decode(Zapisj.self, from: bajtyi)
+                if zapisj.tip == "session_meta" && (nachalo != 0 || stroka.startIndex != khvost.startIndex) {
+                    return (false, nil)
+                }
+                guard zapisj.tip == "turn_context" else { continue }
+                let kontekst = try dekoder.decode(Kontekst.self, from: bajtyi).soderzhaniye
+                guard kontekst.idKhoda == khod else { continue }
+                guard let modelj = kontekst.modelj, dopustimyjIdentifikator(modelj) else { return (false, nil) }
+                let usiliye = kontekst.usiliye.flatMap { dopustimyjIdentifikator($0) ? $0 : nil }
+                if let predyduschie = atributy {
+                    guard predyduschie.modelj == modelj else { return (false, nil) }
+                    atributy = Atributy(modelj: modelj, usiliye: predyduschie.usiliye == usiliye ? usiliye : nil)
+                } else {
+                    atributy = Atributy(modelj: modelj, usiliye: usiliye)
+                }
             }
-            guard zapisj.tip == "turn_context" else { continue }
-            let kontekst = try dekoder.decode(Kontekst.self, from: bajtyi).soderzhaniye
-            guard kontekst.idKhoda == khod else { continue }
-            guard let modelj = kontekst.modelj, dopustimyjIdentifikator(modelj) else { return nil }
-            let usiliye = kontekst.usiliye.flatMap { dopustimyjIdentifikator($0) ? $0 : nil }
-            if let predyduschie = atributy {
-                guard predyduschie.modelj == modelj else { return nil }
-                atributy = Atributy(modelj: modelj, usiliye: predyduschie.usiliye == usiliye ? usiliye : nil)
-            } else {
-                atributy = Atributy(modelj: modelj, usiliye: usiliye)
-            }
+            return (true, atributy)
+        }
+
+        let обычный = try прочитатьХвост(предел: predelKhvosta)
+        guard обычный.сформирован else { return nil }
+        var atributy = обычный.атрибуты
+        if atributy == nil, razmer > UInt64(predelKhvosta) {
+            let длинный = try прочитатьХвост(предел: предельныйХвостДлинногоХода)
+            guard длинный.сформирован else { return nil }
+            atributy = длинный.атрибуты
         }
 
         var konechnoye = stat()

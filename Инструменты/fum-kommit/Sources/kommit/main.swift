@@ -151,6 +151,14 @@ struct Repozitorij {
         return Snimok(vetka: vetka, baza: baza, derevo: derevo)
     }
 
+    func проверитьКандидатаСлияния(_ кандидат: String, снимок: Snimok) throws {
+        guard кандидат != снимок.baza,
+              try stroka(git("rev-parse", "--verify", "--end-of-options", "\(кандидат)^{commit}")) == кандидат,
+              try stroka(git("rev-parse", "--verify", "\(кандидат)^{tree}")) == снимок.derevo
+        else { throw Oshibka.sostoyaniye }
+        _ = try git("merge-base", "--is-ancestor", снимок.baza, кандидат)
+    }
+
     func ustanovitjAvtorstvo(_ snimok: Snimok) throws -> [String: String] {
         let polya: [String]
         if snimok.vetka == glavnayaVetka {
@@ -215,9 +223,10 @@ func vypolnitj() throws {
         return
     }
 
-    let sModelju = argumentyi[1] == "kommit-s-modelju"
+    let слияние = argumentyi[1] == "слияние-с-моделью"
+    let sModelju = argumentyi[1] == "kommit-s-modelju" || слияние
     let метаданные = argumentyi[1] == "коммит-по-метаданным"
-    let nachaloPutej = sModelju ? 10 : (метаданные ? 9 : 7)
+    let nachaloPutej = слияние ? 11 : (sModelju ? 10 : (метаданные ? 9 : 7))
     guard sModelju || метаданные || argumentyi[1] == "kommit", argumentyi.count > nachaloPutej,
           !argumentyi[6].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     else { throw Oshibka.argumentyi }
@@ -236,6 +245,10 @@ func vypolnitj() throws {
     guard tekuschij == ozhidayemyij else { throw Oshibka.sostoyaniye }
     if tekuschij.vetka == glavnayaVetka, !sModelju, !метаданные {
         throw Oshibka.bypassAttribution
+    }
+    let кандидат = слияние ? argumentyi[10] : nil
+    if let кандидат {
+        try repo.проверитьКандидатаСлияния(кандидат, снимок: tekuschij)
     }
     try repo.проверитьРост(tekuschij, пути: puti, сообщение: argumentyi[6])
 
@@ -257,10 +270,10 @@ func vypolnitj() throws {
             сообщение += "\nCodex-Turn-Context-Effort: \(усилие)"
         }
     }
-    let kommit = try repo.stroka(repo.git(
-        "-c", "commit.gpgsign=false", "commit-tree", tekuschij.derevo,
-        "-p", tekuschij.baza, "-m", сообщение, средаВызова: avtorstvo
-    ))
+    var запись = ["-c", "commit.gpgsign=false", "commit-tree", tekuschij.derevo, "-p", tekuschij.baza]
+    if let кандидат { запись += ["-p", кандидат] }
+    запись += ["-m", сообщение]
+    let kommit = try repo.stroka(repo.git(параметры: запись, средаВызова: avtorstvo))
     guard try repo.snimok(puti: puti) == tekuschij else { throw Oshibka.sostoyaniye }
     _ = try repo.git("update-ref", "-m", "fum-kommit", tekuschij.vetka, kommit, tekuschij.baza)
     print(kommit)
@@ -296,6 +309,7 @@ do {
     plan <korenj> <puti...>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> <puti...>
     kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> <puti...>
+    слияние-с-моделью <корень> <ветка> <основа> <дерево> <сообщение> <JSONL> <UUID-задачи> <UUID-хода> <OID-кандидата> <пути...>
     obnovitj-redaktor <korenj> [--дождаться]
     """
     FileHandle.standardError.write(Data(podskazka.utf8))

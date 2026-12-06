@@ -51,6 +51,34 @@
 #endif
 
 .Lstart:
+#ifdef FUMA_VZ_RAM_ATOMICS
+#ifdef FUMA_RAM_NO_MMU
+    adr x0, .LramVectors
+    msr VBAR_EL1, x0
+    isb
+#else
+    bl .LmapNormalRAM
+#endif
+    adr x0, .LramCell
+.LramLoad:
+    ldaxr x1, [x0]
+    cmp x1, #41
+    b.ne .Lfailure
+    add x1, x1, #1
+    stlxr w2, x1, [x0]
+    cbnz w2, .LramLoad
+    ldr x1, [x0]
+    cmp x1, #FUMA_EXPECTED
+    b.ne .Lfailure
+#ifdef FUMA_RAM_NO_MMU
+    b .Lfailure // Контроль засчитывается только через обработчик исключения.
+#else
+    b .Lstop
+#endif
+    .balign 8
+.LramCell:
+    .quad 41
+#endif
 #ifdef FUMA_VZ_FDT
     mov x29, x0
 #endif
@@ -219,6 +247,13 @@
 #else
     mov x0, #2
 #endif
+#ifdef FUMA_VZ_BLOCK_MMU
+    // Переход через границу эффекта: до и после вычисления работает VirtIO.
+    mov x21, x0
+    mrs x24, SCTLR_EL1
+    bl .LmapNormalRAM
+    mov x0, x21
+#endif
     mov x1, #3
     mov x2, #4
     bl .Lcompute
@@ -234,6 +269,11 @@
     bl .Lcompute
     orr x0, x0, x1
     cbnz x0, .Lfailure
+#ifdef FUMA_VZ_BLOCK_MMU
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+#endif
 
 #ifdef FUMA_VZ
     cmp x20, #FUMA_EXPECTED
@@ -353,7 +393,11 @@ _fum_arithmetic:
 #ifdef FUMA_EL0_TRAP
     .p2align 2
 .LcheckEL0:
+#ifdef FUMA_CURRENTEL_WORD
+    .inst FUMA_CURRENTEL_WORD
+#else
     mrs x11, CurrentEL
+#endif
     cmp x11, #4
     b.ne .Lfailure
 #ifdef FUMA_SVE_ABSENT
@@ -374,9 +418,17 @@ _fum_arithmetic:
     eret
 .LprobeEL0:
 #ifdef FUMA_SVE_ABSENT
+#ifdef FUMA_PTRUE_WORD
+    .inst FUMA_PTRUE_WORD
+#else
     ptrue p0.b
+#endif
+#else
+#ifdef FUMA_CURRENTEL_WORD
+    .inst FUMA_CURRENTEL_WORD
 #else
     mrs x11, CurrentEL
+#endif
 #endif
     b .Lhalt
 
@@ -440,6 +492,38 @@ _fum_arithmetic:
     b .Lfailure
     .balign 128
     .endr
+#endif
+#ifdef FUMA_VZ_RAM_ATOMICS
+#ifdef FUMA_RAM_NO_MMU
+.LramAbort:
+    mrs x0, ESR_EL1
+    lsr x0, x0, #26
+    cmp x0, #0x25 // Data Abort в текущем EL.
+    b.ne .Lfailure
+    mrs x0, ELR_EL1
+    adr x1, .LramLoad
+    cmp x0, x1
+    b.ne .Lfailure
+    b .Lstop
+
+    .balign 2048
+.LramVectors:
+    .rept 2
+    b .LramAbort
+    .balign 128
+    .rept 3
+    b .Lfailure
+    .balign 128
+    .endr
+    .endr
+    .rept 8
+    b .Lfailure
+    .balign 128
+    .endr
+#endif
+#endif
+#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU)
+#include "ram-mmu.S.inc"
 #endif
 #ifdef FUMA_VZ
     .balign 4096, 0
