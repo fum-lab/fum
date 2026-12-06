@@ -117,4 +117,54 @@ import FUMStructuringOperatorMemory
       #expect(отказ == #"{"статус":"неподдерживаемая-программа"}"#)
     }
   }
+
+  @Test func переводRV64() throws {
+    struct Код: Decodable {
+      struct Инструкция: Decodable {
+        let операция: String?
+        let операнды: [String]?
+        let метка: String?
+      }
+      let rv64: String
+      let rv64Инструкции: [Инструкция]
+    }
+    let примеры = [
+      ("деление-первое", "beqz a1, .Lrv64Range\n  rem t4, a0, a1\n  bnez t4, .Lrv64Range\n  div t3, a0, a1"),
+      ("деление-вниз", "bltz t3, .Lrv64Range\n  blez a2, .Lrv64Range\n  divu a0, t3, a2"),
+      ("удвоение", "add a0, t3, t3"),
+      ("квадрат-суммы", "add t3, a0, a1\n  mul a0, t3, t3"),
+      ("квадрат-произведения", "li t0, 3037000499\n  bgt t3, t0, .Lrv64Range\n  neg t0, t0\n  blt t3, t0, .Lrv64Range\n  mul a0, t3, t3"),
+      ("неиспользуемое-деление", "rem t4, a0, a1\n  bnez t4, .Lrv64Range"),
+      ("двойное-деление", "rem t4, t3, a2\n  bnez t4, .Lrv64Range\n  div a0, t3, a2"),
+      ("меньше", "slt a0, t3, a2"),
+      ("равно", "xor t4, a2, t3\n  seqz a0, t4"),
+      ("минимум", "blt t3, a2, .Lrv64Then\n  mv a0, a2\n  j .Lrv64Compared\n.Lrv64Then:\n  mv a0, t3"),
+      ("выбор-по-равенству", "beq a0, a2, .Lrv64Then\n  mv a0, a1\n  j .Lrv64Compared\n.Lrv64Then:\n  mv a0, t3"),
+      ("разность", "sub t3, a2, a0\n  sub a0, a1, t3"),
+      ("маска-и-или", "and t3, a0, a1\n  or a0, t3, a2"),
+      ("маска-или-xor", "or t3, a0, a1\n  xor a0, t3, a2"),
+      ("маска-xor-и", "xor t3, a0, a1\n  and a0, t3, a2"),
+    ]
+    for (граф, инструкции) in примеры {
+      let исходник = String(decoding: try файл("ARM64/\(граф).json"), as: UTF8.self)
+      let общийВыпуск = try исполнить("переводчик.json", исходник)
+      let объект = try #require(JSONSerialization.jsonObject(with: Data(общийВыпуск.utf8)) as? [String: Any])
+      let форма = try #require(объект["машиннаяФорма"] as? [String: Any])
+      let вход = try JSONSerialization.data(withJSONObject: форма)
+      let ответ = try исполнить("RISC-V/переводчик.json", String(decoding: вход, as: UTF8.self))
+      let код = try JSONDecoder().decode(Код.self, from: Data(ответ.utf8))
+      #expect(код.rv64.contains(инструкции), "Граф \(граф)")
+      #expect(код.rv64.hasSuffix("  li a1, 1\n  ret\n.Lrv64Range:\n  li a0, 0\n  li a1, 0\n  ret\n"))
+      #expect(код.rv64Инструкции.first?.операция == "li")
+      #expect(код.rv64Инструкции.first?.операнды == ["t0", "1000000"])
+      #expect(код.rv64Инструкции.suffix(4).first?.метка == ".Lrv64Range")
+    }
+  }
+
+  @Test func переводRV64ОтклоняетНеизвестнуюОперацию() {
+    let форма = #"{"узел":["неизвестно","а","б"],"результат":["сложить","узел","в"],"ветви":[null,null],"квадрат":false}"#
+    #expect(throws: ОшибкаИсполнения.self) {
+      try исполнить("RISC-V/переводчик.json", форма)
+    }
+  }
 }

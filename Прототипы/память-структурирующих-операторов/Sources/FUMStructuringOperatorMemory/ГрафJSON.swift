@@ -1,15 +1,13 @@
-import Foundation
-
 /// Конечный чистый граф с явными ссылками только на предшествующие узлы.
 public struct ГрафJSON: Equatable, Sendable {
   let узел: УзелОпределения
 
-  init(_ узел: УзелОпределения) throws {
+  init(_ узел: УзелОпределения) throws(ОшибкаИсполнения) {
     self.узел = узел
     try проверить()
   }
 
-  func проверить() throws {
+  func проверить() throws(ОшибкаИсполнения) {
     let поля = try узел.объект(["схема", "числа", "переменные", "результат"])
     guard try ["fuma.граф-JSON.1", "fuma.граф-JSON.2"].contains(поля["схема"]!.строка()),
       try поля["числа"]!.строка() == "целые64-без-дробей", MemoryLayout<Int>.size == 8
@@ -54,9 +52,15 @@ public struct ГрафJSON: Equatable, Sendable {
     return результат
   }
 
-  private static func проверитьИмя(_ имя: String, среди имена: Set<String>) throws {
-    guard !имя.isEmpty, имя.utf8.count <= 128, !имена.contains(имя),
-      имя.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) })
+  private static func допустимоеИмя(_ имя: String) -> Bool {
+    !имя.isEmpty && имя.utf8.count <= 128 && имя.unicodeScalars.allSatisfy {
+      let категория = $0.properties.generalCategory
+      return категория != .control && категория != .format
+    }
+  }
+
+  private static func проверитьИмя(_ имя: String, среди имена: Set<String>) throws(ОшибкаИсполнения) {
+    guard допустимоеИмя(имя), !имена.contains(имя)
     else { throw ОшибкаИсполнения("граф", "Повторное, перекрывающее или неверное имя узла") }
   }
 
@@ -79,7 +83,7 @@ public struct ГрафJSON: Equatable, Sendable {
 
   private static func проверитьВыражение(
     _ узел: УзелОпределения, имена: Set<String>, композиция: Bool
-  ) throws {
+  ) throws(ОшибкаИсполнения) {
     switch узел {
     case .строка, .целое: return
     case .пусто, .логическое:
@@ -97,8 +101,7 @@ public struct ГрафJSON: Equatable, Sendable {
         }
         for часть in [части[1], части[2]] {
           let имя = try часть.строка()
-          guard !имя.isEmpty, имя.utf8.count <= 128,
-            имя.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) })
+          guard допустимоеИмя(имя)
           else {
             throw ОшибкаИсполнения("граф", "Неверная идентичность или место применения")
           }

@@ -1,5 +1,25 @@
 import Foundation
 
+extension УзелОпределения: Encodable {
+  func encode(to кодировщик: any Encoder) throws {
+    var контейнер = кодировщик.singleValueContainer()
+    switch self {
+    case .объект(let поля): try контейнер.encode(поля)
+    case .массив(let элементы): try контейнер.encode(элементы)
+    case .строка(let строка): try контейнер.encode(строка)
+    case .целое(let число): try контейнер.encode(число)
+    case .логическое(let значение): try контейнер.encode(значение)
+    case .пусто: try контейнер.encodeNil()
+    }
+  }
+}
+
+public func каноническиеДанные<Значение: Encodable>(_ значение: Значение) throws -> Data {
+  let кодировщик = JSONEncoder()
+  кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+  return try кодировщик.encode(значение)
+}
+
 public enum ПорядокБайтов: String, Equatable, Sendable {
   case младшийПервым = "LE"
   case старшийПервым = "BE"
