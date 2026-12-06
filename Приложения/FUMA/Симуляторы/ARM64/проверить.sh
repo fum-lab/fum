@@ -1203,7 +1203,7 @@ case "${1:-}" in
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-xhci-control.stderr"
         bounded "$output/vz" --проверить-arm64 "$output/vz-xhci.Image" --клавиатура |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        printf 'ARM64: обнаружен PCI-контроллер xHCI (0c0330)\n'
+        printf 'ARM64: прочитаны регистры xHCI и найден подключённый USB-порт\n'
         ;;
     --vz-графика)
         [[ $# == 1 ]]

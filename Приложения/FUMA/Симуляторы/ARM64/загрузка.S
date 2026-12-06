@@ -145,10 +145,61 @@ _start:
     ldr w12, [x9, #8]
     lsr w12, w12, #8
     cmp w12, w11
-    b.eq .Lstop
+    b.eq .LprobeXHCI
     add x9, x9, #0x8000
     subs w10, w10, #1
     b.ne .LscanXHCI
+    b .Lfailure
+// В выделенной пробе нет других настроенных PCI BAR.
+.LprobeXHCI:
+    ldrh w10, [x9, #4]
+    bic w10, w10, #6
+    strh w10, [x9, #4]
+    ldr w12, [x9, #0x10]
+    and w12, w12, #7
+    mov x13, #0x50000000
+    cbz w12, .LwriteXHCIBAR
+    cmp w12, #4
+    b.ne .Lfailure
+    mov x13, #0x100000000
+    mov w12, #1
+    str w12, [x9, #0x14]
+    ldr w14, [x9, #0x14]
+    cmp w14, w12
+    b.ne .Lfailure
+.LwriteXHCIBAR:
+    str w13, [x9, #0x10]
+    ldr w12, [x9, #0x10]
+    and w12, w12, #0xfffffff0
+    cmp w12, w13
+    b.ne .Lfailure
+    orr w10, w10, #2
+    strh w10, [x9, #4]
+    dsb sy
+    // CAPLENGTH, HCIVERSION и HCSPARAMS1 по xHCI 1.2, раздел 5.3.
+    ldrb w15, [x13]
+    cmp w15, #0x20
+    b.lo .Lfailure
+    tst w15, #3
+    b.ne .Lfailure
+    ldrh w12, [x13, #2]
+    lsr w12, w12, #8
+    cmp w12, #1
+    b.ne .Lfailure
+    ldr w12, [x13, #4]
+    tst w12, #0xff
+    b.eq .Lfailure
+    lsr w12, w12, #24
+    cbz w12, .Lfailure
+    // PORTSC начинается с 0x400 относительно оперативных регистров.
+    add x14, x13, x15
+    add x14, x14, #0x400
+.LscanXHCIPorts:
+    ldr w15, [x14]
+    tbnz w15, #0, .Lstop
+    add x14, x14, #0x10
+    subs w12, w12, #1
+    b.ne .LscanXHCIPorts
     b .Lfailure
 #endif
 #ifdef FUMA_VZ_PCI
