@@ -496,7 +496,7 @@ case "${1:-}" in
             "$compatible" "$registers" "$interrupts"
         ;;
     --vz-процессор|--vz-процессор-расширенный)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && "$1" == --vz-процессор-расширенный && "$2" == --дополнительные-id ) ]] || exit 2
         build_vz
         registers=(CurrentEL MIDR_EL1 ID_AA64PFR0_EL1 ID_AA64ISAR0_EL1 ID_AA64ISAR1_EL1 ID_AA64MMFR0_EL1)
         magic=FUMAARM1
@@ -505,10 +505,16 @@ case "${1:-}" in
         if [[ "$1" == --vz-процессор-расширенный ]]; then
             magic=FUMAARM2
             cpu_flags+=(-DFUMA_VZ_CPU_EXTENDED)
+            register_lists=("$source_dir/cpu-profile-extended.S.inc")
+            if [[ ${2:-} == --дополнительные-id ]]; then
+                magic=FUMAARM3
+                cpu_flags+=(-DFUMA_VZ_CPU_EXTRA_ID)
+                register_lists+=("$source_dir/cpu-profile-extra-id.S.inc")
+            fi
             while read -r macro name extra; do
                 [[ "$macro" == FUMA_CPU_REGISTER && "$name" =~ ^ID_AA64[A-Z0-9_]+_EL1$ && -z "$extra" ]]
                 registers+=("$name")
-            done < "$source_dir/cpu-profile-extended.S.inc"
+            done < <(cat "${register_lists[@]}")
         fi
         names=$(printf '%s\n' "${registers[@]}" | jq -eRsc 'split("\n")[:-1] | select(length <= 63 and length == (unique | length))')
         assemble vz-cpu "${cpu_flags[@]}"

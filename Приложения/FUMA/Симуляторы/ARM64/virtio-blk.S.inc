@@ -289,6 +289,9 @@
     .set .LcpuRegisterOffset, .LcpuRegisterOffset + 8
     .endm
 #include "cpu-profile-extended.S.inc"
+#ifdef FUMA_VZ_CPU_EXTRA_ID
+#include "cpu-profile-extra-id.S.inc"
+#endif
     .if .LcpuRegisterOffset > 512
     .error "CPU profile exceeds one sector"
     .endif
@@ -412,7 +415,9 @@
 #ifdef FUMA_VZ_CPU
     .balign 8
 .LcpuRecordMagic:
-#ifdef FUMA_VZ_CPU_EXTENDED
+#if defined(FUMA_VZ_CPU_EXTRA_ID)
+    .ascii "FUMAARM3"
+#elif defined(FUMA_VZ_CPU_EXTENDED)
     .ascii "FUMAARM2"
 #else
     .ascii "FUMAARM1"
