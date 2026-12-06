@@ -154,6 +154,18 @@ struct Машина {
         }
     }
 
+    @MainActor private static func подключитьГрафику(к конфигурация: VZVirtualMachineConfiguration) {
+        let устройство = VZVirtioGraphicsDeviceConfiguration()
+        устройство.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
+        конфигурация.graphicsDevices = [устройство]
+    }
+
+    @MainActor private static func подключитьКлавиатуру(к конфигурация: VZVirtualMachineConfiguration) {
+        конфигурация.keyboards = [VZUSBKeyboardConfiguration()]
+        конфигурация.pointingDevices = [VZUSBScreenCoordinatePointingDeviceConfiguration()]
+        конфигурация.usbControllers = [VZXHCIControllerConfiguration()]
+    }
+
     @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false) async throws {
         guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
         else { throw Отказ.аргументы }
@@ -169,14 +181,10 @@ struct Машина {
             конфигурация.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: накопитель)]
         }
         if графика {
-            let устройство = VZVirtioGraphicsDeviceConfiguration()
-            устройство.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
-            конфигурация.graphicsDevices = [устройство]
+            подключитьГрафику(к: конфигурация)
         }
         if клавиатура {
-            конфигурация.keyboards = [VZUSBKeyboardConfiguration()]
-            конфигурация.pointingDevices = [VZUSBScreenCoordinatePointingDeviceConfiguration()]
-            конфигурация.usbControllers = [VZXHCIControllerConfiguration()]
+            подключитьКлавиатуру(к: конфигурация)
         }
         let пробаMetal: AnyObject?
         if let шейдер {
@@ -237,11 +245,12 @@ struct Машина {
         if пути == ["--принять-образ"] { return try принятьОбраз() }
         if пути.count == 2, пути[0] == "--принять-7.3.7",
            ["6.12.120","7.3.7"].contains(пути[1]) { return try принятьОбраз(пути[1]) }
-        let ramfs = пути.count == 4 && пути[3] == "--ramfs" && пути[2] != "--собрать-ядро"
+        let проверкаУстройств = пути.count == 3 && пути[2] == "--проверить-linux-устройства"
+        let ramfs = проверкаУстройств || пути.count == 4 && пути[3] == "--ramfs" && пути[2] != "--собрать-ядро"
         let проверкаДиска = пути.count == 4 && пути[2] == "--проверить-linux-диск"
             && FileManager.default.isReadableFile(atPath: пути[3])
         guard пути.count == 3 || ramfs || проверкаДиска,
-              ["", "--поток-нативных-вызовов", "--собрать-ядро"].contains(пути[2]) || проверкаДиска,
+              ["", "--поток-нативных-вызовов", "--собрать-ядро"].contains(пути[2]) || проверкаДиска || проверкаУстройств,
               пути.prefix(2).allSatisfy({ FileManager.default.isReadableFile(atPath: $0) })
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
@@ -256,11 +265,15 @@ struct Машина {
         конфигурация.bootLoader = загрузчик
         let сборка = пути[2] == "--собрать-ядро"
         конфигурация.cpuCount = сборка ? 6 : 1
-        let памятьМиБ = сборка ? 6144 : (проверкаДиска ? 768 : 256)
+        let памятьМиБ = сборка ? 6144 : (проверкаДиска || проверкаУстройств ? 768 : 256)
         конфигурация.memorySize = UInt64(памятьМиБ) * 1024 * 1024
         if проверкаДиска {
             let диск = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: пути[3]), readOnly: true)
             конфигурация.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: диск)]
+        }
+        if проверкаУстройств {
+            подключитьГрафику(к: конфигурация)
+            подключитьКлавиатуру(к: конфигурация)
         }
         конфигурация.serialPorts = [порт]
         try конфигурация.validate()

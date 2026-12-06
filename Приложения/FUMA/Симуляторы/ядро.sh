@@ -17,6 +17,10 @@ scripts/config -e PCI -e PCI_HOST_GENERIC -e VIRTIO_MENU -e VIRTIO_PCI -e VIRTIO
 if test -f /virtio-block; then
   scripts/config -e BLOCK -e VIRTIO_BLK
 fi
+if test -f /usb-gpu; then
+  scripts/config -e USB_SUPPORT -e USB -e USB_XHCI_HCD -e USB_XHCI_PCI -e HID -e USB_HID \
+    -e INPUT -e INPUT_EVDEV -e DRM -e DRM_VIRTIO_GPU
+fi
 make olddefconfig
 if test -f /virtio-block; then
   for option in BLOCK VIRTIO_BLK VIRTIO_PCI VIRTIO_MMIO; do
