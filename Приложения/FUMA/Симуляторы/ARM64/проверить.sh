@@ -20,6 +20,15 @@ assemble() {
     "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$output/$name.o" "$output/$name.Image"
 }
 
+encode_graph_binary() {
+    local translation=$1 stem=$2
+    jq -ce '."arm64Инструкции" | arrays' <<< "$translation" > "$stem.instructions.json"
+    jq -er -L "$source_dir" --slurpfile program "$stem.instructions.json" \
+        -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$stem.words"
+    /usr/bin/perl -ne 'chomp; die "Invalid A64 word" unless /\A[0-9a-f]{8}\z/; print pack("V", hex($_))' \
+        "$stem.words" > "$stem.bin"
+}
+
 bounded() {
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@"
 }
@@ -584,15 +593,25 @@ case "${1:-}" in
         probe="$build/debug/FUMStructuringOperatorMemoryProbe"
         source="$graphs/ARM64/перестановка.json"
         assembly="$output/vz-write-graph.s"
-        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
-            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$assembly"
+        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+            jq -ce '."результат"."значение" | fromjson')
+        jq -ej '.arm64 | strings' <<< "$translation" > "$assembly"
         disk=$(mktemp "$output/vz-write.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
-        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
-            -DFUMA_VZ_BLOCK "-DFUMA_GRAPH=\"$assembly\"")
+        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK)
+        graph_arg="-DFUMA_GRAPH=\"$assembly\""
         if [[ $1 == --vz-запись64 ]]; then
             # Вход: метка и три Int64. Выход: метка, Int64 и восьмибайтовый признак успеха.
-            assemble vz-block-record "${common[@]}" -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4655 -DFUMA_EXPECTED=0
+            record_args=("${common[@]}" -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4655 -DFUMA_EXPECTED=0)
+            guest=vz-block-record
+            assemble "$guest" "${record_args[@]}" "$graph_arg"
+            if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+                encode_graph_binary "$translation" "$output/vz-write-graph"
+                graph_arg="-DFUMA_GRAPH_MACHINE=\"$output/vz-write-graph.bin\""
+                guest=vz-block-record-machine
+                assemble "$guest" "${record_args[@]}" "$graph_arg"
+                cmp "$output/vz-block-record.Image" "$output/$guest.Image"
+            fi
             cases=()
             for row in '1000000 1000000 1000000 1000001000000 1' \
                        '1000000 3 -1000000 -999999999997 1' '0 0 0 0 1' \
@@ -613,7 +632,7 @@ case "${1:-}" in
                 perl -e 'local $/; my $disk = <STDIN>;
                          substr($disk, 512, 24) = "FUMRES01" . pack("q<*", @ARGV);
                          print $disk' -- "$expected" "$valid" < "$disk" > "$output/vz-record-expected.raw"
-                bounded "$output/vz" --проверить-arm64 "$output/vz-block-record.Image" "$disk" --запись |
+                bounded "$output/vz" --проверить-arm64 "$output/$guest.Image" "$disk" --запись |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 cmp "$output/vz-record-expected.raw" "$disk"
                 after=$(shasum -a 256 < "$disk" | cut -d' ' -f1)
@@ -633,21 +652,24 @@ case "${1:-}" in
             }
             printf BADARG01 > "$disk"
             truncate -s 4096 "$disk"
-            reject_record "$output/vz-block-record.Image"
+            reject_record "$output/$guest.Image"
             printf FUMARG01 > "$disk"
             truncate -s 4096 "$disk"
-            assemble vz-block-record-svc-control "${common[@]}" \
+            assemble vz-block-record-svc-control "${common[@]}" "$graph_arg" \
                 -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4654 -DFUMA_EXPECTED=0
             reject_record "$output/vz-block-record-svc-control.Image"
             if [[ ${2:-} == --квитанция ]]; then
                 mode=$1
-                graph_receipt "$source" "$assembly" "${#cases[@]}" true vz-block-record |
-                    jq -c --slurpfile cases <(printf '%s\n' "${cases[@]}") '. + {"virtioBlock64":$cases,"уровеньВычисления":0,"уровеньVirtIO":1,"контрольВозвратаSVC":true}'
+                graph_receipt "$source" "$assembly" "${#cases[@]}" true "$guest" |
+                    jq -c --arg guest "$guest" --slurpfile cases <(printf '%s\n' "${cases[@]}") '
+                        . + {"virtioBlock64":$cases,"уровеньВычисления":0,"уровеньVirtIO":1,"контрольВозвратаSVC":true}
+                        | if $guest == "vz-block-record-machine" then . + {"прямаяКодировка":true} else . end'
             else
                 printf 'VirtIO PCI Int64: %s записей, неверные метки формата и возврата отклонены\n' "${#cases[@]}"
             fi
             exit 0
         fi
+        common+=("$graph_arg")
         receipts=()
         for case_row in '2:11:47' '5:23:95'; do
             IFS=: read -r operand expected replay <<< "$case_row"
@@ -877,11 +899,7 @@ case "${1:-}" in
                 "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
             guest=vz-boundary
             if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
-                jq -ce '."arm64Инструкции" | arrays' <<< "$translation" > "$output/boundary-graph.instructions.json"
-                jq -er -L "$source_dir" --slurpfile program "$output/boundary-graph.instructions.json" \
-                    -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$output/boundary-graph.words"
-                /usr/bin/perl -ne 'chomp; die "Invalid A64 word" unless /\A[0-9a-f]{8}\z/; print pack("V", hex($_))' \
-                    "$output/boundary-graph.words" > "$output/boundary-graph.bin"
+                encode_graph_binary "$translation" "$output/boundary-graph"
                 assemble vz-boundary-machine "${guest_args[@]}" \
                     "-DFUMA_GRAPH_MACHINE=\"$output/boundary-graph.bin\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
                 cmp "$output/vz-boundary.Image" "$output/vz-boundary-machine.Image"

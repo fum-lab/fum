@@ -45,12 +45,13 @@ if [[ ${2:-} == --исполнение ]]; then
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" "$mode" --vz-el0 --квитанция
         done <<< "$modes"
         bash "$p/проверить.sh" --vz-запись --квитанция
-        bash "$p/проверить.sh" --vz-запись64 --квитанция
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-запись64 --квитанция
     } > "$build/квитанции.jsonl"
     [[ -s "$build/квитанции.jsonl" ]]
     jq -es --argjson count "$(printf '%s\n' "$modes" | wc -l | tr -d '[:space:]')" '
-        [.[] | select(."уровни" == [1,0] and (has("virtioBlock64") | not))]
+        . as $receipts | [.[] | select(."уровни" == [1,0] and (has("virtioBlock64") | not))]
         | length == $count and all(.[]; ."прямаяКодировка" == true)
+          and ([$receipts[] | select(has("virtioBlock64")) | ."прямаяКодировка"] == [true])
     ' "$build/квитанции.jsonl" >/dev/null
     require_block=true
 else
