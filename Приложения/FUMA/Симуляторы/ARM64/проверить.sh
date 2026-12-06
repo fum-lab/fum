@@ -1687,9 +1687,12 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
-    --vz-строки-fumos|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii)
-        [[ ( ( $1 == --vz-вложенный-массив-ucd || $1 == --vz-свёртка-ucd-ascii ) && $# == 1 ) ||
-            ( $1 == --vz-строки-fumos && $# == 3 && $2 == /* && $3 == /* && -r $2 && -r $3 ) ]]
+    --vz-строки-fumos|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii)
+        if [[ $1 == --vz-строки-fumos ]]; then
+            [[ $# == 3 && $2 == /* && $3 == /* && -r $2 && -r $3 ]]
+        else
+            [[ $# == 1 ]]
+        fi
         lld=${FUMA_LLD:?Укажите абсолютный путь к ELF-линковщику lld}
         [[ "$lld" == /* && -x "$lld" ]]
         linker=("$lld")
@@ -1742,6 +1745,16 @@ case "${1:-}" in
             ' > "$scratch/эталоны.json"
             jq '.[0]."ожидание"[2]."интервал"[0] += 1' "$scratch/эталоны.json" > "$scratch/контроль.json"
             message='Apple VM: точный граф свёртки сверил пару First/Last и отклонил два имени вне ASCII-профиля'
+        elif [[ $1 == --vz-поле-ldml-ascii ]]; then
+            package="$repo/fuma/packages/ограниченный-ldml"
+            definition="$package/определение.json"
+            jq -e 'map(. as $row |
+                {"вход": del(."ожидание")} +
+                (if ($row."строка" | explode | any(. > 126))
+                 then {"отказ":"профиль-ascii"} else {"ожидание":$row."ожидание"} end))' \
+                "$package/пробы.json" > "$scratch/эталоны.json"
+            jq '.[0]."ожидание"."значение" = "0"' "$scratch/эталоны.json" > "$scratch/контроль.json"
+            message='Apple VM: выпущенный граф поля LDML прошёл девять ASCII-проб и отклонил два входа вне профиля'
         else
             definition=$2
             jq -e 'if type == "array" and length == 23 then . + [

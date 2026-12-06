@@ -146,6 +146,9 @@ class Emitter {
     case 'сумма': case 'префиксные-суммы':
       arity(1);
       return this.value('scan_sum(' + emit(args[0]) + ', ' + Number(operation === 'префиксные-суммы') + ')');
+    case 'найти-графемы':
+      arity(4);
+      return this.value('find_ascii_graphemes(' + args.map(emit).join(', ') + ')');
     case 'число-графем':
       arity(1);
       return this.value('ascii_grapheme_count(' + emit(args[0]) + ')');
