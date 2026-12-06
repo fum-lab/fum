@@ -11,3 +11,13 @@ else
       else . + {"исполнениеГрафовVZ": $receipts}
       end
 end
+| ($ARGS.named.sveCheck // "не-запрошена") as $sveCheck
+| if $sveCheck == "не-запрошена" then .
+  elif $sveCheck == "неприменима" then . + {"проверкаОтказаSVE": {"статус": $sveCheck}}
+  elif $sveCheck == "подтверждена" then
+    [."деталиФорм"[]? | select(."условиеПрофиля" == false)
+      | ."свидетельстваОтказа"[]? | select(."сценарий" == "--vz-sve-недоступен"
+         and ."слово" == "2518e3e0" and ."уровень" == 0 and ."классИсключения" == 0)] as $witnesses
+    | if ($witnesses | length) != 1 then error("Свежая проверка SVE не соответствует инвентарю")
+      else . + {"проверкаОтказаSVE": {"статус": $sveCheck, "свидетельство": $witnesses[0]}} end
+  else error("Неизвестный статус проверки SVE") end
