@@ -7,6 +7,7 @@ public struct РасположениеСтрокиFUMA: Codable, Equatable, Send
         public let начало: Int
         public let границыГрафем: [Int]
         public let полоса: Range<Int>
+        public var зеркально: Bool? = nil
     }
 
     public init(границыГрафем: [Int], полоса: Range<Int>, строки: [ПолосаСтроки]? = nil,
@@ -26,13 +27,20 @@ public struct РасположениеСтрокиFUMA: Codable, Equatable, Send
         if let строки {
             guard let строка = строки.first(where: { $0.полоса.contains(y) }) else { return nil }
             let локальное = Self(границыГрафем: строка.границыГрафем, полоса: строка.полоса)
-            guard let графемы = try локальное.выборка(x: x, y: y, программа: программа) else { return nil }
+            guard let графемы = try локальное.выборкаСтроки(
+                x: x, y: y, зеркально: строка.зеркально == true, программа: программа) else { return nil }
             let (начало, переполнениеНачала) = строка.начало.addingReportingOverflow(графемы.lowerBound)
             let (конец, переполнениеКонца) = строка.начало.addingReportingOverflow(графемы.upperBound)
             guard строка.начало >= 0, !переполнениеНачала, !переполнениеКонца
             else { throw Ошибка.невернаяВыборка }
             return начало..<конец
         }
+        return try выборкаСтроки(x: x, y: y, зеркально: false, программа: программа)
+    }
+
+    private func выборкаСтроки(x: Int, y: Int, зеркально: Bool,
+                               программа: ОпределениеОператора) throws -> Range<Int>? {
+        if зеркально && (x == Int.min || границыГрафем.contains(Int.min)) { throw Ошибка.невернаяВыборка }
         struct Запрос: Encodable {
             let x, y, верх, низ: Int
             let позиции: [Int]
@@ -40,7 +48,8 @@ public struct РасположениеСтрокиFUMA: Codable, Equatable, Send
         struct Выборка: Decodable {
             let начало, конец: Int
         }
-        let вход = Запрос(x: x, y: y, верх: полоса.lowerBound, низ: полоса.upperBound, позиции: границыГрафем)
+        let вход = Запрос(x: зеркально ? -x : x, y: y, верх: полоса.lowerBound, низ: полоса.upperBound,
+                          позиции: зеркально ? границыГрафем.map { -$0 } : границыГрафем)
         let ответ = try ВводТекстаFUMA.выполнить(программа, вход)
         guard let выборка = try JSONDecoder().decode(Выборка?.self, from: ответ) else { return nil }
         guard границыГрафем.indices.contains(выборка.начало), границыГрафем.indices.contains(выборка.конец),

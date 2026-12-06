@@ -77,12 +77,14 @@ public struct РастрMetal {
             масштабСцены = масштаб
             self.сдвиг = сдвиг
         }
-        public mutating func добавить(_ команды: [[Int]], масштаб: Double, x: Double, y: Double) throws {
+        public mutating func добавить(_ команды: [[Int]], масштаб: Double, x: Double, y: Double,
+                                      зеркально: Bool = false) throws {
             guard (3...258).contains(команды.count), команды[0].first == 0, команды[0].count == 3,
                   команды.last == [3], масштаб > 0, масштаб.isFinite,
                   рёбра.count + команды.count * 2 <= 262_144 else { throw Ошибка.предел }
+            let масштабX = зеркально ? -масштаб : масштаб
             func точка(_ к: [Int], _ i: Int) throws -> SIMD2<Float> {
-                let a = сдвиг.x + (x + Double(к[i]) * масштаб / 2) * масштабСцены.x
+                let a = сдвиг.x + (x + Double(к[i]) * масштабX / 2) * масштабСцены.x
                 let b = сдвиг.y + (y + Double(к[i+1]) * масштаб / 2) * масштабСцены.y
                 guard abs(a) <= 16384, abs(b) <= 16384 else { throw Ошибка.предел }
                 return SIMD2(Float(a),Float(b))
