@@ -103,7 +103,7 @@
     cbnz w12, .Lfailure
     b .LsheetCheckFreeRecord
 .LsheetRestored:
-#ifdef FUMA_A64_HID_JOURNAL
+#if defined(FUMA_A64_HID_JOURNAL) && !defined(FUMA_A64_HID_CHORD_JOURNAL)
     bl .LapplyHIDJournal
     cmp x1, #SHEET_LIMIT
     b.hi .Lfailure
@@ -128,7 +128,11 @@
     cbnz x26, .LsheetApplyPointer
 #endif
 #ifdef FUMA_A64_SHEET_CHORD
+#ifdef FUMA_A64_HID_CHORD_JOURNAL
+    bl .LapplyWindowChordJournal
+#else
     bl .LapplySheetChord
+#endif
 #ifdef FUMA_A64_CANVAS_MACHINE
     b .LsheetCommitSnapshot
 #endif

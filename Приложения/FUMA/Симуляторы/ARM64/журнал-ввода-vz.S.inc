@@ -1,13 +1,18 @@
+#ifdef FUMA_A64_HID_CHORD_JOURNAL
+#define HID_JOURNAL_COUNT 6
+#else
+#define HID_JOURNAL_COUNT 4
+#endif
     .p2align 2
 .LcaptureWindowHID:
     bl .LreadOperand
     cbnz w0, .Lfailure
     adr x10, .Lsector
     ldrb w9, [x10], #1
-    cmp w9, #'4'
+    cmp w9, #(48 + HID_JOURNAL_COUNT)
     b.ne .Lfailure
     adr x11, .LhidJournalPayload
-    mov w12, #32
+    mov w12, #(HID_JOURNAL_COUNT * 8)
 .LcaptureHIDByte:
     ldrb w9, [x10], #1
     strb w9, [x11], #1
@@ -56,15 +61,22 @@
     ldp x12, x13, [x19]
     cmp x11, x12
     b.ne .Lfailure
-    cmp x13, #4
+    cmp x13, #HID_JOURNAL_COUNT
     b.ne .Lfailure
-    ldp x11, x12, [x19, #16]
-    stp x11, x12, [x10, #16]
-    ldp x11, x12, [x19, #32]
-    stp x11, x12, [x10, #32]
+    add x9, x19, #16
+    add x10, x10, #16
+    mov w13, #(HID_JOURNAL_COUNT / 2)
+.LloadHIDPairs:
+    ldp x11, x12, [x9], #16
+    stp x11, x12, [x10], #16
+    subs w13, w13, #1
+    b.ne .LloadHIDPairs
 .LhidJournalLoaded:
     ret
 
+#ifdef FUMA_A64_HID_CHORD_JOURNAL
+#include "аккорд-отчётов-vz.S.inc"
+#else
 // Профиль проверяет отчёты без модификаторов, с Enter или Esc.
 // Новое нажатие и отпускание проходят через граф перехода листов.
 .LapplyHIDJournal:
@@ -101,6 +113,7 @@
     cbnz x12, .Lfailure
     ret x25
 
+#endif
 .LwriteHIDJournal:
     adr x10, .LhidJournalFresh
     ldrb w10, [x10]
@@ -122,7 +135,7 @@
     .balign 8
 .LhidJournal:
     .ascii "FUMAHID1"
-    .quad 4
+    .quad HID_JOURNAL_COUNT
 .LhidJournalPayload:
     .zero 496
 .LhidJournalFresh:

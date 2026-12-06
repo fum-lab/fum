@@ -1214,17 +1214,24 @@ case "${1:-}" in
             done
         done
         ;;
-    --vz-канал-ввода|--vz-журнал-отчётов)
+    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов)
         [[ $# == 1 ]]
-        if [[ $1 == --vz-журнал-отчётов ]]; then
+        if [[ $1 != --vz-канал-ввода ]]; then
             build_vz
             scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
             stem="${scratch##*/}/hid-journal"
             jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" \
                 "$repo/fuma/packages/текстовый-буфер/листы-и-холст.json" > "$scratch/transition.s"
+            chord_flags=()
+            if [[ $1 == --vz-журнал-аккорда-из-отчётов ]]; then
+                build_native_graph "$scratch" "$source_dir/выпустить-аккорд-a64.jq" \
+                    "$repo/fuma/packages/текстовый-буфер/аккорд-переноса-строки.json"
+                chord_flags=(-DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD
+                    "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"")
+            fi
             assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
                 -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
-                "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\""
+                "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" ${chord_flags[@]+"${chord_flags[@]}"}
         else
             stem=vz-hid-channel
             assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
@@ -1234,25 +1241,45 @@ case "${1:-}" in
         xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
             "$source_dir/ПроверкаВвода.swift" -o "$output/vz-hid-window"
         codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-hid-window"
-        if [[ $1 == --vz-журнал-отчётов ]]; then
+        if [[ $1 != --vz-канал-ввода ]]; then
             original='Первый лист'
             /usr/bin/perl -e '
                 my $text=$ARGV[0];
                 my $record=pack("Ca60", length($text), $text);
                 print "\0" x 512, pack("Q<3", 0, 1, 1), $record, "\0" x (61 * 7 + 512 * 6);
             ' "$original" > "$scratch/seed.raw"
+            input_mode=()
+            if [[ $1 == --vz-журнал-аккорда-из-отчётов ]]; then
+                printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
+                input_mode=(--аккорд)
+                /usr/bin/perl -e '
+                    print "FUMAHID1", pack("Q<", 6),
+                        pack("Q<6", 44 << 16, (44 << 16) | 8, (44 << 24) | (13 << 16) | 8,
+                            (44 << 16) | 8, 44 << 16, 0), "\0" x 448;
+                ' > "$scratch/expected-log"
+            else
+                /usr/bin/perl -e '
+                    print "FUMAHID1", pack("Q<", 4), pack("Q<4", 40 << 16, 0, 41 << 16, 0), "\0" x 464;
+                ' > "$scratch/expected-log"
+            fi
             cp "$scratch/seed.raw" "$scratch/live.raw"
-            /usr/bin/perl -e '
-                print "FUMAHID1", pack("Q<", 4), pack("Q<4", 40 << 16, 0, 41 << 16, 0), "\0" x 464;
-            ' > "$scratch/expected-log"
             cp "$scratch/seed.raw" "$scratch/expected.raw"
             dd if="$scratch/expected-log" of="$scratch/expected.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-            /usr/bin/perl -e '
-                my $text=$ARGV[0];
-                print pack("Q<3", 1, 2, 0), pack("Ca60", length($text), $text), "\0" x (61 * 7);
-            ' "$original" > "$scratch/snapshot"
+            if [[ $1 == --vz-журнал-аккорда-из-отчётов ]]; then
+                /usr/bin/perl -e '
+                    my $text=$ARGV[0];
+                    print pack("Q<3", 0, 1, 1), pack("Ca60", length($text), $text), "\0" x (61 * 7);
+                ' $'П\nервый лист' > "$scratch/snapshot"
+                printf '\004' | dd of="$scratch/snapshot" bs=1 seek=468 conv=notrunc 2>/dev/null
+            else
+                /usr/bin/perl -e '
+                    my $text=$ARGV[0];
+                    print pack("Q<3", 1, 2, 0), pack("Ca60", length($text), $text), "\0" x (61 * 7);
+                ' "$original" > "$scratch/snapshot"
+            fi
             dd if="$scratch/snapshot" of="$scratch/expected.raw" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
-            bounded "$output/vz-hid-window" "$output/$stem.Image" "$scratch/live.raw" |
+            bounded "$output/vz-hid-window" "$output/$stem.Image" "$scratch/live.raw" \
+                ${input_mode[@]+"${input_mode[@]}"} |
                 cmp <(printf 'FUMA:VZ:HID:OK\n') -
             cmp "$scratch/expected.raw" "$scratch/live.raw"
 

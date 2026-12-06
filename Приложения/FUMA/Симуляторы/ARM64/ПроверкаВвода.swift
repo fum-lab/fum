@@ -13,14 +13,20 @@ private final class KeyboardDevice: NSObject, VZCustomVirtioDeviceConfigurationD
     private let input = OSAllocatedUnfairLock(initialState: Input())
     private let ready = DispatchSemaphore(value: 0)
     private let queue = DispatchQueue(label: "fum.vz.keyboard-probe")
+    private let reportCount: Int
+
+    init(reportCount: Int) {
+        self.reportCount = reportCount
+        super.init()
+    }
 
     var requested: Bool { input.withLock { $0.requested } }
 
     func append(_ packet: [UInt8]) {
-        let complete = input.withLock { state in
-            guard state.packets.count < 4 else { return false }
+        let complete = input.withLock { [reportCount] state in
+            guard state.packets.count < reportCount else { return false }
             state.packets.append(packet)
-            return state.packets.count == 4
+            return state.packets.count == reportCount
         }
         if complete { ready.signal() }
     }
@@ -53,7 +59,7 @@ private final class KeyboardDevice: NSObject, VZCustomVirtioDeviceConfigurationD
             guard first, ready.wait(timeout: .now() + .seconds(3)) == .success else { continue }
             let bytes = input.withLock { $0.packets.flatMap { $0 } }
             var answer = Data(repeating: 0, count: 513)
-            answer[0] = 52
+            answer[0] = 48 + UInt8(reportCount)
             answer.replaceSubrange(1..<(1 + bytes.count), with: bytes)
             try? request.write(answer)
         }
@@ -71,21 +77,36 @@ private final class KeyboardView: NSView {
     required init?(coder: NSCoder) { nil }
     override var acceptsFirstResponder: Bool { true }
     private var keys: Set<UInt8> = []
+    private var command = false
 
     override func keyDown(with event: NSEvent) { handle(event, pressed: true) }
     override func keyUp(with event: NSEvent) { handle(event, pressed: false) }
+
+    override func flagsChanged(with event: NSEvent) {
+        guard event.keyCode == 55 else { return }
+        let pressed = event.modifierFlags.contains(.command)
+        guard command != pressed else { return }
+        command = pressed
+        emitReport()
+    }
 
     private func handle(_ event: NSEvent, pressed: Bool) {
         let usage: UInt8
         switch event.keyCode {
         case 36: usage = 40
         case 53: usage = 41
+        case 49: usage = 44
+        case 38: usage = 13
         default: return
         }
         let changed = pressed ? keys.insert(usage).inserted : keys.remove(usage) != nil
         guard changed else { return }
+        emitReport()
+    }
+
+    private func emitReport() {
         let active = keys.sorted()
-        device.append([0, 0] + active + Array(repeating: 0, count: 6 - active.count))
+        device.append([command ? 8 : 0, 0] + active + Array(repeating: 0, count: 6 - active.count))
     }
 }
 
@@ -121,11 +142,12 @@ struct KeyboardProbe {
     @available(macOS 27.0, *)
     @MainActor private static func run() async throws {
         let arguments = CommandLine.arguments
-        let mode = arguments.count == 3 ? arguments[2] : nil
+        let chord = arguments.count == 4 && arguments[3] == "--аккорд"
+        let mode = arguments.count == 3 || chord ? arguments[2] : nil
         let control = mode == "--контроль"
         let disk = mode.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
-        guard arguments.count == 2 || control || disk != nil else { throw ProbeError.arguments }
-        let device = KeyboardDevice()
+        guard arguments.count == 2 || (control && !chord) || disk != nil else { throw ProbeError.arguments }
+        let device = KeyboardDevice(reportCount: chord ? 6 : 4)
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
         config.cpuCount = 1
@@ -156,12 +178,21 @@ struct KeyboardProbe {
         }
         let lastKey: UInt16 = control ? 36 : 53
         let lastText = control ? "\r" : "\u{1b}"
-        let events: [(NSEvent.EventType, UInt16, String)] = [
-            (.keyDown, 36, "\r"), (.keyUp, 36, "\r"),
-            (.keyDown, lastKey, lastText), (.keyUp, lastKey, lastText)
-        ]
-        for (type, key, text) in events {
-            guard let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [],
+        let events: [(NSEvent.EventType, UInt16, String, NSEvent.ModifierFlags)]
+        if chord {
+            events = [
+                (.keyDown, 49, " ", []), (.flagsChanged, 55, "", .command),
+                (.keyDown, 38, "j", .command), (.keyUp, 38, "j", .command),
+                (.flagsChanged, 55, "", []), (.keyUp, 49, " ", [])
+            ]
+        } else {
+            events = [
+                (.keyDown, 36, "\r", []), (.keyUp, 36, "\r", []),
+                (.keyDown, lastKey, lastText, []), (.keyUp, lastKey, lastText, [])
+            ]
+        }
+        for (type, key, text, modifiers) in events {
+            guard let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: modifiers,
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                 context: nil, characters: text, charactersIgnoringModifiers: text,
                 isARepeat: false, keyCode: key) else { throw ProbeError.event }
