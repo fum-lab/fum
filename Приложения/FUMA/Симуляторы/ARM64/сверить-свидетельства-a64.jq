@@ -46,9 +46,11 @@ def coverage($total; $observed):
 | $registers[0] as $registerCatalog
 | $evidence[0] as $snapshot
 | ($ARGS.named.snapshotMode // "base") as $snapshotMode
-| (if $snapshotMode == "base" then ["--vz-процессор"]
-   elif $snapshotMode == "extended" then ["--vz-процессор", "--vz-процессор-расширенный"]
-   else error("Неизвестный режим снимка VZ") end) as $profileScenarios
+| ["--vz-процессор", "--vz-процессор-расширенный",
+   "--vz-процессор-расширенный --дополнительные-id"] as $snapshotScenarios
+| ({"base": 1, "extended": 2, "extra-id": 3}[$snapshotMode]
+   // error("Неизвестный режим снимка VZ")) as $snapshotGroups
+| ($snapshotScenarios[:$snapshotGroups]) as $profileScenarios
 | ($snapshot."проверки" | map(."сценарий" as $scenario
     | select(any($profileScenarios[]; . == $scenario)) | ."регистр")) as $profileRegisters
 | ($ARGS.named.live // []) as $live
@@ -83,7 +85,7 @@ then
       else error("Ожидался один отчёт условий форм ARM64")
       end
     | if ($ARGS.named | has("live") | not) then .
-      elif ($live | one) and
+      elif ($live | one) and ($profileRegisters | length == (6 * $snapshotGroups - 1)) and
            ($live[0] | type == "object" and keys == (["CurrentEL"] + $profileRegisters | unique)
             and .CurrentEL == "0000000000000004"
             and all(.[]; type == "string" and test("^[0-9a-f]{16}$")))
