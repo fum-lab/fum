@@ -52,6 +52,7 @@ end
 | if ($block64 | length) == 0 and $ARGS.named.requireBlock != true then .
   elif ($block64 | length == 1) and ($block64[0] |
          ."сценарий" == "--vz-запись64" and ."граф" == "перестановка" and ."подменаОтклонена" == true
+         and ."уровеньВычисления" == 0 and ."уровеньVirtIO" == 1 and ."контрольВозвратаSVC" == true
          and (."входов" as $count | .virtioBlock64 |
               type == "array" and length == $count and length == (unique_by(."входSHA256") | length)
               and all(.[]; validSector64)
@@ -66,11 +67,14 @@ end
          or any($atEL0[]; ."уровни" != [1,0] or ."подменаОтклонена" != true
                           or ."контрольSVC" != (."граф" == "программа"))
       then error("Квитанции EL0 не соответствуют табличным графам FUMA")
-      else . + {"исполнениеEL0":{
-        "графов":($atEL0 | length),
-        "входов":([$atEL0[]."входов"] | add),
-        "словВОбразах":([$atEL0[]."слова"[]] | unique | length),
-        "формВОбразах":([$atEL0[]."граф"] as $names |
+      else ($atEL0 + $block64) as $executed
+      | . + {"исполнениеEL0":{
+        "графов":($executed | unique_by(."граф") | length),
+        "входов":([$executed[]."входов"] | add),
+        "табличныхГрафов":($atEL0 | length),
+        "блочныхВходов":([$block64[]."входов"] | add // 0),
+        "словВОбразах":([$executed[]."слова"[]] | unique | length),
+        "формВОбразах":([$executed[]."граф"] as $names |
            [."деталиФорм"[]? | select(any(."машинныеСловаГрафов"[]?;
                ."граф" as $name | ($names | index($name)) != null))] | length)
       }}

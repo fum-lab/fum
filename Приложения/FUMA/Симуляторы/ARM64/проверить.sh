@@ -592,7 +592,7 @@ case "${1:-}" in
             -DFUMA_VZ_BLOCK "-DFUMA_GRAPH=\"$assembly\"")
         if [[ $1 == --vz-запись64 ]]; then
             # Вход: метка и три Int64. Выход: метка, Int64 и восьмибайтовый признак успеха.
-            assemble vz-block-record "${common[@]}" -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD -DFUMA_EXPECTED=0
+            assemble vz-block-record "${common[@]}" -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4655 -DFUMA_EXPECTED=0
             cases=()
             for row in '1000000 1000000 1000000 1000001000000 1' \
                        '1000000 3 -1000000 -999999999997 1' '0 0 0 0 1' \
@@ -622,21 +622,29 @@ case "${1:-}" in
                     {"аргументы":[$a,$b,$c],"значение":$value,"признакУспеха":$valid,
                      "входSHA256":$before,"дискSHA256":$after}')")
             done
+            reject_record() {
+                local image=$1 rc=0
+                cp "$disk" "$output/vz-record-invalid.raw"
+                bounded "$output/vz" --проверить-arm64 "$image" "$disk" --запись \
+                    > "$output/vz-record-invalid.stdout" 2> "$output/vz-record-invalid.stderr" || rc=$?
+                [[ "$rc" == 4 && ! -s "$output/vz-record-invalid.stdout" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-record-invalid.stderr"
+                cmp "$output/vz-record-invalid.raw" "$disk"
+            }
             printf BADARG01 > "$disk"
             truncate -s 4096 "$disk"
-            cp "$disk" "$output/vz-record-invalid.raw"
-            status=0
-            bounded "$output/vz" --проверить-arm64 "$output/vz-block-record.Image" "$disk" --запись \
-                > "$output/vz-record-invalid.stdout" 2> "$output/vz-record-invalid.stderr" || status=$?
-            [[ "$status" == 4 && ! -s "$output/vz-record-invalid.stdout" ]]
-            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-record-invalid.stderr"
-            cmp "$output/vz-record-invalid.raw" "$disk"
+            reject_record "$output/vz-block-record.Image"
+            printf FUMARG01 > "$disk"
+            truncate -s 4096 "$disk"
+            assemble vz-block-record-svc-control "${common[@]}" \
+                -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4654 -DFUMA_EXPECTED=0
+            reject_record "$output/vz-block-record-svc-control.Image"
             if [[ ${2:-} == --квитанция ]]; then
                 mode=$1
                 graph_receipt "$source" "$assembly" "${#cases[@]}" true vz-block-record |
-                    jq -c --slurpfile cases <(printf '%s\n' "${cases[@]}") '. + {"virtioBlock64":$cases}'
+                    jq -c --slurpfile cases <(printf '%s\n' "${cases[@]}") '. + {"virtioBlock64":$cases,"уровеньВычисления":0,"уровеньVirtIO":1,"контрольВозвратаSVC":true}'
             else
-                printf 'VirtIO PCI Int64: %s записей, неверная метка отклонена\n' "${#cases[@]}"
+                printf 'VirtIO PCI Int64: %s записей, неверные метки формата и возврата отклонены\n' "${#cases[@]}"
             fi
             exit 0
         fi

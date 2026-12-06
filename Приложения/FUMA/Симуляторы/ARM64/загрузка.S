@@ -16,6 +16,40 @@
     .long 0x644d5241
     .long 0
 
+#if defined(FUMA_CASES_EL0) || defined(FUMA_VZ_GRAPH_RECORD)
+.macro enter_fuma_el0 target
+    mrs x11, CurrentEL
+    cmp x11, #4
+    b.ne .Lfailure
+    adr x11, .Lvectors
+    msr VBAR_EL1, x11
+    adr x11, \target
+    msr ELR_EL1, x11
+    mov x11, #0x3c0 // EL0t с маскированными прерываниями.
+    msr SPSR_EL1, x11
+    isb
+    eret
+.endm
+
+.macro check_fuma_svc resume
+    mrs x11, ELR_EL1
+    adr x12, \resume
+    cmp x11, x12
+    b.ne .Lfailure
+    mrs x11, SPSR_EL1
+    tst x11, #0x1f
+    b.ne .Lfailure
+    mrs x11, ESR_EL1
+    lsr x12, x11, #26
+    cmp x12, #0x15 // SVC из AArch64.
+    b.ne .Lfailure
+    uxth w11, w11
+    mov w12, #0x4655
+    cmp w11, w12
+    b.ne .Lfailure
+.endm
+#endif
+
 .Lstart:
 #ifdef FUMA_VZ_FDT
     mov x29, x0
@@ -173,15 +207,12 @@
     b.ne .Lfailure
     ldp x0, x1, [x10, #8]
     ldr x2, [x10, #24]
+    enter_fuma_el0 .LrunRecordEL0
+.LrunRecordEL0:
     bl .Lcompute
-    cmp x1, #1
-    b.hi .Lfailure
-    cbnz x1, .LrecordWrite
-    cbnz x0, .Lfailure
-.LrecordWrite:
-    bl .LwriteResult
-    cbnz w0, .Lfailure
-    b .Lstop
+    svc #FUMA_VZ_GRAPH_RECORD
+.LrecordAfterSvc:
+    b .Lhalt
 #elif defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
     bl .LreadOperand
     tbnz w0, #31, .Lfailure
@@ -368,40 +399,29 @@
 #ifdef FUMA_CASES_EL0
     .p2align 2
 .LenterCasesEL0:
-    mrs x11, CurrentEL
-    cmp x11, #4
-    b.ne .Lfailure
-    adr x11, .Lvectors
-    msr VBAR_EL1, x11
-    adr x11, .LrunCases
-    msr ELR_EL1, x11
-    mov x11, #0x3c0 // EL0t с маскированными прерываниями.
-    msr SPSR_EL1, x11
     mov x24, #1
-    isb
-    eret
+    enter_fuma_el0 .LrunCases
 
 .LfromEL0:
-    mrs x11, ELR_EL1
-    adr x12, .LcasesAfterSvc
-    cmp x11, x12
-    b.ne .Lfailure
-    mrs x11, SPSR_EL1
-    tst x11, #0x1f
-    b.ne .Lfailure
-    mrs x11, ESR_EL1
-    lsr x12, x11, #26
-    cmp x12, #0x15 // SVC из AArch64.
-    b.ne .Lfailure
-    uxth w11, w11
-    mov w12, #0x4655
-    cmp w11, w12
-    b.ne .Lfailure
+    check_fuma_svc .LcasesAfterSvc
     cmp x19, x20
     b.ne .Lfailure
     b .Lstop
 #endif
-#if defined(FUMA_EL0_TRAP) || defined(FUMA_CASES_EL0)
+#ifdef FUMA_VZ_GRAPH_RECORD
+    .p2align 2
+.LfromEL0:
+    check_fuma_svc .LrecordAfterSvc
+    cmp x1, #1
+    b.hi .Lfailure
+    cbnz x1, .LrecordWrite
+    cbnz x0, .Lfailure
+.LrecordWrite:
+    bl .LwriteResult
+    cbnz w0, .Lfailure
+    b .Lstop
+#endif
+#if defined(FUMA_EL0_TRAP) || defined(FUMA_CASES_EL0) || defined(FUMA_VZ_GRAPH_RECORD)
     .balign 2048
 .Lvectors:
     .rept 8
