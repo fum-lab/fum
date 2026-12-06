@@ -23,10 +23,13 @@ record() {
         status=1
         expected=$(jq -er '."код" | strings' <<< "$answer")
     fi
+    if [[ $# == 2 ]]; then
+        [[ "$status" == 0 && "$expected" == "$2" ]]
+    fi
     printf '%s' "$input" > "$output/вход-$index"
     printf '%s' "$expected" > "$output/ответ-$index"
     printf '    .quad .Lgraph_fixture_%d\n' "$graph_index"
-    printf '    .word %d, %d, %d, %d\n' "$graph_size" "${#input}" "$status" "$(wc -c < "$output/ответ-$index")"
+    printf '    .word %d, %d, %d, %d\n' "$graph_size" "$(wc -c < "$output/вход-$index")" "$status" "$(wc -c < "$output/ответ-$index")"
     printf '    .incbin "%s"\n    .incbin "%s"\n    .balign 8\n' "$output/вход-$index" "$output/ответ-$index"
     index=$((index + 1))
 }
@@ -67,6 +70,18 @@ while IFS= read -r name; do
     done
     graph_index=$((graph_index + 1))
 done <<< "$names" > "$output/эталоны.S"
+
+graph="$own/../текстовый-буфер/листы-и-холст.json"
+jq -cj '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-$graph_index"
+graph_size=$(wc -c < "$output/граф-$graph_index")
+jq -ce '.[] | {"вход": .["вход"], "ожидание": .["ожидание"]}' \
+    "$own/../текстовый-буфер/эталоны-листов.json" > "$output/листы.jsonl"
+while IFS= read -r row; do
+    input=$(jq -ce '."вход"' <<< "$row")
+    expected_output=$(jq -cSe '."ожидание"' <<< "$row")
+    record "$input" "$expected_output"
+done < "$output/листы.jsonl" >> "$output/эталоны.S"
+graph_index=$((graph_index + 1))
 [[ $index -gt 0 ]]
 for ((i = 0; i < graph_index; i++)); do
     printf '.Lgraph_fixture_%d:\n    .incbin "%s"\n' "$i" "$output/граф-$i"
