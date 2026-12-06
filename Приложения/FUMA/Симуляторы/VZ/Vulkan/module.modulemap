@@ -1,0 +1,5 @@
+module CVulkan {
+    header "Vulkan.h"
+    link "vulkan"
+    export *
+}

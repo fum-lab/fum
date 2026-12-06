@@ -522,9 +522,30 @@ case "${1:-}" in
         [[ "$status" == 4 && ! -s "$output/vz-block-invalid.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-block-invalid.stderr"
         ;;
-    --vz-metal|--vulkan-spirv)
+    --vz-metal|--vz-vulkan|--vulkan-spirv)
         [[ $# == 1 ]]
-        if [[ "$1" == --vz-metal ]]; then build_vz; fi
+        case "$1" in
+            --vz-metal)
+                build_vz
+                backend=vz
+                option=--metal
+                export_name=Metal
+                ;;
+            --vz-vulkan)
+                prefix=${FUMA_VULKAN_PREFIX:-/opt/homebrew}
+                export VK_DRIVER_FILES="${FUMA_VULKAN_ICD:-$prefix/opt/molten-vk/etc/vulkan/icd.d/MoltenVK_icd.json}"
+                test -r "$VK_DRIVER_FILES"
+                vulkan="$source_dir/../VZ/Vulkan"
+                xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+                    -D FUMA_VZ_VULKAN -I "$vulkan" -Xcc "-I$prefix/include" -L "$prefix/lib" \
+                    -Xlinker -rpath -Xlinker "$prefix/lib" "$source_dir/../VZ/Машина.swift" \
+                    "$vulkan/ВычислениеVulkan.swift" -o "$output/vz-vulkan"
+                codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-vulkan"
+                backend=vz-vulkan
+                option=--vulkan
+                export_name=Vulkan
+                ;;
+        esac
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
             --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
@@ -536,23 +557,27 @@ case "${1:-}" in
                     "$probe" исполнить --определение "$repo/fuma/packages/virtio-metal-проба/определение.json" --вход текст |
                     jq -ce '."результат"."значение" | fromjson')
                 result=$(jq -er '."выход"' <<< "$plan")
-                if [[ "$1" == --vulkan-spirv ]]; then
-                    shader="$output/vulkan-проба-$step.comp"
+                if [[ "$1" != --vz-metal ]]; then
+                    shader="$output/${1#--}-проба-$step.comp"
                     jq -ej '.glsl' <<< "$plan" > "$shader"
                     "${FUMA_GLSLC:-glslc}" -Werror --target-env=vulkan1.1 "$shader" -o "$shader.spv"
                     [[ "$(od -An -tx1 -N4 "$shader.spv" | tr -d '[:space:]')" == 03022307 ]]
-                    printf 'Vulkan SPIR-V (+%s), ожидаемый выход FUMA для %s: %s\n' "$step" "$input" "$result"
-                    continue
+                    if [[ "$1" == --vulkan-spirv ]]; then
+                        printf 'Vulkan SPIR-V (+%s), ожидаемый выход FUMA для %s: %s\n' "$step" "$input" "$result"
+                        continue
+                    fi
+                    shader="$shader.spv"
+                else
+                    shader="$output/vz-metal.metal"
+                    jq -ej '.msl' <<< "$plan" > "$shader"
                 fi
-                shader="$output/vz-metal.metal"
-                jq -ej '.msl' <<< "$plan" > "$shader"
                 expected=$(printf '[%s,3,4]' "$result" | "$probe" исполнить --определение "$graph" --вход текст |
                     jq -er '."результат"."значение"')
-                assemble vz-metal -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
+                assemble "${1#--}" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
                     -DFUMA_VZ_BLOCK "-DFUMA_METAL_PROBE_INPUT=$input" "-DFUMA_EXPECTED=$expected"
-                bounded "$output/vz" --проверить-arm64 "$output/vz-metal.Image" --metal "$shader" |
+                bounded "$output/$backend" --проверить-arm64 "$output/${1#--}.Image" "$option" "$shader" |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-                printf 'Custom VirtIO (+%s): %s → Metal → %s → FUMA → %s\n' "$step" "$input" "$result" "$expected"
+                printf 'Custom VirtIO (+%s): %s → %s → %s → FUMA → %s\n' "$step" "$input" "$export_name" "$result" "$expected"
             done
         done
         ;;

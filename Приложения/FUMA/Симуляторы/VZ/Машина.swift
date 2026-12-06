@@ -6,17 +6,54 @@ import Virtualization
 @available(macOS 27.0, *)
 private final class ПробаMetalVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
     private let очередь = DispatchQueue(label: "fum.vz.metal")
-    private let команды: any MTLCommandQueue
-    private let конвейер: any MTLComputePipelineState
+    private let вычислить: (UInt8) -> Data?
 
-    init(_ устройство: any MTLDevice, исходник: String) throws {
-        guard let команды = устройство.makeCommandQueue() else { throw Машина.Отказ.машина }
-        self.команды = команды
-        let библиотека = try устройство.makeLibrary(source: исходник, options: nil)
-        guard let функция = библиотека.makeFunction(name: "probe") else { throw Машина.Отказ.машина }
-        конвейер = try устройство.makeComputePipelineState(function: функция)
+    init(вычислить: @escaping (UInt8) -> Data?) {
+        self.вычислить = вычислить
         super.init()
     }
+
+    convenience init(_ устройство: any MTLDevice, исходник: String) throws {
+        guard let команды = устройство.makeCommandQueue() else { throw Машина.Отказ.машина }
+        let библиотека = try устройство.makeLibrary(source: исходник, options: nil)
+        guard let функция = библиотека.makeFunction(name: "probe") else { throw Машина.Отказ.машина }
+        let конвейер = try устройство.makeComputePipelineState(function: функция)
+        self.init { вход in
+            guard let буфер = устройство.makeBuffer(length: 512, options: .storageModeShared),
+                  let команда = команды.makeCommandBuffer(),
+                  let кодировщик = команда.makeComputeCommandEncoder() else { return nil }
+            кодировщик.setComputePipelineState(конвейер)
+            кодировщик.setBuffer(буфер, offset: 0, index: 0)
+            var вход = вход
+            кодировщик.setBytes(&вход, length: 1, index: 1)
+            кодировщик.dispatchThreads(.init(width: 512, height: 1, depth: 1),
+                                       threadsPerThreadgroup: .init(width: 32, height: 1, depth: 1))
+            кодировщик.endEncoding()
+            команда.commit()
+            команда.waitUntilCompleted()
+            guard команда.status == .completed, команда.gpuStartTime > 0,
+                  команда.gpuEndTime > команда.gpuStartTime else { return nil }
+            return Data(bytes: буфер.contents(), count: 512)
+        }
+    }
+
+    #if FUMA_VZ_VULKAN
+    convenience init(модульVulkan: Data) throws {
+        guard !модульVulkan.isEmpty, модульVulkan.count.isMultiple(of: 4) else { throw Машина.Отказ.аргументы }
+        let слова = stride(from: 0, to: модульVulkan.count, by: 4).map { смещение in
+            UInt32(littleEndian: модульVulkan.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: смещение, as: UInt32.self) })
+        }
+        let vulkan = try ВычислениеVulkan()
+        self.init { вход in
+            guard let модуль = try? vulkan.загрузить(слова) else { return nil }
+            defer { vulkan.закрыть(модуль) }
+            guard let выход = try? vulkan.выполнить(модуль, вход: UInt32(вход)), выход <= 9 else { return nil }
+            var ответ = Data(count: 512)
+            ответ[0] = 48 + UInt8(выход)
+            return ответ
+        }
+    }
+    #endif
 
     func подключить() -> VZCustomVirtioDeviceConfiguration {
         let устройство = VZCustomVirtioDeviceConfiguration()
@@ -39,21 +76,7 @@ private final class ПробаMetalVirtIO: NSObject, VZCustomVirtioDeviceConfigu
                   let заголовок = try? запрос.readBytes(withExactLength: 16),
                   заголовок.prefix(8).allSatisfy({ $0 == 0 }), заголовок[8] < 9,
                   заголовок.suffix(7).allSatisfy({ $0 == 0 }),
-                  let буфер = команды.device.makeBuffer(length: 512, options: .storageModeShared),
-                  let команда = команды.makeCommandBuffer(),
-                  let кодировщик = команда.makeComputeCommandEncoder() else { continue }
-            кодировщик.setComputePipelineState(конвейер)
-            кодировщик.setBuffer(буфер, offset: 0, index: 0)
-            var вход = заголовок[8]
-            кодировщик.setBytes(&вход, length: 1, index: 1)
-            кодировщик.dispatchThreads(.init(width: 512, height: 1, depth: 1),
-                                       threadsPerThreadgroup: .init(width: 32, height: 1, depth: 1))
-            кодировщик.endEncoding()
-            команда.commit()
-            команда.waitUntilCompleted()
-            guard команда.status == .completed, команда.gpuStartTime > 0,
-                  команда.gpuEndTime > команда.gpuStartTime else { continue }
-            var ответ = Data(bytes: буфер.contents(), count: 512)
+                  var ответ = вычислить(заголовок[8]) else { continue }
             ответ.append(0)
             try? запрос.write(ответ)
         }
@@ -131,7 +154,7 @@ struct Машина {
         }
     }
 
-    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, шейдер: String? = nil) async throws {
+    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, шейдер: String? = nil, vulkan: Bool = false) async throws {
         guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
@@ -152,10 +175,20 @@ struct Машина {
         }
         let пробаMetal: AnyObject?
         if let шейдер {
-            guard #available(macOS 27.0, *), let устройство = MTLCreateSystemDefaultDevice()
-            else { throw Отказ.машина }
-            let исходник = try String(contentsOf: URL(fileURLWithPath: шейдер), encoding: .utf8)
-            let проба = try ПробаMetalVirtIO(устройство, исходник: исходник)
+            guard #available(macOS 27.0, *) else { throw Отказ.машина }
+            let url = URL(fileURLWithPath: шейдер)
+            let проба: ПробаMetalVirtIO
+            if vulkan {
+                #if FUMA_VZ_VULKAN
+                проба = try ПробаMetalVirtIO(модульVulkan: Data(contentsOf: url))
+                #else
+                throw Отказ.аргументы
+                #endif
+            } else {
+                guard let устройство = MTLCreateSystemDefaultDevice() else { throw Отказ.машина }
+                let исходник = try String(contentsOf: url, encoding: .utf8)
+                проба = try ПробаMetalVirtIO(устройство, исходник: исходник)
+            }
             конфигурация.customVirtioDevices = [проба.подключить()]
             пробаMetal = проба
         } else {
@@ -182,8 +215,9 @@ struct Машина {
     }
 
     @MainActor static func выполнить(_ пути: [String]) async throws {
-        if пути.count == 4, пути[0] == "--проверить-arm64", пути[2] == "--metal", пути[3].hasPrefix("/") {
-            return try await проверитьARM64(пути[1], диск: nil, шейдер: пути[3])
+        if пути.count == 4, пути[0] == "--проверить-arm64",
+           ["--metal", "--vulkan"].contains(пути[2]), пути[3].hasPrefix("/") {
+            return try await проверитьARM64(пути[1], диск: nil, шейдер: пути[3], vulkan: пути[2] == "--vulkan")
         }
         if пути.count == 3, пути[0] == "--проверить-arm64", пути[2] == "--графика" {
             return try await проверитьARM64(пути[1], диск: nil, графика: true)
