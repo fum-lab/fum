@@ -48,7 +48,7 @@ private struct РезультатПодписиЧасов: Decodable {
 }
 
 func показатьПодписьЧасов(_ аргументы: [String]) throws {
-  guard аргументы.count == 5, аргументы[1].hasPrefix("/"), let целое = Int(аргументы[2])
+  guard (5...6).contains(аргументы.count), аргументы[1].hasPrefix("/"), let целое = Int(аргументы[2])
   else { throw ОтказПодписиЧасов.аргументы }
   let десятая = Int(аргументы[3])
   guard десятая != nil || аргументы[3] == "-" else { throw ОтказПодписиЧасов.аргументы }
@@ -65,6 +65,12 @@ func показатьПодписьЧасов(_ аргументы: [String]) th
   for поле in локаль.поля {
     let ключ = поле.файл + ":" + поле.вид
     guard поля.updateValue(поле.ожидание, forKey: ключ) == nil else { throw ОтказПодписиЧасов.профиль }
+  }
+  if аргументы.count == 6 {
+    let извлечённые = try JSONDecoder().decode([String: String].self,
+      from: КонечныйВвод.определение(аргументы[5]))
+    guard Set(извлечённые.keys) == Set(поля.keys) else { throw ОтказПодписиЧасов.профиль }
+    поля = извлечённые
   }
   let вход = try JSONSerialization.data(withJSONObject: [
     "целое": целое, "десятая": десятая.map { $0 as Any } ?? NSNull(), "поля": поля,
