@@ -138,8 +138,11 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels)
           "свидетельства": ($byForm[$key] // []),
           "свидетельстваОтказа": ($rejectedByForm[$key] // [])
         } + ($conditions[$key] | with_entries(select(.key == "неизвестныеУсловия" or .key == "словоПроверки" or .key == "основнаяФорма" or .key == "предпочтениеАлиаса")))],
-        "деталиСистемныхДоступов": [$catalog."регистры"[] | ."имя" as $name
-          | ."доступ" | to_entries[]
+        "деталиСистемныхДоступов": [$catalog."регистры"[] | . as $register
+          | ."имя" as $name | ."доступ" | to_entries[]
+          | ($register."условие" | guardValue($accessContext)) as $registerCondition
+          | (.value."условие" | guardValue($accessContext)) as $accessCondition
+          | ([$registerCondition, $accessCondition] | combineGuards(true)) as $available
           | {
               "регистр": $name, "номерЗаписи": .key, "операция": .value."операция",
               "направление": (.value."операция" | registerDirection),
@@ -148,10 +151,14 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels)
                                 | . + {"предикатыВыполнены": ([."предикаты"[]
                                     | guardValue($accessContext)] | combineGuards(true))}]
                               end),
+              "условиеРегистра": $registerCondition,
+              "условиеКодировки": $accessCondition,
+              "условиеНаличия": $available,
               "выбраннаяВетвь": (.value."правилаДоступа" | orderedAccessBranch($accessContext)),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
-            } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch)}]
+            } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
+                     "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}]
       };
 def wordsFromTranslation($report):
     if $report."схема" != "fuma.arm64.1"
