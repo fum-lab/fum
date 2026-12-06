@@ -16,4 +16,4 @@ jq -es --argjson catalog "$catalog" '
     "вЭталонахARM64": ($forms - ["переменная"]),
     "внеЭталоновARM64": ($catalog - $forms)
   } end
-' "$graphs/программа.json" "$graphs/ARM64/произведение.json" "$graphs/ARM64/перестановка.json" "$graphs/ARM64/деление.json" "$graphs/ARM64/деление-первое.json" "$graphs/ARM64/деление-вниз.json" "$graphs/ARM64/деление-вниз-первое.json" "$graphs/ARM64/удвоение.json" "$graphs/ARM64/квадрат-суммы.json" "$graphs/ARM64/неиспользуемое-деление.json" "$graphs/ARM64/квадрат-произведения.json" "$graphs/ARM64/двойное-деление.json" "$graphs/ARM64/меньше.json" "$graphs/ARM64/равно.json"
+' "$graphs/программа.json" "$graphs/ARM64/произведение.json" "$graphs/ARM64/перестановка.json" "$graphs/ARM64/деление.json" "$graphs/ARM64/деление-первое.json" "$graphs/ARM64/деление-вниз.json" "$graphs/ARM64/деление-вниз-первое.json" "$graphs/ARM64/удвоение.json" "$graphs/ARM64/квадрат-суммы.json" "$graphs/ARM64/неиспользуемое-деление.json" "$graphs/ARM64/квадрат-произведения.json" "$graphs/ARM64/двойное-деление.json" "$graphs/ARM64/меньше.json" "$graphs/ARM64/равно.json" "$graphs/ARM64/минимум.json" "$graphs/ARM64/выбор-по-равенству.json"
