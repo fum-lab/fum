@@ -774,6 +774,10 @@ case "${1:-}" in
         cmp "$output/vz-evaluator-expected.raw" "$disk"
         printf 'Apple VM: числовые и текстовые ответы совпали, проверены отказ и переполнение ответа\n'
         ;;
+    --vz-ucd-журнал)
+        [[ $# == 1 ]]
+        source "$source_dir/проверить-ucd-журнал.sh.inc"
+        ;;
     --vz-начальные-данные)
         [[ $# == 1 ]]
         source "$source_dir/проверить-начальный-журнал.sh.inc"
