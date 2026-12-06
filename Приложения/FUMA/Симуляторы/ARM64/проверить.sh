@@ -1687,7 +1687,8 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
-    --vz-строки-fumos|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii)
+    --vz-строки-fumos|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii|--vz-подпись-ldml)
+        string_profile=()
         if [[ $1 == --vz-строки-fumos ]]; then
             [[ $# == 3 && $2 == /* && $3 == /* && -r $2 && -r $3 ]]
         else
@@ -1755,6 +1756,27 @@ case "${1:-}" in
                 "$package/пробы.json" > "$scratch/эталоны.json"
             jq '.[0]."ожидание"."значение" = "0"' "$scratch/эталоны.json" > "$scratch/контроль.json"
             message='Apple VM: выпущенный граф поля LDML прошёл девять ASCII-проб и отклонил два входа вне профиля'
+        elif [[ $1 == --vz-подпись-ldml ]]; then
+            package="$repo/fuma/packages/ограниченный-ldml"
+            definition="$package/подпись.json"
+            string_profile=(--профиль-подписи-ldml)
+            jq -e --slurpfile sources "$package/источники.json" '
+                ($sources[0]."поля" | map({key:(."файл" + ":" + ."вид"), value:."ожидание"}) |
+                 from_entries) as $fields |
+                {"система":"latn","шаблон":"#,##0.###","группировка":"1",
+                 "псевдоним":"latn","десятичный":",","разделитель":" ",
+                 "единицы":{"one":"{0} час","few":"{0} часа","many":"{0} часов","other":"{0} часа"}} as $index |
+                map(."ожидание" as $expected |
+                    {"вход": (del(."ожидание") + {"поля":$fields}),
+                     "ожидание": (if $expected | type == "array" then
+                         {"индекс":$index,"категория":$expected[0],"число":$expected[1],"подпись":$expected[2]}
+                       else $expected end)}) +
+                [{"вход":{"целое":1,"десятая":null,"поля":($fields |
+                     .["supplemental/plurals.xml:правило-one"] = "v = 0 @integer 1")},
+                  "ожидание":{"отказ":"профиль-LDML"}}]
+            ' "$package/числа.json" > "$scratch/эталоны.json"
+            jq '.[9]."ожидание"."подпись" = "1234 часа"' "$scratch/эталоны.json" > "$scratch/контроль.json"
+            message='Apple VM: выпущенная подпись LDML прошла 14 числовых случаев на подготовленных полях'
         else
             definition=$2
             jq -e 'if type == "array" and length == 23 then . + [
@@ -1770,7 +1792,7 @@ case "${1:-}" in
         "$llvm_bin/clang" --target=aarch64-none-elf -c "$source_dir/загрузка-графа-json-a64.S" -o "$scratch/boot.o"
         for variant in эталоны контроль; do
             stem="$scratch/$variant"
-            node "$source_dir/выпустить-граф-json-a64.mjs" "$definition" "$stem.json" > "$stem.c"
+            node "$source_dir/выпустить-граф-json-a64.mjs" "$definition" "$stem.json" ${string_profile[@]+"${string_profile[@]}"} > "$stem.c"
             "$llvm_bin/clang" --target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin \
                 -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror \
                 -I "$source_dir" -c "$stem.c" -o "$stem.o"
