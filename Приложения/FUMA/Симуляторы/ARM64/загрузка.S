@@ -248,7 +248,16 @@ _start:
     dsb sy
     orr x15, x19, #1
     str x15, [x14, #0x18]
+#ifndef FUMA_XHCI_NO_DCBAAP
     str x22, [x14, #0x30]
+#endif
+    // Проверяем адрес массива контекстов до запуска контроллера.
+    dsb sy
+    ldr w15, [x14, #0x30]
+    ldr w17, [x14, #0x34]
+    orr x15, x15, x17, lsl #32
+    cmp x15, x22
+    b.ne .Lfailure
     mov w15, #1
     str w15, [x14, #0x38]
 

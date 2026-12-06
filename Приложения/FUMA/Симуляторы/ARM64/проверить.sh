@@ -1205,7 +1205,8 @@ case "${1:-}" in
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         assemble vz-xhci-no-doorbell -DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_EXPECTED=11 -DFUMA_XHCI_NO_DOORBELL
         assemble vz-xhci-no-port-reset -DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_EXPECTED=11 -DFUMA_XHCI_NO_PORT_RESET
-        for control in vz-xhci-no-doorbell vz-xhci-no-port-reset; do
+        assemble vz-xhci-no-dcbaap -DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_EXPECTED=11 -DFUMA_XHCI_NO_DCBAAP
+        for control in vz-xhci-no-doorbell vz-xhci-no-port-reset vz-xhci-no-dcbaap; do
             status=0
             bounded "$output/vz" --проверить-arm64 "$output/$control.Image" --клавиатура \
                 > "$output/$control.stdout" 2> "$output/$control.stderr" || status=$?
