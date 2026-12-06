@@ -1,4 +1,5 @@
 # Формы поступают на stdin, каталог регистров и свидетельства — через --slurpfile.
+include "кодировка-a64" {search:"./"};
 def one: length == 1;
 def accessor:
     {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister", "MSR_imm": "A64.MSRimmediate"}[."операция"];
@@ -40,6 +41,34 @@ def attach($forms; $catalog; $witnesses; $profile):
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
             }]
       };
+def wordsFromTranslation($report):
+    if $report."схема" != "fuma.arm64.1"
+       or ($report."переводчикSHA256" | type != "string" or (test("^[0-9a-f]{64}$") | not))
+       or ($report."машинныйКод"."графы" | type != "array" or length == 0)
+    then error("Нужен отчёт прогона графов FUMA с машинными словами") else . end
+    | $report."машинныйКод"."графы" as $graphs
+    | if any($graphs[]; (."граф" | type != "string" or length == 0)
+                              or (."слова" | type != "array" or length == 0))
+         or ($graphs | length != (unique_by(."граф") | length))
+         or ([$graphs[]."граф"] | sort) != ([$report."прогоны"[]."граф"] | sort)
+      then error("Машинные слова не соответствуют списку прогнанных графов") else . end
+    | [$graphs[]."слова"[] | if type == "string" then ascii_downcase else . end] | unique;
+def attachTranslationDetails($forms; $report):
+    wordsFromTranslation($report) as $words
+    | ($forms | matchA64Words($words)) as $matches
+    | INDEX($matches[]; ."слово") as $byWord
+    | ([$report."машинныйКод"."графы"[] | ."граф" as $graph
+        | (."слова" | map(ascii_downcase) | unique)[] as $word
+        | $byWord[$word]."совпадения"[]
+        | {"путь": ."путь", "граф": $graph, "слово": $word}]
+       | group_by(."путь") | INDEX(.[]; .[0]."путь" | tojson)) as $byPath
+    | . + {"переводчикSHA256": $report."переводчикSHA256",
+           "словаБезФорм": [$matches[] | select(."совпадения" == []) | ."слово"]}
+    | ."формы"."сМашиннымиСловами" = ($byPath | length)
+    | ."деталиФорм" |= map(
+        if ."тип" == "Instruction.Instruction"
+        then . + {"машинныеСловаГрафов": ($byPath[."путь" | tojson] // [] | map(del(."путь")))}
+        else . end);
 def coverage($total; $observed):
     {"всего": $total, "соСвидетельством": $observed, "безСвидетельства": ($total - $observed)};
 . as $forms
@@ -83,6 +112,11 @@ then
       elif ($ARGS.named.conditions | one)
       then attach($forms; $registerCatalog; $snapshot."проверки"; $ARGS.named.conditions[0])
       else error("Ожидался один отчёт условий форм ARM64")
+      end
+    | if ($ARGS.named | has("translation") | not) then .
+      elif ($ARGS.named.translation | one) and has("деталиФорм")
+      then attachTranslationDetails($forms; $ARGS.named.translation[0])
+      else error("Ожидался один отчёт трансляции вместе с отчётом условий")
       end
     | if ($ARGS.named | has("live") | not) then .
       elif ($live | one) and ($profileRegisters | length == (6 * $snapshotGroups - 1)) and
