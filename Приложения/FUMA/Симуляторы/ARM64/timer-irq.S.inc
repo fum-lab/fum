@@ -6,6 +6,34 @@
     msr DAIFSet, #2
     adr x9, .LtimerVectors
     msr VBAR_EL1, x9
+#if defined(FUMA_GIC_VERSION) && FUMA_GIC_VERSION == 3
+    mov x9, #0x08000000 // QEMU virt GICD
+    mov x10, #0x080a0000 // QEMU virt GICR
+    ldr w11, [x10, #0x14] // GICR_WAKER
+    bic w11, w11, #2
+    str w11, [x10, #0x14]
+.LwaitRedistributor:
+    ldr w11, [x10, #0x14]
+    tbnz w11, #2, .LwaitRedistributor
+    add x10, x10, #0x10000 // SGI/PPI frame
+    mov w11, #(1 << 27)
+    str w11, [x10, #0x80] // IGROUPR0
+    str w11, [x10, #0x100] // ISENABLER0
+    mov w11, #0x12 // ARE_NS | EnableGrp1
+    str w11, [x9]
+.LwaitDistributor:
+    ldr w11, [x9]
+    tbnz w11, #31, .LwaitDistributor
+    mrs x11, ICC_SRE_EL1
+    orr x11, x11, #1
+    msr ICC_SRE_EL1, x11
+    isb
+    mov x11, #0xff
+    msr ICC_PMR_EL1, x11
+    msr ICC_CTLR_EL1, xzr
+    mov x11, #1
+    msr ICC_IGRPEN1_EL1, x11
+#else
     mov x9, #0x08000000 // GICD
     mov x10, #0x08010000 // GICC
     mov w11, #(1 << 27)
@@ -15,6 +43,7 @@
     mov w11, #1
     str w11, [x9]
     str w11, [x10]
+#endif
     adr x13, .LtimerLog
     mov x0, #0
     mov x12, #4096
@@ -61,9 +90,14 @@
     ret
 
 .LtimerIRQ:
+#if defined(FUMA_GIC_VERSION) && FUMA_GIC_VERSION == 3
+    mrs x11, ICC_IAR1_EL1
+    and w9, w11, #0xffffff
+#else
     mov x10, #0x08010000
     ldr w11, [x10, #0x0c] // IAR
     and w9, w11, #0x3ff
+#endif
     cmp w9, #27
     b.ne .Lfailure
     msr CNTV_CTL_EL0, xzr
@@ -78,7 +112,11 @@
     msr CNTV_CTL_EL0, x12
 .LtimerEOI:
     isb
+#if defined(FUMA_GIC_VERSION) && FUMA_GIC_VERSION == 3
+    msr ICC_EOIR1_EL1, x11
+#else
     str w11, [x10, #0x10] // EOIR
+#endif
     sev
     eret
 

@@ -40,7 +40,7 @@ case "${1:-}" in
         printf 'FUMA:11\n' | cmp - "$output/qemu.stdout"
         cat "$output/qemu.stdout"
         ;;
-    --таймер|--журнал-таймера)
+    --таймер|--таймер-gicv3|--журнал-таймера)
         [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && "$2" == --vz ) ]]
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
@@ -191,8 +191,12 @@ case "${1:-}" in
             cat "$output/timer-journal-corrupt.stdout"
             exit 0
         fi
+        gic_version=2
+        if [[ "$1" == --таймер-gicv3 ]]; then
+            gic_version=3
+        fi
         run_timer() {
-            timeout -k 2 5 "$qemu" -no-user-config -nodefaults -machine virt,gic-version=2 -cpu cortex-a72 \
+            timeout -k 2 5 "$qemu" -no-user-config -nodefaults -machine "virt,gic-version=$gic_version" -cpu cortex-a72 \
                 -accel tcg -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
                 -no-reboot -kernel "$output/$1.Image" </dev/null
         }
@@ -201,13 +205,13 @@ case "${1:-}" in
             actual=$(printf '[%s,3,4]' "$count" | "$probe" исполнить --определение "$graph" --вход текст |
                 jq -er '."результат"."значение"')
             [[ "$actual" == "$expected" ]]
-            assemble qemu-timer -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
+            assemble qemu-timer "-DFUMA_GIC_VERSION=$gic_version" -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
                 "-DFUMA_GRAPH=\"$output/timer-graph.s\""
             run_timer qemu-timer > "$output/qemu-timer.stdout"
             printf 'FUMA:%02d\n' "$expected" | cmp - "$output/qemu-timer.stdout"
             cat "$output/qemu-timer.stdout"
         done
-        assemble qemu-timer-masked -DFUMA_TIMER_IRQ=0 -DFUMA_TIMER_EVENTS=1 \
+        assemble qemu-timer-masked "-DFUMA_GIC_VERSION=$gic_version" -DFUMA_TIMER_IRQ=0 -DFUMA_TIMER_EVENTS=1 \
             "-DFUMA_GRAPH=\"$output/timer-graph.s\""
         status=0
         run_timer qemu-timer-masked > "$output/qemu-timer-masked.stdout" \
