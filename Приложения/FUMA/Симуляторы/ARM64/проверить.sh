@@ -195,6 +195,9 @@ case "${1:-}" in
                 }
                 reject_vz_capture timer-journal-vz-sre-control -DFUMA_TIMER_EXPECT_SRE_CLEAR
                 reject_vz_capture timer-journal-vz-cval-control -DFUMA_TIMER_EXPECT_CVAL_OUTSIDE
+                reject_vz_capture timer-journal-vz-daif-clear-control -DFUMA_TIMER_EXPECT_IRQ_MASKED_AFTER_CLEAR
+                reject_vz_capture timer-journal-vz-daif-set-control -DFUMA_TIMER_EXPECT_IRQ_UNMASKED_AFTER_SET
+                printf 'Apple VM: DAIFClr и DAIFSet подтверждены чтением бита I, подмены ожиданий отклонены\n'
                 printf 'Apple VM: запись TVAL обновила CVAL, подмена ожидания отклонена\n'
                 printf 'Apple VM: SRE=1 подтверждено чтением после записи, подмена ожидания отклонена\n'
                 printf 'Apple VM: таймер сработал, маска IRQ сохранила журнал\n'
@@ -202,7 +205,8 @@ case "${1:-}" in
                     jq -cn --arg image "$(shasum -a 256 < "$output/timer-journal-vz-save.Image" | cut -d' ' -f1)" \
                         '{"схема":"fum.arm64-vz-timer.1","сценарий":"--журнал-таймера --захват-только-vz",
                           "уровень":1,"послеНастройки":{"ICC_SRE_EL1":{"SRE":"1"}},
-                          "подменаОтклонена":true,"компараторПодтверждён":true,"образSHA256":$image}' >&3
+                          "подменаОтклонена":true,"компараторПодтверждён":true,
+                          "маскаIRQ":{"послеDAIFClr":"0","послеDAIFSet":"1"},"образSHA256":$image}' >&3
                 fi
                 exit 0
             fi

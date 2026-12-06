@@ -148,6 +148,7 @@ def validTimerReceipt:
     and ."уровень" == 1 and ."подменаОтклонена" == true
     and ."послеНастройки" == {"ICC_SRE_EL1":{"SRE":"1"}}
     and ((has("компараторПодтверждён") | not) or ."компараторПодтверждён" == true)
+    and ((has("маскаIRQ") | not) or ."маскаIRQ" == {"послеDAIFClr":"0","послеDAIFSet":"1"})
     and (."образSHA256" | type == "string" and test("^[0-9a-f]{64}$"));
 def immediateDAIFBranch($name; $level):
     if $name != "DAIF" or $level != "EL1" or ."операция" != "A64.MSRimmediate"

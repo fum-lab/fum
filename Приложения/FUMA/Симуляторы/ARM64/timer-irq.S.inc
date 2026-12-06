@@ -103,6 +103,15 @@
     b .Lstop
 #elif FUMA_TIMER_IRQ > 0
     msr DAIFClr, #2
+#ifdef FUMA_VZ
+    isb
+    mrs x14, DAIF
+#ifdef FUMA_TIMER_EXPECT_IRQ_MASKED_AFTER_CLEAR
+    tbz x14, #7, .Lfailure
+#else
+    tbnz x14, #7, .Lfailure
+#endif
+#endif
 #endif
 .LwaitTimer:
     cmp x0, #FUMA_TIMER_EVENTS
@@ -111,6 +120,15 @@
     b .LwaitTimer
 .LtimerDone:
     msr DAIFSet, #2
+#ifdef FUMA_VZ
+    isb
+    mrs x14, DAIF
+#ifdef FUMA_TIMER_EXPECT_IRQ_UNMASKED_AFTER_SET
+    tbnz x14, #7, .Lfailure
+#else
+    tbz x14, #7, .Lfailure
+#endif
+#endif
     adr x9, .LtimerLog
     mov x24, x30
     bl .LcountTimerLog
