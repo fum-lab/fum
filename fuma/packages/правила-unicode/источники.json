@@ -1,0 +1,102 @@
+{
+  "схема": "fum.unicode.conformance-sources.1",
+  "карточка": "realizovatj-pravila-yunikoda-na-fuma",
+  "ucd": "17.0.0",
+  "cldr": "48.2.0",
+  "лицензия": "Unicode-3.0",
+  "журнал": {
+    "git": "621725661e0ba641d74ff71c8649575ec9c995fd",
+    "каталог": "Приложения/FUMA/Симуляторы/ARM64/начальные-данные",
+    "sha256-манифеста": "60df3531504c1c6a9d9aa97813fb9e43788ee691c39cb2973d47b0357b553d22",
+    "ресурсы-ucd": [
+      1,
+      2,
+      3
+    ],
+    "ресурсы-cldr": [
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "upstream-cldr": "11299982335beb974c1c63c45265184e759c0f41",
+    "выпуск-cldr": "https://cldr.unicode.org/downloads/cldr-48"
+  },
+  "редакции": {
+    "UAX #29": "https://www.unicode.org/reports/tr29/tr29-47.html",
+    "UAX #15": "https://www.unicode.org/reports/tr15/tr15-57.html"
+  },
+  "архив": {
+    "файл": "UCD.zip",
+    "байты": 9101877,
+    "sha256": "2066d1909b2ea93916ce092da1c0ee4808ea3ef8407c94b4f14f5b7eb263d28e",
+    "url": "https://www.unicode.org/Public/17.0.0/ucd/UCD.zip"
+  },
+  "файлы": [
+    {
+      "файл": "auxiliary/GraphemeBreakTest.txt",
+      "байты": 126570,
+      "sha256": "e2d134d2c52919bace503ebb6a551c1855fe1a1faec18478c78fff254a1793ec",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakTest.txt",
+      "вид": "графемы",
+      "роль": "исполнение"
+    },
+    {
+      "файл": "auxiliary/WordBreakTest.txt",
+      "байты": 322136,
+      "sha256": "1de23a75f37904abc7d206239ee8d34f8fdf0fb4ab32a7174dfbabbde25419b2",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/WordBreakTest.txt",
+      "вид": "слова",
+      "роль": "последующий-этап"
+    },
+    {
+      "файл": "auxiliary/SentenceBreakTest.txt",
+      "байты": 87946,
+      "sha256": "12cb47d028ded0c1cb8a28558f95479cbcd24559c46977015c82f3b50a1cc6e4",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/SentenceBreakTest.txt",
+      "вид": "предложения",
+      "роль": "последующий-этап"
+    },
+    {
+      "файл": "NormalizationTest.txt",
+      "байты": 2827429,
+      "sha256": "5019ffd530751a741900c849c0e010332f142a3612234639bd200b82138a87db",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/NormalizationTest.txt",
+      "вид": "нормализация",
+      "роль": "исполнение"
+    },
+    {
+      "файл": "auxiliary/GraphemeBreakProperty.txt",
+      "байты": 99377,
+      "sha256": "d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakProperty.txt",
+      "вид": "Grapheme_Cluster_Break",
+      "роль": "свойства"
+    },
+    {
+      "файл": "DerivedCoreProperties.txt",
+      "байты": 1134783,
+      "sha256": "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt",
+      "вид": "Indic_Conjunct_Break",
+      "роль": "свойства"
+    },
+    {
+      "файл": "emoji/emoji-data.txt",
+      "байты": 107324,
+      "sha256": "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt",
+      "вид": "Extended_Pictographic",
+      "роль": "свойства"
+    },
+    {
+      "файл": "DerivedNormalizationProps.txt",
+      "байты": 1377582,
+      "sha256": "71fd6a206a2c0cdd41feb6b7f656aa31091db45e9cedc926985d718397f9e488",
+      "url": "https://www.unicode.org/Public/17.0.0/ucd/DerivedNormalizationProps.txt",
+      "вид": "Full_Composition_Exclusion",
+      "роль": "свойства"
+    }
+  ]
+}
