@@ -45,7 +45,12 @@ def coverage($total; $observed):
 . as $forms
 | $registers[0] as $registerCatalog
 | $evidence[0] as $snapshot
-| ($snapshot."проверки" | map(select(."сценарий" == "--vz-процессор") | ."регистр")) as $profileRegisters
+| ($ARGS.named.snapshotMode // "base") as $snapshotMode
+| (if $snapshotMode == "base" then ["--vz-процессор"]
+   elif $snapshotMode == "extended" then ["--vz-процессор", "--vz-процессор-расширенный"]
+   else error("Неизвестный режим снимка VZ") end) as $profileScenarios
+| ($snapshot."проверки" | map(."сценарий" as $scenario
+    | select(any($profileScenarios[]; . == $scenario)) | ."регистр")) as $profileRegisters
 | ($ARGS.named.live // []) as $live
 | if ($snapshot."источник" == $forms."источник"
    and $snapshot."источник" == $registerCatalog."источник"
