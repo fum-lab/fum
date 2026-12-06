@@ -2,8 +2,13 @@
 // Устройства в этом профиле не отображаются.
     .p2align 2
 .LmapNormalRAM:
+#ifdef FUMA_VZ_EVALUATOR
     adrp x0, .LramTable
     add x0, x0, :lo12:.LramTable
+#else
+    // Сырой образ извлекается без линковки. ADR вычисляется ассемблером.
+    adr x0, .LramTable
+#endif
     adr x1, .Limage
 #ifdef FUMA_VZ_EVALUATOR
     adrp x2, image_end
@@ -22,8 +27,38 @@
     orr x2, x2, #0x700
     orr x2, x2, #1
     str x2, [x0, x1, lsl #3]
+#ifdef FUMA_VZ_PAGE_PROBE
+    // 48-битный TTBR0, тождественная RAM в L0[0], отдельная ветвь
+    // таблиц для двух фиксированных виртуальных страниц.
+    adr x3, .LpageL0
+    orr x2, x0, #3
+    str x2, [x3]
+    ldr x4, =page_address
+    adr x5, .LpageL1
+    orr x2, x5, #3
+    ubfx x6, x4, #39, #9
+    str x2, [x3, x6, lsl #3]
+    adr x7, .LpageL2
+    orr x2, x7, #3
+    ubfx x6, x4, #30, #9
+    str x2, [x5, x6, lsl #3]
+    adr x5, .LpageL3
+    orr x2, x5, #3
+    ubfx x6, x4, #21, #9
+    str x2, [x7, x6, lsl #3]
+    ubfx x6, x4, #12, #9
+    add x5, x5, x6, lsl #3
+    orr x2, x19, #0x700
+    orr x2, x2, #3
+    str x2, [x5]
+    adr x2, .LpageCommon
+    orr x2, x2, #0x700
+    orr x2, x2, #3
+    str x2, [x5, #8]
+    mov x0, x3
+#endif
     msr TTBR0_EL1, x0
-#ifdef FUMA_VZ_BLOCK_MMU
+#if defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_PAGE_PROBE)
     mov x0, #0x44 // Normal Non-cacheable при передаче буферов между режимами.
 #else
     mov x0, #255 // Normal Write-Back, Read/Write Allocate.
@@ -32,7 +67,11 @@
     mrs x0, ID_AA64MMFR0_EL1
     and x0, x0, #0xf
     lsl x0, x0, #32 // IPS соответствует PARange.
+#ifdef FUMA_VZ_PAGE_PROBE
+    mov x1, #0x3510 // TTBR0: 48 бит.
+#else
     mov x1, #0x3519 // TTBR0: 39 бит, 4 КиБ, Inner Shareable, Write-Back.
+#endif
     orr x0, x0, x1
     orr x0, x0, #0x800000 // TTBR1 отключён.
     msr TCR_EL1, x0
@@ -51,3 +90,12 @@
     .balign 4096, 0
 .LramTable:
     .space 4096, 0
+
+#ifdef FUMA_VZ_PAGE_PROBE
+    .ltorg
+    .balign 4096, 0
+.LpageL0: .space 4096, 0
+.LpageL1: .space 4096, 0
+.LpageL2: .space 4096, 0
+.LpageL3: .space 4096, 0
+#endif
