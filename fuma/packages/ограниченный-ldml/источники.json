@@ -1,126 +1,232 @@
 {
   "git": "621725661e0ba641d74ff71c8649575ec9c995fd",
   "версия": "48.2.0",
+  "строк-в-порции": 48,
   "поля": [
     {
       "файл": "main/root.xml",
-      "строка": 3479,
       "вид": "система",
-      "ожидание": "latn"
+      "ожидание": "latn",
+      "родители": [
+        "<ldml>",
+        "<numbers>"
+      ],
+      "открытие": "<defaultNumberingSystem>"
     },
     {
       "файл": "main/root.xml",
-      "строка": 3483,
       "вид": "группировка",
-      "ожидание": "1"
+      "ожидание": "1",
+      "родители": [
+        "<ldml>",
+        "<numbers>"
+      ],
+      "открытие": "<minimumGroupingDigits>"
     },
     {
       "файл": "main/root.xml",
-      "строка": 3485,
       "вид": "псевдоним",
-      "ожидание": "latn"
+      "ожидание": "latn",
+      "родители": [
+        "<ldml>",
+        "<numbers>",
+        "<symbols numberSystem=\"adlm\">"
+      ],
+      "открытие": "<alias source=\"locale\" path=\"../symbols[@numberSystem='latn']\"/>"
     },
     {
       "файл": "main/root.xml",
-      "строка": 3602,
       "вид": "десятичный",
-      "ожидание": "."
+      "ожидание": ".",
+      "родители": [
+        "<ldml>",
+        "<numbers>",
+        "<symbols numberSystem=\"latn\">"
+      ],
+      "открытие": "<decimal>"
     },
     {
       "файл": "main/root.xml",
-      "строка": 3603,
       "вид": "разделитель",
-      "ожидание": ","
+      "ожидание": ",",
+      "родители": [
+        "<ldml>",
+        "<numbers>",
+        "<symbols numberSystem=\"latn\">"
+      ],
+      "открытие": "<group>"
     },
     {
       "файл": "main/root.xml",
-      "строка": 3850,
       "вид": "шаблон",
-      "ожидание": "#,##0.###"
+      "ожидание": "#,##0.###",
+      "родители": [
+        "<ldml>",
+        "<numbers>",
+        "<decimalFormats numberSystem=\"latn\">",
+        "<decimalFormatLength>",
+        "<decimalFormat>"
+      ],
+      "открытие": "<pattern>"
     },
     {
       "файл": "main/root.xml",
-      "строка": 5932,
       "вид": "единица-other",
-      "ожидание": "{0} h"
+      "ожидание": "{0} h",
+      "родители": [
+        "<ldml>",
+        "<units>",
+        "<unitLength type=\"short\">",
+        "<unit type=\"duration-hour\">"
+      ],
+      "открытие": "<unitPattern count=\"other\">"
     },
     {
       "файл": "main/ru.xml",
-      "строка": 6441,
       "вид": "система",
-      "ожидание": "↑↑↑"
+      "ожидание": "↑↑↑",
+      "родители": [
+        "<ldml>",
+        "<numbers>"
+      ],
+      "открытие": "<defaultNumberingSystem>"
     },
     {
       "файл": "main/ru.xml",
-      "строка": 6445,
       "вид": "группировка",
-      "ожидание": "↑↑↑"
+      "ожидание": "↑↑↑",
+      "родители": [
+        "<ldml>",
+        "<numbers>"
+      ],
+      "открытие": "<minimumGroupingDigits>"
     },
     {
       "файл": "main/ru.xml",
-      "строка": 6447,
       "вид": "десятичный",
-      "ожидание": ","
+      "ожидание": ",",
+      "родители": [
+        "<ldml>",
+        "<numbers>",
+        "<symbols numberSystem=\"latn\">"
+      ],
+      "открытие": "<decimal>"
     },
     {
       "файл": "main/ru.xml",
-      "строка": 6448,
       "вид": "разделитель",
-      "ожидание": " "
+      "ожидание": " ",
+      "родители": [
+        "<ldml>",
+        "<numbers>",
+        "<symbols numberSystem=\"latn\">"
+      ],
+      "открытие": "<group>"
     },
     {
       "файл": "main/ru.xml",
-      "строка": 6464,
       "вид": "шаблон",
-      "ожидание": "↑↑↑"
+      "ожидание": "↑↑↑",
+      "родители": [
+        "<ldml>",
+        "<numbers>",
+        "<decimalFormats numberSystem=\"latn\">",
+        "<decimalFormatLength>",
+        "<decimalFormat>"
+      ],
+      "открытие": "<pattern>"
     },
     {
       "файл": "main/ru.xml",
-      "строка": 10307,
       "вид": "единица-one",
-      "ожидание": "{0} час"
+      "ожидание": "{0} час",
+      "родители": [
+        "<ldml>",
+        "<units>",
+        "<unitLength type=\"long\">",
+        "<unit type=\"duration-hour\">"
+      ],
+      "открытие": "<unitPattern count=\"one\">"
     },
     {
       "файл": "main/ru.xml",
-      "строка": 10315,
       "вид": "единица-few",
-      "ожидание": "{0} часа"
+      "ожидание": "{0} часа",
+      "родители": [
+        "<ldml>",
+        "<units>",
+        "<unitLength type=\"long\">",
+        "<unit type=\"duration-hour\">"
+      ],
+      "открытие": "<unitPattern count=\"few\">"
     },
     {
       "файл": "main/ru.xml",
-      "строка": 10323,
       "вид": "единица-many",
-      "ожидание": "{0} часов"
+      "ожидание": "{0} часов",
+      "родители": [
+        "<ldml>",
+        "<units>",
+        "<unitLength type=\"long\">",
+        "<unit type=\"duration-hour\">"
+      ],
+      "открытие": "<unitPattern count=\"many\">"
     },
     {
       "файл": "main/ru.xml",
-      "строка": 10331,
       "вид": "единица-other",
-      "ожидание": "{0} часа"
+      "ожидание": "{0} часа",
+      "родители": [
+        "<ldml>",
+        "<units>",
+        "<unitLength type=\"long\">",
+        "<unit type=\"duration-hour\">"
+      ],
+      "открытие": "<unitPattern count=\"other\">"
     },
     {
       "файл": "supplemental/plurals.xml",
-      "строка": 187,
       "вид": "правило-one",
-      "ожидание": "v = 0 and i % 10 = 1 and i % 100 != 11 @integer 1, 21, 31, 41, 51, 61, 71, 81, 101, 1001, …"
+      "ожидание": "v = 0 and i % 10 = 1 and i % 100 != 11 @integer 1, 21, 31, 41, 51, 61, 71, 81, 101, 1001, …",
+      "родители": [
+        "<supplementalData>",
+        "<plurals type=\"cardinal\">",
+        "<pluralRules locales=\"ru uk\">"
+      ],
+      "открытие": "<pluralRule count=\"one\">"
     },
     {
       "файл": "supplemental/plurals.xml",
-      "строка": 188,
       "вид": "правило-few",
-      "ожидание": "v = 0 and i % 10 = 2..4 and i % 100 != 12..14 @integer 2~4, 22~24, 32~34, 42~44, 52~54, 62, 102, 1002, …"
+      "ожидание": "v = 0 and i % 10 = 2..4 and i % 100 != 12..14 @integer 2~4, 22~24, 32~34, 42~44, 52~54, 62, 102, 1002, …",
+      "родители": [
+        "<supplementalData>",
+        "<plurals type=\"cardinal\">",
+        "<pluralRules locales=\"ru uk\">"
+      ],
+      "открытие": "<pluralRule count=\"few\">"
     },
     {
       "файл": "supplemental/plurals.xml",
-      "строка": 189,
       "вид": "правило-many",
-      "ожидание": "v = 0 and i % 10 = 0 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 11..14 @integer 0, 5~19, 100, 1000, 10000, 100000, 1000000, …"
+      "ожидание": "v = 0 and i % 10 = 0 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 11..14 @integer 0, 5~19, 100, 1000, 10000, 100000, 1000000, …",
+      "родители": [
+        "<supplementalData>",
+        "<plurals type=\"cardinal\">",
+        "<pluralRules locales=\"ru uk\">"
+      ],
+      "открытие": "<pluralRule count=\"many\">"
     },
     {
       "файл": "supplemental/plurals.xml",
-      "строка": 190,
       "вид": "правило-other",
-      "ожидание": "   @decimal 0.0~1.5, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, …"
+      "ожидание": "   @decimal 0.0~1.5, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, …",
+      "родители": [
+        "<supplementalData>",
+        "<plurals type=\"cardinal\">",
+        "<pluralRules locales=\"ru uk\">"
+      ],
+      "открытие": "<pluralRule count=\"other\">"
     }
   ]
 }

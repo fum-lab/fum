@@ -31,15 +31,72 @@ for source in main/root.xml main/ru.xml supplemental/plurals.xml; do
         test "$(wc -c < "$target" | tr -d ' ')" = "$size"
     done
 done
-# Транспорт выбирает сырые строки по координатам закреплённых файлов.
-# Ведущий отступ удаляется, XML внутри строки передаётся целиком.
-jq -cr '."поля"[]' "$sources" | while IFS= read -r record; do
-    file=$(jq -er '."файл"' <<< "$record")
-    line=$(jq -er '."строка"' <<< "$record")
-    text=$(sed -n "${line}{s/^[[:blank:]]*//;p;}" "$scratch/$file")
-    test -n "$text"
-    jq -cn --argjson record "$record" --arg text "$text" '{"вид":$record."вид","строка":$text}'
-done | jq -s '.' > "$scratch/поля.json"
+
+node "$here/выбор.mjs" | cmp - "$here/выбор.json"
+node "$here/разрешить.mjs" | cmp - "$here/разрешить.json"
+
+scan() {
+    local directory=$1
+    local output=$2
+    shift 2
+    node "$here/поток.mjs" "$runner" "$directory" "$scratch" "$@" > "$output"
+}
+resolve() {
+    local events=$1
+    local requests=$2
+    local output=$3
+    jq --slurpfile events "$events" '
+        map(. as $field | del(."ожидание",."открытие") +
+          {"события":[$events[0][] | select(."файл" == $field."файл" and ."вид" == $field."вид")]} |
+          tojson)
+    ' "$requests" > "$scratch/запросы-путей.json"
+    "$runner" FUMA "$here/разрешить.json" "$scratch/запросы-путей.json" 1 |
+        jq -e '[."результаты"[] | ."наблюдение"."результат"."значение" | fromjson]' > "$output"
+}
+jq '."поля"' "$sources" > "$scratch/пути.json"
+scan "$scratch" "$scratch/события.json" main/root.xml main/ru.xml supplemental/plurals.xml
+resolve "$scratch/события.json" "$scratch/пути.json" "$scratch/структура.json"
+jq -e --slurpfile paths "$scratch/пути.json" '
+    length == ($paths[0]|length) and
+    (to_entries|all(.value as $item |
+      $item."вид" == $paths[0][.key]."вид" and
+      $item."адрес"."файл" == $paths[0][.key]."файл" and
+      ($item."адрес"."путь"|split("\n")[1:]) == $paths[0][.key]."родители"))
+' "$scratch/структура.json" >/dev/null
+jq 'map(del(."адрес"))' "$scratch/структура.json" > "$scratch/поля.json"
+
+# Полная ru.xml с изменённой нумерацией строк, отступами и порядком двух соседних полей.
+mkdir -p "$scratch/вариант/main"
+perl -0777 -pe 's{^([ \t]*<decimal>,</decimal>)\n([ \t]*<group>[^<]+</group>)$}{$2\n$1}m or die "Не переставлены разделители";
+    s/^[ \t]+/  /mg; s/\n/  \r\n\r\n/g' "$scratch/main/ru.xml" > "$scratch/вариант/main/ru.xml"
+scan "$scratch/вариант" "$scratch/вариант-события.json" main/ru.xml
+jq -s '[.[0][] | select(."файл" != "main/ru.xml")] + .[1]' \
+    "$scratch/события.json" "$scratch/вариант-события.json" > "$scratch/объединённые-события.json"
+resolve "$scratch/объединённые-события.json" "$scratch/пути.json" "$scratch/вариант-структура.json"
+jq -e --slurpfile original "$scratch/структура.json" '
+  map(del(."адрес")) == ($original[0]|map(del(."адрес"))) and
+  ([.[] | select(."адрес"."файл" == "main/ru.xml")|."адрес"."строка"] !=
+   [$original[0][] | select(."адрес"."файл" == "main/ru.xml")|."адрес"."строка"])
+' "$scratch/вариант-структура.json" >/dev/null
+
+# Одноимённое поле с невредимым телом перемещено под другого непосредственного родителя.
+cat > "$scratch/вариант/main/ru.xml" <<'XML'
+<ldml>
+  <numbers>
+    <symbols numberSystem="latn">
+      <defaultNumberingSystem>↑↑↑</defaultNumberingSystem>
+    </symbols>
+  </numbers>
+</ldml>
+XML
+jq 'map(select(."файл" == "main/ru.xml" and ."вид" == "система"))' "$scratch/пути.json" > "$scratch/один-путь.json"
+scan "$scratch/вариант" "$scratch/смещённое-событие.json" main/ru.xml
+resolve "$scratch/смещённое-событие.json" "$scratch/один-путь.json" "$scratch/смещённое-поле.json"
+jq -e '. == [{"отказ":"неверный-родитель","файл":"main/ru.xml","вид":"система",
+    "ожидается":["<ldml>","<numbers>"],
+    "фактически":[{"строка":4,"путь":"\n<ldml>\n<numbers>\n<symbols numberSystem=\"latn\">"}]}]' \
+    "$scratch/смещённое-поле.json" >/dev/null
+printf 'Проверены структурные пути, перестановка с пробелами и адресный отказ.\n'
 jq -s '.[0] + (.[1]|map(del(."ожидание"))) | map(tojson)' "$scratch/поля.json" "$here/пробы.json" > "$scratch/входы.json"
 "$runner" FUMA "$here/определение.json" "$scratch/входы.json" 1 |
     jq -e '[."результаты"[] | ."наблюдение"."результат"."значение" | fromjson]' > "$scratch/ответы.json"
