@@ -702,6 +702,35 @@ func самособранныйПрофильПовторяетТекстову�
     }
 }
 
+@Test func курсорРазличаетНаведениеИРедактирование() throws {
+    struct Метки: Decodable, Equatable {
+        let вставка: Int
+        let удалить: [Int]?
+        let указание: Int?
+    }
+    let программы = try ПрограммыСтроки()
+    let url = программы.корень.appendingPathComponent("fuma/packages/текстовый-буфер/метки-курсора.json")
+    let граф = try ОпределениеОператора.разобрать(Data(contentsOf: url))
+    func метки(_ текст: String, _ выбор: Range<Int>, режим: String) throws -> Метки {
+        struct Вход: Encodable {
+            let режим: String
+            let графем, начало, конец: Int
+        }
+        let данные = try JSONEncoder().encode(Вход(режим: режим, графем: текст.count,
+            начало: выбор.lowerBound, конец: выбор.upperBound))
+        let наблюдение = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: данные, as: UTF8.self)))
+        guard case .текст(let значение) = наблюдение.результат else { throw РастрMetal.Ошибка.команда }
+        return try JSONDecoder().decode(Метки.self, from: Data(значение.utf8))
+    }
+    #expect(try метки("slat", 1..<1, режим: "наведение") == Метки(вставка: 1, удалить: [1, 2], указание: 1))
+    #expect(try метки("splat", 2..<2, режим: "правка") == Метки(вставка: 2, удалить: [1, 2], указание: nil))
+    #expect(try метки("a\nb", 2..<2, режим: "правка") == Метки(вставка: 2, удалить: [1, 2], указание: nil))
+    #expect(try метки("a👩‍💻", 2..<2, режим: "наведение") == Метки(вставка: 2, удалить: [1, 2], указание: nil))
+    #expect(try метки("abcd", 1..<3, режим: "наведение") == Метки(вставка: 1, удалить: [1, 3], указание: nil))
+    #expect(try метки("", 0..<0, режим: "правка") == Метки(вставка: 0, удалить: nil, указание: nil))
+    #expect(throws: (any Error).self) { try метки("a", 0..<0, режим: "неизвестный") }
+}
+
 @Test func вписываниеЛистаСохраняетПропорцииИЦентр() throws {
     let программы = try ПрограммыСтроки()
     let url = программы.корень.appendingPathComponent("fuma/packages/текстовый-буфер/вписать-лист.json")
