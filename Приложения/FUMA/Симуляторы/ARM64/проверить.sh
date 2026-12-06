@@ -1687,8 +1687,8 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
-    --vz-строки-fumos|--vz-вложенный-массив-ucd)
-        [[ ( $1 == --vz-вложенный-массив-ucd && $# == 1 ) ||
+    --vz-строки-fumos|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii)
+        [[ ( ( $1 == --vz-вложенный-массив-ucd || $1 == --vz-свёртка-ucd-ascii ) && $# == 1 ) ||
             ( $1 == --vz-строки-fumos && $# == 3 && $2 == /* && $3 == /* && -r $2 && -r $3 ) ]]
         lld=${FUMA_LLD:?Укажите абсолютный путь к ELF-линковщику lld}
         [[ "$lld" == /* && -x "$lld" ]]
@@ -1725,6 +1725,23 @@ case "${1:-}" in
             ' > "$scratch/эталоны.json"
             jq '.[1]."отказ" = "тип-выхода"' "$scratch/эталоны.json" > "$scratch/контроль.json"
             message='Apple VM: вложенная запись UCD приняла массив и отклонила объект по типу входа'
+        elif [[ $1 == --vz-свёртка-ucd-ascii ]]; then
+            definition="$repo/fuma/packages/разбор-ucd/определение-свёртки.json"
+            jq -en '
+                ["Lo","0","L","","","","","N","","","","",""] as $properties |
+                ([51,52,48,48] | [., "<CJK Ideograph Extension A, First>"] + $properties) as $first |
+                ([52,68,66,70] | [., "<CJK Ideograph Extension A, Last>"] + $properties) as $last |
+                {"строки":[null, {"смещение":0, "строка":true, "поля":$first},
+                    {"смещение":54, "строка":true, "поля":$last}], "конец":true} as $input |
+                [{"вход":$input, "ожидание":[null,
+                    {"строка":[13312,13312,($first | .[0] = "3400")], "интервал":null},
+                    {"строка":[19903,19903,($last | .[0] = "4DBF")],
+                     "интервал":([13312,19903,"CJK Ideograph Extension A"] + $properties)}, null]}] +
+                (["<é, First>", "<TAB\t, First>"] | map(. as $name |
+                    {"вход":($input | .["строки"][1].["поля"][1] = $name), "отказ":"профиль-ascii"}))
+            ' > "$scratch/эталоны.json"
+            jq '.[0]."ожидание"[2]."интервал"[0] += 1' "$scratch/эталоны.json" > "$scratch/контроль.json"
+            message='Apple VM: точный граф свёртки сверил пару First/Last и отклонил два имени вне ASCII-профиля'
         else
             definition=$2
             jq -e 'if type == "array" and length == 23 then . + [
