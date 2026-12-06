@@ -12,6 +12,19 @@ def accesses($catalog; $entry; $form):
         or any(."кодировка"[]; .asmvalue == $entry."имяКодировки"));
 def formKey: [."тип", ."путь"] | tojson;
 def accessKey($name; $access): [$name, $access] | tojson;
+def registerDirection:
+    if . == "A64.MRS" or . == "A64.MRRS" then "чтение"
+    elif . == "A64.MSRregister" or . == "A64.MSRRregister" or . == "A64.MSRimmediate" then "запись"
+    else null end;
+def permissionBranches($guards):
+    if ._type != "Accessors.Permission.SystemAccess" then
+        {"тип": ._type, "имя": (.name // null), "предикаты": $guards}
+    else
+        ($guards + (if .condition == null then [] else [.condition] end)) as $next
+        | .access
+        | if type == "array" then .[] | permissionBranches($next)
+          else permissionBranches($next) end
+    end;
 def attach($forms; $catalog; $witnesses; $profile):
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
         or any($profile."формы"[]; has("условие") | not)
@@ -37,6 +50,9 @@ def attach($forms; $catalog; $witnesses; $profile):
           | ."доступ" | to_entries[]
           | {
               "регистр": $name, "номерЗаписи": .key, "операция": .value."операция",
+              "направление": (.value."операция" | registerDirection),
+              "ветвиДоступа": (if .value."правилаДоступа" == null then null
+                              else [.value."правилаДоступа" | permissionBranches([])] end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
             }]
