@@ -412,7 +412,9 @@ _start:
     .zero 16
 #endif
 #ifdef FUMA_VZ_PCI
-#ifdef FUMA_A64_SHEET_DISPLAY
+#ifdef FUMA_A64_HID_JOURNAL
+    mov x6, #2 // Сначала ищем Custom VirtIO input.
+#elif defined(FUMA_A64_SHEET_DISPLAY)
     mov x6, #0 // Первый проход выбирает VirtIO Block.
 #endif
 .LselectVirtioPCI:
@@ -421,8 +423,16 @@ _start:
     movz w11, #0x1af4
     movk w11, #FUMA_EXPECTED_PCI, lsl #16
 #ifdef FUMA_A64_SHEET_DISPLAY
-    cbz x6, .LscanPCI
-    movk w11, #0x1050, lsl #16
+    mov w7, w11
+    movk w7, #0x1050, lsl #16
+    cmp x6, #1
+    csel w11, w7, w11, eq
+#endif
+#ifdef FUMA_A64_HID_JOURNAL
+    mov w7, w11
+    movk w7, #0x107f, lsl #16
+    cmp x6, #2
+    csel w11, w7, w11, eq
 #endif
 .LscanPCI:
     ldr w12, [x9]
@@ -431,6 +441,12 @@ _start:
     add x9, x9, #0x8000
     subs w10, w10, #1
     b.ne .LscanPCI
+#ifdef FUMA_A64_HID_JOURNAL
+    cmp x6, #2
+    b.ne .Lfailure
+    mov x6, #0 // Без Custom VirtIO повторяем отчёты с диска.
+    b .LselectVirtioPCI
+#endif
     b .Lfailure
 .LpciFound:
 
@@ -494,11 +510,23 @@ _start:
 #define FUMA_EXPECTED_PCI_CAPS 3
 #endif
 #ifdef FUMA_A64_SHEET_DISPLAY
-    cbz x6, .LcheckBlockCaps
+    cmp x6, #1
+    b.ne .LcheckBlockCaps
     cmp w13, #7
     b.ne .Lfailure
     bl .LreadOperand
     cbnz w0, .Lfailure
+#ifdef FUMA_A64_HID_JOURNAL
+    adr x10, .LinputCommon
+    ldr x10, [x10]
+    cbz x10, .Lstop // Повтор с диска работает без устройства ввода.
+    ldrb w11, [x10, #0x14]
+    cmp w11, #15
+    b.ne .Lfailure
+#ifdef FUMA_A64_MIXED_JOURNAL
+    b .LcontinueWindowSession
+#endif
+#endif
     b .Lstop
 .LcheckBlockCaps:
     and w13, w13, #3
@@ -514,6 +542,10 @@ _start:
 #elif defined(FUMA_A64_BENCHMARK)
     b .LmeasureFUMAGraph
 #elif defined(FUMA_A64_SHEET_JOURNAL)
+#ifdef FUMA_A64_HID_JOURNAL
+    cmp x6, #2
+    b.eq .LcaptureWindowHID
+#endif
     b .LreplaySheetTransition
 #elif defined(FUMA_A64_SHEET_CODE)
     b .LcheckSheetTransition
@@ -726,6 +758,9 @@ _fum_arithmetic:
 #endif
 #ifdef FUMA_A64_BENCHMARK
 #include "benchmark-arm64.S.inc"
+#endif
+#ifdef FUMA_A64_HID_JOURNAL
+#include "журнал-ввода-vz.S.inc"
 #endif
 #ifdef FUMA_A64_SHEET_JOURNAL
 #include "журнал-листов.S.inc"

@@ -1,0 +1,119 @@
+// Основание воспроизведения — отпущенные клавиши. Профиль поддерживает
+// один изменившийся бит за отчёт и до двух обычных клавиш.
+    .p2align 2
+.LapplyWindowChordJournal:
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x9, .LwindowInputState
+    str x30, [x9]
+#else
+    mov x25, x30
+#endif
+    adr x20, .LhidJournal
+    ldr x26, [x20, #8]
+    add x20, x20, #16
+    add x26, x20, x26, lsl #HID_JOURNAL_SHIFT
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x9, .LinputAppliedCount
+    ldr x9, [x9]
+    add x20, x20, x9, lsl #HID_JOURNAL_SHIFT
+#endif
+    mov w24, #0
+.LwindowChordReport:
+#ifdef FUMA_A64_MIXED_JOURNAL
+    ldr x9, [x20], #8
+    cbz x9, .LwindowChordKeyboard
+    cmp x9, #1
+    b.ne .Lfailure
+    adr x9, .LwindowInputState
+    str x24, [x9, #8]
+    ldp w23, w24, [x20], #8
+    bl .LapplyCanvasSelection
+    adr x9, .LwindowInputState
+    ldr x24, [x9, #8]
+    b .LwindowChordNext
+.LwindowChordKeyboard:
+#endif
+    ldr w9, [x20]
+    ldr w10, [x20, #4]
+    cbnz w10, .Lfailure
+    add x20, x20, #8
+    tst w9, #0xff00
+    b.ne .Lfailure
+    and w10, w9, #255
+    cbz w10, .LwindowChordModifierReady
+    cmp w10, #8
+    b.ne .Lfailure
+    mov w10, #2 // Левый Command занимает бит 1 маски событий.
+.LwindowChordModifierReady:
+    ubfx w0, w9, #16, #8
+    bl .LwindowChordKeyBit
+    orr w10, w10, w0
+    lsr w0, w9, #24
+    bl .LwindowChordKeyBit
+    tst w10, w0
+    b.ne .Lfailure
+    orr w10, w10, w0
+    eor w11, w24, w10
+    cbz w11, .LwindowChordNext
+    sub w12, w11, #1
+    tst w11, w12
+    b.ne .Lfailure
+    rbit w12, w11
+    clz w12, w12
+    adr x13, .LwindowChordUsages
+    ldrb w23, [x13, w12, uxtw]
+    mov w12, #1 // вниз
+    mov w13, #2 // вверх
+    tst w10, w11
+    csel w12, w12, w13, ne
+    orr w23, w23, w12, lsl #16
+    and w12, w10, #2
+    orr w23, w23, w12, lsl #10
+    and w12, w23, #255
+    cmp w12, #13 // Символ j в латинице.
+    b.ne .LwindowChordApply
+    movz w12, #(106 << 8), lsl #16
+    orr w23, w23, w12
+.LwindowChordApply:
+    mov w24, w10
+    bl .LapplySheetChord
+.LwindowChordNext:
+    cmp x20, x26
+    b.lo .LwindowChordReport
+    cbnz w24, .Lfailure
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x9, .LwindowInputState
+    ldr x30, [x9]
+    ret
+#else
+    ret x25
+#endif
+
+.LwindowChordKeyBit:
+    cbz w0, .LwindowChordKeyDone
+    cmp w0, #227 // Command приходит только в байте модификаторов.
+    b.eq .Lfailure
+    adr x2, .LwindowChordUsages
+    mov w3, #1
+.LwindowChordSearch:
+    ldrb w4, [x2], #1
+    cmp w4, w0
+    b.eq .LwindowChordKeyFound
+    lsl w3, w3, #1
+    cmp w3, #32
+    b.lo .LwindowChordSearch
+    b .Lfailure
+.LwindowChordKeyFound:
+    mov w0, w3
+.LwindowChordKeyDone:
+    ret
+
+.LwindowChordUsages:
+    .byte 44,227,13,40,41
+    .p2align 2
+
+#ifdef FUMA_A64_MIXED_JOURNAL
+    .balign 8
+.LwindowInputState:
+    .zero 16
+#endif
