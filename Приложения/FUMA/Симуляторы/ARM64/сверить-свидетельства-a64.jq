@@ -75,6 +75,23 @@ def permissionBranches($guards):
         | if type == "array" then .[] | permissionBranches($next)
           else permissionBranches($next) end
     end;
+def orderedAccessBranch($context):
+    if type == "array" then
+        [limit(1; .[] |
+            if type != "object" or ._type != "Accessors.Permission.SystemAccess" then null
+            else (if .condition == null then true
+                  else .condition | guardValue($context) end) as $guard
+              | if $guard == false then empty
+                elif $guard == null then null
+                else .access | orderedAccessBranch($context) end
+            end)]
+        | if length == 0 then {"тип": "AST.Function", "имя": "Undefined", "поУмолчанию": true}
+          else .[0] end
+    elif type != "object" then null
+    elif ._type == "Accessors.Permission.SystemAccess" then [.] | orderedAccessBranch($context)
+    elif ._type | IN("AST.Assignment", "AST.Return", "AST.Function") then
+        {"тип": ._type, "имя": (.name // null)}
+    else null end;
 def uniqueAccessBranch:
     if type != "array" or any(.[]; ."предикатыВыполнены" == null) then null
     else map(select(."предикатыВыполнены" == true))
@@ -131,6 +148,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels)
                                 | . + {"предикатыВыполнены": ([."предикаты"[]
                                     | guardValue($accessContext)] | combineGuards(true))}]
                               end),
+              "выбраннаяВетвь": (.value."правилаДоступа" | orderedAccessBranch($accessContext)),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
             } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch)}]
