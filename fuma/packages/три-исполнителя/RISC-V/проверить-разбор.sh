@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+
+own=$(cd "$(dirname "$0")" && pwd -P)
+repo=$(cd "$own/../../../.." && pwd -P)
+core="$repo/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory"
+llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
+swiftc=${FUMA_SWIFTC:?Укажите путь к swiftc из проверенного комплекта Embedded Swift}
+swift_bin=$(cd "$(dirname "$swiftc")" && pwd -P)
+lld=${FUMA_LLD:-"$swift_bin/ld.lld"}
+qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
+target=riscv64-none-none-eabi
+lib="$swift_bin/../lib/swift/embedded/$target"
+build="$repo/.fum-sdk"
+mkdir -p "$build"
+output=$(mktemp -d "$build/rv64-проверка-разбора.XXXXXXXX")
+
+"$swiftc" -enable-experimental-feature Embedded -wmo -target "$target" -parse-as-library \
+    -Osize -Xfrontend -function-sections -emit-object -o "$output/разбор.o" \
+    "$core/ЗакрытыйРазбор.swift" "$core/ПределыИсполнения.swift" "$own/ПробаРазбора.swift"
+for source in среда-гостя арифметика-среды; do
+    "$llvm/clang" --target=riscv64-none-elf -march=rv64imafdc -mabi=lp64 -ffreestanding \
+        -fno-builtin -O2 -Wall -Wextra -Werror -c "$own/$source.c" -o "$output/$source.o"
+done
+"$llvm/clang" --target=riscv64-none-elf -march=rv64imafdc_zicsr_zifencei -mabi=lp64 -mno-relax \
+    -c "$own/загрузка-интерпретатора.S" -o "$output/загрузка.o"
+"$lld" -m elf64lriscv -T "$own/размещение-интерпретатора.ld" --gc-sections \
+    -o "$output/гость.elf" "$output/загрузка.o" "$output/разбор.o" "$output/среда-гостя.o" \
+    "$output/арифметика-среды.o" "$lib/libswiftEmbeddedPlatformPOSIX.a" \
+    "$lib/libswiftUnicodeDataTables.a" "$lib/libswiftCore.a"
+
+# Таймер остаётся у родителя, поскольку QEMU переустанавливает обработчики.
+/usr/bin/perl -e '
+    my $pid = fork(); defined $pid or die "fork: $!";
+    unless ($pid) { exec @ARGV or die "exec: $!"; }
+    $SIG{ALRM} = sub { kill 9, $pid; waitpid($pid, 0); die "QEMU: истекло время пробы\n"; };
+    alarm 15;
+    waitpid($pid, 0) == $pid or die "waitpid: $!";
+    exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
+' "$qemu" -no-user-config -nodefaults -machine virt -cpu rv64 -smp 1 -m 128M \
+    -display none -monitor none -serial stdio -bios none -kernel "$output/гость.elf" </dev/null |
+    cmp <(printf 'FUMA:OK\n') -
+printf '%s\n' 'RV64: общий разбор принял объект с Unicode и отклонил повреждённое экранирование'
