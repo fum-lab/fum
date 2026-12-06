@@ -231,7 +231,7 @@ _start:
     subs w12, w12, #1
     b.ne .LscanXHCIPorts
     b .Lfailure
-// Четыре команды без оборота колец.
+// Не более одной незавершённой команды.
 .LxhciCommand:
     ldr w15, [x13, #8]
     tst w15, #0xf8000000
@@ -249,8 +249,9 @@ _start:
     str x20, [x21]
     mov w15, #16
     str w15, [x21, #8]
-    mov w15, #0x5c01 // TRB Type 23 (No Op Command), Cycle = 1.
-    str w15, [x19, #12]
+    mov w7, #1 // Producer Cycle State командного кольца.
+    mov w8, #1 // Consumer Cycle State кольца событий.
+    str x19, [x19, #240] // Link TRB указывает на начало сегмента.
     dsb sy
     orr x15, x19, #1
     str x15, [x14, #0x18]
@@ -292,6 +293,7 @@ _start:
     b.lo .LwaitXHCIRunning
     b .Lfailure
 .LringXHCIDoorbell:
+    mov w6, #0x5c00 // No Op Command.
     bl .LxhciSubmitCommand
     cbnz w0, .Lfailure
 
@@ -332,33 +334,52 @@ _start:
     tbz w15, #1, .Lfailure
 
     // Слот для устройства выделяется после завершения сброса его порта.
-    add x19, x19, #16
-    mov w15, #0x2401 // TRB Type 9 (Enable Slot Command), Cycle = 1.
-    str w15, [x19, #12]
+    mov w6, #0x2400 // Enable Slot Command.
     bl .LxhciSubmitCommand
     cmp w0, #1 // CONFIG разрешает только слот 1.
     b.ne .Lfailure
 
     // Освобождаем слот и проверяем, что он снова доступен.
-    add x19, x19, #16
-    movz w15, #0x2801 // Disable Slot Command, Cycle = 1.
-    movk w15, #0x0100, lsl #16 // Slot ID = 1.
-    str w15, [x19, #12]
+    movz w6, #0x2800 // Disable Slot Command.
+    movk w6, #0x0100, lsl #16 // Slot ID = 1.
     bl .LxhciSubmitCommand
     cmp w0, #1
     b.ne .Lfailure
-    add x19, x19, #16
-    mov w15, #0x2401 // Enable Slot Command, Cycle = 1.
-    str w15, [x19, #12]
+    mov w6, #0x2400 // Enable Slot Command.
     bl .LxhciSubmitCommand
     cmp w0, #1
     b.ne .Lfailure
+#ifdef FUMA_XHCI_RING_WRAP
+    mov w5, #34
+.LxhciWrapNoOp:
+    mov w6, #0x5c00
+    bl .LxhciSubmitCommand
+    cbnz w0, .Lfailure
+    subs w5, w5, #1
+    b.ne .LxhciWrapNoOp
+    movz w6, #0x2800 // Слот остаётся управляемым после обоих оборотов.
+    movk w6, #0x0100, lsl #16
+    bl .LxhciSubmitCommand
+    cmp w0, #1
+    b.ne .Lfailure
+#endif
     str wzr, [x14]
     dsb sy
     b .Lstop
 
 .LxhciSubmitCommand:
     mov x24, x30
+    adr x15, .LxhciCommandRing
+    add x15, x15, #224 // Последняя команда перед Link TRB.
+    cmp x19, x15
+    b.ne .LpublishXHCICommand
+    mov w15, #0x1802 // Link TRB, Toggle Cycle.
+    orr w15, w15, w7
+    str w15, [x19, #28]
+    dmb sy
+.LpublishXHCICommand:
+    orr w15, w6, w7
+    str w15, [x19, #12]
     dsb sy
     mrs x16, cntfrq_el0
     isb
@@ -373,7 +394,9 @@ _start:
     dsb sy
 .LwaitXHCIEvent:
     ldr w15, [x20, #12]
-    tbnz w15, #0, .LcheckXHCIEvent
+    and w17, w15, #1
+    cmp w17, w8
+    b.eq .LcheckXHCIEvent
     isb
     mrs x17, cntvct_el0
     cmp x17, x16
@@ -395,6 +418,14 @@ _start:
     cmp w15, #1
     b.ne .Lfailure
     bl .LconsumeXHCIEvent
+    add x19, x19, #16
+    adr x15, .LxhciCommandRing
+    add x17, x15, #240
+    cmp x19, x17
+    b.ne .LxhciCommandDone
+    mov x19, x15
+    eor w7, w7, #1
+.LxhciCommandDone:
     ret x24
 .LconsumeXHCIPortEvent:
     bl .LconsumeXHCIEvent
@@ -404,7 +435,12 @@ _start:
     adr x15, .LxhciEventRing
     add x15, x15, #256
     cmp x20, x15
-    b.hs .Lfailure
+    b.lo .LupdateXHCIEventDequeue
+    adr x20, .LxhciEventRing
+#ifndef FUMA_XHCI_NO_EVENT_WRAP_TOGGLE
+    eor w8, w8, #1
+#endif
+.LupdateXHCIEventDequeue:
     orr x15, x20, #8
     str x15, [x21, #0x38]
     dsb sy

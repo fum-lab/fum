@@ -1468,6 +1468,21 @@ case "${1:-}" in
         printf 'timeout\n' | cmp - "$output/vz-hid-channel-control.stderr"
         printf '%s\n' 'Apple VM: четыре отчёта AppKit проверены в ARM64, подмена Esc отклонена'
         ;;
+    --vz-обороты-xhci)
+        [[ $# == 1 ]]
+        build_vz
+        flags=(-DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_XHCI_RING_WRAP -DFUMA_EXPECTED=11)
+        assemble vz-xhci-wrap "${flags[@]}"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-xhci-wrap.Image" --клавиатура |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        assemble vz-xhci-no-event-toggle "${flags[@]}" -DFUMA_XHCI_NO_EVENT_WRAP_TOGGLE
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-xhci-no-event-toggle.Image" --клавиатура \
+            > "$output/vz-xhci-no-event-toggle.stdout" 2> "$output/vz-xhci-no-event-toggle.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-xhci-no-event-toggle.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-xhci-no-event-toggle.stderr"
+        printf 'Apple VM: 39 команд xHCI выполнены, неверная фаза кольца событий отклонена\n'
+        ;;
     --vz-клавиатура)
         [[ $# == 1 ]]
         build_vz
