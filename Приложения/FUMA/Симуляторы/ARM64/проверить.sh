@@ -52,7 +52,9 @@ case "${1:-}" in
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/timer-graph.s"
         if [[ "$1" == --журнал-таймера ]]; then
             disk=$(mktemp "$output/timer-journal.XXXXXXXX")
-            trap 'rm -f -- "$disk" "$disk.original" "$disk.v1"' EXIT
+            trap 'rm -f -- "$disk" "$disk.original" "$disk.v1" "$disk.first"' EXIT
+            /usr/bin/perl -e 'print "\xA5" x 512' > "$disk.first"
+            cp "$disk.first" "$disk"
             truncate -s 4096 "$disk"
             assemble timer-journal-REPLAY -DFUMA_BLOCK -DFUMA_TIMER_IRQ=0 -DFUMA_TIMER_EVENTS=2 \
                 -DFUMA_TIMER_REPLAY "-DFUMA_GRAPH=\"$output/timer-graph.s\""
@@ -92,7 +94,7 @@ case "${1:-}" in
                 printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-save.stdout"
                 interpret_journal | jq -e --argjson count "$count" \
                     '."статус" == "принят" and ."число" == $count' >/dev/null
-                dd if="$disk" bs=512 count=1 2>/dev/null | cmp -n 512 /dev/zero -
+                dd if="$disk" bs=512 count=1 2>/dev/null | cmp "$disk.first" -
                 before=$(shasum -a 256 "$disk")
                 run_journal REPLAY on > "$output/timer-journal-replay.stdout"
                 cmp "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
