@@ -32,8 +32,17 @@
     bic w10, w10, #7
     strh w10, [x19, #4]
     ldrb w10, [x15, #4]
+#ifdef FUMA_A64_SHEET_DISPLAY
+    cbz x6, .LblockNotifyBAR
+#endif
 #ifdef FUMA_VZ_GPU
     ldrb w11, [x8, #4]
+#ifdef FUMA_A64_SHEET_DISPLAY
+    b .LcheckNotifyBAR
+.LblockNotifyBAR:
+    ldrb w11, [x16, #4]
+.LcheckNotifyBAR:
+#endif
 #else
     ldrb w11, [x16, #4]
 #endif
@@ -56,6 +65,10 @@
 .Lbar32:
     mov w11, #0x50000000
 .LwriteBar:
+#ifdef FUMA_A64_SHEET_DISPLAY
+    // Два устройства получают непересекающиеся окна MMIO.
+    add x11, x11, x6, lsl #21
+#endif
     str w11, [x12, #0x10]
     ldr w10, [x12, #0x10]
     and w10, w10, #0xfffffff0
@@ -67,6 +80,11 @@
     ldr w10, [x15, #8]
     add x9, x11, x10
 #ifdef FUMA_VZ_GPU
+#ifdef FUMA_A64_SHEET_DISPLAY
+    cbz x6, .LconfigureBlock
+#endif
+    // База BAR нужна и после чтения возможностей в w11.
+    mov x24, x11
     ldr w10, [x8, #12]
     cmp w10, #16
     b.lo .LblockError
@@ -93,8 +111,10 @@
     b.ne .LblockError
     cmp w12, #FUMA_GPU_CAPSETS
     b.ne .LblockError
-    mov w0, #0
-    ret
+    b .LgpuDisplayInfo
+#endif
+#ifdef FUMA_A64_SHEET_DISPLAY
+.LconfigureBlock:
 #endif
     ldr w17, [x16, #16]
     ldr w18, [x16, #12]
@@ -217,7 +237,7 @@
     mov w12, #1
 #ifdef FUMA_VZ_PAGE_PAGING
     mov w13, #1537
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_SHEET_JOURNAL)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -229,7 +249,7 @@
     mov w0, #-1
     b .LreadDone
 .LreadByte:
-#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE)
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE) && !defined(FUMA_A64_SHEET_JOURNAL)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -368,6 +388,11 @@
     mov x0, #1
 #endif
 .LwriteSnapshotSector:
+#ifdef FUMA_A64_SHEET_JOURNAL
+    adr x10, .Ldesc
+    mov w11, #512
+    str w11, [x10, #24]
+#endif
     mov x9, x27
     mov x16, x28
     adr x10, .Lrequest
@@ -491,7 +516,7 @@
     .quad 0
 #ifdef FUMA_VZ_PAGE_PAGING
     .long 1536
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_SHEET_JOURNAL)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -523,7 +548,7 @@
     .zero 16384
 #elif defined(FUMA_VZ_PAGE_PAGING)
     .zero 1536
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_SHEET_JOURNAL)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024

@@ -1341,21 +1341,191 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-графика)
+    --vz-прямой-журнал-листов|--vz-журнал-и-графика|--vz-кадры-листов)
         [[ $# == 1 ]]
         build_vz
+        graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
+        scratch=$(mktemp -d "$output/sheet-journal.XXXXXXXX")
+        stem="${scratch##*/}/journal"
+        jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" "$graph" > "$scratch/transition.s"
+        display=()
+        write_mode=--запись
+        if [[ $1 != --vz-прямой-журнал-листов ]]; then
+            display=(-DFUMA_A64_SHEET_DISPLAY -DFUMA_VZ_GPU -DFUMA_GPU_CAPSETS=0
+                -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2)
+            write_mode=--запись-и-графика
+        fi
+        if [[ $1 == --vz-кадры-листов ]]; then
+            xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors \
+                "$source_dir/ПодготовкаШрифта.swift" -o "$scratch/font"
+            font="$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"
+            "$scratch/font" "$font" "$scratch/font.bin"
+            display+=(-DFUMA_A64_SHEET_PIXELS -DFUMA_GPU_HOLD_FRAME "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\"")
+            xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+                "$source_dir/ПроверкаКадра.swift" -o "$scratch/frame"
+            codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$scratch/frame"
+        fi
+        assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
+            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 -DFUMA_A64_SHEET_JOURNAL \
+            "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" ${display[@]+"${display[@]}"}
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+
+        sheet_snapshot() {
+            /usr/bin/perl -e '
+                my ($index, $visible, @sheets) = @ARGV;
+                die "Размер списка" unless @sheets && @sheets <= 8 && $index < @sheets;
+                print pack("Q<3", $index, scalar @sheets, $visible);
+                for my $text (@sheets) {
+                    die "Строка длиннее 60 байт" if length($text) > 60;
+                    print pack("Ca60", length($text), $text);
+                }
+                print "\0" x (61 * (8 - @sheets));
+            ' -- "$@"
+        }
+        original='Первый лист · 🌱'
+        sheet_snapshot 0 1 "$original" > "$scratch/seed"
+        if [[ $1 == --vz-кадры-листов ]]; then
+            disk="$scratch/frames.raw"
+            truncate -s 4096 "$disk"
+            dd if="$scratch/seed" of="$disk" bs=512 seek=1 conv=notrunc 2>/dev/null
+            slot=2
+            capture_sheet_key() {
+                local expected_frame=$1 key=$2
+                shift 2
+                /usr/bin/perl -e 'print pack("Q<2", $ARGV[0], 1), "\0" x 496' "$key" > "$scratch/event"
+                dd if="$scratch/event" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$disk" "$scratch/expected"
+                sheet_snapshot "$@" > "$scratch/snapshot"
+                dd if="$scratch/snapshot" of="$scratch/expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
+                bounded "$scratch/frame" "$output/$stem.Image" "$scratch/$slot-$expected_frame.png" "$disk" "$expected_frame"
+                cmp "$disk" "$scratch/expected"
+                slot=$((slot + 1))
+            }
+            capture_sheet_key лист-текст 13 0 1 "$original"
+            capture_sheet_key лист-пусто 40 1 1 "$original" ''
+            capture_sheet_key холст-2 41 1 0 "$original" ''
+            capture_sheet_key лист-пусто 40 2 1 "$original" '' ''
+            printf 'Кадры листов: %s\n' "$scratch"
+            exit 0
+        fi
+        for run in 1 2; do
+            disk="$scratch/run-$run.raw"
+            truncate -s 4096 "$disk"
+            dd if="$scratch/seed" of="$disk" bs=512 seek=1 conv=notrunc 2>/dev/null
+            slot=2
+            apply_sheet_key() {
+                local key=$1 pressed=$2
+                shift 2
+                /usr/bin/perl -e 'print pack("Q<2", @ARGV), "\0" x 496' "$key" "$pressed" > "$scratch/event"
+                dd if="$scratch/event" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$disk" "$scratch/expected"
+                sheet_snapshot "$@" > "$scratch/snapshot"
+                dd if="$scratch/snapshot" of="$scratch/expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
+                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" "$write_mode" |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$disk" "$scratch/expected"
+                slot=$((slot + 1))
+            }
+            apply_sheet_key 40 1 1 1 "$original" ''
+            apply_sheet_key 41 1 1 0 "$original" ''
+            apply_sheet_key 41 0 1 0 "$original" ''
+            apply_sheet_key 40 1 2 1 "$original" '' ''
+            apply_sheet_key 40 0 2 1 "$original" '' ''
+            apply_sheet_key 41 1 2 0 "$original" '' ''
+        done
+        cmp "$scratch/run-1.raw" "$scratch/run-2.raw"
+        cp "$scratch/run-2.raw" "$scratch/full.raw"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/full.raw" "$write_mode" \
+            > "$scratch/full.stdout" 2> "$scratch/full.stderr" || status=$?
+        [[ $status == 4 && ! -s "$scratch/full.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/full.stderr"
+        cmp "$scratch/run-2.raw" "$scratch/full.raw"
+        printf '%s\n' 'Apple VM: два воспроизведения шести снимков ARM64 совпали побайтно, переполнение не изменило диск'
+        ;;
+    --vz-прямой-переход-листа)
+        [[ $# == 1 ]]
+        build_vz
+        package="$repo/fuma/packages/текстовый-буфер"
+        graph="$package/листы-и-холст.json"
+        cases="$package/эталоны-листов.json"
+        compiler="$source_dir/выпустить-переход-листа-a64.jq"
+        scratch=$(mktemp -d "$output/native-sheets.XXXXXXXX")
+        stem="${scratch##*/}/sheets"
+        jq -er -f "$compiler" "$graph" > "$scratch/transition.s"
+        jq -er '.[] | [
+            ."вход"."лист", (."вход"."листы"|length), (."вход"."текст"|if . then 1 else 0 end),
+            ."вход"."событие"."клавиша", (."вход"."событие"."фаза"|if . == "вниз" then 1 else 0 end)
+        ] | "    .quad " + (map(tostring)|join(", "))' "$cases" > "$scratch/cases.s"
+        jq -er '.[] | [."ожидание"."лист", (."ожидание"."листы"|length),
+            (."ожидание"."текст"|if . then 1 else 0 end)] | @tsv' "$cases" > "$scratch/expected.tsv"
+
+        # Контроли компилятора. Код клавиши входит в выпуск, изменение семантики отклоняется.
+        jq '."шаги"[0]."аргументы"."граф"."переменные"[1]."значение"[2] = 42' "$graph" > "$scratch/mutant.json"
+        jq -er -f "$compiler" "$scratch/mutant.json" > "$scratch/mutant.s"
+        grep -Fx '    cmp x3, #42' "$scratch/mutant.s" >/dev/null
+        jq '."шаги"[0]."аргументы"."граф"."результат"."текст"[2] = ["ложь"]' "$graph" > "$scratch/unsupported.json"
+        if jq -er -f "$compiler" "$scratch/unsupported.json" > /dev/null 2> "$scratch/unsupported.log"; then
+            printf '%s\n' 'Компилятор принял неподдерживаемый граф' >&2
+            exit 1
+        fi
+        grep -F 'Прямой выпуск поддерживает только проверенную форму графа листов' "$scratch/unsupported.log" >/dev/null
+
+        assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
+            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" \
+            "-DFUMA_A64_SHEET_CASES=\"$scratch/cases.s\""
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        printf 2 > "$scratch/disk.raw"
+        truncate -s 4096 "$scratch/disk.raw"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/disk.raw" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        count=$(jq -er length "$cases")
+        /usr/bin/perl -e '
+            seek STDIN, 512, 0 or die $!;
+            my $size = 24 * $ARGV[0];
+            read(STDIN, my $data, $size) == $size or die "Неполный сектор результата";
+            my @words = unpack("Q<*", $data);
+            print join("\t", splice(@words, 0, 3)), "\n" while @words;
+        ' "$count" < "$scratch/disk.raw" > "$scratch/actual.tsv"
+        cmp "$scratch/expected.tsv" "$scratch/actual.tsv"
+        printf 'Apple VM: прямой ARM64 сверил индекс, число листов и видимость текста в %s эталонах\n' "$count"
+        ;;
+    --vz-сравнение-swift-arm64)
+        [[ $# == 1 ]]
+        build_vz
+        build_probe
+        bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
+        ;;
+    --vz-графика|--vz-кадр)
+        [[ $# == 1 ]]
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11
             -DFUMA_VZ_BLOCK -DFUMA_VZ_GPU -DFUMA_EXPECTED_PCI_CAPS=7)
-        assemble vz-gpu "${common[@]}" -DFUMA_GPU_CAPSETS=0
+        if [[ $1 == --vz-кадр ]]; then
+            assemble vz-gpu-frame "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 \
+                -DFUMA_GPU_RESOURCE_FORMAT=2 -DFUMA_GPU_HOLD_FRAME
+            [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/vz-gpu-frame.o") ]]
+            xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+                "$source_dir/ПроверкаКадра.swift" -o "$output/vz-frame"
+            codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-frame"
+            bounded "$output/vz-frame" "$output/vz-gpu-frame.Image" "$output/vz-gpu-frame.png"
+            exit 0
+        fi
+        build_vz
+        assemble vz-gpu "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/vz-gpu.o") ]]
         bounded "$output/vz" --проверить-arm64 "$output/vz-gpu.Image" --графика |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        assemble vz-gpu-control "${common[@]}" -DFUMA_GPU_CAPSETS=1
-        status=0
-        bounded "$output/vz" --проверить-arm64 "$output/vz-gpu-control.Image" --графика \
-            > "$output/vz-gpu-control.stdout" 2> "$output/vz-gpu-control.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/vz-gpu-control.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-gpu-control.stderr"
-        printf 'VirtIO GPU PCI: 1af4:1050, VERSION_1=1, VIRGL=0, scanouts=1, capsets=0\n'
+        assemble vz-gpu-control "${common[@]}" -DFUMA_GPU_CAPSETS=1 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2
+        assemble vz-gpu-control-width "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=641 -DFUMA_GPU_RESOURCE_FORMAT=2
+        assemble vz-gpu-control-format "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=1
+        for control in vz-gpu-control vz-gpu-control-width vz-gpu-control-format; do
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/$control.Image" --графика \
+                > "$output/$control.stdout" 2> "$output/$control.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/$control.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$control.stderr"
+        done
+        printf 'VirtIO GPU: подтверждены команды вывода кадра 640×480 через scanout 0\n'
         ;;
     --vz-pci)
         [[ $# == 1 ]]
