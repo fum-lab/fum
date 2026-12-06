@@ -435,10 +435,13 @@ public struct МашинаГрафаSwift {
     case "меньше":
       return try обернуть(.логическое(аргументы[0].узел.целое() < аргументы[1].узел.целое()))
     case "не-null": return try обернуть(.логическое(аргументы[0].узел != .пусто))
-    case "умножить", "сложить", "вычесть":
+    case "умножить", "сложить", "вычесть", "побитовое-и", "побитовое-или", "побитовое-исключающее-или":
       let действие: (Int, Int) -> (Int, Bool) = switch имя {
       case "умножить": { $0.multipliedReportingOverflow(by: $1) }
       case "вычесть": { $0.subtractingReportingOverflow($1) }
+      case "побитовое-и": { ($0 & $1, false) }
+      case "побитовое-или": { ($0 | $1, false) }
+      case "побитовое-исключающее-или": { ($0 ^ $1, false) }
       default: { $0.addingReportingOverflow($1) }
       }
       return try обернуть(
