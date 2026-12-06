@@ -1,16 +1,29 @@
 // Восьмисекторный диск: событие, исходный снимок, шесть новых снимков.
 // Снимок: три u64 (индекс, число листов, видимость), затем восемь
 // записей по 61 байту (длина u8 и 60 байт строки). Пустые записи нулевые.
+#ifdef FUMA_A64_SHEET_CHORD
+#include "аккорд-журнала.S.inc"
+#else
+.set SHEET_LIMIT, 8
+#endif
     .p2align 2
 .LreplaySheetTransition:
     bl .LreadOperand
     cbnz w0, .Lfailure
     adr x19, .Lsector
+#ifdef FUMA_A64_SHEET_CHORD
+    ldr w23, [x19] // Клавиша, модификаторы, фаза и код символа раскладки.
+    ubfx w24, w23, #16, #8
+    sub w24, w24, #1
+    cmp w24, #3
+    b.hi .Lfailure
+#else
     ldp x23, x24, [x19] // Клавиша и признак нажатия.
     cmp x23, #255
     b.hi .Lfailure
     cmp x24, #1
     b.hi .Lfailure
+#endif
     add x20, x19, #1024
     add x25, x19, #4096
     mov x21, #2
@@ -33,7 +46,7 @@
     sub x20, x20, #512
     ldp x0, x1, [x20]
     ldr x2, [x20, #16]
-    cmp x1, #8
+    cmp x1, #SHEET_LIMIT
     b.hi .Lfailure
     cmp x0, x1 // Также отклоняет снимок с нулевым числом листов.
     b.hs .Lfailure
@@ -49,7 +62,11 @@
     subs x11, x11, #1
     b.ne .LsheetCheckRecord
     // Свободные записи должны быть пустыми, включая добавляемый лист.
+#ifdef FUMA_A64_SHEET_CHORD
+    add x11, x20, #CHORD_OFFSET
+#else
     add x11, x20, #512
+#endif
 .LsheetCheckFreeRecord:
     cmp x10, x11
     b.hs .LsheetRestored
@@ -57,11 +74,13 @@
     cbnz w12, .Lfailure
     b .LsheetCheckFreeRecord
 .LsheetRestored:
+#ifndef FUMA_A64_SHEET_CHORD
     mov x3, x23
     mov x4, x24
     bl .LsheetTransition
-    cmp x1, #8
+    cmp x1, #SHEET_LIMIT
     b.hi .Lfailure
+#endif
     stp x0, x1, [x19]
     str x2, [x19, #16]
     add x10, x20, #24
@@ -72,6 +91,9 @@
     str x13, [x11], #8
     cmp x11, x12
     b.lo .LsheetCopyRecord
+#ifdef FUMA_A64_SHEET_CHORD
+    bl .LapplySheetChord
+#endif
     mov x0, x21
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
