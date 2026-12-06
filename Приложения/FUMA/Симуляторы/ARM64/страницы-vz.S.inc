@@ -124,7 +124,7 @@
     mov x17, x30
     mov x15, x0
     mov w1, #508
-    bl .LpageCRC
+    bl .Lcrc32Bytes
     ldr w9, [x15, #508]
     cmp w0, w9
     b.ne .LpageInvalid
@@ -142,19 +142,19 @@
     add x14, x21, x13, lsl #9
     add x0, x21, #(3 * 512)
     mov w1, #512
-    bl .LpageCRC
+    bl .Lcrc32Bytes
     ldr w9, [x15, #8]
     cmp w0, w9
     b.ne .LpageInvalid
     add x0, x21, #(4 * 512)
     mov w1, #512
-    bl .LpageCRC
+    bl .Lcrc32Bytes
     ldr w9, [x15, #12]
     cmp w0, w9
     b.ne .LpageInvalid
     mov x0, x14
     mov w1, #512
-    bl .LpageCRC
+    bl .Lcrc32Bytes
     ldr w9, [x15, #16]
     cmp w0, w9
     b.ne .LpageInvalid
@@ -168,24 +168,7 @@
     ret x17
 
 // CRC-32 IEEE: каталог без поля CRC, страницы целиком.
-.LpageCRC:
-    mov w4, #-1
-    mov w5, w1
-    movz w8, #0x8320
-    movk w8, #0xedb8, lsl #16
-6:  ldrb w6, [x0], #1
-    eor w4, w4, w6
-    mov w7, #8
-7:  eor w6, w8, w4, lsr #1
-    tst w4, #1
-    lsr w4, w4, #1
-    csel w4, w6, w4, ne
-    subs w7, w7, #1
-    b.ne 7b
-    subs w5, w5, #1
-    b.ne 6b
-    mvn w0, w4
-    ret
+#include "crc32-байты.S.inc"
 
 #ifdef FUMA_VZ_PAGE_PAGING
 .LpagePaging:
@@ -260,7 +243,7 @@
     bl .LpageCopy
 2:  mov x0, x22
     mov w1, #512
-    bl .LpageCRC
+    bl .Lcrc32Bytes
     cmp w0, w23
     b.ne .Lfailure
     ret x25
