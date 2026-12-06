@@ -79,7 +79,11 @@
 #if defined(FUMA_TIMER_SAVE) || defined(FUMA_TIMER_REPLAY)
     .balign 8
 .LtimerMagic:
+    .ascii "FUMIRQ02"
+#ifdef FUMA_TIMER_REPLAY
+.LtimerMagicV1:
     .ascii "FUMIRQ01"
+#endif
 #endif
 
 #ifdef FUMA_TIMER_SAVE
@@ -101,9 +105,16 @@
     add x9, x9, #512
 .LclearTimerSector:
     cmp x10, x9
-    b.hs .LwriteSector
+    b.hs .LsealTimerSector
     stp xzr, xzr, [x10], #16
     b .LclearTimerSector
+.LsealTimerSector:
+    mov x24, x30
+    bl .LtimerCRC
+    mov x30, x24
+    adr x10, .Lsector
+    str w0, [x10, #12]
+    b .LwriteSector
 #endif
 
 #ifdef FUMA_TIMER_REPLAY
@@ -112,7 +123,20 @@
     ldp x10, x11, [x9], #16
     ldr x12, .LtimerMagic
     cmp x10, x12
+    b.eq .LverifyTimerCRC
+    ldr x12, .LtimerMagicV1
+    cmp x10, x12
     b.ne .Lfailure
+    b .LcheckTimerLength
+.LverifyTimerCRC:
+    mov x24, x30
+    bl .LtimerCRC
+    mov x30, x24
+    lsr x12, x11, #32
+    cmp w0, w12
+    b.ne .Lfailure
+    mov w11, w11
+.LcheckTimerLength:
     cbz x11, .Lfailure
     cmp x11, #31
     b.hi .Lfailure
@@ -127,6 +151,36 @@
     orr x12, x12, x14
     cbnz x12, .Lfailure
     b .LcheckTimerSectorPadding
+#endif
+
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_TIMER_REPLAY)
+// CRC-32 от сектора, кроме четырёх байтов самого CRC.
+.LtimerCRC:
+    adr x15, .Lsector
+    mov w16, #0
+    mov w0, #-1
+    movz w18, #0x8320
+    movk w18, #0xedb8, lsl #16
+.LtimerCRCByte:
+    cmp w16, #12
+    b.ne .LtimerCRCRead
+    add w16, w16, #4
+.LtimerCRCRead:
+    ldrb w17, [x15, w16, uxtw]
+    eor w0, w0, w17
+    mov w17, #8
+.LtimerCRCBit:
+    and w19, w0, #1
+    neg w19, w19
+    and w19, w19, w18
+    eor w0, w19, w0, lsr #1
+    subs w17, w17, #1
+    b.ne .LtimerCRCBit
+    add w16, w16, #1
+    cmp w16, #512
+    b.lo .LtimerCRCByte
+    mvn w0, w0
+    ret
 #endif
 
     .balign 16
