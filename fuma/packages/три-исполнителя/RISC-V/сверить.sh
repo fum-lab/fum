@@ -118,7 +118,10 @@ verify_image() {
         seek $binary, 1024, 0 or die "$image: $!";
         local $/;
         my $actual = <$binary>;
-        defined $actual && $actual eq $expected or die "RV64: binary table mismatch at byte 1024\n";
+        defined $actual && length($actual) == length($expected)
+            or die "RV64: binary table size mismatch at byte 1024\n";
+        unpack("Q<", $actual) == $limit or die "RV64: binary count differs from the entry limit\n";
+        $actual eq $expected or die "RV64: binary table contents differ from the fixture\n";
         # Модель проверенной BNE: меняем только слово счётчика, до чтения первой строки.
         for my $invalid (0, $limit + 1, -1) {
             my $header = pack("q<", $invalid);
@@ -126,6 +129,49 @@ verify_image() {
             $next_pc == hex($failure) or die "RV64: invalid count reaches the row loop\n";
         }
     ' "$1" "$2" "$3" "$4" "$5"
+}
+
+verify_rejections() {
+    local original=$1 table=$2 function=$3 failure=$4 report=$5
+    local mutation expected observed
+    /usr/bin/perl -e '
+        my ($path, $output, $report) = @ARGV;
+        open my $source, "<:raw", $path or die "$path: $!";
+        local $/;
+        my $image = <$source>;
+        sub save {
+            my ($name, $bytes) = @_;
+            my $path = "$output/$name.bin";
+            open my $file, ">:raw", $path or die "$path: $!";
+            print {$file} $bytes or die "$path: $!";
+            close $file or die "$path: $!";
+        }
+        my $count = $image;
+        substr($count, 1024, 8, pack("Q<", 0));
+        save("нулевой-счётчик", $count);
+        save("усечённая-строка", substr($image, 0, -8));
+        my $branch = $image;
+        # BNE s1,t2,+4 ведёт дальше независимо от значения счётчика.
+        substr($branch, 16, 4, pack("V", 0x00749263));
+        save("обход-отказа", $branch);
+        my $status = $image;
+        # Подменяем значение t4 в ветке отказа на статус успеха 0x5555.
+        substr($status, hex($report) - 8, 8, pack("V*", 0x00005eb7, 0x555e8e93));
+        save("статус-успеха-в-отказе", $status);
+    ' "$original" "$output" "$report"
+    while IFS='|' read -r mutation expected; do
+        if observed=$(verify_image "$output/$mutation.bin" "$table" "$function" "$failure" "$report" 2>&1) ||
+            [[ "$observed" != "$expected" ]]; then
+            printf 'RV64: %s: ожидался отказ %s, получено %s\n' "$mutation" "$expected" "$observed" >&2
+            return 1
+        fi
+        printf 'RV64: %s — %s\n' "$mutation" "$observed" >&2
+    done <<'REJECTIONS'
+нулевой-счётчик|RV64: binary count differs from the entry limit
+усечённая-строка|RV64: binary table size mismatch at byte 1024
+обход-отказа|RV64: rejection branch misses failure path
+статус-успеха-в-отказе|RV64: unexpected machine I/O boundary
+REJECTIONS
 }
 
 if $api; then
@@ -231,6 +277,9 @@ while IFS= read -r name; do
     failure_address=$(awk '$1 == "rv64_report_failure" && $2 == "t" {print $3}' <<< "$local_symbols")
     report_address=$(awk '$1 == "rv64_report" && $2 == "t" {print $3}' <<< "$local_symbols")
     verify_image "$output/гость.bin" "$output/входы.S" "$function_address" "$failure_address" "$report_address"
+    if $direct; then
+        verify_rejections "$output/гость.bin" "$output/входы.S" "$function_address" "$failure_address" "$report_address"
+    fi
     image_digest=$(shasum -a 256 < "$output/гость.bin")
     image_digest=${image_digest%% *}
     if $run_guest; then
