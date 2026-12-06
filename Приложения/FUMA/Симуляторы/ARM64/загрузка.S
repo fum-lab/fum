@@ -296,7 +296,8 @@ _start:
     ldr w15, [x18]
     tbz w15, #0, .Lfailure
     tbnz w15, #4, .LpollXHCIPort
-    tbnz w15, #1, .LxhciPortReady
+    tbz w15, #1, .LpollXHCIPort
+    tbnz w15, #21, .LxhciPortReady
 .LpollXHCIPort:
     isb
     mrs x17, cntvct_el0
@@ -305,6 +306,16 @@ _start:
     b .Lfailure
 
 .LxhciPortReady:
+    // Подтверждаем PRC по W1C, сохраняя питание и остальные флаги изменений.
+    and w15, w15, #0x200
+    orr w15, w15, #(1 << 21)
+    str w15, [x18]
+    dsb sy
+    ldr w15, [x18]
+    tbnz w15, #21, .Lfailure
+    tbz w15, #0, .Lfailure
+    tbz w15, #1, .Lfailure
+
     // Слот для устройства выделяется после завершения сброса его порта.
     add x19, x19, #16
     mov w15, #0x2401 // TRB Type 9 (Enable Slot Command), Cycle = 1.
