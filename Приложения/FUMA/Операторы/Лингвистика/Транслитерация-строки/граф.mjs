@@ -10,6 +10,12 @@ const variable = (definition, name) => context.определения
 const classes = variable('классифицировать-соседа', 'классы');
 const cells = variable('выбрать-ячейку', 'таблица');
 const limit = 128;
+const names = process.argv[2] === '--имена-карточек';
+if (process.argv.length > 2 && !names) throw new Error('Неизвестный профиль графа');
+const latin = 'abcdefghijklmnopqrstuvwxyz';
+const russian = Object.keys(classes).join('');
+const digits = '0123456789';
+
 
 // Эти функции строят выражения FUMA. Обработка конкретного входа идёт в графе.
 const v = (name) => ['переменная', name];
@@ -35,7 +41,8 @@ const upper = (source) => source.toLocaleUpperCase('ru');
 const accents = ['', '\u0300', '\u0301'];
 const marks = { 'о̀': 1, 'у̀': 1, 'ю̀': 1, 'е́': 2, 'и́': 2, 'я́': 2 };
 const uncased = { класс: 'nonLetter', регистр: 'N', знак: 0 };
-const alphabet = Object.fromEntries([...('0123456789 \t\n.,:;!?—–-()«»\'"')].map((symbol) =>
+const separators = names ? ' ' : ' \t\n.,:;!?—–-()«»\'"';
+const alphabet = Object.fromEntries([...(digits + separators)].map((symbol) =>
   [symbol, { ...uncased, буква: symbol }]));
 alphabet[''] = { ...uncased, буква: '' };
 
@@ -45,12 +52,21 @@ function addLetter(symbol, base, type, mark) {
 }
 
 for (const [letter, type] of Object.entries(classes)) addLetter(letter, letter, type, 0);
-for (const [symbol, mark] of Object.entries(marks)) addLetter(symbol, symbol[0], classes[symbol[0]], mark);
+const latinTypes = {};
+for (const row of rows) {
+  const latinCell = row.scriptElements.Latn;
+  if (/^[a-z]{1,2}$/.test(latinCell)) latinTypes[latinCell] ??= row.type;
+}
+if (names) {
+  for (const letter of latin) addLetter(letter, letter, latinTypes[letter] ?? 'nonLetter', 0);
+} else {
+  for (const [symbol, mark] of Object.entries(marks)) addLetter(symbol, symbol[0], classes[symbol[0]], mark);
+}
 const izhitsa = rows.find((row) => row.scriptElements.Cyrl === 'ѵ');
 if (!izhitsa || izhitsa.prefixContext !== 'nonConsonant' || izhitsa.postfixContext !== 'any') {
   throw new Error('Изменилась исходная ячейка ижицы');
 }
-addLetter('ѵ', 'ѵ', izhitsa.type, 0);
+if (!names) addLetter('ѵ', 'ѵ', izhitsa.type, 0);
 
 function forms(target) {
   return array(...accents.map((accent) => {
@@ -65,7 +81,9 @@ function forms(target) {
   }));
 }
 
-const targets = { 'ѵ': array(izhitsa.scriptElements.Latn, izhitsa.scriptElements.Latn, empty, empty) };
+const targets = names ? {} : {
+  'ѵ': array(izhitsa.scriptElements.Latn, izhitsa.scriptElements.Latn, empty, empty),
+};
 for (const [letter, entry] of Object.entries(cells)) {
   const values = entry.ячейки.slice(1);
   const a = entry['смещение-несогласной'];
@@ -103,7 +121,7 @@ function table(name, values) {
 }
 
 const i = v('индекс');
-const text = v('вход');
+const text = names ? v('название') : v('вход');
 const n = v('длина');
 const pad = (values) => ['соединить-массивы', array('N'), values, array('N')];
 const item = (name, offset = 1) => get(v(name), add(i, offset));
@@ -111,10 +129,50 @@ const record = (key, offset = 1) => get(item('сведения', offset), key);
 const canJoin = (code) => either(eq(code, 'U'), eq(code, 'u'));
 const near = (name) => either(canJoin(item(name, 0)), canJoin(item(name, 2)));
 const key = (name) => get(v('последовательность'), name);
-const selectSymbol = choose(less(i, n), remove(remove(text, add(i, 1), n), 0, i), '');
+const symbolAt = (source, size) => choose(less(i, size),
+  remove(remove(source, add(i, 1), size), 0, i), '');
+const selectSymbol = symbolAt(text, n);
+const indices = ['соединить-массивы', ...[0, 64].map((offset) => array(
+  ...Array.from({ length: 64 }, (_, index) => offset + index),
+))];
+const eachIndex = (expression) => map(v('индексы'), 'индекс', expression);
+const search = (source, pattern, reverse = false) => [
+  'найти-графемы', source, pattern, reverse ? length(source) : 0, reverse ? -1 : 1,
+];
+const raw = item('исходные-графемы');
+const rawKind = item('признаки-названия');
+const prep = {
+  'исходная-длина': ['потребовать-диапазон', length(v('вход')), 0, limit],
+  'исходные-графемы': pad(eachIndex(symbolAt(v('вход'), v('исходная-длина')))),
+  'виды-графем': {
+    ...Object.fromEntries([...(russian + upper(russian))].map((letter) => [letter, 'R'])),
+    ...Object.fromEntries([...(latin + upper(latin) + digits)].map((letter) => [letter, 'A'])),
+    ' ': 'S', '-': 'S', '': 'N',
+  },
+  'признаки-названия': pad(eachIndex(prefer(optional(v('виды-графем'), raw), 'X'))),
+  'строка-признаков': ['соединить', ' ', join(eachIndex(choose(
+    either(eq(rawKind, 'R'), eq(rawKind, 'A')), 'W', '-',
+  )))],
+  'первый-знак': prefer(search(v('строка-признаков'), 'W'), limit + 1),
+  'последний-знак': prefer(search(v('строка-признаков'), 'W', true), -1),
+  'допустимое-название': both(
+    present(search(['соединить', ' ', join(v('признаки-названия'))], 'R')),
+    choose(present(search(['соединить', ' ', join(v('признаки-названия'))], 'X')), ['ложь'], ['истина']),
+  ),
+  'между-знаками': pad(eachIndex(both(
+    less(v('первый-знак'), add(i, 1)), less(add(i, 1), v('последний-знак')),
+  ))),
+  'начала-разделителей': pad(eachIndex(both(eq(rawKind, 'S'),
+    choose(eq(item('признаки-названия', 0), 'S'), ['ложь'], ['истина']),
+  ))),
+  название: join(eachIndex(choose(
+    either(eq(rawKind, 'R'), eq(rawKind, 'A')), raw,
+    choose(both(item('между-знаками'), item('начала-разделителей')), ' ', ''),
+  ))),
+};
 const selector = add(
   choose(eq(record('класс', 0), 'consonant'), 2, 0),
-  choose(eq(record('класс', 2), 'vowel'), 1, 0),
+  choose(eq(names ? item('классы-справа') : record('класс', 2), 'vowel'), 1, 0),
 );
 const matched = (caseCode, reverse) => ['найти-графемы', v('строка-регистров'),
   caseCode, reverse ? length(v('строка-регистров')) : 0, reverse ? -1 : 1];
@@ -122,10 +180,9 @@ const minEdge = (x, y) => less(prefer(key('первый-' + x), limit + 2), pref
 const maxEdge = (x, y) => less(prefer(key('последний-' + x), -1), prefer(key('последний-' + y), -1));
 
 const bindings = {
-  длина: ['потребовать-диапазон', length(text), 0, limit],
-  индексы: ['соединить-массивы', ...[0, 64].map((offset) => array(
-    ...Array.from({ length: 64 }, (_, index) => offset + index),
-  ))],
+  ...(names
+    ? { индексы: indices, ...prep, длина: length(text) }
+    : { длина: ['потребовать-диапазон', length(text), 0, limit], индексы: indices }),
   ...table('алфавит', alphabet),
   таблица: targets,
   ...table('формы', variants),
@@ -135,7 +192,7 @@ const bindings = {
     choose(present(item('коды')), get(v('алфавит'), item('коды')), empty)),
   'число-отказов': ['сумма', map(v('распознавание'), 'запись', choose(present(v('запись')), 0, 1))],
   сведения: ['соединить-массивы', array(alphabet['']),
-    map(v('распознавание'), 'запись', prefer(v('запись'), alphabet[''])), array(alphabet[''])],
+    map(v('распознавание'), 'запись', prefer(v('запись'), alphabet[''])), array(alphabet[''], ...(names ? [alphabet['']] : []))],
   // Первый проход снимает неоднозначность внутри строки по ближайшему правому регистру.
   'регистры-справа': pad(map(v('индексы'), 'индекс', choose(
     both(less(0, i), less(i, sub(n, 1))), record('регистр', 2), 'N',
@@ -156,6 +213,13 @@ const bindings = {
     both(maxEdge('T', 'U'), maxEdge('l', 'U'))), 'U', 'T'),
   регистры: pad(map(v('регистры-серий'), 'код', choose(eq(v('код'), 'u'), v('регистр-края'), v('код')))),
   выборы: pad(map(v('индексы'), 'индекс', optional(v('таблица'), record('буква')))),
+  ...(names ? {
+    'парные-классы': Object.fromEntries(Object.entries(latinTypes).filter(([token]) => token.length === 2)),
+    'соседи-справа': pad(eachIndex(['соединить', record('буква', 2), record('буква', 3)])),
+    'классы-справа': pad(eachIndex(prefer(
+      optional(v('парные-классы'), item('соседи-справа')), record('класс', 2),
+    ))),
+  } : {}),
   контексты: pad(map(v('индексы'), 'индекс', selector)),
   ячейки: pad(map(v('индексы'), 'индекс', choose(
     present(item('выборы')), get(item('выборы'), item('контексты')), empty,
@@ -166,11 +230,17 @@ const bindings = {
   результат: join(map(v('индексы'), 'индекс', choose(
     present(item('номера-форм')), get(v('формы'), item('номера-форм'), record('знак'), item('регистры')), item('графемы'),
   ))),
+  ...(names ? {
+    имя: join(eachIndex(choose(present(item('номера-форм')),
+      get(v('формы'), item('номера-форм'), 0, 'l'),
+      choose(eq(record('буква'), ' '), '-', record('буква')),
+    ))),
+  } : {}),
 };
 
 const definition = {
   схема: 'fum.определение-оператора.2',
-  идентификатор: 'транслитерировать-русскую-строку',
+  идентификатор: names ? 'вычислить-имя-карточки' : 'транслитерировать-русскую-строку',
   версия: 1,
   правила: [],
   определения: [],
@@ -182,7 +252,13 @@ const definition = {
         схема: 'fuma.граф-JSON.2',
         числа: 'целые64-без-дробей',
         переменные: Object.entries(bindings).map(([имя, значение]) => ({ имя, значение })),
-        результат: choose(eq(v('число-отказов'), 0), v('результат'), { отказ: 'графема вне профиля' }),
+        результат: names
+          ? choose(v('допустимое-название'),
+            choose(less(length(v('имя')), 101),
+              { имя: v('имя'), перевод: v('результат'), нормализовано: v('название') },
+              { отказ: 'Недопустимое имя карточки' }),
+            { отказ: 'Нужно русское название, допускаются обозначения платформ и цифры' })
+          : choose(eq(v('число-отказов'), 0), v('результат'), { отказ: 'графема вне профиля' }),
       },
     },
   }],

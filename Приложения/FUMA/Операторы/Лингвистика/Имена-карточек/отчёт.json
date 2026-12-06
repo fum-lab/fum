@@ -1,0 +1,484 @@
+{
+  "коммит": "1b7e6432b674aa2c3dd4fab2cc5b4b105200f60a",
+  "blob": "cc8cb1bdc29592ef3278fed442595ee21f0649b8",
+  "всего": 72,
+  "имен": 71,
+  "основных-JSON-ссылок": 61,
+  "локальных-JSON-ссылок": 11,
+  "коллизии": {
+    "совпавшие-имена": [],
+    "чужие-PID": []
+  },
+  "отказы": [
+    {
+      "pid": "razvivatj-gui-fuma",
+      "название": "развивать графический интерфейс FUMA.app",
+      "отказ": "Нужно русское название, допускаются обозначения платформ и цифры"
+    }
+  ],
+  "расхождения": [
+    {
+      "pid": "sveritj-pamyatj-fuma-s-phantom-os",
+      "прежнее-имя": "sveritj-pamyatj-fuma-s-phantom-os",
+      "имя": "sopostavitj-pamyatj-fuma-i-phantom-os",
+      "путь": "корень/диспетчер/sveritj-pamyatj-fuma-s-phantom-os.json"
+    },
+    {
+      "pid": "perenesti-ozhidaniye-sobyitij-s-swift-na-fuma",
+      "прежнее-имя": "perenesti-ozhidaniye-sobyitij-s-swift-na-fuma",
+      "имя": "perenesti-ozhidaniye-sobyitij-so-swift-na-fuma",
+      "путь": "корень/диспетчер/perenesti-ozhidaniye-sobyitij-s-swift-na-fuma.json"
+    },
+    {
+      "pid": "sozdavatj-i-generirovatj-shrifty-na-fuma",
+      "прежнее-имя": "sozdavatj-i-generirovatj-shrifty-na-fuma",
+      "имя": "sozdavatj-i-generirovatj-shriftyi-na-fuma",
+      "путь": "корень/диспетчер/sozdavatj-i-generirovatj-shrifty-na-fuma.json"
+    },
+    {
+      "pid": "razbiratj-shrifty-na-fuma",
+      "прежнее-имя": "razbiratj-shrifty-na-fuma",
+      "имя": "razbiratj-shriftyi-na-fuma",
+      "путь": "корень/диспетчер/razbiratj-shrifty-na-fuma.json"
+    },
+    {
+      "pid": "proveryatj-ukazaniye-s-fizicheskogo-ustrojstva",
+      "прежнее-имя": "proveryatj-ukazaniye-s-fizicheskogo-ustrojstva",
+      "имя": "proveritj-dostavku-fizicheskogo-sjhelchka-po-predyidusjhemu-kadru-fuma",
+      "путь": "корень/диспетчер/proveryatj-ukazaniye-s-fizicheskogo-ustrojstva.json"
+    }
+  ],
+  "строки": [
+    {
+      "pid": "integration-01",
+      "путь": null,
+      "имя": "vstroitj-dispetcher-v-rabochij-cikl",
+      "перевод": "vstroitj dispetcher v rabochij cikl"
+    },
+    {
+      "pid": "proveryatj-fuma-v-chistoj-srede-github-actions",
+      "путь": "корень/диспетчер/proveryatj-fuma-v-chistoj-srede-github-actions.json",
+      "имя": "proveryatj-fuma-v-chistoj-srede-github-actions",
+      "перевод": "proveryatj FUMA v chistoj srede GitHub Actions"
+    },
+    {
+      "pid": "native-api-01",
+      "путь": null,
+      "имя": "vyizvatj-api-v-processe-fuma",
+      "перевод": "vyizvatj API v processe FUMA"
+    },
+    {
+      "pid": "bindings-01",
+      "путь": null,
+      "имя": "sozdatj-generator-privyazok",
+      "перевод": "sozdatj generator privyazok"
+    },
+    {
+      "pid": "api-swift-01",
+      "путь": null,
+      "имя": "perevesti-vyizovyi-fuma-v-swift",
+      "перевод": "perevesti vyizovyi FUMA v Swift"
+    },
+    {
+      "pid": "sveryatj-plan-imeni-avtora-v-fuma-i-swift",
+      "путь": "корень/диспетчер/sveryatj-plan-imeni-avtora-v-fuma-i-swift.json",
+      "имя": "sveryatj-plan-imeni-avtora-v-fuma-i-swift",
+      "перевод": "sveryatj plan imeni avtora v FUMA i Swift"
+    },
+    {
+      "pid": "sdk-01",
+      "путь": null,
+      "имя": "sozdatj-privyazki-dlya-macos",
+      "перевод": "sozdatj privyazki dlya macOS"
+    },
+    {
+      "pid": "sdk-linux-01",
+      "путь": "Приложения/FUMA/Привязки/sozdatj-privyazki-dlya-linux.json",
+      "имя": "sozdatj-privyazki-dlya-linux",
+      "перевод": "sozdatj privyazki dlya Linux"
+    },
+    {
+      "pid": "sdk-ios-01",
+      "путь": "Приложения/FUMA/Привязки/sozdatj-privyazki-dlya-ios.json",
+      "имя": "sozdatj-privyazki-dlya-ios",
+      "перевод": "sozdatj privyazki dlya iOS"
+    },
+    {
+      "pid": "vosstanavlivatj-rabotu-fuma-na-iphone",
+      "путь": "корень/диспетчер/vosstanavlivatj-rabotu-fuma-na-iphone.json",
+      "имя": "vosstanavlivatj-rabotu-fuma-na-iphone",
+      "перевод": "vosstanavlivatj rabotu FUMA na iPhone"
+    },
+    {
+      "pid": "sdk-xros-01",
+      "путь": "Приложения/FUMA/Привязки/sozdatj-privyazki-dlya-visionos.json",
+      "имя": "sozdatj-privyazki-dlya-visionos",
+      "перевод": "sozdatj privyazki dlya visionOS"
+    },
+    {
+      "pid": "vosproizvoditj-sensornuyu-pozu-v-fuma",
+      "путь": "корень/диспетчер/vosproizvoditj-sensornuyu-pozu-v-fuma.json",
+      "имя": "vosproizvoditj-sensornuyu-pozu-v-fuma",
+      "перевод": "vosproizvoditj sensornuyu pozu v FUMA"
+    },
+    {
+      "pid": "sdk-tvos-01",
+      "путь": "Приложения/FUMA/Привязки/sozdatj-privyazki-dlya-tvos.json",
+      "имя": "sozdatj-privyazki-dlya-tvos",
+      "перевод": "sozdatj privyazki dlya tvOS"
+    },
+    {
+      "pid": "api-libtorrent-01",
+      "путь": "Приложения/FUMA/Привязки/podklyuchitj-libtorrent.json",
+      "имя": "podklyuchitj-libtorrent",
+      "перевод": "podklyuchitj libtorrent"
+    },
+    {
+      "pid": "api-tdlib-01",
+      "путь": "Приложения/FUMA/Привязки/podklyuchitj-tdlib.json",
+      "имя": "podklyuchitj-tdlib",
+      "перевод": "podklyuchitj tdlib"
+    },
+    {
+      "pid": "api-libgit2-01",
+      "путь": "Приложения/FUMA/Привязки/podklyuchitj-libgit2.json",
+      "имя": "podklyuchitj-libgit2",
+      "перевод": "podklyuchitj libgit2"
+    },
+    {
+      "pid": "output-scene-01",
+      "путь": "Приложения/FUMA/Привязки/vyivesti-scenu-fuma.json",
+      "имя": "vyivesti-scenu-fuma",
+      "перевод": "vyivesti scenu FUMA"
+    },
+    {
+      "pid": "zamknutj-petlyu-tekstovogo-vvoda",
+      "путь": "fuma/packages/текстовый-буфер/zamknutj-petlyu-tekstovogo-vvoda.json",
+      "имя": "zamknutj-petlyu-tekstovogo-vvoda",
+      "перевод": "zamknutj petlyu tekstovogo vvoda"
+    },
+    {
+      "pid": "otsechj-avtopovtor-klavish-macos",
+      "путь": "fuma/packages/текстовый-буфер/otsechj-avtopovtor-klavish-macos.json",
+      "имя": "otsechj-avtopovtor-klavish-macos",
+      "перевод": "otsechj avtopovtor klavish macOS"
+    },
+    {
+      "pid": "obnovlyatj-redaktor-posle-kommita",
+      "путь": "fuma/packages/текстовый-буфер/obnovlyatj-redaktor-posle-kommita.json",
+      "имя": "obnovlyatj-redaktor-posle-kommita",
+      "перевод": "obnovlyatj redaktor posle kommita"
+    },
+    {
+      "pid": "vyipolnyatj-moduljnyiye-i-regressionnyiye-testyi-na-fuma",
+      "путь": "корень/диспетчер/vyipolnyatj-moduljnyiye-i-regressionnyiye-testyi-na-fuma.json",
+      "имя": "vyipolnyatj-moduljnyiye-i-regressionnyiye-testyi-na-fuma",
+      "перевод": "vyipolnyatj moduljnyiye i regressionnyiye testyi na FUMA"
+    },
+    {
+      "pid": "perenesti-testyi-tablicyi-russkogo-pisjma-linguistickit-na-fuma",
+      "путь": "корень/диспетчер/perenesti-testyi-tablicyi-russkogo-pisjma-linguistickit-na-fuma.json",
+      "имя": "perenesti-testyi-tablicyi-russkogo-pisjma-linguistickit-na-fuma",
+      "перевод": "perenesti testyi tablicyi russkogo pisjma LinguisticKit na FUMA"
+    },
+    {
+      "pid": "windows-vz-01",
+      "путь": "Приложения/FUMA/Привязки/proveritj-zapusk-windows.json",
+      "имя": "proveritj-zapusk-windows",
+      "перевод": "proveritj zapusk Windows"
+    },
+    {
+      "pid": "browser-01",
+      "путь": "Приложения/FUMA/Привязки/dobavitj-brauzer-fuma.json",
+      "имя": "dobavitj-brauzer-fuma",
+      "перевод": "dobavitj brauzer FUMA"
+    },
+    {
+      "pid": "font-02",
+      "путь": "Приложения/FUMA/Операторы/Шрифт/izvlechj-geometriyu-teksta.json",
+      "имя": "izvlechj-geometriyu-teksta",
+      "перевод": "izvlechj geometriyu teksta"
+    },
+    {
+      "pid": "font-fuma-01",
+      "путь": null,
+      "имя": "vyichislitj-metriki-shrifta",
+      "перевод": "vyichislitj metriki shrifta"
+    },
+    {
+      "pid": "font-metal-01",
+      "путь": null,
+      "имя": "rasterizovatj-konturyi-cherez-metal",
+      "перевод": "rasterizovatj konturyi cherez Metal"
+    },
+    {
+      "pid": "stroitj-parametricheskuyu-setku-na-fuma",
+      "путь": "корень/диспетчер/stroitj-parametricheskuyu-setku-na-fuma.json",
+      "имя": "stroitj-parametricheskuyu-setku-na-fuma",
+      "перевод": "stroitj parametricheskuyu setku na FUMA"
+    },
+    {
+      "pid": "sdk-android-01",
+      "путь": "Приложения/FUMA/Привязки/sozdatj-privyazki-dlya-android.json",
+      "имя": "sozdatj-privyazki-dlya-android",
+      "перевод": "sozdatj privyazki dlya Android"
+    },
+    {
+      "pid": "dispatcher-fuma-01",
+      "путь": "Инструменты/fum-dispetcher-processov/perenesti-dispetcher-na-fuma.json",
+      "имя": "perenesti-dispetcher-na-fuma",
+      "перевод": "perenesti dispetcher na FUMA"
+    },
+    {
+      "pid": "rules-cost-01",
+      "путь": null,
+      "имя": "sokratitj-chteniye-instrukcij",
+      "перевод": "sokratitj chteniye instrukcij"
+    },
+    {
+      "pid": "sdk-shared-01",
+      "путь": "Приложения/FUMA/Привязки/obyyedinitj-obsjhiye-privyazki.json",
+      "имя": "obyyedinitj-obsjhiye-privyazki",
+      "перевод": "obyyedinitj obsjhiye privyazki"
+    },
+    {
+      "pid": "issues-01",
+      "путь": "корень/диспетчер/razobratj-obrasjheniya-github.json",
+      "имя": "razobratj-obrasjheniya-github",
+      "перевод": "razobratj obrasjheniya GitHub"
+    },
+    {
+      "pid": "vyipuskatj-videointervjyu-na-fuma",
+      "путь": "корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json",
+      "имя": "vyipuskatj-videointervjyu-na-fuma",
+      "перевод": "vyipuskatj videointervjyu na FUMA"
+    },
+    {
+      "pid": "podgotovitj-animatik-korotkometrazhki",
+      "путь": "корень/диспетчер/podgotovitj-animatik-korotkometrazhki.json",
+      "имя": "podgotovitj-animatik-korotkometrazhki",
+      "перевод": "podgotovitj animatik korotkometrazhki"
+    },
+    {
+      "pid": "sdk-update-01",
+      "путь": null,
+      "имя": "avtomatizirovatj-obnovleniye-sdk",
+      "перевод": "avtomatizirovatj obnovleniye SDK"
+    },
+    {
+      "pid": "history-fuma-01",
+      "путь": "корень/диспетчер/khranitj-istoriyu-v-fuma.json",
+      "имя": "khranitj-istoriyu-v-fuma",
+      "перевод": "khranitj istoriyu v FUMA"
+    },
+    {
+      "pid": "perenositj-paketyi-operatorov-fuma",
+      "путь": "корень/диспетчер/perenositj-paketyi-operatorov-fuma.json",
+      "имя": "perenositj-paketyi-operatorov-fuma",
+      "перевод": "perenositj paketyi operatorov FUMA"
+    },
+    {
+      "pid": "proveryatj-poleznyij-cikl-fuma-posle-obnovleniya",
+      "путь": "корень/диспетчер/proveryatj-poleznyij-cikl-fuma-posle-obnovleniya.json",
+      "имя": "proveryatj-poleznyij-cikl-fuma-posle-obnovleniya",
+      "перевод": "proveryatj poleznyij cikl FUMA posle obnovleniya"
+    },
+    {
+      "pid": "versionirovatj-sostavnuyu-pamyatj-fuma",
+      "путь": "корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json",
+      "имя": "versionirovatj-sostavnuyu-pamyatj-fuma",
+      "перевод": "versionirovatj sostavnuyu pamyatj FUMA"
+    },
+    {
+      "pid": "vosstanavlivatj-dolgovremennyiye-sessii-fuma",
+      "путь": "корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json",
+      "имя": "vosstanavlivatj-dolgovremennyiye-sessii-fuma",
+      "перевод": "vosstanavlivatj dolgovremennyiye sessii FUMA"
+    },
+    {
+      "pid": "sveritj-pamyatj-fuma-s-phantom-os",
+      "путь": "корень/диспетчер/sveritj-pamyatj-fuma-s-phantom-os.json",
+      "имя": "sopostavitj-pamyatj-fuma-i-phantom-os",
+      "перевод": "sopostavitj pamyatj FUMA i Phantom OS"
+    },
+    {
+      "pid": "podklyuchitj-chteniye-doski-fuma",
+      "путь": "корень/диспетчер/podklyuchitj-chteniye-doski-fuma.json",
+      "имя": "podklyuchitj-chteniye-doski-fuma",
+      "перевод": "podklyuchitj chteniye doski FUMA"
+    },
+    {
+      "pid": "perenesti-ozhidaniye-sobyitij-s-swift-na-fuma",
+      "путь": "корень/диспетчер/perenesti-ozhidaniye-sobyitij-s-swift-na-fuma.json",
+      "имя": "perenesti-ozhidaniye-sobyitij-so-swift-na-fuma",
+      "перевод": "perenesti ozhidaniye sobyitij so Swift na FUMA"
+    },
+    {
+      "pid": "sozdavatj-i-generirovatj-shrifty-na-fuma",
+      "путь": "корень/диспетчер/sozdavatj-i-generirovatj-shrifty-na-fuma.json",
+      "имя": "sozdavatj-i-generirovatj-shriftyi-na-fuma",
+      "перевод": "sozdavatj i generirovatj shriftyi na FUMA"
+    },
+    {
+      "pid": "razbiratj-shrifty-na-fuma",
+      "путь": "корень/диспетчер/razbiratj-shrifty-na-fuma.json",
+      "имя": "razbiratj-shriftyi-na-fuma",
+      "перевод": "razbiratj shriftyi na FUMA"
+    },
+    {
+      "pid": "vyidelyatj-proceduryi-iz-potoka-sobyitij",
+      "путь": "корень/диспетчер/vyidelyatj-proceduryi-iz-potoka-sobyitij.json",
+      "имя": "vyidelyatj-proceduryi-iz-potoka-sobyitij",
+      "перевод": "vyidelyatj proceduryi iz potoka sobyitij"
+    },
+    {
+      "pid": "podklyuchitj-codex-cli-kak-vyizov-modeli",
+      "путь": "корень/диспетчер/podklyuchitj-codex-cli-kak-vyizov-modeli.json",
+      "имя": "podklyuchitj-codex-cli-kak-vyizov-modeli",
+      "перевод": "podklyuchitj Codex CLI kak vyizov modeli"
+    },
+    {
+      "pid": "ustranitj-zaderzhku-dlitelnogo-bystrogo-nabora",
+      "путь": "корень/диспетчер/ustranitj-zaderzhku-dliteljnogo-byistrogo-nabora.json",
+      "имя": "ustranitj-zaderzhku-dliteljnogo-byistrogo-nabora",
+      "перевод": "ustranitj zaderzhku dliteljnogo byistrogo nabora"
+    },
+    {
+      "pid": "vpisyivatj-list-doski-v-ekran",
+      "путь": "корень/диспетчер/vpisyivatj-list-doski-v-ekran.json",
+      "имя": "vpisyivatj-list-doski-v-ekran",
+      "перевод": "vpisyivatj list doski v ekran"
+    },
+    {
+      "pid": "predyyavlyatj-listyi-i-kholst-fuma-v-apple-vm",
+      "путь": "корень/диспетчер/predyyavlyatj-listyi-i-kholst-fuma-v-apple-vm.json",
+      "имя": "predyyavlyatj-listyi-i-kholst-fuma-v-apple-vm",
+      "перевод": "predyyavlyatj listyi i kholst FUMA v Apple VM"
+    },
+    {
+      "pid": "uchityivatj-grammatiku-zaliznyaka-pri-perenose",
+      "путь": "корень/диспетчер/uchityivatj-grammatiku-zaliznyaka-pri-perenose.json",
+      "имя": "uchityivatj-grammatiku-zaliznyaka-pri-perenose",
+      "перевод": "uchityivatj grammatiku Zaliznyaka pri perenose"
+    },
+    {
+      "pid": "otkryitj-chteniye-sostoyaniya-iz-fuma",
+      "путь": "корень/диспетчер/otkryitj-chteniye-sostoyaniya-iz-fuma.json",
+      "имя": "otkryitj-chteniye-sostoyaniya-iz-fuma",
+      "перевод": "otkryitj chteniye sostoyaniya iz FUMA"
+    },
+    {
+      "pid": "obnovlyatj-programmyi-pri-izmenenii-semantiki-fuma",
+      "путь": "корень/диспетчер/obnovlyatj-programmyi-pri-izmenenii-semantiki-fuma.json",
+      "имя": "obnovlyatj-programmyi-pri-izmenenii-semantiki-fuma",
+      "перевод": "obnovlyatj programmyi pri izmenenii semantiki FUMA"
+    },
+    {
+      "pid": "vozvrasjhatj-kontekst-predyyavleniya-na-vkhod",
+      "путь": "корень/диспетчер/vozvrasjhatj-kontekst-predyyavleniya-na-vkhod.json",
+      "имя": "vozvrasjhatj-kontekst-predyyavleniya-na-vkhod",
+      "перевод": "vozvrasjhatj kontekst predyyavleniya na vkhod"
+    },
+    {
+      "pid": "proveryatj-ukazaniye-s-fizicheskogo-ustrojstva",
+      "путь": "корень/диспетчер/proveryatj-ukazaniye-s-fizicheskogo-ustrojstva.json",
+      "имя": "proveritj-dostavku-fizicheskogo-sjhelchka-po-predyidusjhemu-kadru-fuma",
+      "перевод": "proveritj dostavku fizicheskogo sjhelchka po predyidusjhemu kadru FUMA"
+    },
+    {
+      "pid": "proveryatj-polnotu-chteniya-sostoyaniya-fuma",
+      "путь": "корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json",
+      "имя": "proveryatj-polnotu-chteniya-sostoyaniya-fuma",
+      "перевод": "proveryatj polnotu chteniya sostoyaniya FUMA"
+    },
+    {
+      "pid": "realizovatj-tipyi-mnozhestv-fuma",
+      "путь": "корень/диспетчер/realizovatj-tipyi-mnozhestv-fuma.json",
+      "имя": "realizovatj-tipyi-mnozhestv-fuma",
+      "перевод": "realizovatj tipyi mnozhestv FUMA"
+    },
+    {
+      "pid": "realizovatj-pravila-yunikoda-na-fuma",
+      "путь": null,
+      "имя": "realizovatj-pravila-yunikoda-na-fuma",
+      "перевод": "realizovatj pravila Yunikoda na FUMA"
+    },
+    {
+      "pid": "razbiratj-dannyiye-cldr-na-fuma",
+      "путь": "корень/диспетчер/razbiratj-dannyiye-cldr-na-fuma.json",
+      "имя": "razbiratj-dannyiye-cldr-na-fuma",
+      "перевод": "razbiratj dannyiye CLDR na FUMA"
+    },
+    {
+      "pid": "vosstanavlivatj-fragment-otdeljnoj-vetvjyu",
+      "путь": "корень/диспетчер/vosstanavlivatj-fragment-otdeljnoj-vetvjyu.json",
+      "имя": "vosstanavlivatj-fragment-otdeljnoj-vetvjyu",
+      "перевод": "vosstanavlivatj fragment otdeljnoj vetvjyu"
+    },
+    {
+      "pid": "realizovatj-polnyiye-privyazki-arm64",
+      "путь": "корень/диспетчер/realizovatj-polnyiye-privyazki-arm64.json",
+      "имя": "realizovatj-polnyiye-privyazki-arm64",
+      "перевод": "realizovatj polnyiye privyazki ARM64"
+    },
+    {
+      "pid": "arm64-01",
+      "путь": null,
+      "имя": "perevesti-graf-v-arm64",
+      "перевод": "perevesti graf v ARM64"
+    },
+    {
+      "pid": "sdk-fuma-01",
+      "путь": "Приложения/FUMA/Привязки/perenesti-generator-na-fuma.json",
+      "имя": "perenesti-generator-na-fuma",
+      "перевод": "perenesti generator na FUMA"
+    },
+    {
+      "pid": "podklyuchatj-skompilirovannyiye-moduli-fuma-v-rabotayusjhij-process-macos",
+      "путь": "корень/диспетчер/podklyuchatj-skompilirovannyiye-moduli-fuma-v-rabotayusjhij-process-macos.json",
+      "имя": "podklyuchatj-skompilirovannyiye-moduli-fuma-v-rabotayusjhij-process-macos",
+      "перевод": "podklyuchatj skompilirovannyiye moduli FUMA v rabotayusjhij process macOS"
+    },
+    {
+      "pid": "izmeryatj-dliteljnostj-testov-fuma",
+      "путь": "корень/диспетчер/izmeryatj-dliteljnostj-testov-fuma.json",
+      "имя": "izmeryatj-dliteljnostj-testov-fuma",
+      "перевод": "izmeryatj dliteljnostj testov FUMA"
+    },
+    {
+      "pid": "izmeryatj-etapyi-sozdaniya-kommita",
+      "путь": "корень/диспетчер/izmeryatj-etapyi-sozdaniya-kommita.json",
+      "имя": "izmeryatj-etapyi-sozdaniya-kommita",
+      "перевод": "izmeryatj etapyi sozdaniya kommita"
+    },
+    {
+      "pid": "sokhranyatj-vremya-sobyitij-v-istorii-fuma",
+      "путь": "корень/диспетчер/sokhranyatj-vremya-sobyitij-v-istorii-fuma.json",
+      "имя": "sokhranyatj-vremya-sobyitij-v-istorii-fuma",
+      "перевод": "sokhranyatj vremya sobyitij v istorii FUMA"
+    },
+    {
+      "pid": "perenesti-proverki-na-swift-testing",
+      "путь": "корень/диспетчер/perenesti-proverki-na-swift-testing.json",
+      "имя": "perenesti-proverki-na-swift-testing",
+      "перевод": "perenesti proverki na Swift Testing"
+    },
+    {
+      "pid": "snimatj-rezerv-istorii-otkryitogo-redaktora-fuma",
+      "путь": "корень/диспетчер/snimatj-rezerv-istorii-otkryitogo-redaktora-fuma.json",
+      "имя": "snimatj-rezerv-istorii-otkryitogo-redaktora-fuma",
+      "перевод": "snimatj rezerv istorii otkryitogo redaktora FUMA"
+    },
+    {
+      "pid": "razvivatj-gui-fuma",
+      "путь": "корень/диспетчер/razvivatj-gui-fuma.json",
+      "отказ": "Нужно русское название, допускаются обозначения платформ и цифры"
+    },
+    {
+      "pid": "pereizdavatj-kvitancii-ispolneniya-fuma",
+      "путь": "корень/диспетчер/pereizdavatj-kvitancii-ispolneniya-fuma.json",
+      "имя": "pereizdavatj-kvitancii-ispolneniya-fuma",
+      "перевод": "pereizdavatj kvitancii ispolneniya FUMA"
+    }
+  ]
+}
