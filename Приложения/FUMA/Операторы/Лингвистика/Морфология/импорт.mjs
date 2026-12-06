@@ -97,8 +97,22 @@ const prepCases = definition('падежи-управления', {
   choose(present(find(v('поисковая-строка'), 'предложном')), array('п'), array()),
 ], 'объект', 'массив');
 
+const pronoun = definition('личное-местоимение', {
+  текст: select('текст'),
+  начало: select('начало'),
+  конец: lookup('\n}}', start),
+  шаблон: cat(' ', slice(text, start, end)),
+  лицо: named('лицо', v('шаблон'), '\n|лицо='),
+  число: named('число', v('шаблон'), '\n|число='),
+  'код-числа': choose(present(v('число')), at(v('число'), 'значение'), ''),
+  'нормализованное-число': choose(eq(v('код-числа'), '1'), 'ед',
+    choose(eq(v('код-числа'), 'мн'), 'мн', nil)),
+}, choose(and(present(v('лицо')), present(v('нормализованное-число'))), {
+  лицо: at(v('лицо'), 'значение'), число: v('нормализованное-число'), падеж: 'и',
+}, nil), 'объект', 'JSON');
+
 const out = program('извлечь-русские-морфологические-признаки', [
-  parameter, lemma, lemmaFields, nounForm, formFields, namedParameter, namedForm, namedFormFields, prepCases,
+  parameter, lemma, lemmaFields, nounForm, formFields, namedParameter, namedForm, namedFormFields, prepCases, pronoun,
 ], {
   текст: cat(' ', '\n', select('текст')),
   'начало-русского': find(text, '\n= {{-ru-'),
@@ -111,6 +125,9 @@ const out = program('извлечь-русские-морфологически�
   'именованная-форма': choose(present(v('именная-форма')), nil,
     call('именованная-форма', 'именованная-форма', { текст: section })),
   предлог: find(section, prepMarker),
+  'маркер-местоимения': find(section, '\n{{мест ru\n'),
+  местоимение: choose(present(v('маркер-местоимения')),
+    call('местоимение', 'личное-местоимение', { текст: section, начало: v('маркер-местоимения') }), nil),
   управляет: choose(present(v('предлог')),
     call('падежи', 'падежи-управления', { текст: section, начало: v('предлог') }), array()),
 }, choose(lt(start, end), {
@@ -119,7 +136,8 @@ const out = program('извлечь-русские-морфологически�
   наречие: present(find(section, '\n{{adv ru')),
   склонение: v('класс-имени'), спряжение: v('класс-глагола'),
   словоформа: coalesce(v('именная-форма'), v('именованная-форма')),
+  местоимение: v('местоимение'),
 }, { отказ: 'русский раздел отсутствует' }));
 
-out.версия = 2;
+out.версия = 3;
 process.stdout.write(JSON.stringify(out) + '\n');

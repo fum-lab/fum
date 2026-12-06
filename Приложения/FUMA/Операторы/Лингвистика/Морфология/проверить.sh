@@ -26,6 +26,7 @@ compare() {
 }
 
 for graph in импорт разбор; do
+    test "$(wc -c < "$here/$graph.json")" -le 65536
     node "$here/$graph.mjs" | cmp - "$here/$graph.json"
 done
 bash "$here/страницы.sh" "$dataset" > "$dataset/выбранные-страницы.json"
@@ -57,8 +58,15 @@ jq '.[0]."роли"[0] = "наречие"' "$scratch/ожидания.json" > "$
 compare "$scratch/подмена.json" "$scratch/границы-и-строки.json" 0
 
 jq -e 'all(.[] | select(has("синтаксис"));
-    ([."синтаксис"."дуги"[] | [."главное",."зависимое",."падеж"]] ==
+    ([."синтаксис"."дуги"[] | select(."отношение" == "управление") | [."главное",."зависимое",."падеж"]] ==
      [."границы"."связи"[] | [."от",."зависимое",."падеж"]]) and
     (."синтаксис"."узлы" == [."разбор"."токены"[]."от"]))' "$scratch/разбор-и-раскладка.json" >/dev/null
+jq -e --slurpfile cases "$here/случаи.json" '
+    length == ($cases[0] | length) and
+    (to_entries | all(.[]; .key as $i |
+        if $cases[0][$i] | has("синтаксис") then
+            .value."синтаксис" == $cases[0][$i]."синтаксис"
+        else true end))
+' "$scratch/разбор-и-раскладка.json" >/dev/null
 printf 'Проверены редакции Викисловаря (%s), случаи композиции (%s), исходный разрыв и подмена роли.\n' \
   "$(jq length "$here/образец.json")" "$(jq length "$here/случаи.json")"
