@@ -2,8 +2,8 @@
 set -euo pipefail
 
 repo=$1
-probe=$2
-output=$3
+output=$2
+own=$(cd "$(dirname "$0")" && pwd -P)
 sim="$repo/Приложения/FUMA/Симуляторы"
 runtime="$repo/Приложения/FUMA/macOS/Sources/ИсполнениеОператора"
 signature='Swift.min<Int>(Int,Int)'
@@ -28,20 +28,22 @@ compare() {
 "$output/перевод" < "$output/api.jsonl" | compare >&2
 printf '%s\n' 'API: нативная привязка и перевод Swift совпали с двумя эталонами' >&2
 
-status=0
-answer=$(head -n 1 "$output/api.jsonl" |
-    "$probe" исполнить --определение "$repo/fuma/packages/три-исполнителя/переводчик.json" --вход текст 2>&1) || status=$?
-[[ $status == 1 ]]
-jq -e '."код" == "путь-JSON" and (has("результат") | not)' <<< "$answer" > /dev/null
-printf '%s\n' 'API: общий переводчик графов отклонил исходный запрос без результата' >&2
+jq -cn --arg signature "$signature" '
+    {"id": "метаданные", "операция": "каталог-функций", "аргументы": {"префикс": $signature}}
+' | "$output/fum" --поток-нативных-вызовов |
+    jq -ce 'select(.id == "метаданные") | ."результат" | fromjson' > "$output/api-каталог.json"
 
-# Промежуточный узел существующего графа вычисляет 0 + a, итог выбирает min(a, b).
-# Ссылки остаются в штатном исполнителе API. В ABI гостя входят только ограниченные целые.
-jq -e --slurpfile expected "$output/api-эталон.jsonl" '
-    select(.id == "1")
-    | [."аргументы"."1", ."аргументы"."2"] | map(
-        strings | select(test("^-?(0|[1-9][0-9]{0,6})$")) | tonumber
-        | select(-1000000 <= . and . <= 1000000))
-    | select(length == 2)
-    | {"вход": ([0] + .), "ответ": ($expected[] | select(.id == "1") | ."результат" | tonumber)}
-' "$output/api.jsonl" | jq -es 'select(length == 1)'
+jq -c --slurpfile catalog "$output/api-каталог.json" -f "$own/принять-api.jq" \
+    "$output/api.jsonl" > "$output/api-форма.jsonl"
+jq -es 'map(.id) == ["1", "2"]' "$output/api-форма.jsonl" > /dev/null
+jq -ceS 'select(.id == "2")' "$output/api-форма.jsonl" |
+    diff -u <(jq -ceS 'select(.id == "2")' "$output/api-эталон.jsonl") - >&2
+printf '%s\n' 'API: неизвестная ссылка отклонена до построения графа' >&2
+
+jq -ce 'select(.id == "1") | ."определение" | objects' \
+    "$output/api-форма.jsonl" > "$output/api-граф.json"
+jq -es --slurpfile expected "$output/api-эталон.jsonl" '
+    [.[] | select(.id == "1")
+        | {"вход": ."вход", "ответ": ($expected[] | select(.id == "1") | ."результат" | tonumber)}]
+    | select(length == 1)
+' "$output/api-форма.jsonl"

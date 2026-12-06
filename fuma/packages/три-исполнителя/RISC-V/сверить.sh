@@ -104,7 +104,7 @@ names=$(jq -er '
     end' "$catalog")
 if $api; then
     names=минимум
-    bash "$own/случаи-api.sh" "$repo" "$probe" "$output" > "$output/api-случаи.json"
+    bash "$own/случаи-api.sh" "$repo" "$output" > "$output/api-случаи.json"
 fi
 while IFS= read -r name; do
     graph="$graphs/ARM64/$name.json"
@@ -117,7 +117,10 @@ while IFS= read -r name; do
             quick=$(jq -er --arg name "$name" '.[] | select(."граф" == $name) | ."быстрыйОтвет" | numbers' "$catalog")
             ;;
     esac
-    if $api; then cases="$output/api-случаи.json"; fi
+    if $api; then
+        graph="$output/api-граф.json"
+        cases="$output/api-случаи.json"
+    fi
     "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
         jq -ce '."результат"."значение" | fromjson | ."машиннаяФорма" | objects' |
         "$probe" исполнить --определение "$own/переводчик.json" --вход текст |
