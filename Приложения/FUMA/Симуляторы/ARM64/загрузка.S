@@ -225,7 +225,7 @@ _start:
     subs w12, w12, #1
     b.ne .LscanXHCIPorts
     b .Lfailure
-// Однократный обмен: одна команда No Op и один сегмент кольца событий.
+// Две команды без оборота колец: No Op, затем Enable Slot.
 .LxhciCommand:
     ldr w15, [x13, #8]
     tst w15, #0xf8000000
@@ -277,6 +277,49 @@ _start:
     b.lo .LwaitXHCIRunning
     b .Lfailure
 .LringXHCIDoorbell:
+    bl .LxhciSubmitCommand
+    cbnz w0, .Lfailure
+    add x19, x19, #16
+    mov w15, #0x2401 // TRB Type 9 (Enable Slot Command), Cycle = 1.
+    str w15, [x19, #12]
+    bl .LxhciSubmitCommand
+    cmp w0, #1 // CONFIG разрешает только слот 1.
+    b.ne .Lfailure
+
+    // Сброс выбранного USB-порта. Сохраняем питание, не пишем биты W1C.
+    ldr w15, [x18]
+    and w15, w15, #0x200
+    orr w15, w15, #0x10
+    str w15, [x18]
+    dsb sy
+    mrs x16, cntfrq_el0
+    isb
+    mrs x17, cntvct_el0
+    add x16, x16, x17
+.LwaitXHCIPort:
+    ldr w15, [x18]
+    tbz w15, #0, .Lfailure
+    tbnz w15, #4, .LpollXHCIPort
+    tbnz w15, #1, .LxhciPortReady
+.LpollXHCIPort:
+    isb
+    mrs x17, cntvct_el0
+    cmp x17, x16
+    b.lo .LwaitXHCIPort
+    b .Lfailure
+
+.LxhciPortReady:
+    str wzr, [x14]
+    dsb sy
+    b .Lstop
+
+.LxhciSubmitCommand:
+    mov x24, x30
+    dsb sy
+    mrs x16, cntfrq_el0
+    isb
+    mrs x17, cntvct_el0
+    add x16, x16, x17
     ldr w15, [x13, #0x14]
     and w15, w15, #0xfffffffc
     add x15, x13, x15
@@ -294,7 +337,10 @@ _start:
     b .Lfailure
 .LcheckXHCIEvent:
     dmb sy
+    lsr w0, w15, #24
     ubfx w15, w15, #10, #6
+    cmp w15, #34 // Port Status Change Event.
+    b.eq .LconsumeXHCIPortEvent
     cmp w15, #33 // Command Completion Event.
     b.ne .Lfailure
     ldr x15, [x20]
@@ -304,12 +350,21 @@ _start:
     lsr w15, w15, #24
     cmp w15, #1
     b.ne .Lfailure
-    add x15, x20, #16
-    orr x15, x15, #8
+    bl .LconsumeXHCIEvent
+    ret x24
+.LconsumeXHCIPortEvent:
+    bl .LconsumeXHCIEvent
+    b .LwaitXHCIEvent
+.LconsumeXHCIEvent:
+    add x20, x20, #16
+    adr x15, .LxhciEventRing
+    add x15, x15, #256
+    cmp x20, x15
+    b.hs .Lfailure
+    orr x15, x20, #8
     str x15, [x21, #0x38]
-    str wzr, [x14]
     dsb sy
-    b .Lstop
+    ret
 
     .balign 64
 .LxhciCommandRing:

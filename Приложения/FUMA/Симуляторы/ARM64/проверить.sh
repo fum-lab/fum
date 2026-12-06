@@ -1209,7 +1209,7 @@ case "${1:-}" in
             > "$output/vz-xhci-no-doorbell.stdout" 2> "$output/vz-xhci-no-doorbell.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-xhci-no-doorbell.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-xhci-no-doorbell.stderr"
-        printf 'ARM64: xHCI выполнил No Op и записал событие завершения\n'
+        printf 'ARM64: xHCI выполнил No Op, выделил слот и сбросил USB-порт\n'
         ;;
     --vz-графика)
         [[ $# == 1 ]]
