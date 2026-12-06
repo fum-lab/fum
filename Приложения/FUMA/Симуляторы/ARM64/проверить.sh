@@ -160,15 +160,12 @@ case "${1:-}" in
                 [[ "$(shasum -a 256 "$disk")" == "$before" ]]
                 printf 'Запасной журнал: 11\n'
                 # При закрытой маске тот же таймер не доставляет запись в журнал.
-                assemble_vz_capture timer-journal-vz-masked 0 1 7
+                assemble_vz_capture timer-journal-vz-masked 0 1 7 -DFUMA_TIMER_CHECK_MASKED
                 before=$(shasum -a 256 "$disk")
-                status=0
-                bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-masked.Image" "$disk" --запись \
-                    > "$output/timer-journal-vz-masked.stdout" 2> "$output/timer-journal-vz-masked.stderr" || status=$?
-                [[ "$status" == 4 && ! -s "$output/timer-journal-vz-masked.stdout" ]]
-                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/timer-journal-vz-masked.stderr"
+                bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-masked.Image" "$disk" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 [[ "$(shasum -a 256 "$disk")" == "$before" ]]
-                printf 'Apple VM: при маске IRQ журнал не изменился\n'
+                printf 'Apple VM: таймер сработал, маска IRQ сохранила журнал\n'
                 exit 0
             fi
             for count in 31 1 2; do

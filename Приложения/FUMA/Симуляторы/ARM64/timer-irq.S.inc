@@ -56,7 +56,25 @@
     msr CNTV_CTL_EL0, x11
     dsb sy
     isb
-#if FUMA_TIMER_IRQ > 0
+#ifdef FUMA_TIMER_CHECK_MASKED
+    // Дожидаемся истечения таймера с закрытой маской IRQ.
+    mrs x11, DAIF
+    tbz x11, #7, .Lfailure
+    mov x12, #0x400000
+.LwaitMaskedTimer:
+    mrs x11, CNTV_CTL_EL0
+    tbnz x11, #2, .LmaskedTimerPending
+    subs x12, x12, #1
+    b.ne .LwaitMaskedTimer
+    b .Lfailure
+.LmaskedTimerPending:
+    cbnz x0, .Lfailure
+    adr x9, .LtimerLog
+    cmp x9, x13
+    b.ne .Lfailure
+    msr CNTV_CTL_EL0, xzr
+    b .Lstop
+#elif FUMA_TIMER_IRQ > 0
     msr DAIFClr, #2
 #endif
 .LwaitTimer:
