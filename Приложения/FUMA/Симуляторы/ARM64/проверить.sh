@@ -104,11 +104,14 @@ case "${1:-}" in
                         -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 "-DFUMA_TIMER_IRQ=$irq" "-DFUMA_TIMER_EVENTS=$count" \
                         -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/timer-graph.s\"" "$@"
                 }
+                check_vz_capture() {
+                    "$llvm_bin/llvm-objdump" -d --no-show-raw-insn "$output/$1.o" |
+                        jq -eRs --arg variant "$2" --slurpfile evidence "$source_dir/свидетельства-a64.json" \
+                            -f "$source_dir/сверить-инструкции-таймера.jq" >/dev/null
+                }
                 capture_vz() {
                     assemble_vz_capture timer-journal-vz-save 1 "$@"
-                    "$llvm_bin/llvm-objdump" -d --no-show-raw-insn "$output/timer-journal-vz-save.o" |
-                        jq -eRs --slurpfile evidence "$source_dir/свидетельства-a64.json" \
-                            -f "$source_dir/сверить-инструкции-таймера.jq" >/dev/null
+                    check_vz_capture timer-journal-vz-save захват
                     bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-save.Image" "$disk" --запись |
                         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 }
@@ -161,6 +164,7 @@ case "${1:-}" in
                 printf 'Запасной журнал: 11\n'
                 # При закрытой маске тот же таймер не доставляет запись в журнал.
                 assemble_vz_capture timer-journal-vz-masked 0 1 7 -DFUMA_TIMER_CHECK_MASKED
+                check_vz_capture timer-journal-vz-masked маска-IRQ
                 before=$(shasum -a 256 "$disk")
                 bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-masked.Image" "$disk" --запись |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
