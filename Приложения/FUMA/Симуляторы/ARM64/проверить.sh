@@ -1241,7 +1241,11 @@ case "${1:-}" in
             write_mode=--запись-и-графика
         fi
         if [[ $1 == --vz-кадры-листов ]]; then
-            display+=(-DFUMA_A64_SHEET_PIXELS -DFUMA_GPU_HOLD_FRAME)
+            xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors \
+                "$source_dir/ПодготовкаШрифта.swift" -o "$scratch/font"
+            font="$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"
+            "$scratch/font" "$font" "$scratch/font.bin"
+            display+=(-DFUMA_A64_SHEET_PIXELS -DFUMA_GPU_HOLD_FRAME "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\"")
             xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
                 "$source_dir/ПроверкаКадра.swift" -o "$scratch/frame"
             codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$scratch/frame"

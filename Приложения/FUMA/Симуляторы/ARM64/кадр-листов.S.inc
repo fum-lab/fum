@@ -1,4 +1,4 @@
-// Отображение снимка из журнала. Строка показана полосой по длине UTF-8.
+// Отображение строк UTF-8 из снимка журнала.
 .LdrawSheetSnapshot:
     mov x5, x30
     adr x6, .Lsector
@@ -32,16 +32,11 @@
     movz w14, #0xe4ee
     movk w14, #0xdb, lsl #16
     bl .LfillSheetRectangle
-    ldrb w12, [x6], #61
-    cbz w12, .LnextHistoryCard
+    mov x3, x6
     mov w10, #72
-    add w11, w8, #16
-    lsl w12, w12, #2
-    mov w13, #8
-    movz w14, #0x637b
-    movk w14, #0x3c, lsl #16
-    bl .LfillSheetRectangle
-.LnextHistoryCard:
+    add w11, w8, #12
+    bl .LdrawSheetString
+    add x6, x6, #61
     add w8, w8, #55
     subs x7, x7, #1
     b.ne .LdrawHistoryCard
@@ -52,16 +47,10 @@
     add x6, x6, #24
     mov x10, #61
     madd x6, x7, x10, x6
-    ldrb w12, [x6]
-    cbz w12, .LsheetFrameDone
+    mov x3, x6
     mov w10, #72
-    mov w11, #100
-    lsl w12, w12, #2
-    mov w13, #8
-    movz w14, #0x637b
-    movk w14, #0x3c, lsl #16
-    bl .LfillSheetRectangle
-.LsheetFrameDone:
+    mov w11, #96
+    bl .LdrawSheetString
     ret x5
 
 // w10–w14: x, y, ширина, высота, BGRX. Координаты внутри 640×480.
@@ -81,3 +70,85 @@
     subs w13, w13, #1
     b.ne .LsheetRectangleRow
     ret
+
+// x3 — запись длины и байтов UTF-8, w10/w11 — координаты.
+// Атлас хранит 16 строк по 8 пикселей на глиф. Неподдерживаемые
+// символы показываются вопросительным знаком.
+.LdrawSheetString:
+    ldrb w12, [x3], #1
+    cbz w12, .LsheetStringDone
+    add x4, x3, x12
+    adr x17, .LsheetFont
+    adr x15, .LgpuPixels
+    mov w18, #(GPU_FRAME_WIDTH * 4)
+    madd x15, x11, x18, x15
+    add x15, x15, x10, lsl #2
+    movz w14, #0x2635
+    movk w14, #0x18, lsl #16
+.LsheetReadCode:
+    ldrb w12, [x3], #1
+    cmp w12, #0x20
+    b.lo .LsheetUnknownGlyph
+    cmp w12, #0x7e
+    b.ls .LsheetASCIIGlyph
+    sub w13, w12, #0xd0
+    cmp w13, #1
+    b.hi .LsheetSkipContinuation
+    cmp x3, x4
+    b.hs .LsheetUnknownGlyph
+    ldrb w12, [x3]
+    and w11, w12, #0xc0
+    cmp w11, #0x80
+    b.ne .LsheetUnknownGlyph
+    add x3, x3, #1
+    and w12, w12, #0x3f
+    add w12, w12, w13, lsl #6
+    cmp w12, #0x60
+    b.hs .LsheetUnknownGlyph
+    add w12, w12, #95
+    b .LsheetGlyphAddress
+.LsheetSkipContinuation:
+    cmp x3, x4
+    b.hs .LsheetUnknownGlyph
+    ldrb w12, [x3]
+    and w12, w12, #0xc0
+    cmp w12, #0x80
+    b.ne .LsheetUnknownGlyph
+    add x3, x3, #1
+    b .LsheetSkipContinuation
+.LsheetUnknownGlyph:
+    mov w12, #0x3f
+.LsheetASCIIGlyph:
+    sub w12, w12, #0x20
+.LsheetGlyphAddress:
+    add x0, x17, x12, lsl #4
+    mov x1, x15
+    mov w13, #16
+.LsheetGlyphRow:
+    ldrb w12, [x0], #1
+    mov x2, x1
+    mov w11, #8
+.LsheetGlyphPixel:
+    tbz w12, #7, .LsheetGlyphAdvance
+    str w14, [x2]
+.LsheetGlyphAdvance:
+    add x2, x2, #4
+    lsl w12, w12, #1
+    subs w11, w11, #1
+    b.ne .LsheetGlyphPixel
+    add x1, x1, x18
+    subs w13, w13, #1
+    b.ne .LsheetGlyphRow
+    add x15, x15, #32
+    cmp x3, x4
+    b.lo .LsheetReadCode
+.LsheetStringDone:
+    ret
+
+.LsheetFont:
+    .incbin FUMA_A64_SHEET_FONT
+.LsheetFontEnd:
+    .if .LsheetFontEnd - .LsheetFont != (95 + 96) * 16
+    .error "Неверный размер атласа глифов"
+    .endif
+    .p2align 2

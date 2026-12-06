@@ -94,19 +94,34 @@ struct FrameProbe {
                 .usingColorSpace(.deviceRGB) else { return -1 }
             return (color.redComponent + color.greenComponent + color.blueComponent) / 3
         }
+        func glyphMask(cell: Int, top: Int) -> [Bool] {
+            (0..<16).flatMap { row in
+                (0..<8).map { column in
+                    let pixel = brightness(72 + cell * 8 + column, top + row)
+                    return pixel > 0.02 && pixel < 0.35
+                }
+            }
+        }
+
+        func hasText(top: Int) -> Bool {
+            let first = glyphMask(cell: 0, top: top)
+            let second = glyphMask(cell: 1, top: top)
+            return first.contains(true) && second.contains(true) && first != second
+                && !glyphMask(cell: 6, top: top).contains(true) // Пробел после «Первый».
+        }
+
         let background = brightness(16, 200)
-        let currentText = brightness(76, 104)
         switch expected {
         case "лист-текст":
-            return background > 0.9 && currentText > 0.15 && currentText < 0.65
+            return background > 0.9 && hasText(top: 96)
         case "лист-пусто":
-            return background > 0.9 && currentText > 0.9 && brightness(320, 90) > 0.9
+            return background > 0.9 && !glyphMask(cell: 0, top: 96).contains(true)
+                && brightness(320, 90) > 0.9
         case "холст-2":
-            let previousText = brightness(76, 40)
             return background > 0.02 && background < 0.3
                 && brightness(320, 40) > 0.75 && brightness(320, 95) > 0.75
-                && brightness(320, 150) < 0.3 && previousText > 0.15 && previousText < 0.65
-                && brightness(76, 95) > 0.75
+                && brightness(320, 150) < 0.3 && hasText(top: 32)
+                && !glyphMask(cell: 0, top: 87).contains(true)
         default:
             return false
         }
