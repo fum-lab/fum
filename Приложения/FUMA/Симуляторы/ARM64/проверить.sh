@@ -454,30 +454,35 @@ case "${1:-}" in
         cat "$output/block-absent.stdout"
         ;;
     --vz-привилегии|--vz-sve-недоступен)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         disk=$(mktemp "$output/vz-el.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
             -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23)
         marker='\241'
+        word=d538424b
         message='ARM64 CurrentEL: чтение на EL1, исключение из EL0'
         if [[ $1 == --vz-sve-недоступен ]]; then
             common+=(-march=armv8-a+sve -DFUMA_SVE_ABSENT)
             marker='\242'
+            word=2518e3e0
             message='ARM64 SVE: поле признака равно нулю, PTRUE вызвала исключение из EL0'
         fi
         assemble vz-el0 "${common[@]}" -DFUMA_EL0_TRAP=0
         if [[ $1 == --vz-sve-недоступен ]]; then
             "$llvm_bin/llvm-objdump" -d --mattr=+sve "$output/vz-el0.o" |
-                awk '$3 == "ptrue" {print $2}' | cmp <(printf '2518e3e0\n') -
+                awk '$3 == "ptrue" {print $2}' | cmp <(printf '%s\n' "$word") -
+        else
+            "$llvm_bin/llvm-objdump" -d "$output/vz-el0.o" |
+                awk '$3 == "mrs" && $5 == "CurrentEL" {print $2}' | cmp <(printf '%s\n%s\n' "$word" "$word") -
         fi
         printf 5 > "$disk"
         truncate -s 4096 "$disk"
         bounded "$output/vz" --проверить-arm64 "$output/vz-el0.Image" "$disk" --запись \
             > "$output/vz-el0.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-el0.stdout"
-        dd if="$disk" bs=1 skip=512 count=1 2>/dev/null | cmp <(printf '%b' "$marker") -
+        cmp "$disk" <(printf 5; head -c 511 /dev/zero; printf '%b' "$marker"; head -c 3583 /dev/zero)
         assemble vz-el0-control "${common[@]}" -DFUMA_EL0_TRAP=24
         printf 5 > "$disk"
         truncate -s 4096 "$disk"
@@ -486,8 +491,16 @@ case "${1:-}" in
             > "$output/vz-el0-control.stdout" 2> "$output/vz-el0-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-el0-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-el0-control.stderr"
-        dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
-        printf '%s\n' "$message"
+        cmp "$disk" <(printf 5; head -c 4095 /dev/zero)
+        if [[ ${2:-} == --квитанция ]]; then
+            jq -cn --arg scenario "$1" --arg word "$word" \
+                --arg image "$(shasum -a 256 < "$output/vz-el0.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/vz-el0-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":$scenario,"слово":$word,"образSHA256":$image,"контрольSHA256":$control,
+                  "уровеньЧтенияCurrentEL":1,"уровеньОтказа":0,"классИсключения":0,"подменаОтклонена":true}'
+        else
+            printf '%s\n' "$message"
+        fi
         ;;
     --vz-crc32)
         [[ $# == 1 ]]
