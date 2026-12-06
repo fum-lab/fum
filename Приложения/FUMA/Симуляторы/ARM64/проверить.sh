@@ -583,9 +583,47 @@ case "${1:-}" in
             exit 0
         fi
 
-        graph="$shared/ARM64/перестановка.json"
         disk=$(mktemp "$output/vz-evaluator.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
+        verify_guest_request() {
+            local request=$1 input=$2 status=$3 expected=$4
+            /usr/bin/perl -e '
+                my ($graph, $input) = @ARGV;
+                my $length = length($graph) + length($input);
+                die "Несовместимый размер запроса" unless length($graph) && $length <= 1016;
+                print pack("V2", length($graph), length($input)), $graph, $input, "\0" x (4088 - $length);
+            ' -- "$request" "$input" > "$disk"
+            /usr/bin/perl -e '
+                local $/;
+                my ($status, $value) = @ARGV;
+                my $disk = <STDIN>;
+                die "Ответ превышает размер сектора" if length($value) > 504;
+                substr($disk, 1024, 512) = pack("V2", length($value), $status) . $value . "\0" x (504 - length($value));
+                print $disk;
+            ' -- "$status" "$expected" < "$disk" > "$output/vz-evaluator-expected.raw"
+            bounded "$output/vz" --проверить-arm64 "$image" "$disk" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$output/vz-evaluator-expected.raw" "$disk"
+        }
+        verify_text_request() {
+            local graph=$1 input=$2 status=$3 expected=$4 request answer result actual=0
+            request=$(jq -ce '."шаги"[0]."аргументы"."граф"' "$graph")
+            answer=$(printf '%s' "$input" | "$probe" исполнить --определение "$graph" --вход текст 2>&1) || actual=$?
+            if [[ "$actual" == 0 ]]; then
+                result=$(jq -er '."результат"."значение" | strings' <<< "$answer")
+            else
+                [[ "$actual" == 1 ]]
+                result=$(jq -er '."код" | strings' <<< "$answer")
+            fi
+            if [[ "$status" == 2 ]]; then
+                [[ "$actual" == 0 && $(printf '%s' "$result" | wc -c) -gt 504 && -z "$expected" ]]
+            else
+                [[ "$actual" == "$status" && "$result" == "$expected" ]]
+            fi
+            verify_guest_request "$request" "$input" "$status" "$expected"
+        }
+
+        graph="$shared/ARM64/перестановка.json"
         graph_bytes=$(jq -ce '."шаги"[0]."аргументы"."граф"' "$graph")
         for input in '[2,3,4]' '[5,3,4]' '[1000001,0,0]' 'неверный-граф'; do
             request=$graph_bytes
@@ -604,23 +642,21 @@ case "${1:-}" in
                     expected=$(jq -er '."код" | strings' <<< "$answer")
                 fi
             fi
-            /usr/bin/perl -e '
-                my ($graph, $input) = @ARGV;
-                my $length = length($graph) + length($input);
-                die "Несовместимый размер запроса" unless length($graph) && $length <= 1016;
-                print pack("V2", length($graph), length($input)), $graph, $input, "\0" x (4088 - $length);
-            ' -- "$request" "$input" > "$disk"
-            /usr/bin/perl -e '
-                local $/;
-                my ($status, $value) = @ARGV;
-                my $disk = <STDIN>;
-                substr($disk, 1024, 512) = pack("V2", length($value), $status) . $value . "\0" x (504 - length($value));
-                print $disk;
-            ' -- "$status" "$expected" < "$disk" > "$output/vz-evaluator-expected.raw"
-            bounded "$output/vz" --проверить-arm64 "$image" "$disk" --запись |
-                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            cmp "$output/vz-evaluator-expected.raw" "$disk"
+            verify_guest_request "$request" "$input" "$status" "$expected"
         done
+
+        graph="$repo/fuma/packages/замыкание-зависимостей/определение.json"
+        verify_text_request "$graph" '{"выбор":["абзац:1"],"связи":{"абзац:1":["правка:2","правка:1"],"правка:1":["начало"],"правка:2":["начало","пропуск"],"начало":[],"независимая":["независимая"]}}' \
+            0 '{"достигнуты":["абзац:1","начало","правка:1","правка:2"],"недоступны":["пропуск"]}'
+        verify_text_request "$graph" '{"выбор":["е\u0308"],"связи":{"ё":[]}}' \
+            0 "$(printf '{"достигнуты":[],"недоступны":["е\314\210"]}')"
+        verify_text_request "$graph" '{"выбор":["А"],"связи":{"А":["Б"],"Б":["А"]}}' 1 цикл-зависимостей
+        long_input=$(jq -cn '{"выбор":[range(43) | "узел-\(.)"],"связи":{"начало":[]}}')
+        verify_text_request "$graph" "$long_input" 2 ""
+
+        graph="$repo/fuma/packages/текстовый-буфер/разложить-строки.json"
+        verify_text_request "$graph" '{"ширина":10,"продвижения":[5,5,1,null,null,11,0,1,null]}' \
+            0 '[[0,2],[2,3],[4,4],[5,6],[6,8],[9,9]]'
 
         /usr/bin/perl -e 'print pack("V2", 1017, 0), "\0" x 4088' > "$disk"
         cp "$disk" "$output/vz-evaluator-expected.raw"
@@ -630,7 +666,7 @@ case "${1:-}" in
         [[ "$rc" == 4 && ! -s "$output/vz-evaluator-invalid.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-evaluator-invalid.stderr"
         cmp "$output/vz-evaluator-expected.raw" "$disk"
-        printf 'Apple VM: два результата и два отказа интерпретатора совпали; неверная длина не изменила диск\n'
+        printf 'Apple VM: числовые и текстовые ответы совпали, проверены отказ и переполнение ответа\n'
         ;;
     --vz-атомики-ram)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
