@@ -1,4 +1,4 @@
-export {add, and, array, at, call, choose, coalesce, definition, eq, lt, map, nil, no, optional,
+export {add, and, array, at, call, cat, choose, coalesce, definition, eq, lt, map, nil, no, optional,
   or, present, program, sub, v, yes} from '../../../Приложения/FUMA/Операторы/Лингвистика/Морфология/выражения.mjs';
 import {add, and, array, at, call, choose, definition, eq, lt, map, no, optional, present, sub, v,
   yes} from '../../../Приложения/FUMA/Операторы/Лингвистика/Морфология/выражения.mjs';
