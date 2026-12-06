@@ -1391,8 +1391,8 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-журнал-сеанса-из-отчётов)
-        [[ $# == 1 ]]
+    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс)
+        [[ $# == 1 || ( $# == 2 && $1 == --vz-живой-сеанс && $2 == /* && -f $2 && -r $2 ) ]]
         build_vz
         scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
         stem="${scratch##*/}/hid-journal"
@@ -1404,11 +1404,13 @@ case "${1:-}" in
         build_native_graph "$scratch/canvas" "$source_dir/выпустить-выбор-холста-a64.jq" \
             "$source_dir/выбор-холста.json"
         build_sheet_frame_probe "$scratch"
+        frame_flags=()
+        [[ $1 == --vz-живой-сеанс ]] || frame_flags+=(-DFUMA_GPU_HOLD_FRAME)
         assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
             -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
             -DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD -DFUMA_A64_MIXED_JOURNAL \
             -DFUMA_A64_CANVAS_JOURNAL -DFUMA_VZ_GPU -DFUMA_A64_SHEET_DISPLAY -DFUMA_A64_SHEET_PIXELS \
-            -DFUMA_GPU_HOLD_FRAME -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2 \
+            ${frame_flags[@]+"${frame_flags[@]}"} -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2 \
             "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"" \
             "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"" "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\""
         [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
@@ -1423,6 +1425,26 @@ case "${1:-}" in
             print "\0" x (61 * 5 + 512 * 6);
         ' 'Первый лист' 'Второй лист' 'Третий лист' > "$scratch/seed.raw"
         printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
+        if [[ $1 == --vz-живой-сеанс ]]; then
+            printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
+            if [[ $# == 2 ]]; then
+                [[ $(wc -c < "$2") -eq 4096 ]]
+                cp -- "$2" "$scratch/seed.raw"
+            fi
+            cp "$scratch/seed.raw" "$scratch/live.raw"
+            printf 'Каталог живого сеанса Apple VM: %s\n' "$scratch"
+            /usr/bin/perl -e 'alarm 310; exec @ARGV or die $!' \
+                "$scratch/window" "$output/$stem.Image" "$scratch/live.raw" --живой-сеанс |
+                cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            if ! cmp -s "$scratch/seed.raw" "$scratch/live.raw"; then
+                cp "$scratch/seed.raw" "$scratch/replay.raw"
+                dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/replay.raw" --запись-и-графика |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$scratch/live.raw" "$scratch/replay.raw"
+            fi
+            exit 0
+        fi
         cp "$scratch/seed.raw" "$scratch/live.raw"
         cp "$scratch/seed.raw" "$scratch/expected.raw"
         /usr/bin/perl -e '
@@ -1447,6 +1469,46 @@ case "${1:-}" in
         dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
         bounded "$scratch/frame" "$output/$stem.Image" "$scratch/сеанс.png" "$scratch/replay.raw" лист-пусто
         cmp "$scratch/live.raw" "$scratch/replay.raw"
+
+        cp "$scratch/seed.raw" "$scratch/empty.raw"
+        bounded "$scratch/window" "$output/$stem.Image" "$scratch/empty.raw" --сеанс-без-ввода |
+            cmp <(printf 'FUMA:VZ:HID:OK\n') -
+        cmp "$scratch/seed.raw" "$scratch/empty.raw"
+
+        resumed="$scratch/продолжение"
+        mkdir "$resumed"
+        cp "$scratch/live.raw" "$resumed/live.raw"
+        bounded "$scratch/window" "$output/$stem.Image" "$resumed/live.raw" --продолжить-сеанс |
+            cmp <(printf 'FUMA:VZ:HID:OK\n') -
+        cp "$scratch/live.raw" "$resumed/expected.raw"
+        /usr/bin/perl -e '
+            print "FUMAINP1", pack("Q<5", 5, 0, 41 << 16, 0, 0);
+            print pack("Q<V2", 1, 320, 95);
+            print pack("Q<4", 0, 40 << 16, 0, 0), "\0" x 416;
+        ' | dd of="$resumed/expected.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+        /usr/bin/perl -e '
+            print pack("Q<3", 4, 5, 1);
+            print pack("Ca60", length($_), $_) for @ARGV;
+            print "\0" x (61 * 4);
+        ' $'П\nервый лист' 'Второй лист' 'Третий лист' '' > "$resumed/snapshot"
+        printf '\001\002' | dd of="$resumed/snapshot" bs=1 seek=468 conv=notrunc 2>/dev/null
+        dd if="$resumed/snapshot" of="$resumed/expected.raw" bs=512 seek=3 count=1 conv=notrunc 2>/dev/null
+        cmp "$resumed/expected.raw" "$resumed/live.raw"
+        cp "$scratch/live.raw" "$resumed/replay.raw"
+        dd if="$resumed/live.raw" of="$resumed/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+        bounded "$scratch/frame" "$output/$stem.Image" "$resumed/повтор.png" "$resumed/replay.raw" лист-пусто
+        cmp "$resumed/live.raw" "$resumed/replay.raw"
+        printf 'Apple VM: следующий сеанс восстановил снимок и повторил только новые события\n'
+
+        cp "$scratch/seed.raw" "$scratch/full.raw"
+        printf '\007' | dd of="$scratch/full.raw" bs=1 seek=520 conv=notrunc 2>/dev/null
+        /usr/bin/perl -e 'print "FUMAINP1", pack("Q<5", 2, 0, 40 << 16, 0, 0), "\0" x 464' |
+            dd of="$scratch/full.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+        cp "$scratch/full.raw" "$scratch/full-expected.raw"
+        dd if="$scratch/full.raw" of="$scratch/full-expected.raw" \
+            bs=512 skip=1 seek=2 count=1 conv=notrunc 2>/dev/null
+        bounded "$scratch/frame" "$output/$stem.Image" "$scratch/full.png" "$scratch/full.raw" сеанс-строка
+        cmp "$scratch/full-expected.raw" "$scratch/full.raw"
 
         cp "$scratch/seed.raw" "$scratch/invalid.raw"
         dd if="$scratch/live.raw" of="$scratch/invalid.raw" bs=512 count=1 conv=notrunc 2>/dev/null
