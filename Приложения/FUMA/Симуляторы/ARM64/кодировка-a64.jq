@@ -1,7 +1,15 @@
-def wordBits($word):
+def nibbleBits:
     ["0000","0001","0010","0011","0100","0101","0110","0111",
-     "1000","1001","1010","1011","1100","1101","1110","1111"] as $nibbles
+     "1000","1001","1010","1011","1100","1101","1110","1111"];
+def wordBits($word):
+    nibbleBits as $nibbles
     | [$word | ascii_downcase | split("")[] | . as $digit | $nibbles["0123456789abcdef" | index($digit)]] | join("");
+def bitsWord($bits):
+    nibbleBits as $nibbles
+    | [range(0; 32; 4) as $offset
+        | $bits[$offset:($offset + 4)] as $nibble
+        | ($nibbles | index($nibble)) as $i
+        | "0123456789abcdef"[$i:($i + 1)]] | join("");
 def validField:
     (."смещение" | type) == "number" and (."ширина" | type) == "number"
     and ."смещение" >= 0 and ."ширина" > 0 and ."смещение" + ."ширина" <= 32
@@ -24,15 +32,35 @@ def matchesForm($bits):
 def decodedForm($bits):
     {"путь": ."путь", "поля": ([."поляКодировки"[]
       | select(."имя" != null) | {key: ."имя", value: extractField($bits)}] | from_entries)};
+def mainForm($path):
+    [."формы"[] | select(."путь" == $path and ."тип" == "Instruction.Instruction")] as $matches
+    | if ($matches | length) != 1 then error("Нужен единственный путь основной формы") else $matches[0] end
+    | if supportedForm | not then error("Нужен непротиворечивый шаблон на 32 бита") else . end;
 def decodeA64Word($path; $word):
     if validWord($word) | not then error("Нужны каталог форм A64 и 32-битное слово") else . end
     | ."источник" as $source
-    | [."формы"[] | select(."путь" == $path and ."тип" == "Instruction.Instruction")] as $matches
-    | if ($matches | length) != 1 then error("Нужен единственный путь основной формы") else $matches[0] end
-    | if supportedForm | not then error("Нужен непротиворечивый шаблон на 32 бита") else . end
+    | mainForm($path)
     | wordBits($word) as $bits
     | if matchesForm($bits) | not then error("Слово не соответствует фиксированным битам формы") else . end
     | decodedForm($bits) + {"источник": $source, "слово": ($word | ascii_downcase)};
+def encodedForm($fields):
+    ([."поляКодировки"[]."имя" | strings]) as $names
+    | if ($fields | type != "object" or (keys - $names) != [])
+      then error("Поля не соответствуют форме A64") else . end
+    | ([."поляКодировки" | sort_by(-."смещение")[] |
+        ."имя" as $name | ."ширина" as $width | ."шаблон" as $template
+        | (if $name != null and ($fields | has($name)) then $fields[$name] else $template end) as $bits
+        | if ($bits | type != "string" or length != $width or (test("^[01]+$") | not))
+          then error("Нужно двоичное значение полной ширины поля A64 " + ($name // "<без имени>"))
+          elif $bits | test("^" + ($template | gsub("x"; "[01]")) + "$") | not
+          then error("Подмена фиксированных битов поля A64 " + ($name // "<без имени>"))
+          else $bits end] | join("")) as $bits
+    | decodedForm($bits) + {"слово": bitsWord($bits)};
+def encodeA64Word($path; $fields):
+    if ."схема" != "fum.a64-form-inventory.1" then error("Нужен каталог форм A64") else . end
+    | ."источник" as $source
+    | mainForm($path)
+    | encodedForm($fields) + {"источник": $source};
 def matchPreparedA64Word($word; $forms; $supported):
     wordBits($word) as $bits
     | [$supported[] | .pattern as $pattern

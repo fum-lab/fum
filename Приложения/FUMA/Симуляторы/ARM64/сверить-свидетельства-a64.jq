@@ -312,6 +312,9 @@ def encodedRegister($fields; $stackField):
 def checkGraphWordRegisters($form; $resources; $abi):
     ."слово" as $word
     | ($form | decodedForm(wordBits($word)) | ."поля") as $fields
+    | if ($form | encodedForm($fields) | ."слово") != $word
+      then error("Обратная сборка не совпала со словом " + $word + " графа " + ."граф")
+      else . end
     | ($resources."полеСтековогоУказателя") as $stack
     | [$resources."поляЧтения"[] | encodedRegister($fields; $stack)] as $reads
     | [$resources."поляЗаписи"[] | encodedRegister($fields; $stack)] as $writes
@@ -323,7 +326,7 @@ def checkGraphWordRegisters($form; $resources; $abi):
              ($resources."полеВозврата" | encodedRegister($fields; $stack)) != $abi."возврат")
       then error("Регистры слова " + $word + " графа " + ."граф" +
              " выходят за соглашение FUMA: " + ([$reads, $writes] | tojson))
-      else . + {"регистрыЧтения": $reads, "регистрыЗаписи": $writes,
+      else . + {"регистрыЧтения": $reads, "регистрыЗаписи": $writes, "кодировкаСверена": true,
                 "возврат": ($resources."полеВозврата" != null)}
          + (if $resources."полеПерехода" == null then {} else
              ($fields[$resources."полеПерехода"]) as $bits
@@ -395,7 +398,9 @@ def attachFormResources($forms; $manifest; $conditions):
         end)
     | . + {"соглашениеГрафов": $abi}
     | ."формы"."сРесурсамиИнструкции" =
-        ([."деталиФорм"[] | select(has("ресурсыИнструкции"))] | length);
+        ([."деталиФорм"[] | select(has("ресурсыИнструкции"))] | length)
+    | . + {"свереноМашинныхСлов":
+        ([."деталиФорм"[]."машинныеСловаГрафов"[]? | select(."кодировкаСверена" == true) | ."слово"] | unique | length)};
 def coverage($total; $observed):
     {"всего": $total, "соСвидетельством": $observed, "безСвидетельства": ($total - $observed)};
 . as $forms
