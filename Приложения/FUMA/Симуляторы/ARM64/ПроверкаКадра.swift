@@ -27,7 +27,9 @@ struct FrameProbe {
         let arguments = CommandLine.arguments
         guard arguments.count == 3 || arguments.count == 5 else { throw ProbeFailure.usage }
         let expected = arguments.count == 5 ? arguments[4] : nil
-        if let expected, !["лист-текст", "лист-пусто", "холст-2", "холст-выбор-1", "холст-выбор-2"].contains(expected) {
+        let modes = ["лист-текст", "лист-пусто", "холст-2", "холст-выбор-1", "холст-выбор-2",
+                     "сеанс-строка", "сеанс-холст", "сеанс-выбор"]
+        if let expected, !modes.contains(expected) {
             throw ProbeFailure.usage
         }
         let bootURL = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -127,6 +129,16 @@ struct FrameProbe {
                 && brightness(320, 150) < 0.3 && hasText(top: 32)
                 && (48..<60).allSatisfy { y in (72..<80).allSatisfy { brightness($0, y) > 0.75 } }
                 && !glyphMask(cell: 0, top: 87).contains(true)
+        case "сеанс-строка":
+            return background > 0.9 && glyphMask(cell: 0, top: 96).contains(true)
+                && !glyphMask(cell: 0, top: 112).contains(true)
+        case "сеанс-холст", "сеанс-выбор":
+            guard let card = color(320, 40), let button = color(200, 440) else { return false }
+            let selected = card.redComponent < 0.72 && card.blueComponent > 0.85
+            return background < 0.3 && brightness(320, 95) < 0.3
+                && card.redComponent > 0.5 && selected == (expected == "сеанс-выбор")
+                && hasText(top: 32) && button.greenComponent > button.redComponent + 0.2
+                && glyphMask(cell: 0, top: 432).contains(true)
         case "холст-выбор-1", "холст-выбор-2":
             guard let first = color(320, 40), let second = color(320, 95), let button = color(200, 440)
             else { return false }

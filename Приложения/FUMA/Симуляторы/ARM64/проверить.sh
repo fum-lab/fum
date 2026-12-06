@@ -1237,7 +1237,7 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и повторно выделил освобождённый слот\n'
         ;;
-    --vz-прямой-журнал-листов|--vz-журнал-и-графика|--vz-кадры-листов|--vz-журнал-аккорда|--vz-кадры-выбора-холста)
+    --vz-прямой-журнал-листов|--vz-журнал-и-графика|--vz-кадры-листов|--vz-журнал-аккорда|--vz-кадры-выбора-холста|--vz-сеанс-листов-и-холста)
         [[ $# == 1 ]]
         build_vz
         graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
@@ -1246,12 +1246,12 @@ case "${1:-}" in
         jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" "$graph" > "$scratch/transition.s"
         display=()
         write_mode=--запись
-        if [[ $1 == --vz-журнал-и-графика || $1 == --vz-кадры-листов || $1 == --vz-кадры-выбора-холста ]]; then
+        if [[ $1 == --vz-журнал-и-графика || $1 == --vz-кадры-листов || $1 == --vz-кадры-выбора-холста || $1 == --vz-сеанс-листов-и-холста ]]; then
             display=(-DFUMA_A64_SHEET_DISPLAY -DFUMA_VZ_GPU -DFUMA_GPU_CAPSETS=0
                 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2)
             write_mode=--запись-и-графика
         fi
-        if [[ $1 == --vz-кадры-листов || $1 == --vz-кадры-выбора-холста ]]; then
+        if [[ $1 == --vz-кадры-листов || $1 == --vz-кадры-выбора-холста || $1 == --vz-сеанс-листов-и-холста ]]; then
             xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors \
                 "$source_dir/ПодготовкаШрифта.swift" -o "$scratch/font"
             font="$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"
@@ -1269,6 +1269,15 @@ case "${1:-}" in
         if [[ $1 == --vz-кадры-выбора-холста ]]; then
             build_native_graph "$scratch" "$source_dir/выпустить-выбор-холста-a64.jq" "$source_dir/выбор-холста.json"
             display+=(-DFUMA_A64_CANVAS_JOURNAL "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"")
+        fi
+        if [[ $1 == --vz-сеанс-листов-и-холста ]]; then
+            mkdir "$scratch/chord" "$scratch/canvas"
+            build_native_graph "$scratch/chord" "$source_dir/выпустить-аккорд-a64.jq" \
+                "$(dirname "$graph")/аккорд-переноса-строки.json"
+            build_native_graph "$scratch/canvas" "$source_dir/выпустить-выбор-холста-a64.jq" "$source_dir/выбор-холста.json"
+            display+=(-DFUMA_A64_SHEET_CHORD -DFUMA_A64_CANVAS_JOURNAL
+                "-DFUMA_GRAPH_MACHINE=\"$scratch/chord/transition.bin\""
+                "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"")
         fi
         assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
             -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 -DFUMA_A64_SHEET_JOURNAL \
@@ -1292,6 +1301,50 @@ case "${1:-}" in
             original=$'Первый лист\nSecond line'
         fi
         sheet_snapshot 0 1 "$original" > "$scratch/seed"
+        if [[ $1 == --vz-сеанс-листов-и-холста ]]; then
+            before='ПервыйSecond line'
+            after=$'Первый\nSecond line'
+            disk="$scratch/session.raw"
+            truncate -s 4096 "$disk"
+            sheet_snapshot 0 1 "$before" > "$scratch/seed"
+            printf '\015' | dd of="$scratch/seed" bs=1 seek=468 conv=notrunc 2>/dev/null
+            dd if="$scratch/seed" of="$disk" bs=512 seek=1 conv=notrunc 2>/dev/null
+            slot=2
+            capture_session() {
+                local mode=$1 index=$2 visible=$3 content=$4
+                shift 4
+                dd if="$scratch/event" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$disk" "$scratch/expected"
+                if [[ $index == 0 ]]; then
+                    sheet_snapshot "$index" "$visible" "$content" > "$scratch/snapshot"
+                else
+                    sheet_snapshot "$index" "$visible" "$content" '' > "$scratch/snapshot"
+                fi
+                /usr/bin/perl -e 'print pack("C14", @ARGV)' "$@" |
+                    dd of="$scratch/snapshot" bs=1 seek=456 conv=notrunc 2>/dev/null
+                dd if="$scratch/snapshot" of="$scratch/expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
+                bounded "$scratch/frame" "$output/$stem.Image" "$scratch/$slot-$mode.png" "$disk" "$mode"
+                cmp "$disk" "$scratch/expected"
+                slot=$((slot + 1))
+            }
+            session_key() {
+                /usr/bin/perl -e 'print pack("C4", @ARGV), "\0" x 508' "$1" "$2" "$3" "$4" > "$scratch/event"
+            }
+            session_key 44 0 1 0
+            capture_session сеанс-строка 0 1 "$before" 1 0 0 0 44 0 1 0 0 0 0 0 13 0
+            session_key 227 8 1 0
+            capture_session сеанс-строка 0 1 "$before" 2 227 0 0 44 0 1 0 227 8 1 0 13 0
+            session_key 13 8 1 106
+            capture_session лист-текст 0 1 "$after" 0 227 13 7 0 0 0 0 0 0 0 0 14 0
+            session_key 41 8 1 0
+            capture_session сеанс-холст 0 0 "$after" 0 227 13 7 0 0 0 0 0 0 0 0 14 0
+            /usr/bin/perl -e 'print pack("Q<3", 200, 440, 1), "\0" x 488' > "$scratch/event"
+            capture_session сеанс-выбор 0 0 "$after" 0 227 13 7 0 0 0 0 0 0 0 0 14 1
+            session_key 40 8 1 0
+            capture_session лист-пусто 1 1 "$after" 0 227 13 7 0 0 0 0 0 0 0 0 1 1
+            printf 'Единый сеанс листов и холста: %s\n' "$scratch"
+            exit 0
+        fi
         if [[ $1 == --vz-кадры-выбора-холста ]]; then
             disk="$scratch/canvas.raw"
             truncate -s 4096 "$disk"

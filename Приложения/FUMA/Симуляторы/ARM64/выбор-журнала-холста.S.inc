@@ -37,7 +37,11 @@
     ldr x24, [x19, #8]
     adr x9, .LcanvasStackEnd
     mov sp, x9
+#ifdef FUMA_A64_CANVAS_MACHINE
+    bl .LcanvasCompute
+#else
     bl .Lcompute
+#endif
     cmp x0, x24
     b.hi .Lfailure
     strb w0, [x19, #CANVAS_SELECTION_OFFSET]
@@ -46,3 +50,9 @@
     .balign 16
     .zero 4096
 .LcanvasStackEnd:
+
+#ifdef FUMA_A64_CANVAS_MACHINE
+    .p2align 2
+.LcanvasCompute:
+    .incbin FUMA_A64_CANVAS_MACHINE
+#endif

@@ -1,35 +1,52 @@
 // Восьмисекторный диск: событие, исходный снимок, шесть новых снимков.
 // Снимок: три u64 (индекс, число листов, видимость), затем восемь
 // записей по 61 байту (длина u8 и 60 байт строки). Пустые записи нулевые.
+#ifdef FUMA_A64_CANVAS_JOURNAL
+#include "разметка-холста.h"
+#endif
 #ifdef FUMA_A64_SHEET_CHORD
 #include "аккорд-журнала.S.inc"
 #elif defined(FUMA_A64_CANVAS_JOURNAL)
-#include "разметка-холста.h"
-#include "выбор-журнала-холста.S.inc"
 .set SHEET_LIMIT, CANVAS_SHEET_LIMIT
 #else
 .set SHEET_LIMIT, 8
+#endif
+#ifdef FUMA_A64_CANVAS_JOURNAL
+#include "выбор-журнала-холста.S.inc"
 #endif
     .p2align 2
 .LreplaySheetTransition:
     bl .LreadOperand
     cbnz w0, .Lfailure
     adr x19, .Lsector
+#ifdef FUMA_A64_CANVAS_MACHINE
+    ldr x26, [x19, #16] // 0 — клавиша, 1 — нажатие по координатам.
+    cmp x26, #1
+    b.hi .Lfailure
+    cbnz x26, .LsheetPointerInput
+#endif
 #ifdef FUMA_A64_SHEET_CHORD
     ldr w23, [x19] // Клавиша, модификаторы, фаза и код символа раскладки.
     ubfx w24, w23, #16, #8
     sub w24, w24, #1
     cmp w24, #3
     b.hi .Lfailure
-#elif defined(FUMA_A64_CANVAS_JOURNAL)
+#ifdef FUMA_A64_CANVAS_MACHINE
+    b .LsheetFindSnapshot
+#endif
+#endif
+#ifdef FUMA_A64_CANVAS_JOURNAL
+.LsheetPointerInput:
     ldp x23, x24, [x19] // Координаты нажатия в гостевом кадре.
-#else
+#endif
+#if !defined(FUMA_A64_CANVAS_JOURNAL) && !defined(FUMA_A64_SHEET_CHORD)
     ldp x23, x24, [x19] // Клавиша и признак нажатия.
     cmp x23, #255
     b.hi .Lfailure
     cmp x24, #1
     b.hi .Lfailure
 #endif
+.LsheetFindSnapshot:
     add x20, x19, #1024
     add x25, x19, #4096
     mov x21, #2
@@ -99,11 +116,20 @@
     str x13, [x11], #8
     cmp x11, x12
     b.lo .LsheetCopyRecord
+#ifdef FUMA_A64_CANVAS_MACHINE
+    cbnz x26, .LsheetApplyPointer
+#endif
 #ifdef FUMA_A64_SHEET_CHORD
     bl .LapplySheetChord
-#elif defined(FUMA_A64_CANVAS_JOURNAL)
+#ifdef FUMA_A64_CANVAS_MACHINE
+    b .LsheetCommitSnapshot
+#endif
+#endif
+#ifdef FUMA_A64_CANVAS_JOURNAL
+.LsheetApplyPointer:
     bl .LapplyCanvasSelection
 #endif
+.LsheetCommitSnapshot:
     mov x0, x21
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
