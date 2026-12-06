@@ -9,6 +9,12 @@ packages="$source_dir/../../../../fuma/packages"
 mkdir -p "$output"
 definition="$output/hid-клавиатура.json"
 jq -cn -f "$source_dir/граф-hid-клавиатуры.jq" > "$definition"
+guest_graph="$output/hid-граф.json"
+guest_fixtures="$output/hid-эталоны.S"
+jq -cj '."шаги"[0]."аргументы"."граф"' "$definition" > "$guest_graph"
+guest_graph_size=$(wc -c < "$guest_graph")
+: > "$guest_fixtures"
+fixture_count=0
 
 execute() {
     printf '%s' "$2" | "$probe" исполнить --определение "$1" --вход текст |
@@ -18,18 +24,36 @@ execute() {
 empty='[0,0,0,0,0,0,0,0]'
 chord='[8,0,44,13,0,0,0,0]'
 rolled='[8,0,1,1,1,1,1,1]'
+report_input() {
+    jq -cn --argjson before "$1" --argjson after "$2" '{"прежний":$before,"текущий":$after}'
+}
 report() {
-    execute "$definition" "$(jq -cn --argjson before "$1" --argjson after "$2" \
-        '{"прежний":$before,"текущий":$after}')"
+    execute "$definition" "$(report_input "$1" "$2")"
+}
+
+record_guest() {
+    local input=$1 status=$2 expected=$3
+    local input_file="$output/hid-вход-$fixture_count" answer_file="$output/hid-ответ-$fixture_count"
+    printf '%s' "$input" > "$input_file"
+    printf '%s' "$expected" > "$answer_file"
+    {
+        printf '    .quad .LhidFixtureGraph\n'
+        printf '    .word %d, %d, %d, %d\n' "$guest_graph_size" "$(wc -c < "$input_file")" "$status" "$(wc -c < "$answer_file")"
+        printf '    .incbin "%s"\n    .incbin "%s"\n    .balign 8\n' "$input_file" "$answer_file"
+    } >> "$guest_fixtures"
+    fixture_count=$((fixture_count + 1))
 }
 
 check() {
-    local name=$1 before=$2 after=$3 accepted=$4 expected=$5 stored=$3 actual
+    local name=$1 before=$2 after=$3 accepted=$4 expected=$5 stored=$3 actual input answer
     if [[ $accepted == false ]]; then stored=$before; fi
-    actual=$(report "$before" "$after")
-    jq -ce --argjson accepted "$accepted" --argjson expected "$expected" --argjson stored "$stored" \
-        '."принят" == $accepted and ."события" == $expected and ."отчёт" == $stored' <<< "$actual" >/dev/null ||
+    input=$(report_input "$before" "$after")
+    actual=$(execute "$definition" "$input")
+    answer=$(jq -cnS --argjson accepted "$accepted" --argjson expected "$expected" --argjson stored "$stored" \
+        '{"принят":$accepted,"события":$expected,"отчёт":$stored}')
+    [[ "$actual" == "$answer" ]] ||
         { printf 'HID: %s — %s\n' "$name" "$actual" >&2; return 1; }
+    record_guest "$input" 0 "$answer"
 }
 
 chord_events='[{"клавиша":44,"фаза":"вниз","модификаторы":0},{"клавиша":227,"фаза":"вниз","модификаторы":8},{"клавиша":13,"фаза":"вниз","модификаторы":8}]'
@@ -50,6 +74,7 @@ if report "$empty" '[0,0,40]' > "$output/hid-недопустимый.stdout" 2>
 fi
 test ! -s "$output/hid-недопустимый.stdout"
 jq -e '."код" == "диапазон-JSON"' "$output/hid-недопустимый.stderr" >/dev/null
+record_guest "$(report_input "$empty" '[0,0,40]')" 1 'диапазон-JSON'
 
 # Пропускаем события одного отчёта через тот же граф аккорда, что и редактор.
 events=$(report "$empty" "$chord" | jq -ce '."события"[]')
@@ -88,4 +113,6 @@ cmp "$output/hid-первый-повтор.jsonl" "$output/hid-второй-по
 jq -es 'length == 6 and .[0] == .[1] and .[3] == {"листы":["Первый лист",""],"лист":1,"текст":false}
     and .[5] == {"листы":["Первый лист","",""],"лист":2,"текст":true}' \
     "$output/hid-первый-повтор.jsonl" >/dev/null
+printf '.LhidFixtureGraph:\n    .incbin "%s"\n' "$guest_graph" >> "$guest_fixtures"
+printf '%s\n' "$fixture_count" > "$output/hid-эталоны.count"
 printf 'FUMA HID: отчёты, перенос строки и повтор листов проверены\n'

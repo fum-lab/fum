@@ -534,7 +534,7 @@ case "${1:-}" in
             printf '%s\n' "$message"
         fi
         ;;
-    --vz-интерпретатор|--vz-интерпретатор-эталоны|--vz-память-листов)
+    --vz-интерпретатор|--vz-интерпретатор-эталоны|--vz-hid-клавиатура|--vz-память-листов)
         [[ $# == 1 ]]
         swiftc=${FUMA_SWIFTC:?Укажите путь к swiftc из проверенного комплекта Embedded Swift}
         swift_bin=$(cd "$(dirname "$swiftc")" && pwd -P)
@@ -561,6 +561,12 @@ case "${1:-}" in
             read -r graph_count case_count <<< "$counts"
             guest_args+=(-DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$case_count"
                 "-DFUMA_GUEST_CASES=\"$output/эталоны.S\"")
+        fi
+        if [[ $1 == --vz-hid-клавиатура ]]; then
+            bash "$source_dir/проверить-hid-клавиатуру.sh" "$probe" "$output"
+            read -r case_count < "$output/hid-эталоны.count"
+            guest_args+=(-DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$case_count"
+                "-DFUMA_GUEST_CASES=\"$output/hid-эталоны.S\"")
         fi
         if [[ $1 == --vz-память-листов ]]; then
             graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
@@ -589,6 +595,11 @@ case "${1:-}" in
         if [[ $1 == --vz-интерпретатор-эталоны ]]; then
             bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             printf 'Apple VM: общий интерпретатор сверил %s графов на %s входах\n' "$graph_count" "$case_count"
+            exit 0
+        fi
+        if [[ $1 == --vz-hid-клавиатура ]]; then
+            bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            printf 'Apple VM: гость сверил %s HID-эталонов\n' "$case_count"
             exit 0
         fi
 
