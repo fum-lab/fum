@@ -83,7 +83,8 @@ struct Машина {
         конфигурация.memorySize = 256 * 1024 * 1024
         if let диск {
             guard диск.hasPrefix("/"), FileManager.default.isReadableFile(atPath: диск) else { throw Отказ.аргументы }
-            let накопитель = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: диск), readOnly: !запись)
+            let накопитель = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: диск),
+                readOnly: !запись, cachingMode: .automatic, synchronizationMode: .full)
             конфигурация.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: накопитель)]
         }
         if графика {

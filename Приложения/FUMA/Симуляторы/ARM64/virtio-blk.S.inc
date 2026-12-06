@@ -98,7 +98,15 @@
     ldr w11, [x9, #4]
     tbz w11, #0, .LblockError
     str wzr, [x9, #8]
+#if defined(FUMA_TIMER_SAVE)
+    str wzr, [x9]
+    ldr w11, [x9, #4]
+    tbz w11, #9, .LblockError // VIRTIO_BLK_F_FLUSH
+    mov w11, #(1 << 9)
+    str w11, [x9, #0xc]
+#else
     str wzr, [x9, #0xc]
+#endif
     str w10, [x9, #8]
     str w10, [x9, #0xc]
     mov w10, #11
@@ -294,6 +302,9 @@
     str x0, [x10, #8]
     adr x10, .Ldesc
     strh w11, [x10, #28]
+#if defined(FUMA_VZ_BLOCK) && defined(FUMA_TIMER_SAVE)
+    strh w11, [x10, #14] // Цепочка записи: заголовок, сектор, статус.
+#endif
     adr x10, .LrequestStatus
     mov w11, #255
     strb w11, [x10]
@@ -301,6 +312,24 @@
     ldrh w12, [x10, #2]
     add w12, w12, #1
     mov w13, #1
+#if defined(FUMA_VZ_BLOCK) && defined(FUMA_TIMER_SAVE)
+    mov x23, x30
+    bl .LsubmitBlock
+    mov x30, x23
+    cbnz w0, .LblockError
+    adr x10, .Lrequest
+    mov w11, #4 // VIRTIO_BLK_T_FLUSH
+    str w11, [x10]
+    str xzr, [x10, #8]
+    adr x10, .Ldesc
+    mov w11, #2
+    strh w11, [x10, #14] // Цепочка FLUSH: заголовок, статус.
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    add w12, w12, #1
+    mov w13, #1
+#endif
 #endif
 
 #ifdef FUMA_TIMER_REPLAY
@@ -342,6 +371,7 @@
     b.ne .LblockError
     dmb sy
     sub w10, w12, #1
+    and w10, w10, #3
     add x11, x11, w10, uxtw #3
     ldr w10, [x11, #4]
     cbnz w10, .LblockError
