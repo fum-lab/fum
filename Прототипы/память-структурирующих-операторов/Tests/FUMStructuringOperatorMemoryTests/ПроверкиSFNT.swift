@@ -1,7 +1,11 @@
-import XCTest
+import Foundation
+import Testing
 @testable import FUMStructuringOperatorMemory
 
-final class ПроверкиSFNT: XCTestCase {
+
+@Suite
+struct ПроверкиSFNT {
+  @Test
   func test_РазбираетЗаголовокИDirectoryСИсходнымиДиапазонами() throws {
     let данные: [UInt8] = [
       0, 1, 0, 0, 0, 1, 0, 16, 0, 1, 0, 0,
@@ -9,13 +13,14 @@ final class ПроверкиSFNT: XCTestCase {
       1, 2, 3, 4,
     ]
     let заголовок = try ОператорРазбораSFNT.выполнить(данные)
-    XCTAssertEqual(заголовок.версия.значение, 0x00010000)
-    XCTAssertEqual(заголовок.версия.диапазонИсходныхБайтов, 0..<4)
-    XCTAssertEqual(заголовок.числоТаблиц.значение, 1)
-    XCTAssertEqual(заголовок.таблицы.first?.тег, "name")
-    XCTAssertEqual(заголовок.таблицы.first?.смещение.диапазонИсходныхБайтов, 20..<24)
+    #expect(заголовок.версия.значение == 0x00010000)
+    #expect(заголовок.версия.диапазонИсходныхБайтов == 0..<4)
+    #expect(заголовок.числоТаблиц.значение == 1)
+    #expect(заголовок.таблицы.first?.тег == "name")
+    #expect(заголовок.таблицы.first?.смещение.диапазонИсходныхБайтов == 20..<24)
   }
 
+  @Test
   func test_РазбираетЗакреплённуюSynthaxФикстуру() throws {
     var каталог = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     while каталог.path != "/" && !FileManager.default.fileExists(
@@ -24,48 +29,48 @@ final class ПроверкиSFNT: XCTestCase {
       каталог.deleteLastPathComponent()
     }
     let путь = каталог.appending(path: "Приложения/FUMA/Операторы/Шрифт/Ресурсы/Synthax-Regular.ttf")
-    XCTAssertTrue(FileManager.default.fileExists(atPath: путь.path))
+    #expect(FileManager.default.fileExists(atPath: путь.path))
     let заголовок = try ОператорРазбораSFNT.выполнить(Array(try Data(contentsOf: путь)))
-    XCTAssertEqual(заголовок.версия.значение, 0x00010000)
-    XCTAssertEqual(заголовок.числоТаблиц.значение, UInt64(заголовок.таблицы.count))
-    XCTAssertTrue(заголовок.таблицы.contains { $0.тег == "cmap" })
-    XCTAssertTrue(заголовок.таблицы.contains { $0.тег == "glyf" })
+    #expect(заголовок.версия.значение == 0x00010000)
+    #expect(заголовок.числоТаблиц.значение == UInt64(заголовок.таблицы.count))
+    #expect(заголовок.таблицы.contains { $0.тег == "cmap" })
+    #expect(заголовок.таблицы.contains { $0.тег == "glyf" })
   }
 
+  @Test
   func test_ОтклоняетНекорректнуюПодписьЧислоТаблицИДиапазон() {
-    XCTAssertThrowsError(try ОператорРазбораSFNT.выполнить([0, 0, 0, 0])) {
-      XCTAssertEqual($0 as? ОшибкаSFNT, .невернаяПодпись)
+    #expect(throws: ОшибкаSFNT.невернаяПодпись) {
+      try ОператорРазбораSFNT.выполнить([0, 0, 0, 0])
     }
-    XCTAssertThrowsError(try ОператорРазбораSFNT.выполнить([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])) {
-      XCTAssertEqual($0 as? ОшибкаSFNT, .недопустимоеЧислоТаблиц(значение: 0))
+    #expect(throws: ОшибкаSFNT.недопустимоеЧислоТаблиц(значение: 0)) {
+      try ОператорРазбораSFNT.выполнить([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     }
     var данные: [UInt8] = [
       0, 1, 0, 0, 0, 1, 0, 16, 0, 1, 0, 0,
       0x6e, 0x61, 0x6d, 0x65, 0, 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 8,
     ]
-    XCTAssertThrowsError(try ОператорРазбораSFNT.выполнить(данные)) {
-      XCTAssertEqual($0 as? ОшибкаSFNT, .переполнениеТаблицы(тег: "name", смещение: 28, длина: 8))
+    #expect(throws: ОшибкаSFNT.переполнениеТаблицы(тег: "name", смещение: 28, длина: 8)) {
+      try ОператорРазбораSFNT.выполнить(данные)
     }
     данные[23] = 12
-    XCTAssertThrowsError(try ОператорРазбораSFNT.выполнить(данные)) {
-      XCTAssertEqual($0 as? ОшибкаSFNT, .таблицаВЗаголовке(тег: "name"))
+    #expect(throws: ОшибкаSFNT.таблицаВЗаголовке(тег: "name")) {
+      try ОператорРазбораSFNT.выполнить(данные)
     }
   }
 
+  @Test
   func test_ОтклоняетКаталогОбрезанныйПосредиЗаписиТаблицы() {
     let данные: [UInt8] = [
       0, 1, 0, 0, 0, 2, 0, 16, 0, 1, 0, 0,
       0x6e, 0x61, 0x6d, 0x65, 0, 0, 0, 0, 0, 0, 0, 44, 0, 0, 0, 0,
     ]
 
-    XCTAssertThrowsError(try ОператорРазбораSFNT.выполнить(данные)) {
-      XCTAssertEqual(
-        $0 as? ОшибкаSFNT,
-        .обрезанКаталог(требуетсяДоБайта: 44, размерВхода: 28)
-      )
+    #expect(throws: ОшибкаSFNT.обрезанКаталог(требуетсяДоБайта: 44, размерВхода: 28)) {
+      try ОператорРазбораSFNT.выполнить(данные)
     }
   }
 
+  @Test
   func test_СохраняетОграниченныеПересекающиесяДиапазоныТаблиц() throws {
     let данные: [UInt8] = [
       0, 1, 0, 0, 0, 2, 0, 16, 0, 1, 0, 0,
@@ -76,6 +81,6 @@ final class ПроверкиSFNT: XCTestCase {
 
     let заголовок = try ОператорРазбораSFNT.выполнить(данные)
 
-    XCTAssertEqual(заголовок.таблицы.map(\.диапазонДанных), [44..<52, 48..<56])
+    #expect(заголовок.таблицы.map(\.диапазонДанных) == [44..<52, 48..<56])
   }
 }
