@@ -10,6 +10,25 @@ def accesses($catalog; $entry; $form):
     | select(."операция" == ($form | accessor))
     | select(($entry | has("имяКодировки") | not)
         or any(."кодировка"[]; .asmvalue == $entry."имяКодировки"));
+def matchesRegisterWord($form; $decoded; $entry):
+    $decoded."поля" as $fields
+    | ($form | accessor) as $operation
+    | (if $operation == "A64.MSRimmediate" then
+         $fields + {op0:"00", CRn:"0100"}
+       elif $operation | IN("A64.MRS", "A64.MSRregister") then
+         $fields + {op0:("1" + $fields.o0)}
+       else {} end) as $encodingFields
+    | any(."кодировка"[];
+        . as $encoding
+        | (($entry."имяКодировки" == null) or .asmvalue == $entry."имяКодировки")
+          and all(["op0","op1","CRn","op2"][]; . as $field
+             | $encodingFields[$field] as $bits
+             | $bits != null and ($encoding.encodings[$field] | matchesBits($bits) == true))
+          and (if $operation == "A64.MSRimmediate" then
+              ($entry."операнд" | type == "string" and test("^0x[0-9a-f]$"))
+              and ($entry."операнд"[2:] | wordBits(.)) == $fields.CRm
+            else $fields.CRm != null and ($encoding.encodings.CRm | matchesBits($fields.CRm) == true)
+            end));
 def formKey: [."тип", ."путь"] | tojson;
 def accessKey($name; $access): [$name, $access] | tojson;
 def registerDirection:
@@ -291,12 +310,18 @@ def coverage($total; $observed):
        . as $entry
        | [$forms."формы"[] | select(."тип" == $entry."тип" and ."путь" == $entry."путь")] as $matches
        | ($matches | one)
-         and (if $entry | has("слово") then
-           ($forms | decodeA64Word($entry."путь"; $entry."слово") | type == "object")
-         else true end)
          and (if $entry | has("регистр") then
-             [accesses($registerCatalog; $entry; $matches[0])] | one
-         else true end)))
+             [accesses($registerCatalog; $entry; $matches[0])] as $accesses
+             | ($accesses | one)
+               and (if $entry | has("слово") then
+                 ($forms | decodeA64Word($entry."путь"; $entry."слово")) as $decoded
+                 | if $accesses[0] | matchesRegisterWord($matches[0]; $decoded; $entry)
+                   then true else error("Поля слова не соответствуют системному доступу: " + $entry."регистр")
+                 end
+               else true end)
+           elif $entry | has("слово") then
+             ($forms | decodeA64Word($entry."путь"; $entry."слово") | type == "object")
+           else true end)))
 then
     (($snapshot."проверкиОтказа" // []) | validatedRejections($forms; .)) as $rejections
     | ($snapshot."проверки" | unique_by([."тип", ."путь"]) | length) as $observedForms
