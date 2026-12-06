@@ -10,6 +10,8 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
         var requestCount = 0
         var deliveredCount = 0
         var packets: [[UInt8]] = []
+        var sealedEnds: [Int] = []
+        var saturated = false
         var complete = false
     }
     private let input = OSAllocatedUnfairLock(initialState: Input())
@@ -18,14 +20,13 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
     private let reportCount: Int
     private let inputTimeout: Int
     private let waitForRelease: Bool
-    private let batchEnds: [Int]
-    private var typedReports: Bool { batchEnds.count > 1 }
+    private let typedReports: Bool
 
-    init(reportCount: Int, inputTimeout: Int, waitForRelease: Bool, batchEnds: [Int]) {
+    init(reportCount: Int, inputTimeout: Int, waitForRelease: Bool, typedReports: Bool) {
         self.reportCount = reportCount
         self.inputTimeout = inputTimeout
         self.waitForRelease = waitForRelease
-        self.batchEnds = batchEnds
+        self.typedReports = typedReports
         super.init()
     }
 
@@ -34,20 +35,41 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
     var receivedReports: Data { input.withLock { Data($0.packets.flatMap { $0 }) } }
     var complete: Bool { input.withLock { $0.complete } }
 
-    func finishSession() { ready.signal() }
+    var capacityReached: Bool { input.withLock { $0.saturated || $0.packets.count == 30 } }
 
-    func append(_ packet: [UInt8], kind: UInt8 = 0) {
-        let report = typedReports ? [kind, 0, 0, 0, 0, 0, 0, 0] + packet : packet
-        let batchReady = input.withLock { [reportCount, waitForRelease, batchEnds] state in
+    func finishSession() {
+        let closing = input.withLock { state in
             guard !state.complete else { return false }
+            state.complete = true
+            let last = state.sealedEnds.last ?? 0
+            state.packets.removeSubrange(last..<state.packets.count)
+            return true
+        }
+        if closing { ready.signal() }
+    }
+
+    func append(_ packet: [UInt8], kind: UInt8 = 0, released: Bool = false) {
+        let report = typedReports ? [kind, 0, 0, 0, 0, 0, 0, 0] + packet : packet
+        let batchReady = input.withLock { [reportCount, waitForRelease, typedReports] state in
+            guard !state.complete, !state.saturated else { return false }
+            if typedReports {
+                guard state.packets.count < 30 else { return false }
+                state.packets.append(report)
+                if released {
+                    state.sealedEnds.append(state.packets.count)
+                } else if state.packets.count == 30 {
+                    state.saturated = true
+                }
+                return released
+            }
             state.packets.append(report)
             if waitForRelease {
                 state.complete = state.packets.count == 32
-                    || (state.packets.count >= reportCount && packet.allSatisfy { $0 == 0 })
+                    || (state.packets.count >= reportCount && released)
             } else {
                 state.complete = state.packets.count == reportCount
             }
-            return state.complete || batchEnds.contains(state.packets.count)
+            return state.complete
         }
         if batchReady { ready.signal() }
     }
@@ -72,17 +94,16 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
             guard request.readBuffersByteCount == 16, request.writeBuffersByteCount == 513,
                   let header = try? request.readBytes(withExactLength: 16),
                   header.allSatisfy({ $0 == 0 }) else { continue }
-            let limit = batchEnds.count + (typedReports ? 1 : 0)
-            let batchEnd = input.withLock { [batchEnds, reportCount] state -> Int? in
-                let index = state.requestCount
-                guard index < limit else { return nil }
-                state.requestCount += 1
-                // Последний запрос получает пустой ответ после сверки последнего кадра.
-                return index == batchEnds.count ? reportCount : batchEnds[index]
+            let index = input.withLock { [typedReports] state -> Int? in
+                guard typedReports || state.requestCount == 0 else { return nil }
+                defer { state.requestCount += 1 }
+                return state.requestCount
             }
-            guard let batchEnd, ready.wait(timeout: .now() + .seconds(inputTimeout)) == .success else { continue }
-            let bytes = input.withLock { [waitForRelease] state in
-                let end = waitForRelease ? state.packets.count : batchEnd
+            guard let index, ready.wait(timeout: .now() + .seconds(inputTimeout)) == .success else { continue }
+            let bytes = input.withLock { [typedReports] state in
+                let end = typedReports
+                    ? (index < state.sealedEnds.count ? state.sealedEnds[index] : state.deliveredCount)
+                    : state.packets.count
                 let packets = state.packets[state.deliveredCount..<end]
                 state.deliveredCount = end
                 return packets.flatMap { $0 }
@@ -124,7 +145,7 @@ private final class InputView: NSView {
         let packet = [x, y].flatMap { axis in
             (0..<4).map { UInt8(truncatingIfNeeded: axis >> ($0 * 8)) }
         }
-        device.append(packet, kind: 1)
+        device.append(packet, kind: 1, released: keys.isEmpty && !command)
     }
     private var keys: Set<UInt8> = []
     private var command = false
@@ -150,6 +171,7 @@ private final class InputView: NSView {
         case 38: usage = 13
         default: return
         }
+        guard !pressed || keys.count < 2 else { return }
         let changed = pressed ? keys.insert(usage).inserted : keys.remove(usage) != nil
         guard changed else { return }
         emitReport()
@@ -157,7 +179,8 @@ private final class InputView: NSView {
 
     private func emitReport() {
         let active = keys.sorted()
-        device.append([command ? 8 : 0, 0] + active + Array(repeating: 0, count: 6 - active.count))
+        device.append([command ? 8 : 0, 0] + active + Array(repeating: 0, count: 6 - active.count),
+                      released: active.isEmpty && !command)
     }
 }
 
@@ -169,6 +192,19 @@ private final class InputView: NSView {
     }
     nonisolated func virtualMachine(_ virtualMachine: VZVirtualMachine, didStopWithError error: any Error) {
         Task { @MainActor in self.error = error }
+    }
+}
+
+@available(macOS 27.0, *)
+@MainActor private final class SessionWindow: NSObject, NSWindowDelegate {
+    private let device: WindowInputDevice
+
+    init(device: WindowInputDevice) { self.device = device }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        sender.title = "FUMA ARM64 — сохранение журнала"
+        device.finishSession()
+        return false
     }
 }
 
@@ -196,17 +232,20 @@ struct KeyboardProbe {
         let modeArgument = arguments.count == 4 ? arguments[3] : nil
         let manual = modeArgument == "--ручной-аккорд"
         let pointer = modeArgument == "--указатель-и-экран"
-        let mixed = modeArgument == "--сеанс-и-экран"
+        let live = modeArgument == "--живой-сеанс"
+        let emptySession = modeArgument == "--сеанс-без-ввода"
+        let resumeSession = modeArgument == "--продолжить-сеанс"
+        let mixed = modeArgument == "--сеанс-и-экран" || live || emptySession || resumeSession
         let chord = modeArgument == "--аккорд" || modeArgument == "--аккорд-и-экран" || manual || mixed
         let showDisplay = modeArgument == "--аккорд-и-экран" || manual || pointer || mixed
         let mode = arguments.count == 3 || chord || pointer ? arguments[2] : nil
         let control = mode == "--контроль"
         let disk = mode.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
         guard arguments.count == 2 || (control && !chord) || disk != nil else { throw ProbeError.arguments }
-        if manual { NSApplication.shared.setActivationPolicy(.regular) }
+        if manual || live { NSApplication.shared.setActivationPolicy(.regular) }
         let reportCount = mixed ? 13 : chord ? 6 : pointer ? 3 : 4
-        let device = WindowInputDevice(reportCount: reportCount, inputTimeout: manual ? 90 : mixed ? 8 : 3,
-                                      waitForRelease: manual, batchEnds: mixed ? [6, 8, 9, 10, 11, 13] : [reportCount])
+        let device = WindowInputDevice(reportCount: reportCount, inputTimeout: live ? 310 : manual ? 90 : mixed ? 8 : 3,
+                                      waitForRelease: manual, typedReports: mixed)
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
         config.cpuCount = 1
@@ -228,8 +267,11 @@ struct KeyboardProbe {
         let outcome = Outcome()
         machine.delegate = outcome
         let bounds = NSRect(x: 0, y: 0, width: showDisplay ? 640 : 320, height: showDisplay ? 480 : 100)
-        let window = NSWindow(contentRect: bounds, styleMask: mixed ? [.borderless] : [.titled],
-                              backing: .buffered, defer: false)
+        let style: NSWindow.StyleMask = live ? [.titled, .closable] : mixed ? [.borderless] : [.titled]
+        let window = NSWindow(contentRect: bounds, styleMask: style, backing: .buffered, defer: false)
+        let sessionWindow = live ? SessionWindow(device: device) : nil
+        window.delegate = sessionWindow
+        defer { withExtendedLifetime(sessionWindow) {} }
         if manual {
             window.title = "FUMA ARM64 — Пробел → левый Command → J"
         } else {
@@ -242,12 +284,12 @@ struct KeyboardProbe {
             display.virtualMachine = machine
             view.addSubview(display)
             window.center()
-            if !manual { window.orderFrontRegardless() }
+            if !manual && !live { window.orderFrontRegardless() }
         }
         defer { window.orderOut(nil) }
         guard window.makeFirstResponder(view) else { throw ProbeError.event }
         try await machine.start()
-        let deadline = ContinuousClock.now.advanced(by: .seconds(manual ? 105 : showDisplay ? 14 : 5))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(live ? 301 : manual ? 105 : showDisplay ? 14 : 5))
         while device.requestCount < 1 {
             if let error = outcome.error { throw error }
             guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
@@ -278,7 +320,13 @@ struct KeyboardProbe {
 
         let enter: [KeyEvent] = [(.keyDown, 36, "\r", []), (.keyUp, 36, "\r", [])]
         let escape: [KeyEvent] = [(.keyDown, 53, "\u{1b}", []), (.keyUp, 53, "\u{1b}", [])]
-        if manual {
+        if emptySession {
+            device.finishSession()
+        } else if live {
+            NSApplication.shared.activate()
+            window.title = "FUMA ARM64 — закройте окно, чтобы сохранить журнал"
+            window.makeKeyAndOrderFront(nil)
+        } else if manual {
             NSApplication.shared.activate()
             window.makeKeyAndOrderFront(nil)
             FileHandle.standardError.write(Data(
@@ -287,11 +335,11 @@ struct KeyboardProbe {
         } else if pointer {
             try sendClicks(clicks)
         } else if chord {
-            try sendKeys([
+            let chordEvents: [KeyEvent] = [
                 (.keyDown, 49, " ", []), (.flagsChanged, 55, "", .command),
                 (.keyDown, 38, "j", .command), (.keyUp, 38, "j", .command),
                 (.flagsChanged, 55, "", []), (.keyUp, 49, " ", [])
-            ])
+            ]
             if mixed {
                 guard let disk else { throw ProbeError.arguments }
                 let folder = disk.deletingLastPathComponent()
@@ -306,25 +354,46 @@ struct KeyboardProbe {
                         try await Task.sleep(for: .milliseconds(50))
                     }
                 }
-                try await checkFrame(after: 1, expected: "перенос-из-отчёта", filename: "первый-кадр-сеанса.png")
-                try sendKeys(escape)
-                try await checkFrame(after: 2, expected: "холст-без-выбора-3", filename: "холст-сеанса.png")
-                let selections = [2, 3, 3]
-                for (index, point) in clicks.enumerated() {
-                    try sendClicks([point])
-                    try await checkFrame(after: index + 3, expected: "холст-выбор-\(selections[index])",
-                                         filename: "щелчок-сеанса-\(index + 1).png")
+                if resumeSession {
+                    try await checkFrame(after: 0, expected: "лист-пусто", filename: "исходный-кадр-сеанса.png")
+                    try sendKeys(escape)
+                    try await checkFrame(after: 1, expected: "холст-выбор-3", filename: "холст-сеанса.png")
+                    try sendClicks([clicks[0]])
+                    try await checkFrame(after: 2, expected: "холст-выбор-2", filename: "щелчок-сеанса-1.png")
+                    try sendKeys(enter)
+                    try await checkFrame(after: 3, expected: "лист-пусто", filename: "последний-кадр-сеанса.png")
+                } else {
+                    try await checkFrame(after: 0, expected: "сеанс-строка", filename: "исходный-кадр-сеанса.png")
+                    try sendKeys(chordEvents)
+                    try await checkFrame(after: 1, expected: "перенос-из-отчёта", filename: "первый-кадр-сеанса.png")
+                    try sendKeys(escape)
+                    try await checkFrame(after: 2, expected: "холст-без-выбора-3", filename: "холст-сеанса.png")
+                    let selections = [2, 3, 3]
+                    for (index, point) in clicks.enumerated() {
+                        try sendClicks([point])
+                        try await checkFrame(after: index + 3, expected: "холст-выбор-\(selections[index])",
+                                             filename: "щелчок-сеанса-\(index + 1).png")
+                    }
+                    try sendKeys(enter)
+                    try await checkFrame(after: 6, expected: "лист-пусто", filename: "последний-кадр-сеанса.png")
                 }
-                try sendKeys(enter)
-                try await checkFrame(after: 6, expected: "лист-пусто", filename: "последний-кадр-сеанса.png")
                 device.finishSession()
+            } else {
+                try sendKeys(chordEvents)
             }
         } else {
             try sendKeys(enter + (control ? enter : escape))
         }
         var received = -1
         var focused = false
+        let liveCloseDeadline = deadline.advanced(by: .seconds(-5))
         while !outcome.stopped {
+            if live && ContinuousClock.now >= liveCloseDeadline {
+                device.finishSession()
+            }
+            if live && device.capacityReached && !device.complete {
+                window.title = "FUMA ARM64 — журнал заполнен. Закройте окно, чтобы сохранить"
+            }
             if let error = outcome.error { throw error }
             if manual {
                 let current = device.receivedCount

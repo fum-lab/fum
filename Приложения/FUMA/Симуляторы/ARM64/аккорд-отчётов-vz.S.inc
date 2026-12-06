@@ -18,6 +18,8 @@
     add x20, x20, x9, lsl #HID_JOURNAL_SHIFT
 #endif
     mov w24, #0
+    cmp x20, x26
+    b.eq .LwindowChordDone
 .LwindowChordReport:
 #ifdef FUMA_A64_MIXED_JOURNAL
     ldr x9, [x20], #8
@@ -80,6 +82,7 @@
 .LwindowChordNext:
     cmp x20, x26
     b.lo .LwindowChordReport
+.LwindowChordDone:
     cbnz w24, .Lfailure
 #ifdef FUMA_A64_MIXED_JOURNAL
     adr x9, .LwindowInputState

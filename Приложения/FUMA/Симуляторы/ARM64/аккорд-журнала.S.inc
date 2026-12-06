@@ -70,6 +70,15 @@
     ubfx w4, w23, #16, #8
     cmp w4, #1
     cset w4, eq
+#ifdef FUMA_A64_MIXED_JOURNAL
+    // В живом сеансе на пределе листов Enter оставляет текущий снимок.
+    cmp x1, #SHEET_LIMIT
+    b.lo .LsheetChordTransition
+    cmp w3, #40
+    b.ne .LsheetChordTransition
+    cbnz w4, .LsheetChordInsert
+.LsheetChordTransition:
+#endif
     bl .LsheetTransition
     cmp x1, #SHEET_LIMIT
     b.hi .Lfailure
