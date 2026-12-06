@@ -431,6 +431,14 @@ _fum_arithmetic:
     mrs x11, CPACR_EL1
     orr x11, x11, #(3 << 16) // Разрешить SVE через ZEN, если поле реализовано.
     msr CPACR_EL1, x11
+#elif defined(FUMA_FP16_PROBE_WORD)
+    mrs x11, CPACR_EL1
+    orr x11, x11, #(3 << 20)
+    msr CPACR_EL1, x11
+    isb
+    movi v0.16b, #0
+    movi v1.16b, #0
+    movi v2.16b, #0
 #endif
     adr x11, .Lvectors
     msr VBAR_EL1, x11
@@ -441,7 +449,13 @@ _fum_arithmetic:
     isb
     eret
 .LprobeEL0:
-#ifdef FUMA_SVE_ABSENT
+#ifdef FUMA_FP16_PROBE_WORD
+    .inst FUMA_FP16_PROBE_WORD
+#if FUMA_EL0_TRAP == 0x15
+    svc #7
+.Lfp16Resume:
+#endif
+#elif defined(FUMA_SVE_ABSENT)
 #ifdef FUMA_PTRUE_WORD
     .inst FUMA_PTRUE_WORD
 #else
@@ -458,7 +472,11 @@ _fum_arithmetic:
 
 .LfromEL0:
     mrs x11, ELR_EL1
+#if defined(FUMA_FP16_PROBE_WORD) && FUMA_EL0_TRAP == 0x15
+    adr x12, .Lfp16Resume
+#else
     adr x12, .LprobeEL0
+#endif
     cmp x11, x12
     b.ne .Lfailure
     mrs x11, SPSR_EL1
@@ -468,7 +486,9 @@ _fum_arithmetic:
     lsr x11, x11, #26
     cmp x11, #FUMA_EL0_TRAP
     b.ne .Lfailure
-#ifdef FUMA_SVE_ABSENT
+#ifdef FUMA_FP16_PROBE_WORD
+    mov w0, #0xa3
+#elif defined(FUMA_SVE_ABSENT)
     mov w0, #0xa2
 #else
     mov w0, #0xa1

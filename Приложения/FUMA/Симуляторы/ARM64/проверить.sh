@@ -710,6 +710,46 @@ case "${1:-}" in
             printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
         fi
         ;;
+    --vz-fp16-отказы)
+        [[ $# == 1 && -n ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        disk=$(mktemp "$output/vz-fp16.XXXXXXXX")
+        trap 'rm -f -- "$disk"' EXIT
+        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23)
+        codes=$(jq -e -L "$source_dir" -f "$source_dir/кодировать-fp16-vz.jq" "$FUMA_A64_GRAPH_FORMS")
+        words=$(jq -er '.[]."слово" | select(test("^[0-9a-f]{8}$"))' <<< "$codes")
+        assemble vz-fp16-fadd "${common[@]}" -DFUMA_FP16_PROBE_WORD=0x4e22d420 -DFUMA_EL0_TRAP=0x15
+        printf 5 > "$disk"
+        truncate -s 4096 "$disk"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-fp16-fadd.Image" "$disk" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$disk" <(printf 5; head -c 511 /dev/zero; printf '\243'; head -c 3583 /dev/zero)
+        positive_hash=$(shasum -a 256 < "$output/vz-fp16-fadd.Image" | cut -d' ' -f1)
+        while IFS= read -r word; do
+            image="vz-fp16-$word"
+            assemble "$image" "${common[@]}" "-DFUMA_FP16_PROBE_WORD=0x$word" -DFUMA_EL0_TRAP=0
+            printf 5 > "$disk"
+            truncate -s 4096 "$disk"
+            bounded "$output/vz" --проверить-arm64 "$output/$image.Image" "$disk" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$disk" <(printf 5; head -c 511 /dev/zero; printf '\243'; head -c 3583 /dev/zero)
+            assemble "$image-control" "${common[@]}" "-DFUMA_FP16_PROBE_WORD=0x$word" -DFUMA_EL0_TRAP=24
+            printf 5 > "$disk"
+            truncate -s 4096 "$disk"
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/$image-control.Image" "$disk" --запись \
+                > "$output/$image-control.stdout" 2> "$output/$image-control.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/$image-control.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$image-control.stderr"
+            cmp "$disk" <(printf 5; head -c 4095 /dev/zero)
+            jq -cn --arg word "$word" --arg positive "$positive_hash" \
+                --arg image "$(shasum -a 256 < "$output/$image.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/$image-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-fp16-отказы","слово":$word,"уровеньОтказа":0,"классИсключения":0,
+                  "образSHA256":$image,"контрольSHA256":$control,"faddSHA256":$positive}'
+        done <<< "$words"
+        ;;
     --vz-shl)
         [[ $# == 1 ]] || exit 2
         build_vz
