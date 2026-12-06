@@ -803,7 +803,7 @@ case "${1:-}" in
         [[ $# == 1 ]]
         source "$source_dir/проверить-ucd-журнал.sh.inc"
         ;;
-    --vz-cldr-журнал)
+    --vz-cldr-журнал|--vz-cldr-графы)
         [[ $# == 1 ]]
         source "$source_dir/проверить-cldr-журнал.sh.inc"
         ;;

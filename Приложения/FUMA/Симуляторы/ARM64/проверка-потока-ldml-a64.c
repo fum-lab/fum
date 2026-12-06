@@ -37,7 +37,11 @@ int fuma_check_cldr(const unsigned char *root, uint64_t root_size,
                     const unsigned char *ru, uint64_t ru_size,
                     const unsigned char *plurals, uint64_t plurals_size) {
     if (!check_stream(root, root_size, ldml_expected[0])) return 5;
-    if (!check_stream(ru, ru_size, ldml_expected[1])) return 6;
+    if (!check_stream(ru, ru_size, ldml_expected[1])) {
+        if (ru_size == ldml_expected[1].length && ru[0] == '?')
+            return FUMA_A64_CLDR_REJECTION;
+        return 6;
+    }
     if (!check_stream(plurals, plurals_size, ldml_expected[2])) return 7;
     return 0;
 }

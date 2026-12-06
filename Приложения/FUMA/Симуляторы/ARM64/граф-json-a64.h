@@ -257,13 +257,20 @@ static inline Value ascii_grapheme_count(Value value) {
 static inline Value replace_text_range(Value value, uint32_t begin_byte, uint32_t end_byte,
                                        Value insert, int64_t position) {
     const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
-    Value parts = reserve(ARRAY, 3);
-    if (parts.kind == INVALID)
-        return parts;
-    cells[parts.data] = text(bytes, begin_byte);
-    cells[parts.data + 1] = insert;
-    cells[parts.data + 2] = text(bytes + end_byte, value.count - end_byte);
-    Value joined = join_text(text("", 0), parts);
+    Value joined;
+    if (insert.count == 0 && begin_byte == 0) {
+        joined = text(bytes + end_byte, value.count - end_byte);
+    } else if (insert.count == 0 && end_byte == value.count) {
+        joined = text(bytes, begin_byte);
+    } else {
+        Value parts = reserve(ARRAY, 3);
+        if (parts.kind == INVALID)
+            return parts;
+        cells[parts.data] = text(bytes, begin_byte);
+        cells[parts.data + 1] = insert;
+        cells[parts.data + 2] = text(bytes + end_byte, value.count - end_byte);
+        joined = join_text(text("", 0), parts);
+    }
     if (joined.kind == INVALID)
         return joined;
     Value result = reserve(OBJECT, 2);
@@ -287,18 +294,25 @@ static inline Value replace_ascii_graphemes(Value value, Value start, Value end,
     return replace_text_range(value, (uint32_t)start.data, (uint32_t)end.data, insert, start.data + insert.count);
 }
 
-// Ограниченный алфавит числовой подписи: каждый допустимый скаляр — отдельная графема.
+// Алфавит числовой подписи и XML-тегов CLDR, включая транспорт U+E000…U+E0FF.
 static inline uint32_t ldml_grapheme_width(const unsigned char *bytes, uint32_t remaining) {
     unsigned char first = bytes[0];
-    if ((first >= 0x20 && first <= 0x7e) || first == '\n')
+    if (first == '\r')
+        return remaining >= 2 && bytes[1] == '\n' ? 2 : 1;
+    if ((first >= 0x20 && first <= 0x7e) || first == '\n' || first == '\t')
         return 1;
     if (remaining >= 2 &&
-        ((first == 0xc2 && bytes[1] == 0xa0) ||
+        ((first == 0xc2 && (bytes[1] == 0xa0 || bytes[1] == 0xa3 || bytes[1] == 0xa5)) ||
          (first == 0xd0 && (bytes[1] == 0x81 || (bytes[1] >= 0x90 && bytes[1] <= 0xbf))) ||
          (first == 0xd1 && ((bytes[1] >= 0x80 && bytes[1] <= 0x8f) || bytes[1] == 0x91))))
         return 2;
-    if (remaining >= 3 && first == 0xe2 &&
-        ((bytes[1] == 0x80 && bytes[2] == 0xa6) || (bytes[1] == 0x86 && bytes[2] == 0x91)))
+    if (remaining >= 3 && bytes[2] >= 0x80 && bytes[2] <= 0xbf &&
+        ((first == 0xee && bytes[1] >= 0x80 && bytes[1] <= 0x83) ||
+         (first == 0xe2 && ((bytes[1] == 0x80 &&
+            (bytes[2] == 0x99 || bytes[2] == 0xa6 || bytes[2] == 0xb0)) ||
+            (bytes[1] == 0x86 && bytes[2] == 0x91) ||
+            (bytes[1] == 0x82 && (bytes[2] == 0xa9 || bytes[2] == 0xb9)))) ||
+         (first == 0xef && bytes[1] == 0xbc && (bytes[2] == 0x88 || bytes[2] == 0x89))))
         return 3;
     return 0;
 }
@@ -334,7 +348,9 @@ static inline Value find_ldml_graphemes(Value value, Value needle, Value start, 
     for (int64_t index = 0; index < length.data; ++index) {
         if (direction.data < 0 && index >= start.data)
             break;
+        uint32_t end = at + needle.count;
         if ((direction.data < 0 || index > start.data) && needle.count <= value.count - at &&
+            (end == value.count || bytes[end] != '\n' || bytes[end - 1] != '\r') &&
             same_text(text(bytes + at, needle.count), needle)) {
             match = (Value){index, 0, INT};
             if (direction.data > 0)
@@ -361,5 +377,9 @@ static inline Value replace_ldml_graphemes(Value value, Value start, Value end, 
     uint32_t end_byte = begin_byte;
     for (int64_t i = start.data; i < end.data; ++i)
         end_byte += ldml_grapheme_width(bytes + end_byte, value.count - end_byte);
-    return replace_text_range(value, begin_byte, end_byte, insert, start.data + inserted.data);
+    int64_t position = start.data + inserted.data;
+    const unsigned char *insertion = (const unsigned char *)(intptr_t)insert.data;
+    if (begin_byte && insert.count && bytes[begin_byte - 1] == '\r' && insertion[0] == '\n')
+        --position;
+    return replace_text_range(value, begin_byte, end_byte, insert, position);
 }
