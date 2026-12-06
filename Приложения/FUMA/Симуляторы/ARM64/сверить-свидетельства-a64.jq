@@ -9,6 +9,37 @@ def accesses($catalog; $entry; $form):
     | select(."операция" == ($form | accessor))
     | select(($entry | has("имяКодировки") | not)
         or any(."кодировка"[]; .asmvalue == $entry."имяКодировки"));
+def formKey: [."тип", ."путь"] | tojson;
+def accessKey($name; $access): [$name, $access] | tojson;
+def attach($forms; $catalog; $witnesses; $profile):
+    if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
+        or any($profile."формы"[]; has("условие") | not)
+        or any($profile."формы"[]."условие"; . != null and type != "boolean")
+    then error("Неверный отчёт условий форм ARM64") else . end
+    | INDEX($profile."формы"[]; formKey) as $conditions
+    | if ($conditions | length) != ($profile."формы" | length)
+         or ($conditions | length) != ($forms."формы" | length)
+         or any($forms."формы"[]; formKey as $key | $conditions | has($key) | not)
+      then error("Отчёт условий не совпадает с перечнем форм ARM64") else . end
+    | INDEX($forms."формы"[]; formKey) as $catalogByForm
+    | INDEX($witnesses | group_by(formKey)[]; .[0] | formKey) as $byForm
+    | ([$witnesses[] | select(has("регистр")) | . as $entry
+        | [$entry, accesses($catalog; $entry; $catalogByForm[$entry | formKey])]]
+       | group_by(accessKey(.[0]."регистр"; .[1]))
+       | INDEX(.[]; .[0] | accessKey(.[0]."регистр"; .[1]))) as $byAccess
+    | . + {
+        "деталиФорм": [$forms."формы"[] | formKey as $key | {
+          "тип": ."тип", "путь": ."путь", "условиеПрофиля": $conditions[$key]."условие",
+          "свидетельства": ($byForm[$key] // [])
+        }],
+        "деталиСистемныхДоступов": [$catalog."регистры"[] | ."имя" as $name
+          | ."доступ" | to_entries[]
+          | {
+              "регистр": $name, "номерЗаписи": .key, "операция": .value."операция",
+              "именаКодировок": [.value."кодировка"[].asmvalue],
+              "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
+            }]
+      };
 def coverage($total; $observed):
     {"всего": $total, "соСвидетельством": $observed, "безСвидетельства": ($total - $observed)};
 . as $forms
@@ -41,6 +72,11 @@ then
             ([$registerCatalog."регистры"[]."доступ"[]] | length);
             $observedAccesses)
       }
+    | if ($ARGS.named | has("conditions") | not) then .
+      elif ($ARGS.named.conditions | one)
+      then attach($forms; $registerCatalog; $snapshot."проверки"; $ARGS.named.conditions[0])
+      else error("Ожидался один отчёт условий форм ARM64")
+      end
     | if ($ARGS.named | has("live") | not) then .
       elif ($live | one) and
            ($live[0] | type == "object" and keys == (["CurrentEL"] + $profileRegisters | unique)
