@@ -30,7 +30,7 @@ if [[ "${2:---сводка}" == --формы ]]; then
               }
             ],
             "условия": ($ancestors + [$here])
-          },
+          } + (if $node._type == "Instruction.InstructionAlias" then {"предпочтение": $node.preferred} else {} end),
           ($node.children[]? | walk($ancestors + [$here]))
         elif ._type == "Instruction.InstructionSet" or ._type == "Instruction.InstructionGroup" then
           $node.children[]? | walk($ancestors + [$here])

@@ -104,16 +104,18 @@ else
      error("Выберите либо конкретную форму, либо поиск форм по слову")
    elif ($ARGS.named | has("instructionWord")) then
      matchA64Word($ARGS.named.instructionWord)
-     | ."слово" as $word | [."совпадения"[] | . + {"слово": $word}]
+     | ."слово" as $word
+     | [ (."совпадения"[] | . + {"тип":"Instruction.Instruction", "слово":$word}),
+         (."алиасы"[] | . + {"тип":"Instruction.InstructionAlias", "слово":$word}) ]
    elif ($ARGS.named | has("instruction")) then
      $ARGS.named.instruction as $records
      | if ($records | length) != 1 or $records[0]."источник" != ."источник"
        then error("Неверное свидетельство слова ARM64 для каталога") else . end
      | (decodeA64Word($records[0]."путь"; $records[0]."слово")) as $decoded
      | if $records[0]."поля" != $decoded."поля"
-       then error("Поля ARM64 не соответствуют проверенному слову") else [$decoded] end
+       then error("Поля ARM64 не соответствуют проверенному слову") else [$decoded + {"тип":"Instruction.Instruction"}] end
    else [] end) as $instructions |
-  INDEX($instructions[]; ."путь" | tojson) as $instructionByPath |
+  INDEX($instructions[]; [."тип", ."путь"] | tojson) as $instructionByPath |
   ($profile[0]."регистры".CurrentEL."слово" == "0000000000000004") as $el1 |
   ($rules[0]."правила" | group_by(."признак") | map(
     .[0]."признак" as $feature |
@@ -126,12 +128,16 @@ else
     "источник": ."источник",
     "признаки": $features,
     "формы": [."формы"[]
-      | (if ."тип" == "Instruction.Instruction" then $instructionByPath[."путь" | tojson] else null end) as $instruction
+      | $instructionByPath[[."тип", ."путь"] | tojson] as $instruction
       | ($instruction."поля" // {}) as $operands
       | (reduce ."условия"[]."условие" as $condition
            (true; conjunction(.; ($condition | evaluate($features; $operands))))) as $verdict
       | {"путь": ."путь", "тип": ."тип", "условие": $verdict}
         + (if $instruction != null then {"словоПроверки": $instruction."слово"} else {} end)
+        + (if $instruction != null and ."тип" == "Instruction.InstructionAlias"
+           then {"основнаяФорма": $instruction."основнаяФорма",
+                 "предпочтениеАлиаса": (."предпочтение" | evaluate($features; $operands))}
+           else {} end)
         + (if $verdict == null then
              {"неизвестныеУсловия": [."условия"[]."условие" | unresolved($features; $operands)] | unique}
            else {} end)]

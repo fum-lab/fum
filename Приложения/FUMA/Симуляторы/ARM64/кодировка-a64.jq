@@ -38,10 +38,18 @@ def matchA64Word($word):
     | wordBits($word) as $bits
     | [."формы"[] | select(."тип" == "Instruction.Instruction")] as $forms
     | [$forms[] | select(supportedForm)] as $supported
+    | [$supported[] | select(matchesForm($bits)) | decodedForm($bits)] as $matches
+    | INDEX($matches[]; ."путь" | tojson) as $byPath
     | {
         "источник": ."источник",
         "слово": ($word | ascii_downcase),
-        "совпадения": [$supported[] | select(matchesForm($bits)) | decodedForm($bits)],
+        "совпадения": $matches,
+        "алиасы": [."формы"[] | select(."тип" == "Instruction.InstructionAlias"
+            and ."битКодировки" == null and (."поляКодировки" | length) == 0)
+          | ."путь"[:-1] as $base
+          | $byPath[$base | tojson] as $match
+          | select($match != null)
+          | {"путь": ."путь", "основнаяФорма": $base, "поля": $match."поля"}],
         "провереноОсновныхФорм": ($supported | length),
         "пропущеноОсновныхФорм": (($forms | length) - ($supported | length))
       };

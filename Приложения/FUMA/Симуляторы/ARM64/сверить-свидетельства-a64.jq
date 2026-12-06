@@ -31,7 +31,7 @@ def attach($forms; $catalog; $witnesses; $profile):
         "деталиФорм": [$forms."формы"[] | formKey as $key | {
           "тип": ."тип", "путь": ."путь", "условиеПрофиля": $conditions[$key]."условие",
           "свидетельства": ($byForm[$key] // [])
-        } + ($conditions[$key] | with_entries(select(.key == "неизвестныеУсловия" or .key == "словоПроверки")))],
+        } + ($conditions[$key] | with_entries(select(.key == "неизвестныеУсловия" or .key == "словоПроверки" or .key == "основнаяФорма" or .key == "предпочтениеАлиаса")))],
         "деталиСистемныхДоступов": [$catalog."регистры"[] | ."имя" as $name
           | ."доступ" | to_entries[]
           | {
