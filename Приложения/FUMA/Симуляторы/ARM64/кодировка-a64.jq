@@ -7,21 +7,41 @@ def validField:
     and ."смещение" >= 0 and ."ширина" > 0 and ."смещение" + ."ширина" <= 32
     and (."шаблон" | type) == "string"
     and (."шаблон" | test("^[01x]+$")) and (."шаблон" | length) == ."ширина";
+def validWord($word):
+    ."схема" == "fum.a64-form-inventory.1"
+    and ($word | type == "string" and test("^[0-9a-fA-F]{8}$"));
+def supportedForm:
+    ."битКодировки" == 32 and (."поляКодировки" | type) == "array"
+    and all(."поляКодировки"[]; validField)
+    and ([."поляКодировки"[] | range(."смещение"; ."смещение"+."ширина")] | sort) == [range(32)]
+    and ([."поляКодировки"[]."имя" | select(. != null)] | length == (unique | length));
+def extractField($bits):
+    $bits[(32 - ."смещение" - ."ширина"):(32 - ."смещение")];
+def matchesForm($bits):
+    all(."поляКодировки"[];
+        ("^" + (."шаблон" | gsub("x"; "[01]")) + "$") as $pattern
+        | extractField($bits) | test($pattern));
+def decodedForm($bits):
+    {"путь": ."путь", "поля": ([."поляКодировки"[]
+      | select(."имя" != null) | {key: ."имя", value: extractField($bits)}] | from_entries)};
 def decodeA64Word($path; $word):
-    if ."схема" != "fum.a64-form-inventory.1" or ($word | test("^[0-9a-fA-F]{8}$") | not)
-    then error("Нужны каталог форм A64 и 32-битное слово") else . end
+    if validWord($word) | not then error("Нужны каталог форм A64 и 32-битное слово") else . end
     | ."источник" as $source
     | [."формы"[] | select(."путь" == $path and ."тип" == "Instruction.Instruction")] as $matches
     | if ($matches | length) != 1 then error("Нужен единственный путь основной формы") else $matches[0] end
-    | if ."битКодировки" != 32 or (all(."поляКодировки"[]; validField) | not)
-         or ([."поляКодировки"[] | range(."смещение"; ."смещение"+."ширина")] | sort) != [range(32)]
-      then error("Кодировка формы не покрывает ровно 32 бита") else . end
+    | if supportedForm | not then error("Нужен непротиворечивый шаблон на 32 бита") else . end
     | wordBits($word) as $bits
-    | [."поляКодировки"[] | . as $field
-       | $bits[(32 - $field."смещение" - $field."ширина"):(32 - $field."смещение")] as $value
-       | if ($value | test("^" + ($field."шаблон" | gsub("x"; "[01]")) + "$"))
-         then select($field."имя" != null) | {key: $field."имя", value: $value}
-         else error("Слово не соответствует фиксированным битам формы") end] as $fields
-    | if ($fields | length) != ($fields | unique_by(.key) | length)
-      then error("Повтор имени поля формы") else . end
-    | {"источник": $source, "путь": $path, "слово": ($word | ascii_downcase), "поля": ($fields | from_entries)};
+    | if matchesForm($bits) | not then error("Слово не соответствует фиксированным битам формы") else . end
+    | decodedForm($bits) + {"источник": $source, "слово": ($word | ascii_downcase)};
+def matchA64Word($word):
+    if validWord($word) | not then error("Нужны каталог форм A64 и 32-битное слово") else . end
+    | wordBits($word) as $bits
+    | [."формы"[] | select(."тип" == "Instruction.Instruction")] as $forms
+    | [$forms[] | select(supportedForm)] as $supported
+    | {
+        "источник": ."источник",
+        "слово": ($word | ascii_downcase),
+        "совпадения": [$supported[] | select(matchesForm($bits)) | decodedForm($bits)],
+        "провереноОсновныхФорм": ($supported | length),
+        "пропущеноОсновныхФорм": (($forms | length) - ($supported | length))
+      };
