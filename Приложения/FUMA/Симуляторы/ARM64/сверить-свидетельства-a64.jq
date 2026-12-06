@@ -28,26 +28,43 @@ def pstateEL:
         {"_type": "AST.Identifier", "value": "PSTATE"},
         {"_type": "AST.Identifier", "value": "EL"}
     ];
-def guardValue($features; $level):
+def reportedLevel:
+    if . == "0" then false
+    elif . == "1" or . == "2" then true
+    else null end;
+def upperLevels:
+    .ID_AA64PFR0_EL1
+    | if type == "string" and test("^[0-9a-f]{16}$") then
+        {"EL2": (.[-3:-2] | reportedLevel), "EL3": (.[-4:-3] | reportedLevel)}
+      else {} end;
+def guardValue($context):
     if ._type == "AST.Bool" and (.value | type) == "boolean" then .value
     elif ._type == "AST.UnaryOp" and .op == "!" then
-        .expr | guardValue($features; $level) | if . == null then null else not end
+        .expr | guardValue($context) | if . == null then null else not end
     elif ._type == "AST.BinaryOp" and (.op == "&&" or .op == "||") then
         (.op == "&&") as $and
-        | [(.left, .right) | guardValue($features; $level)] | combineGuards($and)
+        | [(.left, .right) | guardValue($context)] | combineGuards($and)
     elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
          and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
-        $features[.arguments[0].value] | if type == "boolean" then . else null end
-    elif $level != null and $level != "EL0" and ._type == "AST.Function"
+        $context.features[.arguments[0].value] | if type == "boolean" then . else null end
+    elif $context.level != null and $context.level != "EL0" and ._type == "AST.Function"
          and (.name | IN("EffectivelyAtEL0InHost", "EffectivelyAtEL0NotInHost"))
          and .arguments == [] and .parameters == [] then false
-    elif $features.FEAT_NV == false and ._type == "AST.BinaryOp"
+    elif ._type == "AST.Function" and .name == "HaveEL" and .parameters == []
+         and (.arguments | length) == 1 then
+        (.arguments[0] | levelAtom) as $target
+        | if $target == null then null else $context.levels[$target] end
+    elif ._type == "AST.Function" and .name == "EL2Enabled" and .parameters == [] and .arguments == [] then
+        if $context.levels.EL2 == false then false
+        elif $context.levels.EL2 == true and $context.levels.EL3 == false then true
+        else null end
+    elif $context.features.FEAT_NV == false and ._type == "AST.BinaryOp"
          and .left == {"_type": "AST.Function", "name": "EffectiveHCR_EL2_NVx",
                       "arguments": [], "parameters": []} then compareBitOperand("000")
-    elif $level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
+    elif $context.level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
         (if .left | pstateEL then .right | levelAtom
          elif .right | pstateEL then .left | levelAtom else null end) as $expected
-        | if $expected == null then null else ($level == $expected) == (.op == "==") end
+        | if $expected == null then null else ($context.level == $expected) == (.op == "==") end
     else null end;
 def permissionBranches($guards):
     if ._type != "Accessors.Permission.SystemAccess" then
@@ -77,7 +94,7 @@ def validatedRejections($forms; $records):
           then error("Неверное свидетельство отказа ARM64")
           else ($forms | decodeA64Word($entry."путь"; $entry."слово")) as $decoded
           | $entry end);
-def attach($forms; $catalog; $witnesses; $rejections; $profile; $level):
+def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels):
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
         or any($profile."формы"[]; has("условие") | not)
         or any($profile."формы"[]."условие"; . != null and type != "boolean")
@@ -85,6 +102,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level):
     | ($profile."признаки" // {} | if $level == null then .
         elif .FEAT_AA64 == false then error("Снимок AArch64 противоречит профилю признаков")
         else .FEAT_AA64 = true end) as $accessFeatures
+    | {features: $accessFeatures, level: $level, levels: $levels} as $accessContext
     | INDEX($profile."формы"[]; formKey) as $conditions
     | if ($conditions | length) != ($profile."формы" | length)
          or ($conditions | length) != ($forms."формы" | length)
@@ -111,7 +129,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level):
               "ветвиДоступа": (if .value."правилаДоступа" == null then null
                               else [.value."правилаДоступа" | permissionBranches([])
                                 | . + {"предикатыВыполнены": ([."предикаты"[]
-                                    | guardValue($accessFeatures; $level)] | combineGuards(true))}]
+                                    | guardValue($accessContext)] | combineGuards(true))}]
                               end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
@@ -189,7 +207,8 @@ then
     | if ($ARGS.named | has("conditions") | not) then .
       elif ($ARGS.named.conditions | one)
       then attach($forms; $registerCatalog; $snapshot."проверки"; $rejections; $ARGS.named.conditions[0];
-                  if $live[0].CurrentEL == "0000000000000004" then "EL1" else null end)
+                  if $live[0].CurrentEL == "0000000000000004" then "EL1" else null end;
+                  ($live[0] | upperLevels))
       else error("Ожидался один отчёт условий форм ARM64")
       end
     | if ($ARGS.named | has("translation") | not) then .
@@ -202,7 +221,7 @@ then
            ($live[0] | type == "object" and keys == (["CurrentEL"] + $profileRegisters | unique)
             and .CurrentEL == "0000000000000004"
             and all(.[]; type == "string" and test("^[0-9a-f]{16}$")))
-      then . + {"наблюдаемыеРегистры": $live[0]}
+      then . + {"наблюдаемыеРегистры": $live[0], "уровниГостя": ($live[0] | upperLevels)}
       else error("Свежий снимок VZ не соответствует составу регистров или уровню EL1")
       end
 else error("Свидетельства не соответствуют каталогам ARM64")
