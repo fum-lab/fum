@@ -1,3 +1,13 @@
+def int64Text:
+    type == "string" and test("^(0|-?[1-9][0-9]{0,18})$")
+    and (if startswith("-") then ltrimstr("-") | length < 19 or . <= "9223372036854775808"
+         else length < 19 or . <= "9223372036854775807" end);
+def validSector64:
+    (."аргументы" | type == "array" and length == 3 and all(.[]; int64Text))
+    and (."значение" | int64Text)
+    and (."признакУспеха" == 1 or (."признакУспеха" == 0 and ."значение" == "0"))
+    and all([."входSHA256", ."дискSHA256"][]; type == "string" and test("^[0-9a-f]{64}$"))
+    and ."входSHA256" != ."дискSHA256";
 if ($receipts | length) == 0 then .
 else
     INDEX($graphs[0]."прогоны"[]; ."граф") as $runs
@@ -38,6 +48,15 @@ end
          or $pair[0]."сценарий" != ($prefix + "запись")
          or $pair[1]."сценарий" != ($prefix + "чтение"))
   then error("Повторное открытие VirtIO Block не соответствует записи") else . end
+| [$receipts[] | select(has("virtioBlock64") or ."сценарий" == "--vz-запись64")] as $block64
+| if ($block64 | length) == 0 and $ARGS.named.requireBlock != true then .
+  elif ($block64 | length == 1) and ($block64[0] |
+         ."сценарий" == "--vz-запись64" and ."граф" == "перестановка" and ."подменаОтклонена" == true
+         and (."входов" as $count | .virtioBlock64 |
+              type == "array" and length == $count and length == (unique_by(."входSHA256") | length)
+              and all(.[]; validSector64)
+              and any(.[]; ."признакУспеха" == 0) and any(.[]; ."признакУспеха" == 1)))
+  then . else error("Неверная квитанция VirtIO Block Int64") end
 | ($ARGS.named.sveCheck // "не-запрошена") as $sveCheck
 | if $sveCheck == "не-запрошена" then .
   elif $sveCheck == "неприменима" then . + {"проверкаОтказаSVE": {"статус": $sveCheck}}

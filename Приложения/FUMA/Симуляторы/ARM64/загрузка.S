@@ -151,6 +151,26 @@
     cbnz w0, .Lfailure
     mov x0, x25
 #endif
+#elif defined(FUMA_VZ_GRAPH_RECORD)
+    bl .LreadOperand
+    cbnz w0, .Lfailure
+    adr x10, .Lsector
+    adr x11, .LargumentMagic
+    ldr x12, [x10]
+    ldr x11, [x11]
+    cmp x12, x11
+    b.ne .Lfailure
+    ldp x0, x1, [x10, #8]
+    ldr x2, [x10, #24]
+    bl .Lcompute
+    cmp x1, #1
+    b.hi .Lfailure
+    cbnz x1, .LrecordWrite
+    cbnz x0, .Lfailure
+.LrecordWrite:
+    bl .LwriteResult
+    cbnz w0, .Lfailure
+    b .Lstop
 #elif defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
     bl .LreadOperand
     tbnz w0, #31, .Lfailure
@@ -251,6 +271,13 @@
     .asciz "FUMA:"
 .Lerror:
     .asciz "FUMA:ERROR\n"
+#endif
+#ifdef FUMA_VZ_GRAPH_RECORD
+    .balign 8
+.LargumentMagic:
+    .ascii "FUMARG01"
+.LresultMagic:
+    .ascii "FUMRES01"
 #endif
 #ifdef FUMA_CASES
 #ifndef FUMA_VZ

@@ -45,6 +45,7 @@ if [[ ${2:-} == --исполнение ]]; then
             bash "$p/проверить.sh" "$mode" --vz --квитанция
         done <<< "$modes"
         bash "$p/проверить.sh" --vz-запись --квитанция
+        bash "$p/проверить.sh" --vz-запись64 --квитанция
     } > "$build/квитанции.jsonl"
     [[ -s "$build/квитанции.jsonl" ]]
     require_block=true

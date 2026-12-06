@@ -574,7 +574,7 @@ case "${1:-}" in
               then error("Неверный снимок регистров")
               else to_entries | map({key: $names[.key], value}) | from_entries end'
         ;;
-    --vz-запись)
+    --vz-запись|--vz-запись64)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         graphs="$repo/fuma/packages/три-исполнителя"
@@ -590,6 +590,56 @@ case "${1:-}" in
         trap 'rm -f -- "$disk"' EXIT
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
             -DFUMA_VZ_BLOCK "-DFUMA_GRAPH=\"$assembly\"")
+        if [[ $1 == --vz-запись64 ]]; then
+            # Вход: метка и три Int64. Выход: метка, Int64 и восьмибайтовый признак успеха.
+            assemble vz-block-record "${common[@]}" -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD -DFUMA_EXPECTED=0
+            cases=()
+            for row in '1000000 1000000 1000000 1000001000000 1' \
+                       '1000000 3 -1000000 -999999999997 1' '0 0 0 0 1' \
+                       '1000001 0 0 0 0' '-9223372036854775808 0 0 0 0'; do
+                read -r a b c expected valid <<< "$row"
+                rc=0
+                actual=$(printf '[%s,%s,%s]' "$a" "$b" "$c" |
+                    "$probe" исполнить --определение "$source" --вход текст 2>&1) || rc=$?
+                if [[ $valid == 1 ]]; then
+                    [[ $rc == 0 ]]
+                    jq -e --arg result "$expected" '."результат"."значение" == $result' <<< "$actual" >/dev/null
+                else
+                    [[ $rc == 1 ]]
+                    jq -e '."код" == "диапазон-JSON"' <<< "$actual" >/dev/null
+                fi
+                perl -e 'print "FUMARG01", pack("q<*", @ARGV), "\0" x (4096 - 32)' -- "$a" "$b" "$c" > "$disk"
+                before=$(shasum -a 256 < "$disk" | cut -d' ' -f1)
+                perl -e 'local $/; my $disk = <STDIN>;
+                         substr($disk, 512, 24) = "FUMRES01" . pack("q<*", @ARGV);
+                         print $disk' -- "$expected" "$valid" < "$disk" > "$output/vz-record-expected.raw"
+                bounded "$output/vz" --проверить-arm64 "$output/vz-block-record.Image" "$disk" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$output/vz-record-expected.raw" "$disk"
+                after=$(shasum -a 256 < "$disk" | cut -d' ' -f1)
+                cases+=("$(jq -cn --arg a "$a" --arg b "$b" --arg c "$c" --arg value "$expected" \
+                    --argjson valid "$valid" --arg before "$before" --arg after "$after" '
+                    {"аргументы":[$a,$b,$c],"значение":$value,"признакУспеха":$valid,
+                     "входSHA256":$before,"дискSHA256":$after}')")
+            done
+            printf BADARG01 > "$disk"
+            truncate -s 4096 "$disk"
+            cp "$disk" "$output/vz-record-invalid.raw"
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/vz-block-record.Image" "$disk" --запись \
+                > "$output/vz-record-invalid.stdout" 2> "$output/vz-record-invalid.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/vz-record-invalid.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-record-invalid.stderr"
+            cmp "$output/vz-record-invalid.raw" "$disk"
+            if [[ ${2:-} == --квитанция ]]; then
+                mode=$1
+                graph_receipt "$source" "$assembly" "${#cases[@]}" true vz-block-record |
+                    jq -c --slurpfile cases <(printf '%s\n' "${cases[@]}") '. + {"virtioBlock64":$cases}'
+            else
+                printf 'VirtIO PCI Int64: %s записей, неверная метка отклонена\n' "${#cases[@]}"
+            fi
+            exit 0
+        fi
         receipts=()
         for case_row in '2:11:47' '5:23:95'; do
             IFS=: read -r operand expected replay <<< "$case_row"

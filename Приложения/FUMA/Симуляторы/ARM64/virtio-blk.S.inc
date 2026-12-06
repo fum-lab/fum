@@ -221,7 +221,7 @@
     mov w0, #-1
     b .LreadDone
 .LreadByte:
-#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY)
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -236,8 +236,16 @@
 #ifdef FUMA_VZ_WRITE
 .LwriteResult:
     adr x10, .Lsector
+#ifdef FUMA_VZ_GRAPH_RECORD
+    adr x11, .LresultMagic
+    ldr x11, [x11]
+    str x11, [x10]
+    stp x0, x1, [x10, #8]
+    mov x11, #24
+#else
     strb w0, [x10]
     mov x11, #1
+#endif
 .LclearSector:
     strb wzr, [x10, x11]
     add x11, x11, #1
