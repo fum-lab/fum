@@ -196,7 +196,8 @@ public struct ПредъявлениеFUMA: Codable, Equatable, Sendable {
         guard let точка = сцена.геометрия.пиксельИсходника(x: x, y: y),
               let диапазон = try сцена.строка.выборка(x: точка.x, y: точка.y, программа: программа)
         else { return nil }
-        return .init(версия: версия, диапазон: диапазон)
+        return try .init(версия: версия, диапазон: диапазон,
+            байтыUTF8: сцена.строка.проекцияUTF8?.выборка(диапазон))
     }
 
     fileprivate func проверить() throws {
