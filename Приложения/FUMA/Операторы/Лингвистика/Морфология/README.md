@@ -57,9 +57,20 @@ jq -n --slurpfile sample "$ling/образец.json" '
   jq -e '."наблюдение"."результат"."значение"|fromjson|."раскладка"."строки" == [[0,4],[4,15]]'
 ```
 
+Свежая локальная сборка `fum` из `b60702f7dc7e19e0b578424f4fb696df209752be` с Swift 6.4.4 вернула `[[0,4],[4,15]]`. SHA-256 бинарника — `d8461e95372a220e639eccbd23894ef1ce1c34f9124cf593c0071ea885ef53c1`. При передаче каждого из 22 входов штатной проверки через `--выполнить-оператор` полные JSON-ответы совпали с `разбор-и-раскладка.json` интерпретатора. При сборке были предупреждения об устаревшем OpenGL и линковке с локальной сборкой mpv для macOS 27.2 при целевой macOS 14.0.
+
+Для локальной сборки с уже установленными Homebrew mpv и libarchive из корня FUM:
+
+```bash
+export PKG_CONFIG_PATH="$(brew --prefix mpv)/lib/pkgconfig:$(brew --prefix libarchive)/lib/pkgconfig"
+pkg-config --exists mpv
+swift build --jobs 1 --package-path Приложения/FUMA/macOS \
+  --scratch-path "$PWD/.build/проверка-cli-морфологии" --product fum
+```
+
 Перепроверка на доске относится к сборке GUI с тем же поддерживаемым набором операций. CLI-наблюдение фиксирует границу прежней сборки, а проверку на доске выполняет отдельный прогон.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-06 17:03:30 MSK -->
-<!-- content-sha256: sha256:e5129a47f7fa1eb8716fb635c47443c75ebf861b9e8801814cd1a24434472ad8 -->
+<!-- last-content-edit: 2026-12-06 18:07:17 MSK -->
+<!-- content-sha256: sha256:e4c7b129eea80214b0380bf0f0311744219265bb6d3da3beb7118ffe5c8f705c -->
 <!-- FUM-MD-RECENCY:END -->
