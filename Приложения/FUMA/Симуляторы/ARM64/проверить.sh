@@ -1233,7 +1233,7 @@ case "${1:-}" in
             done
         done
         ;;
-    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов|--vz-ручной-аккорд|--vz-журнал-указателя|--vz-журнал-сеанса-из-отчётов)
+    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов|--vz-ручной-аккорд|--vz-журнал-указателя|--vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс)
         [[ $# == 1 ]]
         report_chord=false
         report_frame=false
@@ -1245,7 +1245,7 @@ case "${1:-}" in
             --vz-кадр-аккорда-из-отчётов) report_chord=true; report_frame=true ;;
             --vz-ручной-аккорд) report_chord=true; report_frame=true; report_manual=true ;;
             --vz-журнал-указателя) report_frame=true; report_pointer=true ;;
-            --vz-журнал-сеанса-из-отчётов) report_chord=true; report_frame=true; report_mixed=true ;;
+            --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс) report_chord=true; report_frame=true; report_mixed=true ;;
         esac
         if [[ $1 != --vz-канал-ввода ]]; then
             build_vz
@@ -1273,9 +1273,10 @@ case "${1:-}" in
             fi
             if [[ $report_frame == true ]]; then
                 build_sheet_frame_probe "$scratch"
-                input_flags+=(-DFUMA_VZ_GPU -DFUMA_A64_SHEET_DISPLAY -DFUMA_A64_SHEET_PIXELS -DFUMA_GPU_HOLD_FRAME
+                input_flags+=(-DFUMA_VZ_GPU -DFUMA_A64_SHEET_DISPLAY -DFUMA_A64_SHEET_PIXELS
                     -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2
                     "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\"")
+                [[ $1 == --vz-живой-сеанс ]] || input_flags+=(-DFUMA_GPU_HOLD_FRAME)
             fi
             assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
                 -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
@@ -1311,6 +1312,22 @@ case "${1:-}" in
                     my $record=pack("Ca60", length($text), $text);
                     print "\0" x 512, pack("Q<3", 0, 1, 1), $record, "\0" x (61 * 7 + 512 * 6);
                 ' "$original" > "$scratch/seed.raw"
+            fi
+            if [[ $1 == --vz-живой-сеанс ]]; then
+                printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
+                cp "$scratch/seed.raw" "$scratch/live.raw"
+                printf 'Каталог живого сеанса Apple VM: %s\n' "$scratch"
+                /usr/bin/perl -e 'alarm 310; exec @ARGV or die $!' \
+                    "$output/vz-hid-window" "$output/$stem.Image" "$scratch/live.raw" --живой-сеанс |
+                    cmp <(printf 'FUMA:VZ:HID:OK\n') -
+                if ! cmp -s "$scratch/seed.raw" "$scratch/live.raw"; then
+                    cp "$scratch/seed.raw" "$scratch/replay.raw"
+                    dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+                    bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/replay.raw" --запись-и-графика |
+                        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                    cmp "$scratch/live.raw" "$scratch/replay.raw"
+                fi
+                exit 0
             fi
             input_mode=()
             expected_frame=перенос-из-отчёта
@@ -1405,6 +1422,22 @@ case "${1:-}" in
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             fi
             cmp "$scratch/live.raw" "$scratch/replay.raw"
+            if [[ $report_mixed == true ]]; then
+                cp "$scratch/seed.raw" "$scratch/empty.raw"
+                bounded "$output/vz-hid-window" "$output/$stem.Image" "$scratch/empty.raw" --сеанс-без-ввода |
+                    cmp <(printf 'FUMA:VZ:HID:OK\n') -
+                cmp "$scratch/seed.raw" "$scratch/empty.raw"
+
+                cp "$scratch/seed.raw" "$scratch/full.raw"
+                printf '\007' | dd of="$scratch/full.raw" bs=1 seek=520 conv=notrunc 2>/dev/null
+                /usr/bin/perl -e 'print "FUMAINP1", pack("Q<5", 2, 0, 40 << 16, 0, 0), "\0" x 464' |
+                    dd of="$scratch/full.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$scratch/full.raw" "$scratch/full-expected.raw"
+                dd if="$scratch/full.raw" of="$scratch/full-expected.raw" \
+                    bs=512 skip=1 seek=2 count=1 conv=notrunc 2>/dev/null
+                bounded "$scratch/frame" "$output/$stem.Image" "$scratch/full.png" "$scratch/full.raw" сеанс-строка
+                cmp "$scratch/full-expected.raw" "$scratch/full.raw"
+            fi
 
             cp "$scratch/seed.raw" "$scratch/invalid.raw"
             dd if="$scratch/live.raw" of="$scratch/invalid.raw" bs=512 count=1 conv=notrunc 2>/dev/null

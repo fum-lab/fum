@@ -18,7 +18,6 @@
     bl .LreadOperand
     cbnz w0, .Lfailure
 #ifdef FUMA_A64_MIXED_JOURNAL
-    bl .LappendWindowInput
     b .LinputCaptured
 .LappendWindowInput:
     adr x10, .LinputResponse
@@ -90,6 +89,11 @@
     ldrb w10, [x9, #0x14]
     cmp w10, #15
     b.ne .LblockError
+#ifdef FUMA_A64_MIXED_JOURNAL
+    // Сначала предъявляем восстановленный лист, затем запрашиваем первое действие.
+    mov w0, #0
+    ret
+#endif
 
 // Один запрос одновременно. Кольцо, буфер и уведомление принадлежат только вводу.
 .LreadWindowInput:
