@@ -121,6 +121,24 @@ def validTimerReceipt:
     and ."уровень" == 1 and ."подменаОтклонена" == true
     and ."послеНастройки" == {"ICC_SRE_EL1":{"SRE":"1"}}
     and (."образSHA256" | type == "string" and test("^[0-9a-f]{64}$"));
+def immediateDAIFBranch($name; $level):
+    if $name != "DAIF" or $level != "EL1" or ."операция" != "A64.MSRimmediate"
+       or (."кодировка" | one | not) then null
+    else ."кодировка"[0] as $encoding
+       | ({"DAIFSet": "'110'", "DAIFClr": "'111'"}[$encoding.asmvalue]) as $op2
+       | if $op2 != null and ($encoding.encodings | map_values(.value)) ==
+            {"op0":"'00'", "op1":"'011'", "CRn":"'0100'", "op2":$op2}
+         then {"тип":"AST.Assignment", "имя":$encoding.asmvalue, "источник":"MSR-immediate"}
+         else null end
+    end;
+def compareObservedAccess:
+    (."ветвьПослеНастройкиGIC" // ."результатПравилДоступа") as $branch
+    | if ."условиеНаличия" == false or ($branch."имя" |
+           IN("Undefined", "AArch64_SystemAccessTrap", "AArch64_SystemAccessTraptoEL1orEL2"))
+      then "расхождение"
+      elif $branch."тип" == "AST.Assignment" or $branch."тип" == "AST.Return"
+      then "согласуется"
+      else "неопределено" end;
 def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $timer):
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
         or any($profile."формы"[]; has("условие") | not)
@@ -164,7 +182,8 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
               "условиеРегистра": $registerCondition,
               "условиеКодировки": $accessCondition,
               "условиеНаличия": $available,
-              "выбраннаяВетвь": (.value."правилаДоступа" | orderedAccessBranch($accessContext)),
+              "выбраннаяВетвь": (if .value."правилаДоступа" == null then .value | immediateDAIFBranch($name; $level)
+                                 else .value."правилаДоступа" | orderedAccessBranch($accessContext) end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
             } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
@@ -176,7 +195,14 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
                          | orderedAccessBranch($accessContext + {timer:$timer})
                        else null end)}
                  else {} end)]
-        } + (if $timer == null then {} else {"таймерVZ": $timer} end);
+        } + (if $timer == null then {} else {"таймерVZ": $timer} end)
+    | if $level == "EL1" then
+        ."деталиСистемныхДоступов" |= map(
+          if any(."свидетельства"[]; ."профиль" == "VZ-ARM64-EL1" and ."уровень" == 1)
+          then . + {"сверкаНаблюдения": compareObservedAccess} else . end)
+        | . + {"сверкаСистемныхНаблюдений": ([."деталиСистемныхДоступов"[]."сверкаНаблюдения" | select(. != null)]
+            | group_by(.) | map({key: .[0], value: length}) | from_entries)}
+      else . end;
 def wordsFromTranslation($report):
     if $report."схема" != "fuma.arm64.1"
        or ($report."переводчикSHA256" | type != "string" or (test("^[0-9a-f]{64}$") | not))
