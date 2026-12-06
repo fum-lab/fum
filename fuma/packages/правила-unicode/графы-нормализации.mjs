@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {add, and, array, at, call, cat, chars, choose, coalesce, count, definition, digit, div, eq,
   equalsAny, get, indices, isScalar, lt, map, matchesInterval, mod, nil, no, not, optional, or,
@@ -18,7 +19,7 @@ const SBase = 0xac00, LBase = 0x1100, VBase = 0x1161, TBase = 0x11a7;
 const LCount = 19, VCount = 21, TCount = 28, NCount = VCount*TCount, SCount = LCount*NCount;
 const isHangul = point => inHalfOpen(point,SBase,SBase+SCount);
 
-const hangul = definition('разложить-хангыль-UCD', {
+export const hangul = definition('разложить-хангыль-UCD', {
   скаляр:get('скаляр'),
   'хангыль':isHangul(scalar),
   слог:choose(v('хангыль'),sub(scalar,SBase),0),
@@ -29,7 +30,7 @@ const hangul = definition('разложить-хангыль-UCD', {
   choose(eq(v('хвост'),0),array(v('начало'),v('гласная')),
     array(v('начало'),v('гласная'),add(TBase,v('хвост')))),array(scalar))});
 
-const expandPoint = definition('раскрыть-скаляр-UCD', {
+export const expandPoint = definition('раскрыть-скаляр-UCD', {
   скаляр:get('скаляр'),
   совместимая:get('совместимая'),
   раскрытие:optional(get('раскрытия'),digit(scalar)),
@@ -91,7 +92,7 @@ const rank = definition('канонический-ранг-UCD', {
   at(call('предшественник',precedes.идентификатор,{текущий:v('тройка'),
     следующий:array(at(groups,add(other,1)),at(classes,other),other)}),'вклад'),0)))});
 
-const classOf = definition('класс-скаляра-UCD', {
+export const classOf = definition('класс-скаляра-UCD', {
   скаляр:get('скаляр'),
   интервалы:at(get('страницы'),digit(div(scalar,256))),
 }, {класс:valueOf('класс',v('интервалы'),scalar)});
@@ -124,7 +125,7 @@ const ordering = definition('канонически-упорядочить-UCD',
 const lead = v('левый');
 const follower = v('правый');
 const lv = v('lv');
-const pair = definition('композиция-пары-UCD', {
+export const pair = definition('композиция-пары-UCD', {
   левый:get('левый'),
   правый:get('правый'),
   l:inHalfOpen(lead,LBase,LBase+LCount),
@@ -246,6 +247,8 @@ const identities = program('доказать-тождество-назначен
   скаляров:sum(map(ranges,'диапазон',at(call('диапазон',identity.идентификатор,{диапазон:interval}),'скаляров'))),
 });
 
-const outputGraph = {раскрытия:expansionRound,'формы-нормализации':result,тождества:identities}[process.argv[2]];
-if (!outputGraph) throw new Error('Неизвестный граф нормализации');
-process.stdout.write(JSON.stringify(outputGraph) + '\n');
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const outputGraph = {раскрытия:expansionRound,'формы-нормализации':result,тождества:identities}[process.argv[2]];
+  if (!outputGraph) throw new Error('Неизвестный граф нормализации');
+  process.stdout.write(JSON.stringify(outputGraph) + '\n');
+}
