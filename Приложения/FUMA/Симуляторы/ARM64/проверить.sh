@@ -111,8 +111,22 @@ case "${1:-}" in
                     dd if="$disk" bs=512 count=1 2>/dev/null | cmp "$disk.first" -
                     before=$(shasum -a 256 "$disk")
                     replay_vz "$expected"
+                    run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
+                    printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-vz-qemu.stdout"
+                    printf 'VirtIO MMIO: журнал Apple VM → %s\n' "$expected"
                     [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                    if [[ "$count" == 2 ]]; then
+                        dd if="$disk" of="$disk.previous" bs=512 skip=1 count=1 2>/dev/null
+                    fi
                 done
+                dd if="$disk" bs=512 skip=2 count=1 2>/dev/null | cmp "$disk.previous" -
+                printf X | dd of="$disk" bs=1 seek=512 conv=notrunc 2>/dev/null
+                before=$(shasum -a 256 "$disk")
+                replay_vz 11
+                run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
+                printf 'FUMA:11\n' | cmp - "$output/timer-journal-vz-qemu.stdout"
+                [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                printf 'Apple VM и QEMU: запасной журнал → 11\n'
                 exit 0
             fi
             for count in 31 1 2; do
