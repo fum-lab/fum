@@ -34,8 +34,10 @@
     b.ne .Lfailure
     cmp x19, x20
     b.lo .LnextCase
+#ifndef FUMA_VZ
     adr x21, .LcasesOK
     bl .LwriteString
+#endif
     b .Lstop
 #endif
 // Ограниченный профиль VZ Generic ARM64: функция 0 каждого устройства на шине 0.
@@ -241,14 +243,6 @@
     str w0, [x9]
     ret
 
-#ifdef FUMA_CASES
-.LcasesOK:
-    .asciz "FUMA:CASES:OK\n"
-    .balign 8
-.Lcases:
-    .include FUMA_CASES
-.LcasesEnd:
-#endif
 #ifdef FUMA_TIMER_STOP_AFTER_BACKUP
 .LbackupComplete:
     .asciz "FUMA:BACKUP\n"
@@ -257,6 +251,16 @@
     .asciz "FUMA:"
 .Lerror:
     .asciz "FUMA:ERROR\n"
+#endif
+#ifdef FUMA_CASES
+#ifndef FUMA_VZ
+.LcasesOK:
+    .asciz "FUMA:CASES:OK\n"
+#endif
+    .balign 8
+.Lcases:
+    .include FUMA_CASES
+.LcasesEnd:
 #endif
     .p2align 2
 .Lcompute:

@@ -305,7 +305,8 @@ case "${1:-}" in
         [[ "$status" == 124 && ! -s "$output/qemu-timer-masked.stdout" ]]
         ;;
     --графы)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ]]
+        if [[ ${2:-} == --vz ]]; then build_vz; fi
         local_package="$repo/Прототипы/память-структурирующих-операторов"
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
@@ -320,16 +321,23 @@ case "${1:-}" in
             [[ "$actual" == "$expected" ]]
             "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
                 jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/current-graph.s"
-            assemble qemu-graph "-DFUMA_GRAPH=\"$output/current-graph.s\""
-            bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
-                -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
-                -no-reboot -kernel "$output/qemu-graph.Image" </dev/null > "$output/qemu-graph.stdout"
-            printf 'FUMA:%02d\n' "$expected" | cmp - "$output/qemu-graph.stdout"
+            if [[ ${2:-} == --vz ]]; then
+                assemble vz-graph -DFUMA_VZ "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/current-graph.s\""
+                bounded "$output/vz" --проверить-arm64 "$output/vz-graph.Image" |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            else
+                assemble qemu-graph "-DFUMA_GRAPH=\"$output/current-graph.s\""
+                bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
+                    -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
+                    -no-reboot -kernel "$output/qemu-graph.Image" </dev/null > "$output/qemu-graph.stdout"
+                printf 'FUMA:%02d\n' "$expected" | cmp - "$output/qemu-graph.stdout"
+            fi
             printf '%s → %s\n' "${profile%:*}" "$actual"
         done
         ;;
     --границы|--деление|--деление-первое|--деление-вниз|--деление-вниз-первое)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ]]
+        if [[ ${2:-} == --vz ]]; then build_vz; fi
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
@@ -363,6 +371,22 @@ case "${1:-}" in
         done <<< "$rows"
         jq -r '.[] | ".quad " + ((."вход" + [."ответ" // 0, (if ."ответ" == null then 0 else 1 end)]) | map(tostring) | join(", "))' \
             "$fixtures" > "$output/boundary-cases.s"
+        awk 'NR==1 {sub(/, -?[0-9]+, 1$/, ", 999999, 1")} {print}' "$output/boundary-cases.s" > "$output/boundary-control.s"
+        if [[ ${2:-} == --vz ]]; then
+            assemble vz-boundary -DFUMA_VZ -DFUMA_EXPECTED=0 \
+                "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
+            bounded "$output/vz" --проверить-arm64 "$output/vz-boundary.Image" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            assemble vz-boundary-control -DFUMA_VZ -DFUMA_EXPECTED=0 \
+                "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-control.s\""
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/vz-boundary-control.Image" \
+                > "$output/vz-boundary-control.stdout" 2> "$output/vz-boundary-control.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/vz-boundary-control.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-boundary-control.stderr"
+            printf 'Apple VM: %s, входов %s, подмена результата отклонена\n' "$1" "$(jq length "$fixtures")"
+            exit 0
+        fi
         run_boundary() {
             assemble "$1" "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$2\""
             bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
@@ -371,7 +395,6 @@ case "${1:-}" in
         }
         run_boundary qemu-boundary "$output/boundary-cases.s" > "$output/qemu-boundary.stdout"
         printf 'FUMA:CASES:OK\n' | cmp - "$output/qemu-boundary.stdout"
-        awk 'NR==1 {sub(/, -?[0-9]+, 1$/, ", 999999, 1")} {print}' "$output/boundary-cases.s" > "$output/boundary-control.s"
         run_boundary qemu-boundary-control "$output/boundary-control.s" > "$output/qemu-boundary-control.stdout"
         printf 'FUMA:ERROR\n' | cmp - "$output/qemu-boundary-control.stdout"
         cat "$output/qemu-boundary.stdout" "$output/qemu-boundary-control.stdout"
