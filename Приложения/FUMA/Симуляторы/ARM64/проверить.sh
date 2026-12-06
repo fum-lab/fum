@@ -41,7 +41,7 @@ case "${1:-}" in
         cat "$output/qemu.stdout"
         ;;
     --таймер|--журнал-таймера)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && "$2" == --vz ) ]]
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
@@ -84,6 +84,18 @@ case "${1:-}" in
                     "$probe" исполнить --определение "$repo/fuma/packages/zhurnal-preryivanij-arm64/определение.json" --вход текст |
                     jq -ce '."результат"."значение" | fromjson'
             }
+            replay_vz() {
+                local result=$1
+                assemble "timer-journal-vz-$result" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+                    -DFUMA_VZ_BLOCK -DFUMA_TIMER_IRQ=0 -DFUMA_TIMER_EVENTS=2 -DFUMA_TIMER_REPLAY \
+                    "-DFUMA_EXPECTED=$result" "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+                bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-$result.Image" "$disk" |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                printf 'VirtIO PCI: журнал → %s\n' "$result"
+            }
+            if [[ $# == 2 ]]; then
+                build_vz
+            fi
             for count in 31 1 2; do
                 assemble timer-journal-SAVE -DFUMA_BLOCK -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
                     -DFUMA_TIMER_SAVE "-DFUMA_GRAPH=\"$output/timer-graph.s\""
@@ -98,6 +110,9 @@ case "${1:-}" in
                 before=$(shasum -a 256 "$disk")
                 run_journal REPLAY on > "$output/timer-journal-replay.stdout"
                 cmp "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
+                if [[ $# == 2 ]]; then
+                    replay_vz "$expected"
+                fi
                 [[ "$(shasum -a 256 "$disk")" == "$before" ]]
                 cat "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
                 if [[ "$count" == 1 ]]; then
@@ -165,6 +180,11 @@ case "${1:-}" in
             run_journal REPLAY on > "$output/timer-journal-recovered.stdout"
             printf 'FUMA:07\n' | cmp - "$output/timer-journal-recovered.stdout"
             cat "$output/timer-journal-recovered.stdout"
+            if [[ $# == 2 ]]; then
+                before=$(shasum -a 256 "$disk")
+                replay_vz 7
+                [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+            fi
             printf X | dd of="$disk" bs=1 seek=1024 conv=notrunc 2>/dev/null
             run_journal REPLAY on > "$output/timer-journal-corrupt.stdout"
             printf 'FUMA:ERROR\n' | cmp - "$output/timer-journal-corrupt.stdout"

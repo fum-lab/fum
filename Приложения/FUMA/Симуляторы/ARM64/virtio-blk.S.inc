@@ -260,6 +260,9 @@
     mov w11, #255
     strb w11, [x10]
     mov x9, x27
+#ifdef FUMA_VZ_BLOCK
+    mov x16, x28
+#endif
     mov w12, #2
     mov w13, #513
 #endif
