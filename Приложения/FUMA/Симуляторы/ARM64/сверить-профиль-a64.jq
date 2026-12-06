@@ -107,6 +107,16 @@ def inferredFeature($feature; $value):
   elif .[$feature] != $value then error("Противоречивое следствие для признака: " + $feature)
   else . end;
 
+def inferGicInterface:
+  ({"_type": "AST.Function", "name": "UInt", "parameters": [],
+    "arguments": [{"_type": "Types.Field",
+                   "value": {"state": "AArch64", "name": "ID_AA64PFR0_EL1", "field": "GIC"}}]}
+   | numeric) as $gic
+  | if ($gic | IN(0, 1, 3)) then
+      inferredFeature("FEAT_GICv3"; $gic != 0)
+      | inferredFeature("FEAT_GICv4p1"; $gic == 3)
+    else . end;
+
 def closeFeatureImplications($edges):
   . as $previous
   | reduce $edges[] as $edge (.;
@@ -141,7 +151,7 @@ else
     (if $el1 then map(."условие" | evaluate({}; {})) | map(select(. != null)) | unique else [] end) as $values |
     if ($values|length) > 1 then error("Противоречивые условия признака: " + $feature)
     else {key:$feature,value:$values[0]} end
-  ) | from_entries | closeFeatureImplications($rules[0]."следствия" // [])) as $features |
+  ) | from_entries | (if $el1 then inferGicInterface else . end) | closeFeatureImplications($rules[0]."следствия" // [])) as $features |
   if ($ARGS.named | has("instructionWords")) then
     $ARGS.named.instructionWords as $batch
     | if ($batch | length) != 1 or ($ARGS.named | has("instruction") or has("instructionWord"))
