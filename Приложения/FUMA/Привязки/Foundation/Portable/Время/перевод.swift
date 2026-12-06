@@ -385,7 +385,7 @@ extension Optional: СоставнаяСсылкаAPI {
             номер += 1
             guard let текст = аргументы[String(номер)] else { throw Отказ.аргументы }
             let значение = try взять(тип, текст)
-            if let владелец = значение as? any СостояниеВладенияAPI {
+            if Swift.type(of: значение as Any) is any СостояниеВладенияAPI.Type, let владелец = значение as? any СостояниеВладенияAPI {
                 guard !владелец.передано else { throw Отказ.ссылка }
             }
             return значение
@@ -407,7 +407,7 @@ extension Optional: СоставнаяСсылкаAPI {
             var номер = 0
             for вход in repeat each входы {
                 номер += 1
-                if let владелец = вход as? any СостояниеВладенияAPI, владелец.передано,
+                if Swift.type(of: вход as Any) is any СостояниеВладенияAPI.Type, let владелец = вход as? any СостояниеВладенияAPI, владелец.передано,
                    let ссылка = аргументы[String(номер)], ссылка.hasPrefix("@") {
                     ячейки.removeValue(forKey: String(ссылка.dropFirst(ссылка.hasPrefix("@!") ? 2 : 1)))
                 }

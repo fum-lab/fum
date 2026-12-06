@@ -37,12 +37,6 @@ case "$2" in
   Simulator) code=$(minimal && printf '.') ;;
   Linux)
     code=$(linux && printf '.')
-    if [[ $1 == время ]]; then
-      # Поток DateInterval включает проверку типа перед приведением к протоколу.
-      code=$(printf '%s' "${code%.}" | sed -E \
-        's/if let владелец = (значение|вход) as\?/if Swift.type(of: \1 as Any) is any СостояниеВладенияAPI.Type, let владелец = \1 as?/' &&
-        printf '.')
-    fi
     ;;
   *) exit 2 ;;
 esac
