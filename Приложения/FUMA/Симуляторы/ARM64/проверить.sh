@@ -453,6 +453,20 @@ case "${1:-}" in
         [[ "$status" == 4 && ! -s "$output/vz-block-invalid.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-block-invalid.stderr"
         ;;
+    --vz-графика)
+        [[ $# == 1 ]]
+        build_vz
+        assemble vz-gpu -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11
+        bounded "$output/vz" --проверить-arm64 "$output/vz-gpu.Image" --графика |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        assemble vz-gpu-control -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=12
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-gpu-control.Image" --графика \
+            > "$output/vz-gpu-control.stdout" 2> "$output/vz-gpu-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-gpu-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-gpu-control.stderr"
+        printf 'VirtIO GPU PCI: 1af4:1050\n'
+        ;;
     --vz-pci)
         [[ $# == 1 ]]
         assemble vz-pci -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_EXPECTED_PCI_CAPS=3

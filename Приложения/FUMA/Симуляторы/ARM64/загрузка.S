@@ -43,7 +43,7 @@
     mov x9, #0x40000000
     mov w10, #32
     movz w11, #0x1af4
-    movk w11, #0x1042, lsl #16
+    movk w11, #FUMA_EXPECTED_PCI, lsl #16
 .LscanPCI:
     ldr w12, [x9]
     cmp w12, w11
