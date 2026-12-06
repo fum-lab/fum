@@ -53,7 +53,7 @@ check_offset() {
     perl "$d/эталон.pl" intervals "$output/повреждённый.txt" \
         > "$output/эталон.stdout" 2> "$output/эталон.stderr" || status=$?
     [[ $status -ne 0 ]]
-    printf '%s@%s\n' "$code" "$(("${#source_line}" + 1))" | cmp - "$output/эталон.stderr"
+    printf '%s@%s\n' "$code" "$((${#source_line} + 1))" | cmp - "$output/эталон.stderr"
 }
 check_offset fields "0042;TOO FEW"
 check_offset range "0042;<RANGE, Last>;Lu;0;L;;;;;N;;;;;"
