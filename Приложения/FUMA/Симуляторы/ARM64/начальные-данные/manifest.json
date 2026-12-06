@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1,
+    "file": "ucd/UnicodeData.txt",
+    "release": "17.0.0",
+    "source": "https://www.unicode.org/Public/17.0.0/ucd/UnicodeData.txt",
+    "license": 3,
+    "bytes": 2198209,
+    "sha256": "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c"
+  },
+  {
+    "id": 2,
+    "file": "ucd/ReadMe.txt",
+    "release": "17.0.0",
+    "source": "https://www.unicode.org/Public/17.0.0/ucd/ReadMe.txt",
+    "license": 3,
+    "bytes": 740,
+    "sha256": "9fe1a90bd32659d7953616283dc2bffaa165518aae9ace026040c42c559ba606"
+  },
+  {
+    "id": 3,
+    "file": "ucd/LICENSE.txt",
+    "release": "17.0.0",
+    "source": "https://www.unicode.org/license.txt",
+    "license": 3,
+    "bytes": 1995,
+    "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+  },
+  {
+    "id": 4,
+    "file": "cldr/LICENSE",
+    "release": "48.2.0",
+    "source": "https://raw.githubusercontent.com/unicode-org/cldr/11299982335beb974c1c63c45265184e759c0f41/LICENSE",
+    "license": 4,
+    "bytes": 2033,
+    "sha256": "b49d0e9f8ead51ca8b7df6fec89cc3ae6809198b4b9d43c74216da0118f23f5b"
+  },
+  {
+    "id": 5,
+    "file": "cldr/common/main/root.xml",
+    "release": "48.2.0",
+    "source": "https://raw.githubusercontent.com/unicode-org/cldr/11299982335beb974c1c63c45265184e759c0f41/common/main/root.xml",
+    "license": 4,
+    "bytes": 290870,
+    "sha256": "f69ab139130793ab721b6d1be8c1385b9a051e0b7c5893615533bcfa7bab0448"
+  },
+  {
+    "id": 6,
+    "file": "cldr/common/main/ru.xml",
+    "release": "48.2.0",
+    "source": "https://raw.githubusercontent.com/unicode-org/cldr/11299982335beb974c1c63c45265184e759c0f41/common/main/ru.xml",
+    "license": 4,
+    "bytes": 987515,
+    "sha256": "a90f5d3e76d18e00ee430c369809a1e19f3a1bdf32f86abc0cb3a5f416de18fb"
+  },
+  {
+    "id": 7,
+    "file": "cldr/common/supplemental/plurals.xml",
+    "release": "48.2.0",
+    "source": "https://raw.githubusercontent.com/unicode-org/cldr/11299982335beb974c1c63c45265184e759c0f41/common/supplemental/plurals.xml",
+    "license": 4,
+    "bytes": 26048,
+    "sha256": "d701d8b461afd2ba5eb21f9c1d645c8a661de225596afcf0f492ee36c69d727d"
+  },
+  {
+    "id": 8,
+    "file": "cldr/common/dtd/ldml.dtd",
+    "release": "48.2.0",
+    "source": "https://raw.githubusercontent.com/unicode-org/cldr/11299982335beb974c1c63c45265184e759c0f41/common/dtd/ldml.dtd",
+    "license": 4,
+    "bytes": 134528,
+    "sha256": "b4c7dabe4cbf83aaa7029aa9ce4d752a7919eea70f5c37be80a3da82fefc7b90"
+  }
+]
