@@ -1,9 +1,13 @@
-// Один запрос GET_DISPLAY_INFO через упакованную управляющую очередь.
-.macro gpu_enable_queue index, descriptors, driver_event, device_event
+// Проверка экрана и один кадр через упакованную управляющую очередь.
+.set GPU_FRAME_WIDTH, 640
+.set GPU_FRAME_HEIGHT, 480
+.set GPU_FRAME_BYTES, GPU_FRAME_WIDTH * GPU_FRAME_HEIGHT * 4
+
+.macro gpu_enable_queue index, minimum, descriptors, driver_event, device_event
     mov w10, #\index
     strh w10, [x9, #0x16]
     ldrh w10, [x9, #0x18]
-    cmp w10, #2
+    cmp w10, #\minimum
     b.lo .LblockError
     cmp w10, #1024
     b.hi .LblockError
@@ -54,8 +58,8 @@
     cmp w10, #11
     b.ne .LblockError
 
-    gpu_enable_queue 1, .LgpuCursor, .LgpuCursorDriver, .LgpuCursorDevice
-    gpu_enable_queue 0, .LgpuControl, .LgpuControlDriver, .LgpuControlDevice
+    gpu_enable_queue 1, 2, .LgpuCursor, .LgpuCursorDriver, .LgpuCursorDevice
+    gpu_enable_queue 0, 12, .LgpuControl, .LgpuControlDriver, .LgpuControlDevice
     ldrh w10, [x9, #0x1e]
     mul x10, x10, x17
     add x11, x16, x10
@@ -66,65 +70,130 @@
     b.hi .LblockError
     add x16, x16, x10
 
-    adr x11, .LgpuControl
-    adr x10, .LgpuRequest
-    str x10, [x11]
-    adr x10, .LgpuResponse
-    str x10, [x11, #16]
-    dsb sy
+    mov x28, x30
+    adr x21, .LgpuControl
     mov w10, #15
+    dsb sy
     strb w10, [x9, #0x14]
     dsb sy
     ldrb w10, [x9, #0x14]
     cmp w10, #15
     b.ne .LblockError
 
-    // Второй дескриптор готов до передачи головы цепочки устройству.
+    adr x0, .LgpuGetDisplay
+    mov w1, #24
+    mov w2, #408
+    mov w3, #0x1101
+    bl .LgpuSubmit
+    ldp w11, w12, [x0, #32]
+    cmp w11, #FUMA_GPU_DISPLAY_WIDTH
+    b.ne .Lfailure
+    cmp w12, #GPU_FRAME_HEIGHT
+    b.ne .Lfailure
+    ldr w11, [x0, #40]
+    cmp w11, #1
+    b.ne .Lfailure
+
+    // Два цвета в одном кадре для проверки хостом.
+    adr x10, .LgpuPixels
+    mov w11, #0x4032
+    movk w11, #0xd8, lsl #16
+    mov w12, #0x66cc
+    movk w12, #0x33, lsl #16
+    mov w13, #GPU_FRAME_HEIGHT
+.LgpuFillRow:
+    mov w14, #(GPU_FRAME_WIDTH / 2)
+.LgpuFillLeft:
+    str w11, [x10], #4
+    subs w14, w14, #1
+    b.ne .LgpuFillLeft
+    mov w14, #(GPU_FRAME_WIDTH / 2)
+.LgpuFillRight:
+    str w12, [x10], #4
+    subs w14, w14, #1
+    b.ne .LgpuFillRight
+    subs w13, w13, #1
+    b.ne .LgpuFillRow
+
+    adr x0, .LgpuCreate
+    mov w1, #40
+    bl .LgpuSubmit2D
+
+    adr x0, .LgpuAttach
+    adr x10, .LgpuPixels
+    str x10, [x0, #32]
+    mov w1, #48
+    bl .LgpuSubmit2D
+
+    adr x0, .LgpuScanout
+    mov w1, #48
+    bl .LgpuSubmit2D
+
+    adr x0, .LgpuTransfer
+    mov w1, #56
+    bl .LgpuSubmit2D
+
+    adr x0, .LgpuFlush
+    mov w1, #48
+    bl .LgpuSubmit2D
+
+#ifdef FUMA_GPU_HOLD_FRAME
+    // Удерживаем кадр, пока хост сверяет пиксели окна.
+    mrs x11, cntfrq_el0
+    mrs x10, cntvct_el0
+    add x11, x10, x11, lsl #3
+.LgpuHoldFrame:
+    isb
+    mrs x10, cntvct_el0
+    cmp x10, x11
+    b.lo .LgpuHoldFrame
+#endif
+    mov w0, #0
+    ret x28
+
+.LgpuSubmit2D:
+    mov w2, #24
+    mov w3, #0x1100
+.LgpuSubmit:
+    // В проверке шесть команд по два дескриптора, кольцо не оборачивается.
+    ldr x8, [x0, #8]
+    adr x4, .LgpuResponse
+    str wzr, [x4]
+    str x0, [x21]
+    str w1, [x21, #8]
+    str x4, [x21, #16]
+    str w2, [x21, #24]
     mov w10, #0x82 // AVAIL | WRITE.
-    strh w10, [x11, #30]
+    strh w10, [x21, #30]
     dmb sy
     mov w10, #0x81 // AVAIL | NEXT.
-    strh w10, [x11, #14]
+    strh w10, [x21, #14]
     dsb sy
     strh wzr, [x16]
-
 .LgpuWaitUsed:
-    ldrh w10, [x11, #14]
+    ldrh w10, [x21, #14]
     tbz w10, #15, .LgpuWaitUsed
     dmb sy
-    ldr w10, [x11, #8]
-    cmp w10, #408
-    b.ne .LblockError
-    adr x10, .LgpuResponse
-    ldr w11, [x10]
-    mov w12, #0x1101 // OK_DISPLAY_INFO.
-    cmp w11, w12
-    b.ne .LblockError
-    ldp w11, w12, [x10, #32]
-    cmp w11, #FUMA_GPU_DISPLAY_WIDTH
-    b.ne .LblockError
-    cmp w12, #480
-    b.ne .LblockError
-    ldr w11, [x10, #40]
-    cmp w11, #1
-    b.ne .LblockError
-    mov w0, #0
+    ldr w10, [x21, #8]
+    cmp w10, w2
+    b.ne .Lfailure
+    ldr w10, [x4]
+    cmp w10, w3
+    b.ne .Lfailure
+    ldr x10, [x4, #8]
+    cmp x10, x8
+    b.ne .Lfailure
+    add x21, x21, #32
+    mov x0, x4
     ret
 
 .balign 16
 .LgpuControl:
-    .quad 0
-    .long 24
-    .short 0, 0
-    .quad 0
-    .long 408
-    .short 0, 0
-    .zero (1024 - 2) * 16
+    .zero 1024 * 16
 .LgpuControlDriver:
-    .short 0, 1 // Запрет уведомлений от устройства.
+    .short 0, 1
 .LgpuControlDevice:
     .zero 4
-
 .balign 16
 .LgpuCursor:
     .zero 1024 * 16
@@ -134,8 +203,35 @@
     .zero 4
 
 .balign 8
-.LgpuRequest:
+.LgpuGetDisplay:
     .long 0x0100, 0 // GET_DISPLAY_INFO.
     .quad 0, 0
+.LgpuCreate:
+    .long 0x0101, 1 // RESOURCE_CREATE_2D с FENCE.
+    .quad 1, 0
+    .long 1, FUMA_GPU_RESOURCE_FORMAT, GPU_FRAME_WIDTH, GPU_FRAME_HEIGHT
+.LgpuAttach:
+    .long 0x0106, 1 // RESOURCE_ATTACH_BACKING.
+    .quad 2, 0
+    .long 1, 1
+    .quad 0
+    .long GPU_FRAME_BYTES, 0
+.LgpuScanout:
+    .long 0x0103, 1 // SET_SCANOUT.
+    .quad 3, 0
+    .long 0, 0, GPU_FRAME_WIDTH, GPU_FRAME_HEIGHT, 0, 1
+.LgpuTransfer:
+    .long 0x0105, 1 // TRANSFER_TO_HOST_2D.
+    .quad 4, 0
+    .long 0, 0, GPU_FRAME_WIDTH, GPU_FRAME_HEIGHT
+    .quad 0
+    .long 1, 0
+.LgpuFlush:
+    .long 0x0104, 1 // RESOURCE_FLUSH.
+    .quad 5, 0
+    .long 0, 0, GPU_FRAME_WIDTH, GPU_FRAME_HEIGHT, 1, 0
 .LgpuResponse:
     .zero 408
+.balign 4096
+.LgpuPixels:
+    .zero GPU_FRAME_BYTES

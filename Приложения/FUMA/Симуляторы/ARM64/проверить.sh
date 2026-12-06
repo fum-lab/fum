@@ -1226,25 +1226,36 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-графика)
+    --vz-графика|--vz-кадр)
         [[ $# == 1 ]]
-        build_vz
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11
             -DFUMA_VZ_BLOCK -DFUMA_VZ_GPU -DFUMA_EXPECTED_PCI_CAPS=7)
-        assemble vz-gpu "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640
+        if [[ $1 == --vz-кадр ]]; then
+            assemble vz-gpu-frame "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 \
+                -DFUMA_GPU_RESOURCE_FORMAT=2 -DFUMA_GPU_HOLD_FRAME
+            [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/vz-gpu-frame.o") ]]
+            xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+                "$source_dir/ПроверкаКадра.swift" -o "$output/vz-frame"
+            codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-frame"
+            bounded "$output/vz-frame" "$output/vz-gpu-frame.Image" "$output/vz-gpu-frame.png"
+            exit 0
+        fi
+        build_vz
+        assemble vz-gpu "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2
         [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/vz-gpu.o") ]]
         bounded "$output/vz" --проверить-arm64 "$output/vz-gpu.Image" --графика |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        assemble vz-gpu-control "${common[@]}" -DFUMA_GPU_CAPSETS=1 -DFUMA_GPU_DISPLAY_WIDTH=640
-        assemble vz-gpu-control-width "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=641
-        for control in vz-gpu-control vz-gpu-control-width; do
+        assemble vz-gpu-control "${common[@]}" -DFUMA_GPU_CAPSETS=1 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2
+        assemble vz-gpu-control-width "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=641 -DFUMA_GPU_RESOURCE_FORMAT=2
+        assemble vz-gpu-control-format "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=1
+        for control in vz-gpu-control vz-gpu-control-width vz-gpu-control-format; do
             status=0
             bounded "$output/vz" --проверить-arm64 "$output/$control.Image" --графика \
                 > "$output/$control.stdout" 2> "$output/$control.stderr" || status=$?
             [[ "$status" == 4 && ! -s "$output/$control.stdout" ]]
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$control.stderr"
         done
-        printf 'VirtIO GPU PCI: 1af4:1050, VERSION_1=1, VIRGL=0, scanouts=1, capsets=0, GET_DISPLAY_INFO=640×480\n'
+        printf 'VirtIO GPU: подтверждены команды вывода кадра 640×480 через scanout 0\n'
         ;;
     --vz-pci)
         [[ $# == 1 ]]
