@@ -1,4 +1,4 @@
-// Проверка экрана и один кадр через упакованную управляющую очередь.
+// Вывод кадра через упакованную управляющую очередь VirtIO GPU.
 .set GPU_CONTROL_SIZE, 8
 .set GPU_FRAME_WIDTH, 640
 .set GPU_FRAME_HEIGHT, 480
@@ -105,27 +105,8 @@
 #ifdef FUMA_A64_SHEET_PIXELS
     bl .LdrawSheetSnapshot
 #else
-    // Два цвета в одном кадре для проверки хостом.
-    adr x10, .LgpuPixels
-    mov w11, #0x4032
-    movk w11, #0xd8, lsl #16
-    mov w12, #0x66cc
-    movk w12, #0x33, lsl #16
-    mov w13, #GPU_FRAME_HEIGHT
-.LgpuFillRow:
-    mov w14, #(GPU_FRAME_WIDTH / 2)
-.LgpuFillLeft:
-    str w11, [x10], #4
-    subs w14, w14, #1
-    b.ne .LgpuFillLeft
-    mov w14, #(GPU_FRAME_WIDTH / 2)
-.LgpuFillRight:
-    str w12, [x10], #4
-    subs w14, w14, #1
-    b.ne .LgpuFillRight
-    subs w13, w13, #1
-    b.ne .LgpuFillRow
-
+    bl .LgpuTestColors
+    bl .LgpuFillTestFrame
 #endif
     adr x0, .LgpuCreate
     mov w1, #40
@@ -141,27 +122,73 @@
     mov w1, #48
     bl .LgpuSubmit2D
 
+    bl .LgpuPresent
+#ifdef FUMA_GPU_TWO_FRAMES
+    mov x0, #3
+    bl .LgpuWaitForCapture
+    bl .LgpuTestColors
+    mov w10, w11
+    mov w11, w12
+    mov w12, w10
+    bl .LgpuFillTestFrame
+    bl .LgpuPresent
+#endif
+#ifdef FUMA_GPU_HOLD_FRAME
+    mov x0, #8
+    bl .LgpuWaitForCapture
+#endif
+    mov w0, #0
+    ret x28
+
+.LgpuPresent:
+    mov x15, x30
     adr x0, .LgpuTransfer
     mov w1, #56
     bl .LgpuSubmit2D
-
     adr x0, .LgpuFlush
     mov w1, #48
     bl .LgpuSubmit2D
+    ret x15
 
 #ifdef FUMA_GPU_HOLD_FRAME
-    // Удерживаем кадр, пока хост сверяет пиксели окна.
+.LgpuWaitForCapture:
     mrs x11, cntfrq_el0
     mrs x10, cntvct_el0
-    add x11, x10, x11, lsl #3
+    madd x11, x11, x0, x10
 .LgpuHoldFrame:
     isb
     mrs x10, cntvct_el0
     cmp x10, x11
     b.lo .LgpuHoldFrame
+    ret
 #endif
-    mov w0, #0
-    ret x28
+
+#ifndef FUMA_A64_SHEET_PIXELS
+.LgpuTestColors:
+    mov w11, #0x4032
+    movk w11, #0xd8, lsl #16
+    mov w12, #0x66cc
+    movk w12, #0x33, lsl #16
+    ret
+
+.LgpuFillTestFrame:
+    adr x10, .LgpuPixels
+    mov w13, #GPU_FRAME_HEIGHT
+.LgpuFillRow:
+    mov w14, #(GPU_FRAME_WIDTH / 2)
+.LgpuFillLeft:
+    str w11, [x10], #4
+    subs w14, w14, #1
+    b.ne .LgpuFillLeft
+    mov w14, #(GPU_FRAME_WIDTH / 2)
+.LgpuFillRight:
+    str w12, [x10], #4
+    subs w14, w14, #1
+    b.ne .LgpuFillRight
+    subs w13, w13, #1
+    b.ne .LgpuFillRow
+    ret
+#endif
 
 .LgpuSubmit2D:
     mov w2, #24

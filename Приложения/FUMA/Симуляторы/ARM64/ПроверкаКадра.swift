@@ -25,7 +25,8 @@ struct FrameProbe {
 
     @MainActor static func run() async throws {
         let arguments = CommandLine.arguments
-        guard arguments.count == 3 || arguments.count == 5 else { throw ProbeFailure.usage }
+        let twoFrames = arguments.count == 4 && arguments[3] == "--два-кадра"
+        guard arguments.count == 3 || arguments.count == 5 || twoFrames else { throw ProbeFailure.usage }
         let expected = arguments.count == 5 ? arguments[4] : nil
         let modes = ["лист-текст", "лист-пусто", "холст-2", "холст-выбор-1", "холст-выбор-2", "холст-выбор-3",
                      "сеанс-строка", "сеанс-холст", "сеанс-выбор", "перенос-из-отчёта"]
@@ -58,6 +59,7 @@ struct FrameProbe {
         defer { window.orderOut(nil) }
         try await machine.start()
         let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        var firstFrameSeen = false
         while machine.state == .running && ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(500))
             let capture = Process()
@@ -75,13 +77,21 @@ struct FrameProbe {
             if let expected {
                 matches = matchesSheet(bitmap, expected: expected)
             } else if let left, let right {
-                matches = left.redComponent > 0.6 && left.blueComponent < 0.5
-                    && right.blueComponent > 0.6 && right.redComponent < 0.5
+                let red = firstFrameSeen ? right : left
+                let blue = firstFrameSeen ? left : right
+                matches = red.redComponent > 0.6 && red.blueComponent < 0.5
+                    && blue.blueComponent > 0.6 && blue.redComponent < 0.5
             } else {
                 matches = false
             }
             if matches {
                 print("FUMA:VZ:PIXELS:OK \(bitmap.pixelsWide)×\(bitmap.pixelsHigh)")
+                if twoFrames && !firstFrameSeen {
+                    let firstURL = captureURL.deletingPathExtension().appendingPathExtension("первый.png")
+                    try data.write(to: firstURL, options: .atomic)
+                    firstFrameSeen = true
+                    continue
+                }
                 if machine.canStop { try await machine.stop() }
                 return
             }

@@ -1800,18 +1800,24 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
-    --vz-графика|--vz-кадр)
+    --vz-графика|--vz-кадр|--vz-два-кадра)
         [[ $# == 1 ]]
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11
             -DFUMA_VZ_BLOCK -DFUMA_VZ_GPU -DFUMA_EXPECTED_PCI_CAPS=7)
-        if [[ $1 == --vz-кадр ]]; then
+        if [[ $1 != --vz-графика ]]; then
+            frame_flags=()
+            frame_args=()
+            if [[ $1 == --vz-два-кадра ]]; then
+                frame_flags=(-DFUMA_GPU_TWO_FRAMES)
+                frame_args=(--два-кадра)
+            fi
             assemble vz-gpu-frame "${common[@]}" -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 \
-                -DFUMA_GPU_RESOURCE_FORMAT=2 -DFUMA_GPU_HOLD_FRAME
+                -DFUMA_GPU_RESOURCE_FORMAT=2 -DFUMA_GPU_HOLD_FRAME ${frame_flags[@]+"${frame_flags[@]}"}
             [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/vz-gpu-frame.o") ]]
             xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
                 "$source_dir/ПроверкаКадра.swift" -o "$output/vz-frame"
             codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-frame"
-            bounded "$output/vz-frame" "$output/vz-gpu-frame.Image" "$output/vz-gpu-frame.png"
+            bounded "$output/vz-frame" "$output/vz-gpu-frame.Image" "$output/vz-gpu-frame.png" ${frame_args[@]+"${frame_args[@]}"}
             exit 0
         fi
         build_vz
