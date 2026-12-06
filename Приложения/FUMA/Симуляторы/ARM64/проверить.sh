@@ -566,10 +566,14 @@ case "${1:-}" in
             "${guest_args[@]}" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
         elf="$output/vz-evaluator.elf"
         image="$output/vz-evaluator.Image"
+        embedded_libraries=()
+        if [[ -f "$lib/libswiftCore.a" ]]; then
+            embedded_libraries+=("$lib/libswiftCore.a")
+        fi
+        embedded_libraries+=("$lib/libswiftUnicodeDataTables.a" "$lib/libswiftEmbeddedPlatformPOSIX.a")
         "$lld" -m aarch64elf -pie --no-dynamic-linker -z notext -T "$source_dir/размещение-интерпретатора-vz.ld" \
             "$output/vz-evaluator-boot.o" "$output/vz-evaluator-common.o" "$output/vz-evaluator-platform.o" \
-            "$output/vz-evaluator-core.o" "$lib/libswiftCore.a" "$lib/libswiftUnicodeDataTables.a" \
-            "$lib/libswiftEmbeddedPlatformPOSIX.a" -o "$elf"
+            "$output/vz-evaluator-core.o" "${embedded_libraries[@]}" -o "$elf"
         "$llvm_bin/llvm-readelf" -r "$elf" |
             awk '/R_AARCH64_/ {++n; if ($3!="R_AARCH64_RELATIVE") bad=1} END {exit (n==0 || bad)}'
         "$llvm_bin/llvm-objcopy" -O binary "$elf" "$image"
@@ -657,6 +661,18 @@ case "${1:-}" in
         graph="$repo/fuma/packages/текстовый-буфер/разложить-строки.json"
         verify_text_request "$graph" '{"ширина":10,"продвижения":[5,5,1,null,null,11,0,1,null]}' \
             0 '[[0,2],[2,3],[4,4],[5,6],[6,8],[9,9]]'
+
+        graph="$source_dir/фрагменты-текста.json"
+        verify_text_request "$graph" '{"разделитель":" / ","строки":["ёж","🧩",""]}' 0 '"ёж / 🧩 / "'
+        for size in 502 503; do
+            payload=$(printf '%0*d' "$size" 0)
+            input=$(jq -cn --arg payload "$payload" '{"разделитель":"","строки":[$payload]}')
+            if [[ "$size" == 502 ]]; then
+                verify_text_request "$graph" "$input" 0 "$(jq -cn --arg payload "$payload" '$payload')"
+            else
+                verify_text_request "$graph" "$input" 2 ""
+            fi
+        done
 
         /usr/bin/perl -e 'print pack("V2", 1017, 0), "\0" x 4088' > "$disk"
         cp "$disk" "$output/vz-evaluator-expected.raw"
