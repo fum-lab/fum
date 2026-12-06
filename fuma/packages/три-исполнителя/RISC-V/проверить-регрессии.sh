@@ -13,9 +13,15 @@ case "${1:-}" in
 esac
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 catalog=$(git -C "$repo" show "$fixture" | jq -ce 'select(type == "array" and length > 0) | .[]')
-swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-    --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+if [[ -n ${FUMA_REGRESSION_PROBE:-} ]]; then
+    probe=$FUMA_REGRESSION_PROBE
+    [[ $probe == /* && -x $probe ]]
+    build=$(dirname "$probe")
+else
+    swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+        --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+    probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+fi
 output=$(mktemp -d "$build/rv64-regressions.XXXXXXXX")
 trap 'rm -- "$output/подмена.json"; rmdir -- "$output"' EXIT
 
