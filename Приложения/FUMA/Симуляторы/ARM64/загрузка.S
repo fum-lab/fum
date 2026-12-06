@@ -517,6 +517,8 @@ _start:
     b .LevaluateRequest
 #elif defined(FUMA_A64_BENCHMARK)
     b .LmeasureFUMAGraph
+#elif defined(FUMA_A64_CHORD_CASES)
+    b .LcheckChord
 #elif defined(FUMA_A64_SHEET_JOURNAL)
     b .LreplaySheetTransition
 #elif defined(FUMA_A64_SHEET_CODE)
@@ -721,6 +723,9 @@ _fum_arithmetic:
 #endif
 #ifdef FUMA_A64_BENCHMARK
 #include "benchmark-arm64.S.inc"
+#endif
+#ifdef FUMA_A64_CHORD_CASES
+#include "аккорд-a64.S.inc"
 #endif
 #ifdef FUMA_A64_SHEET_JOURNAL
 #include "журнал-листов.S.inc"

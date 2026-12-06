@@ -1331,6 +1331,37 @@ case "${1:-}" in
         cmp "$scratch/run-2.raw" "$scratch/full.raw"
         printf '%s\n' 'Apple VM: два воспроизведения шести снимков ARM64 совпали побайтно, переполнение не изменило диск'
         ;;
+    --vz-прямой-аккорд)
+        [[ $# == 1 ]]
+        build_vz
+        package="$repo/fuma/packages/текстовый-буфер"
+        layouts="$repo/fuma/packages/раскладка-клавиатуры"
+        scratch=$(mktemp -d "$output/chord.XXXXXXXX")
+        stem="${scratch##*/}/chord"
+        jq -er -f "$source_dir/выпустить-аккорд-a64.jq" "$package/аккорд-переноса-строки.json" > "$scratch/transition.c"
+        "$llvm_bin/clang" --target=aarch64-none-elf -ffreestanding -fno-stack-protector -fno-jump-tables \
+            -O2 -Wall -Wextra -Werror -c "$scratch/transition.c" -o "$scratch/transition.o"
+        relocations=$("$llvm_bin/llvm-readelf" --relocations "$scratch/transition.o")
+        [[ "$relocations" == *"There are no relocations in this file."* ]]
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$scratch/transition.o") ]]
+        "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$scratch/transition.o" "$scratch/transition.bin"
+        jq -ec --slurpfile latin "$layouts/латиница.json" --slurpfile dvorak "$layouts/дворак.json" \
+            -f "$source_dir/эталоны-аккорда-a64.jq" "$package/эталоны-аккорда-переноса.json" > "$scratch/cases.jsonl"
+        jq -r '.input | "    .byte " + (map(tostring)|join(", "))' "$scratch/cases.jsonl" > "$scratch/cases.S"
+        jq -r '.expected | @tsv' "$scratch/cases.jsonl" | /usr/bin/perl -ane 'print pack("C*", @F)' > "$scratch/expected"
+        assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
+            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"" \
+            "-DFUMA_A64_CHORD_CASES=\"$scratch/cases.S\""
+        printf 2 > "$scratch/disk.raw"
+        truncate -s 4096 "$scratch/disk.raw"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/disk.raw" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        size=$(wc -c < "$scratch/expected" | tr -d '[:space:]')
+        dd if="$scratch/disk.raw" of="$scratch/actual" bs=1 skip=512 count="$size" 2>/dev/null
+        cmp "$scratch/expected" "$scratch/actual"
+        printf 'Apple VM: прямой выпуск аккорда сверил %s байт в %s эталонах\n' \
+            "$size" "$(wc -l < "$scratch/cases.jsonl" | tr -d '[:space:]')"
+        ;;
     --vz-прямой-переход-листа)
         [[ $# == 1 ]]
         build_vz
