@@ -15,7 +15,7 @@ _start:
     adrp x9, .LstackEnd
     add x9, x9, :lo12:.LstackEnd
     mov sp, x9
-#ifdef FUMA_A64_UCD_JOURNAL
+#if defined(FUMA_A64_UCD_JOURNAL) || defined(FUMA_A64_CLDR_JOURNAL)
     adr x19, .LinitialJournal
     ldp x0, x21, [x19]
     ldr x1, .LinitialMagic
@@ -26,6 +26,28 @@ _start:
     ldr x24, .LinitialQueryCount
     cmp x21, x24
     b.ne .Lfailure
+#endif
+#ifdef FUMA_A64_CLDR_JOURNAL
+    mov x2, #5
+    mov x3, #0x200
+    movk x3, #0x30, lsl #16
+    bl .LresolveInitialData
+    mov x25, x0
+    mov x26, x1
+    mov x2, #6
+    bl .LresolveInitialData
+    mov x27, x0
+    mov x28, x1
+    mov x2, #7
+    bl .LresolveInitialData
+    mov x4, x0
+    mov x5, x1
+    mov x0, x25
+    mov x1, x26
+    mov x2, x27
+    mov x3, x28
+    bl fuma_check_cldr
+#elif defined(FUMA_A64_UCD_JOURNAL)
     mov x2, #1
     mov x3, #0x110000
     bl .LresolveInitialData
@@ -53,8 +75,10 @@ _start:
 .Lwait:
     wfe
     b .Lwait
-#ifdef FUMA_A64_UCD_JOURNAL
+#if defined(FUMA_A64_UCD_JOURNAL) || defined(FUMA_A64_CLDR_JOURNAL)
 #include "начальный-журнал.S.inc"
+#endif
+#ifdef FUMA_A64_UCD_JOURNAL
     .section .rodata.ucd, "a"
 .LucdRows:
     .incbin FUMA_UCD_ROWS
