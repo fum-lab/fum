@@ -311,4 +311,52 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     #expect(try git("show", "HEAD:" + путь) == "planned")
     #expect(try Data(contentsOf: файл) == Data("unstaged".utf8))
     #expect(try git("ls-remote", "--refs", приёмник) == "\(результат)\t\(ref)")
+
+    let задача = UUID(), ход = UUID(), другойХод = UUID()
+    let журнал = каталог.appendingPathComponent("fixture.jsonl")
+    let заголовок = """
+    {"type":"session_meta","payload":{"id":"\(задача)"}}
+    """
+    let текущий = """
+    {"type":"turn_context","payload":{"turn_id":"\(ход)","model":"fixture-model","effort":"low"}}
+    """
+    let старый = """
+    {"type":"turn_context","payload":{"turn_id":"\(другойХод)","model":"old-model","effort":"high"}}
+    """
+    let безМодели = """
+    {"type":"turn_context","payload":{"turn_id":"\(ход)","effort":"low"}}
+    """
+    let другой = """
+    {"type":"turn_context","payload":{"turn_id":"\(ход)","model":"different-model","effort":"low"}}
+    """
+    let случаи: [(записи: [String], устарел: Bool, задача: UUID, подтверждён: Bool)] = [
+        ([старый, текущий], false, задача, true),
+        ([старый, текущий], true, задача, false),
+        ([старый], false, задача, false),
+        ([текущий], false, UUID(), false),
+        ([безМодели], false, задача, false),
+        ([текущий, другой], false, задача, false),
+    ]
+    for (номер, случай) in случаи.enumerated() {
+        let записи = ([заголовок] + случай.записи).joined(separator: "\n") + "\n"
+        try Data(записи.utf8).write(to: журнал)
+        if случай.устарел {
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date().addingTimeInterval(-3600)], ofItemAtPath: журнал.path
+            )
+        }
+        try подготовить("case \(номер)")
+        let планХода = try zapustitj(инструмент, план).split(separator: "\n").map(String.init)
+        let oid = try zapustitj(инструмент, ["kommit-s-modelju", корень] + планХода
+            + ["check model", журнал.path, случай.задача.uuidString, ход.uuidString, путь])
+            .trimmingCharacters(in: .newlines)
+        let автор = случай.подтверждён ? "FUM Codex [fixture-model; effort=low]" : "Fixture"
+        #expect(try git("show", "-s", "--format=%an|%ae|%cn|%ce", oid)
+                == "\(автор)|fixture@example.invalid|Fixture|fixture@example.invalid")
+        let метки = случай.подтверждён
+            ? "Codex-Turn-Context-Model: fixture-model\nCodex-Turn-Context-Effort: low"
+            : ""
+        #expect(try git("show", "-s", "--format=%(trailers:only,unfold)", oid) == метки)
+        #expect(try git("ls-remote", "--refs", приёмник) == "\(oid)\t\(ref)")
+    }
 }

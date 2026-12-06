@@ -3,6 +3,7 @@ import Foundation
 import chteniyemodelikhoda
 
 private let glavnayaVetka = "refs/heads/fum-lab/fum/master"
+private let префиксВетокИсполнителей = "refs/heads/fum-lab/fum/codex/"
 
 enum Oshibka: Error {
     case argumentyi, git, sostoyaniye, bypassAttribution
@@ -136,7 +137,7 @@ struct Repozitorij {
         }
         let vetka = try stroka(git("symbolic-ref", "HEAD"))
         guard vetka == glavnayaVetka || vetka.hasPrefix("refs/heads/codex/")
-            || vetka.hasPrefix("refs/heads/fum-lab/fum/codex/")
+            || vetka.hasPrefix(префиксВетокИсполнителей)
         else { throw Oshibka.sostoyaniye }
         for marker in ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"] {
             let sutj = try stroka(git("rev-parse", "--path-format=absolute", "--git-path", marker))
@@ -233,7 +234,9 @@ func vypolnitj() throws {
     else { throw Oshibka.argumentyi }
     let kontekst: (putj: String, zadacha: UUID, khod: UUID)?
     if sModelju {
-        guard argumentyi[3] == glavnayaVetka, argumentyi[7].hasPrefix("/"),
+        let ветка = argumentyi[3]
+        guard ветка == glavnayaVetka || (!слияние && ветка.hasPrefix(префиксВетокИсполнителей)),
+              argumentyi[7].hasPrefix("/"),
               let zadacha = UUID(uuidString: argumentyi[8]), let khod = UUID(uuidString: argumentyi[9])
         else { throw Oshibka.argumentyi }
         kontekst = (argumentyi[7], zadacha, khod)
@@ -263,9 +266,7 @@ func vypolnitj() throws {
     var сообщение = argumentyi[6]
     if let kontekst,
        let atributy = try? ModeljKhoda.prochitatj(putj: kontekst.putj, zadacha: kontekst.zadacha, khod: kontekst.khod) {
-        if tekuschij.vetka == glavnayaVetka {
-            avtorstvo["GIT_AUTHOR_NAME"] = atributy.imyaAvtora
-        }
+        avtorstvo["GIT_AUTHOR_NAME"] = atributy.imyaAvtora
         сообщение += "\n\nCodex-Turn-Context-Model: \(atributy.modelj)"
         if let усилие = atributy.usiliye {
             сообщение += "\nCodex-Turn-Context-Effort: \(усилие)"
