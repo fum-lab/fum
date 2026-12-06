@@ -790,9 +790,12 @@ case "${1:-}" in
         expected="$temp/expected.raw"
         values=()
         for input in 2 3 4; do
-            value=$(printf '[%s,3,4]' "$input" | "$probe" исполнить --определение "$graph" --вход текст |
-                jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
-            values+=("$value")
+            for factor in 4 5 6 7 8 9 10 11; do
+                value=$(printf '[%s,3,%s]' "$input" "$factor" |
+                    "$probe" исполнить --определение "$graph" --вход текст |
+                    jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
+                values+=("$value")
+            done
         done
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             my ($dir, @values) = @ARGV;
@@ -802,37 +805,42 @@ case "${1:-}" in
                 print {$file} $bytes or die $!;
                 close($file) or die $!;
             }
-            my @pages = map { pack("q<", $_) . ("\0" x 504) } @values;
+            my @pages = map {
+                my $page = $_;
+                join("", map {
+                    pack("q<", $values[$page * 8 + $_]) . (chr(0x20 + $page * 8 + $_) x 504)
+                } (0..7))
+            } (0..2);
             my @hashes = map { crc32($_) } @pages;
             sub catalog {
                 my ($generation, @hashes) = @_;
-                my $body = pack("V5", $generation, $generation + 4, @hashes) . ("\0" x 488);
+                my $body = pack("V5", $generation, ($generation + 2) * 8, @hashes) . ("\0" x 488);
                 return $body . pack("V", crc32($body));
             }
             my @catalogs = map { catalog($_, @hashes) } (1, 2);
             sub seed {
                 my ($old, @data) = @_;
-                return ("\0" x 512) . $old . ("\0" x 512) .
-                    join("", @data) . ("\0" x 512) . $catalogs[1];
+                return ("\0" x 512) . $old . ("\0" x 512) . $catalogs[1] .
+                    ("\0" x (4 * 512)) . join("", @data) . ("\0" x 4096);
             }
             save("seed", seed($catalogs[0], @pages));
             my @wrong = @pages;
-            substr($wrong[0], 0, 8) = pack("q<", $values[0] + 1);
+            substr($wrong[0], 7 * 512, 8) = pack("q<", $values[7] + 1);
             save("wrong-value", seed(catalog(1, map { crc32($_) } @wrong), @wrong));
-            substr($pages[2], 511, 1) = "\x01";
-            save("wrong-crc", seed($catalogs[0], @pages));
-            substr($pages[2], 511, 1) = "\0";
+            my @corrupt = @pages;
+            substr($corrupt[2], 4095, 1) = "\x01";
+            save("wrong-crc", seed($catalogs[0], @corrupt));
             save("catalog", $catalogs[1]);
             save("torn", substr($catalogs[1], 0, 16) . ("\0" x 496));
             save("shared", $pages[2]);
-            save("reused", "\x44" x 512);
+            save("reused", "\x44" x 4096);
         ' -- "$temp" "${values[@]}"
         command_sector() {
             /usr/bin/perl -e 'print pack("V3", @ARGV), "\0" x 500' -- "$1" "$2" "$3" > "$temp/command"
             dd if="$temp/command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
         }
-        expected_sector() {
-            dd if="$temp/$1" of="$expected" bs=512 count=1 seek="$2" conv=notrunc 2>/dev/null
+        put_sectors() {
+            dd if="$temp/$1" of="$expected" bs=512 count="${3:-1}" seek="$2" conv=notrunc 2>/dev/null
         }
         guest_pages() {
             bounded "$output/vz" --проверить-arm64 "$output/$page_image.Image" "$disk" --запись
@@ -851,19 +859,23 @@ case "${1:-}" in
             fi
             cmp "$expected" "$disk"
         }
-        for stage in 1 2 3 4 5 6; do
+        for stage in 1 2 3 4 5 6 7; do
             cp "$temp/seed" "$disk"
             command_sector "$stage" 0 0
             cp "$disk" "$expected"
-            if [[ "$stage" != 6 ]]; then expected_sector shared 6; fi
             case "$stage" in
-                2) expected_sector torn 2 ;;
-                3|4|5) expected_sector catalog 2 ;;
+                7) put_sectors shared 32 3 ;;
+                6) ;;
+                *) put_sectors shared 32 8 ;;
             esac
             case "$stage" in
-                4) expected_sector torn 1 ;;
-                5) expected_sector catalog 1; expected_sector reused 5 ;;
-                6) expected_sector reused 5 ;;
+                2) put_sectors torn 2 ;;
+                3|4|5) put_sectors catalog 2 ;;
+            esac
+            case "$stage" in
+                4) put_sectors torn 1 ;;
+                5) put_sectors catalog 1; put_sectors reused 24 8 ;;
+                6) put_sectors reused 24 8 ;;
             esac
             guest_pages | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             cmp "$expected" "$disk"
@@ -878,6 +890,10 @@ case "${1:-}" in
                    recover_pages 3 2 отказ
                    page_image=vz-pages ;;
                 6) recover_pages 3 1 отказ ;;
+                7) recover_pages 3 1
+                   page_image=vz-paging
+                   recover_pages 3 1
+                   page_image=vz-pages ;;
             esac
             printf 'Apple VM: точка переноса %s проверена\n' "$stage"
         done
@@ -888,8 +904,8 @@ case "${1:-}" in
             recover_pages 1 1 отказ
             page_image=vz-pages
         done
-        printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, перечитывание VirtIO подтверждено\n'
-        printf 'Apple VM: обе версии по 0x0000123456789000, результат FUMA %s, %s, общая страница %s\n' "${values[@]}"
+        printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
+        printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
     --vz-атомики-ram)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
