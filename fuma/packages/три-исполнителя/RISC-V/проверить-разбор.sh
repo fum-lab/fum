@@ -15,9 +15,9 @@ build="$repo/.fum-sdk"
 mkdir -p "$build"
 output=$(mktemp -d "$build/rv64-проверка-разбора.XXXXXXXX")
 
-"$swiftc" -enable-experimental-feature Embedded -wmo -target "$target" -parse-as-library \
+"$swiftc" -enable-experimental-feature Embedded -wmo -target "$target" -parse-as-library -package-name FUM \
     -Osize -Xfrontend -function-sections -emit-object -o "$output/разбор.o" \
-    "$core/ЗакрытыйРазбор.swift" "$core/ПределыИсполнения.swift" "$own/ПробаРазбора.swift"
+    "$core/ЗакрытыйРазбор.swift" "$core/ПределыИсполнения.swift" "$core/ГрафJSON.swift" "$own/ПробаРазбора.swift"
 for source in среда-гостя арифметика-среды; do
     "$llvm/clang" --target=riscv64-none-elf -march=rv64imafdc -mabi=lp64 -ffreestanding \
         -fno-builtin -O2 -Wall -Wextra -Werror -c "$own/$source.c" -o "$output/$source.o"
@@ -40,4 +40,4 @@ done
 ' "$qemu" -no-user-config -nodefaults -machine virt -cpu rv64 -smp 1 -m 128M \
     -display none -monitor none -serial stdio -bios none -kernel "$output/гость.elf" </dev/null |
     cmp <(printf 'FUMA:OK\n') -
-printf '%s\n' 'RV64: общий разбор принял объект с Unicode и отклонил повреждённое экранирование'
+printf '%s\n' 'RV64: прошли разбор Unicode и проверка формы графа, включая два ожидаемых отказа'

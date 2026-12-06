@@ -57,6 +57,23 @@ _start:
     call fuma_swift_parser_probe
     li t0, -1
     bne a0, t0, .Lfail
+
+    li a0, 0x47e00000
+    li a1, 0x100000
+    call fuma_guest_workspace
+    lla a0, .Lgraph
+    li a1, .Lgraph_end - .Lgraph
+    call fuma_swift_graph_probe
+    bnez a0, .Lfail
+
+    li a0, 0x47e00000
+    li a1, 0x100000
+    call fuma_guest_workspace
+    lla a0, .Linvalid_graph
+    li a1, .Linvalid_graph_end - .Linvalid_graph
+    call fuma_swift_graph_probe
+    li t0, -1
+    bne a0, t0, .Lfail
     li a0, 0
     tail fuma_guest_report
 .Lfail:
@@ -70,3 +87,9 @@ _start:
 .Linvalid:
     .ascii "{\"значение\":42,\"текст\":\"\\uD83C\"}"
 .Linvalid_end:
+.Lgraph:
+    .ascii "{\"схема\":\"fuma.граф-JSON.1\",\"числа\":\"целые64-без-дробей\",\"переменные\":[{\"имя\":\"сумма\",\"значение\":[\"сложить\",19,23]}],\"результат\":[\"переменная\",\"сумма\"]}"
+.Lgraph_end:
+.Linvalid_graph:
+    .ascii "{\"схема\":\"fuma.граф-JSON.1\",\"числа\":\"целые64-без-дробей\",\"переменные\":[{\"имя\":\"су\\u200Dмма\",\"значение\":42}],\"результат\":0}"
+.Linvalid_graph_end:
