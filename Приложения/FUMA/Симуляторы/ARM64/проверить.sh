@@ -64,6 +64,24 @@ case "${1:-}" in
                     -drive "file=$disk,if=none,format=raw,cache=writethrough,id=fuma,readonly=$2" \
                     -device virtio-blk-device,drive=fuma </dev/null
             }
+            interpret_journal() {
+                /usr/bin/perl -MJSON::PP=encode_json -e '
+                    open my $f, "<", $ARGV[0] or die $!; binmode $f;
+                    seek($f, 512, 0) or die $!;
+                    read($f, my $s, 512) == 512 or die "sector";
+                    substr($s, 0, 8) =~ /\AFUMIRQ0[12]\z/ or die "signature";
+                    my $count = unpack("V", substr($s, 8, 4));
+                    $count >= 1 && $count <= 31 or die "count";
+                    my @records;
+                    for my $i (0 .. $count-1) {
+                        my ($irq, $irq_high, $low, $high) = unpack("V4", substr($s, 16+16*$i, 16));
+                        $irq_high == 0 or die "IRQ out of range";
+                        push @records, [$irq, $high, $low];
+                    }
+                    print encode_json(\@records);' "$disk" |
+                    "$probe" исполнить --определение "$repo/fuma/packages/zhurnal-preryivanij-arm64/определение.json" --вход текст |
+                    jq -ce '."результат"."значение" | fromjson'
+            }
             for count in 1 2; do
                 assemble timer-journal-SAVE -DFUMA_BLOCK -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
                     -DFUMA_TIMER_SAVE "-DFUMA_GRAPH=\"$output/timer-graph.s\""
@@ -72,6 +90,8 @@ case "${1:-}" in
                 [[ "$expected" == "$((3 + 4 * count))" ]]
                 run_journal SAVE off > "$output/timer-journal-save.stdout"
                 printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-save.stdout"
+                interpret_journal | jq -e --argjson count "$count" \
+                    '."статус" == "принят" and ."число" == $count' >/dev/null
                 dd if="$disk" bs=512 count=1 2>/dev/null | cmp -n 512 /dev/zero -
                 before=$(shasum -a 256 "$disk")
                 run_journal REPLAY on > "$output/timer-journal-replay.stdout"
@@ -101,6 +121,7 @@ case "${1:-}" in
             reject_journal 512 X
             reject_journal 520 '\040'
             reject_journal 528 '\032'
+            interpret_journal | jq -e '."статус" == "отказ" and ."число" == null' >/dev/null
             reject_journal 560 '\001'
             cp "$disk.original" "$disk"
             # Изменяем младший бит отсчёта, сохраняя порядок двух событий.
