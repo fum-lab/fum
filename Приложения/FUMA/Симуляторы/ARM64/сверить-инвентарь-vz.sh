@@ -25,12 +25,17 @@ jq -e '."слова" | length > 0 and
     all(.[]; any(."формы"[]; ."тип" == "Instruction.Instruction" and ."условие" == true))' \
     "$build/условия-слов.json" >/dev/null
 
+: > "$build/таймер.json"
 sve_check=не-запрошена
 if [[ ${2:-} == --исполнение ]]; then
     sve_check=неприменима
     if jq -e '."признаки".FEAT_SVE == false' "$build/условия.json" >/dev/null; then
         bash "$p/проверить.sh" --vz-sve-недоступен >&2
         sve_check=подтверждена
+    fi
+    if jq -e '."признаки".FEAT_GICv3 == true' "$build/условия.json" >/dev/null; then
+        bash "$p/проверить.sh" --журнал-таймера --захват-только-vz --квитанция > "$build/таймер.json"
+        [[ -s "$build/таймер.json" ]]
     fi
     for mode in --графы --границы --деление --деление-первое --деление-вниз --деление-вниз-первое \
         --удвоение --квадрат-суммы --квадрат-произведения --неиспользуемое-деление \
@@ -43,7 +48,8 @@ else
 fi
 
 jq -e --arg snapshotMode extra-id --slurpfile live "$build/снимок.json" \
-    --slurpfile conditions "$build/условия.json" --slurpfile translation "$build/графы.json" \
+    --slurpfile conditions "$build/условия.json" --slurpfile timer "$build/таймер.json" \
+    --slurpfile translation "$build/графы.json" \
     --slurpfile registers "$build/регистры.json" --slurpfile evidence "$p/свидетельства-a64.json" \
     -f "$p/сверить-свидетельства-a64.jq" "$build/формы.json" |
     jq -e --arg sveCheck "$sve_check" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \

@@ -61,6 +61,10 @@ def guardValue($context):
     elif $context.features.FEAT_NV == false and ._type == "AST.BinaryOp"
          and .left == {"_type": "AST.Function", "name": "EffectiveHCR_EL2_NVx",
                       "arguments": [], "parameters": []} then compareBitOperand("000")
+    elif $context.timer != null and ._type == "AST.BinaryOp"
+         and .left == {"_type": "Types.Field",
+             "value":{"field":"SRE","instance":null,"name":"ICC_SRE_EL1","slices":null,"state":"AArch64"}}
+         then compareBitOperand($context.timer."послеНастройки".ICC_SRE_EL1.SRE)
     elif $context.level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
         (if .left | pstateEL then .right | levelAtom
          elif .right | pstateEL then .left | levelAtom else null end) as $expected
@@ -111,7 +115,13 @@ def validatedRejections($forms; $records):
           then error("Неверное свидетельство отказа ARM64")
           else ($forms | decodeA64Word($entry."путь"; $entry."слово")) as $decoded
           | $entry end);
-def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels):
+def validTimerReceipt:
+    ."схема" == "fum.arm64-vz-timer.1"
+    and ."сценарий" == "--журнал-таймера --захват-только-vz"
+    and ."уровень" == 1 and ."подменаОтклонена" == true
+    and ."послеНастройки" == {"ICC_SRE_EL1":{"SRE":"1"}}
+    and (."образSHA256" | type == "string" and test("^[0-9a-f]{64}$"));
+def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $timer):
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
         or any($profile."формы"[]; has("условие") | not)
         or any($profile."формы"[]."условие"; . != null and type != "boolean")
@@ -158,8 +168,15 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels)
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
             } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
-                     "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}]
-      };
+                     "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}
+              + (if $timer != null and (."регистр" | IN("ICC_PMR_EL1", "ICC_CTLR_EL1", "ICC_IGRPEN1_EL1", "ICC_IAR1_EL1", "ICC_EOIR1_EL1"))
+                    and any(."свидетельства"[]; ."сценарий" == $timer."сценарий" and ."уровень" == $timer."уровень")
+                 then {"ветвьПослеНастройкиGIC": (if $available == true
+                       then $register."доступ"[."номерЗаписи"]."правилаДоступа"
+                         | orderedAccessBranch($accessContext + {timer:$timer})
+                       else null end)}
+                 else {} end)]
+        } + (if $timer == null then {} else {"таймерVZ": $timer} end);
 def wordsFromTranslation($report):
     if $report."схема" != "fuma.arm64.1"
        or ($report."переводчикSHA256" | type != "string" or (test("^[0-9a-f]{64}$") | not))
@@ -202,6 +219,12 @@ def coverage($total; $observed):
 | ($snapshot."проверки" | map(."сценарий" as $scenario
     | select(any($profileScenarios[]; . == $scenario)) | ."регистр")) as $profileRegisters
 | ($ARGS.named.live // []) as $live
+| ($ARGS.named.timer // []) as $timer
+| if ($timer | length) == 0 then .
+  elif ($timer | one) and ($timer[0] | validTimerReceipt) and $live[0].CurrentEL == "0000000000000004"
+       and ($ARGS.named.conditions | one)
+       and $ARGS.named.conditions[0]."признаки".FEAT_GICv3 == true then .
+  else error("Квитанция таймера требует наблюдаемого профиля EL1 с GICv3") end
 | if ($snapshot."источник" == $forms."источник"
    and $snapshot."источник" == $registerCatalog."источник"
    and ([$snapshot."проверки"[] | select(."регистр" == "CurrentEL"
@@ -233,7 +256,7 @@ then
       elif ($ARGS.named.conditions | one)
       then attach($forms; $registerCatalog; $snapshot."проверки"; $rejections; $ARGS.named.conditions[0];
                   if $live[0].CurrentEL == "0000000000000004" then "EL1" else null end;
-                  ($live[0] | upperLevels))
+                  ($live[0] | upperLevels); $timer[0])
       else error("Ожидался один отчёт условий форм ARM64")
       end
     | if ($ARGS.named | has("translation") | not) then .
