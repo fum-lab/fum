@@ -68,11 +68,26 @@ public struct РендерСтрокиMetal {
     public func кадрСтроки(_ текст: String, выделение: Range<Int>, ширина: Int, высота: Int,
                           размер: Int, х: Int, база: Int, поле: Int = 0,
                           запрошеннаяПерваяСтрока: Int? = nil,
-                          меткаУдаления: Range<Int>? = nil) throws -> КадрСтроки {
+                          меткаУдаления: Range<Int>? = nil,
+                          границыUTF8: [Int]? = nil) throws -> КадрСтроки {
         guard текст.utf8.count <= 8192, (1...2048).contains(ширина), (1...2048).contains(высота)
         else { throw РастрMetal.Ошибка.предел }
 
-        let символы = Array(текст)
+        let символы: [String]
+        if let границыUTF8 {
+            let байты = Array(текст.utf8)
+            guard границыUTF8.first == 0, границыUTF8.last == байты.count,
+                  zip(границыUTF8, границыUTF8.dropFirst()).allSatisfy({ $0 < $1 })
+            else { throw РастрMetal.Ошибка.предел }
+            символы = try zip(границыUTF8, границыUTF8.dropFirst()).map { начало, конец in
+                guard let часть = String(bytes: байты[начало..<конец], encoding: .utf8)
+                else { throw РастрMetal.Ошибка.предел }
+                return часть
+            }
+        } else {
+            символы = текст.map(String.init)
+        }
+        let переносы = символы.map { $0.first?.isNewline == true }
         guard (1...256).contains(размер), (0...2048).contains(х), (1...2048).contains(база),
               выделение.lowerBound >= 0, выделение.upperBound <= символы.count
         else { throw РастрMetal.Ошибка.предел }
@@ -81,10 +96,10 @@ public struct РендерСтрокиMetal {
         let полеСправа = min(поле, max(0, ширина - х - 1))
         let полеПоВертикали = min(поле, max(0, (высота - размер - 4) / 2))
         let высотаСтрок = высота - 2 * полеПоВертикали
-        let видимые = разбиение == nil ? текст : String(символы.filter { !$0.isNewline })
+        let видимые = разбиение == nil ? текст : zip(символы, переносы).compactMap { $1 ? nil : $0 }.joined()
         let модель = try модельГлифов(видимые)
-        let группы: [[Глиф]] = try символы.map { графема in
-            if разбиение != nil, графема.isNewline { return [] }
+        let группы: [[Глиф]] = try zip(символы, переносы).map { графема, перенос in
+            if разбиение != nil, перенос { return [] }
             return try графема.unicodeScalars.map { символ in
                 guard let номер = шрифт.карта.глиф(символ),
                       let глиф = модель.найтиГлиф(идентификатор: .init(UInt32(номер)))
@@ -95,8 +110,8 @@ public struct РендерСтрокиMetal {
         let диапазоны: [Range<Int>]
         let запросРазбиенияСтрок: ЗапросРазбиенияСтрокFUMA?
         if let разбиение {
-            let продвижения = zip(символы, группы).map { графема, глифы -> Int? in
-                графема.isNewline ? nil : глифы.reduce(0) { $0 + Int($1.метрики.ширинаПродвижения) }
+            let продвижения = zip(переносы, группы).map { перенос, глифы -> Int? in
+                перенос ? nil : глифы.reduce(0) { $0 + Int($1.метрики.ширинаПродвижения) }
             }
             let ширинаВЕдиницах = max(1, max(0, ширина - х - полеСправа) * шрифт.единицНаEm / размер)
             let запрос = ЗапросРазбиенияСтрокFUMA(ширина: ширинаВЕдиницах, продвижения: продвижения,

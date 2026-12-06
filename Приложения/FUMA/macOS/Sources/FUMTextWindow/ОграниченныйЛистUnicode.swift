@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import FUMStructuringOperatorMemory
 import ИсторияВерсий
@@ -16,20 +15,8 @@ enum ОграниченныйЛистUnicode {
     }
 
     private enum Отказ: Error {
-        case аргументы, размерВхода, отпечаток(String), таблицы, результатГрафа, граф(String)
+        case аргументы, размерВхода
         case выборка, профиль, исчезнувшаяГраница(Int)
-    }
-
-    private struct Профиль: Codable, Equatable {
-        let версия, sha256Таблиц, sha256Графа: String
-
-        init(поток: Bool) {
-            версия = "17.0.0"
-            sha256Таблиц = "3c14158fd0bf83e5aea17982f5065461f805591cd8f3badd2948ae445595158e"
-            sha256Графа = поток
-                ? "abeb4f6990a11a3a5fbf714c1d9dbf1bdb292a0f050fd921f156a3f942ca7ba7"
-                : "db60316c18a6bb34e11cc028a9bab684ccbfa6f699c331f358a453a0133634ef"
-        }
     }
 
     private struct АдресныйВход: Decodable {
@@ -50,24 +37,11 @@ enum ОграниченныйЛистUnicode {
         let начало, конец: Int
     }
 
-    private struct Границы: Codable, Equatable {
-        let границы, байты: [Int]
-
-        enum CodingKeys: String, CodingKey {
-            case границы
-            case байты = "границы-utf8"
-        }
-    }
-
     private struct Снимок: Codable, Equatable {
-        let профиль: Профиль
+        let профиль: ПрофильГрафемFUMA.Идентичность
         let состояние: Вход
-        let границы: Границы
+        let границы: ПрофильГрафемFUMA.Границы
         let началоБайт, конецБайт: Int
-    }
-
-    private struct ОтказГрафа: Decodable {
-        let отказ: String
     }
 
     static func выполнить(_ команда: Команда, аргументы: [String]) throws -> Data {
@@ -79,22 +53,16 @@ enum ОграниченныйЛистUnicode {
         let история = try ОпределениеОператора.разобрать(
             прочитать(пакеты.appending(path: "история-версий/переход.json"), предел: 65_536))
         let unicode = пакеты.appending(path: "правила-unicode")
-        let профиль = Профиль(поток: команда.поток)
         let профильИстории = команда.поток ? "потоковый-лист-unicode.1" : "ограниченный-лист-unicode.1"
         let имяГрафа = команда.поток ? "поток-графем.json" : "графемы.json"
-        let граф = try ОпределениеОператора.разобрать(проверить(
-            unicode.appending(path: имяГрафа), sha256: профиль.sha256Графа))
-        let таблицы = try страницы(проверить(unicode.appending(path: "таблицы.json"),
-            sha256: профиль.sha256Таблиц), версия: профиль.версия)
+        let профиль = try ПрофильГрафемFUMA(ресурсы: .init(
+            граф: прочитать(unicode.appending(path: имяГрафа), предел: 256 * 1024),
+            таблицы: прочитать(unicode.appending(path: "таблицы.json"), предел: 256 * 1024)),
+            поток: команда.поток)
         let декодировщик = JSONDecoder()
 
         func вычислить(_ вход: Вход, координаты: АдресныйВход.Координаты = .графемы) throws -> Снимок {
-            let скаляры = вход.текст.unicodeScalars.map { Int($0.value) }
-            let границы = try сегментировать(скаляры, граф: граф, версия: профиль.версия,
-                таблицы: таблицы, поток: команда.поток)
-            guard границы.границы.count == границы.байты.count, границы.байты.first == 0,
-                  границы.границы.first == 0, границы.границы.last == скаляры.count,
-                  границы.байты.last == вход.текст.utf8.count else { throw Отказ.результатГрафа }
+            let границы = try профиль.границы(вход.текст)
             guard 0 <= вход.начало, вход.начало <= вход.конец else { throw Отказ.выборка }
 
             func индекс(_ позиция: Int) throws -> Int {
@@ -111,7 +79,7 @@ enum ОграниченныйЛистUnicode {
             let начало = try индекс(вход.начало)
             let конец = try индекс(вход.конец)
             let состояние = Вход(лист: вход.лист, текст: вход.текст, начало: начало, конец: конец)
-            return .init(профиль: профиль, состояние: состояние, границы: границы,
+            return .init(профиль: профиль.идентичность, состояние: состояние, границы: границы,
                 началоБайт: границы.байты[начало], конецБайт: границы.байты[конец])
         }
 
@@ -134,7 +102,7 @@ enum ОграниченныйЛистUnicode {
             let архив = try ХранилищеВерсийFUMA(программа: история, основание: вычислить(пустой),
                 профиль: профильИстории, каталог: каталог, толькоЧтение: true)
             снимок = архив.снимок
-            guard снимок.профиль == профиль, try вычислить(снимок.состояние) == снимок else { throw Отказ.профиль }
+            guard снимок.профиль == профиль.идентичность, try вычислить(снимок.состояние) == снимок else { throw Отказ.профиль }
         }
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -147,86 +115,5 @@ enum ОграниченныйЛистUnicode {
         guard let данные = try файл.read(upToCount: предел + 1), данные.count <= предел
         else { throw Отказ.размерВхода }
         return данные
-    }
-
-    private static func проверить(_ адрес: URL, sha256: String) throws -> Data {
-        let данные = try прочитать(адрес, предел: 256 * 1024)
-        let отпечаток = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
-        guard отпечаток == sha256 else { throw Отказ.отпечаток(адрес.lastPathComponent) }
-        return данные
-    }
-
-    private typealias Страницы = [String: [String: [[Int]]]]
-
-    private static func сегментировать(_ скаляры: [Int], граф: ОпределениеОператора,
-        версия: String, таблицы: Страницы, поток: Bool) throws -> Границы {
-        let декодировщик = JSONDecoder()
-        var начало = 0
-        var состояние: Any = NSNull()
-        var скалярные: [Int] = []
-        var байтовые: [Int] = []
-        repeat {
-            let конец = поток ? min(начало + 64, скаляры.count) : скаляры.count
-            let блок = скаляры[начало..<конец]
-            let номера = Set(блок.map { String($0 / 256) })
-            let пустаяСтраница = ["GCB": [[Int]](), "InCB": [], "ExtPict": []]
-            let страницыБлока = Dictionary(uniqueKeysWithValues:
-                номера.map { ($0, таблицы[$0] ?? пустаяСтраница) })
-            var поля: [String: Any] = ["версия": версия, "скаляры": Array(блок), "страницы": страницыБлока]
-            if поток {
-                поля["состояние"] = состояние
-                поля["конец"] = конец == скаляры.count
-            }
-            let запрос = try JSONSerialization.data(withJSONObject: поля, options: [.sortedKeys])
-            let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: запрос, as: UTF8.self)))
-            guard case .текст(let json) = ответ.результат else { throw Отказ.результатГрафа }
-            let данные = Data(json.utf8)
-            if let отказ = try? декодировщик.decode(ОтказГрафа.self, from: данные) {
-                throw Отказ.граф(отказ.отказ)
-            }
-            let границы = try декодировщик.decode(Границы.self, from: данные)
-            скалярные.append(contentsOf: границы.границы)
-            байтовые.append(contentsOf: границы.байты)
-            if поток {
-                guard let поля = try JSONSerialization.jsonObject(with: данные) as? [String: Any],
-                      let продолжение = поля["состояние"] as? [String: Any]
-                else { throw Отказ.результатГрафа }
-                состояние = продолжение
-            }
-            начало = конец
-        } while начало < скаляры.count
-        return .init(границы: скалярные, байты: байтовые)
-    }
-
-    // Числа классов совпадают с контрактом классы-графем.mjs принятого графа.
-    private static func страницы(_ данные: Data, версия: String) throws -> Страницы {
-        guard let выпуск = try JSONSerialization.jsonObject(with: данные) as? [String: Any],
-              выпуск["ucd"] as? String == версия, let интервалы = выпуск["ranges"] as? [String: [[Any]]]
-        else { throw Отказ.таблицы }
-        let классы = [
-            "GCB": ["Other", "CR", "LF", "Control", "L", "V", "LV", "LVT", "T", "Extend", "ZWJ",
-                    "SpacingMark", "Prepend", "Regional_Indicator"],
-            "InCB": ["None", "Consonant", "Extend", "Linker"],
-        ]
-        let пустаяСтраница = ["GCB": [[Int]](), "InCB": [], "ExtPict": []]
-        var страницы: Страницы = [:]
-        for имя in ["GCB", "InCB", "ExtPict"] {
-            guard let таблица = интервалы[имя] else { throw Отказ.таблицы }
-            for интервал in таблица {
-                guard интервал.count == 3, let от = интервал[0] as? Int, let до = интервал[1] as? Int,
-                      от <= до else { throw Отказ.таблицы }
-                let значение: Int?
-                if let имена = классы[имя], let имяКласса = интервал[2] as? String {
-                    значение = имена.firstIndex(of: имяКласса)
-                } else {
-                    значение = имя == "ExtPict" ? интервал[2] as? Int : nil
-                }
-                guard let значение else { throw Отказ.таблицы }
-                for страница in от / 256...до / 256 {
-                    страницы[String(страница), default: пустаяСтраница][имя, default: []].append([от, до, значение])
-                }
-            }
-        }
-        return страницы
     }
 }
