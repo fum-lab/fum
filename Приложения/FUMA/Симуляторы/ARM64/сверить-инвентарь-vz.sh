@@ -39,9 +39,9 @@ sve_check=не-запрошена
 require_block=false
 if [[ ${2:-} == --исполнение ]]; then
     sve_check=неприменима
-    bash "$p/проверить.sh" --vz-привилегии --квитанция >> "$build/привилегии.jsonl"
+    FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-привилегии --квитанция >> "$build/привилегии.jsonl"
     if jq -e '."признаки".FEAT_SVE == false' "$build/условия.json" >/dev/null; then
-        bash "$p/проверить.sh" --vz-sve-недоступен --квитанция >> "$build/привилегии.jsonl"
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-sve-недоступен --квитанция >> "$build/привилегии.jsonl"
         sve_check=подтверждена
     fi
     jq -ce -L "$p" --arg sve "$sve_check" --slurpfile checks "$build/привилегии.jsonl" \

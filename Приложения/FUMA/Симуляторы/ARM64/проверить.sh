@@ -486,6 +486,20 @@ case "${1:-}" in
             word=2518e3e0
             message='ARM64 SVE: поле признака равно нулю, PTRUE вызвала исключение из EL0'
         fi
+        direct=false
+        if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+            current_word=$(jq -er -L "$source_dir" --arg scenario --vz-привилегии \
+                -f "$source_dir/сверить-привилегии-vz.jq" "$FUMA_A64_GRAPH_FORMS")
+            [[ "$current_word" == d538424b ]]
+            common+=("-DFUMA_CURRENTEL_WORD=0x$current_word")
+            if [[ $1 == --vz-sve-недоступен ]]; then
+                sve_word=$(jq -er -L "$source_dir" --arg scenario "$1" \
+                    -f "$source_dir/сверить-привилегии-vz.jq" "$FUMA_A64_GRAPH_FORMS")
+                [[ "$sve_word" == "$word" ]]
+                common+=("-DFUMA_PTRUE_WORD=0x$sve_word")
+            fi
+            direct=true
+        fi
         assemble vz-el0 "${common[@]}" -DFUMA_EL0_TRAP=0
         if [[ $1 == --vz-sve-недоступен ]]; then
             "$llvm_bin/llvm-objdump" -d --mattr=+sve "$output/vz-el0.o" |
@@ -510,11 +524,12 @@ case "${1:-}" in
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-el0-control.stderr"
         cmp "$disk" <(printf 5; head -c 4095 /dev/zero)
         if [[ ${2:-} == --квитанция ]]; then
-            jq -cn --arg scenario "$1" --arg word "$word" \
+            jq -cn --arg scenario "$1" --arg word "$word" --argjson direct "$direct" \
                 --arg image "$(shasum -a 256 < "$output/vz-el0.Image" | cut -d' ' -f1)" \
                 --arg control "$(shasum -a 256 < "$output/vz-el0-control.Image" | cut -d' ' -f1)" \
                 '{"сценарий":$scenario,"слово":$word,"образSHA256":$image,"контрольSHA256":$control,
-                  "уровеньЧтенияCurrentEL":1,"уровеньОтказа":0,"классИсключения":0,"подменаОтклонена":true}'
+                  "уровеньЧтенияCurrentEL":1,"уровеньОтказа":0,"классИсключения":0,"подменаОтклонена":true}
+                  | if $direct then . + {"прямаяКодировка":true} else . end'
         else
             printf '%s\n' "$message"
         fi

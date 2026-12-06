@@ -353,7 +353,11 @@ _fum_arithmetic:
 #ifdef FUMA_EL0_TRAP
     .p2align 2
 .LcheckEL0:
+#ifdef FUMA_CURRENTEL_WORD
+    .inst FUMA_CURRENTEL_WORD
+#else
     mrs x11, CurrentEL
+#endif
     cmp x11, #4
     b.ne .Lfailure
 #ifdef FUMA_SVE_ABSENT
@@ -374,9 +378,17 @@ _fum_arithmetic:
     eret
 .LprobeEL0:
 #ifdef FUMA_SVE_ABSENT
+#ifdef FUMA_PTRUE_WORD
+    .inst FUMA_PTRUE_WORD
+#else
     ptrue p0.b
+#endif
+#else
+#ifdef FUMA_CURRENTEL_WORD
+    .inst FUMA_CURRENTEL_WORD
 #else
     mrs x11, CurrentEL
+#endif
 #endif
     b .Lhalt
 
