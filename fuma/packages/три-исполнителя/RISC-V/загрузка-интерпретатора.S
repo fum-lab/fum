@@ -74,6 +74,38 @@ _start:
     call fuma_swift_graph_probe
     li t0, -1
     bne a0, t0, .Lfail
+
+    li a0, 0x47e00000
+    li a1, 0x100000
+    call fuma_guest_workspace
+    lla a0, .Lvalid
+    li a1, .Lvalid_end - .Lvalid
+    li a2, 0x47f00000
+    li a3, 0
+    li t0, 0x5a
+    sb t0, 0(a2)
+    call fuma_swift_json_roundtrip
+    li t0, -3
+    bne a0, t0, .Lfail
+    li t0, 0x47f00000
+    lbu t1, 0(t0)
+    li t0, 0x5a
+    bne t1, t0, .Lfail
+
+    li a0, 0x47e00000
+    li a1, 0x100000
+    call fuma_guest_workspace
+    lla a0, .Lvalid
+    li a1, .Lvalid_end - .Lvalid
+    li a2, 0x47f00000
+    li a3, .Lcanonical_end - .Lcanonical
+    call fuma_swift_json_roundtrip
+    li a2, .Lcanonical_end - .Lcanonical
+    bne a0, a2, .Lfail
+    li a0, 0x47f00000
+    lla a1, .Lcanonical
+    call memcmp
+    bnez a0, .Lfail
     li a0, 0
     tail fuma_guest_report
 .Lfail:
@@ -84,6 +116,9 @@ _start:
 .Lvalid:
     .ascii "{\"значение\":42,\"текст\":\"\\uD83C\\uDF28\"}"
 .Lvalid_end:
+.Lcanonical:
+    .ascii "{\"значение\":42,\"текст\":\"🌨\"}"
+.Lcanonical_end:
 .Linvalid:
     .ascii "{\"значение\":42,\"текст\":\"\\uD83C\"}"
 .Linvalid_end:

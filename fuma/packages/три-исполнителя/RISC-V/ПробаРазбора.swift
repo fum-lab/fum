@@ -21,3 +21,18 @@ public func пробаГрафа(_ вход: UnsafePointer<UInt8>, _ разме�
     return error.код == "граф" ? -1 : -2
   }
 }
+
+@_cdecl("fuma_swift_json_roundtrip")
+public func повторJSON(
+  _ вход: UnsafePointer<UInt8>, _ размер: Int, _ выход: UnsafeMutablePointer<UInt8>, _ ёмкость: Int
+) -> Int {
+  do {
+    var разбор = try РазборОпределения(UnsafeBufferPointer(start: вход, count: размер))
+    let байты = байтыЗакрытогоJSON(try разбор.разобрать())
+    guard байты.count <= ёмкость else { return -3 }
+    for (индекс, байт) in байты.enumerated() { выход[индекс] = байт }
+    return байты.count
+  } catch {
+    return error.код == "схема" ? -1 : -2
+  }
+}
