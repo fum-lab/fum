@@ -133,7 +133,16 @@ case "${1:-}" in
                     fi
                 done
                 dd if="$disk" bs=512 skip=2 count=1 2>/dev/null | cmp "$disk.previous" -
-                printf X | dd of="$disk" bs=1 seek=512 conv=notrunc 2>/dev/null
+                # Меняем младший бит последнего отсчёта, сохраняя заголовок и порядок событий.
+                /usr/bin/perl -e '
+                    open my $f, "+<", $ARGV[0] or die $!; binmode $f;
+                    my $offset = 512 + 16 + 30 * 16 + 8;
+                    seek($f, $offset, 0) or die $!;
+                    read($f, my $byte, 1) == 1 or die "timestamp";
+                    seek($f, $offset, 0) or die $!;
+                    print {$f} chr(ord($byte) ^ 1) or die $!;
+                    close $f or die $!;' "$disk"
+                interpret_journal | jq -e '."статус" == "принят" and ."число" == 31' >/dev/null
                 before=$(shasum -a 256 "$disk")
                 replay_vz 11
                 run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
