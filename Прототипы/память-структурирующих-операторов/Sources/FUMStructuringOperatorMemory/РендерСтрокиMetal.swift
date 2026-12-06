@@ -16,12 +16,12 @@ public struct РендерСтрокиMetal {
         public let запросРазбиенияСтрок: ЗапросРазбиенияСтрокFUMA?
     }
 
-    private struct ЗапросРазмещения: Encodable {
+    private struct ЗапросРазмещения: Encodable, Hashable, Sendable {
         let продвижения: [Int32]
         let единицНаEm, размер, х, база, начало, конец: Int
     }
 
-    private struct Размещение: Decodable {
+    private struct Размещение: Decodable, Sendable {
         let позиции: [Int]
         let контуры: [[[Int]]]
         let низ, верх: Int
@@ -41,6 +41,7 @@ public struct РендерСтрокиMetal {
 
     private let последняяМодель = OSAllocatedUnfairLock(initialState: Optional<МодельНабора>.none)
     private let командыКонтуров = OSAllocatedUnfairLock(initialState: [[[Int]]: [[Int]]]())
+    private let планыСтрок = OSAllocatedUnfairLock(initialState: [ЗапросРазмещения: Размещение]())
     private let разбиение: (строки: ОпределениеОператора, видимые: ОпределениеОператора)?
 
     public init(шрифт: Data, метрики: ОпределениеОператора, контур: ОпределениеОператора,
@@ -223,12 +224,23 @@ public struct РендерСтрокиMetal {
             продвижения: глифы.map { $0.метрики.ширинаПродвижения },
             единицНаEm: шрифт.единицНаEm, размер: размер, х: х, база: базаГрафа,
             начало: границы[выделение.lowerBound - начало], конец: границы[выделение.upperBound - начало])
-        let вход = String(decoding: try каноническиеДанные(запрос), as: UTF8.self)
-        let ответ = try AutomationExecutor.выполнить(размещение, вход: .текст(вход)).результат
-        guard case .текст(let json) = ответ else { throw РастрMetal.Ошибка.команда }
-        let план = try JSONDecoder().decode(Размещение.self, from: Data(json.utf8))
-        guard план.позиции.count == глифы.count + 1, план.низ >= 0, план.верх >= план.низ
-        else { throw РастрMetal.Ошибка.команда }
+        let план: Размещение
+        if let сохранённый = планыСтрок.withLock({ $0[запрос] }) {
+            план = сохранённый
+        } else {
+            let вход = String(decoding: try каноническиеДанные(запрос), as: UTF8.self)
+            let ответ = try AutomationExecutor.выполнить(размещение, вход: .текст(вход)).результат
+            guard case .текст(let json) = ответ else { throw РастрMetal.Ошибка.команда }
+            план = try JSONDecoder().decode(Размещение.self, from: Data(json.utf8))
+            guard план.позиции.count == глифы.count + 1, план.низ >= 0, план.верх >= план.низ
+            else { throw РастрMetal.Ошибка.команда }
+            if глифы.count <= 256 {
+                планыСтрок.withLock { кэш in
+                    if кэш.count == 256 { кэш.removeAll(keepingCapacity: true) }
+                    кэш[запрос] = план
+                }
+            }
+        }
 
         let масштаб = Double(размер) / Double(шрифт.единицНаEm)
         for (глиф, позиция) in zip(глифы, план.позиции) {

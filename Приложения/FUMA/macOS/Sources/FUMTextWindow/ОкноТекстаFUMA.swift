@@ -13,6 +13,7 @@ private enum РежимОкна: String {
     case обычный
     case показ = "--проверка-предъявления"
     case клавиша = "--проверка-физической-клавиши"
+    case быстрыйНабор = "--проверка-быстрого-набора"
     case переносПоШирине = "--проверка-стрелок-при-переносе"
     case вписывание = "--проверка-вписывания-листа"
     case полноэкранноеВписывание = "--проверка-полноэкранного-листа"
@@ -30,10 +31,10 @@ private enum РежимОкна: String {
     var проверкаФизическойКлавиши: Bool { self == .клавиша || self == .переносПоШирине }
     var проверкаКлавиатуры: Bool { проверкаФизическойКлавиши || self == .правило }
     var синтетическийВвод: Bool { проверкаКлавиатуры || проверкаЛиста || self == .проверкаMCP }
-    var проверяетПоказ: Bool { self == .показ || проверкаЛиста || проверкаКлавиатуры }
+    var проверяетПоказ: Bool { self == .показ || self == .быстрыйНабор || проверкаЛиста || проверкаКлавиатуры }
     var проверкаСменыЛиста: Bool { self == .сменаЛиста || self == .сменаЛистаБезОкна }
     var проверкаЛиста: Bool { self == .вписывание || self == .полноэкранноеВписывание || проверкаСменыЛиста }
-    var вписываетЛист: Bool { self == .обычный || проверкаЛиста }
+    var вписываетЛист: Bool { self == .обычный || self == .быстрыйНабор || проверкаЛиста }
     var строкВПроверкеЛиста: Int { self == .полноэкранноеВписывание ? 64 : 16 }
     var используетMCP: Bool { self == .отладочныйMCP || self == .проверкаMCP }
 }
@@ -109,6 +110,7 @@ final class СеансОкнаТекста: ObservableObject {
     var ссылкаНаВерсию: СсылкаНаВерсиюFUMA? { редактор.ссылкаНаВерсию }
     var ревизияРедактора: РевизияРедактораFUMA { редактор.ревизия }
     var обычноеОкно: Bool { режим == .обычный }
+    var проверкаБыстрогоНабора: Bool { режим == .быстрыйНабор }
     func наблюдатьДоску() throws -> РедакторСИсториейFUMA.Поток { try редактор.наблюдать() }
     var можноОтменить: Bool { редактор.можноОтменить }
     var можноПовторить: Bool { редактор.можноПовторить }
@@ -558,6 +560,9 @@ final class СеансОкнаТекста: ObservableObject {
 
     private static func вход(_ аргументы: [String], режим: РежимОкна) throws -> (URL, URL?) {
         let файлы = FileManager.default
+        if режим == .быстрыйНабор, аргументы.count != 4 {
+            throw Отказ.нуженАбсолютныйКаталогИсторииВнеРепозитория
+        }
         if аргументы.count == 1, Bundle.main.bundleIdentifier == "fum.app.text-editor",
            let ресурсы = Bundle.main.resourceURL {
             guard режим == .обычный else { return (ресурсы, nil) }
@@ -582,6 +587,9 @@ final class СеансОкнаТекста: ObservableObject {
         var отношение: FileManager.URLRelationship = .other
         try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: адрес)
         guard отношение == .other else { throw Отказ.нуженАбсолютныйКаталогИсторииВнеРепозитория }
+        if режим == .быстрыйНабор, try !файлы.contentsOfDirectory(atPath: адрес.path).isEmpty {
+            throw Отказ.проверкаВводаТребуетПустогоСеанса
+        }
         return (корень, адрес)
     }
 
@@ -768,6 +776,7 @@ final class СеансОкнаТекста: ObservableObject {
     }
 
     func указать(_ событие: СобытиеУказателяAppKitFUMA, поверхность: ПоверхностьУказателяFUMA?) {
+        guard !проверкаБыстрогоНабора else { return }
         guard (!синтетическийВвод || проверочноеНажатие), поиск == nil, !отказИсторииПоказа,
               let предъявление, let версия = предъявление.версия,
               let поверхность,
@@ -978,7 +987,7 @@ final class СеансОкнаТекста: ObservableObject {
                 показатьОтказЗаписи(error)
             }
         }
-        guard режим.проверяетПоказ else { return }
+        guard режим.проверяетПоказ, !проверкаБыстрогоНабора else { return }
         do {
             if режим == .сменаЛиста {
                 try проверитьСменуЛиста(квитанция, расположение: сцена.строка, снимок: снимок)
@@ -1092,6 +1101,57 @@ final class СеансОкнаТекста: ObservableObject {
         return png
     }
 
+    private static let нажатийБыстрогоНабора = 384
+    private static let периодБыстрогоНабора = 0.016
+    private var началоБыстрогоНабора: TimeInterval?
+
+    func событиеБыстрогоНабора(_ событие: NSEvent) -> Bool {
+        guard let началоБыстрогоНабора, номерСобытия < 2 * Self.нажатийБыстрогоНабора else { return false }
+        let номер = номерСобытия / 2
+        let срок = началоБыстрогоНабора + Double(номер) * Self.периодБыстрогоНабора
+        let фаза: NSEvent.EventType = номерСобытия.isMultiple(of: 2) ? .keyDown : .keyUp
+        return событие.type == фаза && событие.keyCode == UInt16(номер % 24 == 23 ? kVK_Return : kVK_ANSI_R)
+            && abs(событие.timestamp - срок) < 0.000001
+    }
+
+    func выполнитьБыстрыйНабор(номерОкна: Int) async {
+        do {
+            while номерПредъявленногоКадра == nil { try await Task.sleep(for: .milliseconds(10)) }
+            let начало = ProcessInfo.processInfo.systemUptime + Self.периодБыстрогоНабора
+            началоБыстрогоНабора = начало
+            for номер in 0..<Self.нажатийБыстрогоНабора {
+                let срок = начало + Double(номер) * Self.периодБыстрогоНабора
+                let ожидание = срок - ProcessInfo.processInfo.systemUptime
+                if ожидание > 0 { try await Task.sleep(for: .seconds(ожидание)) }
+                let перенос = номер % 24 == 23
+                let символ = перенос ? "\r" : "r"
+                for фаза in [NSEvent.EventType.keyDown, .keyUp] {
+                    guard let событие = NSEvent.keyEvent(with: фаза, location: .zero, modifierFlags: [],
+                        timestamp: срок, windowNumber: номерОкна, context: nil,
+                        characters: символ, charactersIgnoringModifiers: символ, isARepeat: false,
+                        keyCode: UInt16(перенос ? kVK_Return : kVK_ANSI_R))
+                    else { throw ОтказИстории.неверныйВход }
+                    NSApp.postEvent(событие, atStart: false)
+                }
+            }
+            while номерСобытия < 2 * Self.нажатийБыстрогоНабора || номерПредъявленногоКадра != номерКадра {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            try завершитьБыстрыйНабор()
+        } catch {
+            отказПоказа(String(describing: error))
+        }
+    }
+
+    private func завершитьБыстрыйНабор() throws {
+        let нажатий = Self.нажатийБыстрогоНабора
+        let образец = String(repeating: String(repeating: "p", count: 23) + "\n", count: нажатий / 24)
+        guard номерСобытия == нажатий * 2, память.текст.текст == образец, номерВерсии == нажатий,
+              let предъявление, предъявление.запись != nil, предъявление.версия == ссылкаНаВерсию
+        else { throw ОтказИстории.неверныйВход }
+        try завершитьПроверку(["нажатий": нажатий, "событий": номерСобытия, "последнийКадр": номерКадра])
+    }
+
     private func выполнитьПроверкуПравила(_ шаг: ПроверкаПравилаВвода.Шаг) throws {
         switch шаг {
         case .нажать(let клавиша, let текст, let правило):
@@ -1140,8 +1200,9 @@ final class СеансОкнаТекста: ObservableObject {
         }
         guard режим.проверяетПоказ else { return }
         do {
-            try await Task.sleep(for: .seconds(5))
-            отказПоказа("За 5 секунд не получена квитанция предъявления кадра \(номерКадра)")
+            let секунд = проверкаБыстрогоНабора ? 120 : 5
+            try await Task.sleep(for: .seconds(секунд))
+            отказПоказа("За \(секунд) секунд не получена квитанция предъявления кадра \(номерКадра)")
         } catch {
             return
         }

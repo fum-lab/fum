@@ -113,6 +113,12 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         открытьНаВесьЭкранПриАктивации()
         Task { сеанс.загрузитьШрифтДоски() }
         Task { await сеанс.служебныйРежим() }
+        if сеанс.проверкаБыстрогоНабора {
+            клавиатура.подключить(допуск: сеанс.событиеБыстрогоНабора) { [weak сеанс] код, фаза, маска, ожидание in
+                сеанс?.принять(клавиша: код, фаза: фаза, модификаторы: маска, ожиданиеAppKitНс: ожидание) ?? false
+            }
+            Task { await сеанс.выполнитьБыстрыйНабор(номерОкна: окно.windowNumber) }
+        }
         Task { await сеанс.обслужитьЛокальныйРезерв() }
     }
 
@@ -192,7 +198,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func windowDidBecomeKey(_ уведомление: Notification) {
-        guard !сеанс.синтетическийВвод else { return }
+        guard !сеанс.синтетическийВвод, !сеанс.проверкаБыстрогоНабора else { return }
         клавиатура.подключить { [weak self] код, фаза, модификаторы, ожидание in
             guard let self, окно.firstResponder === полотно else { return false }
             return сеанс.принять(клавиша: код, фаза: фаза, модификаторы: модификаторы,
@@ -201,6 +207,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func windowDidResignKey(_ уведомление: Notification) {
+        guard !сеанс.проверкаБыстрогоНабора else { return }
         клавиатура.отключить()
         сеанс.потерянФокус()
     }
