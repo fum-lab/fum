@@ -1,5 +1,11 @@
 import Foundation
 
+public func каноническиеДанные<Значение: Encodable>(_ значение: Значение) throws -> Data {
+  let кодировщик = JSONEncoder()
+  кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+  return try кодировщик.encode(значение)
+}
+
 public enum ПорядокБайтов: String, Equatable, Sendable {
   case младшийПервым = "LE"
   case старшийПервым = "BE"

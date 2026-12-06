@@ -1,5 +1,3 @@
-import Foundation
-
 // Собственный закрытый JSON: целые числа, строки, массивы и объекты.
 // true/false/null разрешены только отдельным профилем входных данных графа.
 // Схема определения по-прежнему не допускает их и дроби.
@@ -58,15 +56,16 @@ struct РазборОпределения {
   private var узлов = 0
   private let входJSON: Bool
 
-  init(_ данные: Data, входJSON: Bool = false) throws {
+  init(_ данные: some Collection<UInt8>, входJSON: Bool = false) throws {
     let предел = входJSON ? 262_144 : 65_536
     guard данные.count <= предел else {
       throw ОшибкаИсполнения("предел-определения", "Превышен размер выбранного профиля JSON")
     }
-    guard String(data: данные, encoding: .utf8) != nil else {
+    let байты = Array(данные)
+    guard String(decoding: байты, as: UTF8.self).utf8.elementsEqual(байты) else {
       throw ОшибкаИсполнения("схема", "Определение должно быть строгим UTF-8")
     }
-    байты = Array(данные)
+    self.байты = байты
     self.входJSON = входJSON
   }
 
@@ -143,15 +142,13 @@ struct РазборОпределения {
   }
 
   private mutating func строка() throws -> String {
-    let начало = позиция
     guard принять(34) else { throw отказ() }
+    let начало = позиция
     while позиция < байты.count {
       let байт = байты[позиция]
       позиция += 1
       if байт == 34 {
-        do {
-          return try JSONDecoder().decode(String.self, from: Data(байты[начало..<позиция]))
-        } catch { throw отказ() }
+        return try разобратьЭкранирование(байты[начало..<(позиция - 1)])
       }
       guard байт >= 32 else { throw отказ() }
       if байт == 92 {
@@ -160,6 +157,55 @@ struct РазборОпределения {
       }
     }
     throw отказ()
+  }
+
+  private func разобратьЭкранирование(_ строка: ArraySlice<UInt8>) throws -> String {
+    var вход = строка.makeIterator()
+    var выход: [UInt8] = []
+    выход.reserveCapacity(строка.count)
+    func прочитатьКодUTF16() throws -> UInt32 {
+      var код: UInt32 = 0
+      for _ in 0..<4 {
+        guard let цифра = вход.next() else { throw отказ() }
+        let значение: UInt8
+        switch цифра {
+        case 48...57: значение = цифра - 48
+        case 65...70: значение = цифра - 55
+        case 97...102: значение = цифра - 87
+        default: throw отказ()
+        }
+        код = (код << 4) | UInt32(значение)
+      }
+      return код
+    }
+
+    while let байт = вход.next() {
+      if байт != 92 {
+        выход.append(байт)
+        continue
+      }
+      guard let знак = вход.next() else { throw отказ() }
+      switch знак {
+      case 34, 47, 92: выход.append(знак)
+      case 98: выход.append(8)
+      case 102: выход.append(12)
+      case 110: выход.append(10)
+      case 114: выход.append(13)
+      case 116: выход.append(9)
+      case 117:
+        var код = try прочитатьКодUTF16()
+        if (0xd800...0xdbff).contains(код) {
+          guard вход.next() == 92, вход.next() == 117 else { throw отказ() }
+          let младший = try прочитатьКодUTF16()
+          guard (0xdc00...0xdfff).contains(младший) else { throw отказ() }
+          код = 0x10000 + ((код - 0xd800) << 10) + младший - 0xdc00
+        }
+        guard let скаляр = Unicode.Scalar(код) else { throw отказ() }
+        выход.append(contentsOf: скаляр.utf8)
+      default: throw отказ()
+      }
+    }
+    return String(decoding: выход, as: UTF8.self)
   }
 
   private mutating func принять(_ байт: UInt8) -> Bool {
@@ -171,10 +217,4 @@ struct РазборОпределения {
   private mutating func пропуститьПробелы() {
     while позиция < байты.count, [9, 10, 13, 32].contains(байты[позиция]) { позиция += 1 }
   }
-}
-
-public func каноническиеДанные<Значение: Encodable>(_ значение: Значение) throws -> Data {
-  let кодировщик = JSONEncoder()
-  кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-  return try кодировщик.encode(значение)
 }
