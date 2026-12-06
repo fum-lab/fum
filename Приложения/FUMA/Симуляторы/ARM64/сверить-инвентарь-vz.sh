@@ -47,7 +47,12 @@ else
     : > "$build/квитанции.jsonl"
 fi
 
-jq -e --arg snapshotMode extra-id --slurpfile live "$build/снимок.json" \
+require_observed=false
+if [[ -s "$build/таймер.json" ]]; then
+    require_observed=true
+fi
+
+jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" --slurpfile live "$build/снимок.json" \
     --slurpfile conditions "$build/условия.json" --slurpfile timer "$build/таймер.json" \
     --slurpfile translation "$build/графы.json" \
     --slurpfile registers "$build/регистры.json" --slurpfile evidence "$p/свидетельства-a64.json" \

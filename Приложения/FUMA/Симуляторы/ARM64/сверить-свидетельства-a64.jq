@@ -377,3 +377,13 @@ then
       end
 else error("Свидетельства не соответствуют каталогам ARM64")
 end
+| if $ARGS.named.requireObserved == true then
+    ."сверкаСистемныхНаблюдений" as $summary
+    | ."системныеДоступы"."соСвидетельством" as $expected
+    | if $expected > 0 and $summary == {"согласуется": $expected} then .
+      else error("Неполная сверка системных доступов EL1. Ожидалось подтверждений: " +
+          ($expected | tostring) + ", сводка: " + ($summary | tojson) +
+          ", спорные доступы: " + ([."деталиСистемныхДоступов"[]?
+            | select(."сверкаНаблюдения" != null and ."сверкаНаблюдения" != "согласуется")] | tojson))
+      end
+  else . end
