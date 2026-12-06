@@ -1,0 +1,129 @@
+import AppKit
+import Virtualization
+
+private enum ProbeFailure: Error {
+    case usage
+    case frameUnavailable
+}
+
+@main
+struct FrameProbe {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        Task { @MainActor in
+            do {
+                try await run()
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data("\(error)\n".utf8))
+                exit(1)
+            }
+        }
+        app.run()
+    }
+
+    @MainActor static func run() async throws {
+        let arguments = CommandLine.arguments
+        guard arguments.count == 3 || arguments.count == 5 else { throw ProbeFailure.usage }
+        let expected = arguments.count == 5 ? arguments[4] : nil
+        if let expected, !["лист-текст", "лист-пусто", "холст-2"].contains(expected) {
+            throw ProbeFailure.usage
+        }
+        let bootURL = URL(fileURLWithPath: CommandLine.arguments[1])
+        let captureURL = URL(fileURLWithPath: CommandLine.arguments[2])
+        let config = VZVirtualMachineConfiguration()
+        config.bootLoader = VZLinuxBootLoader(kernelURL: bootURL)
+        config.cpuCount = 1
+        config.memorySize = 256 * 1024 * 1024
+        let graphics = VZVirtioGraphicsDeviceConfiguration()
+        graphics.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
+        config.graphicsDevices = [graphics]
+        if expected != nil {
+            let disk = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: arguments[3]),
+                readOnly: false, cachingMode: .automatic, synchronizationMode: .full)
+            config.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: disk)]
+        }
+        try config.validate()
+        let machine = VZVirtualMachine(configuration: config)
+        let rect = NSRect(x: 0, y: 0, width: 640, height: 480)
+        let view = VZVirtualMachineView(frame: rect)
+        view.virtualMachine = machine
+        let window = NSWindow(contentRect: rect, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = view
+        window.center()
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
+        try await machine.start()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        while machine.state == .running && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(500))
+            let capture = Process()
+            capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), captureURL.path]
+            try capture.run()
+            capture.waitUntilExit()
+            guard capture.terminationStatus == 0,
+                  let data = try? Data(contentsOf: captureURL),
+                  let bitmap = NSBitmapImageRep(data: data) else { continue }
+            let y = bitmap.pixelsHigh / 2
+            let left = bitmap.colorAt(x: bitmap.pixelsWide / 4, y: y)?.usingColorSpace(.deviceRGB)
+            let right = bitmap.colorAt(x: bitmap.pixelsWide * 3 / 4, y: y)?.usingColorSpace(.deviceRGB)
+            let matches: Bool
+            if let expected {
+                matches = matchesSheet(bitmap, expected: expected)
+            } else if let left, let right {
+                matches = left.redComponent > 0.6 && left.blueComponent < 0.5
+                    && right.blueComponent > 0.6 && right.redComponent < 0.5
+            } else {
+                matches = false
+            }
+            if matches {
+                print("FUMA:VZ:PIXELS:OK \(bitmap.pixelsWide)×\(bitmap.pixelsHigh)")
+                if machine.canStop { try await machine.stop() }
+                return
+            }
+        }
+        if machine.canStop { try await machine.stop() }
+        throw ProbeFailure.frameUnavailable
+    }
+
+    private static func matchesSheet(_ image: NSBitmapImageRep, expected: String) -> Bool {
+        func brightness(_ x: Int, _ y: Int) -> CGFloat {
+            guard let color = image.colorAt(x: x * image.pixelsWide / 640, y: y * image.pixelsHigh / 480)?
+                .usingColorSpace(.deviceRGB) else { return -1 }
+            return (color.redComponent + color.greenComponent + color.blueComponent) / 3
+        }
+        func glyphMask(cell: Int, top: Int) -> [Bool] {
+            (0..<16).flatMap { row in
+                (0..<8).map { column in
+                    let pixel = brightness(72 + cell * 8 + column, top + row)
+                    return pixel > 0.02 && pixel < 0.35
+                }
+            }
+        }
+
+        func hasText(top: Int) -> Bool {
+            let first = glyphMask(cell: 0, top: top)
+            let second = glyphMask(cell: 1, top: top)
+            return first.contains(true) && second.contains(true) && first != second
+                && !glyphMask(cell: 6, top: top).contains(true) // Пробел после «Первый».
+        }
+
+        let background = brightness(16, 200)
+        switch expected {
+        case "лист-текст":
+            return background > 0.9 && hasText(top: 96)
+        case "лист-пусто":
+            return background > 0.9 && !glyphMask(cell: 0, top: 96).contains(true)
+                && brightness(320, 90) > 0.9
+        case "холст-2":
+            return background > 0.02 && background < 0.3
+                && brightness(320, 40) > 0.75 && brightness(320, 95) > 0.75
+                && brightness(320, 150) < 0.3 && hasText(top: 32)
+                && !glyphMask(cell: 0, top: 87).contains(true)
+        default:
+            return false
+        }
+    }
+}
