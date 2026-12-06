@@ -215,7 +215,9 @@
 #endif
     mov x26, x30
     mov w12, #1
-#if defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
+#ifdef FUMA_VZ_PAGE_PAGING
+    mov w13, #1537
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -487,7 +489,9 @@
     .long 16
     .short 1, 1
     .quad 0
-#if defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
+#ifdef FUMA_VZ_PAGE_PAGING
+    .long 1536
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -517,6 +521,8 @@
 .Lsector:
 #ifdef FUMA_VZ_FDT
     .zero 16384
+#elif defined(FUMA_VZ_PAGE_PAGING)
+    .zero 1536
 #elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)

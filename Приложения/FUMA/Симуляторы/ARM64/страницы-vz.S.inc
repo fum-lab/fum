@@ -8,6 +8,10 @@
     cbnz w0, .Lfailure
     adr x21, .Lsector
     ldr w20, [x21]
+#ifdef FUMA_VZ_PAGE_PAGING
+    cbnz w20, .Lfailure
+    b .LpageRecover
+#else
     cbz w20, .LpageRecover
     cmp w20, #6
     b.hi .Lfailure
@@ -63,6 +67,8 @@
     cbnz w0, .Lfailure
     ret x25
 
+#endif
+
 .LpageRecover:
     // Команда чтения задаёт допустимые слоты и независимо ожидаемое поколение.
     ldr w20, [x21, #4]
@@ -87,6 +93,9 @@
     cmp w22, w24
     b.ne .Lfailure
 
+#ifdef FUMA_VZ_PAGE_PAGING
+    b .LpagePaging
+#else
     // В RAM каждая версия занимает собственный физический кадр.
     // Обе по очереди видны по одному адресу, общая страница — по следующему.
     add x0, x21, #(3 * 512)
@@ -107,7 +116,10 @@
     bl .LpageReadVersion
     b .Lstop
 
-// x0 — каталог. Возвращаем поколение и физический адрес общего сектора.
+#endif
+
+// x0 — каталог. Возвращаем поколение и адрес каталога при подкачке
+// либо адрес общего сектора в образе при полном чтении.
 .LpageCatalog:
     mov x17, x30
     mov x15, x0
@@ -124,6 +136,9 @@
 5:  add w9, w12, #4
     cmp w9, w13
     b.ne .LpageInvalid
+#ifdef FUMA_VZ_PAGE_PAGING
+    mov x14, x15
+#else
     add x14, x21, x13, lsl #9
     add x0, x21, #(3 * 512)
     mov w1, #512
@@ -143,6 +158,7 @@
     ldr w9, [x15, #16]
     cmp w0, w9
     b.ne .LpageInvalid
+#endif
     mov w0, w12
     mov x1, x14
     ret x17
@@ -171,6 +187,85 @@
     mvn w0, w4
     ret
 
+#ifdef FUMA_VZ_PAGE_PAGING
+.LpagePaging:
+    mov x18, x19 // Выбранный каталог остаётся в буфере метаданных.
+    mrs x24, SCTLR_EL1
+    mov x29, #0
+    ldr w0, [x18, #4]
+    ldr w2, [x18, #16]
+    adr x1, .LpageCommon
+    bl .LpageFetch
+    adr x19, .LpageFirst
+
+    // Возврат из чтения версии отключает виртуальное отображение.
+    // Перед следующим отображением тот же кадр отравляется и заполняется DMA.
+    mov x20, #2
+    bl .LpageFetchVersion
+    mov x20, #3
+    bl .LpageFetchVersion
+    mov x20, #2
+    bl .LpageFetchVersion
+    adr x9, .Lused
+    ldrh w10, [x9, #2]
+    cmp w10, #5 // Метаданные, общая страница и три чтения кадра версий.
+    b.ne .Lfailure
+    b .Lstop
+
+.LpageFetchVersion:
+    mov x17, x30
+    add x0, x20, #1
+    ldr w2, [x18, x20, lsl #2]
+    mov x1, x19
+    bl .LpageFetch
+    mov x30, x17
+    b .LpageReadVersion
+
+// x0 — сектор, x1 — единственный выделенный кадр, w2 — CRC из каталога.
+.LpageFetch:
+    mov x25, x30
+    mov x22, x1
+    mov w23, w2
+    mov x4, #4096
+    mov x5, #0xaaaaaaaaaaaaaaaa
+1:  subs x4, x4, #8
+    str x5, [x22, x4]
+    b.ne 1b
+
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+#ifdef FUMA_TEST_PAGE_SKIP_READ
+    cmp w12, #4
+    b.eq 2f
+#endif
+    adr x10, .Lrequest
+    str wzr, [x10]
+    str x0, [x10, #8]
+    adr x10, .Ldesc
+    adr x11, .LpageInput
+    str x11, [x10, #16]
+    mov w11, #512
+    str w11, [x10, #24]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    mov x9, x27
+    mov x16, x28
+    add w12, w12, #1
+    mov w13, #513
+    bl .LsubmitBlock
+    cbnz w0, .Lfailure
+    adr x0, .LpageInput
+    mov x1, x22
+    bl .LpageCopy
+2:  mov x0, x22
+    mov w1, #512
+    bl .LpageCRC
+    cmp w0, w23
+    b.ne .Lfailure
+    ret x25
+#endif
+
 .LpageCopy:
     mov x2, #32
 9:  ldp x3, x4, [x0], #16
@@ -181,7 +276,22 @@
 
 .LpageReadVersion:
     mov x26, x30
+#ifdef FUMA_VZ_PAGE_PAGING
+    cbnz x29, .LpageEnableTranslation
     bl .LmapNormalRAM
+    mrs x29, SCTLR_EL1
+    b .LpageCheckValues
+.LpageEnableTranslation:
+    dsb sy
+    tlbi vmalle1
+    dsb sy
+    isb
+    msr SCTLR_EL1, x29
+    isb
+.LpageCheckValues:
+#else
+    bl .LmapNormalRAM
+#endif
     ldr x25, =page_address
     ldr x23, [x25]
     mov x0, x20
@@ -206,16 +316,25 @@
     isb
     ret x26
 
+#ifndef FUMA_VZ_PAGE_PAGING
     .balign 8
 .LpagePartial:
     .space 512, 0
 .LpageReplacement:
     .fill 512, 1, 0x44
+#endif
+#ifdef FUMA_VZ_PAGE_PAGING
+    .balign 8
+.LpageInput:
+    .space 512, 0
+#endif
     .ltorg
     .balign 4096, 0
 .LpageFirst:
     .space 4096, 0
+#ifndef FUMA_VZ_PAGE_PAGING
 .LpageSecond:
     .space 4096, 0
+#endif
 .LpageCommon:
     .space 4096, 0
