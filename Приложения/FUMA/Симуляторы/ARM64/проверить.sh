@@ -1252,7 +1252,7 @@ case "${1:-}" in
         fi
         assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
             -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 -DFUMA_A64_SHEET_JOURNAL \
-            "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" "${display[@]}"
+            "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" ${display[@]+"${display[@]}"}
         [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
 
         sheet_snapshot() {
@@ -1268,6 +1268,9 @@ case "${1:-}" in
             ' -- "$@"
         }
         original='Первый лист · 🌱'
+        if [[ $1 == --vz-кадры-листов ]]; then
+            original=$'Первый лист\nSecond line'
+        fi
         sheet_snapshot 0 1 "$original" > "$scratch/seed"
         if [[ $1 == --vz-кадры-листов ]]; then
             disk="$scratch/frames.raw"

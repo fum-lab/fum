@@ -35,6 +35,7 @@
     mov x3, x6
     mov w10, #72
     add w11, w8, #12
+    mov w23, #1 // Карточка показывает первую строку.
     bl .LdrawSheetString
     add x6, x6, #61
     add w8, w8, #55
@@ -50,6 +51,7 @@
     mov x3, x6
     mov w10, #72
     mov w11, #96
+    mov w23, #((GPU_FRAME_HEIGHT - 96) / 16)
     bl .LdrawSheetString
     ret x5
 
@@ -71,7 +73,7 @@
     b.ne .LsheetRectangleRow
     ret
 
-// x3 — запись длины и байтов UTF-8, w10/w11 — координаты.
+// x3 — запись длины и байтов UTF-8, w10/w11 — координаты, w23 — предел строк.
 // Атлас хранит 16 строк по 8 пикселей на глиф. Неподдерживаемые
 // символы показываются вопросительным знаком.
 .LdrawSheetString:
@@ -83,10 +85,13 @@
     mov w18, #(GPU_FRAME_WIDTH * 4)
     madd x15, x11, x18, x15
     add x15, x15, x10, lsl #2
+    mov x22, x15
     movz w14, #0x2635
     movk w14, #0x18, lsl #16
 .LsheetReadCode:
     ldrb w12, [x3], #1
+    cmp w12, #10
+    b.eq .LsheetNewLine
     cmp w12, #0x20
     b.lo .LsheetUnknownGlyph
     cmp w12, #0x7e
@@ -140,6 +145,13 @@
     subs w13, w13, #1
     b.ne .LsheetGlyphRow
     add x15, x15, #32
+    b .LsheetNextCode
+.LsheetNewLine:
+    subs w23, w23, #1
+    b.eq .LsheetStringDone
+    add x22, x22, x18, lsl #4
+    mov x15, x22
+.LsheetNextCode:
     cmp x3, x4
     b.lo .LsheetReadCode
 .LsheetStringDone:
