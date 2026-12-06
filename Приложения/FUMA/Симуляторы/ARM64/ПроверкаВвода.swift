@@ -7,7 +7,8 @@ private enum ProbeError: Error { case arguments, guest, timeout, event }
 @available(macOS 27.0, *)
 private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
     private struct Input {
-        var requested = false
+        var requestCount = 0
+        var deliveredCount = 0
         var packets: [[UInt8]] = []
         var complete = false
     }
@@ -27,14 +28,14 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
         super.init()
     }
 
-    var requested: Bool { input.withLock { $0.requested } }
+    var requestCount: Int { input.withLock { $0.requestCount } }
     var receivedCount: Int { input.withLock { $0.packets.count } }
     var receivedReports: Data { input.withLock { Data($0.packets.flatMap { $0 }) } }
     var complete: Bool { input.withLock { $0.complete } }
 
     func append(_ packet: [UInt8], kind: UInt8 = 0) {
         let report = typedReports ? [kind, 0, 0, 0, 0, 0, 0, 0] + packet : packet
-        let complete = input.withLock { [reportCount, waitForRelease] state in
+        let batchReady = input.withLock { [reportCount, waitForRelease, typedReports] state in
             guard !state.complete else { return false }
             state.packets.append(report)
             if waitForRelease {
@@ -43,9 +44,9 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
             } else {
                 state.complete = state.packets.count == reportCount
             }
-            return state.complete
+            return state.complete || (typedReports && state.packets.count == 6)
         }
-        if complete { ready.signal() }
+        if batchReady { ready.signal() }
     }
 
     func configuration() -> VZCustomVirtioDeviceConfiguration {
@@ -68,13 +69,19 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
             guard request.readBuffersByteCount == 16, request.writeBuffersByteCount == 513,
                   let header = try? request.readBytes(withExactLength: 16),
                   header.allSatisfy({ $0 == 0 }) else { continue }
-            let first = input.withLock { state in
-                guard !state.requested else { return false }
-                state.requested = true
-                return true
+            let limit = typedReports ? 2 : 1
+            let batchEnd = input.withLock { [typedReports, reportCount] state -> Int? in
+                guard state.requestCount < limit else { return nil }
+                state.requestCount += 1
+                return typedReports && state.requestCount == 1 ? 6 : reportCount
             }
-            guard first, ready.wait(timeout: .now() + .seconds(inputTimeout)) == .success else { continue }
-            let bytes = input.withLock { $0.packets.flatMap { $0 } }
+            guard let batchEnd, ready.wait(timeout: .now() + .seconds(inputTimeout)) == .success else { continue }
+            let bytes = input.withLock { [waitForRelease] state in
+                let end = waitForRelease ? state.packets.count : batchEnd
+                let packets = state.packets[state.deliveredCount..<end]
+                state.deliveredCount = end
+                return packets.flatMap { $0 }
+            }
             var answer = Data(repeating: 0, count: 513)
             answer[0] = reportCount == 4 ? 52 : UInt8(bytes.count / (typedReports ? 16 : 8))
             answer.replaceSubrange(1..<(1 + bytes.count), with: bytes)
@@ -193,7 +200,7 @@ struct KeyboardProbe {
         guard arguments.count == 2 || (control && !chord) || disk != nil else { throw ProbeError.arguments }
         if manual { NSApplication.shared.setActivationPolicy(.regular) }
         let reportCount = mixed ? 13 : chord ? 6 : pointer ? 3 : 4
-        let device = WindowInputDevice(reportCount: reportCount, inputTimeout: manual ? 90 : 3,
+        let device = WindowInputDevice(reportCount: reportCount, inputTimeout: manual ? 90 : mixed ? 8 : 3,
                                       waitForRelease: manual, typedReports: mixed)
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
@@ -216,7 +223,8 @@ struct KeyboardProbe {
         let outcome = Outcome()
         machine.delegate = outcome
         let bounds = NSRect(x: 0, y: 0, width: showDisplay ? 640 : 320, height: showDisplay ? 480 : 100)
-        let window = NSWindow(contentRect: bounds, styleMask: [.titled], backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: bounds, styleMask: mixed ? [.borderless] : [.titled],
+                              backing: .buffered, defer: false)
         if manual {
             window.title = "FUMA ARM64 — Пробел → левый Command → J"
         } else {
@@ -235,7 +243,7 @@ struct KeyboardProbe {
         guard window.makeFirstResponder(view) else { throw ProbeError.event }
         try await machine.start()
         let deadline = ContinuousClock.now.advanced(by: .seconds(manual ? 105 : showDisplay ? 12 : 5))
-        while !device.requested {
+        while device.requestCount < 1 {
             if let error = outcome.error { throw error }
             guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
             try await Task.sleep(for: .milliseconds(20))
@@ -279,6 +287,20 @@ struct KeyboardProbe {
                 (.flagsChanged, 55, "", []), (.keyUp, 49, " ", [])
             ])
             if mixed {
+                while device.requestCount < 2 {
+                    if let error = outcome.error { throw error }
+                    guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
+                    try await Task.sleep(for: .milliseconds(20))
+                }
+                guard let disk else { throw ProbeError.arguments }
+                let firstFrame = disk.deletingLastPathComponent().appendingPathComponent("первый-кадр-сеанса.png")
+                while true {
+                    if let (_, image) = try FrameProbe.captureWindow(window, to: firstFrame),
+                       FrameProbe.matchesSheet(image, expected: "перенос-из-отчёта") { break }
+                    if let error = outcome.error { throw error }
+                    guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
+                    try await Task.sleep(for: .milliseconds(100))
+                }
                 try sendKeys(escape)
                 try sendClicks()
                 try sendKeys(enter)

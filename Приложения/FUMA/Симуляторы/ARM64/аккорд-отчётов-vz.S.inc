@@ -12,6 +12,11 @@
     ldr x26, [x20, #8]
     add x20, x20, #16
     add x26, x20, x26, lsl #HID_JOURNAL_SHIFT
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x9, .LinputAppliedCount
+    ldr x9, [x9]
+    add x20, x20, x9, lsl #HID_JOURNAL_SHIFT
+#endif
     mov w24, #0
 .LwindowChordReport:
 #ifdef FUMA_A64_MIXED_JOURNAL

@@ -1279,7 +1279,8 @@ case "${1:-}" in
         fi
         [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
         xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-            "$source_dir/ПроверкаВвода.swift" -o "$output/vz-hid-window"
+            -D FUMA_FRAME_HELPER "$source_dir/ПроверкаВвода.swift" "$source_dir/ПроверкаКадра.swift" \
+            -o "$output/vz-hid-window"
         codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-hid-window"
         if [[ $1 != --vz-канал-ввода ]]; then
             original='Первый лист'

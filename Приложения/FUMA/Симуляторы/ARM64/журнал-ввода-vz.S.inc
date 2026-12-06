@@ -17,6 +17,23 @@
 .LcaptureWindowHID:
     bl .LreadOperand
     cbnz w0, .Lfailure
+#ifdef FUMA_A64_MIXED_JOURNAL
+    bl .LappendWindowInput
+    b .LinputCaptured
+.LappendWindowInput:
+    adr x10, .LinputResponse
+    ldrb w9, [x10], #1
+    cbz w9, .Lfailure
+    adr x11, .LhidJournal
+    ldr x13, [x11, #8]
+    add x14, x13, x9
+    cmp x14, #HID_JOURNAL_LIMIT
+    b.hi .Lfailure
+    str x14, [x11, #8]
+    adr x11, .LhidJournalPayload
+    add x11, x11, x13, lsl #HID_JOURNAL_SHIFT
+    lsl w12, w9, #HID_JOURNAL_SHIFT
+#else
     adr x10, .LinputResponse
     ldrb w9, [x10], #1
 #ifdef FUMA_A64_HID_CHORD_JOURNAL
@@ -37,11 +54,16 @@
     mov w12, #(HID_JOURNAL_COUNT * 8)
 #endif
     adr x11, .LhidJournalPayload
+#endif
 .LcaptureHIDByte:
     ldrb w9, [x10], #1
     strb w9, [x11], #1
     subs w12, w12, #1
     b.ne .LcaptureHIDByte
+#ifdef FUMA_A64_MIXED_JOURNAL
+    ret
+.LinputCaptured:
+#endif
     adr x9, .LhidJournalFresh
     mov w10, #1
     strb w10, [x9]
@@ -182,7 +204,11 @@
 #else
     .ascii "FUMAHID1"
 #endif
+#ifdef FUMA_A64_MIXED_JOURNAL
+    .quad 0
+#else
     .quad HID_JOURNAL_COUNT
+#endif
 .LhidJournalPayload:
     .zero 496
 .LhidJournalFresh:

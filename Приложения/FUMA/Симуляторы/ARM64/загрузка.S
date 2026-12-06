@@ -529,6 +529,9 @@ _start:
     ldrb w11, [x10, #0x14]
     cmp w11, #15
     b.ne .Lfailure
+#ifdef FUMA_A64_MIXED_JOURNAL
+    b .LcontinueWindowSession
+#endif
 #endif
     b .Lstop
 .LcheckBlockCaps:

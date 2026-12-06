@@ -6,7 +6,9 @@ private enum ProbeFailure: Error {
     case frameUnavailable
 }
 
+#if !FUMA_FRAME_HELPER
 @main
+#endif
 struct FrameProbe {
     @MainActor static func main() {
         let app = NSApplication.shared
@@ -62,14 +64,7 @@ struct FrameProbe {
         var firstFrameSeen = false
         while machine.state == .running && ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(500))
-            let capture = Process()
-            capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-            capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), captureURL.path]
-            try capture.run()
-            capture.waitUntilExit()
-            guard capture.terminationStatus == 0,
-                  let data = try? Data(contentsOf: captureURL),
-                  let bitmap = NSBitmapImageRep(data: data) else { continue }
+            guard let (data, bitmap) = try captureWindow(window, to: captureURL) else { continue }
             let y = bitmap.pixelsHigh / 2
             let left = bitmap.colorAt(x: bitmap.pixelsWide / 4, y: y)?.usingColorSpace(.deviceRGB)
             let right = bitmap.colorAt(x: bitmap.pixelsWide * 3 / 4, y: y)?.usingColorSpace(.deviceRGB)
@@ -100,7 +95,19 @@ struct FrameProbe {
         throw ProbeFailure.frameUnavailable
     }
 
-    private static func matchesSheet(_ image: NSBitmapImageRep, expected: String) -> Bool {
+    @MainActor static func captureWindow(_ window: NSWindow, to url: URL) throws -> (Data, NSBitmapImageRep)? {
+        let capture = Process()
+        capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), url.path]
+        try capture.run()
+        capture.waitUntilExit()
+        guard capture.terminationStatus == 0,
+              let data = try? Data(contentsOf: url),
+              let bitmap = NSBitmapImageRep(data: data) else { return nil }
+        return (data, bitmap)
+    }
+
+    static func matchesSheet(_ image: NSBitmapImageRep, expected: String) -> Bool {
         func color(_ x: Int, _ y: Int) -> NSColor? {
             image.colorAt(x: x * image.pixelsWide / 640, y: y * image.pixelsHigh / 480)?
                 .usingColorSpace(.deviceRGB)

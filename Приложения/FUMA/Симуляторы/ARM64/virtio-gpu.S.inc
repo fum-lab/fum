@@ -134,8 +134,16 @@
     bl .LgpuPresent
 #endif
 #ifdef FUMA_GPU_HOLD_FRAME
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x10, .LinputCommon
+    ldr x10, [x10]
+    cbnz x10, .LgpuReturn
+#endif
     mov x0, #8
     bl .LgpuWaitForCapture
+#endif
+#ifdef FUMA_A64_MIXED_JOURNAL
+.LgpuReturn:
 #endif
     mov w0, #0
     ret x28

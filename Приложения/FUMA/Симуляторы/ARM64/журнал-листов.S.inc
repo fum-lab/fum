@@ -146,17 +146,71 @@
 #endif
 #endif
 .LsheetCommitSnapshot:
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x10, .LinputCommon
+    ldr x10, [x10]
+    cbz x10, .LsheetSaveSnapshot
+    adr x10, .LinputDiskContext
+    stp x27, x28, [x10]
+    str x21, [x10, #16]
+    adr x10, .LhidJournal
+    ldr x11, [x10, #8]
+    adr x10, .LinputAppliedCount
+    str x11, [x10]
+    b .LsheetSelectDisplay
+.LsheetSaveSnapshot:
+    bl .LsaveSessionSnapshot
+    b .LsheetSelectDisplay
+
+.LsaveSessionSnapshot:
+    adr x10, .LinputDiskContext
+    str x30, [x10, #24]
+#endif
 #ifdef FUMA_A64_HID_JOURNAL
     bl .LwriteHIDJournal
 #endif
     mov x0, x21
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x10, .LinputDiskContext
+    ldr x30, [x10, #24]
+    ret
+.LsheetSelectDisplay:
+#endif
 #ifdef FUMA_A64_SHEET_DISPLAY
     mov x6, #1
     b .LselectVirtioPCI
 #else
     b .Lstop
+#endif
+
+#ifdef FUMA_A64_MIXED_JOURNAL
+.LcontinueWindowSession:
+    adr x10, .LinputGraphicsContext
+    stp x16, x21, [x10]
+    bl .LreadWindowInput
+    cbnz w0, .Lfailure
+    bl .LappendWindowInput
+    adr x19, .Lsector
+    bl .LapplyWindowChordJournal
+    adr x10, .LinputDiskContext
+    ldp x27, x28, [x10]
+    ldr x21, [x10, #16]
+    bl .LsaveSessionSnapshot
+    bl .LdrawSheetSnapshot
+    adr x10, .LinputGraphicsContext
+    ldp x16, x21, [x10]
+    bl .LgpuPresent
+    b .Lstop
+
+    .balign 8
+.LinputDiskContext:
+    .zero 32
+.LinputGraphicsContext:
+    .zero 16
+.LinputAppliedCount:
+    .quad 0
 #endif
 
     .include FUMA_A64_SHEET_CODE
