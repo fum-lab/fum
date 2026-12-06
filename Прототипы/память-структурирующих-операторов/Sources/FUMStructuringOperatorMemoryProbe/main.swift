@@ -119,7 +119,7 @@ private func образецШрифта(_ вход: String, _ выход: String
 }
 #endif
 
-private func записатьPNG(_ изображение: CGImage, _ выход: String) throws {
+func записатьPNG(_ изображение: CGImage, _ выход: String) throws {
   let png = NSMutableData()
   guard let приёмник = CGImageDestinationCreateWithData(png, "public.png" as CFString, 1, nil)
   else { throw CocoaError(.fileWriteUnknown) }
@@ -139,6 +139,10 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       #if canImport(Metal) && canImport(CoreGraphics) && canImport(ImageIO)
+      if arguments.first == "текстовый-профиль-часов" {
+        try показатьПодписьЧасов(arguments)
+        return
+      }
       if arguments.first == "металл-шрифта" {
         try металл(arguments)
         return
