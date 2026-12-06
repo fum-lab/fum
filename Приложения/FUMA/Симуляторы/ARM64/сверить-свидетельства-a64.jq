@@ -41,6 +41,9 @@ def guardValue($features; $level):
     elif $level != null and $level != "EL0" and ._type == "AST.Function"
          and (.name | IN("EffectivelyAtEL0InHost", "EffectivelyAtEL0NotInHost"))
          and .arguments == [] and .parameters == [] then false
+    elif $features.FEAT_NV == false and ._type == "AST.BinaryOp"
+         and .left == {"_type": "AST.Function", "name": "EffectiveHCR_EL2_NVx",
+                      "arguments": [], "parameters": []} then compareBitOperand("000")
     elif $level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
         (if .left | pstateEL then .right | levelAtom
          elif .right | pstateEL then .left | levelAtom else null end) as $expected

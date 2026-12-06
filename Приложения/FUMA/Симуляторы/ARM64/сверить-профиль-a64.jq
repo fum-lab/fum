@@ -36,23 +36,6 @@ def numeric:
     end
   else null end;
 
-def matchesBits($bits):
-  if ._type != "Values.Value" or (.value | type) != "string"
-     or (.value | test("^'[01x]+'$") | not) then null
-  else .value[1:-1] as $pattern
-    | if ($bits | length) != ($pattern | length) then null
-      elif ($bits | contains("x") | not) then
-        $bits | test("^" + ($pattern | gsub("x"; "[01]")) + "$")
-      else
-        ($bits | split("")) as $actual
-        | ($pattern | split("")) as $expected
-        | reduce range($expected | length) as $i (true;
-            conjunction(.; if $expected[$i] == "x" then true
-                           elif $actual[$i] == "x" then null
-                           else $actual[$i] == $expected[$i] end))
-      end
-  end;
-
 def evaluate($features; $operands):
 
   if ._type == "AST.Bool" and (.value | type) == "boolean" then .value
@@ -69,15 +52,7 @@ def evaluate($features; $operands):
     else disjunction($left; $right) end
   elif ._type == "AST.BinaryOp" and .left._type == "AST.Identifier"
        and (.op == "==" or .op == "!=" or .op == "IN") then
-    $operands[.left.value] as $bits
-    | if $bits == null then null
-      elif .op == "IN" then
-        if .right._type != "AST.Set" then null
-        else reduce .right.values[] as $candidate
-          (false; disjunction(.; ($candidate | matchesBits($bits)))) end
-      else (.right | matchesBits($bits)) as $match
-        | if $match == null or .op == "==" then $match else ($match | not) end
-      end
+    compareBitOperand($operands[.left.value])
   elif ._type == "AST.BinaryOp" and (.op == "==" or .op == "<" or .op == ">" or .op == ">=") then
     (.left | numeric) as $left |
     (.right | numeric) as $right |

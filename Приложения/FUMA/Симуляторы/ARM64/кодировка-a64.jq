@@ -63,3 +63,35 @@ def matchA64Words($words):
     | [$words[] as $word | matchPreparedA64Word($word; $forms; $supported)];
 def matchA64Word($word):
     matchA64Words([$word])[0];
+
+def matchesBits($bits):
+  if ._type != "Values.Value" or (.value | type) != "string"
+     or (.value | test("^'[01x]+'$") | not) then null
+  else .value[1:-1] as $pattern
+    | if ($bits | length) != ($pattern | length) then null
+      elif ($bits | contains("x") | not) then
+        $bits | test("^" + ($pattern | gsub("x"; "[01]")) + "$")
+      else
+        ($bits | split("")) as $actual
+        | ($pattern | split("")) as $expected
+        | [range($expected | length) as $i
+            | if $expected[$i] == "x" then true
+              elif $actual[$i] == "x" then null
+              else $actual[$i] == $expected[$i] end]
+        | if any(.[]; . == false) then false
+          elif all(.[]; . == true) then true else null end
+      end
+  end;
+
+def compareBitOperand($bits):
+    if $bits == null then null
+    elif .op == "IN" then
+        if .right._type != "AST.Set" then null
+        else [.right.values[] | matchesBits($bits)]
+          | if any(.[]; . == true) then true
+            elif all(.[]; . == false) then false else null end
+        end
+    elif .op == "==" or .op == "!=" then
+        .op as $op | .right | matchesBits($bits)
+        | if . == null or $op == "==" then . else not end
+    else null end;
