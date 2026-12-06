@@ -279,18 +279,14 @@ _start:
 .LringXHCIDoorbell:
     bl .LxhciSubmitCommand
     cbnz w0, .Lfailure
-    add x19, x19, #16
-    mov w15, #0x2401 // TRB Type 9 (Enable Slot Command), Cycle = 1.
-    str w15, [x19, #12]
-    bl .LxhciSubmitCommand
-    cmp w0, #1 // CONFIG разрешает только слот 1.
-    b.ne .Lfailure
 
     // Сброс выбранного USB-порта. Сохраняем питание, не пишем биты W1C.
     ldr w15, [x18]
     and w15, w15, #0x200
     orr w15, w15, #0x10
+#ifndef FUMA_XHCI_NO_PORT_RESET
     str w15, [x18]
+#endif
     dsb sy
     mrs x16, cntfrq_el0
     isb
@@ -309,6 +305,13 @@ _start:
     b .Lfailure
 
 .LxhciPortReady:
+    // Слот для устройства выделяется после завершения сброса его порта.
+    add x19, x19, #16
+    mov w15, #0x2401 // TRB Type 9 (Enable Slot Command), Cycle = 1.
+    str w15, [x19, #12]
+    bl .LxhciSubmitCommand
+    cmp w0, #1 // CONFIG разрешает только слот 1.
+    b.ne .Lfailure
     str wzr, [x14]
     dsb sy
     b .Lstop
