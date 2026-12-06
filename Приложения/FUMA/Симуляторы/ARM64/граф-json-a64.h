@@ -8,10 +8,15 @@ static Value cells[CELL_LIMIT];
 static uint32_t cursor;
 static int failed;
 
-static Value invalid(void) {
-    failed = 1;
+enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR };
+
+static inline Value graph_error(int code) {
+    if (!failed)
+        failed = code;
     return (Value){0, 0, INVALID};
 }
+
+static Value invalid(void) { return graph_error(GRAPH_VALUE_ERROR); }
 
 static Value reserve(Kind kind, uint32_t count) {
     uint32_t width = kind == OBJECT ? 2 : 1;

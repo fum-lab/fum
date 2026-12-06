@@ -1687,26 +1687,60 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
-    --vz-строки-fumos)
-        [[ $# == 3 && $2 == /* && $3 == /* && -r $2 && -r $3 ]]
+    --vz-строки-fumos|--vz-вложенный-массив-ucd)
+        [[ ( $1 == --vz-вложенный-массив-ucd && $# == 1 ) ||
+            ( $1 == --vz-строки-fumos && $# == 3 && $2 == /* && $3 == /* && -r $2 && -r $3 ) ]]
         lld=${FUMA_LLD:?Укажите абсолютный путь к ELF-линковщику lld}
         [[ "$lld" == /* && -x "$lld" ]]
         linker=("$lld")
         [[ ${lld##*/} != lld ]] || linker+=(-flavor gnu)
         build_vz
         scratch=$(mktemp -d "$output/utf8-graph.XXXXXXXX")
-        jq -e 'if type == "array" and length == 23 then . + [
-            {"вход":{"длина":64,"байты":[range(64)]},
-             "ожидание":{"длина":64,"байты":[range(64)],"скаляры":[range(64)|[.,.,1]]}},
-            {"вход":{"длина":65,"байты":[range(65)]},
-             "ожидание":{"отказ":"предел","смещение":null}}
-        ] else error("Ожидались 23 исходных эталона UTF-8") end' "$3" > "$scratch/эталоны.json"
-        jq 'first(.[] | select((."ожидание"."скаляры"? // []) | length > 0))
-            ."ожидание"."скаляры"[0][0] |= . + 1' "$scratch/эталоны.json" > "$scratch/контроль.json"
+        if [[ $1 == --vz-вложенный-массив-ucd ]]; then
+            package="$repo/fuma/packages/разбор-ucd"
+            definition="$scratch/вызов.json"
+            jq -e '
+                .["определения"] |= .[0:1]
+                | .["определения"][0] as $record
+                | if $record."вход" == "массив" and $record."выход" == "объект" then
+                    .["шаги"][0]["аргументы"]["граф"] |= (
+                        ."переменные" = [] |
+                        ."результат" = ["вызвать", "запись", $record."идентификатор",
+                            $record."версия", ["переменная", "вход"]])
+                  else error("Ожидалась принятая сигнатура записи UCD") end
+            ' "$package/определение-свёртки.json" > "$definition"
+            printf '%s\n' '0041;LATIN CAPITAL LETTER A;Lu;0;L;;;;;N;;;;0061;' > "$scratch/запись.txt"
+            perl "$package/эталон.pl" input "$scratch/запись.txt" > "$scratch/вход.jsonl"
+            perl "$package/эталон.pl" rows "$scratch/запись.txt" > "$scratch/свойства.jsonl"
+            perl "$package/эталон.pl" full "$scratch/запись.txt" > "$scratch/поля.jsonl"
+            jq -en --slurpfile input "$scratch/вход.jsonl" --slurpfile rows "$scratch/свойства.jsonl" \
+                --slurpfile fields "$scratch/поля.jsonl" '
+                $rows[0] as $r |
+                [{"вход": $input[0], "ожидание": {
+                    "кодоваяТочка":$r[0], "скаляр":$r[1], "имя":$r[2], "категория":$r[3],
+                    "классКомбинирования":$r[4], "двунаправленныйКласс":$r[5], "отражаемый":$r[6],
+                    "верхнийРегистр":$r[7], "нижнийРегистр":$r[8], "титульныйРегистр":$r[9],
+                    "поля":$fields[0][2]
+                }}, {"вход":{"поля":$input[0]},"отказ":"тип-входа"}]
+            ' > "$scratch/эталоны.json"
+            jq '.[1]."отказ" = "тип-выхода"' "$scratch/эталоны.json" > "$scratch/контроль.json"
+            message='Apple VM: вложенная запись UCD приняла массив и отклонила объект по типу входа'
+        else
+            definition=$2
+            jq -e 'if type == "array" and length == 23 then . + [
+                {"вход":{"длина":64,"байты":[range(64)]},
+                 "ожидание":{"длина":64,"байты":[range(64)],"скаляры":[range(64)|[.,.,1]]}},
+                {"вход":{"длина":65,"байты":[range(65)]},
+                 "ожидание":{"отказ":"предел","смещение":null}}
+            ] else error("Ожидались 23 исходных эталона UTF-8") end' "$3" > "$scratch/эталоны.json"
+            jq 'first(.[] | select((."ожидание"."скаляры"? // []) | length > 0))
+                ."ожидание"."скаляры"[0][0] |= . + 1' "$scratch/эталоны.json" > "$scratch/контроль.json"
+            message='Apple VM: UTF-8-граф прошёл 25 эталонов, подмена скаляра отклонена'
+        fi
         "$llvm_bin/clang" --target=aarch64-none-elf -c "$source_dir/загрузка-графа-json-a64.S" -o "$scratch/boot.o"
         for variant in эталоны контроль; do
             stem="$scratch/$variant"
-            node "$source_dir/выпустить-граф-json-a64.mjs" "$2" "$stem.json" > "$stem.c"
+            node "$source_dir/выпустить-граф-json-a64.mjs" "$definition" "$stem.json" > "$stem.c"
             "$llvm_bin/clang" --target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin \
                 -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror \
                 -I "$source_dir" -c "$stem.c" -o "$stem.o"
@@ -1727,7 +1761,7 @@ case "${1:-}" in
             > "$scratch/контроль.stdout" 2> "$scratch/контроль.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$scratch/контроль.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/контроль.stderr"
-        printf 'Apple VM: UTF-8-граф прошёл 25 эталонов, подмена скаляра отклонена — %s\n' "$scratch"
+        printf '%s — %s\n' "$message" "$scratch"
         ;;
     --vz-префиксы)
         [[ $# == 2 && $2 == /* && -r $2 ]]
