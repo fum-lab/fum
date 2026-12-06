@@ -1,7 +1,7 @@
 # Формы поступают на stdin, каталог регистров и свидетельства — через --slurpfile.
 def one: length == 1;
 def accessor:
-    {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister"}[."операция"];
+    {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister", "MSR_imm": "A64.MSRimmediate"}[."операция"];
 def accesses($catalog; $entry; $form):
     $catalog."регистры"[]
     | select(."имя" == $entry."регистр")
