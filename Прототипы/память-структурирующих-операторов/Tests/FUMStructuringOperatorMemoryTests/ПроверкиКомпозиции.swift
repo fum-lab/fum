@@ -1,9 +1,10 @@
 import Foundation
-import XCTest
+import Testing
 
 @testable import FUMStructuringOperatorMemory
 
-final class ПроверкиКомпозиции: XCTestCase {
+@Suite
+struct ПроверкиКомпозиции {
   let корень = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
   func данные() throws -> Data {
@@ -13,26 +14,27 @@ final class ПроверкиКомпозиции: XCTestCase {
       contentsOf: корень.appendingPathComponent("Проверки/композиция/определение.json"))
   }
 
+  @Test
   func test_ВнешнийОператорПрименяетПаруИТройноеУдвоение() throws {
     let определение = try ОпределениеОператора.разобрать(данные())
     let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст("{}"))
-    XCTAssertEqual(наблюдение.результат, .текст(#"{"пара":[6,8],"три":[2,4,6]}"#))
-    XCTAssertEqual(наблюдение, try AutomationExecutor.выполнить(определение, вход: .текст("{}")))
-    XCTAssertEqual(наблюдение.схема, "fum.наблюдение-оператора.2")
-    XCTAssertEqual(наблюдение.схемаТрассы, "fum.трасса-применений.1")
-    let следы = try XCTUnwrap(наблюдение.применения)
-    XCTAssertEqual(следы.map(\.экземпляр), [2, 3, 1, 4, 5, 6])
-    XCTAssertEqual(следы.map(\.родитель), [1, 1, nil, nil, nil, nil])
-    XCTAssertEqual(следы.map(\.результатJSON), ["6", "8", "[6,8]", "2", "4", "6"])
-    XCTAssertEqual(следы.map(\.версия), Array(repeating: 1, count: 6))
-    XCTAssertEqual(следы[0].входJSON, "3")
-    XCTAssertEqual(следы[0].место, "левое")
-    XCTAssertEqual(следы[0].шаг, "расчёт")
-    XCTAssertEqual(следы[0].определение, "удвоение")
+    #expect(наблюдение.результат == .текст(#"{"пара":[6,8],"три":[2,4,6]}"#))
+    #expect(try наблюдение == AutomationExecutor.выполнить(определение, вход: .текст("{}")))
+    #expect(наблюдение.схема == "fum.наблюдение-оператора.2")
+    #expect(наблюдение.схемаТрассы == "fum.трасса-применений.1")
+    let следы = try #require(наблюдение.применения)
+    #expect(следы.map(\.экземпляр) == [2, 3, 1, 4, 5, 6])
+    #expect(следы.map(\.родитель) == [1, 1, nil, nil, nil, nil])
+    #expect(следы.map(\.результатJSON) == ["6", "8", "[6,8]", "2", "4", "6"])
+    #expect(следы.map(\.версия) == Array(repeating: 1, count: 6))
+    #expect(следы[0].входJSON == "3")
+    #expect(следы[0].место == "левое")
+    #expect(следы[0].шаг == "расчёт")
+    #expect(следы[0].определение == "удвоение")
   }
 
   func программа(_ изменить: (inout [String: Any]) throws -> Void) throws -> ОпределениеОператора {
-    var объект = try XCTUnwrap(JSONSerialization.jsonObject(with: данные()) as? [String: Any])
+    var объект = try #require(JSONSerialization.jsonObject(with: данные()) as? [String: Any])
     try изменить(&объект)
     return try ОпределениеОператора.разобрать(JSONSerialization.data(withJSONObject: объект))
   }
@@ -61,9 +63,15 @@ final class ПроверкиКомпозиции: XCTestCase {
   }
 
   func ошибка(_ код: String, _ действие: () throws -> Void) {
-    XCTAssertThrowsError(try действие()) { XCTAssertEqual(($0 as? ОшибкаИсполнения)?.код, код) }
+    do {
+      try действие()
+      Issue.record("Ожидался отказ: \(код)")
+    } catch {
+      #expect((error as? ОшибкаИсполнения)?.код == код)
+    }
   }
 
+  @Test
   func test_НетОпределенияИНеизвестнаяВерсияДажеВЛенивойВетви() throws {
     ошибка("нет-определения") { _ = try сРезультатом(вызов("нет")) }
     ошибка("версия-определения") { _ = try сРезультатом(вызов("удвоение", 2)) }
@@ -72,6 +80,7 @@ final class ПроверкиКомпозиции: XCTestCase {
     }
   }
 
+  @Test
   func test_ПрямыеИКосвенныеЦиклыИКоллизияКорня() throws {
     for имя in ["удвоение", "пара", "внешний"] {
       ошибка("цикл-определений") {
@@ -101,6 +110,7 @@ final class ПроверкиКомпозиции: XCTestCase {
     }
   }
 
+  @Test
   func test_ВходИВыходСтрогоПроверяются() throws {
     let вход = try сРезультатом(вызов("удвоение", 1, "семь"))
     ошибка("тип-входа-определения") {
@@ -116,6 +126,7 @@ final class ПроверкиКомпозиции: XCTestCase {
     }
   }
 
+  @Test
   func test_ВсеВложенныеВызовыРасходуютОбщийБюджет() throws {
     let определение = try ОпределениеОператора.разобрать(данные())
     let полное = try AutomationExecutor.выполнить(определение, вход: .текст("{}"))
@@ -124,36 +135,38 @@ final class ПроверкиКомпозиции: XCTestCase {
         определение, вход: .текст("{}"),
         пределы: .init(операций: полное.выполненоОпераций - 1))
     }
-    XCTAssertEqual(
-      полное,
-      try AutomationExecutor.выполнить(
+    #expect(
+      try полное ==
+        AutomationExecutor.выполнить(
         определение, вход: .текст("{}"),
         пределы: .init(операций: полное.выполненоОпераций)))
-    XCTAssertGreaterThan(полное.выполненоОпераций, 6)
+    #expect(полное.выполненоОпераций > 6)
   }
 
+  @Test
   func test_ПовторМестаВОтображенииИОграничениеТрассы() throws {
     let определение = try сРезультатом([
       "отобразить", ["массив", 1, 2, 3], "число",
       вызов("удвоение", 1, ["переменная", "число"]),
     ])
     let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст("{}"))
-    XCTAssertEqual(наблюдение.результат, .текст("[2,4,6]"))
-    XCTAssertEqual(наблюдение.применения?.map(\.экземпляр), [1, 2, 3])
-    XCTAssertEqual(наблюдение.применения?.map(\.место), ["место", "место", "место"])
+    #expect(наблюдение.результат == .текст("[2,4,6]"))
+    #expect(наблюдение.применения?.map(\.экземпляр) == [1, 2, 3])
+    #expect(наблюдение.применения?.map(\.место) == ["место", "место", "место"])
     let короткое = try AutomationExecutor.выполнить(
       определение, вход: .текст("{}"),
       пределы: .init(записейТрассы: 1))
-    XCTAssertEqual(короткое.результат, наблюдение.результат)
-    XCTAssertEqual(короткое.применения?.count, 1)
-    XCTAssertEqual(короткое.пропущеноПрименений, 2)
+    #expect(короткое.результат == наблюдение.результат)
+    #expect(короткое.применения?.count == 1)
+    #expect(короткое.пропущеноПрименений == 2)
     let поБайтам = try AutomationExecutor.выполнить(
       определение, вход: .текст("{}"),
       пределы: .init(байтовРезультата: 32))
-    XCTAssertEqual(поБайтам.применения?.count, 0)
-    XCTAssertEqual(поБайтам.пропущеноПрименений, 3)
+    #expect(поБайтам.применения?.count == 0)
+    #expect(поБайтам.пропущеноПрименений == 3)
   }
 
+  @Test
   func test_РезультатРавенЯвномуРазвёртыванию() throws {
     let композиция = try AutomationExecutor.выполнить(
       ОпределениеОператора.разобрать(данные()), вход: .текст("{}"))
@@ -161,30 +174,31 @@ final class ПроверкиКомпозиции: XCTestCase {
       "пара": ["массив", ["умножить", 3, 2], ["умножить", 4, 2]],
       "три": ["массив", ["умножить", 1, 2], ["умножить", 2, 2], ["умножить", 3, 2]],
     ])
-    XCTAssertEqual(
-      композиция.результат,
-      try AutomationExecutor.выполнить(развёрнутое, вход: .текст("{}")).результат)
+    #expect(
+      try композиция.результат ==
+        AutomationExecutor.выполнить(развёрнутое, вход: .текст("{}")).результат)
   }
 
+  @Test
   func test_ВерсияОдинСохраняетПолноеНаблюдениеПрежнегоБинарника() throws {
-    let запись = try XCTUnwrap(
+    let запись = try #require(
       JSONSerialization.jsonObject(
         with: Data(
           contentsOf:
             корень.appendingPathComponent("Проверки/композиция/запись-v1.json"))) as? [String: Any])
-    let принятые = try XCTUnwrap(запись["принятыеДанные"] as? [String: Any])
-    let определение = try XCTUnwrap(Data(base64Encoded: принятые["исходноеОпределение"] as! String))
-    let вход = try XCTUnwrap(
+    let принятые = try #require(запись["принятыеДанные"] as? [String: Any])
+    let определение = try #require(Data(base64Encoded: принятые["исходноеОпределение"] as! String))
+    let вход = try #require(
       String(data: Data(base64Encoded: принятые["вход"] as! String)!, encoding: .utf8))
     let наблюдение = try AutomationExecutor.выполнить(
       ОпределениеОператора.разобрать(определение), вход: .текст(вход))
-    XCTAssertEqual(
-      наблюдение.хэшНаблюдения,
-      "sha256:b220e79abaa1ff5d92452b2dc71fa08b0ce3756edca373214911ed9fb04a0e81")
+    #expect(
+      наблюдение.хэшНаблюдения ==
+        "sha256:b220e79abaa1ff5d92452b2dc71fa08b0ce3756edca373214911ed9fb04a0e81")
     let новое =
       try JSONSerialization.jsonObject(with: каноническиеДанные(наблюдение)) as! NSDictionary
-    XCTAssertEqual(новое, запись["наблюдение"] as! NSDictionary)
-    XCTAssertNil(наблюдение.применения)
+    #expect(новое == запись["наблюдение"] as! NSDictionary)
+    #expect(наблюдение.применения == nil)
     ошибка("определение") {
       _ = try программа { объект in
         объект["схема"] = "fum.определение-оператора.1"
@@ -193,6 +207,7 @@ final class ПроверкиКомпозиции: XCTestCase {
     }
   }
 
+  @Test
   func test_ИдентичностьСодержитТочныеБайтыИВерсию() throws {
     let определение = try сРезультатом([
       "массив", вызов("й", 1, 7), вызов("и\u{306}", 1, 8), вызов("й", 2, 9),
@@ -211,16 +226,18 @@ final class ПроверкиКомпозиции: XCTestCase {
       объект["определения"] = [первая, вторая, третья]
     }
     let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст("{}"))
-    XCTAssertEqual(наблюдение.результат, .текст("[14,16,27]"))
-    XCTAssertEqual(
-      наблюдение.применения?.map { Data($0.определение.utf8) },
-      [Data("й".utf8), Data("и\u{306}".utf8), Data("й".utf8)])
-    XCTAssertEqual(наблюдение.применения?.map(\.версия), [1, 1, 2])
+    #expect(наблюдение.результат == .текст("[14,16,27]"))
+    #expect(
+      наблюдение.применения?.map { Data($0.определение.utf8) } ==
+        [Data("й".utf8), Data("и\u{306}".utf8), Data("й".utf8)])
+    #expect(наблюдение.применения?.map(\.версия) == [1, 1, 2])
     let байты = try каноническиеДанные(определение.представление)
-    XCTAssertEqual(
-      байты, try каноническиеДанные(ОпределениеОператора.разобрать(байты).представление))
+    #expect(
+      try байты ==
+        каноническиеДанные(ОпределениеОператора.разобрать(байты).представление))
   }
 
+  @Test
   func test_ПеременнаяСохраняетОдинЭкземплярПрименения() throws {
     let определение = try программа { объект in
       объект["шаги"] = [
@@ -237,10 +254,11 @@ final class ПроверкиКомпозиции: XCTestCase {
       ]
     }
     let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст("{}"))
-    XCTAssertEqual(наблюдение.результат, .текст("[4,4]"))
-    XCTAssertEqual(наблюдение.применения?.map(\.экземпляр), [1])
+    #expect(наблюдение.результат == .текст("[4,4]"))
+    #expect(наблюдение.применения?.map(\.экземпляр) == [1])
   }
 
+  @Test
   func test_ЗамыканиеПроверяетсяПолностьюДажеБезПрименений() throws {
     ошибка("нет-определения") {
       _ = try сРезультатом(0) { объект in
@@ -253,6 +271,7 @@ final class ПроверкиКомпозиции: XCTestCase {
     }
   }
 
+  @Test
   func test_ВерсияДваУчитываетБайтыПравилВОбщейТрассе() throws {
     let правило = ПравилоБайтов(
       идентификатор: "байт", байты: [.init(от: 0, до: 127)],
@@ -264,17 +283,19 @@ final class ПроверкиКомпозиции: XCTestCase {
     let краткое = try AutomationExecutor.выполнить(
       определение, вход: .байты([65, 66]),
       пределы: .init(байтовРезультата: 32))
-    XCTAssertEqual(краткое.результат, .скаляры([65, 66]))
-    XCTAssertTrue(краткое.трасса.isEmpty)
-    XCTAssertEqual(краткое.пропущеноЗаписей, 2)
+    #expect(краткое.результат == .скаляры([65, 66]))
+    #expect(краткое.трасса.isEmpty)
+    #expect(краткое.пропущеноЗаписей == 2)
     определение.схема = "fum.определение-оператора.1"
-    XCTAssertEqual(
+    #expect(
       try AutomationExecutor.выполнить(
         определение, вход: .байты([65, 66]),
         пределы: .init(байтовРезультата: 32)
-      ).трасса.count, 2)
+      ).трасса.count ==
+        2)
   }
 
+  @Test
   func test_ВложенныйРезультатНеОграниченПределомИсходногоJSON() throws {
     let определение = try сРезультатом(вызов("удвоение", 1, ["переменная", "вход"])) { объект in
       var определения = объект["определения"] as! [[String: Any]]
@@ -291,6 +312,6 @@ final class ПроверкиКомпозиции: XCTestCase {
     }
     let вход = "\"" + String(repeating: "A", count: 70_000) + "\""
     let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст(вход))
-    XCTAssertEqual(наблюдение.результат.размер, 280_002)
+    #expect(наблюдение.результат.размер == 280_002)
   }
 }
