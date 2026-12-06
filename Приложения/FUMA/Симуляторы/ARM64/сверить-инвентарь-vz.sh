@@ -42,14 +42,16 @@ if [[ ${2:-} == --исполнение ]]; then
     {
         bash "$p/проверить.sh" --графы --vz --квитанция
         while IFS= read -r mode; do
-            forms=
-            if [[ "$mode" == --границы ]]; then forms="$build/формы.json"; fi
-            FUMA_A64_GRAPH_FORMS="$forms" bash "$p/проверить.sh" "$mode" --vz-el0 --квитанция
+            FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" "$mode" --vz-el0 --квитанция
         done <<< "$modes"
         bash "$p/проверить.sh" --vz-запись --квитанция
         bash "$p/проверить.sh" --vz-запись64 --квитанция
     } > "$build/квитанции.jsonl"
     [[ -s "$build/квитанции.jsonl" ]]
+    jq -es --argjson count "$(printf '%s\n' "$modes" | wc -l | tr -d '[:space:]')" '
+        [.[] | select(."уровни" == [1,0] and (has("virtioBlock64") | not))]
+        | length == $count and all(.[]; ."прямаяКодировка" == true)
+    ' "$build/квитанции.jsonl" >/dev/null
     require_block=true
 else
     : > "$build/квитанции.jsonl"

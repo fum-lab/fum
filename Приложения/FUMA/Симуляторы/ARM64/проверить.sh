@@ -874,6 +874,7 @@ case "${1:-}" in
             fi
             assemble vz-boundary "${guest_args[@]}" \
                 "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
+            guest=vz-boundary
             if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
                 jq -er -L "$source_dir" --rawfile assembly "$output/boundary-graph.s" \
                     -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$output/boundary-graph.words"
@@ -882,10 +883,9 @@ case "${1:-}" in
                 assemble vz-boundary-machine "${guest_args[@]}" \
                     "-DFUMA_GRAPH_MACHINE=\"$output/boundary-graph.bin\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
                 cmp "$output/vz-boundary.Image" "$output/vz-boundary-machine.Image"
-                bounded "$output/vz" --проверить-arm64 "$output/vz-boundary-machine.Image" |
-                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                guest=vz-boundary-machine
             fi
-            bounded "$output/vz" --проверить-arm64 "$output/vz-boundary.Image" |
+            bounded "$output/vz" --проверить-arm64 "$output/$guest.Image" |
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             assemble vz-boundary-control "${guest_args[@]}" \
                 "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-control.s\""
@@ -906,10 +906,12 @@ case "${1:-}" in
             fi
             if [[ ${3:-} == --квитанция ]]; then
                 if [[ $2 == --vz-el0 ]]; then
-                    graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true vz-boundary |
-                        jq -c --arg name "$name" '. + {"уровни":[1,0],"контрольSVC":($name == "программа")}'
+                    graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true "$guest" |
+                        jq -c --arg name "$name" --arg guest "$guest" '
+                            . + {"уровни":[1,0],"контрольSVC":($name == "программа")}
+                            | if $guest == "vz-boundary-machine" then . + {"прямаяКодировка":true} else . end'
                 else
-                    graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true vz-boundary
+                    graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true "$guest"
                 fi
             else
                 printf 'Apple VM: %s %s, входов %s, подмена результата отклонена\n' "$1" "$2" "$case_count"
