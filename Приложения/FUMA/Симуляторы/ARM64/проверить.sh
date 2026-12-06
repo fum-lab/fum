@@ -103,6 +103,9 @@ case "${1:-}" in
                     assemble timer-journal-vz-save -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
                         -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
                         -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/timer-graph.s\"" "$@"
+                    "$llvm_bin/llvm-objdump" -d --no-show-raw-insn "$output/timer-journal-vz-save.o" |
+                        jq -eRs --slurpfile evidence "$source_dir/свидетельства-a64.json" \
+                            -f "$source_dir/сверить-инструкции-таймера.jq" >/dev/null
                     bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-save.Image" "$disk" --запись |
                         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 }
