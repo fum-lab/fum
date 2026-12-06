@@ -40,6 +40,10 @@ _start:
 .section .text.start,"ax"
 .Lguest:
     li sp, 0x47ffd000           // Стек растёт вниз от страницы таблицы Sv39
+    li a0, 0x47d00000            // Живёт отдельно от сбрасываемой арены запросов
+    li a1, 0x100000
+    call fuma_guest_initialize
+    beqz a0, .Lfail
     li a0, 0x47e00000
     li a1, 0x100000
     call fuma_guest_workspace
@@ -106,6 +110,37 @@ _start:
     lla a1, .Lcanonical
     call memcmp
     bnez a0, .Lfail
+
+    lla s0, .Lcases
+    li s1, FUMA_GUEST_COUNT
+.Levaluate:
+    ld a0, 0(s0)
+    lwu a1, 8(s0)
+    lwu a3, 12(s0)
+    lwu s2, 16(s0)
+    lwu s3, 20(s0)
+    addi a2, s0, 24
+    add s4, a2, a3
+    li a4, 0x47e00000
+    li a5, 0x100000
+    li a6, 0x47f00000
+    li a7, 0x10000
+    call fuma_guest_evaluate
+    srli t0, a0, 32
+    bne t0, s2, .Lfail
+    slli t0, a0, 32
+    srli t0, t0, 32
+    bne t0, s3, .Lfail
+    li a0, 0x47f00000
+    mv a1, s4
+    mv a2, s3
+    call memcmp
+    bnez a0, .Lfail
+    add s0, s4, s3
+    addi s0, s0, 7
+    andi s0, s0, -8
+    addi s1, s1, -1
+    bnez s1, .Levaluate
     li a0, 0
     tail fuma_guest_report
 .Lfail:
@@ -128,3 +163,6 @@ _start:
 .Linvalid_graph:
     .ascii "{\"схема\":\"fuma.граф-JSON.1\",\"числа\":\"целые64-без-дробей\",\"переменные\":[{\"имя\":\"су\\u200Dмма\",\"значение\":42}],\"результат\":0}"
 .Linvalid_graph_end:
+.p2align 3
+.Lcases:
+#include FUMA_GUEST_CASES

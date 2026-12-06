@@ -12,4 +12,4 @@ SECTIONS {
   .bss : AT(ADDR(.bss) + 0x40000000) { *(.bss .bss.* .sbss .sbss.* COMMON) } :guest
 }
 ASSERT(SIZEOF(.boot) <= 0x1000, "RV64 bootstrap overlaps the guest")
-ASSERT(LOADADDR(.bss) + SIZEOF(.bss) <= 0x87e00000, "RV64 guest overlaps workspace")
+ASSERT(LOADADDR(.bss) + SIZEOF(.bss) <= 0x87d00000, "RV64 guest overlaps workspace")
