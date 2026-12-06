@@ -67,7 +67,12 @@ _start:
 #else
     bl fuma_check_graph
 #endif
+#ifdef FUMA_A64_CLDR_EXPECT_REJECTION
+    cmp w0, #FUMA_A64_CLDR_REJECTION
+    b.ne .Lwait
+#else
     cbnz w0, .Lwait
+#endif
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0

@@ -6,15 +6,15 @@ linker=("$lld")
 [[ ${lld##*/} != lld ]] || linker+=(-flavor gnu)
 
 scratch=$(mktemp -d "$output/cldr-journal.XXXXXXXX")
-package="$repo/fuma/packages/ограниченный-ldml"
 raw="$source_dir/начальные-данные/cldr/common"
 perl "$source_dir/собрать-начальный-журнал.pl" "$scratch/journal.bin" "$scratch/queries.inc"
-node --input-type=module - "$package/источники.json" "$raw" > "$scratch/эталоны-потока-ldml.inc" <<'JS'
+if [[ $1 == --vz-cldr-журнал ]]; then
+node --input-type=module - "$raw" > "$scratch/эталоны-потока-ldml.inc" <<'JS'
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-const [, , map, raw] = process.argv;
-const batch = JSON.parse(readFileSync(map, 'utf8'))['строк-в-порции'];
+const [, , raw] = process.argv;
+const batch = 48;
 const decoder = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
 console.log(`_Static_assert(LDML_BATCH_SIZE == ${batch}, "Размер порции LDML");`);
 console.log('static const ExpectedLdml ldml_expected[] = {');
@@ -39,6 +39,7 @@ for (const file of ['main/root.xml', 'main/ru.xml', 'supplemental/plurals.xml'])
 }
 console.log('};');
 JS
+fi
 
 cp "$scratch/journal.bin" "$scratch/changed.bin"
 perl -e '
@@ -61,16 +62,48 @@ perl -e '
     die "expected resource 6, release 48.2.0";
 ' "$scratch/changed.bin"
 
-"$llvm_bin/clang" --target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin \
-    -fno-stack-protector -fpie -O2 -Wall -Wextra -Werror -I "$scratch" \
-    -c "$source_dir/проверка-потока-ldml-a64.c" -o "$scratch/stream.o"
+rejection=-DFUMA_A64_CLDR_REJECTION=86
+flags=(--target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fno-builtin
+    -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror)
+objects=("$scratch/stream.o")
+unit="$source_dir/проверка-потока-ldml-a64.c"
+if [[ $1 == --vz-cldr-графы ]]; then
+    # Точный контракт лингвистического среза. В дереве гостя его файлы не меняются.
+    token_source=679710d76a5a3a6928a8b9cb4bf9ae09d89ad567
+    graphs="$scratch/graphs"
+    mkdir "$graphs"
+    for name in лексика выбор разрешить определение подпись источники вложение числа; do
+        git -C "$repo" show "$token_source:fuma/packages/ограниченный-ldml/$name.json" > "$graphs/$name.json"
+    done
+    jq -e '."байтов-в-окне" == 2048 and ."токенов-в-порции" == 32' "$graphs/источники.json" >/dev/null
+    jq -en --slurpfile sources "$graphs/источники.json" --slurpfile cases "$graphs/числа.json" \
+        --slurpfile negatives "$graphs/вложение.json" '
+        {"система":"latn","шаблон":"#,##0.###","группировка":"1",
+         "псевдоним":"latn","десятичный":",","разделитель":" ",
+         "единицы":{"one":"{0} час","few":"{0} часа","many":"{0} часов","other":"{0} часа"}} as $index |
+        {"поля":$sources[0]."поля",
+         "числа":($cases[0] | map(."ожидание" |= (if type == "array" then
+           {"индекс":$index,"категория":.[0],"число":.[1],"подпись":.[2]} else . end)) +
+           [{"целое":1,"десятая":null,"подмена-правила":true,"ожидание":{"отказ":"профиль-LDML"}}]),
+         "отказы":($negatives[0] | map(."xml" = ((" " * (."байтов-префикса" // 0)) + ."xml")))}
+    ' > "$scratch/fixtures.json"
+    unit="$scratch/graph.c"
+    node "$source_dir/выпустить-граф-json-a64.mjs" "$graphs" --поток-ldml "$scratch/fixtures.json" > "$unit"
+    objects+=("$scratch/bytes.o")
+    "$llvm_bin/clang" "${flags[@]}" -ffunction-sections -fdata-sections \
+        -c "$repo/fuma/packages/три-исполнителя/среда-гостя.c" -o "$scratch/bytes.o"
+fi
+"$llvm_bin/clang" "${flags[@]}" "$rejection" -I "$scratch" -I "$source_dir" -c "$unit" -o "$scratch/stream.o"
 for variant in journal changed; do
     stem="$scratch/$variant"
+    extra=()
+    if [[ $variant == changed ]]; then extra=(-DFUMA_A64_CLDR_EXPECT_REJECTION); fi
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$source_dir" -DFUMA_A64_CLDR_JOURNAL \
+        "$rejection" ${extra[@]+"${extra[@]}"} \
         "-DFUMA_INITIAL_JOURNAL=\"$stem.bin\"" "-DFUMA_INITIAL_QUERIES=\"$scratch/queries.inc\"" \
         -c "$source_dir/загрузка-графа-json-a64.S" -o "$stem.o"
-    "${linker[@]}" -m aarch64elf -T "$source_dir/размещение-интерпретатора-vz.ld" \
-        "$stem.o" "$scratch/stream.o" -o "$stem.elf"
+    "${linker[@]}" -m aarch64elf --gc-sections -T "$source_dir/размещение-интерпретатора-vz.ld" \
+        "$stem.o" "${objects[@]}" -o "$stem.elf"
     [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$stem.elf") ]]
     relocations=$("$llvm_bin/llvm-objdump" --reloc "$stem.elf")
     [[ "$relocations" != *"RELOCATION RECORDS FOR"* ]]
@@ -81,10 +114,13 @@ for variant in journal changed; do
 done
 bounded "$output/vz" --проверить-arm64 "$scratch/journal.Image" > "$scratch/journal.stdout"
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/journal.stdout"
-status=0
 bounded "$output/vz" --проверить-arm64 "$scratch/changed.Image" \
-    > "$scratch/changed.stdout" 2> "$scratch/changed.stderr" || status=$?
-[[ "$status" == 4 && ! -s "$scratch/changed.stdout" ]]
-printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/changed.stderr"
+    > "$scratch/changed.stdout" 2> "$scratch/changed.stderr"
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/changed.stdout"
+[[ ! -s "$scratch/changed.stderr" ]]
+if [[ $1 == --vz-cldr-графы ]]; then
+    printf 'Apple VM: CLDR из ресурсов 5–7, 20 полей, 14 числовых случаев, четыре адресных отказа; подмена байта отклонена — %s\n' "$scratch"
+    return
+fi
 cat "$scratch/эталоны-потока-ldml.inc"
 printf 'Apple VM: ресурсы 5–7 CLDR 48.2.0 прочитаны и поделены на порции; подмена байта отклонена — %s\n' "$scratch"
