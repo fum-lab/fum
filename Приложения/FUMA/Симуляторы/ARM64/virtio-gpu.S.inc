@@ -1,9 +1,10 @@
 // Проверка экрана и один кадр через упакованную управляющую очередь.
+.set GPU_CONTROL_SIZE, 8
 .set GPU_FRAME_WIDTH, 640
 .set GPU_FRAME_HEIGHT, 480
 .set GPU_FRAME_BYTES, GPU_FRAME_WIDTH * GPU_FRAME_HEIGHT * 4
 
-.macro gpu_enable_queue index, minimum, descriptors, driver_event, device_event
+.macro gpu_enable_queue index, minimum, descriptors, driver_event, device_event, fixed_size=0
     mov w10, #\index
     strh w10, [x9, #0x16]
     ldrh w10, [x9, #0x18]
@@ -11,6 +12,10 @@
     b.lo .LblockError
     cmp w10, #1024
     b.hi .LblockError
+    .if \fixed_size
+    mov w10, #\fixed_size
+    strh w10, [x9, #0x18]
+    .endif
     queue_address \descriptors, 0x20
     queue_address \driver_event, 0x28
     queue_address \device_event, 0x30
@@ -59,7 +64,7 @@
     b.ne .LblockError
 
     gpu_enable_queue 1, 2, .LgpuCursor, .LgpuCursorDriver, .LgpuCursorDevice
-    gpu_enable_queue 0, 12, .LgpuControl, .LgpuControlDriver, .LgpuControlDevice
+    gpu_enable_queue 0, GPU_CONTROL_SIZE, .LgpuControl, .LgpuControlDriver, .LgpuControlDevice, GPU_CONTROL_SIZE
     ldrh w10, [x9, #0x1e]
     mul x10, x10, x17
     add x11, x16, x10
@@ -72,6 +77,9 @@
 
     mov x28, x30
     adr x21, .LgpuControl
+    adr x10, .LgpuPhase
+    mov w11, #0x80
+    str w11, [x10]
     mov w10, #15
     dsb sy
     strb w10, [x9, #0x14]
@@ -159,7 +167,9 @@
     mov w2, #24
     mov w3, #0x1100
 .LgpuSubmit:
-    // В проверке шесть команд по два дескриптора, кольцо не оборачивается.
+    // Одна команда занимает два соседних дескриптора. Пара не пересекает границу кольца.
+    adr x5, .LgpuPhase
+    ldr w6, [x5]
     ldr x8, [x0, #8]
     adr x4, .LgpuResponse
     str wzr, [x4]
@@ -167,15 +177,16 @@
     str w1, [x21, #8]
     str x4, [x21, #16]
     str w2, [x21, #24]
-    mov w10, #0x82 // AVAIL | WRITE.
+    orr w10, w6, #2 // WRITE.
     strh w10, [x21, #30]
     dmb sy
-    mov w10, #0x81 // AVAIL | NEXT.
+    orr w10, w6, #1 // NEXT.
     strh w10, [x21, #14]
     dsb sy
     strh wzr, [x16]
 .LgpuWaitUsed:
     ldrh w10, [x21, #14]
+    eor w10, w10, w6
     tbz w10, #15, .LgpuWaitUsed
     dmb sy
     ldr w10, [x21, #8]
@@ -188,16 +199,26 @@
     cmp x10, x8
     b.ne .Lfailure
     add x21, x21, #32
+    adr x10, .LgpuControlDriver
+    cmp x21, x10
+    b.ne .LgpuSubmitDone
+    adr x21, .LgpuControl
+    mov w10, #0x8080
+    eor w6, w6, w10
+    str w6, [x5]
+.LgpuSubmitDone:
     mov x0, x4
     ret
 
 .balign 16
 .LgpuControl:
-    .zero 1024 * 16
+    .zero GPU_CONTROL_SIZE * 16
 .LgpuControlDriver:
     .short 0, 1
 .LgpuControlDevice:
     .zero 4
+.LgpuPhase:
+    .word 0
 .balign 16
 .LgpuCursor:
     .zero 1024 * 16
