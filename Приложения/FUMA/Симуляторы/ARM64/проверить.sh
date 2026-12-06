@@ -56,6 +56,14 @@ build_probe() {
     probe="$build/debug/FUMStructuringOperatorMemoryProbe"
 }
 
+translate_arithmetic() {
+    local source=$1
+    local graphs="$repo/fuma/packages/три-исполнителя"
+    jq -e -L "$graphs" 'include "разобрать-форму"; graph_shape | ."вид" == "граф-JSON.1"' \
+        "$source" >/dev/null
+    "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source"
+}
+
 build_native_graph() {
     local scratch=$1 compiler=$2 graph=$3 relocations
     jq -er -f "$compiler" "$graph" > "$scratch/transition.c"
@@ -133,7 +141,7 @@ case "${1:-}" in
         graphs="$repo/fuma/packages/три-исполнителя"
         build_probe
         graph="$graphs/ARM64/перестановка.json"
-        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
+        translation=$(translate_arithmetic "$graph" |
             jq -ce '."результат"."значение" | fromjson')
         jq -ej '.arm64 | strings' <<< "$translation" > "$output/timer-graph.s"
         if [[ "$1" == --журнал-таймера ]]; then
@@ -445,7 +453,7 @@ case "${1:-}" in
             actual=$(printf '[2,3,4]' | "$probe" исполнить --определение "$source" --вход текст |
                 jq -er '."результат"."значение"')
             [[ "$actual" == "$expected" ]]
-            "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+            translate_arithmetic "$source" |
                 jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/current-graph.s"
             if [[ ${2:-} == --vz ]]; then
                 assemble vz-graph -DFUMA_VZ "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/current-graph.s\""
@@ -1014,7 +1022,7 @@ case "${1:-}" in
         build_probe
         source="$graphs/ARM64/перестановка.json"
         assembly="$output/vz-write-graph.s"
-        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+        translation=$(translate_arithmetic "$source" |
             jq -ce '."результат"."значение" | fromjson')
         jq -ej '.arm64 | strings' <<< "$translation" > "$assembly"
         disk=$(mktemp "$output/vz-write.XXXXXXXX")
@@ -1723,6 +1731,33 @@ case "${1:-}" in
         cmp "$scratch/expected" "$scratch/actual"
         printf 'Apple VM: выбор истории совпал с %s эталонами\n' "$count"
         ;;
+    --vz-поле-объекта)
+        [[ $# == 2 && $2 == /* && -r $2 ]]
+        build_vz
+        graphs="$repo/fuma/packages/три-исполнителя"
+        scratch=$(mktemp -d "$output/object-field.XXXXXXXX")
+        stem="${scratch##*/}/field"
+        # Берём исходный узел из определения декодера, без замены тела узла.
+        jq -e '."шаги"[0]."аргументы"."граф" |= (
+            ."результат" = (."переменные"[] | select(."имя" == "байты") | ."значение")
+            | ."переменные" = [])' "$2" > "$scratch/field.json"
+        compiler="$source_dir/выпустить-поле-объекта-a64.jq"
+        jq -er -L "$graphs" -f "$compiler" "$scratch/field.json" > "$scratch/field.s"
+        if jq -er -L "$graphs" -f "$compiler" "$2" > "$scratch/unsupported.s" 2>"$scratch/unsupported.log"; then
+            exit 1
+        fi
+        grep -F 'ожидает проекцию поля байты через путь' "$scratch/unsupported.log" >/dev/null
+        jq '."шаги"[0]."аргументы"."граф" = false' "$scratch/field.json" > "$scratch/invalid.json"
+        if jq -er -L "$graphs" -f "$compiler" "$scratch/invalid.json" >/dev/null 2>"$scratch/invalid.log"; then
+            exit 1
+        fi
+        grep -F 'Неподдерживаемая форма определения FUMA' "$scratch/invalid.log" >/dev/null
+        assemble "$stem" "-DFUMA_A64_FIELD_CODE=\"$scratch/field.s\""
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        printf 'Apple VM: проекция поля байты прошла семь эталонов — %s\n' "$scratch"
+        ;;
     --vz-прямой-аккорд)
         [[ $# == 1 ]]
         build_vz
@@ -1884,7 +1919,7 @@ case "${1:-}" in
             source="$graphs/ARM64/$name.json"
             fixtures="$graphs/ARM64/$name-входы.json"
         fi
-        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+        translation=$(translate_arithmetic "$source" |
             jq -ce '."результат"."значение" | fromjson')
         jq -ej '.arm64 | strings' <<< "$translation" > "$output/boundary-graph.s"
         jq -e 'length > 0 and .[0]."ответ" != null' "$fixtures" >/dev/null

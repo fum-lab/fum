@@ -59,6 +59,9 @@ _start:
 #endif
 
 .Lstart:
+#ifdef FUMA_A64_FIELD_CODE
+    b .LcheckObjectField
+#endif
 #ifdef FUMA_VZ_EVALUATOR_SUITE
     b .LevaluateSuite
 #endif
@@ -754,6 +757,9 @@ _fum_arithmetic:
 #endif
 #ifdef FUMA_VZ_GPU
 #include "virtio-gpu.S.inc"
+#endif
+#ifdef FUMA_A64_FIELD_CODE
+#include "проверка-поля-объекта.S.inc"
 #endif
 #ifdef FUMA_A64_BENCHMARK
 #include "benchmark-arm64.S.inc"
