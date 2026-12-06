@@ -136,6 +136,21 @@ _start:
 #endif
 #endif
 // Ограниченный профиль VZ Generic ARM64: функция 0 каждого устройства на шине 0.
+#ifdef FUMA_VZ_XHCI
+    mov x9, #0x40000000
+    mov w10, #32
+    movz w11, #0x0330
+    movk w11, #0x000c, lsl #16
+.LscanXHCI:
+    ldr w12, [x9, #8]
+    lsr w12, w12, #8
+    cmp w12, w11
+    b.eq .Lstop
+    add x9, x9, #0x8000
+    subs w10, w10, #1
+    b.ne .LscanXHCI
+    b .Lfailure
+#endif
 #ifdef FUMA_VZ_PCI
     mov x9, #0x40000000
     mov w10, #32

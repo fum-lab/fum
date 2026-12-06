@@ -154,7 +154,7 @@ struct Машина {
         }
     }
 
-    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, шейдер: String? = nil, vulkan: Bool = false) async throws {
+    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false) async throws {
         guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
@@ -172,6 +172,11 @@ struct Машина {
             let устройство = VZVirtioGraphicsDeviceConfiguration()
             устройство.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
             конфигурация.graphicsDevices = [устройство]
+        }
+        if клавиатура {
+            конфигурация.keyboards = [VZUSBKeyboardConfiguration()]
+            конфигурация.pointingDevices = [VZUSBScreenCoordinatePointingDeviceConfiguration()]
+            конфигурация.usbControllers = [VZXHCIControllerConfiguration()]
         }
         let пробаMetal: AnyObject?
         if let шейдер {
@@ -219,8 +224,9 @@ struct Машина {
            ["--metal", "--vulkan"].contains(пути[2]), пути[3].hasPrefix("/") {
             return try await проверитьARM64(пути[1], диск: nil, шейдер: пути[3], vulkan: пути[2] == "--vulkan")
         }
-        if пути.count == 3, пути[0] == "--проверить-arm64", пути[2] == "--графика" {
-            return try await проверитьARM64(пути[1], диск: nil, графика: true)
+        if пути.count == 3, пути[0] == "--проверить-arm64",
+           ["--графика", "--клавиатура"].contains(пути[2]) {
+            return try await проверитьARM64(пути[1], диск: nil, графика: true, клавиатура: пути[2] == "--клавиатура")
         }
         if (2...3).contains(пути.count), пути[0] == "--проверить-arm64" {
             return try await проверитьARM64(пути[1], диск: пути.count == 3 ? пути[2] : nil)

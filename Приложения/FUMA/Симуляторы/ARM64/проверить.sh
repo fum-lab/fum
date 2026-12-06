@@ -1192,6 +1192,19 @@ case "${1:-}" in
             done
         done
         ;;
+    --vz-клавиатура)
+        [[ $# == 1 ]]
+        build_vz
+        assemble vz-xhci -DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_EXPECTED=11
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-xhci.Image" --графика \
+            > "$output/vz-xhci-control.stdout" 2> "$output/vz-xhci-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-xhci-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-xhci-control.stderr"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-xhci.Image" --клавиатура |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        printf 'ARM64: обнаружен PCI-контроллер xHCI (0c0330)\n'
+        ;;
     --vz-графика)
         [[ $# == 1 ]]
         build_vz
