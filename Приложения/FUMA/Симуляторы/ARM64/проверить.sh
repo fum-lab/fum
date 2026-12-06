@@ -774,8 +774,12 @@ case "${1:-}" in
         assembly="$output/vz-page-graph.s"
         "$probe" исполнить --определение "$repo/fuma/packages/три-исполнителя/переводчик.json" --вход текст < "$graph" |
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$assembly"
-        assemble vz-pages -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
-            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0 -DFUMA_VZ_PAGE_PROBE "-DFUMA_GRAPH=\"$assembly\""
+        page_args=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK
+            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0 -DFUMA_VZ_PAGE_PROBE "-DFUMA_GRAPH=\"$assembly\"")
+        assemble vz-pages "${page_args[@]}"
+        assemble vz-paging "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING
+        assemble vz-paging-skip "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_PAGE_SKIP_READ
+        page_image=vz-pages
         temp=$(mktemp -d "$output/vz-pages.XXXXXXXX")
         trap 'rm -rf -- "$temp"' EXIT
         disk="$temp/disk.raw"
@@ -827,7 +831,7 @@ case "${1:-}" in
             dd if="$temp/$1" of="$expected" bs=512 count=1 seek="$2" conv=notrunc 2>/dev/null
         }
         guest_pages() {
-            bounded "$output/vz" --проверить-arm64 "$output/vz-pages.Image" "$disk" --запись
+            bounded "$output/vz" --проверить-arm64 "$output/$page_image.Image" "$disk" --запись
         }
         recover_pages() {
             local rc=0
@@ -863,7 +867,12 @@ case "${1:-}" in
                 1|2) recover_pages 3 1 ;;
                 3) recover_pages 3 2; recover_pages 1 1; recover_pages 2 2 ;;
                 4) recover_pages 3 2; recover_pages 1 2 отказ ;;
-                5) recover_pages 3 2; recover_pages 1 2; recover_pages 2 2 ;;
+                5) recover_pages 3 2; recover_pages 1 2; recover_pages 2 2
+                   page_image=vz-paging
+                   recover_pages 3 2
+                   page_image=vz-paging-skip
+                   recover_pages 3 2 отказ
+                   page_image=vz-pages ;;
                 6) recover_pages 3 1 отказ ;;
             esac
             printf 'Apple VM: точка переноса %s проверена\n' "$stage"
@@ -871,7 +880,11 @@ case "${1:-}" in
         for control in wrong-value wrong-crc; do
             cp "$temp/$control" "$disk"
             recover_pages 1 1 отказ
+            page_image=vz-paging
+            recover_pages 1 1 отказ
+            page_image=vz-pages
         done
+        printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, перечитывание VirtIO подтверждено\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, результат FUMA %s, %s, общая страница %s\n' "${values[@]}"
         ;;
     --vz-атомики-ram)
