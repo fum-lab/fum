@@ -1,4 +1,5 @@
 // Проверка начального журнала после штатного входа через Image.
+#ifndef FUMA_A64_UCD_JOURNAL
 .LcheckInitialData:
     mrs x0, CurrentEL
     cmp x0, #4
@@ -38,6 +39,8 @@
     b.ne .LnextInitialQuery
     b .Lstop
 
+#endif
+
 // x2 = идентификатор, x3 = версия. Возвращает адрес и длину в x0/x1.
 .LresolveInitialData:
     mov x4, x23
@@ -65,6 +68,7 @@
     add x0, x19, x6
     ret
 
+#ifndef FUMA_A64_UCD_JOURNAL
 .LinitialReadOnly:
     at S1E1R, x0
     isb
@@ -81,6 +85,7 @@
     ret
 
 #include "crc32-байты.S.inc"
+#endif
     .balign 8
 .LinitialMagic:
     .ascii "FUMJRN01"

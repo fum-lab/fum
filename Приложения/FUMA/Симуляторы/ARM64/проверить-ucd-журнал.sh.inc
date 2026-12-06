@@ -1,0 +1,70 @@
+# Запускается штатным ARM64 стендом.
+build_vz
+lld=${FUMA_LLD:?Укажите абсолютный путь к ELF-линковщику lld}
+[[ "$lld" == /* && -x "$lld" ]]
+linker=("$lld")
+[[ ${lld##*/} != lld ]] || linker+=(-flavor gnu)
+
+scratch=$(mktemp -d "$output/ucd-journal.XXXXXXXX")
+package="$repo/fuma/packages/разбор-ucd"
+source_file="$source_dir/начальные-данные/ucd/UnicodeData.txt"
+jq -n -f "$package/собрать-определение.jq" | cmp - "$package/определение-записи.json"
+perl "$source_dir/собрать-начальный-журнал.pl" "$scratch/journal.bin" "$scratch/queries.inc"
+perl "$package/эталон.pl" rows "$source_file" > "$scratch/rows.jsonl"
+perl "$package/эталон.pl" intervals "$source_file" > "$scratch/intervals.jsonl"
+addressed=()
+addressed_count=0
+if [[ -f "$package/ошибки.json" ]]; then
+    addressed=("$package/ошибки.json")
+    addressed_count=$(jq -er 'arrays | length' "$package/ошибки.json")
+fi
+perl "$source_dir/эталоны-ucd-a64.pl" "$source_file"     "$scratch/rows.jsonl" "$scratch/intervals.jsonl" "$scratch/rows.bin" "$scratch/intervals.bin" \
+    "$scratch/errors.bin" ${addressed[@]+"${addressed[@]}"}
+
+node "$source_dir/выпустить-граф-json-a64.mjs" "$package/определение-записи.json"     --поток-ucd > "$scratch/graph.c"
+flags=(--target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin
+    -fno-stack-protector -fpie -O2 -Wall -Wextra -Werror)
+"$llvm_bin/clang" "${flags[@]}" -fno-jump-tables -I "$source_dir"     -c "$scratch/graph.c" -o "$scratch/graph.o"
+"$llvm_bin/clang" "${flags[@]}" -ffunction-sections -fdata-sections     -c "$repo/fuma/packages/три-исполнителя/среда-гостя.c" -o "$scratch/bytes.o"
+
+cp "$scratch/journal.bin" "$scratch/changed.bin"
+perl -e '
+    open my $journal, "+<:raw", $ARGV[0] or die $!;
+    read($journal, my $header, 16) == 16 or die "journal header";
+    my ($magic, $count) = unpack("a8Q<", $header);
+    die "journal magic" unless $magic eq "FUMJRN01";
+    for (1 .. $count) {
+        read($journal, my $record, 32) == 32 or die "journal record";
+        my ($id, $release, $offset, $length) = unpack("Q<4", $record);
+        next unless $id == 1 && $release == 0x110000 && $length == 2198209;
+        seek($journal, $offset, 0) or die $!;
+        read($journal, my $first_field, 6) == 6 or die "UnicodeData start";
+        die "unexpected UnicodeData start" unless $first_field eq "0000;<";
+        seek($journal, $offset + 5, 0) or die $!;
+        print {$journal} "?" or die $!;
+        close $journal or die $!;
+        exit 0;
+    }
+    die "expected resource 1, release 0x110000";
+' "$scratch/changed.bin"
+
+for variant in journal changed; do
+    stem="$scratch/$variant"
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$source_dir" -DFUMA_A64_UCD_JOURNAL         "-DFUMA_INITIAL_JOURNAL=\"$stem.bin\"" "-DFUMA_INITIAL_QUERIES=\"$scratch/queries.inc\""         "-DFUMA_UCD_ROWS=\"$scratch/rows.bin\"" "-DFUMA_UCD_INTERVALS=\"$scratch/intervals.bin\""         "-DFUMA_UCD_ERRORS=\"$scratch/errors.bin\"" \
+        -c "$source_dir/загрузка-графа-json-a64.S" -o "$stem.o"
+    "${linker[@]}" -m aarch64elf --gc-sections -T "$source_dir/размещение-интерпретатора-vz.ld"         "$stem.o" "$scratch/graph.o" "$scratch/bytes.o" -o "$stem.elf"
+    [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$stem.elf") ]]
+    relocations=$("$llvm_bin/llvm-objdump" --reloc "$stem.elf")
+    [[ "$relocations" != *"RELOCATION RECORDS FOR"* ]]
+    "$llvm_bin/llvm-objcopy" -O binary "$stem.elf" "$stem.Image"
+    image_size=$(od -An -tu8 -j16 -N8 "$stem.Image" | tr -d '[:space:]')
+    [[ "$image_size" =~ ^[0-9]+$ && "$image_size" -ge $(wc -c < "$stem.Image") ]]
+    truncate -s "$image_size" "$stem.Image"
+done
+bounded "$output/vz" --проверить-arm64 "$scratch/journal.Image" |
+    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+status=0
+bounded "$output/vz" --проверить-arm64 "$scratch/changed.Image"     > "$scratch/changed.stdout" 2> "$scratch/changed.stderr" || status=$?
+[[ "$status" == 4 && ! -s "$scratch/changed.stdout" ]]
+printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/changed.stderr"
+printf 'Apple VM: ресурс UCD, 40575 записей, 40555 интервалов, 7+%s адресных отказов; подмена байта отклонена — %s\n' "$addressed_count" "$scratch"
