@@ -9,6 +9,12 @@ build=$(mktemp -d)
 trap 'rm -r "$build"' EXIT
 export FUMA_QEMU_ARM64=/usr/bin/false
 
+# Дочерние пробы используют одну свежую сборку только в границах этого прогона.
+export FUMA_A64_OUTPUT="$build/гость"
+unset FUMA_A64_GRAPH_PROBE
+bash "$p/проверить.sh" --подготовить-vz
+export FUMA_A64_GRAPH_PROBE="$FUMA_A64_OUTPUT/FUMStructuringOperatorMemoryProbe"
+
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --формы > "$build/формы.json"
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --признаки > "$build/признаки.json"
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --регистры > "$build/регистры.json"

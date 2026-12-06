@@ -5,7 +5,8 @@ source_dir=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$source_dir/../../../.." && pwd -P)
 llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 qemu=${FUMA_QEMU_ARM64:-/opt/homebrew/bin/qemu-system-aarch64}
-output="$repo/.fum-sdk/голая-машина-arm64"
+output=${FUMA_A64_OUTPUT:-"$repo/.fum-sdk/голая-машина-arm64"}
+[[ "$output" == /* ]] || exit 2
 mkdir -p "$output"
 
 assemble() {
@@ -34,9 +35,25 @@ bounded() {
 }
 
 build_vz() {
+    if [[ -n ${FUMA_A64_GRAPH_PROBE:-} ]]; then
+        [[ -x "$output/vz" ]]
+        return
+    fi
     xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
         "$source_dir/../VZ/Машина.swift" -o "$output/vz"
     codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
+}
+
+build_probe() {
+    if [[ -n ${FUMA_A64_GRAPH_PROBE:-} ]]; then
+        probe=$FUMA_A64_GRAPH_PROBE
+        [[ "$probe" == /* && -x "$probe" ]]
+        return
+    fi
+    local build="$repo/.fum-sdk/граф-три-исполнителя"
+    swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+        --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+    probe="$build/debug/FUMStructuringOperatorMemoryProbe"
 }
 
 check_system_accesses() {
@@ -80,15 +97,19 @@ case "${1:-}" in
         printf 'FUMA:11\n' | cmp - "$output/qemu.stdout"
         cat "$output/qemu.stdout"
         ;;
+    --подготовить-vz)
+        [[ $# == 1 && -n ${FUMA_A64_OUTPUT:-} && -z ${FUMA_A64_GRAPH_PROBE:-} ]] || exit 2
+        [[ ! -e "$output/vz" && ! -e "$output/FUMStructuringOperatorMemoryProbe" ]] || exit 2
+        build_vz
+        build_probe
+        cp "$probe" "$output/FUMStructuringOperatorMemoryProbe"
+        ;;
     --таймер|--таймер-gicv3|--журнал-таймера)
         [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && ( "$2" == --vz || "$2" == --захват-vz || "$2" == --захват-только-vz ) ) ||
            ( $# == 3 && "$1" == --журнал-таймера && "$2" == --захват-только-vz && "$3" == --квитанция ) ]] || exit 2
         if [[ ${3:-} == --квитанция ]]; then exec 3>&1 1>&2; fi
         graphs="$repo/fuma/packages/три-исполнителя"
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         graph="$graphs/ARM64/перестановка.json"
         translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
             jq -ce '."результат"."значение" | fromjson')
@@ -389,12 +410,8 @@ case "${1:-}" in
            ( $# == 3 && "$2" == --vz && "$3" == --квитанция ) ]] || exit 2
         mode=$1
         if [[ ${2:-} == --vz ]]; then build_vz; fi
-        local_package="$repo/Прототипы/память-структурирующих-операторов"
         graphs="$repo/fuma/packages/три-исполнителя"
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$local_package" --scratch-path "$build" --jobs 3 \
-            --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         quick=$(jq -er '.[] | select(has("быстрыйОтвет")) |
             [."граф", ."быстрыйОтвет"] | @tsv' "$graphs/ARM64/эталоны.json")
         while IFS=$'\t' read -r name expected; do
@@ -630,10 +647,7 @@ case "${1:-}" in
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         graphs="$repo/fuma/packages/три-исполнителя"
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         source="$graphs/ARM64/перестановка.json"
         assembly="$output/vz-write-graph.s"
         translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
@@ -812,10 +826,7 @@ case "${1:-}" in
                 export_name=Vulkan
                 ;;
         esac
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         graph="$repo/fuma/packages/три-исполнителя/ARM64/перестановка.json"
         for step in 1 2; do
             for input in 1 4; do
@@ -901,10 +912,7 @@ case "${1:-}" in
         name=$(jq -er --arg mode "$mode" '.[] | select(."режим" == $mode) | ."граф"' \
             "$graphs/ARM64/эталоны.json") || exit 2
         if [[ -n ${2:-} ]]; then build_vz; fi
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        build_probe
         if [[ $name == программа ]]; then
             source="$graphs/программа.json"
             fixtures="$graphs/входы.json"

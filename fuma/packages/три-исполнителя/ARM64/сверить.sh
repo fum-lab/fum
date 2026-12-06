@@ -14,8 +14,13 @@ p=fuma/packages/три-исполнителя
 d=$p/ARM64
 proj=Прототипы/память-структурирующих-операторов
 build=.fum-sdk/граф-три-исполнителя
-run=$build/debug/FUMStructuringOperatorMemoryProbe
-swift build --package-path "$proj" --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+if [[ -n ${FUMA_A64_GRAPH_PROBE:-} ]]; then
+  run=$FUMA_A64_GRAPH_PROBE
+  [[ "$run" == /* && -x "$run" ]] || exit 2
+else
+  run=$build/debug/FUMStructuringOperatorMemoryProbe
+  swift build --package-path "$proj" --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+fi
 flags=(-O -swift-version 6 -strict-concurrency=complete -warnings-as-errors -parse-as-library)
 sha() { shasum -a 256 | cut -d' ' -f1; }
 # /usr/bin/time пишет три строки после успешного выхода. Прочую диагностику не принимаем за время.
