@@ -25,7 +25,7 @@ read -r graph_index index <<< "$counts"
     -target "$target" -parse-as-library -package-name FUM \
     -Osize -Xfrontend -function-sections -emit-object -o "$output/разбор.o" \
     "$core/ЗакрытыйРазбор.swift" "$core/ПределыИсполнения.swift" "$core/ГрафJSON.swift" \
-    "$core/КодированиеУзлаJSON.swift" "$core/ВычислениеГрафаJSON.swift" "$core/ПоискГрафем.swift" \
+    "$core/КодированиеУзлаJSON.swift" "$core/ВычислениеГрафаJSON.swift" "$core/ПоискГрафем.swift" "$core/КомпозицияОпределений.swift" \
     "$own/ПробаРазбора.swift" "$own/../ВычислительГостя.swift"
 clang_flags=(--target=riscv64-none-elf -march=rv64imafdc -mabi=lp64 -ffreestanding
     -fno-builtin -O2 -Wall -Wextra -Werror)
@@ -37,10 +37,13 @@ done
     "-DFUMA_GUEST_CASES=\"$output/эталоны.S\"" \
     "-DFUMA_GUEST_COUNT=$index" \
     -c "$own/загрузка-интерпретатора.S" -o "$output/загрузка.o"
+embedded_libraries=("$lib/libswiftEmbeddedPlatformPOSIX.a" "$lib/libswiftUnicodeDataTables.a")
+if [[ -f "$lib/libswiftCore.a" ]]; then
+    embedded_libraries+=("$lib/libswiftCore.a")
+fi
 "$lld" -m elf64lriscv -T "$own/размещение-интерпретатора.ld" --gc-sections \
     -o "$output/гость.elf" "$output/загрузка.o" "$output/разбор.o" "$output/среда-гостя.o" \
-    "$output/общая-среда.o" "$output/арифметика-среды.o" "$lib/libswiftEmbeddedPlatformPOSIX.a" \
-    "$lib/libswiftUnicodeDataTables.a" "$lib/libswiftCore.a"
+    "$output/общая-среда.o" "$output/арифметика-среды.o" "${embedded_libraries[@]}"
 
 # Таймер остаётся у родителя, поскольку QEMU переустанавливает обработчики.
 /usr/bin/perl -e '

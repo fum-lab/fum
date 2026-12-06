@@ -549,7 +549,7 @@ case "${1:-}" in
         "$swiftc" -enable-experimental-feature Embedded -enable-experimental-feature Extern -wmo \
             -target "$target" -parse-as-library -package-name FUM -Osize -emit-object \
             "$core/ЗакрытыйРазбор.swift" "$core/ПределыИсполнения.swift" "$core/ГрафJSON.swift" \
-            "$core/КодированиеУзлаJSON.swift" "$core/ВычислениеГрафаJSON.swift" "$core/ПоискГрафем.swift" \
+            "$core/КодированиеУзлаJSON.swift" "$core/ВычислениеГрафаJSON.swift" "$core/ПоискГрафем.swift" "$core/КомпозицияОпределений.swift" \
             "$shared/ВычислительГостя.swift" -o "$output/vz-evaluator-core.o"
         flags=(--target=aarch64-none-elf -ffreestanding -fno-builtin -O2 -Wall -Wextra -Werror)
         "$llvm_bin/clang" "${flags[@]}" -c "$shared/среда-гостя.c" -o "$output/vz-evaluator-common.o"

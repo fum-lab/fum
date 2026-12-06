@@ -73,9 +73,28 @@ done <<< "$names" > "$output/эталоны.S"
 
 while IFS=: read -r definition examples; do
     graph="$own/../текстовый-буфер/$definition.json"
-    jq -cj '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-$graph_index"
+    if [[ "$definition" == редактор-с-аккордом ]]; then
+        linked="$output/редактор-с-аккордом.json"
+        jq -ce --slurpfile chord "$own/../текстовый-буфер/аккорд-переноса-строки.json" \
+            --slurpfile edit "$own/../текстовый-буфер/переход.json" '
+            ."определения" = ([$chord[0], $edit[0]] | map({
+                "идентификатор": ."идентификатор", "версия": ."версия",
+                "вход": "объект", "выход": "объект", "граф": ."шаги"[0]."аргументы"."граф"}))
+        ' "$graph" > "$linked"
+        graph=$linked
+        jq -cj . "$graph" > "$output/граф-$graph_index"
+    else
+        jq -cj '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-$graph_index"
+    fi
     graph_size=$(wc -c < "$output/граф-$graph_index")
-    jq -ce '.[] | {"вход": .["вход"], "ожидание": .["ожидание"]}' \
+    jq -ce --slurpfile qwerty "$own/../раскладка-клавиатуры/латиница.json" \
+        --slurpfile dvorak "$own/../раскладка-клавиатуры/дворак.json" '
+        .[] | .["раскладка"] as $name
+        | if $name == null then .
+          elif $name == "латиница" then .["вход"]["раскладка"] = $qwerty[0]
+          elif $name == "дворак" then .["вход"]["раскладка"] = $dvorak[0]
+          else error("Неизвестная раскладка эталона") end
+        | {"вход": .["вход"], "ожидание": .["ожидание"]}' \
         "$own/../текстовый-буфер/$examples.json" > "$output/клавиши.jsonl"
     while IFS= read -r row; do
         input=$(jq -ce '."вход"' <<< "$row")
@@ -86,6 +105,7 @@ while IFS=: read -r definition examples; do
 done >> "$output/эталоны.S" <<'FIXTURES'
 листы-и-холст:эталоны-листов
 аккорд-переноса-строки:эталоны-аккорда-переноса
+редактор-с-аккордом:эталоны-редактора-с-аккордом
 FIXTURES
 [[ $index -gt 0 ]]
 for ((i = 0; i < graph_index; i++)); do
