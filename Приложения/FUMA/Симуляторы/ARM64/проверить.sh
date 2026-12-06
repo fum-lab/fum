@@ -366,9 +366,14 @@ case "${1:-}" in
         swift build --package-path "$local_package" --scratch-path "$build" --jobs 3 \
             --product FUMStructuringOperatorMemoryProbe >&2
         probe="$build/debug/FUMStructuringOperatorMemoryProbe"
-        for profile in 'программа.json:20' 'ARM64/произведение.json:24' 'ARM64/перестановка.json:11'; do
-            source="$graphs/${profile%:*}"
-            expected=${profile##*:}
+        quick=$(jq -er '.[] | select(has("быстрыйОтвет")) |
+            [."граф", ."быстрыйОтвет"] | @tsv' "$graphs/ARM64/эталоны.json")
+        while IFS=$'\t' read -r name expected; do
+            if [[ $name == программа ]]; then
+                source="$graphs/$name.json"
+            else
+                source="$graphs/ARM64/$name.json"
+            fi
             actual=$(printf '[2,3,4]' | "$probe" исполнить --определение "$source" --вход текст |
                 jq -er '."результат"."значение"')
             [[ "$actual" == "$expected" ]]
@@ -388,80 +393,9 @@ case "${1:-}" in
             if [[ ${3:-} == --квитанция ]]; then
                 graph_receipt "$source" "$output/current-graph.s" 1 null vz-graph
             else
-                printf '%s → %s\n' "${profile%:*}" "$actual"
+                printf '%s → %s\n' "${source#"$graphs/"}" "$actual"
             fi
-        done
-        ;;
-    --границы|--деление|--деление-первое|--двойное-деление|--меньше|--равно|--разность|--маска-и-или|--маска-или-xor|--маска-xor-и|--минимум|--выбор-по-равенству|--деление-вниз|--деление-вниз-первое|--удвоение|--квадрат-суммы|--квадрат-произведения|--неиспользуемое-деление)
-        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ||
-           ( $# == 3 && "$2" == --vz && "$3" == --квитанция ) ]] || exit 2
-        mode=$1
-        if [[ ${2:-} == --vz ]]; then build_vz; fi
-        graphs="$repo/fuma/packages/три-исполнителя"
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
-        case "$1" in
-            --границы)
-                source="$graphs/программа.json"
-                fixtures="$graphs/входы.json" ;;
-            *)
-                name=${1#--}
-                source="$graphs/ARM64/$name.json"
-                fixtures="$graphs/ARM64/$name-входы.json" ;;
-        esac
-        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
-            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/boundary-graph.s"
-        jq -e 'length > 0 and .[0]."ответ" != null' "$fixtures" >/dev/null
-        rows=$(jq -cr '.[]' "$fixtures")
-        while IFS= read -r row; do
-            input=$(jq -ce '."вход"' <<< "$row")
-            expected=$(jq -r '."ответ"' <<< "$row")
-            status=0
-            actual=$(printf '%s' "$input" | "$probe" исполнить --определение "$source" --вход текст 2>&1) || status=$?
-            if [[ "$expected" == null ]]; then
-                [[ "$status" == 1 ]]
-                jq -e '."код" == "диапазон-JSON" or ."код" == "деление-JSON" or ."код" == "переполнение-JSON"' <<< "$actual" >/dev/null
-            else
-                [[ "$status" == 0 ]]
-                [[ $(jq -er '."результат"."значение"' <<< "$actual") == "$expected" ]]
-            fi
-        done <<< "$rows"
-        jq -r '.[] | ".quad " + ((."вход" + [."ответ" // 0, (if ."ответ" == null then 0 else 1 end)]) | map(tostring) | join(", "))' \
-            "$fixtures" > "$output/boundary-cases.s"
-        awk 'NR==1 {sub(/, -?[0-9]+, 1$/, ", 999999, 1")} {print}' "$output/boundary-cases.s" > "$output/boundary-control.s"
-        if [[ ${2:-} == --vz ]]; then
-            assemble vz-boundary -DFUMA_VZ -DFUMA_EXPECTED=0 \
-                "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
-            bounded "$output/vz" --проверить-arm64 "$output/vz-boundary.Image" |
-                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            assemble vz-boundary-control -DFUMA_VZ -DFUMA_EXPECTED=0 \
-                "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-control.s\""
-            status=0
-            bounded "$output/vz" --проверить-arm64 "$output/vz-boundary-control.Image" \
-                > "$output/vz-boundary-control.stdout" 2> "$output/vz-boundary-control.stderr" || status=$?
-            [[ "$status" == 4 && ! -s "$output/vz-boundary-control.stdout" ]]
-            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-boundary-control.stderr"
-            case_count=$(jq length "$fixtures")
-            if [[ ${3:-} == --квитанция ]]; then
-                graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true vz-boundary
-            else
-                printf 'Apple VM: %s, входов %s, подмена результата отклонена\n' "$1" "$case_count"
-            fi
-            exit 0
-        fi
-        run_boundary() {
-            assemble "$1" "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$2\""
-            bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
-                -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
-                -no-reboot -kernel "$output/$1.Image" </dev/null
-        }
-        run_boundary qemu-boundary "$output/boundary-cases.s" > "$output/qemu-boundary.stdout"
-        printf 'FUMA:CASES:OK\n' | cmp - "$output/qemu-boundary.stdout"
-        run_boundary qemu-boundary-control "$output/boundary-control.s" > "$output/qemu-boundary-control.stdout"
-        printf 'FUMA:ERROR\n' | cmp - "$output/qemu-boundary-control.stdout"
-        cat "$output/qemu-boundary.stdout" "$output/qemu-boundary-control.stdout"
+        done <<< "$quick"
         ;;
     --блок)
         [[ $# == 1 ]]
@@ -791,5 +725,75 @@ case "${1:-}" in
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-control.stderr"
         cat "$output/vz.stdout" "$output/vz-control.stderr"
         ;;
-    *) exit 2 ;;
+    *)
+        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ||
+           ( $# == 3 && "$2" == --vz && "$3" == --квитанция ) ]] || exit 2
+        mode=$1
+        graphs="$repo/fuma/packages/три-исполнителя"
+        name=$(jq -er --arg mode "$mode" '.[] | select(."режим" == $mode) | ."граф"' \
+            "$graphs/ARM64/эталоны.json") || exit 2
+        if [[ ${2:-} == --vz ]]; then build_vz; fi
+        build="$repo/.fum-sdk/граф-три-исполнителя"
+        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        if [[ $name == программа ]]; then
+            source="$graphs/программа.json"
+            fixtures="$graphs/входы.json"
+        else
+            source="$graphs/ARM64/$name.json"
+            fixtures="$graphs/ARM64/$name-входы.json"
+        fi
+        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/boundary-graph.s"
+        jq -e 'length > 0 and .[0]."ответ" != null' "$fixtures" >/dev/null
+        rows=$(jq -cr '.[]' "$fixtures")
+        while IFS= read -r row; do
+            input=$(jq -ce '."вход"' <<< "$row")
+            expected=$(jq -r '."ответ"' <<< "$row")
+            status=0
+            actual=$(printf '%s' "$input" | "$probe" исполнить --определение "$source" --вход текст 2>&1) || status=$?
+            if [[ "$expected" == null ]]; then
+                [[ "$status" == 1 ]]
+                jq -e '."код" == "диапазон-JSON" or ."код" == "деление-JSON" or ."код" == "переполнение-JSON"' <<< "$actual" >/dev/null
+            else
+                [[ "$status" == 0 ]]
+                [[ $(jq -er '."результат"."значение"' <<< "$actual") == "$expected" ]]
+            fi
+        done <<< "$rows"
+        jq -r '.[] | ".quad " + ((."вход" + [."ответ" // 0, (if ."ответ" == null then 0 else 1 end)]) | map(tostring) | join(", "))' \
+            "$fixtures" > "$output/boundary-cases.s"
+        awk 'NR==1 {sub(/, -?[0-9]+, 1$/, ", 999999, 1")} {print}' "$output/boundary-cases.s" > "$output/boundary-control.s"
+        if [[ ${2:-} == --vz ]]; then
+            assemble vz-boundary -DFUMA_VZ -DFUMA_EXPECTED=0 \
+                "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
+            bounded "$output/vz" --проверить-arm64 "$output/vz-boundary.Image" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            assemble vz-boundary-control -DFUMA_VZ -DFUMA_EXPECTED=0 \
+                "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-control.s\""
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/vz-boundary-control.Image" \
+                > "$output/vz-boundary-control.stdout" 2> "$output/vz-boundary-control.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/vz-boundary-control.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-boundary-control.stderr"
+            case_count=$(jq length "$fixtures")
+            if [[ ${3:-} == --квитанция ]]; then
+                graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true vz-boundary
+            else
+                printf 'Apple VM: %s, входов %s, подмена результата отклонена\n' "$1" "$case_count"
+            fi
+            exit 0
+        fi
+        run_boundary() {
+            assemble "$1" "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$2\""
+            bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
+                -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
+                -no-reboot -kernel "$output/$1.Image" </dev/null
+        }
+        run_boundary qemu-boundary "$output/boundary-cases.s" > "$output/qemu-boundary.stdout"
+        printf 'FUMA:CASES:OK\n' | cmp - "$output/qemu-boundary.stdout"
+        run_boundary qemu-boundary-control "$output/boundary-control.s" > "$output/qemu-boundary-control.stdout"
+        printf 'FUMA:ERROR\n' | cmp - "$output/qemu-boundary-control.stdout"
+        cat "$output/qemu-boundary.stdout" "$output/qemu-boundary-control.stdout"
+        ;;
 esac
