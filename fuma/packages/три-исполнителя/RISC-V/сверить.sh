@@ -62,6 +62,20 @@ verify_table() {
             $expected .= pack("q<*", @words);
         }
         open my $binary, "<:raw", $image or die "$image: $!";
+        # RV64I: PC + 1024, счётчик, адрес строки, три аргумента, JAL, пара ожиданий.
+        read($binary, my $entry, 40) == 40 or die "RV64: incomplete guest entry\n";
+        my @entry = unpack("V*", $entry);
+        $entry[7] &= 0xfff; # Проверяем JAL ra, смещение зависит от размещения функции.
+        my @expected_entry = (
+            0x00000417, 0x40040413, 0x00043483, 0x00840413,
+            0x00043503, 0x00843583, 0x01043603, 0x000000ef,
+            0x01843283, 0x02043303
+        );
+        for my $i (0..$#expected_entry) {
+            $entry[$i] == $expected_entry[$i]
+                or die sprintf "RV64: guest entry word at byte %d: %08x, expected %08x\n",
+                    4 * $i, $entry[$i], $expected_entry[$i];
+        }
         seek $binary, 1024, 0 or die "$image: $!";
         local $/;
         my $actual = <$binary>;
