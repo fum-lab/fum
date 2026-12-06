@@ -1,9 +1,10 @@
 import Foundation
-import XCTest
+import Testing
 
 @testable import FUMStructuringOperatorMemory
 
-final class ПроверкиГенерацииМоделей: XCTestCase {
+@Suite
+struct ПроверкиГенерацииМоделей {
   private let описание = #"""
     {"схема":"fum.структурный-контракт.1","идентификатор":"fum.пример-ответа","версия":1,
     "происхождение":"Открытая проверочная модель ответа задачи","числа":"целые64-без-дробей",
@@ -26,26 +27,26 @@ final class ПроверкиГенерацииМоделей: XCTestCase {
     return try ОпределениеОператора.разобрать(Data(текст.utf8))
   }
 
-  func test_ОбщийИсполнительПорождаетОбаПредставленияИСледы() throws {
-    for язык in ["Swift", "Python"] {
-      let определение = try программа(язык)
-      let первый = try AutomationExecutor.выполнить(определение, вход: .текст(описание))
-      let второй = try AutomationExecutor.выполнить(определение, вход: .текст(описание))
-      XCTAssertEqual(первый, второй)
-      XCTAssertEqual(первый.шаги.map(\.идентификатор), ["описание", "представление"])
-      guard case .текст(let текст) = первый.результат else {
-        return XCTFail("Нужен исходный текст")
-      }
-      XCTAssertTrue(текст.contains("Ответ"))
-      XCTAssertTrue(текст.contains(язык == "Swift" ? "Codable" : "dataclass"))
-      XCTAssertTrue(текст.contains("fum.модели-и-проекция.1"))
-      let изменённый = описание.replacingOccurrences(of: "\"ответ\"", with: "\"выбранное\"")
-      XCTAssertNotEqual(
-        первый.результат,
-        try AutomationExecutor.выполнить(определение, вход: .текст(изменённый)).результат)
+  @Test(arguments: ["Swift", "Python"])
+  func test_ОбщийИсполнительПорождаетОбаПредставленияИСледы(язык: String) throws {
+    let определение = try программа(язык)
+    let первый = try AutomationExecutor.выполнить(определение, вход: .текст(описание))
+    let второй = try AutomationExecutor.выполнить(определение, вход: .текст(описание))
+    #expect(первый == второй)
+    #expect(первый.шаги.map(\.идентификатор) == ["описание", "представление"])
+    guard case .текст(let текст) = первый.результат else {
+      Issue.record("Нужен исходный текст")
+      return
     }
+    #expect(текст.contains("Ответ"))
+    #expect(текст.contains(язык == "Swift" ? "Codable" : "dataclass"))
+    #expect(текст.contains("fum.модели-и-проекция.1"))
+    let изменённый = описание.replacingOccurrences(of: "\"ответ\"", with: "\"выбранное\"")
+    let новый = try AutomationExecutor.выполнить(определение, вход: .текст(изменённый)).результат
+    #expect(первый.результат != новый)
   }
 
+  @Test
   func test_НеоднозначноеОписаниеИНеизвестнаяОперацияОтклоняются() throws {
     let определение = try программа("Swift")
     for вход in [
@@ -54,22 +55,29 @@ final class ПроверкиГенерацииМоделей: XCTestCase {
       описание.replacingOccurrences(of: "\"версия\":1", with: "\"версия\":1,\"версия\":2"),
       описание.replacingOccurrences(of: "\"text\"]", with: "\"text\",null]"),
     ] {
-      XCTAssertThrowsError(try AutomationExecutor.выполнить(определение, вход: .текст(вход)))
+      #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(определение, вход: .текст(вход)) }
     }
-    XCTAssertThrowsError(try программа("Ruby"))
+    #expect(throws: (any Error).self) { try программа("Ruby") }
   }
+
+  @Test
   func test_СлужебныеИменаИНевернаяФормаОтклоняютсяДоВывода() throws {
     let определение = try программа("Python")
     for имя in ["описание_моделей", "КонтрактМоделей", "Поле", "Ключи", "строка", "спроецировать"] {
       let вход = описание.replacingOccurrences(of: "Ответ", with: имя)
-      XCTAssertThrowsError(try AutomationExecutor.выполнить(определение, вход: .текст(вход)), имя)
+      #expect(throws: (any Error).self, Comment(rawValue: имя)) {
+        try AutomationExecutor.выполнить(определение, вход: .текст(вход))
+      }
     }
     for вход in [
       описание.replacingOccurrences(
         of: "\"результат\":{\"ответ\":", with: "\"результат\":{\"неизвестное\":"),
       описание.replacingOccurrences(
         of: "[\"путь\",[\"переменная\",\"вход\"],\"text\"]", with: "[\"первый\",\"абв\"]"),
-    ] { XCTAssertThrowsError(try AutomationExecutor.выполнить(определение, вход: .текст(вход))) }
+    ] {
+      #expect(throws: (any Error).self) {
+        try AutomationExecutor.выполнить(определение, вход: .текст(вход))
+      }
+    }
   }
-
 }
